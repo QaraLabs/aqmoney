@@ -36,16 +36,18 @@ import {
 import {
   ChartTooltip,
   ChartTooltipLabel,
+  ChartTooltipNote,
   ChartTooltipRow,
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { formatDay, formatShortDate } from "#/lib/format-date.ts";
+import { formatDate, formatDay, formatShortDate } from "#/lib/format-date.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { fromUnits, negate, sumMoney, type CurrencyInfo } from "#/lib/money.ts";
 import { isoDate } from "#/lib/month.ts";
+import type { PeriodEnd } from "#/lib/period-end.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import type { PlannedDay, SpendingDay } from "../-lib/spending.ts";
@@ -74,6 +76,10 @@ import type { PlannedDay, SpendingDay } from "../-lib/spending.ts";
 // Categories picked in the chips above the chart each add a line in their colour, solid through
 // today, over their month before dashed in a quieter step of it. They are context for the month's
 // line, which still owns hover, the selection and the plan; hovering a day reads them out too.
+//
+// In the month running now, today and the month's last day also read out what will be free at its
+// end (`periodEnd`): the in-balance accounts now plus what the plan still does to them, and under
+// it that plan, signed. It is a balance, not spending, so it has no line of its own on this chart.
 //
 // The solid line stops at today. Its end is marked as today: a filled dot on the line and a "Today"
 // tick under it, so the chart reads as a month in progress. A selected today keeps the selection's
@@ -115,6 +121,7 @@ export function SpendingChart({
   currency,
   monthName,
   previousName,
+  periodEnd,
   day,
   to,
   onDayChange,
@@ -130,6 +137,8 @@ export function SpendingChart({
   currency: CurrencyInfo;
   monthName: string;
   previousName: string;
+  /** What is free at the end of the month running now; null for another month. */
+  periodEnd: PeriodEnd | null;
   /** The selected day, or the first of a selected range, as the URL holds it. */
   day: string | undefined;
   /** The last day of a selected range. */
@@ -520,6 +529,11 @@ export function SpendingChart({
         renderTooltipBody={({ points }) => {
           const p = points[0]?.datum;
           if (!p || !("current" in p)) return null;
+          // today and the month's last day: where the month stands, and where it will end
+          const end =
+            periodEnd && (p.date === isoDate(new Date()) || p.day === daysInMonth) ? (
+              <PeriodEndRows end={periodEnd} currency={currency} />
+            ) : null;
           if (!p.current) {
             if (!p.planned) return null;
             return (
@@ -563,6 +577,7 @@ export function SpendingChart({
                     <Amount value={p.previous.total} currency={currency} size="label" />
                   </ChartTooltipRow>
                 )}
+                {end}
               </ChartTooltip>
             );
           }
@@ -594,6 +609,7 @@ export function SpendingChart({
                   previousName={previousName}
                 />
               ))}
+              {end}
             </ChartTooltip>
           );
         }}
@@ -675,6 +691,36 @@ function CategoryRows({
           <ChartTooltipLabel>{previousName}</ChartTooltipLabel>
           <Amount value={previous.total} currency={currency} size="label" />
         </ChartTooltipRow>
+      )}
+    </>
+  );
+}
+
+/**
+ * What is free at the month's end, apart under a rule as it is a balance and not spending, then
+ * the plan still to come that it counts, signed, and the rates it was converted at.
+ */
+function PeriodEndRows({ end, currency }: { end: PeriodEnd; currency: CurrencyInfo }) {
+  const locale = useSelector(localeAtom);
+  return (
+    <>
+      <ChartTooltipRow total>
+        <ChartTooltipLabel>{m.period_end_free()}</ChartTooltipLabel>
+        <Amount
+          value={end.free}
+          currency={currency}
+          size="label"
+          tone={end.free.units < 0 ? "negative" : "plain"}
+        />
+      </ChartTooltipRow>
+      <ChartTooltipRow>
+        <ChartTooltipLabel>{m.period_end_planned()}</ChartTooltipLabel>
+        <Amount value={end.planned.money} currency={currency} size="label" signed />
+      </ChartTooltipRow>
+      {end.rates.rateDate !== null && (
+        <ChartTooltipNote>
+          {m.savings_rates_of({ date: formatDate(end.rates.rateDate, locale) })}
+        </ChartTooltipNote>
       )}
     </>
   );
