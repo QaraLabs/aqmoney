@@ -1,3 +1,4 @@
+import { useSelector } from "@tanstack/react-store";
 import { useMemo } from "react";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
@@ -9,19 +10,21 @@ import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
 import { categoryColor } from "#/lib/category.ts";
-import { subtractMoney } from "#/lib/money.ts";
+import { localeAtom } from "#/lib/locale.ts";
+import { amountInputText } from "#/lib/money.ts";
 import { isoDate, type Month } from "#/lib/month.ts";
 import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { budgetView, usedShare, type BudgetLine } from "../-lib/budget.ts";
+import { budgetView, leftOfPlan, usedShare, type BudgetLine } from "../-lib/budget.ts";
 import { PlanField } from "./plan-field.tsx";
 
 // The month's budget (DESIGN.md, Plans): the total planned against the total, then each category
 // with its bar, what it took of its plan and what is left, its subcategories under it, and its plan
 // typed in place (`PlanField`). Amounts are in the main currency, as ZenMoney keeps budgets.
+// Income short of its plan is still to come, not overspent: it reads "To go", in plain ink.
 
 export function BudgetCard({
   ledger,
@@ -38,6 +41,7 @@ export function BudgetCard({
   const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today);
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers().data;
+  const locale = useSelector(localeAtom);
 
   const view = useMemo(
     () =>
@@ -60,7 +64,14 @@ export function BudgetCard({
   );
   if (!view) return null;
   const currency = ledger.currencyOf(ledger.currency);
-  const left = subtractMoney(view.plan, view.actual);
+  const left = leftOfPlan(kind, view);
+  // every plan field is as wide as the longest plan, so the fields and bars line up
+  const chars = Math.max(
+    0,
+    ...view.groups
+      .flatMap((group) => [group, ...group.lines])
+      .map((line) => amountInputText(line.plan.units, locale).length),
+  );
 
   return (
     <Card>
@@ -86,13 +97,19 @@ export function BudgetCard({
             </dd>
           </div>
           <div>
-            <dt className="type-label text-muted-foreground">{m.plan_budget_left()}</dt>
+            <dt className="type-label text-muted-foreground">
+              {kind === "expense"
+                ? m.plan_budget_left()
+                : left.over
+                  ? m.plan_budget_above_plan()
+                  : m.plan_budget_to_go()}
+            </dt>
             <dd>
               <Amount
-                value={left}
+                value={left.value}
                 currency={currency}
                 size="title"
-                tone={kind === "expense" && left.units < 0 ? "negative" : "plain"}
+                tone={!left.over ? "plain" : kind === "expense" ? "negative" : "income"}
               />
             </dd>
           </div>
@@ -106,6 +123,7 @@ export function BudgetCard({
                 month={month}
                 kind={kind}
                 editable={group.lines.length === 0}
+                chars={chars}
               />
               {group.lines.length > 0 && (
                 <div className="flex flex-col gap-3 pl-12 max-sm:pl-6">
@@ -117,6 +135,7 @@ export function BudgetCard({
                       month={month}
                       kind={kind}
                       editable
+                      chars={chars}
                       own={line.tag.id === group.tag.id}
                     />
                   ))}
@@ -137,6 +156,7 @@ function BudgetRow({
   month,
   kind,
   editable,
+  chars,
   own = false,
 }: {
   line: BudgetLine;
@@ -145,6 +165,8 @@ function BudgetRow({
   kind: BreakdownKind;
   /** A category with subcategories shows their sum; its own part is a line under it. */
   editable: boolean;
+  /** The width every plan field in the card makes room for (`PlanField`). */
+  chars: number;
   /** The category's own part, beside its subcategories. */
   own?: boolean;
 }) {
@@ -196,6 +218,7 @@ function BudgetRow({
           kind={kind}
           user={ledger.user.id}
           label={m.plan_budget_field({ name })}
+          chars={chars}
           className="shrink-0"
         />
       )}

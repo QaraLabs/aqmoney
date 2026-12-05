@@ -1004,15 +1004,20 @@ budget's side is the third.
   the month, then each category with a bar of what it took of its plan, its subcategories indented
   under it and a line for what was recorded on the category itself. A plan is typed in the field
   at the end of its row and saved on Enter or on leaving it. An empty field means ZenMoney's
-  unlocked plan: the month's planned operations in that category, shown as the placeholder. Over
-  the plan, the figure turns negative.
+  unlocked plan: the month's planned operations in that category, shown as the placeholder. Every
+  field in the card is as wide as its longest plan, and widens while a longer one is typed. Over
+  the plan, the figure turns negative. Income short of its plan is not overspending: its third
+  figure is To go, in plain ink, and Above plan in green once more came in.
 - **Year.** The year's budget as one table, the year stepped in the title row (`year`, `←` `→`).
   Income, then expenses, each a total row that folds its categories away, and income less
   expenses at the foot; the twelve months across. A month up to this one has Plan, Actual and
   Left; a month ahead has Plan only. Left shows only against a plan: what is left of it in
-  expenses, negative when overspent, and what came in over it in income, in green. A rule opens
-  each month, this month's in the primary colour, and the table opens on last month and this one.
-  The category column stays put while the months scroll. Figures leave the currency out; the card
+  expenses, negative when overspent; in income, what is still to come in plain ink, or what came
+  in over it in green. A rule opens each month, this month's in the primary colour, and the table
+  opens on last month and this one. The category column stays put while the months scroll. No
+  figure is ever cut: the figure columns share the width of the year's longest figure, the
+  category column takes the width left over after the whole columns that fit, and the months snap
+  to a column as they scroll. Figures leave the currency out; the card
   names it once ("Amounts in KZT"). Each plan cell is the Budget field in the table's `cell` look,
   and its context menu copies the plan, typed or unlocked, to the next month or to every month
   left in the year.

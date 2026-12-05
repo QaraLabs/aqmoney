@@ -36,6 +36,8 @@ import { monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
 import { categoryColor } from "#/lib/category.ts";
 import { dateLocale, formatMonth } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
+import { currencyFormat } from "#/lib/device-preferences.ts";
+import { amountInputText, formatMoneyParts, type Money } from "#/lib/money.ts";
 import {
   currentMonth,
   isoDate,
@@ -49,10 +51,9 @@ import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { copiedRow } from "../-lib/budget.ts";
+import { copiedRow, leftOfPlan } from "../-lib/budget.ts";
 import {
   budgetYear,
-  leftOf,
   yearMonths,
   type YearCell,
   type YearLine,
@@ -66,6 +67,11 @@ import { PlanField } from "./plan-field.tsx";
 // only. A plan is typed in its cell (`PlanField`), and its context menu copies it to the next
 // month or to every month left in the year. The category column stays put while the months scroll.
 // Figures leave the currency out; the card names it once.
+//
+// No figure is ever cut. Every figure column is as wide as the year's longest figure, and the
+// category column takes what is left of the card's width after the whole figure columns that fit
+// (CSS `mod()` against the container's width); the months snap to a column's edge as they scroll.
+// So at rest the card shows whole columns only, at any width.
 
 type Figures = Pick<YearCell, "plan" | "actual">;
 type Part = "plan" | "actual" | "left";
@@ -183,6 +189,31 @@ export function BudgetTable({
   );
   const rows = useMemo(() => (view ? rowsOf(view, collapsed) : NO_ROWS), [view, collapsed]);
   const columns = useMemo(() => columnsFor(year, now), [year, now]);
+  const locale = useSelector(localeAtom);
+  const format = useSelector(currencyFormat.atom);
+  // the widest figure, in `ch`: as the cell shows it (`Amount`, with a sign) or a plan field types
+  // it. A digit or sign counts 1ch (Inter's tabular digits are a little narrower), a separator half.
+  const figureCh = useMemo(() => {
+    if (!view) return 0;
+    const currency = ledger.currencyOf(ledger.currency);
+    const width = (text: string) => text.length - text.replace(/[\d+\u2212-]/g, "").length / 2;
+    const shown = (value: Money) => {
+      const parts = formatMoneyParts(value, currency, locale, { sign: "always", format });
+      return width(parts.sign + parts.integer + parts.fraction);
+    };
+    // a plan is also typed in its field, with every decimal it has
+    const figures = (cells: readonly Figures[], kind: BreakdownKind | null) =>
+      cells.flatMap((cell) => [
+        Math.max(shown(cell.plan), width(amountInputText(cell.plan.units, locale))),
+        shown(cell.actual),
+        ...(kind ? [shown(leftOfPlan(kind, cell).value)] : []),
+      ]);
+    const side = (kind: BreakdownKind) => [
+      ...figures(view[kind].totals, kind),
+      ...view[kind].lines.flatMap((line) => figures(line.cells, kind)),
+    ];
+    return Math.max(...side("income"), ...side("expense"), ...figures(view.net, null));
+  }, [view, ledger, locale, format]);
   const table = useTable({ features, columns, data: rows, getRowId: (row) => row.id });
   const context = useMemo(
     () => ({
@@ -207,6 +238,16 @@ export function BudgetTable({
   }, []);
   if (!view) return null;
 
+  // a figure column fits the longest figure (or its header) and the field's and cell's padding;
+  // the category column is 14rem at most, and narrows to 8rem on a small card to make room for them
+  const widths: React.CSSProperties & Record<"--figure" | "--category-min" | "--category", string> =
+    {
+      "--figure": `calc(${Math.max(7, figureCh)}ch + 2rem + 2px)`,
+      "--category-min": "clamp(8rem, 100cqw - 2 * var(--figure), 14rem)",
+      "--category": "calc(var(--category-min) + mod(100cqw - var(--category-min), var(--figure)))",
+    };
+  const figureCount = table.getAllLeafColumns().length - 1;
+
   // a month opens with a rule, this month's in the primary colour: its header and its first column
   const edge = (id: string) => {
     const [month, part] = id.split(":");
@@ -224,62 +265,79 @@ export function BudgetTable({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              {table.getHeaderGroups().map((group) => (
-                <TableRow key={group.id} className="hover:bg-transparent">
-                  {group.headers.map((header) => (
-                    <TableHead
-                      key={header.id}
-                      colSpan={header.colSpan}
-                      ref={header.column.id === start ? scrollTo : undefined}
-                      className={cn(
-                        "h-9 px-2",
-                        header.column.id === "category"
-                          ? "sticky left-0 z-10 bg-card"
-                          : header.subHeaders.length > 0
-                            ? cn("text-center", header.column.id === now && "text-primary")
-                            : "text-right type-label font-normal text-muted-foreground",
-                        edge(header.column.id),
-                      )}
-                    >
-                      {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  className={cn(
-                    // a total: an opaque fill, so the sticky category cell matches it
-                    row.original.type !== "line" &&
-                      "bg-surface-raised font-medium hover:bg-surface-raised",
-                  )}
-                >
-                  {row.getAllCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={cn(
-                        "px-2 py-1",
-                        cell.column.id === "category"
-                          ? cn(
-                              "sticky left-0 z-10 min-w-56",
-                              row.original.type === "line" ? "bg-card" : "bg-surface-raised",
-                            )
-                          : "min-w-24 text-right",
-                        edge(cell.column.id),
-                      )}
-                    >
-                      <table.FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          {/* the table's scroll container is the child: it snaps to a column past the category */}
+          <div
+            style={widths}
+            className="@container *:snap-x *:snap-mandatory *:scroll-ps-(--category)"
+          >
+            <Table
+              className="table-fixed"
+              style={{ width: `calc(var(--category) + ${figureCount} * var(--figure))` }}
+            >
+              <colgroup>
+                {table.getAllLeafColumns().map((column) => (
+                  <col
+                    key={column.id}
+                    className={column.id === "category" ? "w-(--category)" : "w-(--figure)"}
+                  />
+                ))}
+              </colgroup>
+              <TableHeader>
+                {table.getHeaderGroups().map((group) => (
+                  <TableRow key={group.id} className="hover:bg-transparent">
+                    {group.headers.map((header) => (
+                      <TableHead
+                        key={header.id}
+                        colSpan={header.colSpan}
+                        ref={header.column.id === start ? scrollTo : undefined}
+                        className={cn(
+                          "h-9 px-2",
+                          header.column.id === "category"
+                            ? "sticky left-0 z-10 bg-card"
+                            : header.subHeaders.length > 0
+                              ? cn("text-center", header.column.id === now && "text-primary")
+                              : "snap-start text-right type-label font-normal text-muted-foreground",
+                          edge(header.column.id),
+                        )}
+                      >
+                        {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    className={cn(
+                      // a total: an opaque fill, so the sticky category cell matches it
+                      row.original.type !== "line" &&
+                        "bg-surface-raised font-medium hover:bg-surface-raised",
+                    )}
+                  >
+                    {row.getAllCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          "px-2 py-1",
+                          cell.column.id === "category"
+                            ? cn(
+                                "sticky left-0 z-10 overflow-hidden",
+                                row.original.type === "line" ? "bg-card" : "bg-surface-raised",
+                              )
+                            : "text-right",
+                          edge(cell.column.id),
+                        )}
+                      >
+                        <table.FlexRender cell={cell} />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
     </BudgetTableContext>
@@ -318,13 +376,13 @@ function MonthName({ month }: { month: Month }) {
 // The first column: a side's name with its fold button, a category, or the net.
 function CategoryCell({ row }: { row: Row }) {
   const { ledger, collapsed, toggle } = useBudgetTable();
-  if (row.type === "net") return <span>{m.plan_year_net()}</span>;
+  if (row.type === "net") return <span className="block truncate">{m.plan_year_net()}</span>;
   if (row.type === "section") {
     const name = row.kind === "income" ? m.overview_income() : m.overview_expenses();
     const open = !collapsed.has(row.kind);
     return (
       <div className="flex items-center justify-between gap-2">
-        <span>{name}</span>
+        <span className="min-w-0 truncate">{name}</span>
         <Button
           variant="quiet"
           size="icon-sm"
@@ -377,13 +435,11 @@ function FigureCell({
   const planned = cell.plan.units !== 0;
   if (part === "left" && (row.type === "net" || !planned)) return null;
 
+  // what is left: an expense's plan less what was spent, negative when overspent; an income's
+  // still to come, plain (falling short is not overspending), or what came in over it, in green
   const kind = row.type === "net" ? null : row.kind;
-  const value =
-    part === "plan"
-      ? cell.plan
-      : part === "actual" || kind === null
-        ? cell.actual
-        : leftOf(kind, cell);
+  const left = kind && part === "left" ? leftOfPlan(kind, cell) : null;
+  const value = left ? left.value : part === "plan" ? cell.plan : cell.actual;
   const tone =
     value.units === 0
       ? "muted"
@@ -391,12 +447,15 @@ function FigureCell({
         ? value.units < 0
           ? "negative"
           : "plain"
-        : kind === "expense" &&
-            ((part === "actual" && planned && cell.actual.units > cell.plan.units) ||
-              (part === "left" && value.units < 0))
-          ? "negative"
-          : kind === "income" && part === "left" && value.units > 0
-            ? "income"
+        : left?.over
+          ? kind === "expense"
+            ? "negative"
+            : "income"
+          : kind === "expense" &&
+              part === "actual" &&
+              planned &&
+              cell.actual.units > cell.plan.units
+            ? "negative"
             : "plain";
   return <Amount value={value} currency={ledger.currencyOf(ledger.currency)} tone={tone} bare />;
 }

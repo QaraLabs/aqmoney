@@ -595,6 +595,8 @@
   "plan_budget_spent": "Потрачено",
   "plan_budget_received": "Получено",
   "plan_budget_left": "Осталось",
+  "plan_budget_to_go": "Осталось получить",
+  "plan_budget_above_plan": "Сверх плана",
   "plan_budget_own": "{name} без подкатегории",
   "plan_budget_progress": "{name}: доля от плана",
   "plan_budget_field": "План на «{name}»",

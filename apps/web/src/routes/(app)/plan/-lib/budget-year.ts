@@ -55,12 +55,6 @@ export const yearMonths = (year: number): Month[] =>
     monthSchema.parse(`${year}-${String(i + 1).padStart(2, "0")}`),
   );
 
-/** What is left of a plan: the plan less what was spent, or what was received over it. */
-export const leftOf = (kind: BreakdownKind, cell: Pick<YearCell, "plan" | "actual">): Money =>
-  kind === "expense"
-    ? subtractMoney(cell.plan, cell.actual)
-    : subtractMoney(cell.actual, cell.plan);
-
 export function budgetYear(input: {
   readonly year: number;
   /** The day the user's months start on (`user.monthStartDay`). */

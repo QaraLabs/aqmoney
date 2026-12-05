@@ -8,7 +8,7 @@ import { buildBudget } from "#/shared/api/zenmoney/budgets.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 
 import { copiedRow } from "./budget.ts";
-import { budgetYear, leftOf } from "./budget-year.ts";
+import { budgetYear } from "./budget-year.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const KZT = demoIds.instrument.KZT;
@@ -58,14 +58,11 @@ describe("budget year", () => {
     expect(groceries?.cells[11]?.row).toBeUndefined();
   });
 
-  it("nets income against expenses, and reads left by side", () => {
+  it("nets income against expenses", () => {
     const nov = year.net[10];
     const income = year.income.totals[10];
     const expense = year.expense.totals[10];
     expect(nov?.plan.units).toBe((income?.plan.units ?? 0) - (expense?.plan.units ?? 0));
-    const cell = { plan: money(100, KZT), actual: money(130, KZT) };
-    expect(leftOf("expense", cell).units).toBe(toUnits(-30));
-    expect(leftOf("income", cell).units).toBe(toUnits(30));
   });
 
   it("copies one side's plan and lock to another month and keeps the target's other side", () => {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
-import { toUnits } from "#/lib/money.ts";
+import { money, toUnits } from "#/lib/money.ts";
 import { monthSchema } from "#/lib/month.ts";
 import { buildRateTable } from "#/lib/rates.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 
-import { budgetRow, budgetView } from "./budget.ts";
+import { budgetRow, budgetView, leftOfPlan } from "./budget.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const NOV = monthSchema.parse("2026-11");
@@ -68,5 +68,14 @@ describe("budget", () => {
     expect(
       budgetRow({ month: NOV, tag: T.salary, kind: "expense", amount: null }, row, 1),
     ).toMatchObject({ outcome: 0, outcomeLock: false, incomeLock: true });
+  });
+
+  it("reads what is left by side: overspending is negative, income short of plan is still to come", () => {
+    const short = { plan: money(100, KZT), actual: money(70, KZT) };
+    const over = { plan: money(100, KZT), actual: money(130, KZT) };
+    expect(leftOfPlan("expense", short)).toEqual({ value: money(30, KZT), over: false });
+    expect(leftOfPlan("expense", over)).toEqual({ value: money(-30, KZT), over: true });
+    expect(leftOfPlan("income", short)).toEqual({ value: money(30, KZT), over: false });
+    expect(leftOfPlan("income", over)).toEqual({ value: money(30, KZT), over: true });
   });
 });

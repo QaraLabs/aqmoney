@@ -4,6 +4,8 @@ import {
   convert,
   fromUnits,
   money,
+  negate,
+  subtractMoney,
   sumMoney,
   type InstrumentId,
   type Money,
@@ -184,3 +186,17 @@ export function copiedRow(
 /** The share of the plan used, for the bar; null with no plan. */
 export const usedShare = (line: Pick<BudgetLine, "plan" | "actual">): number | null =>
   line.plan.units <= 0 ? null : Math.max(0, line.actual.units) / line.plan.units;
+
+/**
+ * What is left of a plan, read by side. An expense's is the plan less what was spent, negative and
+ * `over` when overspent. An income's is what is still to come, never negative: income short of its
+ * plan is not overspending. Income over the plan is `over`, as the positive amount it came in over.
+ */
+export function leftOfPlan(
+  kind: BreakdownKind,
+  line: Pick<BudgetLine, "plan" | "actual">,
+): { readonly value: Money; readonly over: boolean } {
+  const left = subtractMoney(line.plan, line.actual);
+  const over = left.units < 0;
+  return { value: kind === "income" && over ? negate(left) : left, over };
+}
