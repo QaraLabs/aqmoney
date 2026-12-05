@@ -68,7 +68,7 @@ import {
   type Repeat,
 } from "../-lib/schedule.ts";
 
-// The plan editor (DESIGN.md, Plans): what a planned operation is, as the transaction editor has it
+// The plan editor (DESIGN.md, Planned operations): what a planned operation is, as the transaction editor has it
 // (kind, amount, account, category, payee, comment), and when: the first date and how often. Saving
 // writes the plan and its operations a year ahead; deleting ends it (see schedule.ts).
 
@@ -79,20 +79,6 @@ const repeatNames: Record<Repeat, () => string> = {
   month: m.plan_repeat_month,
   year: m.plan_repeat_year,
 };
-
-/** How often a plan repeats, in words: "Every month", "Every 2 weeks". */
-export function repeatLabel(r: Pick<Reminder, "interval" | "step">): string {
-  const repeat = repeatOf(r);
-  const step = r.step ?? 1;
-  if (repeat === "once" || step <= 1) return repeatNames[repeat]();
-  const every = {
-    day: m.plan_every_days,
-    week: m.plan_every_weeks,
-    month: m.plan_every_months,
-    year: m.plan_every_years,
-  }[repeat];
-  return every({ count: step });
-}
 
 interface PlanValues extends EditorValues {
   readonly repeat: Repeat;
