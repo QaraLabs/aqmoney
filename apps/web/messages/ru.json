@@ -100,6 +100,7 @@
   "accounts_debts_owed_to_me": "Мне должны",
   "accounts_debts_i_owe": "Я должен",
   "accounts_archived": "В архиве",
+  "accounts_not_in_balance": "Не входит в баланс, учтён в сумме группы",
   "accounts_archived_more": "Ещё счета",
   "accounts_archived_less": "Свернуть",
   "accounts_someone": "Кто-то",

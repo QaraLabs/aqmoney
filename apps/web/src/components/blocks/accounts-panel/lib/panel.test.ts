@@ -6,7 +6,7 @@ import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import { transactionSchema } from "#/shared/api/zenmoney/schema.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { accountsPanel, debtsOf, panelGroups } from "./panel";
+import { accountsPanel, debtsOf, outOfBalance, panelGroups } from "./panel";
 
 const d = demoDiff(new Date(2026, 10, 18));
 // the replica never publishes another client's service account
@@ -99,6 +99,24 @@ describe("accounts panel", () => {
       ["debts", 0],
       ["loans", 0],
     ]);
+  });
+
+  it("counts a card kept out of the balance in its group total, not in Balance, and marks it", () => {
+    const card = accounts.find((a) => a.id === A.businessCard);
+    if (!card) throw new Error("fixture changed");
+    const others = accounts.filter((a) => a.id !== card.id);
+    const before = panelGroups(others, KZT, rates);
+    const after = panelGroups(accounts, KZT, rates);
+    expect(after.groups[0]?.accounts).toContain(card);
+    expect(after.balance).toEqual(before.balance);
+    expect(after.groups[0]?.total.money.units).toBe(
+      (before.groups[0]?.total.money.units ?? 0) + card.balance * 10_000,
+    );
+    expect(outOfBalance(card)).toBe(true);
+    // the debt account is never listed, and an archived account is marked Archived instead
+    const debtAccount = accounts.find((a) => a.id === A.debt);
+    expect(debtAccount && outOfBalance(debtAccount)).toBe(false);
+    expect(outOfBalance({ ...card, archive: true })).toBe(false);
   });
 
   it("lists the demo's debts under owe me and I owe, each person once", () => {

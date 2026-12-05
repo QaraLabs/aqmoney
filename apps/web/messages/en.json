@@ -100,6 +100,7 @@
   "accounts_debts_owed_to_me": "Owe me",
   "accounts_debts_i_owe": "I owe",
   "accounts_archived": "Archived",
+  "accounts_not_in_balance": "Not in Balance, counted in the group total",
   "accounts_archived_more": "More accounts",
   "accounts_archived_less": "Collapse",
   "accounts_someone": "Someone",

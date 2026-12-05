@@ -15,7 +15,8 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // The numbers of the accounts panel (DESIGN.md, Layout): "Balance" over the in-balance accounts, a converted
 // total per group, and the debts per person. Every total is converted to the main currency and keeps the date of
-// the oldest rate it used.
+// the oldest rate it used. A group total adds up every open account it lists, in the balance or not; the rows
+// kept out of the balance carry a mark, so the difference between Balance and the totals is accounted for.
 
 export interface PanelGroup {
   readonly group: AccountGroup;
@@ -31,6 +32,13 @@ export interface PanelGroup {
 
 /** An account's server-computed balance, in its own currency. */
 export const balanceOf = (a: Account): Money => money(a.balance, a.instrument);
+
+/**
+ * An open account listed in a group, and counted in its total, but left out of "Balance": its row carries a mark. The debt account is not
+ * listed (Debts shows people), and an archived account is marked Archived instead.
+ */
+export const outOfBalance = (a: Account): boolean =>
+  !a.inBalance && !a.archive && a.type !== "debt";
 
 /**
  * "Balance" and all four groups in panel order, empty ones too. Pass every account, archived ones included: they
@@ -220,11 +228,7 @@ export function accountsPanel({
   readonly merchantsById: ReadonlyMap<string, Merchant>;
   readonly currency: InstrumentId;
   readonly rates: ReadonlyMap<InstrumentId, Rate>;
-}): {
-  readonly balance: ConvertedTotal;
-  readonly groups: readonly PanelGroup[];
-  readonly debts: Debts;
-} {
+}): ReturnType<typeof panelGroups> & { readonly debts: Debts } {
   const debtAccounts = new Set(accounts.filter((a) => a.type === "debt").map((a) => a.id));
   return {
     ...panelGroups(accounts, currency, rates),

@@ -40,6 +40,8 @@ export const demoIds = {
     oldLoan: "10000000-0000-4000-8000-00000000000a",
     /** Emptied and archived. */
     oldCard: "10000000-0000-4000-8000-00000000000b",
+    /** A business card kept out of the balance, listed with the other cards. */
+    businessCard: "10000000-0000-4000-8000-00000000000c",
     /** Another client's data account: hidden and never written. */
     service: "10000000-0000-4000-8000-0000000000ff",
   },
@@ -869,6 +871,15 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       company: FREEDOM,
       syncID: ["7310"],
       startBalance: 300,
+    }),
+    account({
+      id: A.businessCard,
+      type: "ccard",
+      title: "Freedom Business",
+      instrument: KZT,
+      company: FREEDOM,
+      inBalance: false,
+      startBalance: 420000,
     }),
     account({
       id: A.usdt,
