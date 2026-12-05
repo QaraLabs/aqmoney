@@ -2,8 +2,8 @@ import { change, fromUnits, subtractMoney, type Money } from "#/lib/money.ts";
 import type { Month } from "#/lib/month.ts";
 
 // What changed (DESIGN.md, Breakdown): every line that had anything in the last six months, with
-// its months up to the chosen one, its change against the month before, and the shape of those
-// six months, so one lumpy month does not read as a trend.
+// its months up to the chosen one, its change against what the month is compared with, and the
+// shape of those six months, so one lumpy month does not read as a trend.
 
 export const TREND_PATTERNS = ["growing", "falling", "volatile", "steady"] as const;
 export type TrendPattern = (typeof TREND_PATTERNS)[number];
@@ -24,9 +24,9 @@ export interface LineTrend<G extends Line = Line> {
   readonly group: G;
   /** Its total in each month up to the chosen one, oldest first; zero where it had nothing. */
   readonly series: readonly Money[];
-  /** The chosen month against the month before. */
+  /** The chosen month against what it is compared with. */
   readonly delta: Money;
-  /** Relative change; null when it had nothing the month before. */
+  /** Relative change; null when it had nothing there. */
   readonly change: number | null;
   readonly pattern: TrendPattern;
 }
@@ -64,6 +64,8 @@ export function patternOf(values: readonly number[]): TrendPattern {
 export function lineTrends<G extends Line>(
   months: readonly MonthLines<G>[],
   selected: Month,
+  /** Each line's total in what the month is compared with (`periodTotals`); missing, zero. */
+  compared: ReadonlyMap<string, Money>,
 ): LineTrend<G>[] {
   const upTo = months.filter((b) => b.month <= selected);
   const current = upTo.at(-1);
@@ -77,7 +79,7 @@ export function lineTrends<G extends Line>(
   const trends = [...latest].map(([key, group]): LineTrend<G> => {
     const series = upTo.map((b) => b.groups.find((g) => g.key === key)?.total ?? zero);
     const now = series.at(-1) ?? zero;
-    const before = series.at(-2) ?? zero;
+    const before = compared.get(key) ?? zero;
     return {
       group,
       series,

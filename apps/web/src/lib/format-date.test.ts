@@ -6,6 +6,7 @@ import {
   formatDay,
   formatMonth,
   formatComparedMonth,
+  formatDayRange,
   formatMonthInText,
   formatShortDate,
 } from "./format-date";
@@ -54,6 +55,14 @@ describe("compared month", () => {
     const nov = monthSchema.parse("2026-11");
     expect(formatComparedMonth(nov, "en")).toBe("November");
     expect(formatComparedMonth(nov, "ru")).toBe("ноября");
+  });
+
+  it("names the same days of a month, across its end and outside this year", () => {
+    expect(formatDayRange("2026-11-01", "2026-11-05", "en", now)).toMatch(/^1\s?–\s?5 Nov$/);
+    expect(formatDayRange("2026-11-25", "2026-12-02", "ru", now)).toMatch(
+      /^25 нояб\.\s?–\s?2 дек\.$/,
+    );
+    expect(formatDayRange("2025-12-01", "2025-12-05", "en", now)).toMatch(/2025/);
   });
 });
 

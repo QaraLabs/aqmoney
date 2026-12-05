@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
+import { compareSearch } from "#/lib/compare.ts";
 import { documentTitle } from "#/lib/document-title.ts";
 import { formatMonth } from "#/lib/format-date.ts";
 import { currentMonth, monthSchema } from "#/lib/month.ts";
@@ -19,6 +20,8 @@ import { BREAKDOWN_CHARTS, BREAKDOWN_GROUPINGS, BREAKDOWN_KINDS } from "./-lib/v
 export const Route = createFileRoute("/(app)/analytics/")({
   validateSearch: z.object({
     month: z.catch(z.optional(monthSchema), undefined),
+    // what the month is compared with; without it, the month before (`#/lib/compare.ts`)
+    compare: compareSearch,
     kind: z.catch(z.optional(z.enum(BREAKDOWN_KINDS)), undefined),
     by: z.catch(z.optional(z.enum(BREAKDOWN_GROUPINGS)), undefined),
     chart: z.catch(z.optional(z.enum(BREAKDOWN_CHARTS)), undefined),

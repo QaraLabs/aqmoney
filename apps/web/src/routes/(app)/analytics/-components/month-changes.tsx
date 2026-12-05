@@ -14,10 +14,10 @@ import {
 } from "#/components/ui/card.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { BreakdownGroup, MonthBreakdown } from "#/lib/breakdown.ts";
-import { formatComparedMonth } from "#/lib/format-date.ts";
 import { formatChange } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { shiftMonth, type Month } from "#/lib/month.ts";
+import type { Money } from "#/lib/money.ts";
+import type { Month } from "#/lib/month.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import {
@@ -29,7 +29,7 @@ import {
 
 // What changed (DESIGN.md, Breakdown): every line of the last six months, grouped by the shape of
 // those months (growing, falling, up and down, steady), each with its months as a sparkline up to
-// the chosen one and its change against the month before, in its money colour: green where it is
+// the chosen one and its change against what the month is compared with, in its money colour: green where it is
 // good news (less spending, more income), plain ink where it is not. Nothing is left out, and one
 // line takes one row of the card's full width, so its name is read whole; the card is as long as
 // its lines.
@@ -45,6 +45,9 @@ export function MonthChanges({
   months,
   selected,
   breakdown: b,
+  compared,
+  comparedName,
+  sameDays,
   ledger,
 }: {
   /** Consecutive months, oldest first, with `selected` among them. */
@@ -52,10 +55,16 @@ export function MonthChanges({
   selected: Month;
   /** The chosen month's breakdown, which names and colours the lines. */
   breakdown: MonthBreakdown;
+  /** Each line's total in what the month is compared with (`periodTotals`). */
+  compared: ReadonlyMap<string, Money>;
+  /** That base as the title names it: "November", "a typical month". */
+  comparedName: string;
+  /** The months are cut to the days the running month has had (`sameDays`), as the caption says. */
+  sameDays: boolean;
   ledger: Ledger;
 }) {
   const locale = useSelector(localeAtom);
-  const trends = lineTrends(months, selected);
+  const trends = lineTrends(months, selected, compared);
   const sections = TREND_PATTERNS.map((pattern) => ({
     pattern,
     lines: trends.filter((t) => t.pattern === pattern),
@@ -64,12 +73,10 @@ export function MonthChanges({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          {m.analytics_changed_since({
-            month: formatComparedMonth(shiftMonth(selected, -1), locale),
-          })}
-        </CardTitle>
-        <CardDescription>{m.analytics_trend_caption()}</CardDescription>
+        <CardTitle>{m.analytics_changed_vs({ month: comparedName })}</CardTitle>
+        <CardDescription>
+          {sameDays ? m.analytics_trend_caption_days() : m.analytics_trend_caption()}
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {sections.length === 0 ? (

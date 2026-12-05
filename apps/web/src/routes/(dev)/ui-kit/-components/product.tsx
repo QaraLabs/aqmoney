@@ -49,6 +49,8 @@ import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import type { BreakdownKind } from "#/lib/breakdown.ts";
+import { comparisons, type CompareBase } from "#/lib/compare.ts";
+import { ComparePicker } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
 import { PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
@@ -486,17 +488,25 @@ function Controls() {
   const [period, setPeriod] = useState<(typeof periods)[number]>("1y");
   const [month, setMonth] = useState<Month>(currentMonth());
   const [kind, setKind] = useState<BreakdownKind>("expense");
+  const [compare, setCompare] = useState<CompareBase>("previous");
+  const options = comparisons(month, { today: isoDate(new Date()), startDay: 1, first: undefined });
   return (
     <Section
       id="product-controls"
       title="Product controls"
-      description="Composed from the primitives: the page header, the month picker, chips, the segmented control and shortcut keys."
+      description="Composed from the primitives: the page header, what the month is compared with, the month picker, chips, the segmented control and shortcut keys."
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <Example title="Page header" className="lg:col-span-2" stage="page">
           <PageHeader className="w-full">
             <PageHeaderTitle>Overview</PageHeaderTitle>
             <PageHeaderControls>
+              <ComparePicker
+                base={compare}
+                comparisons={options}
+                onBaseChange={setCompare}
+                className="max-sm:w-full"
+              />
               <MonthPicker month={month} onMonthChange={setMonth} className="max-sm:w-full" />
             </PageHeaderControls>
           </PageHeader>

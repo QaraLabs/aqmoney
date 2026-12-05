@@ -40,8 +40,15 @@ describe("lineTrends", () => {
     taxi: [200, 180, 170, 140, 120, 0],
   });
 
-  it("lists every line of the six months, by pattern, with its change from the month before", () => {
-    const trends = lineTrends(data, JUN);
+  // May's totals, what June is compared with by default
+  const may = new Map([
+    ["rent", kzt(300)],
+    ["food", kzt(180)],
+    ["taxi", kzt(120)],
+  ]);
+
+  it("lists every line of the six months, by pattern, with its change from what it is compared with", () => {
+    const trends = lineTrends(data, JUN, may);
     expect(trends.map((t) => [t.group.key, t.pattern, t.delta.units])).toEqual([
       ["food", "growing", toUnits(20)],
       ["taxi", "falling", toUnits(-120)],
@@ -51,9 +58,16 @@ describe("lineTrends", () => {
     expect(trends[1]?.change).toBe(-1);
   });
 
+  it("takes the change from the totals compared with, whatever the months before", () => {
+    const typical = new Map([["food", kzt(160)]]);
+    const trends = lineTrends(data, JUN, typical);
+    expect(trends.find((t) => t.group.key === "food")?.delta).toEqual(kzt(40));
+    // a line missing there had nothing to compare with
+    expect(trends.find((t) => t.group.key === "rent")?.change).toBeNull();
+  });
+
   it("ignores the months after the chosen one", () => {
-    const may = shiftMonth(JUN, -1);
-    const trends = lineTrends(data, may);
+    const trends = lineTrends(data, shiftMonth(JUN, -1), new Map());
     expect(trends.find((t) => t.group.key === "taxi")?.series).toHaveLength(5);
   });
 });

@@ -32,9 +32,15 @@ describe("category spending", () => {
     const both = nov.groups.filter((g) => g.key !== "" && oct.groups.some((o) => o.key === g.key));
     expect(both.length).toBeGreaterThan(0);
     for (const g of both) {
-      const lines = categorySpending(transactions, nov, oct, g.key, ctx, "2026-11-30");
+      const lines = categorySpending(transactions, nov, [oct], g.key, ctx, "2026-11-30");
       expect(lines.current.at(-1)?.total).toEqual(g.total);
       expect(lines.previous.at(-1)?.total).toEqual(oct.groups.find((o) => o.key === g.key)?.total);
     }
+  });
+
+  it("draws nothing to compare with when there is no base", () => {
+    const nov = monthBreakdown(transactions, NOV, "expense", "category", ctx);
+    const key = nov.groups.find((g) => g.key !== "")?.key ?? "";
+    expect(categorySpending(transactions, nov, [], key, ctx, "2026-11-30").previous).toEqual([]);
   });
 });

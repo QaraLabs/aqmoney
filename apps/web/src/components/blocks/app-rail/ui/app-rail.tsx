@@ -29,7 +29,8 @@ import { m } from "#/shared/i18n/messages.js";
 // sheet (below `lg`, where the panel is a sheet; wider, the panel has its own toggle), the
 // command menu, sync and settings. 48px buttons with 24px icons and tooltips that
 // name the shortcut; the active screen sits on the `selected` fill. Moving between screens keeps
-// the selected account, and the month between the screens that go by month.
+// the selected account, and the month and what it is compared with between the screens that go by
+// month.
 //
 // On a phone (below `sm`) the rail is a bar along the bottom of the screen, in thumb reach, above
 // the home indicator (the safe area): five 48px targets, which fit a 320px screen. Overview,
@@ -49,8 +50,8 @@ export function AppRail({
   onOpenPalette: () => void;
 }) {
   const matchRoute = useMatchRoute();
-  const { account, month } = useSearch({ strict: false });
-  const keep = { account, month };
+  const { account, month, compare } = useSearch({ strict: false });
+  const keep = { account, month, compare };
   const phone = !useMediaQuery("(min-width: 640px)");
   const side = phone ? "top" : "right";
   const trendsActive = Boolean(matchRoute({ to: "/trends" }));

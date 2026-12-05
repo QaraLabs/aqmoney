@@ -2,6 +2,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
 
+import { ComparePicker } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
@@ -12,7 +13,8 @@ import { Card, CardContent } from "#/components/ui/card.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
-import { currentMonth, shiftMonth, type Month } from "#/lib/month.ts";
+import { comparisons } from "#/lib/compare.ts";
+import { currentMonth, isoDate, shiftMonth, type Month } from "#/lib/month.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
@@ -71,7 +73,8 @@ export function BreakdownPage() {
 function BreakdownControls() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
-  const now = currentMonth(useMonthStartDay());
+  const startDay = useMonthStartDay();
+  const now = currentMonth(startDay);
   const month = search.month ?? now;
   const show = (next: Month) =>
     void navigate({ search: (prev) => ({ ...prev, month: next === now ? undefined : next }) });
@@ -81,6 +84,7 @@ function BreakdownControls() {
     enabled: first === undefined || month > first,
   });
   useHotkey(shortcuts.nextMonth, () => show(shiftMonth(month, 1)), monthStepOptions);
+  const options = comparisons(month, { today: isoDate(new Date()), startDay, first });
 
   return (
     <>
@@ -112,6 +116,17 @@ function BreakdownControls() {
             {m.analytics_optional_only()}
           </Toggle>
         )}
+        <ComparePicker
+          base={search.compare ?? "previous"}
+          comparisons={options}
+          onBaseChange={(next) =>
+            void navigate({
+              search: (prev) => ({ ...prev, compare: next === "previous" ? undefined : next }),
+              replace: true,
+            })
+          }
+          className="max-sm:w-full"
+        />
         <MonthPicker month={month} first={first} onMonthChange={show} className="max-sm:w-full" />
       </PageHeaderControls>
     </>

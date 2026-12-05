@@ -110616,6 +110616,2030 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "H6COQ",
+          "x": 0,
+          "y": 15614,
+          "name": "Track · Compare",
+          "gap": 120,
+          "children": [
+            {
+              "type": "frame",
+              "id": "JaTxZ",
+              "name": "Compare · picker open",
+              "theme": {
+                "mode": "dark"
+              },
+              "clip": true,
+              "width": 1064,
+              "height": 350,
+              "fill": "$background",
+              "layout": "vertical",
+              "gap": 16,
+              "padding": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "aBtqa",
+                  "name": "Page header",
+                  "width": "fill_container",
+                  "padding": [
+                    0,
+                    4
+                  ],
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "CZHPP",
+                      "name": "Page title",
+                      "fill": "$on-surface",
+                      "content": "Overview",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 20,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "E6Rsou",
+                      "name": "Period controls",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Y2Mn7",
+                          "name": "Compare picker",
+                          "fill": "$selected",
+                          "cornerRadius": 8,
+                          "stroke": "$outline-strong",
+                          "strokeWidth": 1,
+                          "gap": 6,
+                          "padding": [
+                            6,
+                            8,
+                            6,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "gSK0t",
+                              "name": "Compare prefix",
+                              "fill": "$on-surface-faint",
+                              "content": "vs",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "qViP6",
+                              "name": "Compare value",
+                              "fill": "$on-surface",
+                              "content": "Last month",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "gXJgm",
+                              "name": "caret",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "chevron-down",
+                              "library": "lucide",
+                              "fill": "$on-surface-variant"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "y8JnN",
+                          "name": "Month switcher",
+                          "fill": "$surface-raised",
+                          "cornerRadius": 8,
+                          "gap": 8,
+                          "padding": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "STid3",
+                              "name": "prev",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "chevron-left",
+                              "library": "lucide",
+                              "fill": "$on-surface-variant"
+                            },
+                            {
+                              "type": "text",
+                              "id": "WZla8",
+                              "name": "Month label",
+                              "fill": "$on-surface",
+                              "content": "December 2026",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "HauFC",
+                              "name": "next",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "chevron-right",
+                              "library": "lucide",
+                              "fill": "$on-surface-faint"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "v0CZ5",
+                  "name": "Stat cards",
+                  "width": "fill_container",
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "hvG2v",
+                      "name": "Stat Income",
+                      "width": "fill_container",
+                      "height": 178,
+                      "fill": "$surface",
+                      "cornerRadius": 12,
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "RoHh9",
+                          "name": "Income label",
+                          "fill": "$on-surface-variant",
+                          "content": "Income",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 12,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "alM2g",
+                          "name": "Income value",
+                          "fill": "$income",
+                          "content": "+513 600 ₸",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 26,
+                          "fontWeight": "500",
+                          "letterSpacing": -0.6
+                        },
+                        {
+                          "type": "frame",
+                          "id": "z6c34N",
+                          "name": "Income caption",
+                          "gap": 3,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "j3HjYU",
+                              "name": "Change",
+                              "fill": "$on-surface-variant",
+                              "content": "+6% vs",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "JXzdk",
+                              "name": "Base label",
+                              "fill": "$on-surface-variant",
+                              "content": "1–5 Nov",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "pKwWM",
+                          "name": "Spacer",
+                          "width": "fill_container",
+                          "height": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "e5M49",
+                          "name": "Fact Salary",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "P2vZb",
+                              "name": "Fact label",
+                              "fill": "$on-surface-variant",
+                              "content": "Salary",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "VEHWN",
+                              "name": "Fact value",
+                              "fill": "$on-surface",
+                              "content": "480 000 ₸",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "h8qvh",
+                          "name": "Fact Other",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lRAoe",
+                              "name": "Fact label",
+                              "fill": "$on-surface-variant",
+                              "content": "Other",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "VDnb6",
+                              "name": "Fact value",
+                              "fill": "$on-surface",
+                              "content": "33 600 ₸",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "OTOyi",
+                      "name": "Stat Expenses",
+                      "width": "fill_container",
+                      "height": 178,
+                      "fill": "$surface",
+                      "cornerRadius": 12,
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "zr4Cp",
+                          "name": "Expenses label",
+                          "fill": "$on-surface-variant",
+                          "content": "Expenses",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 12,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "eJU91",
+                          "name": "Expenses value",
+                          "fill": "$on-surface",
+                          "content": "84 320 ₸",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 26,
+                          "fontWeight": "500",
+                          "letterSpacing": -0.6
+                        },
+                        {
+                          "type": "frame",
+                          "id": "cmdad",
+                          "name": "Expenses caption",
+                          "gap": 3,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "aGO1n",
+                              "name": "Change",
+                              "fill": "$on-surface-variant",
+                              "content": "−14% vs",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "M0TuE",
+                              "name": "Base label",
+                              "fill": "$on-surface-variant",
+                              "content": "1–5 Nov",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "D3ENI",
+                          "name": "Spacer",
+                          "width": "fill_container",
+                          "height": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "jo433",
+                          "name": "Fact Optional",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "T1MnmT",
+                              "name": "Fact label",
+                              "fill": "$on-surface-variant",
+                              "content": "Optional",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "w9xmQ",
+                              "name": "Fact value",
+                              "fill": "$on-surface",
+                              "content": "21 450 ₸",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "OUPZl",
+                          "name": "Fact Loans",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "L7bdfZ",
+                              "name": "Fact label",
+                              "fill": "$on-surface-variant",
+                              "content": "Loans",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "dwHZ1",
+                              "name": "Fact value",
+                              "fill": "$on-surface",
+                              "content": "25 000 ₸",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "rle5J",
+                      "name": "Stat Spending rate",
+                      "width": "fill_container",
+                      "height": 178,
+                      "fill": "$surface",
+                      "cornerRadius": 12,
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "T6ENF",
+                          "name": "Spending rate label",
+                          "fill": "$on-surface-variant",
+                          "content": "Spending rate",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 12,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "S7x65",
+                          "name": "Spending rate value",
+                          "fill": "$on-surface",
+                          "content": "16%",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 26,
+                          "fontWeight": "500",
+                          "letterSpacing": -0.6
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lTZgT",
+                          "name": "Spending rate caption",
+                          "gap": 3,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "DpWqC",
+                              "name": "Note",
+                              "fill": "$on-surface-variant",
+                              "content": "Well within income",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "CImoB",
+                          "name": "Spacer",
+                          "width": "fill_container",
+                          "height": "fill_container"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "jnUMM",
+                      "name": "Stat Net",
+                      "width": "fill_container",
+                      "height": 178,
+                      "fill": "$surface",
+                      "cornerRadius": 12,
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "MhZNF",
+                          "name": "Net label",
+                          "fill": "$on-surface-variant",
+                          "content": "Net",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 12,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "XAlaC",
+                          "name": "Net value",
+                          "fill": "$on-surface",
+                          "content": "+404 280 ₸",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 26,
+                          "fontWeight": "500",
+                          "letterSpacing": -0.6
+                        },
+                        {
+                          "type": "frame",
+                          "id": "bNC3a",
+                          "name": "Net caption",
+                          "gap": 3,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "NrhBZ",
+                              "name": "Note",
+                              "fill": "$on-surface-variant",
+                              "content": "Income minus expenses and loans",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "v25mss",
+                          "name": "Spacer",
+                          "width": "fill_container",
+                          "height": "fill_container"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "uuwk4",
+                          "name": "Fact Saved",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "fVAso",
+                              "name": "Fact label",
+                              "fill": "$on-surface-variant",
+                              "content": "Saved",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "a6KmD",
+                              "name": "Fact value",
+                              "fill": "$on-surface",
+                              "content": "+250 000 ₸",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "oCSmn",
+                          "name": "Fact On accounts",
+                          "width": "fill_container",
+                          "justifyContent": "space_between",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "UsQ6p",
+                              "name": "Fact label",
+                              "fill": "$on-surface-variant",
+                              "content": "On accounts",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "q851Em",
+                              "name": "Fact value",
+                              "fill": "$on-surface",
+                              "content": "+154 280 ₸",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "BdjuD",
+                  "layoutPosition": "absolute",
+                  "x": 740,
+                  "y": 68,
+                  "name": "Compare menu",
+                  "width": 300,
+                  "fill": "$popover",
+                  "cornerRadius": 12,
+                  "stroke": "$outline",
+                  "strokeWidth": 1,
+                  "effect": {
+                    "type": "shadow",
+                    "shadowType": "outer",
+                    "color": "#00000066",
+                    "offset": {
+                      "x": 0,
+                      "y": 8
+                    },
+                    "blur": 24
+                  },
+                  "layout": "vertical",
+                  "gap": 2,
+                  "padding": 6,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "eDckD",
+                      "name": "Option Previous month",
+                      "width": "fill_container",
+                      "fill": "$selected",
+                      "cornerRadius": 8,
+                      "gap": 10,
+                      "padding": [
+                        8,
+                        10
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "J1gxJI",
+                          "name": "Option text",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "RiZdC",
+                              "name": "Option title",
+                              "fill": "$on-surface",
+                              "content": "Previous month",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Afps0",
+                              "name": "Option detail",
+                              "fill": "$on-surface-variant",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "1–5 Nov",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "icon",
+                          "id": "GZpWE",
+                          "name": "check",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "check",
+                          "library": "lucide",
+                          "fill": "$on-surface"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "u4hQO6",
+                      "name": "Option Same month last year",
+                      "width": "fill_container",
+                      "cornerRadius": 8,
+                      "gap": 10,
+                      "padding": [
+                        8,
+                        10
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "h7T4CH",
+                          "name": "Option text",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "LYnEc",
+                              "name": "Option title",
+                              "fill": "$on-surface",
+                              "content": "Same month last year",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "UB6Dm",
+                              "name": "Option detail",
+                              "fill": "$on-surface-variant",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "1–5 Dec 2025",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "icon",
+                          "id": "Cpbk5",
+                          "name": "check",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "check",
+                          "library": "lucide",
+                          "fill": "#00000000"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "VMpwY",
+                      "name": "Option Typical month",
+                      "width": "fill_container",
+                      "cornerRadius": 8,
+                      "gap": 10,
+                      "padding": [
+                        8,
+                        10
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "W5yriz",
+                          "name": "Option text",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "pjAcZ",
+                              "name": "Option title",
+                              "fill": "$on-surface",
+                              "content": "Typical month",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "ljzf7",
+                              "name": "Option detail",
+                              "fill": "$on-surface-variant",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "Average of Sept – Nov, the same days",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "icon",
+                          "id": "m5SnNz",
+                          "name": "check",
+                          "width": 16,
+                          "height": 16,
+                          "icon": "check",
+                          "library": "lucide",
+                          "fill": "#00000000"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "gsFmJ",
+              "name": "Compare · chart, base line",
+              "theme": {
+                "mode": "dark"
+              },
+              "width": 1064,
+              "fill": "$background",
+              "layout": "vertical",
+              "gap": 16,
+              "padding": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "GgJij",
+                  "name": "Spending chart · last year",
+                  "width": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 24,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "g85qge",
+                      "name": "Chart header",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "GAlu9",
+                          "name": "Chart title",
+                          "fill": "$on-surface",
+                          "content": "Spending this month",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 13,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Tkh4l",
+                          "name": "Legend",
+                          "gap": 16,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "lqM6S",
+                              "name": "Legend December",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "lSyEX",
+                                  "name": "Swatch",
+                                  "fill": "$on-surface",
+                                  "width": 14,
+                                  "height": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "GAP56",
+                                  "name": "Legend label",
+                                  "fill": "$on-surface-variant",
+                                  "content": "December",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "t1j1PH",
+                              "name": "Legend base",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "Qbgy9",
+                                  "name": "Dashed swatch",
+                                  "gap": 3,
+                                  "children": [
+                                    {
+                                      "type": "rectangle",
+                                      "id": "scGwE",
+                                      "name": "Dash",
+                                      "fill": "$on-surface-variant",
+                                      "width": 4,
+                                      "height": 2
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "id": "Y3Pp27",
+                                      "name": "Dash",
+                                      "fill": "$on-surface-variant",
+                                      "width": 4,
+                                      "height": 2
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "id": "r6lont",
+                                      "name": "Dash",
+                                      "fill": "$on-surface-variant",
+                                      "width": 4,
+                                      "height": 2
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "t69Glu",
+                                  "name": "Base label",
+                                  "fill": "$on-surface-variant",
+                                  "content": "December 2025",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "CuN1U",
+                      "name": "Plot",
+                      "width": 968,
+                      "height": 200,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "eguvP",
+                          "x": 0,
+                          "y": 160,
+                          "name": "Grid",
+                          "fill": "$outline",
+                          "width": 968,
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "JiW5E",
+                          "x": 0,
+                          "y": 145,
+                          "name": "Y label",
+                          "fill": "$on-surface-faint",
+                          "content": "100K",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "tgdc5",
+                          "x": 0,
+                          "y": 120,
+                          "name": "Grid",
+                          "fill": "$outline",
+                          "width": 968,
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "JQL6z",
+                          "x": 0,
+                          "y": 105,
+                          "name": "Y label",
+                          "fill": "$on-surface-faint",
+                          "content": "200K",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "Ssw9i",
+                          "x": 0,
+                          "y": 80,
+                          "name": "Grid",
+                          "fill": "$outline",
+                          "width": 968,
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "Vjsqx",
+                          "x": 0,
+                          "y": 65,
+                          "name": "Y label",
+                          "fill": "$on-surface-faint",
+                          "content": "300K",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "e9lsX",
+                          "x": 0,
+                          "y": 40,
+                          "name": "Grid",
+                          "fill": "$outline",
+                          "width": 968,
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "odDts",
+                          "x": 0,
+                          "y": 25,
+                          "name": "Y label",
+                          "fill": "$on-surface-faint",
+                          "content": "400K",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "path",
+                          "id": "S41NKS",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Base line",
+                          "geometry": "M0 185.8l32.3-4.5 32.2-2.2 32.3-2.9 32.3-3.9 32.2-4.3 32.3-2.1 32.3-6.1 32.2-4.6 32.3-3.8 32.3-3.1 32.2-5.6 32.3-5 32.3-2.1 32.2-28.1 32.3-2.9 32.3-5.1 32.2-2.5 32.3-4.5 32.3-4.1 32.2-2.6 32.3-1.9 32.3-6.4 32.2-22.6 32.3-2.3 32.3-3.9 32.2-6.5 32.3-2.6 32.3-3.8 32.2-4.5 32.3-5",
+                          "viewBox": [
+                            0,
+                            0,
+                            968,
+                            200
+                          ],
+                          "width": 968,
+                          "height": 200,
+                          "stroke": "$on-surface-faint",
+                          "strokeWidth": 1.5,
+                          "strokeLinejoin": "round",
+                          "strokeDash": [
+                            4,
+                            3
+                          ]
+                        },
+                        {
+                          "type": "path",
+                          "id": "sYtz0",
+                          "x": 0,
+                          "y": 0,
+                          "name": "December line",
+                          "geometry": "M0 186.8l32.3-2.4 32.2-10.6 32.3-3.1 32.3-4.4",
+                          "viewBox": [
+                            0,
+                            0,
+                            968,
+                            200
+                          ],
+                          "width": 968,
+                          "height": 200,
+                          "stroke": "$on-surface",
+                          "strokeWidth": 2,
+                          "strokeLinejoin": "round"
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "jFr5i",
+                          "x": 125.06666666666666,
+                          "y": 162.272,
+                          "name": "Today dot",
+                          "fill": "$on-surface",
+                          "width": 8,
+                          "height": 8
+                        },
+                        {
+                          "type": "frame",
+                          "id": "j7dDaJ",
+                          "x": 141.06666666666666,
+                          "y": 122.27199999999999,
+                          "name": "Today tag",
+                          "fill": "$surface-raised",
+                          "cornerRadius": 8,
+                          "layout": "vertical",
+                          "gap": 2,
+                          "padding": [
+                            6,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "wPXVy",
+                              "name": "Tag now",
+                              "fill": "$on-surface",
+                              "content": "84 320 ₸ by 5 Dec",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "XlGpm",
+                              "name": "Tag base",
+                              "fill": "$on-surface-variant",
+                              "content": "69 400 ₸ by 5 Dec 2025 · +22%",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "zHgt1",
+                      "name": "X axis",
+                      "width": 968,
+                      "height": 14,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Tm2Em",
+                          "x": -4,
+                          "y": 0,
+                          "name": "Day 1",
+                          "fill": "$on-surface-faint",
+                          "content": "1",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "D1DzP",
+                          "x": 125.06666666666666,
+                          "y": 0,
+                          "name": "Day 5",
+                          "fill": "$on-surface",
+                          "content": "Today",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "yvFtp",
+                          "x": 286.4,
+                          "y": 0,
+                          "name": "Day 10",
+                          "fill": "$on-surface-faint",
+                          "content": "10",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "MCruy",
+                          "x": 447.73333333333335,
+                          "y": 0,
+                          "name": "Day 15",
+                          "fill": "$on-surface-faint",
+                          "content": "15",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "gIhQW",
+                          "x": 609.0666666666666,
+                          "y": 0,
+                          "name": "Day 20",
+                          "fill": "$on-surface-faint",
+                          "content": "20",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "VzYgd",
+                          "x": 770.4000000000001,
+                          "y": 0,
+                          "name": "Day 25",
+                          "fill": "$on-surface-faint",
+                          "content": "25",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "UUlPZ",
+                          "x": 952,
+                          "y": 0,
+                          "name": "Day 31",
+                          "fill": "$on-surface-faint",
+                          "content": "31",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "t2sbfr",
+                  "name": "Spending chart · typical",
+                  "width": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "layout": "vertical",
+                  "gap": 16,
+                  "padding": 24,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "NfUlY",
+                      "name": "Chart header",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "W7FvYf",
+                          "name": "Chart title",
+                          "fill": "$on-surface",
+                          "content": "Spending this month",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 13,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "P7IYhN",
+                          "name": "Legend",
+                          "gap": 16,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "gWIQF",
+                              "name": "Legend December",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "rectangle",
+                                  "id": "FeGnX",
+                                  "name": "Swatch",
+                                  "fill": "$on-surface",
+                                  "width": 14,
+                                  "height": 2
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "tocQ2",
+                                  "name": "Legend label",
+                                  "fill": "$on-surface-variant",
+                                  "content": "December",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ZCwRI",
+                              "name": "Legend base",
+                              "gap": 8,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "zZckh",
+                                  "name": "Dashed swatch",
+                                  "gap": 3,
+                                  "children": [
+                                    {
+                                      "type": "rectangle",
+                                      "id": "i4Smn4",
+                                      "name": "Dash",
+                                      "fill": "$on-surface-variant",
+                                      "width": 4,
+                                      "height": 2
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "id": "h9971a",
+                                      "name": "Dash",
+                                      "fill": "$on-surface-variant",
+                                      "width": 4,
+                                      "height": 2
+                                    },
+                                    {
+                                      "type": "rectangle",
+                                      "id": "spiB6",
+                                      "name": "Dash",
+                                      "fill": "$on-surface-variant",
+                                      "width": 4,
+                                      "height": 2
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "GKqRM",
+                                  "name": "Base label",
+                                  "fill": "$on-surface-variant",
+                                  "content": "Typical month (Sep–Nov)",
+                                  "fontFamily": "$font-sans",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ZEQgb",
+                      "name": "Plot",
+                      "width": 968,
+                      "height": 200,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "rectangle",
+                          "id": "W1Pn9",
+                          "x": 0,
+                          "y": 160,
+                          "name": "Grid",
+                          "fill": "$outline",
+                          "width": 968,
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "DNiZD",
+                          "x": 0,
+                          "y": 145,
+                          "name": "Y label",
+                          "fill": "$on-surface-faint",
+                          "content": "100K",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "Udd3i",
+                          "x": 0,
+                          "y": 120,
+                          "name": "Grid",
+                          "fill": "$outline",
+                          "width": 968,
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "C6nHH",
+                          "x": 0,
+                          "y": 105,
+                          "name": "Y label",
+                          "fill": "$on-surface-faint",
+                          "content": "200K",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "JxFKF",
+                          "x": 0,
+                          "y": 80,
+                          "name": "Grid",
+                          "fill": "$outline",
+                          "width": 968,
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "TUNZR",
+                          "x": 0,
+                          "y": 65,
+                          "name": "Y label",
+                          "fill": "$on-surface-faint",
+                          "content": "300K",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "mSSZu",
+                          "x": 0,
+                          "y": 40,
+                          "name": "Grid",
+                          "fill": "$outline",
+                          "width": 968,
+                          "height": 1
+                        },
+                        {
+                          "type": "text",
+                          "id": "VGhhy",
+                          "x": 0,
+                          "y": 25,
+                          "name": "Y label",
+                          "fill": "$on-surface-faint",
+                          "content": "400K",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "path",
+                          "id": "msrC5",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Base line",
+                          "geometry": "M0 185l32.3-6 32.2-4.9 32.3-4.6 32.3-4.7 32.2-4.4 32.3-3.8 32.3-3.8 32.2-4.3 32.3-9.6 32.3-4.3 32.2-5.3 32.3-5.8 32.3-4.7 32.2-5.2 32.3-4.5 32.3-5.6 32.2-5 32.3-4 32.3-14.7 32.2-3.4 32.3-5.1 32.3-2.8 32.2-2.9 32.3-3.3 32.3-5.4 32.2-9.4 32.3-4.1 32.3-4.8 32.2-3.7 32.3-4.1",
+                          "viewBox": [
+                            0,
+                            0,
+                            968,
+                            200
+                          ],
+                          "width": 968,
+                          "height": 200,
+                          "stroke": "$on-surface-faint",
+                          "strokeWidth": 1.5,
+                          "strokeLinejoin": "round",
+                          "strokeDash": [
+                            4,
+                            3
+                          ]
+                        },
+                        {
+                          "type": "path",
+                          "id": "pwlCF",
+                          "x": 0,
+                          "y": 0,
+                          "name": "December line",
+                          "geometry": "M0 186.8l32.3-2.4 32.2-10.6 32.3-3.1 32.3-4.4",
+                          "viewBox": [
+                            0,
+                            0,
+                            968,
+                            200
+                          ],
+                          "width": 968,
+                          "height": 200,
+                          "stroke": "$on-surface",
+                          "strokeWidth": 2,
+                          "strokeLinejoin": "round"
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "OaVc2",
+                          "x": 125.06666666666666,
+                          "y": 162.272,
+                          "name": "Today dot",
+                          "fill": "$on-surface",
+                          "width": 8,
+                          "height": 8
+                        },
+                        {
+                          "type": "frame",
+                          "id": "hVqvK",
+                          "x": 141.06666666666666,
+                          "y": 122.27199999999999,
+                          "name": "Today tag",
+                          "fill": "$surface-raised",
+                          "cornerRadius": 8,
+                          "layout": "vertical",
+                          "gap": 2,
+                          "padding": [
+                            6,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "z3n18q",
+                              "name": "Tag now",
+                              "fill": "$on-surface",
+                              "content": "84 320 ₸ by 5 Dec",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "khsEa",
+                              "name": "Tag base",
+                              "fill": "$on-surface-variant",
+                              "content": "87 900 ₸ typical by the 5th · −4%",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Dnzap",
+                      "name": "X axis",
+                      "width": 968,
+                      "height": 14,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "j9SCX5",
+                          "x": -4,
+                          "y": 0,
+                          "name": "Day 1",
+                          "fill": "$on-surface-faint",
+                          "content": "1",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "vm9DZ",
+                          "x": 125.06666666666666,
+                          "y": 0,
+                          "name": "Day 5",
+                          "fill": "$on-surface",
+                          "content": "Today",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "U9DCUb",
+                          "x": 286.4,
+                          "y": 0,
+                          "name": "Day 10",
+                          "fill": "$on-surface-faint",
+                          "content": "10",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "K9SccE",
+                          "x": 447.73333333333335,
+                          "y": 0,
+                          "name": "Day 15",
+                          "fill": "$on-surface-faint",
+                          "content": "15",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ZP6iY",
+                          "x": 609.0666666666666,
+                          "y": 0,
+                          "name": "Day 20",
+                          "fill": "$on-surface-faint",
+                          "content": "20",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "lED04",
+                          "x": 770.4000000000001,
+                          "y": 0,
+                          "name": "Day 25",
+                          "fill": "$on-surface-faint",
+                          "content": "25",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "xomTQ",
+                          "x": 952,
+                          "y": 0,
+                          "name": "Day 31",
+                          "fill": "$on-surface-faint",
+                          "content": "31",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "HORyg",
+              "name": "Compare · Breakdown, typical",
+              "theme": {
+                "mode": "dark"
+              },
+              "width": 720,
+              "fill": "$background",
+              "layout": "vertical",
+              "gap": 16,
+              "padding": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Y92dx",
+                  "name": "Page header",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "cCUBr",
+                      "name": "Page title",
+                      "fill": "$on-surface",
+                      "content": "Breakdown",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 20,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "F3chbC",
+                      "name": "Period controls",
+                      "gap": 8,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "HqAdH",
+                          "name": "Compare picker",
+                          "fill": "$surface-raised",
+                          "cornerRadius": 8,
+                          "gap": 6,
+                          "padding": [
+                            6,
+                            8,
+                            6,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "WtE58",
+                              "name": "Compare prefix",
+                              "fill": "$on-surface-faint",
+                              "content": "vs",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "wvQJD",
+                              "name": "Compare value",
+                              "fill": "$on-surface",
+                              "content": "Avg. month",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "kF2dX",
+                              "name": "caret",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "chevron-down",
+                              "library": "lucide",
+                              "fill": "$on-surface-variant"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "vPn33",
+                          "name": "Month switcher",
+                          "fill": "$surface-raised",
+                          "cornerRadius": 8,
+                          "gap": 8,
+                          "padding": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "YHkrT",
+                              "name": "prev",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "chevron-left",
+                              "library": "lucide",
+                              "fill": "$on-surface-variant"
+                            },
+                            {
+                              "type": "text",
+                              "id": "bi1Zc",
+                              "name": "Month label",
+                              "fill": "$on-surface",
+                              "content": "October 2026",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "HAswH",
+                              "name": "next",
+                              "width": 16,
+                              "height": 16,
+                              "icon": "chevron-right",
+                              "library": "lucide",
+                              "fill": "$on-surface-variant"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "abMgr",
+                  "name": "Total card",
+                  "width": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": 24,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "EA96O",
+                      "name": "Total label",
+                      "fill": "$on-surface-variant",
+                      "content": "Expenses",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ZnG8z",
+                      "name": "Total row",
+                      "gap": 12,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "gUY3a",
+                          "name": "Total value",
+                          "fill": "$on-surface",
+                          "content": "448 500 ₸",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 26,
+                          "fontWeight": "500",
+                          "letterSpacing": -0.6
+                        },
+                        {
+                          "type": "frame",
+                          "id": "RrNjA",
+                          "name": "Delta pill",
+                          "fill": "$surface-raised",
+                          "cornerRadius": 999,
+                          "padding": [
+                            3,
+                            8
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "LFNUy",
+                              "name": "Delta text",
+                              "fill": "$on-surface",
+                              "content": "+6%",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "A9N415",
+                      "name": "Base line",
+                      "fill": "$on-surface-variant",
+                      "content": "423 100 ₸ in a typical month (July–September)",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "TyF4G",
+                  "name": "What changed",
+                  "width": "fill_container",
+                  "fill": "$surface",
+                  "cornerRadius": 12,
+                  "layout": "vertical",
+                  "gap": 14,
+                  "padding": 24,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Ah6nM",
+                      "name": "Changed title",
+                      "fill": "$on-surface",
+                      "content": "What changed vs a typical month",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 13,
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Yo18g",
+                      "name": "Row Groceries",
+                      "width": "fill_container",
+                      "gap": 10,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "xb8MW",
+                          "name": "Chip",
+                          "fill": "$category-1",
+                          "width": 10,
+                          "height": 10
+                        },
+                        {
+                          "type": "text",
+                          "id": "IjA4f",
+                          "name": "Row name",
+                          "fill": "$on-surface",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Groceries",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 13,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "fF77O",
+                          "name": "Row change",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "alignItems": "end",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "xFk5n",
+                              "name": "Row amount",
+                              "fill": "$on-surface",
+                              "content": "+18 400 ₸",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "F1OC9",
+                              "name": "Row percent",
+                              "fill": "$on-surface-variant",
+                              "content": "+21%",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "J8KNve",
+                      "name": "Row Transport",
+                      "width": "fill_container",
+                      "gap": 10,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "S05u2",
+                          "name": "Chip",
+                          "fill": "$category-3",
+                          "width": 10,
+                          "height": 10
+                        },
+                        {
+                          "type": "text",
+                          "id": "MdFFu",
+                          "name": "Row name",
+                          "fill": "$on-surface",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Transport",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 13,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "eqdCE",
+                          "name": "Row change",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "alignItems": "end",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "rjTXm",
+                              "name": "Row amount",
+                              "fill": "$on-surface",
+                              "content": "+9 200 ₸",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "R7siAQ",
+                              "name": "Row percent",
+                              "fill": "$on-surface-variant",
+                              "content": "+34%",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "EmSx3",
+                      "name": "Row Eating out",
+                      "width": "fill_container",
+                      "gap": 10,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "d95txp",
+                          "name": "Chip",
+                          "fill": "$category-5",
+                          "width": 10,
+                          "height": 10
+                        },
+                        {
+                          "type": "text",
+                          "id": "CDQAU",
+                          "name": "Row name",
+                          "fill": "$on-surface",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "Eating out",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 13,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "r0kAcx",
+                          "name": "Row change",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "alignItems": "end",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "xvs4D",
+                              "name": "Row amount",
+                              "fill": "$income",
+                              "content": "−12 600 ₸",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 13,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "KWZaj",
+                              "name": "Row percent",
+                              "fill": "$on-surface-variant",
+                              "content": "−28%",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }
