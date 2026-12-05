@@ -10,6 +10,7 @@ import { fixtureSource } from "./source";
 import {
   buildTransaction,
   deletedTransaction,
+  restoredTransaction,
   InvalidDraftError,
   transactionsQuery,
   type TransactionDraft,
@@ -171,7 +172,7 @@ describe("buildTransaction", () => {
     }
   });
 
-  it("is accepted by the engine and soft-deleted with deleted: true", async () => {
+  it("is accepted by the engine, soft-deleted with deleted: true and restored with deleted: false", async () => {
     const replica = createReplica(fixtureSource(d));
     await replica.sync();
     const t = buildTransaction(
@@ -182,6 +183,8 @@ describe("buildTransaction", () => {
     expect(replica.get("transaction").get(t.id)?.outcome).toBe(990);
     await replica.save({ transaction: [deletedTransaction(t)] });
     expect(replica.get("transaction").get(t.id)?.deleted).toBe(true);
+    await replica.save({ transaction: [restoredTransaction(t)] });
+    expect(replica.get("transaction").get(t.id)?.deleted).toBe(false);
   });
 });
 

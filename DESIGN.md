@@ -552,12 +552,20 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   button shows only its funnel and count). Period, the header's presets and Custom (two date
   fields) as a wrapping row of toggles; Type, the four types as toggles; Account, Category and
   Payee, each a field of removable chips that searches the ledger's names; then "No category
-  only", "Refunds only" and "With a receipt only" as switches ("Show deleted" joins them); Clear
+  only", "Refunds only" and "With a receipt only" as switches; Clear
   filters at the end. Each filter is its own search param (`types`, `accounts`, `categories`,
   `payees`, `uncategorised`, `refunds`, `receipts`; accounts and categories by id, so a rename keeps
   a link), and the panel keeps no state: each control reads its param and writes it back, so the
   chips, a link and the panel always agree. Values of one filter are alternatives; different
   filters and the search must all hold. A category takes its subcategories.
+- **Deleted transactions.** ZenMoney keeps a deleted transaction, so it can come back. They are a
+  hidden filter, with no button, switch or chip: `deleted=true` on Transactions adds deleted rows to
+  the list, with any search, filters and period, so a list with them stays a link. No other list
+  shows them. A deleted row is listed in its day, faded, its second line starting "Deleted"
+  and its amounts struck through; no total counts it, a day's heading, Summary or any report.
+  Opening one shows that it is deleted and Restore, in place of the editor; its right-click
+  menu starts with Restore, and a selection holding deleted rows offers Restore alone. Restore
+  saves the row back as any other save. Deleting from the editor ends in a toast with Undo.
 - **Summary pane.** Summary (a chart toggle beside New) opens the pane the editor uses, when no
   transaction is open: how many transactions and over which days, income minus expenses, then
   income, expenses, transfers and debts apart, then expenses by category as one bar of shares
@@ -686,7 +694,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   row, `Esc` clears). Shift with a click on a row or its box, or `⇧X`, ticks every row from
   the one last clicked, as a file list does; ⌘ or Ctrl and a click still open a new tab. A ticked
   row is on `selected`. While rows are ticked, the search's row turns
-  into the selection's: clear ×, the count, and Merge from two rows. The dialog shows the rows, an
+  into the selection's: clear ×, the count, Change, and Merge from two rows (Restore alone when a
+  ticked row is deleted). The dialog shows the rows, an
   arrow, and the one row they become as the list will show it, titled by its kind ("Merge into an
   expense"). Expenses and income on one account net out (a 3 000 ₸ purchase and 120 ₸ change make
   a 2 880 ₸ expense) on the largest row of the side that wins, which keeps its category, payee and

@@ -27,7 +27,7 @@ interface RowProps extends useRender.ComponentProps<"div"> {
   /** Lit from outside, as a chart's hovered mark lights its row in a ranked list. */
   highlighted?: boolean;
   density?: "default" | "compact";
-  /** Kept for its history, not in use: an archived account. Its content is faded; hover and selection are not. */
+  /** Kept for its history, not in use: an archived account, a deleted transaction. Its content is faded; hover and selection are not. */
   dimmed?: boolean;
 }
 

@@ -219,7 +219,7 @@ function FilterFields({
         onValueChange={(payees) => onFiltersChange({ payees })}
       />
 
-      {/* What a row lacks, is or carries, one switch each; "Show deleted" (#87) joins them */}
+      {/* What a row lacks, is or carries, one switch each */}
       <FieldGroup className="gap-3">
         <FlagField
           id="filter-uncategorised"

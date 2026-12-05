@@ -266,7 +266,7 @@
   "editor_save": "Save",
   "editor_delete": "Delete",
   "editor_delete_title": "Delete this transaction?",
-  "editor_delete_description": "It is deleted in ZenMoney too and can’t be brought back.",
+  "editor_delete_description": "It is deleted in ZenMoney too. You can restore it later from the deleted transactions.",
   "editor_duplicate": "Duplicate",
   "editor_created": "Created {when}",
   "editor_updated": "Updated {when}",
@@ -762,5 +762,12 @@
   "compare_typical_detail": "Average of {months}",
   "compare_typical_detail_days": "Average of {months}, the same days",
   "compare_nothing_earlier": "Nothing earlier yet",
-  "analytics_on_average": "on average in {months}"
+  "analytics_on_average": "on average in {months}",
+  "tx_deleted": "Deleted",
+  "tx_deleted_toast": "Transaction deleted",
+  "tx_restore": "Restore",
+  "tx_restore_failed": "Could not restore",
+  "undo": "Undo",
+  "editor_deleted_title": "This transaction is deleted",
+  "editor_deleted_description": "It counts in no total. Restore it to edit it."
 }

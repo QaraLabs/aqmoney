@@ -3,6 +3,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
+  ArrowCounterClockwiseIcon,
   ArrowDownIcon,
   ArrowsSplitIcon,
   ChatTextIcon,
@@ -53,6 +54,14 @@ import {
   DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu.tsx";
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "#/components/ui/empty.tsx";
+import {
   Field,
   FieldDescription,
   FieldError,
@@ -98,6 +107,7 @@ import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
 import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import {
   useDeleteTransaction,
+  useRestoreTransaction,
   useSaveTransactionWithPayee,
   useTransaction,
   useTransactions,
@@ -205,7 +215,9 @@ export function TransactionEditor({
     return <Gone onClose={onClose} />;
   }
   if ((!isNew && original.isPending) || (copy && source.isPending)) return null;
-  if (!isNew && original.data?.deleted) return <Gone onClose={onClose} />;
+  if (!isNew && original.data?.deleted) {
+    return <Deleted transaction={original.data} onClose={onClose} />;
+  }
 
   return (
     <EditorForm
@@ -221,12 +233,62 @@ export function TransactionEditor({
   );
 }
 
-// A transaction that is not there (an old link, or one deleted here or on another device while it
-// was open) closes quietly: the list it belongs to is what the reader sees next.
+// A transaction that is not there (an old link, or one the replica no longer holds) closes quietly: the list it belongs to is what the reader sees next.
 function Gone({ onClose }: { onClose: () => void }) {
   // once, when it is found missing; the close handler is a new function on every render
   useEffect(() => onClose(), []);
   return null;
+}
+
+// A deleted transaction (opened from a list that shows deleted rows, or deleted on another device while
+// open) is not edited: the pane says it counts in no total and offers Restore, which brings the
+// editor back on it.
+function Deleted({ transaction, onClose }: { transaction: Transaction; onClose: () => void }) {
+  const restore = useRestoreTransaction();
+  useHotkey(shortcuts.close, onClose);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-4">
+        <h2 className="mr-auto min-w-0 truncate type-title">{m.editor_title_edit()}</h2>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button variant="quiet" size="icon-sm" aria-label={m.close()} onClick={onClose} />
+            }
+          >
+            <XIcon />
+          </TooltipTrigger>
+          <TooltipContent>{m.close()}</TooltipContent>
+        </Tooltip>
+      </div>
+      <Empty className="flex-1">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <TrashIcon />
+          </EmptyMedia>
+          <EmptyTitle>{m.editor_deleted_title()}</EmptyTitle>
+          <EmptyDescription>{m.editor_deleted_description()}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button
+            disabled={restore.isPending}
+            onClick={() =>
+              restore.mutateAsync(transaction).catch(() =>
+                toast.add({
+                  title: m.tx_restore_failed(),
+                  description: m.editor_undone(),
+                  type: "error",
+                }),
+              )
+            }
+          >
+            <ArrowCounterClockwiseIcon data-icon="inline-start" />
+            {m.tx_restore()}
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </div>
+  );
 }
 
 // The editor (DESIGN.md, Editor): the kind is the title and its menu; an expense, income or debt
@@ -257,6 +319,7 @@ function EditorForm({
   const caps = useShortcutCaps();
   const save = useSaveTransactionWithPayee();
   const remove = useDeleteTransaction();
+  const restore = useRestoreTransaction();
   const [dialog, setDialog] = useState<"delete" | "split" | "receipt" | "scan" | null>(null);
 
   const initial = useMemo((): EditorValues => {
@@ -1069,14 +1132,38 @@ function EditorForm({
                 <AlertDialogAction
                   variant="destructive"
                   onClick={() => {
-                    remove.mutate(original, {
-                      onError: () =>
+                    // Promises, not `mutate` callbacks: the editor closes at once, and a callback of
+                    // an unmounted mutation never runs.
+                    remove.mutateAsync(original).then(
+                      () => {
+                        // a deleted row stays in ZenMoney, so the toast can take it back
+                        const shown = toast.add({
+                          title: m.tx_deleted_toast(),
+                          type: "success",
+                          // longer than a plain notice, so there is time to take it back
+                          timeout: 10_000,
+                          actionProps: {
+                            children: m.undo(),
+                            onClick: () => {
+                              toast.close(shown);
+                              restore.mutateAsync(original).catch(() =>
+                                toast.add({
+                                  title: m.tx_restore_failed(),
+                                  description: m.editor_undone(),
+                                  type: "error",
+                                }),
+                              );
+                            },
+                          },
+                        });
+                      },
+                      () =>
                         toast.add({
                           title: m.editor_delete_failed(),
                           description: m.editor_undone(),
                           type: "error",
                         }),
-                    });
+                    );
                     onClose();
                   }}
                 >
