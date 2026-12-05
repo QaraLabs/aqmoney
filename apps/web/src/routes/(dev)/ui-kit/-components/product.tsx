@@ -388,6 +388,17 @@ function Rows() {
                 </RowTrailing>
               </Row>
             ))}
+            {/* an open account kept out of Balance: counted in its group's total only */}
+            <Row density="compact" render={<button type="button" />}>
+              <AccountGlyph type="ccard" />
+              <RowContent>
+                <RowTitle>Business card</RowTitle>
+                <RowDescription>Not in balance</RowDescription>
+              </RowContent>
+              <RowTrailing>
+                <Amount value={money(420000, KZT)} currency={currencyOf(money(420000, KZT))} />
+              </RowTrailing>
+            </Row>
             {/* an archived account, under its group's "More accounts" expander */}
             <Row density="compact" dimmed render={<button type="button" />}>
               <AccountGlyph type="ccard" />

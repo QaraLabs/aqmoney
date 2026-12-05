@@ -169,10 +169,13 @@ Three zones, left to right:
   show a person glyph per person. A button does what its row does. Hover or
   focus opens a card to the right: the name and native balance, and for another currency a muted
   line with the converted amount and its rate date; a hidden group shows dots. The strip scrolls
-  when the accounts do not fit. "Balance" on top is the total of in-balance accounts. Groups, always all four: Cards and
+  when the accounts do not fit. "Balance" on top is the total of in-balance accounts; when some listed account is kept
+  out of it, a muted caption under the figure says that it leaves out accounts marked "Not in balance". Groups, always all four: Cards and
   accounts; Savings (accounts marked savings, and deposits); Debts; Loans. Archived accounts stay in their group
   behind a "More accounts" / "Collapse" expander, each marked Archived, and count in neither the group total nor
-  Balance. Each group header is one line: the group's name in the muted `label` style, which is the
+  Balance. An open account ZenMoney keeps out of the balance (`inBalance: false`) stays in its group, marked "Not in
+  balance" on its second line in muted ink, in every group; its group total still counts it, so each total adds up
+  the rows listed under it. Each group header is one line: the group's name in the muted `label` style, which is the
   button that folds the group (a caret after it, remembered on the device), its eye, and its
   converted total on the amounts' edge, muted like every group's, Savings too, and red when
   negative. The name never truncates: where the total does not fit

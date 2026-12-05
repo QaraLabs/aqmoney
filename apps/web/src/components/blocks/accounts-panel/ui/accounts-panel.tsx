@@ -34,7 +34,14 @@ import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { balanceOf, debtFilters, type Debt, type Debts, type PanelGroup } from "../lib/panel.ts";
+import {
+  balanceOf,
+  debtFilters,
+  outOfBalance,
+  type Debt,
+  type Debts,
+  type PanelGroup,
+} from "../lib/panel.ts";
 import { PanelToggle } from "./accounts-strip.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
@@ -121,7 +128,7 @@ function PanelContent({
   const hidden = useSelector(hiddenGroups.atom);
   const collapsed = useSelector(collapsedGroups.atom);
   const shown = useSelector(archivedShown.atom);
-  const { balance, groups, debts } = useAccountsPanel(ledger);
+  const { balance, someOutOfBalance, groups, debts } = useAccountsPanel(ledger);
   const main = ledger.currencyOf(ledger.currency);
 
   const toggleGroup = (group: AccountGroup, open: boolean) =>
@@ -143,6 +150,12 @@ function PanelContent({
           hidden={hidden.includes("accounts")}
           className="w-fit"
         />
+        {/* what Balance leaves out, so it and the "Cards and accounts" total do not read as a contradiction */}
+        {someOutOfBalance && (
+          <span className="type-label font-normal text-muted-foreground">
+            {m.accounts_balance_caption()}
+          </span>
+        )}
         {onCollapse && (
           <PanelToggle expanded onToggle={onCollapse} className="absolute -top-1 right-3" />
         )}
@@ -258,6 +271,8 @@ function AccountRow({
       <RowContent>
         <RowTitle>{account.title}</RowTitle>
         {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
+        {/* counted in its group's total but not in Balance */}
+        {outOfBalance(account) && <RowDescription>{m.accounts_not_in_balance()}</RowDescription>}
       </RowContent>
       <RowTrailing>
         <Amount
