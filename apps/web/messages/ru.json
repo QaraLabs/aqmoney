@@ -622,6 +622,8 @@
   "plan_start": "Первая дата",
   "plan_delete_title": "Удалить план?",
   "plan_delete_description": "Его плановые операции тоже удалятся, и в ZenMoney. Уже проведённые по нему операции останутся.",
+  "period_end_planned": "Ещё по плану",
+  "period_end_free": "Свободно к концу периода",
   "plan_budget_expenses": "Лимиты расходов",
   "plan_budget_income": "Ожидаемые доходы",
   "plan_budget_planned": "План",

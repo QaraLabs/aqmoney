@@ -614,6 +614,8 @@
   "plan_start": "First date",
   "plan_delete_title": "Delete this plan?",
   "plan_delete_description": "Its planned operations go too, in ZenMoney as well. Transactions already recorded from it stay.",
+  "period_end_planned": "Still planned",
+  "period_end_free": "Free at period end",
   "plan_budget_expenses": "Spending limits",
   "plan_budget_income": "Expected income",
   "plan_budget_planned": "Planned",

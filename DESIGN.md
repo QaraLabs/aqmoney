@@ -878,6 +878,17 @@ The current month's line stops at today, its end marked by a filled dot and a "T
 the month before runs on dashed to the month's end, so a month in progress does not read as an
 empty chart. A selected today shows the selection's marks alone.
 
+Whether the money lasts is a line in that chart's tooltip, not a stat of its own: hovering or
+focusing today or the month's last day adds, under a rule, "Free at period end": the in-balance
+accounts now (the panel's Balance) plus what the month's operations still planned will do to them,
+at today's rates, red when negative. Under it "Still planned", that change signed, and the rates'
+date. The month is the one the month start day cuts. A planned operation counts until it is
+recorded or skipped, an overdue one of the month too. Only the in-balance side of a plan counts, so
+a transfer between two in-balance accounts changes nothing and one to a deposit kept out of the
+balance takes its amount away. It is a balance, not spending, so the spending chart draws no line
+for it. It is about the whole balance, so with an account picked it is left out. Plans has no chart
+to hold it, so it is on the Overview only.
+
 The current month adds a forecast. The actual line stops at today; a dashed line continues to the
 end of the month with a shaded range around it. The forecast is planned operations still to come
 plus the average daily spend of recent months. The Expenses stat states the forecast total, and the

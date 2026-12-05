@@ -66,6 +66,7 @@ import { flowsOf } from "#/lib/ledger.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { currentMonth, isoDate, monthRange, shiftMonth, type Month } from "#/lib/month.ts";
+import { periodEnd } from "#/lib/period-end.ts";
 import { negate, subtractMoney, type CurrencyInfo, type Money } from "#/lib/money.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 import { monthToSearch } from "#/lib/period.ts";
@@ -200,6 +201,21 @@ function Month({ ledger, base, month }: { ledger: Ledger; base: Instrument; mont
   const summary = useMemo(
     () => (current && previous ? monthSummary(current, previous, analytics) : null),
     [current, previous, analytics],
+  );
+  // Will the money last: only the month running now has an end still ahead. It is about the whole
+  // balance, so a screen narrowed to one account leaves it out rather than mix the two.
+  const end = useMemo(
+    () =>
+      markers && account === undefined && month === currentMonth(startDay)
+        ? periodEnd(
+            ledger.accounts,
+            markers,
+            monthRange(month, startDay),
+            ledger.currency,
+            ledger.instruments,
+          )
+        : null,
+    [markers, account, month, startDay, ledger],
   );
   const charts = useMemo(() => {
     if (!current || !previous) return null;
@@ -467,6 +483,7 @@ function Month({ ledger, base, month }: { ledger: Ledger; base: Instrument; mont
             currency={main}
             monthName={monthName}
             previousName={previousName}
+            periodEnd={end}
             day={day}
             to={to}
             onDayChange={pickDay}
