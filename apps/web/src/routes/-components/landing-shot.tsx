@@ -3,17 +3,22 @@ import { cn } from "cn";
 import { getLocale } from "#/shared/i18n/runtime.js";
 
 // Screenshots of the demo in `public/landing/<locale>/<name>-<theme>.webp`: the whole Overview,
-// and single cards of the app (with a little page around them) for the features. They are taken
-// from the running demo at 1440x900 in each language and theme; `design/screens/` keeps the
-// English dark set the design file uses.
+// and single cards of the app for the features, taken on the page's own colour (the card's
+// surface replaced by the background) so they sit in the landing's outlined tiles without a
+// second tone; `editor` keeps its surface, being a panel. They are taken from the running demo at
+// 1440px and 2x in each language and theme; `design/screens/` keeps the English dark Overview the
+// design file uses.
 // The intrinsic sizes keep the page from shifting while they load.
 const shots = {
   overview: [2112, 1320],
   phone: [600, 1298],
-  savings: [1360, 706],
-  breakdown: [1360, 683],
-  trends: [1360, 638],
-  transactions: [1360, 1191],
+  savings: [2008, 1020],
+  changes: [992, 960],
+  networth: [912, 708],
+  breakdown: [992, 880],
+  trends: [992, 880],
+  month: [992, 752],
+  editor: [840, 880],
 } as const;
 
 type ShotName = keyof typeof shots;
