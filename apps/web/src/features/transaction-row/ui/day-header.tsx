@@ -32,7 +32,8 @@ export function GroupHeader({
 }
 
 // A day's heading: the day ("Today", "Saturday, 31 January") and what it spent and earned in the
-// main currency; transfers are in neither. `title` names the heading in place of the day, as Plans
+// main currency; transfers are in neither. Both figures stay muted, income set apart by its +
+// alone: a heading in colour pulls the eye from the rows it heads. `title` names the heading in place of the day, as Plans
 // heads the overdue operations of several days.
 export function DayHeader({
   group,
@@ -58,7 +59,7 @@ export function DayHeader({
       )}
       {spent && earned && " · "}
       {earned && (
-        <Amount value={group.income.money} currency={currency} tone="income" size="label" />
+        <Amount value={group.income.money} currency={currency} tone="muted" size="label" signed />
       )}
     </GroupHeader>
   );
