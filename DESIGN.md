@@ -934,7 +934,13 @@ hovering a row moves it across that card's rows only, and they read out that day
 picker (year to date, past 12 months, last year, past 3 years, all time, or days picked) is the
 page's one switch, at the end of the title row, and on a phone the row under the title. The charts
 draw the calendar months the period touches and count only its days; the change in net worth runs
-from the evening before its first day. Year in review is not designed yet.
+from the evening before its first day. Beside net worth, runway: how many months the money in reach
+would last with no income, in months with one decimal under a year and whole months from a year on.
+Money in reach is the panel's Balance plus open savings outside it, at the current rate; it is divided
+by the average month's expenses over the last 12 complete months (no transfers, savings moves or
+debts), whatever the period. Its tooltip gives both inputs and the months averaged. It is left out
+until a whole month has been recorded, and is dots while cards and accounts or savings are hidden.
+Year in review is not designed yet.
 
 ### Savings
 

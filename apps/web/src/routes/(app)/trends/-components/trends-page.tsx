@@ -21,7 +21,7 @@ import { formatDate } from "#/lib/format-date.ts";
 import { formatPercent } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { ratio, subtractMoney, sumMoney } from "#/lib/money.ts";
-import { currentMonth, isoDate, monthOf } from "#/lib/month.ts";
+import { currentMonth, isoDate, monthOf, shiftMonth } from "#/lib/month.ts";
 import { periodFromSearch, periodToSearch, resolvePeriod, type DateRange } from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
 import { ACCOUNT_GROUPS, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
@@ -38,11 +38,13 @@ import {
   netWorthByMonth,
 } from "../-lib/trends.ts";
 import { loanProgress } from "../-lib/loans.ts";
+import { RUNWAY_MONTHS, runwayMonths, runwayOf } from "../-lib/runway.ts";
 import { TRENDS_DEFAULT_PERIOD, TRENDS_PRESETS } from "../-lib/view.ts";
 import { BalanceHistory } from "./balance-history.tsx";
 import { CashflowChart } from "./cashflow-chart.tsx";
 import { LoansCard } from "./loans-card.tsx";
 import { NetWorthChart } from "./net-worth-chart.tsx";
+import { RunwayStat } from "./runway-stat.tsx";
 
 // Trends (DESIGN.md, Trends): net worth by month, income against expenses with the amount kept,
 // and balance history, over the period in the URL. The period is the page's one switch; the charts
@@ -173,7 +175,15 @@ function TrendsContent({
     [from, end, startDay],
   );
   const first = months[0] ?? now;
-  const { transactions, ctx } = useAnalyticsData(ledger, base, first, months.at(-1) ?? now, today);
+  // runway averages the last 12 complete months whatever the period, so the rates reach back to them
+  const ratesFrom = [first, shiftMonth(now, -RUNWAY_MONTHS)].sort()[0] ?? first;
+  const { transactions, ctx } = useAnalyticsData(
+    ledger,
+    base,
+    ratesFrom,
+    months.at(-1) ?? now,
+    today,
+  );
 
   const data = useMemo(() => {
     if (!transactions) return null;
@@ -192,8 +202,18 @@ function TrendsContent({
       worth: netWorthByMonth(all, transactions, months, ctx.rates, end, startDay),
       flows: cashflowByMonth(inPeriod, months, ctx),
       history: balanceHistoryRows(all, transactions, { from, to }, ctx.rates),
+      runway: runwayOf(
+        all,
+        ledger.currency,
+        ledger.instruments,
+        cashflowByMonth(
+          transactions,
+          runwayMonths(now, firstDatedDay(transactions), startDay),
+          ctx,
+        ),
+      ),
     };
-  }, [transactions, all, months, ctx, from, to, end, startDay]);
+  }, [transactions, all, months, ctx, from, to, end, startDay, now, ledger]);
 
   const loans = useMemo(
     () => (everything && markers ? loanProgress(all, everything, markers, today) : []),
@@ -218,37 +238,44 @@ function TrendsContent({
   const hidden = data.worth.some((w) =>
     [...concealed].some((g) => (w.byGroup.get(g)?.units ?? 0) !== 0),
   );
+  // runway is read from the cards and accounts and the savings, so it hides with either
+  const runwayHidden = concealed.has("accounts") || concealed.has("savings");
 
   return (
     <>
       <Card>
         <CardContent className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <div className="type-body text-muted-foreground">
-              {m.analytics_net_worth_on({ date: formatDate(lastWorth?.date ?? today, locale) })}
-            </div>
-            {lastWorth && (
-              <div className="flex flex-wrap items-center gap-3">
-                <ValuedAmount
-                  value={lastWorth.total}
-                  rates={lastWorth.rates}
-                  currency={currency}
-                  tone={lastWorth.total.units < 0 ? "negative" : "plain"}
-                  size="display"
-                  hidden={hidden}
-                />
-                {change && (
-                  <DeltaPill tone={change.units < 0 ? "negative" : "income"}>
-                    <Amount
-                      value={change}
-                      currency={currency}
-                      tone={change.units < 0 ? "negative" : "income"}
-                      size="label"
-                      hidden={hidden}
-                    />
-                  </DeltaPill>
-                )}
+          <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+            <div className="flex flex-col gap-2">
+              <div className="type-body text-muted-foreground">
+                {m.analytics_net_worth_on({ date: formatDate(lastWorth?.date ?? today, locale) })}
               </div>
+              {lastWorth && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <ValuedAmount
+                    value={lastWorth.total}
+                    rates={lastWorth.rates}
+                    currency={currency}
+                    tone={lastWorth.total.units < 0 ? "negative" : "plain"}
+                    size="display"
+                    hidden={hidden}
+                  />
+                  {change && (
+                    <DeltaPill tone={change.units < 0 ? "negative" : "income"}>
+                      <Amount
+                        value={change}
+                        currency={currency}
+                        tone={change.units < 0 ? "negative" : "income"}
+                        size="label"
+                        hidden={hidden}
+                      />
+                    </DeltaPill>
+                  )}
+                </div>
+              )}
+            </div>
+            {data.runway && (
+              <RunwayStat runway={data.runway} currency={currency} hidden={runwayHidden} />
             )}
           </div>
           <NetWorthChart

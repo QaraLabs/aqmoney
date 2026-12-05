@@ -427,6 +427,21 @@
   "analytics_trend_label": "Monthly totals by line over twelve months, with the average",
   "analytics_group_debts": "Owed to me",
   "analytics_net_worth_on": "Net worth · {date}",
+  "trends_runway_label": "Lasts without income",
+  "trends_runway_months": [
+    {
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{shown} month",
+        "countPlural=*": "{shown} months"
+      }
+    }
+  ],
+  "trends_runway_reachable": "Balance and savings",
+  "trends_runway_expenses": "Average expenses a month",
+  "trends_runway_expenses_note": "Over {span}, without transfers and debts",
+  "trends_runway_rate_note": "Balances at the current rate of {date}",
   "analytics_net_worth_label": "Net worth at each month’s end by account group",
   "analytics_cashflow": "Income and expenses",
   "analytics_cashflow_label": "Income and expenses by month, with the amount kept",

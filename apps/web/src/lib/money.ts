@@ -282,6 +282,12 @@ export function totalConverted(
   return { money: { units, instrument: to }, rateDate };
 }
 
+/** The mean of `items` in one instrument, rounded once to whole units; null when there are none. */
+export function averageMoney(instrument: InstrumentId, items: readonly Money[]): Money | null {
+  if (items.length === 0) return null;
+  return { units: Math.round(sumMoney(instrument, items).units / items.length), instrument };
+}
+
 /** `part / whole` (0.25 for a quarter), or null when `whole` is zero. Both must be in one instrument. */
 export function ratio(part: Money, whole: Money): number | null {
   if (part.instrument !== whole.instrument)

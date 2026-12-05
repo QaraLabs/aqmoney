@@ -431,6 +431,23 @@
   "analytics_trend_label": "Суммы по месяцам за двенадцать месяцев со средним",
   "analytics_group_debts": "Мне должны",
   "analytics_net_worth_on": "Капитал · {date}",
+  "trends_runway_label": "Без доходов хватит на",
+  "trends_runway_months": [
+    {
+      "declarations": ["input count", "input shown", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{shown} месяц",
+        "countPlural=few": "{shown} месяца",
+        "countPlural=many": "{shown} месяцев",
+        "countPlural=*": "{shown} месяца"
+      }
+    }
+  ],
+  "trends_runway_reachable": "Баланс и сбережения",
+  "trends_runway_expenses": "Средние расходы в месяц",
+  "trends_runway_expenses_note": "За {span}, без переводов и долгов",
+  "trends_runway_rate_note": "Остатки по текущему курсу на {date}",
   "analytics_net_worth_label": "Капитал на конец каждого месяца по группам счетов",
   "analytics_cashflow": "Доходы и расходы",
   "analytics_cashflow_label": "Доходы и расходы по месяцам и сколько осталось",
