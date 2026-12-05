@@ -5,7 +5,7 @@ import { monthSchema } from "#/lib/month.ts";
 import { buildRateTable } from "#/lib/rates.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 
-import { plannedByDay, spendingByDay } from "./spending.ts";
+import { averageSpending, plannedByDay, spendingByDay } from "./spending.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const transactions = d.transaction ?? [];
@@ -44,6 +44,19 @@ describe("spending by day", () => {
       expect(days[i]?.total.units).toBe(
         (days[i - 1]?.total.units ?? 0) + (days[i]?.spent.units ?? 0),
       );
+  });
+});
+
+describe("average spending", () => {
+  it("averages months day by day, a shorter month holding its last total", () => {
+    const sep = monthSchema.parse("2026-09");
+    const lines = [spendingByDay(transactions, sep, ctx), spendingByDay(transactions, OCT, ctx)];
+    const average = averageSpending(lines, demoIds.instrument.KZT);
+    expect(average).toHaveLength(31);
+    expect(average[30]?.date).toBe("2026-10-31");
+    const total = (i: number, j: number) => lines[i]?.[j]?.total.units ?? 0;
+    expect(average[9]?.total.units).toBe(Math.round((total(0, 9) + total(1, 9)) / 2));
+    expect(average[30]?.total.units).toBe(Math.round((total(0, 29) + total(1, 30)) / 2));
   });
 });
 

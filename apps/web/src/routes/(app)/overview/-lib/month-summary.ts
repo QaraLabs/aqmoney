@@ -1,6 +1,7 @@
 import type { AnalyticsContext } from "#/lib/breakdown.ts";
 import { flowOf, isOptional, isUndated } from "#/lib/ledger.ts";
 import {
+  averageMoney,
   change,
   negate,
   ratio,
@@ -28,7 +29,7 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 export interface Stat {
   readonly total: Money;
-  /** Relative change against the month before; null when that month had nothing. */
+  /** Relative change against what the month is compared with; null when that had nothing. */
   readonly change: number | null;
 }
 
@@ -154,26 +155,30 @@ function totalsOf(transactions: readonly Transaction[], ctx: AnalyticsContext): 
   };
 }
 
+/**
+ * `month`'s numbers, each against the average of the same number over `bases`, the transactions of
+ * each period the month is compared with (`comparison`); with none, nothing has a change.
+ */
 export function monthSummary(
   month: readonly Transaction[],
-  previous: readonly Transaction[],
+  bases: readonly (readonly Transaction[])[],
   ctx: AnalyticsContext,
 ): MonthSummary {
   const now = totalsOf(month, ctx);
-  const before = totalsOf(previous, ctx);
-  const stat = (current: Money, earlier: Money): Stat => ({
-    total: current,
-    change: change(current, earlier),
-  });
+  const before = bases.map((b) => totalsOf(b, ctx));
+  const stat = (current: Money, pick: (t: Totals) => Money): Stat => {
+    const base = averageMoney(ctx.rates.base, before.map(pick));
+    return { total: current, change: base === null ? null : change(current, base) };
+  };
   return {
-    income: stat(now.income, before.income),
+    income: stat(now.income, (t) => t.income),
     expenses: {
-      ...stat(now.expenses, before.expenses),
+      ...stat(now.expenses, (t) => t.expenses),
       optional: now.optional,
       ofIncome: ratio(now.expenses, now.income),
     },
     loans: {
-      ...stat(now.repaid, before.repaid),
+      ...stat(now.repaid, (t) => t.repaid),
       paid: now.loans.into,
       borrowed: now.loans.outOf,
     },

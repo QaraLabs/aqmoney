@@ -581,6 +581,18 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   move through the grid. Before that first month there is nothing to show, so the step back, the
   months before it and `←` are disabled there. It writes the same `month` search param as the
   arrows and `←` `→`. The year on Plans stops at that month's year in the same way.
+- **Compare with.** What a month is compared with on Overview and Breakdown, one outlined control
+  in the page header just before the month picker, in the URL as `compare` and kept when moving
+  between the two: the previous month (the default, left out of the URL), the same month a year
+  earlier, or a typical month, the average of the three months before, counting only months from
+  the ledger's first. It names the base: "vs Last month", "vs A year ago" or "vs Avg. month". Every
+  comparison on the page follows it: the stats' changes, the spending chart's dashed line,
+  Breakdown's total and What changed, whose captions name the exact months or days ("−12% vs
+  November", "vs 1–5 Nov"). Its menu lists the three bases, each with the days it reads ("1–5 Nov",
+  "Average of Sept – Nov"), and nothing else. While a month runs, each base month is cut to as
+  many days as have gone by, so its first days are not set against a whole month; the chart's
+  dashed line still runs the base's whole month. A base the ledger does not reach back to has
+  nothing to compare with, and the captions say so.
 - **Period picker.** The span Savings, Trends and Transactions cover, as one outlined control in the page header
   naming it ("Past 12 months", "1 Jan – 30 Jun 2026") with a calendar icon, at least as wide as
   the longest preset so switching presets moves nothing. It opens the screen's presets in a list
@@ -778,8 +790,8 @@ TanStack Charts. Load its Intent skills before building one.
 Top to bottom: month stats, the spending chart, transactions next to planned operations, then
 "Where it came from" (income, left) and "Where it went" (expenses, right).
 
-Built so far: the month stats against the month before ("−86% vs November"), the spending line
-against the month before, the month's transactions (or a picked day's), and "Where it came from"
+Built so far: the month stats against what the month is compared with (Compare with, "−86% vs
+November"), the spending line against it, the month's transactions (or a picked day's), and "Where it came from"
 and "Where it went" as donut and ranked list blocks. Planned operations and the forecast come
 next; until then they are left out rather than drawn as empty boxes.
 
@@ -833,12 +845,12 @@ dash and "No income this month", the field empty. Every negative figure, percent
 minus.
 
 Over the spending chart, a row of chips (outlined toggles, each with its category's colour swatch)
-names every top-level category either month spent on, this month's largest first; uncategorised
+names every top-level category the month or its base spent on, this month's largest first; uncategorised
 spending is not one. Picking categories, several at once, draws each beside the month's line in its
-category colour, solid through today, over its month before dashed in a quieter step of that
-colour, so categories compare against each other and against their own last month. They are
+category colour, solid through today, over its base (Compare with) dashed in a quieter step of that
+colour, so categories compare against each other and against their own base. They are
 context: the month's line keeps hover, the selection and the plan, and hovering a day lists each
-picked category so far and the month before by then, under the month's own figures. A category's
+picked category so far and its base by then, under the month's own figures. A category's
 line ends at the figure Breakdown shows for it. The picks are in the URL as `categories` and stay
 when the month changes. The row is one line that scrolls sideways when it does not fit, as legends
 do.
@@ -874,11 +886,12 @@ order and the arrow keys move through the rest. On a phone an inner scroller wou
 page's, so the box is six rows that do not scroll, with "All transactions · N" under them. An
 empty day says so in the same box.
 
-A finished month shows the whole month: the spending line runs to the last day against the
-previous month, the last stat is "Net", and planned operations show what was paid.
+A finished month shows the whole month: the spending line runs to the last day against what it
+is compared with, the last stat is "Net", and planned operations show what was paid.
 
 The current month's line stops at today, its end marked by a filled dot and a "Today" tick, while
-the month before runs on dashed to the month's end, so a month in progress does not read as an
+the base runs on dashed to the month's end (a typical month is drawn as the three months
+averaged day by day), so a month in progress does not read as an
 empty chart. A selected today shows the selection's marks alone.
 
 Whether the money lasts is a line in that chart's tooltip, not a stat of its own: hovering or
@@ -900,7 +913,7 @@ last stat becomes "Left to spend" with a per-day figure.
 ### Breakdown
 
 One month of expenses or income, by category or payee, as a donut, trend, tiles or bubbles, with
-a month strip, the change against the previous month, what grew and fell, and the largest
+a month strip, the change against what the month is compared with (Compare with), what grew and fell, and the largest
 transactions. Its URL is `/analytics`, so old links keep working; `?tab=trends`, from when
 Breakdown and Trends were tabs of one Analytics page, opens Trends with its range.
 
@@ -908,7 +921,8 @@ The page header holds what changes the whole page: Expenses | Income (`\` flips 
 the other side's tooltip) right after the title, as it says what the page is about, and the month
 picker at the row's end; on a phone the switch takes the row under the title and the month the
 next, both full width. For expenses, an "Optional only" toggle before the month picker narrows the
-whole page to optional categories (`optional` in the URL). The View
+whole page to optional categories (`optional` in the URL), and Compare with sits between it and
+the month picker. The View
 menu (the chart: donut, by month, tiles or bubbles; the grouping: categories or payees, both in
 the URL as `chart` and `by`) changes only the chart, so it sits at the end of the chart card's
 title row ("Expenses by category"), right-aligned, the same for every chart type; on a phone it is
@@ -916,11 +930,11 @@ its icon and chevron, the title naming the grouping.
 
 Four cards, placed by the page's own width (the accounts panel takes a share of the window):
 
-- On top, full width, the month's total with its change pill and the previous month's figure,
+- On top, full width, the month's total with its change pill and the base's figure ("421 300 ₸ in November 2026", "… on average in Sep – Nov"),
   and the twelve-month strip filling the rest of the card as its context. On a phone the strip
   goes under the total.
 - From 75rem: the chart card beside Largest, one row of equal height that the chart card sets;
-  Largest scrolls inside it. Under them, full width, "What changed since November".
+  Largest scrolls inside it. Under them, full width, "What changed vs November", naming the base.
 - From 56rem: the chart card full width, so the chart keeps its list beside it rather than
   stacking into a tall card; What changed and Largest share the row under it, Largest as tall as
   What changed and scrolling inside.
@@ -933,11 +947,15 @@ the shape of those months: Steadily growing and Steadily falling (a straight lin
 least half of the movement), Up and down (it does not), and Steady (the spread is under a fifth of
 the average); an empty group is not shown. Within a group, the largest change first. Each row is
 the line's chip and name, a sparkline of its months up to the chosen one in the line's colour, and
-its change against the month before with the percentage under it, in its money colour: green where
+its change against the base (Compare with) with the percentage under it, in its money colour: green where
 it is good news (less spending, more income), plain ink where it is not. One month's swing says
 how much; the group says whether it is a trend. A line takes one row of the card's full width,
 never a column of two, so its name is read whole. The card is as long as its lines. The rows do
 not link anywhere.
+
+While the month is running, What changed reads each of its six months cut to as many days, from
+its own start day, as the running month has had, so the shapes set like against like, and its
+caption says so. The strip and the trend chart show whole months.
 
 ### Trends
 

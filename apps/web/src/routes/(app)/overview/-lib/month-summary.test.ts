@@ -70,7 +70,7 @@ describe("month summary", () => {
         toSavings(250),
         row({ outcomeAccount: A.card, incomeAccount: A.wallet, outcome: 50, income: 50 }),
       ],
-      [income(800), expense(750)],
+      [[income(800), expense(750)]],
       context,
     );
     expect(summary.income.total).toEqual(money(1000, KZT));
@@ -80,6 +80,18 @@ describe("month summary", () => {
     expect(summary.result.total).toEqual(money(400, KZT));
     expect(summary.result.inSavings).toEqual(money(250, KZT));
     expect(summary.result.onAccounts).toEqual(money(150, KZT));
+  });
+
+  it("compares with the average of several periods, and with nothing when there are none", () => {
+    const summary = monthSummary(
+      [income(1000), expense(600)],
+      [[income(800)], [income(1200), expense(300)], [expense(900)]],
+      context,
+    );
+    // income against (800 + 1200 + 0) / 3, expenses against (0 + 300 + 900) / 3
+    expect(summary.income.change).toBeCloseTo(0.5);
+    expect(summary.expenses.change).toBeCloseTo(0.5);
+    expect(monthSummary([income(1000)], [], context).income.change).toBeNull();
   });
 
   it("leaves an opening amount dated at the epoch out of the month it is dated in", () => {

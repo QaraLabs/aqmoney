@@ -113,3 +113,29 @@ export function formatShortDate(date: string, locale: string, now: Date = new Da
     ...(day.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
   }).format(day);
 }
+
+/**
+ * Days from `first` to `last`, both inclusive, as a crowded label writes them: "1–5 Nov", "28 Nov –
+ * 2 Dec", with the year when `first` is not in `now`'s year ("1–5 Dec 2025").
+ */
+export function formatDayRange(
+  first: string,
+  last: string,
+  locale: string,
+  now: Date = new Date(),
+): string {
+  const from = dateOf(first);
+  return new Intl.DateTimeFormat(dateLocale(locale), {
+    day: "numeric",
+    month: "short",
+    ...(from.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  }).formatRange(from, dateOf(last));
+}
+
+/** Months from `first` to `last` by their short names: "Sep–Nov", "сент.–нояб."; one month alone. */
+export function formatMonthRange(first: Month, last: Month, locale: string): string {
+  return new Intl.DateTimeFormat(dateLocale(locale), { month: "short" }).formatRange(
+    monthStart(first),
+    monthStart(last),
+  );
+}

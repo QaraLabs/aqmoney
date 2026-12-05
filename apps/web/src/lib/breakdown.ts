@@ -1,5 +1,6 @@
 import { categoryOf, flowOf, isOptional, topCategoryOf } from "#/lib/ledger.ts";
-import { change, ratio, subtractMoney, sumMoney, type Money } from "#/lib/money.ts";
+import type { DateRange } from "#/lib/compare.ts";
+import { averageMoney, change, ratio, subtractMoney, sumMoney, type Money } from "#/lib/money.ts";
 import { monthRange, shiftMonth, type Month } from "#/lib/month.ts";
 import {
   convertAt,
@@ -15,7 +16,8 @@ import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // Breakdown (DESIGN.md, Breakdown): one month of expenses or income by category or by payee, against
-// the month before, with each group's change, the largest transactions and the months around it.
+// what it is compared with (the month before unless told otherwise, `#/lib/compare.ts`), with each
+// group's change, the largest transactions and the months around it.
 //
 // Amounts come from `flowOf`: transfers, savings moves and debts are never income or expenses, and a refund (income in
 // an expense-only category) lowers that category's expenses rather than counting as income. A group's total can so
@@ -207,6 +209,47 @@ const groupTotals = (items: readonly Item[], base: number) => {
   );
 };
 
+/**
+ * The total and each group's total over `ranges`, averaged across them: what a month is compared
+ * with (`comparison`). A group missing from a range counts zero there; no ranges, all zero.
+ */
+export function periodTotals(
+  transactions: readonly Transaction[],
+  ranges: readonly DateRange[],
+  kind: BreakdownKind,
+  grouping: BreakdownGrouping,
+  ctx: AnalyticsContext,
+  optional = false,
+): { readonly total: Money; readonly byKey: ReadonlyMap<string, Money> } {
+  const base = ctx.rates.base;
+  const zero: Money = { units: 0, instrument: base };
+  const each = ranges.map((range) =>
+    groupTotals(itemsOf(transactions, range, kind, grouping, ctx, optional), base),
+  );
+  const keys = new Set(each.flatMap((totals) => [...totals.keys()]));
+  return {
+    total:
+      averageMoney(
+        base,
+        each.map((totals) =>
+          sumMoney(
+            base,
+            [...totals.values()].map((t) => t.total),
+          ),
+        ),
+      ) ?? zero,
+    byKey: new Map(
+      [...keys].map((key) => [
+        key,
+        averageMoney(
+          base,
+          each.map((totals) => totals.get(key)?.total ?? zero),
+        ) ?? zero,
+      ]),
+    ),
+  };
+}
+
 export function monthBreakdown(
   transactions: readonly Transaction[],
   month: Month,
@@ -216,34 +259,32 @@ export function monthBreakdown(
   {
     largestLimit = 10,
     optional = false,
+    compare = [monthRange(shiftMonth(month, -1), ctx.monthStartDay)],
   }: {
     largestLimit?: number;
     /** Only what is on categories ZenMoney marks as optional (`isOptional`). */
     optional?: boolean;
+    /** The days compared with (`comparison`'s ranges), averaged; none, and nothing has a change. */
+    compare?: readonly DateRange[];
   } = {},
 ): MonthBreakdown {
   const base = ctx.rates.base;
   const zero: Money = { units: 0, instrument: base };
-  const start = ctx.monthStartDay;
-  const current = itemsOf(transactions, monthRange(month, start), kind, grouping, ctx, optional);
-  const before = itemsOf(
+  const current = itemsOf(
     transactions,
-    monthRange(shiftMonth(month, -1), start),
+    monthRange(month, ctx.monthStartDay),
     kind,
     grouping,
     ctx,
     optional,
   );
   const now = groupTotals(current, base);
-  const then = groupTotals(before, base);
+  const then = periodTotals(transactions, compare, kind, grouping, ctx, optional);
   const total = sumMoney(
     base,
     current.map((i) => i.valued.money),
   );
-  const previous = sumMoney(
-    base,
-    before.map((i) => i.valued.money),
-  );
+  const previous = then.total;
 
   const childOf = (
     key: string,
@@ -302,9 +343,9 @@ export function monthBreakdown(
   const group = (key: string): BreakdownGroup => {
     const entry = now.get(key);
     const list = entry?.list ?? [];
-    const sample = list[0] ?? then.get(key)?.list[0];
+    const sample = list[0];
     const value = entry?.total ?? zero;
-    const earlier = then.get(key)?.total ?? zero;
+    const earlier = then.byKey.get(key) ?? zero;
     const children = new Map<string, Item[]>();
     if (grouping === "category")
       for (const item of list)
