@@ -538,7 +538,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   in the period and account has no category, an outlined toggle "No category N" follows the chips:
   it is the No category filter's chip, pressed while the filter is on, and it goes once none are
   left and the filter is off. Transfers and debts never count. The totals are not a line over the
-  list: each day's heading carries its own, and Summary has the whole list's.
+  list: each day's heading carries its own, muted like the day (income keeps its +, not its green), and Summary has the whole list's.
 - **Transaction search.** A plain field for free text: every word must appear in the payee,
   comment, category (or its parent) or an account name, and a number may instead be the start of an
   amount, so words and an amount combine ("taxi 1500"). It narrows by nothing else: a field (type,
