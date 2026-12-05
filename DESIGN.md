@@ -1062,15 +1062,26 @@ the card says there is no token instead of offering one.
 ### Landing
 
 `/` is the page for a reader with nothing on this device (design: `Track · Landing`). It shows the
-app instead of describing it: a header (mark and name; the language and theme menus, then Star on GitHub with a filled
-`savings` star at the right edge), a
-display title with one line under it and the two actions, the Overview on a laptop with the phone
-overlapping its right edge (the phone alone on a phone screen), then four features in rows that swap sides, each a name, one
-line and a screenshot of one whole card of the app (Savings, Breakdown, Trends, and Transactions with a
-receipt open in the editor), and a footer with the name and a one-line note. Screenshots are the demo in the reader's
-language and theme, taken from the running demo into `apps/web/public/landing/`; never a card
-cut through its content, and no border of their own. No eyebrows, FAQ or marketing copy, no entrance animations; the page
-holds still.
+app instead of describing it: a header (mark and name; the language and theme menus, then Star on
+GitHub with a filled `savings` star at the right edge), a centred display title with one line under
+it and the two actions, and the Overview on a laptop with the phone overlapping its right edge (the
+phone alone on a phone screen). Two sections follow, each under a centred heading with one line:
+
+- Savings and net worth, a bento of outlined tiles with the name and a line at the top of each: the
+  Savings chart across the full width, then Changes over the period and Net worth side by side.
+- Spending and transactions, a two-column grid of cards, each a screenshot on an outlined stage
+  with the name and a line under it: Spending breakdown, Category trends, Month totals, and
+  Transactions and receipts (the editor with a receipt open).
+
+A footer with the name and a one-line note ends the page. Tiles and stages are the page's
+`background` with a 1px `border` outline and a 24px radius; there is no raised or tinted surface
+behind a screenshot. Screenshots are single cards of the demo at their real size, in the reader's
+language and theme, taken from the running demo into `apps/web/public/landing/` with the card's
+surface replaced by the page background, so a card sits in its tile in one tone; the editor keeps
+its surface and outline, being a panel. A screenshot taller than its tile or stage runs out of the
+bottom and fades into the background there. Headings and lines say what is on the screen in plain
+words: no slogans, eyebrows, FAQ, reviews, pricing or closing call to action, and no entrance
+animations; the page holds still.
 
 ## Motion
 
