@@ -7,10 +7,13 @@ import { m } from "#/shared/i18n/messages.js";
 // A removable filter above a list (DESIGN.md, Chip filter): a pill on the raised surface, one
 // control tall (`h-control`) like the controls beside it. A leading 32px icon chip (a category's)
 // sits 4px in, as the remove button does at the end.
+// A chip for one value of a field leads with the field's name, in a darker segment that fills the
+// pill's start, as GitLab's filter tokens do: "Category | Food › Groceries ×".
 // Each chip stands for one URL search param; removing it is the caller's navigation.
 //
 //   <FilterChip>
-//     <FilterChipLabel>December 2026</FilterChipLabel>
+//     <FilterChipKey>Account</FilterChipKey>
+//     <FilterChipLabel>Kaspi Gold</FilterChipLabel>
 //     <FilterChipRemove onClick={() => navigate({ search: … })} />
 //   </FilterChip>
 
@@ -19,7 +22,22 @@ function FilterChip({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="filter-chip"
       className={cn(
-        "inline-flex h-control max-w-full min-w-0 items-center gap-1 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1",
+        "inline-flex h-control max-w-full min-w-0 items-center gap-1 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1 has-[>[data-slot=filter-chip-key]:first-child]:pl-0",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+// The field a chip's value belongs to, as a muted segment at the pill's start: full height, the
+// pill's left curve, and a little more room before the value than the chip's own gap.
+function FilterChipKey({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="filter-chip-key"
+      className={cn(
+        "mr-1 inline-flex h-full shrink-0 items-center rounded-l-4xl bg-foreground/8 pr-2.5 pl-4 text-muted-foreground",
         className,
       )}
       {...props}
@@ -66,4 +84,4 @@ function FilterChipRemove({
   );
 }
 
-export { FilterChip, FilterChipLabel, FilterChipRemove, FilterChipTrigger };
+export { FilterChip, FilterChipKey, FilterChipLabel, FilterChipRemove, FilterChipTrigger };

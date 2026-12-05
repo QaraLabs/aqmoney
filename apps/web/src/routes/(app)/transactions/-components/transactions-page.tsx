@@ -15,7 +15,12 @@ import {
 import { useMemo, useState } from "react";
 
 import { ScrollRow } from "#/components/scroll-row.tsx";
-import { FilterChip, FilterChipLabel, FilterChipRemove } from "#/components/filter-chip.tsx";
+import {
+  FilterChip,
+  FilterChipKey,
+  FilterChipLabel,
+  FilterChipRemove,
+} from "#/components/filter-chip.tsx";
 import {
   Page,
   PageHeader,
@@ -493,7 +498,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 }
               />
               {account && (
-                <FilterChip>
+                <FilterChip className="shrink-0">
+                  <FilterChipKey>{m.search_key_account()}</FilterChipKey>
                   <FilterChipLabel>{account.title}</FilterChipLabel>
                   <FilterChipRemove
                     aria-label={m.tx_filter_remove_account({ account: account.title })}

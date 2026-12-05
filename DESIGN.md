@@ -530,7 +530,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   compact quiet select (`variant="quiet"`, no border, muted ink until
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
 - **Chip filter.** Removable chips, one control tall, on `surface-raised` above a list; each
-  maps to a URL search param. On Transactions the search leads the filters' line (the period is in
+  maps to a URL search param. A chip for one value of a field is a two-part pill, as GitLab's
+  filter tokens are: the field's name in muted ink on a darker segment that fills the pill's start
+  (`foreground` at 8%), then the value and the remove button ("Category | Food › Groceries ×"). A
+  switch's chip ("Refunds only") has no field segment. On Transactions the search leads the filters' line (the period is in
   the page header, as on every screen), then Filters, then a chip for each filter value that is on
   (each type, account, category and payee, then "Refunds only" and "With a receipt only"), then
   Summary and New at its end; the line does not wrap (a line that does not fit scrolls sideways),
