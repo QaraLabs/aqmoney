@@ -57,6 +57,7 @@ const kztRates = buildRateTable({
     },
   ],
   maxAgeDays: 40,
+  today: "2027-01-01",
 });
 
 function account(a: Partial<Account> & Pick<Account, "id" | "type" | "instrument">): Account {
@@ -346,6 +347,7 @@ describe("the exchange-rate change over the demo data", () => {
         instruments: list,
         days,
         maxAgeDays: MAX_RATE_AGE_DAYS,
+        today: "2027-01-01",
       });
       const i: SavingsInput = {
         accounts: all,
@@ -371,6 +373,7 @@ describe("the exchange-rate change over the demo data", () => {
           ).set("kzt", 1 / (day.rates.get("usd") ?? 1)),
         })),
         maxAgeDays: MAX_RATE_AGE_DAYS,
+        today: "2027-01-01",
       });
       const u = { ...i, rates: usdRates };
       expectIdentity(u, explainExchange(u));

@@ -28,6 +28,7 @@ const instruments = [
   { id: RUB, shortTitle: "RUB", rate: 1, changed },
   { id: KZT, shortTitle: "KZT", rate: 0.2, changed },
 ];
+const TODAY = "2026-02-20";
 // USD is 500 ₸ at the end of January and 510 ₸ from Feb 14
 const rates = buildRateTable({
   base: KZT,
@@ -37,10 +38,10 @@ const rates = buildRateTable({
     { date: "2026-02-14", rates: new Map([["usd", 1 / 510]]) },
   ],
   maxAgeDays: 40,
+  today: TODAY,
 });
 const JAN = monthSchema.parse("2026-01");
 const FEB = monthSchema.parse("2026-02");
-const TODAY = "2026-02-20";
 
 function account(a: Partial<Account> & Pick<Account, "id" | "type" | "instrument">): Account {
   return {
@@ -326,14 +327,15 @@ describe("trends", () => {
       ["loans", kzt(-100000)],
     ]);
     expect(worth[0]?.total).toEqual(kzt(125800));
-    // February 20: 90 $ at 510
+    // February 20 is today: 90 $ at ZenMoney's current 100 / 0.2 = 500, as the accounts panel reads it, not the
+    // source's 510
     expect([...(worth[1]?.byGroup ?? [])]).toEqual([
-      ["accounts", kzt(300000 + 45900)],
+      ["accounts", kzt(300000 + 45000)],
       ["savings", kzt(50000)],
       ["debts", kzt(5000)],
       ["loans", kzt(-100000)],
     ]);
-    expect(worth[1]).toMatchObject({ date: TODAY, total: kzt(300900) });
+    expect(worth[1]).toMatchObject({ date: TODAY, total: kzt(300000) });
   });
 
   it("sets income against expenses with the amount kept", () => {
@@ -351,7 +353,13 @@ describe("trends", () => {
   });
 
   it("marks months converted at the current rate when no historical one was fetched", () => {
-    const offline = buildRateTable({ base: KZT, instruments, days: [], maxAgeDays: 8 });
+    const offline = buildRateTable({
+      base: KZT,
+      instruments,
+      days: [],
+      maxAgeDays: 8,
+      today: TODAY,
+    });
     const feb = cashflowByMonth(transactions, [FEB], { ...ctx, rates: offline })[0];
     // 10 $ at today's 100 / 0.2 = 500
     expect(feb).toMatchObject({ expenses: kzt(26500), rates: { currentRate: true } });
@@ -370,7 +378,9 @@ describe("trends", () => {
       ["savings", "savings", "dep"],
       ["loans", "loans", "loan"],
     ]);
-    expect(blocks[0]?.overall.values.at(-1)).toEqual(kzt(345900));
+    // the last day is today, at ZenMoney's current rate
+    expect(blocks[0]?.overall.values.at(-1)).toEqual(kzt(345000));
+    expect(blocks[0]?.overall.values.at(-2)).toEqual(kzt(345900));
     expect(blocks[1]?.overall.values[10]).toEqual(kzt(0)); // Feb 11, before the transfer
     expect(blocks[1]?.overall.values[11]).toEqual(kzt(50000));
     expect(blocks[0]?.accounts[1]?.native?.[0]).toEqual({ units: 100 * 10_000, instrument: USD });
@@ -403,6 +413,7 @@ describe("analytics over the demo data", () => {
         instruments: d.instrument ?? [],
         days: [],
         maxAgeDays: 8,
+        today: "2026-11-18",
       }),
     };
     const last = monthSchema.parse("2026-11");

@@ -13,19 +13,23 @@ import {
 // module is the pure part: the table those day sets build, the lookup of the rate for a date, conversion at that
 // rate, and the sampling of a period into chart points.
 //
-// Every rate says where it came from. A historical rate names its own date. When there is none for a date (offline,
-// a failed request, a date before the source's coverage, a currency the source does not list) the lookup falls back
-// to ZenMoney's current rate and marks it `current`, so the UI can say that a point was valued at today's rate.
-// Mixing the two silently would make an old balance look like it moved with the market.
+// Today (and any later date) converts at ZenMoney's current rate, the one the accounts panel and the balances use, so
+// a total read today is the same figure on every screen. The daily source prices only past days.
+//
+// Every rate says where it came from. A historical rate names its own date. When there is none for a past date
+// (offline, a failed request, a date before the source's coverage, a currency the source does not list) the lookup
+// falls back to ZenMoney's current rate and marks it `current`, so the UI can say that a point was valued at today's
+// rate. Mixing the two silently would make an old balance look like it moved with the market.
 //
 // Dates are local calendar dates 'YYYY-MM-DD', as ZenMoney stores them.
 
 /**
  * How an amount reached the display currency. `same`: it was already in it. `transfer`: the rate a cross-currency
- * transfer implies (its two legs). `historical`: the market rate of `rateDate`. `current`: ZenMoney's current rate,
- * because no historical rate was available for that date.
+ * transfer implies (its two legs). `historical`: the market rate of `rateDate`. `today`: ZenMoney's current rate,
+ * the rate of today and later on every screen. `current`: ZenMoney's current rate for a past date, because no
+ * historical rate was available for it.
  */
-export type RateSource = "same" | "transfer" | "historical" | "current";
+export type RateSource = "same" | "transfer" | "historical" | "today" | "current";
 
 /** One day's rates from the source: units of `code` per one unit of the base currency, codes in lowercase. */
 export interface RatesDay {
@@ -40,8 +44,10 @@ export interface RateTable {
   readonly dates: readonly string[];
   /** Price of one unit of each instrument in `base`, by date. */
   readonly historical: ReadonlyMap<string, ReadonlyMap<InstrumentId, number>>;
-  /** ZenMoney's current price in `base` and the date of that rate: the fallback. */
+  /** ZenMoney's current price in `base` and the date of that rate: today's rate, and the fallback for past days. */
   readonly current: ReadonlyMap<InstrumentId, { readonly rate: number; readonly date: string }>;
+  /** The local date from which on `current` is the rate. */
+  readonly today: string;
   /** A historical rate older than this many days before the asked date is not used; the current one is. */
   readonly maxAgeDays: number;
 }
@@ -76,11 +82,13 @@ export function buildRateTable({
   instruments,
   days,
   maxAgeDays,
+  today,
 }: {
   readonly base: InstrumentId;
   readonly instruments: Iterable<Rate & CurrencyInfo>;
   readonly days: Iterable<RatesDay>;
   readonly maxAgeDays: number;
+  readonly today: string;
 }): RateTable {
   const list = [...instruments];
   const baseRow = list.find((i) => i.id === base);
@@ -117,16 +125,23 @@ export function buildRateTable({
     dates: [...historical.keys()].sort(),
     historical,
     current,
+    today,
     maxAgeDays,
   };
 }
 
 /**
- * The rate of `instrument` for `date`: the nearest historical rate on or before it within `maxAgeDays`, else
- * ZenMoney's current rate (marked `current`). Throws UnknownInstrumentError when there is neither.
+ * The rate of `instrument` for `date`. Today or later: ZenMoney's current rate (`today`). Before: the nearest
+ * historical rate on or before it within `maxAgeDays`, else ZenMoney's current rate (marked `current`). Throws
+ * UnknownInstrumentError when there is no rate.
  */
 export function quoteAt(table: RateTable, instrument: InstrumentId, date: string): RateQuote {
   if (instrument === table.base) return { rate: 1, rateDate: null, source: "same" };
+  if (date >= table.today) {
+    const now = table.current.get(instrument);
+    if (!now) throw new UnknownInstrumentError(instrument);
+    return { rate: now.rate, rateDate: now.date, source: "today" };
+  }
   const oldest = shiftDate(date, -table.maxAgeDays);
   // last index with dates[i] <= date
   let low = 0;
@@ -193,7 +208,7 @@ export function convertLeg(leg: Money, counter: Money, date: string, table: Rate
 export interface RateNote {
   /** The oldest rate date used; null when nothing was converted. */
   readonly rateDate: string | null;
-  /** Some part used ZenMoney's current rate because no historical one was available. */
+  /** Some past part used ZenMoney's current rate because no historical one was available. */
   readonly currentRate: boolean;
 }
 

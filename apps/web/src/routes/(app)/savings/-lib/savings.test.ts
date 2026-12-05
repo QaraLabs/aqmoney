@@ -44,6 +44,7 @@ const kztRates = buildRateTable({
     { date: "2026-01-15", rates: new Map([["usd", 1 / 520]]) },
   ],
   maxAgeDays: 40,
+  today: "2027-01-01",
 });
 
 function account(a: Partial<Account> & Pick<Account, "id" | "type" | "instrument">): Account {
@@ -298,6 +299,7 @@ describe("savings waterfall", () => {
         { date: "2026-01-15", rates: new Map([["kzt", 520]]) },
       ],
       maxAgeDays: 40,
+      today: "2027-01-01",
     });
     const w = savingsWaterfall(input({ rates: usdRates, savingsIds: new Set(["dep"]) }));
     // 20 000 ₸ on Jan 5 at 1/500
@@ -469,6 +471,7 @@ describe("savings over the demo data", () => {
       instruments: d.instrument ?? [],
       days: [],
       maxAgeDays: 8,
+      today: "2027-01-01",
     });
     const ids = defaultSavingsIds(all);
     const from = firstSavingsDate(d.transaction ?? [], ids) ?? "2026-11-18";

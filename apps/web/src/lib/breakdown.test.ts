@@ -19,6 +19,7 @@ const ctx: AnalyticsContext = {
     instruments: d.instrument ?? [],
     days: [],
     maxAgeDays: 0,
+    today: "2027-01-01",
   }),
 };
 const base = d.transaction?.[0];

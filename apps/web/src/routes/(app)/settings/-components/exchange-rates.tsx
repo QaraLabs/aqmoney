@@ -7,33 +7,27 @@ import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.t
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { quoteAtRate } from "#/lib/money.ts";
+import { exchangeQuote } from "#/lib/money.ts";
 import { isoDate } from "#/lib/month.ts";
-import { quoteAt } from "#/lib/rates.ts";
-import { useRateTable } from "#/shared/api/rates/queries.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 const RATES_SOURCE = "https://frankfurter.dev";
 
 // The rates the app values with (Settings): one line per source, then a row per currency the
-// accounts or transactions use other than the main one, with its latest rate into the main currency
-// from Frankfurter and that rate's date. A currency Frankfurter has no rate for shows ZenMoney's
-// current one, marked. The numbers come from the same rate table as Savings and Trends (`quoteAt`).
+// accounts or transactions use other than the main one, with today's rate into the main currency
+// and that rate's date. Today's rate is ZenMoney's current one on every screen (`quoteAt`), so the
+// list shows the figures the balances, Savings and Trends use for today.
 export function ExchangeRates() {
   const state = useLedger();
   const ledger = state.status === "ready" ? state.ledger : null;
-  const main = ledger?.instruments.get(ledger.currency);
-  if (!ledger || !main) return null;
-  return <RatesCard ledger={ledger} main={main} />;
+  if (!ledger) return null;
+  return <RatesCard ledger={ledger} />;
 }
 
-function RatesCard({ ledger, main: base }: { ledger: Ledger; main: Instrument }) {
+function RatesCard({ ledger }: { ledger: Ledger }) {
   const transactions = useTransactions().data;
   const locale = useSelector(localeAtom);
-  const today = isoDate(new Date());
-  const { table } = useRateTable({ ledger, base, first: today, last: today, today });
 
   const used = useMemo(() => {
     const ids = new Set<number>();
@@ -79,8 +73,7 @@ function RatesCard({ ledger, main: base }: { ledger: Ledger; main: Instrument })
         ) : (
           <ul className="flex flex-col">
             {used.map((instrument) => {
-              const rate = quoteAt(table, instrument.id, today);
-              const quote = quoteAtRate(instrument.id, ledger.currency, rate.rate);
+              const quote = exchangeQuote(instrument.id, ledger.currency, ledger.instruments);
               return (
                 <li
                   key={instrument.id}
@@ -95,10 +88,9 @@ function RatesCard({ ledger, main: base }: { ledger: Ledger; main: Instrument })
                       {instrument.title}
                     </span>
                   </div>
-                  {rate.rateDate !== null && (
+                  {quote.rateDate !== null && (
                     <span className="shrink-0 text-right type-label font-normal text-muted-foreground tabular-nums">
-                      {formatDate(rate.rateDate, locale)}
-                      {rate.source === "current" && <> · {m.settings_rates_zenmoney()}</>}
+                      {formatDate(isoDate(new Date(quote.rateDate * 1000)), locale)}
                     </span>
                   )}
                 </li>

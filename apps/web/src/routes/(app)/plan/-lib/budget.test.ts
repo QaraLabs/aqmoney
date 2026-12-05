@@ -18,7 +18,13 @@ const ctx: AnalyticsContext = {
   accountsById: new Map((d.account ?? []).map((a) => [a.id, a])),
   tagsById: new Map(tags.map((t) => [t.id, t])),
   merchantsById: new Map((d.merchant ?? []).map((m) => [m.id, m])),
-  rates: buildRateTable({ base: KZT, instruments: d.instrument ?? [], days: [], maxAgeDays: 0 }),
+  rates: buildRateTable({
+    base: KZT,
+    instruments: d.instrument ?? [],
+    days: [],
+    maxAgeDays: 0,
+    today: "2027-01-01",
+  }),
 };
 
 const view = (kind: "expense" | "income") =>

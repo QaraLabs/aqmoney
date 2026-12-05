@@ -108,15 +108,20 @@ describe("rates queries", () => {
   });
 
   it("builds one table from the years that arrived; a date without a rate converts at the current one", () => {
-    const result = combineRateYears(KZT, instruments, [
-      {
-        data: [{ date: "2026-01-05", rates: new Map([["usd", 0.002]]) }],
-        isPending: false,
-        isError: false,
-      },
-      { data: undefined, isPending: false, isError: true },
-      { data: undefined, isPending: true, isError: false },
-    ]);
+    const result = combineRateYears(
+      KZT,
+      instruments,
+      [
+        {
+          data: [{ date: "2026-01-05", rates: new Map([["usd", 0.002]]) }],
+          isPending: false,
+          isError: false,
+        },
+        { data: undefined, isPending: false, isError: true },
+        { data: undefined, isPending: true, isError: false },
+      ],
+      "2026-12-05",
+    );
     expect(result.pending).toBe(true);
     expect(result.failed).toBe(true);
     expect(quoteAt(result.table, USD.id, "2026-01-12")).toMatchObject({

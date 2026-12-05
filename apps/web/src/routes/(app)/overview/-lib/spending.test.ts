@@ -19,6 +19,7 @@ const ctx: AnalyticsContext = {
     instruments: d.instrument ?? [],
     days: [],
     maxAgeDays: 0,
+    today: "2027-01-01",
   }),
 };
 const OCT = monthSchema.parse("2026-10");

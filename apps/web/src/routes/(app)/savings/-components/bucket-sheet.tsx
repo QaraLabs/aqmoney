@@ -252,7 +252,7 @@ function CurrencySection({
   const rateDate = (q: RateQuote) =>
     q.rateDate === null
       ? ""
-      : q.source === "current"
+      : q.source === "today" || q.source === "current"
         ? m.savings_fx_today({ date: formatDate(q.rateDate, locale) })
         : formatDate(q.rateDate, locale);
 

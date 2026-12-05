@@ -2,7 +2,7 @@
 // currencies and calendar year, every day of it. A past year never changes, so it is fetched once and kept for the
 // session; this year's query names the last day it covers, so a new day is a new query. Screens that cover the same
 // year share it, so a transaction is worth the same on each of them. Whatever could not be fetched falls back to
-// ZenMoney's current rate inside the table, marked as such.
+// ZenMoney's current rate inside the table, marked as such. Today itself always takes ZenMoney's current rate.
 import { queryOptions, useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
@@ -99,6 +99,7 @@ export function combineRateYears(
   base: Instrument,
   instruments: ReadonlyMap<number, Instrument>,
   results: readonly Pick<UseQueryResult<RatesDay[]>, "data" | "isPending" | "isError">[],
+  today: string,
 ): RateTableResult {
   return {
     table: buildRateTable({
@@ -106,6 +107,7 @@ export function combineRateYears(
       instruments: instruments.values(),
       days: results.flatMap((r) => r.data ?? []),
       maxAgeDays: MAX_RATE_AGE_DAYS,
+      today,
     }),
     pending: results.some((r) => r.isPending),
     failed: results.some((r) => r.isError),
@@ -143,8 +145,9 @@ export function useRateTable({
     [key, first, last, today],
   );
   const combine = useCallback(
-    (results: UseQueryResult<RatesDay[]>[]) => combineRateYears(base, ledger.instruments, results),
-    [base, ledger.instruments],
+    (results: UseQueryResult<RatesDay[]>[]) =>
+      combineRateYears(base, ledger.instruments, results, today),
+    [base, ledger.instruments, today],
   );
   const result = useQueries({
     queries: years.map(({ year, to }) =>

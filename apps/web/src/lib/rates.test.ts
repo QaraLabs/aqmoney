@@ -19,6 +19,7 @@ const RUB = 2;
 const KZT = 10543;
 const USDT = 90001;
 const ODD = 90002;
+const TODAY = "2026-12-05";
 // noon UTC of 2026-12-01
 const changed = Date.UTC(2026, 11, 1, 12) / 1000;
 const instruments = [
@@ -41,6 +42,7 @@ const table = buildRateTable({
     day("2026-01-08", { usd: 0.0025, rub: 0.25, usdt: 0.0025 }),
   ],
   maxAgeDays: 14,
+  today: TODAY,
 });
 
 describe("rate table", () => {
@@ -53,6 +55,7 @@ describe("rate table", () => {
       instruments: coins,
       days: [day("2026-12-01", { btc: 1 / 27_000_000 })],
       maxAgeDays: 7,
+      today: TODAY,
     });
     expect(quoteAt(inTenge, BTC, "2026-12-01").rate).toBeCloseTo(27, 9);
     // the current rate agrees: 4.94 ₽ / 0.16 ₽ per tenge
@@ -63,6 +66,7 @@ describe("rate table", () => {
       instruments: coins,
       days: [day("2026-12-01", { kzt: 27_000_000 })],
       maxAgeDays: 7,
+      today: TODAY,
     });
     expect(quoteAt(inBtc, KZT, "2026-12-01").rate).toBeCloseTo(1 / 27, 12);
   });
@@ -93,13 +97,37 @@ describe("rate table", () => {
     expect(quoteAt(table, ODD, "2026-01-08")).toMatchObject({ rate: 3.125, source: "current" });
   });
 
+  it("values today and later at ZenMoney's current rate, even when the source has a rate for the day", () => {
+    const withToday = buildRateTable({
+      base: KZT,
+      instruments,
+      days: [day("2026-12-04", { usd: 0.0021 }), day(TODAY, { usd: 0.0021 })],
+      maxAgeDays: 7,
+      today: TODAY,
+    });
+    const now = { rate: 500, rateDate: "2026-12-01", source: "today" };
+    expect(quoteAt(withToday, USD, TODAY)).toEqual(now);
+    expect(quoteAt(withToday, USD, "2026-12-31")).toEqual(now);
+    expect(quoteAt(withToday, USD, "2026-12-04").source).toBe("historical");
+    // today's rate is the intended one, not a fallback: it does not mark a total as approximate
+    expect(noteOf([convertAt({ units: 1, instrument: USD }, TODAY, withToday)]).currentRate).toBe(
+      false,
+    );
+  });
+
   it("needs no rate for the base and throws for an instrument nobody knows", () => {
     expect(quoteAt(table, KZT, "2020-01-01")).toEqual({ rate: 1, rateDate: null, source: "same" });
     expect(() => quoteAt(table, 424242, "2026-01-01")).toThrow(UnknownInstrumentError);
   });
 
   it("degrades to current rates when nothing was fetched", () => {
-    const offline = buildRateTable({ base: KZT, instruments, days: [], maxAgeDays: 8 });
+    const offline = buildRateTable({
+      base: KZT,
+      instruments,
+      days: [],
+      maxAgeDays: 8,
+      today: TODAY,
+    });
     expect(quoteAt(offline, USD, "2026-01-01").source).toBe("current");
   });
 
