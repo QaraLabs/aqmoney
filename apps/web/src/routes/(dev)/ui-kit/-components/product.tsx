@@ -29,6 +29,7 @@ import {
   EditorSheetHeader,
 } from "#/components/editor-sheet.tsx";
 import {
+  NotInBalanceMark,
   PanelToggle,
   Strip,
   StripCardLine,
@@ -388,12 +389,14 @@ function Rows() {
                 </RowTrailing>
               </Row>
             ))}
-            {/* an open account kept out of Balance: counted in its group's total only */}
+            {/* an open account kept out of Balance, counted in its group's total: a quiet mark after the name */}
             <Row density="compact" render={<button type="button" />}>
               <AccountGlyph type="ccard" />
               <RowContent>
-                <RowTitle>Business card</RowTitle>
-                <RowDescription>Not in balance</RowDescription>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <RowTitle>Business card</RowTitle>
+                  <NotInBalanceMark />
+                </div>
               </RowContent>
               <RowTrailing>
                 <Amount value={money(420000, KZT)} currency={currencyOf(money(420000, KZT))} />

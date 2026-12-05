@@ -113,12 +113,10 @@ describe("accounts panel", () => {
       (before.groups[0]?.total.money.units ?? 0) + card.balance * 10_000,
     );
     expect(outOfBalance(card)).toBe(true);
-    expect(after.someOutOfBalance).toBe(true);
     // the debt account is never listed, and an archived account is marked Archived instead
     const debtAccount = accounts.find((a) => a.id === A.debt);
     expect(debtAccount && outOfBalance(debtAccount)).toBe(false);
     expect(outOfBalance({ ...card, archive: true })).toBe(false);
-    expect(panelGroups([wallet], KZT, rates).someOutOfBalance).toBe(false);
   });
 
   it("lists the demo's debts under owe me and I owe, each person once", () => {

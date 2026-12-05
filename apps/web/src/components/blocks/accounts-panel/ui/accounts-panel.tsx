@@ -1,6 +1,12 @@
 import { Link, useSearch } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { CaretDownIcon, EyeIcon, EyeSlashIcon, WarningIcon } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  MinusCircleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { cn } from "cn";
 import { Fragment } from "react";
 
@@ -128,7 +134,7 @@ function PanelContent({
   const hidden = useSelector(hiddenGroups.atom);
   const collapsed = useSelector(collapsedGroups.atom);
   const shown = useSelector(archivedShown.atom);
-  const { balance, someOutOfBalance, groups, debts } = useAccountsPanel(ledger);
+  const { balance, groups, debts } = useAccountsPanel(ledger);
   const main = ledger.currencyOf(ledger.currency);
 
   const toggleGroup = (group: AccountGroup, open: boolean) =>
@@ -150,12 +156,6 @@ function PanelContent({
           hidden={hidden.includes("accounts")}
           className="w-fit"
         />
-        {/* what Balance leaves out, so it and the "Cards and accounts" total do not read as a contradiction */}
-        {someOutOfBalance && (
-          <span className="type-label font-normal text-muted-foreground">
-            {m.accounts_balance_caption()}
-          </span>
-        )}
         {onCollapse && (
           <PanelToggle expanded onToggle={onCollapse} className="absolute -top-1 right-3" />
         )}
@@ -269,10 +269,11 @@ function AccountRow({
     >
       <AccountGlyph type={account.type} company={account.company} savings={savings} />
       <RowContent>
-        <RowTitle>{account.title}</RowTitle>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <RowTitle>{account.title}</RowTitle>
+          {outOfBalance(account) && <NotInBalanceMark />}
+        </div>
         {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
-        {/* counted in its group's total but not in Balance */}
-        {outOfBalance(account) && <RowDescription>{m.accounts_not_in_balance()}</RowDescription>}
       </RowContent>
       <RowTrailing>
         <Amount
@@ -283,6 +284,30 @@ function AccountRow({
         />
       </RowTrailing>
     </Row>
+  );
+}
+
+/**
+ * The quiet mark after the name of an account kept out of Balance but counted in its group's total. Its meaning is
+ * in the tooltip on hover and in its label, which becomes part of the row's accessible name; it takes no focus of
+ * its own, as the row it sits in is already a link.
+ */
+export function NotInBalanceMark() {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <span
+            role="img"
+            aria-label={m.accounts_not_in_balance()}
+            className="flex shrink-0 text-muted-foreground"
+          />
+        }
+      >
+        <MinusCircleIcon aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent>{m.accounts_not_in_balance()}</TooltipContent>
+    </Tooltip>
   );
 }
 

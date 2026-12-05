@@ -1,4 +1,4 @@
-export { AccountsPanel } from "./ui/accounts-panel.tsx";
+export { AccountsPanel, NotInBalanceMark } from "./ui/accounts-panel.tsx";
 export {
   AccountsStrip,
   PanelToggle,
