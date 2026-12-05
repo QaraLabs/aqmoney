@@ -17,10 +17,9 @@ import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { convert, formatMoney, type CurrencyInfo, type Money } from "#/lib/money.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { quoteValue } from "#/lib/transaction-query.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { balanceOf, debtQuery, type Debt } from "../lib/panel.ts";
+import { balanceOf, debtFilters, type Debt } from "../lib/panel.ts";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
 // The accounts panel collapsed to a strip (DESIGN.md, Layout): the toggle on top, then one 48px
@@ -101,7 +100,7 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
               variant="quiet"
               size="icon-lg"
               nativeButton={false}
-              render={<Link to="/transactions" search={{ q: debtQuery(debt) }} />}
+              render={<Link to="/transactions" search={debtFilters(debt)} />}
             />
           }
           chip={<AccountGlyph type="debt" />}
@@ -160,10 +159,7 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
                     render={
                       // a loan opens Transactions over all time, as its row in the panel does
                       group.group === "loans" ? (
-                        <Link
-                          to="/transactions"
-                          search={{ q: `account:${quoteValue(account.title)}` }}
-                        />
+                        <Link to="/transactions" search={{ accounts: [account.id] }} />
                       ) : (
                         <Link
                           to="."

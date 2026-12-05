@@ -21,36 +21,34 @@ import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "#/components/ui/sheet.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { typeLabel } from "#/features/transaction-search/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { dateOf, isoDate } from "#/lib/month.ts";
 import { isPreset, rangeDays, type DateRange, type Period } from "#/lib/period.ts";
 import { presetLabel } from "#/lib/period-label.ts";
-import { TYPE_VALUES, withIncluded } from "#/lib/transaction-query.ts";
-import { m } from "#/shared/i18n/messages.js";
-
 import {
   activeFilters,
-  flagOn,
-  listFilter,
-  setFlag,
-  withoutPanelFilters,
-} from "../-lib/filters.ts";
+  NO_FILTERS,
+  TYPE_VALUES,
+  type TransactionFilters,
+} from "#/lib/transaction-filters.ts";
+import { m } from "#/shared/i18n/messages.js";
+
+import { accountLabel, categoryLabel, typeLabel } from "../-lib/filter-labels.ts";
 import { TRANSACTIONS_DEFAULT_PERIOD, TRANSACTIONS_PRESETS } from "../-lib/view.ts";
 
-// The filter panel (DESIGN.md, Filter panel): a point-and-click way to build what the search field
-// takes typed. Filters beside the search opens it, a popover, or a sheet from the bottom on a phone.
-// It holds no state of its own: every control reads the query and the period from the URL and
-// writes them back, so a typed qualifier shows in the panel and a pick shows in the field.
+// The filter panel (DESIGN.md, Filter panel): every filter of the list in one place. Filters beside
+// the search opens it, a popover, or a sheet from the bottom on a phone. It holds no state of its
+// own: each control reads its search param (the period's, or a filter's) and writes it back, so the
+// chips beside the search, a link and the panel always agree.
 
 const CUSTOM = "custom";
 
 interface FilterPanelProps {
   ledger: Ledger;
-  /** The search, the `q` param. */
-  query: string;
-  onQueryChange: (query: string) => void;
+  filters: TransactionFilters;
+  /** Writes the filters given, leaving the others as they are. */
+  onFiltersChange: (change: TransactionFilters) => void;
   period: Period;
   /** `period` resolved to dates. */
   range: DateRange;
@@ -60,7 +58,8 @@ interface FilterPanelProps {
 export function FilterPanel(props: FilterPanelProps) {
   const phone = !useMediaQuery("(min-width: 640px)");
   const [open, setOpen] = useState(false);
-  const count = activeFilters(props.query) + (props.period === TRANSACTIONS_DEFAULT_PERIOD ? 0 : 1);
+  const count =
+    activeFilters(props.filters) + (props.period === TRANSACTIONS_DEFAULT_PERIOD ? 0 : 1);
   const face = (
     <>
       <FunnelIcon data-icon="inline-start" />
@@ -118,13 +117,12 @@ export function FilterPanel(props: FilterPanelProps) {
 
 function FilterFields({
   ledger,
-  query,
-  onQueryChange,
+  filters,
+  onFiltersChange,
   period,
   range,
   onPeriodChange,
 }: FilterPanelProps) {
-  const types = listFilter(query, "type", TYPE_VALUES);
   const days = rangeDays(range);
   return (
     <FieldGroup className="gap-5">
@@ -182,8 +180,11 @@ function FilterFields({
           size="sm"
           spacing={1}
           className="w-full flex-wrap"
-          value={types}
-          onValueChange={(next) => onQueryChange(withIncluded(query, "type", next))}
+          value={[...(filters.types ?? [])]}
+          onValueChange={(next) => {
+            const types = TYPE_VALUES.filter((type) => next.includes(type));
+            onFiltersChange({ types: types.length ? types : undefined });
+          }}
         >
           {TYPE_VALUES.map((type) => (
             <ToggleGroupItem key={type} value={type}>
@@ -196,54 +197,55 @@ function FilterFields({
       <ValuesField
         id="filter-account"
         label={m.search_key_account()}
-        query={query}
-        onQueryChange={onQueryChange}
-        filterKey="account"
-        options={ledger.accounts.map((a) => a.title)}
+        value={filters.accounts ?? []}
+        options={ledger.accounts.map((a) => a.id)}
+        labelOf={(id) => accountLabel(id, ledger)}
+        onValueChange={(accounts) => onFiltersChange({ accounts })}
       />
       <ValuesField
         id="filter-category"
         label={m.search_key_category()}
-        query={query}
-        onQueryChange={onQueryChange}
-        filterKey="category"
-        options={ledger.tags.map((t) => t.title)}
+        value={filters.categories ?? []}
+        options={ledger.tags.map((t) => t.id)}
+        labelOf={(id) => categoryLabel(id, ledger)}
+        onValueChange={(categories) => onFiltersChange({ categories })}
       />
       <ValuesField
         id="filter-payee"
         label={m.search_key_payee()}
-        query={query}
-        onQueryChange={onQueryChange}
-        filterKey="payee"
+        value={filters.payees ?? []}
         options={ledger.merchants.map((p) => p.title)}
+        labelOf={(name) => name}
+        onValueChange={(payees) => onFiltersChange({ payees })}
       />
 
-      {/* What a row is or carries, one switch each. "Show deleted" joins them once the list can
-          show deleted rows. */}
+      {/* What a row lacks, is or carries, one switch each; "Show deleted" (#87) joins them */}
       <FieldGroup className="gap-3">
-        <Field orientation="horizontal" className="justify-between">
-          <FieldLabel htmlFor="filter-refund">{m.tx_filter_refunds()}</FieldLabel>
-          <Switch
-            id="filter-refund"
-            checked={flagOn(query, "is", "refund")}
-            onCheckedChange={(on) => onQueryChange(setFlag(query, "is", "refund", on))}
-          />
-        </Field>
-        <Field orientation="horizontal" className="justify-between">
-          <FieldLabel htmlFor="filter-receipt">{m.tx_filter_receipts()}</FieldLabel>
-          <Switch
-            id="filter-receipt"
-            checked={flagOn(query, "has", "receipt")}
-            onCheckedChange={(on) => onQueryChange(setFlag(query, "has", "receipt", on))}
-          />
-        </Field>
+        <FlagField
+          id="filter-uncategorised"
+          label={m.tx_filter_uncategorised()}
+          checked={filters.uncategorised === true}
+          onCheckedChange={(on) => onFiltersChange({ uncategorised: on || undefined })}
+        />
+        <FlagField
+          id="filter-refunds"
+          label={m.tx_filter_refunds()}
+          checked={filters.refunds === true}
+          onCheckedChange={(on) => onFiltersChange({ refunds: on || undefined })}
+        />
+        <FlagField
+          id="filter-receipts"
+          label={m.tx_filter_receipts()}
+          checked={filters.receipts === true}
+          onCheckedChange={(on) => onFiltersChange({ receipts: on || undefined })}
+        />
       </FieldGroup>
 
       <Button
         variant="secondary"
-        disabled={activeFilters(query) === 0 && period === TRANSACTIONS_DEFAULT_PERIOD}
+        disabled={activeFilters(filters) === 0 && period === TRANSACTIONS_DEFAULT_PERIOD}
         onClick={() => {
-          onQueryChange(withoutPanelFilters(query));
+          onFiltersChange(NO_FILTERS);
           onPeriodChange(TRANSACTIONS_DEFAULT_PERIOD);
         }}
       >
@@ -253,29 +255,48 @@ function FilterFields({
   );
 }
 
+function FlagField({
+  id,
+  label,
+  checked,
+  onCheckedChange,
+}: {
+  id: string;
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <Field orientation="horizontal" className="justify-between">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
+    </Field>
+  );
+}
+
 /**
- * Several values of one key (accounts, categories, payees): chips in a field that searches the
- * ledger's names. A value typed in the field that names nothing in the ledger shows as a chip too,
- * so it can be removed here.
+ * Several values of one filter (accounts, categories, payees): chips in a field that searches the
+ * ledger's names. A value the ledger no longer has (a deleted account, a link's payee) shows as a
+ * chip too, so it can be removed here.
  */
 function ValuesField({
   id,
   label,
-  query,
-  onQueryChange,
-  filterKey,
+  value,
   options,
+  labelOf,
+  onValueChange,
 }: {
   id: string;
   label: string;
-  query: string;
-  onQueryChange: (query: string) => void;
-  filterKey: "account" | "category" | "payee";
+  value: readonly string[];
   options: readonly string[];
+  labelOf: (value: string) => string;
+  /** The values picked; undefined once none are. */
+  onValueChange: (value: string[] | undefined) => void;
 }) {
   const anchor = useComboboxAnchor();
-  const chosen = listFilter(query, filterKey, options);
-  const items = [...new Set([...chosen, ...options])];
+  const items = [...new Set([...value, ...options])];
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -284,23 +305,32 @@ function ValuesField({
         // Enter takes the first name that fits what is typed
         autoHighlight
         items={items}
-        value={chosen}
-        onValueChange={(next: string[]) => onQueryChange(withIncluded(query, filterKey, next))}
+        itemToStringLabel={labelOf}
+        value={[...value]}
+        onValueChange={(next: string[], details) => {
+          // Base UI clears the picks on Escape; here Escape only closes the panel
+          if (details.reason === "escape-key") {
+            details.cancel();
+            details.allowPropagation();
+            return;
+          }
+          onValueChange(next.length ? next : undefined);
+        }}
       >
         <ComboboxChips ref={anchor}>
           <ComboboxValue>
             {(values: string[]) =>
-              values.map((value) => <ComboboxChip key={value}>{value}</ComboboxChip>)
+              values.map((picked) => <ComboboxChip key={picked}>{labelOf(picked)}</ComboboxChip>)
             }
           </ComboboxValue>
-          <ComboboxChipsInput id={id} placeholder={chosen.length === 0 ? m.tx_filter_any() : ""} />
+          <ComboboxChipsInput id={id} placeholder={value.length === 0 ? m.tx_filter_any() : ""} />
         </ComboboxChips>
         <ComboboxContent anchor={anchor}>
           <ComboboxEmpty>{m.tx_filter_none_found()}</ComboboxEmpty>
           <ComboboxList>
             {(item: string) => (
               <ComboboxItem key={item} value={item}>
-                {item}
+                {labelOf(item)}
               </ComboboxItem>
             )}
           </ComboboxList>
