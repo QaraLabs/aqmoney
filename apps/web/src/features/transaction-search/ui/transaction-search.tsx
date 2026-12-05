@@ -1,9 +1,11 @@
 import {
+  ArrowUUpLeftIcon,
   ArrowsLeftRightIcon,
   BankIcon,
   CalendarBlankIcon,
   CoinsIcon,
   MagnifyingGlassIcon,
+  ReceiptIcon,
   StorefrontIcon,
   TagIcon,
 } from "@phosphor-icons/react";
@@ -29,9 +31,10 @@ import {
   tokenAt,
   type FilterKey,
   type Suggestion,
-  type TypeValue,
 } from "#/lib/transaction-query.ts";
 import { m } from "#/shared/i18n/messages.js";
+
+import { fixedValueLabel } from "../lib/labels.ts";
 
 // The transaction search (DESIGN.md, Transaction search): one field that takes free words and
 // `key:value` qualifiers, as GitHub's issue search does. The query is the caller's (the `q` search
@@ -47,16 +50,9 @@ const KEYS = {
   type: { label: m.search_key_type, Icon: ArrowsLeftRightIcon },
   amount: { label: m.search_key_amount, Icon: CoinsIcon },
   date: { label: m.search_key_date, Icon: CalendarBlankIcon },
+  is: { label: m.search_key_is, Icon: ArrowUUpLeftIcon },
+  has: { label: m.search_key_has, Icon: ReceiptIcon },
 } satisfies Record<FilterKey, unknown>;
-
-const TYPES = {
-  expense: m.search_type_expense,
-  income: m.search_type_income,
-  transfer: m.search_type_transfer,
-  debt: m.search_type_debt,
-} satisfies Record<TypeValue, () => string>;
-
-const isType = (value: string): value is TypeValue => value in TYPES;
 
 export function TransactionSearch({
   value,
@@ -195,10 +191,11 @@ function KeyOption({ filterKey }: { filterKey: FilterKey }) {
 }
 
 function ValueOption({ value: s }: { value: Extract<Suggestion, { kind: "value" }> }) {
-  if (s.key === "type" && isType(s.value)) {
+  const name = fixedValueLabel(s.key, s.value);
+  if (name !== undefined) {
     return (
       <>
-        <span className="flex-1 truncate">{TYPES[s.value]()}</span>
+        <span className="flex-1 truncate">{name}</span>
         <span className="text-muted-foreground">{s.value}</span>
       </>
     );

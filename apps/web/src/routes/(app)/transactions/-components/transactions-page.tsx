@@ -55,9 +55,11 @@ import {
 } from "#/lib/transaction-query.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useTransactions, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { EditorPane } from "./editor-pane.tsx";
+import { FilterPanel } from "./filter-panel.tsx";
 import { tickRows } from "../-lib/selection.ts";
 import {
   TRANSACTIONS_DEFAULT_PERIOD,
@@ -121,7 +123,9 @@ function usePeriod() {
   const transactions = useTransactions().data;
   // where the calendar starts
   const first = useMemo(() => firstDatedDay(transactions ?? []), [transactions]);
-  const range = transactionsRange(period, { today, first });
+  // this month and last month open on the user's month start day
+  const startDay = useMonthStartDay();
+  const range = transactionsRange(period, { today, first, startDay });
   return { period, range, first, today, filter: period === "all" ? {} : range };
 }
 
@@ -211,7 +215,7 @@ function NewTransaction() {
 function Ledgered({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
-  const { period, filter } = usePeriod();
+  const { period, range, filter } = usePeriod();
   const all = useTransactions({ account: search.account, ...filter }).data;
 
   const context = useMemo(
@@ -331,6 +335,23 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 }
                 ledger={ledger}
                 className="min-w-32 flex-1 sm:max-w-96"
+              />
+              <FilterPanel
+                ledger={ledger}
+                query={search.q ?? ""}
+                onQueryChange={(q) =>
+                  void navigate({ search: (prev) => ({ ...prev, q: q || undefined }) })
+                }
+                period={period}
+                range={range}
+                onPeriodChange={(next) =>
+                  void navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      ...periodToSearch(next, TRANSACTIONS_DEFAULT_PERIOD),
+                    }),
+                  })
+                }
               />
               {account && (
                 <FilterChip>

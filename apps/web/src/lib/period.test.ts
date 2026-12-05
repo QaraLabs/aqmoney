@@ -52,6 +52,19 @@ describe("presets", () => {
     expect(resolvePeriod("last-year", month)).toEqual({ from: "2025-01-01", to: "2026-01-01" });
   });
 
+  it("take today or yesterday whole, this month to today, and last month whole", () => {
+    expect(resolvePeriod("today", day)).toEqual({ from: TODAY, to: "2026-12-03" });
+    expect(resolvePeriod("yesterday", day)).toEqual({ from: "2026-12-01", to: TODAY });
+    expect(resolvePeriod("month", day)).toEqual({ from: "2026-12-01", to: "2026-12-03" });
+    expect(resolvePeriod("last-month", day)).toEqual({ from: "2026-11-01", to: "2026-12-01" });
+    // 2 Dec falls in the month that opened on 25 Nov
+    expect(resolvePeriod("month", { ...day, startDay: 25 }).from).toBe("2026-11-25");
+    expect(resolvePeriod("last-month", { ...day, startDay: 25 })).toEqual({
+      from: "2026-10-25",
+      to: "2026-11-25",
+    });
+  });
+
   it("start All on the first date with data, its month by month, else today", () => {
     expect(resolvePeriod("all", { ...day, first: "2024-05-10" }).from).toBe("2024-05-10");
     expect(resolvePeriod("all", { ...month, first: "2024-05-10" }).from).toBe("2024-05-01");

@@ -14,7 +14,19 @@ import { shiftDate } from "./rates.ts";
 // - `DateRange` is what computations take: inclusive `from`, exclusive `to`, as `monthRange` gives.
 
 /** Every preset a screen can offer, in the order a list shows them. Each screen picks its own. */
-export const PERIOD_PRESETS = ["1m", "3m", "ytd", "1y", "last-year", "3y", "all"] as const;
+export const PERIOD_PRESETS = [
+  "today",
+  "yesterday",
+  "month",
+  "last-month",
+  "1m",
+  "3m",
+  "ytd",
+  "1y",
+  "last-year",
+  "3y",
+  "all",
+] as const;
 export type PeriodPreset = (typeof PERIOD_PRESETS)[number];
 
 /** Days the reader picked: the first and the last, both shown. */
@@ -117,6 +129,8 @@ const ROLLING = { "1m": 1, "3m": 3, "1y": 12, "3y": 36 } as const;
  *   the day after the same date that many months back, so a year to 2 Dec 2026 opens at the
  *   balance of 2 Dec 2025. Counted in months (`unit: "month"`, Trends) they are that many months,
  *   this one included, each opening on `startDay` (the user's month start, 1 by default).
+ * - `today` and `yesterday` are that one day. `month` is this month to today and `last-month` the
+ *   whole month before, each opening on `startDay`.
  * - `ytd` opens on 1 January; `last-year` is the whole of last year.
  * - `all` opens on `first`, the first date with data (its month's first day by month), or today.
  * - Picked days are kept to `first`..today: a span reaching past either is cut there, and one
@@ -139,6 +153,14 @@ export function resolvePeriod(
   }
   const year = today.slice(0, 4);
   switch (period) {
+    case "today":
+      return { from: today, to: tomorrow };
+    case "yesterday":
+      return { from: shiftDate(today, -1), to: today };
+    case "month":
+      return { from: monthStart(today), to: tomorrow };
+    case "last-month":
+      return monthRange(shiftMonth(monthOf(today, startDay), -1), startDay);
     case "ytd":
       return { from: `${year}-01-01`, to: tomorrow };
     case "last-year":

@@ -3,7 +3,7 @@ import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { categoryOf, movementOf, shownAmount, topCategoryOf } from "./ledger.ts";
+import { categoryOf, isRefund, movementOf, shownAmount, topCategoryOf } from "./ledger.ts";
 import { parseAmount, toDecimalString, toUnits } from "./money.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -18,16 +18,36 @@ import { m } from "#/shared/i18n/messages.js";
 //   type:expense                      expense, income, transfer (savings moves too) or debt
 //   amount:>5000  amount:100..500     the row's amount in its own currency
 //   date:2026-01  date:>=2026-01-15   a day, a month, or a range of days
+//   is:refund                         income in an expense category, a returned purchase
+//   has:receipt                       a fiscal receipt is attached
 //   -category:Taxi                    a leading minus excludes
 //
 // Qualifiers of one key are alternatives (`type:income type:expense`); different keys, the words,
 // and every excluded qualifier must all hold. A key this search does not know reads as a word.
 
-export const FILTER_KEYS = ["account", "category", "payee", "type", "amount", "date"] as const;
+export const FILTER_KEYS = [
+  "account",
+  "category",
+  "payee",
+  "type",
+  "amount",
+  "date",
+  "is",
+  "has",
+] as const;
 export type FilterKey = (typeof FILTER_KEYS)[number];
 
 export const TYPE_VALUES = ["expense", "income", "transfer", "debt"] as const;
 export type TypeValue = (typeof TYPE_VALUES)[number];
+
+/** What a row is (`is:`), and what it carries (`has:`). */
+export const IS_VALUES = ["refund"] as const;
+export type IsValue = (typeof IS_VALUES)[number];
+export const HAS_VALUES = ["receipt"] as const;
+export type HasValue = (typeof HAS_VALUES)[number];
+
+/** The keys whose values are a fixed list, offered as they are spelled. */
+const FIXED_VALUES = { type: TYPE_VALUES, is: IS_VALUES, has: HAS_VALUES } as const;
 
 export interface FilterTerm {
   readonly key: FilterKey;
@@ -101,6 +121,39 @@ export function quoteValue(value: string): string {
   const clean = value.replaceAll('"', "");
   return /\s/.test(clean) ? `"${clean}"` : clean;
 }
+
+// ---- the filter panel ----
+// The panel (Transactions' Filters) edits the same query the field does: it reads what a key
+// includes, and writes a key's values back in place of the ones it had. Everything else, words and
+// excluded qualifiers included, stays as typed, so the two never disagree.
+
+/** The values the query includes for a key, as written: its qualifiers without a minus. */
+export function includedValues(query: string, key: FilterKey): string[] {
+  return parseQuery(query)
+    .terms.filter((term) => term.key === key && !term.negated)
+    .map((term) => term.value);
+}
+
+/**
+ * The query with a key's included qualifiers replaced by `values`, written where the first of them
+ * was (at the end when there was none), so a pick never moves what is around it.
+ */
+export function withIncluded(query: string, key: FilterKey, values: readonly string[]): string {
+  const kept: string[] = [];
+  let at = -1;
+  for (const token of tokenize(query)) {
+    const term = qualifierOf(token.text);
+    if (term?.key === key && !term.negated) {
+      if (at === -1) at = kept.length;
+    } else kept.push(token.text);
+  }
+  const written = values.map((value) => `${key}:${quoteValue(value)}`);
+  kept.splice(at === -1 ? kept.length : at, 0, ...written);
+  return kept.join(" ");
+}
+
+/** Whether two values name the same thing, as the search compares them. */
+export const sameValue = (a: string, b: string): boolean => fold(a) === fold(b);
 
 /**
  * The searches a transaction offers to narrow the list to its kind: its payee, its category, and each of its
@@ -176,6 +229,10 @@ function matchesTerm(t: Transaction, term: FilterTerm, lookups: Lookups): boolea
       );
     case "date":
       return compare(t.date, term.value, (v) => (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(v) ? v : null));
+    case "is":
+      return value === "refund" && isRefund(t, lookups.accountsById, lookups.tagsById);
+    case "has":
+      return value === "receipt" && Boolean(t.qrCode);
   }
 }
 
@@ -358,7 +415,10 @@ export function suggest(token: QueryToken, candidates: Candidates): Suggestion[]
     }));
   }
   if (term.key === "amount" || term.key === "date") return [];
-  const values: readonly string[] = term.key === "type" ? TYPE_VALUES : candidates[term.key];
+  const values: readonly string[] =
+    term.key === "type" || term.key === "is" || term.key === "has"
+      ? FIXED_VALUES[term.key]
+      : candidates[term.key];
   const typed = fold(term.value);
   const seen = new Set<string>();
   const out: Suggestion[] = [];

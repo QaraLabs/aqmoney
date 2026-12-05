@@ -528,7 +528,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
 - **Chip filter.** Removable chips, one control tall, on `surface-raised` above a list; each
   maps to a URL search param. On Transactions the search leads the filters' line (the period is in
-  the page header, as on every screen), then the chips, then Summary and New at its end; the line
+  the page header, as on every screen), then Filters, then the chips, then Summary and New at its end; the line
   does not wrap (a line that does not fit scrolls sideways), so a chip coming or going, or a pane
   opening, never moves the list. While any expense or income in the period and account has no
   category, an outlined toggle "No category N" follows the chips: pressing it adds `category:none`
@@ -541,16 +541,26 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   qualifiers narrow by one field: `account:`, `category:` (a parent takes its subcategories; `none`, an expense or income
   without one),
   `payee:`, `type:` (expense, income, transfer, debt), `amount:` and `date:` (`>5000`, `<=100`,
-  `100..500`; a date is a day, a month or a year). A value with a space is quoted, a leading `-`
+  `100..500`; a date is a day, a month or a year), `is:refund` (income in an expense category) and
+  `has:receipt`. A value with a space is quoted, a leading `-`
   excludes, two qualifiers of one key are alternatives and everything else must all hold. Keys
   stay English in every language, like code; the list names them in the reader's. While the caret
-  is in a word, a list under the field offers the keys it could start (all six, with their icons,
+  is in a word, a list under the field offers the keys it could start (all eight, with their icons,
   in an empty word) and after `key:` that key's values from the ledger, first one highlighted;
   picking a key keeps the list open on its values, picking a value ends the token. The whole query
   is the `q` param, so a filtered list is a link. Transactions and the Overview's list use it; `/`
   focuses it, Esc closes the list, then clears, then leaves the field. Right-clicking a row in
   Transactions opens its menu: Duplicate, then a search for its payee, its category and each of its
   accounts, which replaces the query and keeps the period.
+- **Filter panel.** Filters, an outline button after the search with the number of filters on,
+  builds the same query by pointing: a popover under it (a sheet from the bottom on a phone, where
+  the button shows only its funnel and count). Period, the header's presets and Custom (two date
+  fields) as a wrapping row of toggles; Type, the four types as toggles; Account, Category and
+  Payee, each a field of removable chips that searches the ledger's names; then "Refunds only" and
+  "With a receipt only" as switches ("Show deleted" joins them); Clear filters at the end. It keeps
+  no state: each control reads `q` and the period from the URL and writes back only its own key's
+  included qualifiers, in place, so a typed qualifier shows in the panel, a pick shows in the field,
+  and words, amounts, dates and exclusions stay as typed.
 - **Summary pane.** Summary (a chart toggle beside New) opens the pane the editor uses, when no
   transaction is open: how many transactions and over which days, income minus expenses, then
   income, expenses, transfers and debts apart, then expenses by category as one bar of shares
@@ -582,7 +592,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   picks the first day and the second the last, which applies. The calendar offers the first date
   with data to today, Monday first. The chosen preset is pressed, a picked range shows as Custom.
   The URL says `period=1y` or `from=2026-01-01&to=2026-06-30`, both days included. Transactions
-  opens on all time, so a search, an account or a person's debts shows its whole history; a link
+  also offers Today, Yesterday, This month (to today) and Last month, its months by the user's month
+  start day, and opens on all time, so a search, an account or a person's debts shows its whole history; a link
   from a screen that goes by month ("All transactions" on the Overview) opens that month as its
   days. A list a narrower period leaves empty offers "Show all time" in its empty state.
 - **Rows without a date.** A transaction dated 1 January 1970 has no date: it is how an opening

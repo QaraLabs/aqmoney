@@ -11,6 +11,10 @@ import { shiftDate } from "#/lib/rates.ts";
 // reader narrows it, so a search, an account or a person's debts opens on the whole history.
 export const TRANSACTIONS_PRESETS: readonly PeriodPreset[] = [
   "all",
+  "today",
+  "yesterday",
+  "month",
+  "last-month",
   "1m",
   "3m",
   "ytd",
@@ -26,7 +30,7 @@ export const TRANSACTIONS_DEFAULT_PERIOD = "all" satisfies PeriodPreset;
  */
 export const transactionsRange = (
   period: Period,
-  options: { today: string; first: string | null },
+  options: { today: string; first: string | null; startDay?: number },
 ): DateRange =>
   isPreset(period)
     ? resolvePeriod(period, options)

@@ -167,6 +167,14 @@ export function categorySide(tag: Tag | undefined): "income" | "expense" | null 
   return null;
 }
 
+/** A refund: income in an expense-only category, a returned purchase (`flowOf` nets it there). */
+export const isRefund = (
+  t: Transaction,
+  accountsById: ReadonlyMap<string, Account>,
+  tagsById: ReadonlyMap<string, Tag>,
+): boolean =>
+  movementOf(t, accountsById) === "income" && categorySide(categoryOf(t, tagsById)) === "expense";
+
 export interface Flow {
   readonly side: "income" | "expense";
   /**
