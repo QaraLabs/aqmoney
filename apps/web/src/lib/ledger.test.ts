@@ -146,8 +146,8 @@ describe("report flows", () => {
 });
 
 describe("balance history", () => {
-  const card = { id: A.card, instrument: KZT, balance: 1000 };
-  const usd = { id: A.usdCard, instrument: USD, balance: 20 };
+  const card = { id: A.card, instrument: KZT, balance: 1000, archive: false };
+  const usd = { id: A.usdCard, instrument: USD, balance: 20, archive: false };
   const at = (t: Transaction, date: string) => ({ ...t, date });
 
   it("rebuilds past balances backwards from today's, future-dated rows included", () => {
@@ -164,6 +164,21 @@ describe("balance history", () => {
     expect(history.get(A.card)?.map((m) => m.units / 10_000)).toEqual([1350, 1250, 950, 1000]);
     expect(history.get(A.usdCard)?.map((m) => m.units / 10_000)).toEqual([14, 14, 20, 20]);
     expect(history.get(A.usdCard)?.[0]?.instrument).toBe(USD);
+  });
+
+  it("counts an archived account up to its last transaction and as zero after it", () => {
+    const closed = { id: A.card, instrument: KZT, balance: 1000, archive: true };
+    const unused = { id: A.usdCard, instrument: USD, balance: 20, archive: true };
+    const history = balanceHistory(
+      [closed, unused],
+      [
+        at(expense(A.card, 100), "2026-01-05"),
+        { ...at(expense(A.card, 50), "2026-03-01"), deleted: true },
+      ],
+      ["2026-01-01", "2026-01-05", "2026-01-06", "2026-02-01"],
+    );
+    expect(history.get(A.card)?.map((m) => m.units / 10_000)).toEqual([1100, 1000, 0, 0]);
+    expect(history.get(A.usdCard)?.map((m) => m.units)).toEqual([0, 0, 0, 0]);
   });
 });
 

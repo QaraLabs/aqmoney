@@ -20,8 +20,10 @@ import {
   savingsFilters,
   savingsSeries,
   savingsWaterfall,
+  writeOffs,
   type SavingsInput,
 } from "./savings";
+import { explainExchange } from "./exchange";
 
 const USD = 1;
 const RUB = 2;
@@ -276,6 +278,25 @@ describe("savings waterfall", () => {
     expect(bucket("exchange-rate")).toMatchObject({ value: kzt(2400), transactionIds: ["t07"] });
     const sum = sumMoney(KZT, [waterfall.opening.value, ...waterfall.buckets.map((b) => b.value)]);
     expect(sum).toEqual(waterfall.closing.value);
+  });
+
+  it("takes an archived account's leftover balance out the day after its last transaction", () => {
+    // usd is archived still showing 138 $; its last transaction is t13 on Jan 28
+    const closed = accounts.map((a) => (a.id === "usd" ? { ...a, archive: true } : a));
+    const i = input({ accounts: closed });
+    const w = savingsWaterfall(i);
+    expect(writeOffs(i)).toMatchObject([{ lastUsed: "2026-01-28", date: "2026-01-29" }]);
+    // 138 $ × 520 leave on Jan 29; the closing has no USD; the rate bar is unchanged
+    expect(w.buckets.find((b) => b.kind === "archived")?.value).toEqual(kzt(-71760));
+    expect(w.closing.value).toEqual(kzt(247760 - 71760));
+    expect(w.buckets.find((b) => b.kind === "exchange-rate")?.value).toEqual(kzt(2400));
+    expect(explainExchange(i).rounding).toEqual(kzt(0));
+    const series = savingsSeries(i);
+    expect(series.points.at(-1)?.native.get("usd")?.units).toBe(0);
+    // a write-off outside the period leaves nothing to show
+    expect(
+      writeOffs(input({ accounts: closed, period: { from: "2026-02-01", to: "2026-03-01" } })),
+    ).toEqual([]);
   });
 
   it("is all zero for an empty period and an empty set", () => {
