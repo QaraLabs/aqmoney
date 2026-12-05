@@ -551,6 +551,14 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   focuses it, Esc closes the list, then clears, then leaves the field. Right-clicking a row in
   Transactions opens its menu: Duplicate, then a search for its payee, its category and each of its
   accounts, which replaces the query and keeps the period.
+- **Deleted transactions.** ZenMoney keeps a deleted transaction, so it can come back. It has no
+  button of its own: `deleted=true` on Transactions adds deleted rows to the list, with any search
+  and period, so a list with them stays a link; the Filters panel's switch will set it. No other
+  list shows them. A deleted row is listed in its day, faded, its second line starting "Deleted"
+  and its amounts struck through; no total counts it, a day's heading, Summary or any report.
+  Opening one shows that it is deleted and Restore, in place of the editor; its right-click
+  menu starts with Restore, and a selection holding deleted rows offers Restore alone. Restore
+  saves the row back as any other save. Deleting from the editor ends in a toast with Undo.
 - **Summary pane.** Summary (a chart toggle beside New) opens the pane the editor uses, when no
   transaction is open: how many transactions and over which days, income minus expenses, then
   income, expenses, transfers and debts apart, then expenses by category as one bar of shares
@@ -649,7 +657,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   row, `Esc` clears). Shift with a click on a row or its box, or `⇧X`, ticks every row from
   the one last clicked, as a file list does; ⌘ or Ctrl and a click still open a new tab. A ticked
   row is on `selected`. While rows are ticked, the search's row turns
-  into the selection's: clear ×, the count, and Merge from two rows. The dialog shows the rows, an
+  into the selection's: clear ×, the count, Change, and Merge from two rows (Restore alone when a
+  ticked row is deleted). The dialog shows the rows, an
   arrow, and the one row they become as the list will show it, titled by its kind ("Merge into an
   expense"). Expenses and income on one account net out (a 3 000 ₸ purchase and 120 ₸ change make
   a 2 880 ₸ expense) on the largest row of the side that wins, which keeps its category, payee and

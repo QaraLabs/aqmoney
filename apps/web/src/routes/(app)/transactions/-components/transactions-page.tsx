@@ -2,6 +2,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
+  ArrowCounterClockwiseIcon,
   ChartBarIcon,
   MagnifyingGlassIcon,
   PlusIcon,
@@ -34,6 +35,7 @@ import {
   EmptyTitle,
 } from "#/components/ui/empty.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
+import { toast } from "#/components/ui/toast.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
@@ -54,7 +56,11 @@ import {
   toggleUncategorised,
 } from "#/lib/transaction-query.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { useTransactions, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import {
+  useRestoreTransaction,
+  useTransactions,
+  type Transaction,
+} from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { EditorPane } from "./editor-pane.tsx";
@@ -212,7 +218,13 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const { period, filter } = usePeriod();
-  const all = useTransactions({ account: search.account, ...filter }).data;
+  const query = useMemo(() => parseQuery(search.q ?? ""), [search.q]);
+  // deleted rows are read only with `deleted=true` (the Filters panel's switch); no total counts them
+  const all = useTransactions({
+    account: search.account,
+    ...filter,
+    includeDeleted: search.deleted === true,
+  }).data;
 
   const context = useMemo(
     () => ({
@@ -222,15 +234,14 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
     }),
     [ledger],
   );
-  const query = useMemo(() => parseQuery(search.q ?? ""), [search.q]);
   const shown = useMemo(
     () => (all ?? []).filter((t) => matchesQuery(t, query, ledger)),
     [all, query, ledger],
   );
   const groups = useMemo(() => groupByDay(shown, context), [shown, context]);
-  // the period's (and the account's) uncategorised rows, whatever the search shows
+  // the period's (and the account's) uncategorised rows, whatever the search shows; never deleted ones
   const uncategorised = useMemo(
-    () => (all ?? []).filter((t) => isUncategorised(t, ledger)).length,
+    () => (all ?? []).filter((t) => !t.deleted && isUncategorised(t, ledger)).length,
     [all, ledger],
   );
   const account = search.account ? ledger.accountsById.get(search.account) : undefined;
@@ -269,6 +280,10 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   const [merging, setMerging] = useState<readonly Transaction[]>([]);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const restore = useRestoreTransaction();
+  // A selection with deleted rows offers only Restore: changing or merging a deleted row would
+  // write it back still deleted.
+  const deletedSelected = selected.filter((t) => t.deleted);
 
   return (
     <>
@@ -299,25 +314,46 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
               <span className="type-body text-foreground" aria-live="polite">
                 {m.tx_selected_count({ count: selection.size })}
               </span>
-              <Button
-                variant="secondary"
-                className="ml-auto"
-                onClick={() => {
-                  setMerging(selected);
-                  setEditOpen(true);
-                }}
-              >
-                {m.bulk_action()}
-              </Button>
-              <Button
-                disabled={selected.length < 2}
-                onClick={() => {
-                  setMerging(selected);
-                  setMergeOpen(true);
-                }}
-              >
-                {m.merge_action()}
-              </Button>
+              {deletedSelected.length > 0 ? (
+                <Button
+                  className="ml-auto"
+                  onClick={() => {
+                    restore.mutateAsync(deletedSelected).catch(() =>
+                      toast.add({
+                        title: m.tx_restore_failed(),
+                        description: m.editor_undone(),
+                        type: "error",
+                      }),
+                    );
+                    clearSelection();
+                  }}
+                >
+                  <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                  {m.tx_restore()}
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="secondary"
+                    className="ml-auto"
+                    onClick={() => {
+                      setMerging(selected);
+                      setEditOpen(true);
+                    }}
+                  >
+                    {m.bulk_action()}
+                  </Button>
+                  <Button
+                    disabled={selected.length < 2}
+                    onClick={() => {
+                      setMerging(selected);
+                      setMergeOpen(true);
+                    }}
+                  >
+                    {m.merge_action()}
+                  </Button>
+                </>
+              )}
             </div>
           ) : (
             <ScrollRow wrap={false}>
@@ -474,7 +510,14 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
         <EditorPane ledger={ledger} />
       ) : (
         search.summary &&
-        all !== undefined && <SummaryPane transactions={shown} ledger={ledger} context={context} />
+        all !== undefined && (
+          // deleted rows are listed, never summed or counted
+          <SummaryPane
+            transactions={shown.filter((t) => !t.deleted)}
+            ledger={ledger}
+            context={context}
+          />
+        )
       )}
       {/* the advanced view's form takes the editor's place, on the right */}
       {advanced && <EntryPane ledger={ledger} />}

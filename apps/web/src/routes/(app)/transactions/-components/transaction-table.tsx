@@ -453,6 +453,8 @@ function TableRow({
               tagsById={ledger.tagsById}
             />
             <span className="truncate">{parts.label}</span>
+            {/* a deleted row (`deleted=true`) is faded with its amounts struck, and says so */}
+            {t.deleted && <span className="shrink-0 text-muted-foreground">{m.tx_deleted()}</span>}
           </span>
         );
       case "account":
@@ -474,12 +476,14 @@ function TableRow({
                 currency={ledger.currencyOf(second.instrument)}
                 tone="muted"
                 size="label"
+                struck={t.deleted}
               />
             )}
             <Amount
               value={amount}
               currency={ledger.currencyOf(amount.instrument)}
               tone={movementTone[movement]}
+              struck={t.deleted}
             />
           </span>
         );
@@ -494,6 +498,7 @@ function TableRow({
       density="compact"
       data-id={t.id}
       selected={selected}
+      dimmed={t.deleted}
       render={render}
       className="grid grid-cols-(--columns) gap-0 px-0 py-0"
     >

@@ -247,7 +247,7 @@
   "editor_save": "Сохранить",
   "editor_delete": "Удалить",
   "editor_delete_title": "Удалить эту операцию?",
-  "editor_delete_description": "Она удалится и в ZenMoney, вернуть её будет нельзя.",
+  "editor_delete_description": "Она удалится и в ZenMoney. Восстановить её можно потом среди удалённых операций.",
   "editor_duplicate": "Дублировать",
   "editor_created": "Создана {when}",
   "editor_updated": "Изменена {when}",
@@ -709,5 +709,12 @@
   "tx_column_resize": "Изменить ширину «{column}»",
   "overview_optional": "Необязательные",
   "analytics_optional_only": "Только необязательные",
-  "analytics_optional_expenses": "Необязательные расходы"
+  "analytics_optional_expenses": "Необязательные расходы",
+  "tx_deleted": "Удалена",
+  "tx_deleted_toast": "Операция удалена",
+  "tx_restore": "Восстановить",
+  "tx_restore_failed": "Не удалось восстановить",
+  "undo": "Отменить",
+  "editor_deleted_title": "Эта операция удалена",
+  "editor_deleted_description": "Она не входит ни в один итог. Восстановите её, чтобы изменить."
 }

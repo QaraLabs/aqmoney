@@ -31,7 +31,7 @@ export type Rewrites = Pick<DiffPayload, "transaction" | "reminder" | "reminderM
 
 /**
  * Every row `edit` changes, whole, with its patch applied. `edit` returns undefined for a row it leaves alone. A
- * soft-deleted transaction is left as it is: it no longer counts anywhere and its id cannot be written back to life.
+ * soft-deleted transaction is left as it is: it counts nowhere, and once restored a category deleted meanwhile reads as none.
  */
 export function rewriteReferences(
   referrers: Referrers,

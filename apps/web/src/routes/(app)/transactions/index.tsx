@@ -17,13 +17,15 @@ import {
 
 // Everything a reader would share or come back to is in the URL: the period (a preset, or the
 // first and last day: `lib/period.ts`; all time without one), the
-// search text with its filters, the Summary pane, and the open transaction ("new" for a new one, `copy` to start from another).
+// search text with its filters, whether deleted rows are shown, the Summary pane, and the open transaction ("new" for a new one, `copy` to start from another).
 export const Route = createFileRoute("/(app)/transactions/")({
   validateSearch: z.object({
     ...periodSearchSchema,
     q: z.catch(z.optional(z.string()), undefined),
     open: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
     copy: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+    // deleted rows in the list too (`deleted=true`), struck through and in no total
+    deleted: z.catch(z.optional(z.boolean()), undefined),
     // the Summary pane beside the list, while no transaction is open
     summary: z.catch(z.optional(z.boolean()), undefined),
   }),
