@@ -946,7 +946,9 @@ Net worth by month stacked by account group, income and expenses as diverging mo
 account group as the accounts panel groups them (cards and accounts, savings, and loans when one
 was open), each with its overall row, then a row per account, largest first, each account row
 starting with its glyph or bank logo as in the accounts panel. An account that held
-nothing all period is left out; an archived one that held something is marked Archived. Savings
+nothing all period is left out; an archived one that held something is marked Archived. An
+archived account counts up to the day of its last transaction and as zero after it, here and in
+net worth, so today's figures match the accounts panel. Savings
 rows are in the savings colour, loans in the negative one. Only the overall row has a line;
 an account row is a filled area alone, in the same tint. Each card has its own crosshair:
 hovering a row moves it across that card's rows only, and they read out that day. The period
@@ -974,9 +976,12 @@ Everything is shown in one display currency with daily historical rates.
    shows the date, the total, each account, and contributions to date. A switch at the end of the legend's row stacks the area by
    account or by currency.
 3. **What changed.** A waterfall from opening to closing balance: contributions, withdrawals,
-   interest, direct expenses, exchange-rate change. Contributions are transfer blue, as every
-   move into savings is. Each bar opens a sheet with its total. A bar
+   interest, direct expenses, archived accounts, exchange-rate change. Contributions are transfer
+   blue, as every move into savings is. Each bar opens a sheet with its total. A bar
    made of transactions lists them by month, newest first, each month with its subtotal.
+   Archived accounts is the balance an archived account still showed after its last transaction:
+   it counts until that day and as zero after, as on the accounts panel. Its sheet lists those
+   accounts with the day of their last transaction. It shows only when it is not zero.
    Exchange-rate change has no transactions of its own, so its sheet explains it: one line on how
    it is calculated (value at the end minus value at the start, minus money moved in or out), one
    on when money counts (at the rate of the day it reached savings, not the day the currency was

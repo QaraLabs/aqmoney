@@ -21,7 +21,14 @@ import {
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { BUCKET, classify, savingsDates, savingsWaterfall, type SavingsInput } from "./savings.ts";
+import {
+  BUCKET,
+  classify,
+  savingsDates,
+  savingsWaterfall,
+  writeOffs,
+  type SavingsInput,
+} from "./savings.ts";
 import type { WaterfallKind } from "./view.ts";
 
 // What the waterfall's buckets are made of, for the sheet a bar opens (DESIGN.md, Savings 3).
@@ -134,11 +141,13 @@ export function explainExchange(input: SavingsInput): ExchangeExplanation {
   const openingDate = shiftDate(input.period.from, -1);
   const closingDate = shiftDate(input.period.to, -1);
   const { entries, internal } = classify(input);
+  const archived = writeOffs(input);
   // the chart's days, and every day money moved, so `paid` steps on the day it changes
   const dates = [
     ...new Set([
       ...savingsDates(input.period),
       ...entries.map((e) => e.transaction.date),
+      ...archived.map((w) => w.date),
       ...[...internal].map((t) => t.date),
     ]),
   ]
@@ -153,6 +162,8 @@ export function explainExchange(input: SavingsInput): ExchangeExplanation {
     flows.set(account, [...(flows.get(account) ?? []), flow]);
   for (const e of entries)
     addFlow(e.account, { date: e.transaction.date, native: e.source, value: e });
+  // a write-off is money leaving the account on its day, as a withdrawal would
+  for (const w of archived) addFlow(w.account.id, { date: w.date, native: w.source, value: w });
 
   const transfers: FxTransfer[] = [];
   for (const t of [...internal].sort((a, b) => a.date.localeCompare(b.date))) {

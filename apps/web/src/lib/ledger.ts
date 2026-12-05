@@ -236,6 +236,27 @@ export function firstDatedDay(
 }
 
 /**
+ * The last day each archived account among `accounts` was in use: the date of its last live transaction, or "" when
+ * it has none (it never counts). Open accounts are not in the map. `balanceHistory` counts an archived account as
+ * zero after this day.
+ */
+export function lastUse(
+  accounts: Iterable<Pick<Account, "id" | "archive">>,
+  transactions: Iterable<Transaction>,
+): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  for (const a of accounts) if (a.archive) out.set(a.id, "");
+  for (const t of transactions) {
+    if (t.deleted) continue;
+    for (const id of [t.incomeAccount, t.outcomeAccount]) {
+      const last = id === null ? undefined : out.get(id);
+      if (id !== null && last !== undefined && t.date > last) out.set(id, t.date);
+    }
+  }
+  return out;
+}
+
+/**
  * Native balances at the end of each of `dates` (ascending 'YYYY-MM-DD'), aligned with them, per account.
  *
  * ZenMoney keeps no balance history, only today's server-computed `balance`, which counts every live transaction,
@@ -247,9 +268,13 @@ export function firstDatedDay(
  *   theirs is zero there.
  * - Changing `startBalance` later moves the whole history by the difference, as it does in ZenMoney.
  * - A balance the server has not recomputed yet (an unsynced edit) shifts the history until the next sync.
+ *
+ * An archived account counts while it was in use, up to the day of its last transaction, and as zero after that
+ * (`lastUse`): it is a closed account, kept for its history, so a balance it still shows today counts nowhere, as on
+ * the accounts panel. Every screen that rebuilds balances over time reads them here, so they all agree on this.
  */
 export function balanceHistory(
-  accounts: Iterable<Pick<Account, "id" | "instrument" | "balance">>,
+  accounts: Iterable<Pick<Account, "id" | "instrument" | "balance" | "archive">>,
   transactions: Iterable<Transaction>,
   dates: readonly string[],
 ): ReadonlyMap<string, readonly Money[]> {
@@ -267,6 +292,7 @@ export function balanceHistory(
       Array.from({ length: dates.length }, (): Money => ({ units: 0, instrument: a.instrument })),
     ]),
   );
+  const closed = lastUse(list, live);
   let next = 0;
   for (let i = dates.length - 1; i >= 0; i--) {
     const date = dates[i] ?? "";
@@ -284,7 +310,9 @@ export function balanceHistory(
     }
     for (const a of list) {
       const series = out.get(a.id);
-      if (series) series[i] = { units: running.get(a.id) ?? 0, instrument: a.instrument };
+      const last = closed.get(a.id);
+      const units = last !== undefined && date > last ? 0 : (running.get(a.id) ?? 0);
+      if (series) series[i] = { units, instrument: a.instrument };
     }
   }
   return out;

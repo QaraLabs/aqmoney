@@ -45,7 +45,8 @@ export interface NetWorthMonth {
 
 /**
  * Net worth at each month's end, by account group (`accountGroup`: Cards and accounts, Savings, Debts, Loans).
- * Pass every account but service ones, archived too: an archived account still held money in the past.
+ * Pass every account but service ones, archived too: an archived account held money while it was in use, and counts
+ * as zero after its last transaction (`balanceHistory`), so today's total is the accounts panel's.
  * `end` is the last day read, today or a period's earlier last day: a month running past it is read on it.
  */
 export function netWorthByMonth(

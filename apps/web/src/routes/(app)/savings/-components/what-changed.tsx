@@ -52,6 +52,7 @@ export const bucketLabel = (kind: WaterfallKind): string =>
     interest: m.savings_bucket_interest(),
     expenses: m.savings_bucket_expenses(),
     "other-income": m.savings_bucket_other_income(),
+    archived: m.savings_bucket_archived(),
     "exchange-rate": m.savings_bucket_exchange_rate(),
   })[kind];
 
@@ -64,6 +65,7 @@ const barLabel = (step: Step): string =>
     interest: m.savings_bar_interest(),
     expenses: m.savings_bar_expenses(),
     "other-income": m.savings_bar_other_income(),
+    archived: m.savings_bar_archived(),
     "exchange-rate": m.savings_bar_exchange_rate(),
     closing: m.savings_bar_closing(),
   })[step];
@@ -76,6 +78,7 @@ export const stepColor: Record<Step, string> = {
   interest: money.income,
   expenses: "var(--chart-2)",
   "other-income": money.income,
+  archived: "var(--chart-2)",
   "exchange-rate": money.transfer,
   closing: "var(--chart-3)",
 };

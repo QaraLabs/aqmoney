@@ -1,10 +1,17 @@
-import { balanceHistory, categoryOf, firstDatedDay, isSavingsAccount } from "#/lib/ledger.ts";
+import {
+  balanceHistory,
+  categoryOf,
+  firstDatedDay,
+  isSavingsAccount,
+  lastUse,
+} from "#/lib/ledger.ts";
 import {
   change,
   negate,
   ratio,
   subtractMoney,
   sumMoney,
+  toUnits,
   transactionLegs,
   type InstrumentId,
   type Money,
@@ -186,6 +193,38 @@ export function classify(input: SavingsInput): {
   return { entries, internal };
 }
 
+/**
+ * An archived savings account that still showed a balance after its last transaction. `balanceHistory` counts it as
+ * zero from the next day, so that balance leaves savings on that day with no transaction behind it. The waterfall
+ * shows it as a step of its own, so it is not taken for an exchange-rate change.
+ */
+export interface SavingsWriteOff extends Valued {
+  readonly account: Account;
+  /** The day of its last transaction. */
+  readonly lastUsed: string;
+  /** The day after: the first day it counts as zero. */
+  readonly date: string;
+}
+
+/** The write-offs of the period, oldest first, each valued on its own date; negative, as money leaving savings. */
+export function writeOffs(input: SavingsInput): SavingsWriteOff[] {
+  const archived = input.accounts.filter(
+    (a) => a.archive && a.balance !== 0 && input.savingsIds.has(a.id),
+  );
+  const last = lastUse(archived, input.transactions);
+  return archived
+    .flatMap((account): SavingsWriteOff[] => {
+      const lastUsed = last.get(account.id);
+      // with no transaction at all it never counted, so nothing leaves
+      if (!lastUsed) return [];
+      const date = shiftDate(lastUsed, 1);
+      if (date < input.period.from || date >= input.period.to) return [];
+      const balance: Money = { units: -toUnits(account.balance), instrument: account.instrument };
+      return [{ account, lastUsed, date, ...convertAt(balance, date, input.rates) }];
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 // ---- sampling ----
 
 /**
@@ -223,7 +262,7 @@ export interface SavingsPoint {
   readonly byCurrency: ReadonlyMap<InstrumentId, Money>;
   /**
    * The dashed line: the opening value plus everything put in minus everything taken out up to this day
-   * (contributions, other income, withdrawals, direct expenses), each at its own date's value. `total - contributed`
+   * (contributions, other income, withdrawals, direct expenses, write-offs), each at its own date's value. `total - contributed`
    * is growth nobody deposited: interest and exchange-rate change.
    */
   readonly contributed: Money;
@@ -271,15 +310,20 @@ export function savingsSeries(input: SavingsInput): SavingsSeries {
   const dates = savingsDates(input.period);
   const history = balanceHistory(accounts, input.transactions, dates);
   const { entries } = classify(input);
-  const deposits = entries.filter((e) => e.flow !== "interest");
+  const deposits = [
+    ...entries
+      .filter((e) => e.flow !== "interest")
+      .map((e) => ({ date: e.transaction.date, units: e.money.units })),
+    ...writeOffs(input).map((w) => ({ date: w.date, units: w.money.units })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
 
   let next = 0;
   let contributed = 0;
   const points = dates.map((date, i): SavingsPoint => {
     const value = valueAt(accounts, history, i, date, rates);
     if (i === 0) contributed = value.total.units;
-    for (; next < deposits.length && (deposits[next]?.transaction.date ?? "") <= date; next++)
-      contributed += deposits[next]?.money.units ?? 0;
+    for (; next < deposits.length && (deposits[next]?.date ?? "") <= date; next++)
+      contributed += deposits[next]?.units ?? 0;
     return { date, ...value, contributed: { units: contributed, instrument: rates.base } };
   });
 
@@ -416,18 +460,31 @@ export function savingsWaterfall(input: SavingsInput): SavingsWaterfall {
   const closing = valueAt(accounts, history, 1, closingDate, rates);
   const { entries, internal } = classify(input);
 
-  const buckets = WATERFALL_KINDS.filter((k) => k !== "exchange-rate").map((kind) => {
-    const items = entries.filter((e) => BUCKET[e.flow] === kind);
-    return {
-      kind,
-      value: sumMoney(
-        rates.base,
-        items.map((e) => e.money),
-      ),
-      transactionIds: items.map((e) => e.transaction.id),
-      rates: noteOf(items),
-    };
-  });
+  const archived = writeOffs(input);
+  const moved = WATERFALL_KINDS.filter((k) => k !== "exchange-rate" && k !== "archived").map(
+    (kind) => {
+      const items = entries.filter((e) => BUCKET[e.flow] === kind);
+      return {
+        kind,
+        value: sumMoney(
+          rates.base,
+          items.map((e) => e.money),
+        ),
+        transactionIds: items.map((e) => e.transaction.id),
+        rates: noteOf(items),
+      };
+    },
+  );
+  const written: WaterfallBucket = {
+    kind: "archived",
+    value: sumMoney(
+      rates.base,
+      archived.map((w) => w.money),
+    ),
+    transactionIds: [],
+    rates: noteOf(archived),
+  };
+  const buckets = [...moved, written];
   const explained = sumMoney(rates.base, [opening.total, ...buckets.map((b) => b.value)]);
   const exchange: WaterfallBucket = {
     kind: "exchange-rate",
@@ -490,8 +547,11 @@ export function savingsMovements(input: SavingsInput): SavingsMovement[] {
 
 // ---- links to the transaction list ----
 
-/** The search type of each bucket's transactions; a move between two savings accounts is a transfer too. */
-export const BUCKET_TYPE: Record<WaterfallKind, TypeValue> = {
+/**
+ * The search type of each bucket's transactions; a move between two savings accounts is a transfer too. Write-offs
+ * have no transactions to search for.
+ */
+export const BUCKET_TYPE: Record<Exclude<WaterfallKind, "archived">, TypeValue> = {
   contributions: "transfer",
   withdrawals: "transfer",
   interest: "income",

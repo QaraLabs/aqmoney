@@ -25,6 +25,7 @@ export const WATERFALL_KINDS = [
   "interest",
   "expenses",
   "other-income",
+  "archived",
   "exchange-rate",
 ] as const;
 export type WaterfallKind = (typeof WATERFALL_KINDS)[number];
