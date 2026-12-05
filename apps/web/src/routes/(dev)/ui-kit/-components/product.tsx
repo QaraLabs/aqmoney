@@ -578,6 +578,12 @@ function Controls() {
             </FilterChipTrigger>
             <FilterChipRemove aria-label="Remove Food › Groceries" />
           </FilterChip>
+          {/* a token inside a field, as the Transactions search holds them */}
+          <FilterChip size="sm">
+            <FilterChipKey>Payee</FilterChipKey>
+            <FilterChipLabel>Magnum</FilterChipLabel>
+            <FilterChipRemove aria-label="Remove Magnum" />
+          </FilterChip>
         </Example>
         <Example
           title="Month picker"

@@ -529,27 +529,36 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Corner menus.** The sign-in screen puts language and theme in its top-right corner, each a
   compact quiet select (`variant="quiet"`, no border, muted ink until
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
-- **Chip filter.** Removable chips, one control tall, on `surface-raised` above a list; each
-  maps to a URL search param. A chip for one value of a field is a two-part pill, as GitLab's
-  filter tokens are: the field's name in muted ink on a darker segment that fills the pill's start
-  (`foreground` at 8%), then the value and the remove button ("Category | Food › Groceries ×"). A
-  switch's chip ("Refunds only") has no field segment. On Transactions the search leads the filters' line (the period is in
-  the page header, as on every screen), then Filters, then a chip for each filter value that is on
-  (each type, account, category and payee, then "Refunds only" and "With a receipt only"), then
-  Summary and New at its end; the line does not wrap (a line that does not fit scrolls sideways),
-  so a chip coming or going, or a pane opening, never moves the list. While any expense or income
-  in the period and account has no category, an outlined toggle "No category N" follows the chips:
-  it is the No category filter's chip, pressed while the filter is on, and it goes once none are
-  left and the filter is off. Transfers and debts never count. The totals are not a line over the
-  list: each day's heading carries its own, muted like the day (income keeps its +, not its green), and Summary has the whole list's.
-- **Transaction search.** A plain field for free text: every word must appear in the payee,
-  comment, category (or its parent) or an account name, and a number may instead be the start of an
-  amount, so words and an amount combine ("taxi 1500"). It narrows by nothing else: a field (type,
-  account, category, payee) is a filter, set in the Filter panel or by a link, never typed. The text
-  is the `q` param. Transactions and the Overview's list use it; `/` focuses it, Esc clears it, then
-  leaves the field. Right-clicking a row in Transactions opens its menu: Duplicate, then the list
-  narrowed to its payee, its category and each of its accounts, each of which replaces the filters
-  and the search and keeps the period.
+- **Chip filter.** Removable chips on `surface-raised`; each maps to a URL search param. A chip
+  for one value of a field is a two-part pill, as GitLab's filter tokens are: the field's name in
+  muted ink on a darker segment that fills the pill's start (`foreground` at 8%), then the value
+  and the remove button ("Category | Food › Groceries ×"). A switch's chip ("Refunds only") has no
+  field segment. Above a list a chip is one control tall; inside a field (`size="sm"`) it is a step
+  shorter than the field. On Transactions the filtered search leads the filters' line (the period
+  is in the page header, as on every screen), then Filters, then Summary and New at its end; the
+  line does not wrap (a line that does not fit scrolls sideways), so a token coming or going, or a
+  pane opening, never moves the list. While any expense or income in the period and account has no
+  category, an outlined toggle "No category N" follows Filters: it is the No category filter's
+  chip, pressed while the filter is on, and it goes once none are left and the filter is off.
+  Transfers and debts never count. The totals are not a line over the list: each day's heading
+  carries its own, muted like the day (income keeps its +, not its green), and Summary has the
+  whole list's.
+- **Transaction search.** Free text: every word must appear in the payee, comment, category (or
+  its parent) or an account name, and a number may instead be the start of an amount, so words and
+  an amount combine ("taxi 1500"). The text is the `q` param. The Overview's list has it as a plain
+  field. On Transactions it is a filtered search, as GitLab's is: the filters that are on sit inside
+  the field as tokens (Chip filter), each type, account, category and payee value, then "Refunds
+  only" and "With a receipt only", and the text follows them. Focusing the field lists the fields
+  with their icons (Type, Account, Category, Payee, then the two switches), narrowed by the word
+  being typed; picking one takes that word, starts its token ("Category |") and lists its values
+  from the ledger, narrowed as the value is typed, first one highlighted; picking a value ends the
+  token and lists the fields again. A payee may be any text, offered after the ledger's names. In
+  an empty field, Backspace reopens the last token on its field, to pick another value, and once
+  more drops the started token. A clear button at the field's end takes every token and the text.
+  `/` focuses it; Esc closes the list, then drops a started token, then clears the text, then
+  leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a row in
+  Transactions opens its menu: Duplicate, then the list narrowed to its payee, its category and
+  each of its accounts, each of which replaces the filters and the search and keeps the period.
 - **Filter panel.** Filters, an outline button after the search with the number of filters on, holds
   every filter of Transactions: a popover under it (a sheet from the bottom on a phone, where the
   button shows only its funnel and count). Period, the header's presets and Custom (two date
@@ -559,7 +568,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   filters at the end. Each filter is its own search param (`types`, `accounts`, `categories`,
   `payees`, `uncategorised`, `refunds`, `receipts`; accounts and categories by id, so a rename keeps
   a link), and the panel keeps no state: each control reads its param and writes it back, so the
-  chips, a link and the panel always agree. Values of one filter are alternatives; different
+  search's tokens, a link and the panel always agree. Values of one filter are alternatives; different
   filters and the search must all hold. A category takes its subcategories.
 - **Deleted transactions.** ZenMoney keeps a deleted transaction, so it can come back. They are a
   hidden filter, with no button, switch or chip: `deleted=true` on Transactions adds deleted rows to

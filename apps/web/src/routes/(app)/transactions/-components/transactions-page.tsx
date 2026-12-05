@@ -16,12 +16,6 @@ import { useMemo, useState } from "react";
 
 import { ScrollRow } from "#/components/scroll-row.tsx";
 import {
-  FilterChip,
-  FilterChipKey,
-  FilterChipLabel,
-  FilterChipRemove,
-} from "#/components/filter-chip.tsx";
-import {
   Page,
   PageHeader,
   PageHeaderControls,
@@ -46,7 +40,6 @@ import { toast } from "#/components/ui/toast.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
-import { TransactionSearch } from "#/features/transaction-search/index.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { transactionsView } from "#/lib/device-preferences.ts";
@@ -73,8 +66,8 @@ import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { EditorPane } from "./editor-pane.tsx";
-import { FilterChips } from "./filter-chips.tsx";
 import { FilterPanel } from "./filter-panel.tsx";
+import { FilteredSearch } from "./filtered-search.tsx";
 import { groupWithPlanned, plannedIn } from "../-lib/planned.ts";
 import { transactionOf } from "../-lib/schedule.ts";
 import { tickRows } from "../-lib/selection.ts";
@@ -311,7 +304,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
     () => (all ?? []).filter((t) => !t.deleted && isUncategorised(t, ledger)).length,
     [all, ledger],
   );
-  const account = search.account ? ledger.accountsById.get(search.account) : undefined;
   // The advanced view (Settings, Experiments) needs the room for its form, its columns and a pane;
   // below that it is the standard list.
   const view = useSelector(transactionsView.atom);
@@ -472,15 +464,22 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
             </div>
           ) : (
             <ScrollRow wrap={false}>
-              <TransactionSearch
-                value={search.q ?? ""}
-                onChange={(q) =>
+              <FilteredSearch
+                ledger={ledger}
+                filters={search}
+                account={search.account}
+                query={search.q ?? ""}
+                onFiltersChange={setFilters}
+                onAccountClear={() =>
+                  void navigate({ search: (prev) => ({ ...prev, account: undefined }) })
+                }
+                onQueryChange={(q) =>
                   void navigate({
                     search: (prev) => ({ ...prev, q: q || undefined }),
                     replace: true,
                   })
                 }
-                className="min-w-32 flex-1 sm:max-w-72"
+                className="min-w-64 flex-1 sm:min-w-48 sm:max-w-xl"
               />
               <FilterPanel
                 ledger={ledger}
@@ -497,19 +496,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   })
                 }
               />
-              {account && (
-                <FilterChip className="shrink-0">
-                  <FilterChipKey>{m.search_key_account()}</FilterChipKey>
-                  <FilterChipLabel>{account.title}</FilterChipLabel>
-                  <FilterChipRemove
-                    aria-label={m.tx_filter_remove_account({ account: account.title })}
-                    onClick={() =>
-                      void navigate({ search: (prev) => ({ ...prev, account: undefined }) })
-                    }
-                  />
-                </FilterChip>
-              )}
-              <FilterChips ledger={ledger} filters={search} onFiltersChange={setFilters} />
               {(uncategorised > 0 || search.uncategorised) && (
                 // The inbox of rows still to categorise, and the chip of the `uncategorised` filter:
                 // it goes once none are left, unless the filter is still on.

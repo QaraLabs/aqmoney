@@ -17,12 +17,18 @@ import { m } from "#/shared/i18n/messages.js";
 //     <FilterChipRemove onClick={() => navigate({ search: … })} />
 //   </FilterChip>
 
-function FilterChip({ className, ...props }: React.ComponentProps<"span">) {
+// `size="sm"` is a token inside a field (the Transactions search), a step shorter than the field.
+function FilterChip({
+  className,
+  size = "default",
+  ...props
+}: React.ComponentProps<"span"> & { size?: "default" | "sm" }) {
   return (
     <span
       data-slot="filter-chip"
+      data-size={size}
       className={cn(
-        "inline-flex h-control max-w-full min-w-0 items-center gap-1 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1 has-[>[data-slot=filter-chip-key]:first-child]:pl-0",
+        "inline-flex h-control max-w-full min-w-0 items-center gap-1 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1 has-[>[data-slot=filter-chip-key]:first-child]:pl-0 data-[size=sm]:h-7 data-[size=sm]:px-3 data-[size=sm]:has-data-[slot=filter-chip-remove]:pr-0.5 data-[size=sm]:has-[>[data-slot=filter-chip-key]:first-child]:pl-0 has-[>[data-slot=filter-chip-key]:only-child]:pr-0",
         className,
       )}
       {...props}
@@ -30,14 +36,12 @@ function FilterChip({ className, ...props }: React.ComponentProps<"span">) {
   );
 }
 
-// The field a chip's value belongs to, as a muted segment at the pill's start: full height, the
-// pill's left curve, and a little more room before the value than the chip's own gap.
 function FilterChipKey({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="filter-chip-key"
       className={cn(
-        "mr-1 inline-flex h-full shrink-0 items-center rounded-l-4xl bg-foreground/8 pr-2.5 pl-4 text-muted-foreground",
+        "mr-1 inline-flex h-full shrink-0 items-center rounded-l-4xl bg-foreground/8 pr-2.5 pl-4 text-muted-foreground in-data-[size=sm]:pl-3 only:mr-0 only:rounded-r-4xl",
         className,
       )}
       {...props}

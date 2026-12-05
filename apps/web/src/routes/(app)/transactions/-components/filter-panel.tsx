@@ -40,7 +40,7 @@ import { TRANSACTIONS_DEFAULT_PERIOD, TRANSACTIONS_PRESETS } from "../-lib/view.
 // The filter panel (DESIGN.md, Filter panel): every filter of the list in one place. Filters beside
 // the search opens it, a popover, or a sheet from the bottom on a phone. It holds no state of its
 // own: each control reads its search param (the period's, or a filter's) and writes it back, so the
-// chips beside the search, a link and the panel always agree.
+// tokens in the search, a link and the panel always agree.
 
 const CUSTOM = "custom";
 

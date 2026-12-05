@@ -8,7 +8,7 @@ import { categoryOf, isRefund, movementOf } from "./ledger.ts";
 import { fold, type Lookups } from "./transaction-query.ts";
 
 // The Transactions filters (DESIGN.md, Filter panel): each is its own search param, so a filtered
-// list is a link, and the Filters panel, the chips beside the search and every link into the list
+// list is a link, and the Filters panel, the tokens in the search and every link into the list
 // (an account, a person's debts, a savings bucket, a row's menu) set the same params. Values of one
 // filter are alternatives; different filters, and the search text, must all hold.
 //

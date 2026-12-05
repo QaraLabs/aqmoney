@@ -1,5 +1,5 @@
 ---
-"@aqmoney/web": patch
+"@aqmoney/web": minor
 ---
 
-A filter chip on Transactions names its field before the value, as a two-part pill: "Category | Food › Groceries".
+The Transactions search is a filtered search, as GitLab's is: the filters sit inside the field as tokens ("Category | Food › Groceries"), and focusing it lists the fields, then a field's values, to add one without opening Filters.
