@@ -17,21 +17,14 @@ import { CategoryChip } from "./category-chip.tsx";
 // One transaction as a Row (DESIGN.md, Row): the category chip, the category or `A → B` for a
 // transfer, the account and payee under it, and the amount in the colour of what happened.
 // A cross-currency transfer shows both sides; a purchase in another currency shows what it cost there.
-// `description` replaces the second line, as Plans says there how often a plan repeats. Navigation is
-// the caller's, through `render`.
+// Navigation is the caller's, through `render`.
 
 interface TransactionRowProps extends Omit<RowProps, "children"> {
   transaction: Transaction;
   ledger: Ledger;
-  description?: string;
 }
 
-export function TransactionRow({
-  transaction: t,
-  ledger,
-  description: shownDescription,
-  ...props
-}: TransactionRowProps) {
+export function TransactionRow({ transaction: t, ledger, ...props }: TransactionRowProps) {
   const { movement, category, label, account, payee } = transactionParts(t, ledger);
 
   let title: string;
@@ -52,7 +45,7 @@ export function TransactionRow({
   }
   if (t.comment) detail.push(t.comment);
 
-  const description = shownDescription ?? detail.filter(Boolean).join(" · ");
+  const description = detail.filter(Boolean).join(" · ");
   const amount = shownAmount(t, movement);
   const counter = counterAmount(t, movement);
   const paid = originalAmount(t, movement);

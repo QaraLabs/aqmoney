@@ -1,17 +1,11 @@
-import { CaretLeftIcon, CaretRightIcon, PlusIcon, WarningIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon, WarningIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
 
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
-import {
-  Page,
-  PageHeader,
-  PageHeaderActions,
-  PageHeaderControls,
-  PageHeaderTitle,
-} from "#/components/page.tsx";
+import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -28,12 +22,10 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { BudgetCard } from "./budget-card.tsx";
 import { BudgetTable } from "./budget-table.tsx";
-import { PlanEditor } from "./plan-editor.tsx";
-import { PlannedOperations } from "./planned-operations.tsx";
 
-// Plans (DESIGN.md, Plans): what is planned, and what each category may take this month. The
-// planned operations list what comes next and the plans behind them; the budget sets a limit per
-// category against what it took, a month at a time or the whole year as a table. Both are ZenMoney's own, so its apps show the same.
+// Plans (DESIGN.md, Plans): what each category may take. The budget sets a limit per category
+// against what it took, a month at a time or the whole year as a table. It is ZenMoney's own, so
+// its apps show the same. The planned operations themselves are rows in Transactions.
 
 const route = getRouteApi("/(app)/plan/");
 
@@ -42,10 +34,9 @@ export function PlanPage() {
   const navigate = route.useNavigate();
   const state = useLedger();
   const syncNow = useSyncNow();
-  const view = search.view ?? "operations";
+  // `planned` is an old link's, sent on to Transactions before this renders
+  const view = search.view === "year" ? "year" : "budget";
   const base = state.ledger?.instruments.get(state.ledger.currency);
-  const open = (id: string | undefined) =>
-    void navigate({ search: (prev) => ({ ...prev, open: id }) });
 
   return (
     <Page>
@@ -56,17 +47,16 @@ export function PlanPage() {
         <PageHeaderControls className="sm:mr-auto">
           <SegmentedControl
             aria-label={m.plan_view()}
-            values={["operations", "budget", "year"] as const}
+            values={["budget", "year"] as const}
             value={view}
             onValueChange={(next) =>
               void navigate({
-                search: (prev) => ({ ...prev, view: next === "operations" ? undefined : next }),
+                search: (prev) => ({ ...prev, view: next === "budget" ? undefined : next }),
                 replace: true,
               })
             }
             className="max-sm:flex-1"
           >
-            <ToggleGroupItem value="operations">{m.plan_operations()}</ToggleGroupItem>
             <ToggleGroupItem value="budget">{m.plan_budget()}</ToggleGroupItem>
             <ToggleGroupItem value="year">{m.plan_year()}</ToggleGroupItem>
           </SegmentedControl>
@@ -81,37 +71,17 @@ export function PlanPage() {
             <YearControls />
           </PageHeaderControls>
         )}
-        {view === "operations" && (
-          <PageHeaderActions>
-            <Button onClick={() => open("new")}>
-              <PlusIcon data-icon="inline-start" />
-              {m.plan_new()}
-            </Button>
-          </PageHeaderActions>
-        )}
       </PageHeader>
       {state.status === "ready" && base ? (
         view === "year" ? (
           <BudgetTable ledger={state.ledger} base={base} year={search.year ?? currentYear()} />
-        ) : view === "budget" ? (
+        ) : (
           <BudgetCard
             ledger={state.ledger}
             base={base}
             month={search.month ?? currentMonth(state.ledger.user.monthStartDay)}
             kind={search.kind ?? "expense"}
           />
-        ) : (
-          <>
-            <PlannedOperations ledger={state.ledger} onOpen={open} />
-            {search.open !== undefined && (
-              <PlanEditor
-                key={search.open}
-                ledger={state.ledger}
-                id={search.open}
-                onClose={() => open(undefined)}
-              />
-            )}
-          </>
         )
       ) : state.status === "error" ? (
         <Card>

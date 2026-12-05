@@ -564,6 +564,23 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   over the six largest and "N more". It adds up exactly the rows the list shows, search included,
   at the rates the rows read, each total naming its rate date on hover. `summary` in the URL;
   opening a transaction takes the pane and closing it brings the summary back.
+- **Planned operations.** ZenMoney's planned operations are rows of the Transactions list, as
+  Budgera has them. A period that runs to today lists what is planned for the month ahead (a
+  picked period, up to its last day) above today's rows, by day, those days' headings with what
+  they will spend and earn. One whose day went by with nothing recorded or skipped is missed: it
+  stays in the list on its day, and the day's figures leave it out. Planned rows come first in
+  their day. Each is a transaction row with a badge after it, Planned or Missed in the negative
+  colour, and two quiet icon buttons: Record (a transaction with the plan's legs, dated as
+  planned or today if that is later) and Skip this time. A planned row is not ticked or opened in
+  the editor; it opens the plan editor, a dialog with the transaction editor's fields (kind,
+  amount, account, category, payee, comment) and Repeats and First date (`plan`, `new` for New
+  plan, a calendar icon beside Summary). Saving writes the plan and its operations a year ahead,
+  as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
+  those transactions keep their plan. While any are missed, Missed and their count follow the
+  filters, as No category does: pressed (`missed`), the list holds only the missed ones, to clear
+  them in one place. The search, the filters and the account narrow planned rows as they do
+  recorded ones. The advanced
+  view's table lists recorded transactions only.
 - **Advanced transactions view (experiment).** Settings → Experiments → Transactions screen,
   Standard or Advanced, remembered on the device; from 1280px only, the standard list below. The
   new-transaction form is the right pane, where the editor opens in the standard view, and it never closes: a save starts the next
@@ -768,7 +785,7 @@ TanStack Charts. Load its Intent skills before building one.
 | Savings      | How much have I saved, where did it come from, and where did it go? |
 | Breakdown    | Where did the money go this month, by category or payee?            |
 | Trends       | How are my net worth, income and expenses moving over months?       |
-| Plans        | What is coming up, and am I within this month's plan?               |
+| Plans        | Am I within this month's plan?                                      |
 | Account      | What happened on this account?                                      |
 | Categories   | Which categories do I sort by, and how do they look?                |
 | Payees       | Which payees does ZenMoney know, and which are duplicates?          |
@@ -1002,23 +1019,16 @@ Everything is shown in one display currency with daily historical rates.
 
 ### Plans
 
-ZenMoney's own planned operations and budgets, so its apps show the same. One page, `/plan`, with
-a switch between Planned, Budget and Year; Option and 6 opens it, and on a phone it is in More.
-The switch sits right after the title, not at the row's end, so it stays put while what follows
-it changes with the view: New plan, the budget's side and month, or the year. On a phone it is
-the row under the title, and the view's controls take the rows after it, each full width: the
-month or the year is always the second row, so it stays put between Budget and Year, and the
-budget's side is the third.
+ZenMoney's own budgets, so its apps show the same; the planned operations behind them are rows in
+Transactions (Planned operations). One page, `/plan`, with a switch between Budget and Year;
+Option and 6 opens it, and on a phone it is in More. The switch sits right after the title, not at
+the row's end, so it stays put while what follows it changes with the view: the budget's side and
+month, or the year. On a phone it is the row under the title, and the view's controls take the
+rows after it, each full width: the month or the year is always the second row, so it stays put
+between Budget and Year, and the budget's side is the third. A link from when planned operations
+were here opens Transactions: a plan in its editor (`open`) opens there, and `view=planned` opens
+the list; `/plan` alone is the budget.
 
-- **Planned.** Coming up: every planned operation due in the next month, overdue ones first under
-  an Overdue heading in the negative colour, then by day, under the Transactions list's day
-  headings with what each day will spend and earn. Each is a transaction row with two quiet
-  icon buttons beside it: Record (a transaction with the plan's legs, dated as planned or today if
-  that is later) and Skip this time. Then All plans: each plan still running, its category, how
-  often, when next and its payee. A row opens the plan editor, a dialog with the transaction
-  editor's fields (kind, amount, account, category, payee, comment) and Repeats and First date.
-  Saving writes the plan and its operations a year ahead, as ZenMoney's apps do; deleting a plan
-  that something was recorded from ends it instead, so those transactions keep their plan.
 - **Budget.** Expenses or income and the month, as Breakdown has them. Planned, spent and left for
   the month, then each category with a bar of what it took of its plan, its subcategories indented
   under it and a line for what was recorded on the category itself. A plan is typed in the field

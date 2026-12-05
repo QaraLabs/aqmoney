@@ -55,7 +55,7 @@ describe("budget year", () => {
     // November is the month budget as Budget shows it
     const groceries = year.expense.lines.find((l) => l.id === T.groceries);
     expect(groceries?.cells[10]).toMatchObject({ locked: true, plan: { units: toUnits(60000) } });
-    expect(year.expense.totals[10]?.plan.units).toBe(toUnits(260000));
+    expect(year.expense.totals[10]?.plan.units).toBe(toUnits(285000));
   });
 
   it("keeps a category's row in a month without a plan, at its stored plan or nothing", () => {

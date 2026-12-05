@@ -57,7 +57,8 @@ describe("budget", () => {
 
   it("sums the plans and shows the month's whole side as actual", () => {
     const expense = view("expense");
-    expect(expense.plan.units).toBe(toUnits(260000));
+    // food 80 000, rent 180 000, and the gym's missed operation: an unlocked plan counts it
+    expect(expense.plan.units).toBe(toUnits(285000));
     expect(view("income").groups.find((g) => g.tag.id === T.salary)?.plan.units).toBe(
       toUnits(650000),
     );
