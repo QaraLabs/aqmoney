@@ -1,7 +1,8 @@
 import { useLiveQuery } from "@tanstack/react-db";
+import { useMutation } from "@tanstack/react-query";
 
 import type { User } from "./schema";
-import { liveResult, useCollections } from "./session";
+import { liveResult, useCollections, useReplica } from "./session";
 
 export type { User };
 
@@ -17,3 +18,13 @@ export function useUser() {
 
 /** The day the user's months start on, 1 (a calendar month) until the user has loaded. */
 export const useMonthStartDay = (): number => useUser().data?.monthStartDay ?? 1;
+
+/**
+ * Saves the whole edited user row with a new main currency or month start day. ZenMoney's API docs call the user
+ * read-only, but its server takes these two fields on the signed-in user (observed by other clients, see #91) and
+ * hands them to the user's other apps; nothing else of the row is edited here.
+ */
+export function useSaveUser() {
+  const replica = useReplica();
+  return useMutation({ mutationFn: (user: User) => replica().save({ user: [user] }) });
+}

@@ -1022,6 +1022,16 @@ budget's side is the third.
   and its context menu copies the plan, typed or unlocked, to the next month or to every month
   left in the year.
 
+### Currency and month
+
+ZenMoney's main currency and the day months start on are settings of the ZenMoney user, so they
+sit on Settings in a "Currency and month" card of their own, under Appearance, and its description
+says they are saved in ZenMoney. Main currency is a combobox over ZenMoney's currencies, each "KZT ·
+Kazakhstani Tenge", typed to filter. Month starts on day is a stepper, − and + around the day
+(1–31), which can also be typed; its description says a month too short for the day starts on its
+last day. Each saves when picked, with no Save button; every total, period and month on every
+screen follows at once, and a change ZenMoney refuses is undone with a toast.
+
 ### Categories and payees
 
 ZenMoney's category and payee lists, edited in place, so its apps see the same. They are kept
