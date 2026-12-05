@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { sumMoney } from "#/lib/money.ts";
-import { matchesQuery, parseQuery } from "#/lib/transaction-query.ts";
+import { matchesFilters } from "#/lib/transaction-filters.ts";
 import { buildRateTable, type RateTable } from "#/lib/rates.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import { demoDiff } from "#/shared/api/zenmoney/fixture.ts";
@@ -17,7 +17,7 @@ import {
   savingsHeadline,
   savingsMovements,
   savingsDates,
-  savingsQuery,
+  savingsFilters,
   savingsSeries,
   savingsWaterfall,
   type SavingsInput,
@@ -430,23 +430,31 @@ describe("savings movements", () => {
   });
 });
 
-describe("savings query", () => {
+describe("savings filters", () => {
   const lookups = {
     accountsById: new Map(accounts.map((a) => [a.id, a])),
     tagsById: new Map([[interestTag.id, interestTag]]),
     merchantsById: new Map(),
   };
   const ids = (...i: number[]) => i.map(nth);
-  const query = (type: Parameters<typeof savingsQuery>[0], listed: Transaction[]) =>
-    savingsQuery(type, listed, input().savingsIds, lookups);
+  const query = (type: Parameters<typeof savingsFilters>[0], listed: Transaction[]) =>
+    savingsFilters(type, listed, input().savingsIds, lookups);
 
   it("narrows to the type and the savings accounts the rows move money on", () => {
-    expect(query("transfer", ids(2, 3, 5))).toBe("type:transfer account:dep account:usd");
+    expect(query("transfer", ids(2, 3, 5))).toEqual({
+      types: ["transfer"],
+      categories: undefined,
+      accounts: ["dep", "usd"],
+    });
   });
 
   it("names the categories only when every row has one", () => {
-    expect(query("income", ids(12))).toBe("type:income category:Проценты account:usd");
-    expect(query("income", ids(4, 12))).toBe("type:income account:dep account:usd");
+    expect(query("income", ids(12))).toEqual({
+      types: ["income"],
+      categories: [interestTag.id],
+      accounts: ["usd"],
+    });
+    expect(query("income", ids(4, 12)).categories).toBeUndefined();
   });
 
   it("matches every row it was made from", () => {
@@ -456,8 +464,8 @@ describe("savings query", () => {
       ["income", ids(12)],
       ["expense", ids(7)],
     ] as const) {
-      const parsed = parseQuery(query(type, [...listed]));
-      expect(listed.every((t) => matchesQuery(t, parsed, lookups))).toBe(true);
+      const filters = query(type, [...listed]);
+      expect(listed.every((t) => matchesFilters(t, filters, lookups))).toBe(true);
     }
   });
 });

@@ -70,7 +70,7 @@ import { negate, subtractMoney, type CurrencyInfo, type Money } from "#/lib/mone
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 import { monthToSearch } from "#/lib/period.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
-import { matchesQuery, parseQuery } from "#/lib/transaction-query.ts";
+import { matchesSearch } from "#/lib/transaction-query.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { useRateTable } from "#/shared/api/rates/queries.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
@@ -264,11 +264,11 @@ function Month({ ledger, base, month }: { ledger: Ledger; base: Instrument; mont
       },
       replace: true,
     });
-  const query = useMemo(() => parseQuery(q ?? ""), [q]);
+  const query = q ?? "";
   const groups = useMemo(() => {
     if (!current) return [];
     const listed = current.filter(
-      (t) => (!day || picked(t.date)) && matchesQuery(t, query, ledger),
+      (t) => (!day || picked(t.date)) && matchesSearch(t, query, ledger),
     );
     return groupByDay(listed, {
       currency: ledger.currency,
@@ -559,7 +559,6 @@ function Month({ ledger, base, month }: { ledger: Ledger; base: Instrument; mont
                 replace: true,
               })
             }
-            ledger={ledger}
             className="px-(--card-spacing) sm:max-w-[calc(24rem+2*var(--card-spacing))]"
           />
           <OverviewTransactions

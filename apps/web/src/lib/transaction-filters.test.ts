@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+
+import {
+  filtersOf,
+  matchesFilters,
+  onlyFilter,
+  type TransactionFilters,
+} from "./transaction-filters.ts";
+
+const d = demoDiff(new Date(2026, 10, 18));
+const lookups = {
+  tagsById: new Map((d.tag ?? []).map((t) => [t.id, t])),
+  accountsById: new Map((d.account ?? []).map((a) => [a.id, a])),
+  merchantsById: new Map((d.merchant ?? []).map((m) => [m.id, m])),
+};
+const base = d.transaction?.[0];
+if (!base) throw new Error("fixture changed");
+const groceries: Transaction = {
+  ...base,
+  incomeAccount: demoIds.account.card,
+  outcomeAccount: demoIds.account.card,
+  income: 0,
+  outcome: 31240.5,
+  tag: [demoIds.tag.groceries],
+  merchant: demoIds.merchant.magnum,
+  payee: "Magnum",
+};
+const parent = lookups.tagsById.get(demoIds.tag.groceries)?.parent ?? "";
+
+const matches = (filters: TransactionFilters, t: Transaction = groceries) =>
+  matchesFilters(t, filters, lookups);
+
+describe("filters", () => {
+  it("let everything through when none is on", () => {
+    expect(matches({})).toBe(true);
+    expect(matches({ types: [], accounts: [] })).toBe(true);
+  });
+
+  it("take any of a filter's values and need every filter", () => {
+    expect(matches({ types: ["income", "expense"] })).toBe(true);
+    expect(matches({ types: ["income"] })).toBe(false);
+    expect(matches({ types: ["expense"], payees: ["MAGNUM"] })).toBe(true);
+    expect(matches({ types: ["expense"], payees: ["Small"] })).toBe(false);
+  });
+
+  it("find an account on either leg, and a category by itself or its parent", () => {
+    expect(matches({ accounts: [demoIds.account.card] })).toBe(true);
+    expect(matches({ accounts: [demoIds.account.wallet] })).toBe(false);
+    expect(matches({ categories: [demoIds.tag.groceries] })).toBe(true);
+    expect(matches({ categories: [parent] })).toBe(true);
+    expect(matches({ categories: [demoIds.tag.taxi] })).toBe(false);
+  });
+
+  it("find refunds, rows with a receipt, and expenses or income with no category", () => {
+    const refund = { ...groceries, income: 5000, outcome: 0 };
+    expect(matches({ refunds: true }, refund)).toBe(true);
+    expect(matches({ refunds: true }, { ...refund, tag: [demoIds.tag.salary] })).toBe(false);
+    expect(matches({ refunds: true })).toBe(false);
+    expect(matches({ receipts: true })).toBe(false);
+    expect(matches({ receipts: true }, { ...groceries, qrCode: "t=20260114T1200" })).toBe(true);
+    expect(matches({ uncategorised: true }, { ...groceries, tag: null })).toBe(true);
+    expect(matches({ uncategorised: true }, { ...groceries, tag: ["deleted"] })).toBe(true);
+    expect(matches({ uncategorised: true })).toBe(false);
+  });
+
+  it("never count a transfer or a debt as uncategorised", () => {
+    const transfer = { ...groceries, tag: null, incomeAccount: demoIds.account.wallet, income: 1 };
+    expect(matches({ uncategorised: true }, transfer)).toBe(false);
+    const debt = { ...transfer, incomeAccount: demoIds.account.debt };
+    expect(matches({ uncategorised: true }, debt)).toBe(false);
+  });
+});
+
+describe("a row's filters", () => {
+  it("offer its payee, its category and its account, each taking the row", () => {
+    const offered = filtersOf(groceries, lookups);
+    expect(offered.map((f) => [f.key, f.value])).toEqual([
+      ["payees", "Magnum"],
+      ["categories", demoIds.tag.groceries],
+      ["accounts", demoIds.account.card],
+    ]);
+    for (const filter of offered) expect(matches(onlyFilter(filter))).toBe(true);
+  });
+
+  it("clear the search and every other filter", () => {
+    expect(onlyFilter({ key: "accounts", value: "a" })).toMatchObject({
+      q: undefined,
+      types: undefined,
+      refunds: undefined,
+      accounts: ["a"],
+    });
+  });
+});

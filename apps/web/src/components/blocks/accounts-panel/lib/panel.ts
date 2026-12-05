@@ -9,7 +9,6 @@ import {
   type Money,
   type Rate,
 } from "#/lib/money.ts";
-import { quoteValue } from "#/lib/transaction-query.ts";
 import { groupAccounts, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -74,11 +73,13 @@ export interface Debt {
 }
 
 /**
- * The Transactions search behind a person's number: every row lent, borrowed or paid back, over all
- * time and on every account. Rows that name nobody are all the debts' rows.
+ * The Transactions filters behind a person's number: every row lent, borrowed or paid back, over
+ * all time and on every account. Rows that name nobody are all the debts' rows.
  */
-export const debtQuery = (debt: Pick<Debt, "name">): string =>
-  debt.name ? `type:debt payee:${quoteValue(debt.name)}` : "type:debt";
+export const debtFilters = (debt: Pick<Debt, "name">) => ({
+  types: ["debt" as const],
+  payees: debt.name ? [debt.name] : undefined,
+});
 
 export interface Debts {
   /** "Owe me": each person once, by name. */

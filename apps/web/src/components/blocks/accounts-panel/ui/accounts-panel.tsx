@@ -28,14 +28,13 @@ import {
 import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { quoteValue } from "#/lib/transaction-query.ts";
 import { hideGroupShortcut, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { balanceOf, debtQuery, type Debt, type Debts, type PanelGroup } from "../lib/panel.ts";
+import { balanceOf, debtFilters, type Debt, type Debts, type PanelGroup } from "../lib/panel.ts";
 import { PanelToggle } from "./accounts-strip.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
@@ -245,11 +244,7 @@ function AccountRow({
       aria-current={isSelected ? "true" : undefined}
       render={
         history ? (
-          <Link
-            to="/transactions"
-            search={{ q: `account:${quoteValue(account.title)}` }}
-            onClick={onSelect}
-          />
+          <Link to="/transactions" search={{ accounts: [account.id] }} onClick={onSelect} />
         ) : (
           <Link
             to="."
@@ -406,11 +401,11 @@ function DebtRows({
       {/* a quiet label over its people, as the group header names its group */}
       <span className="px-3 pt-2 pb-1 type-label text-muted-foreground">{heading}</span>
       {people.map((debt) => (
-        // a person opens what is behind the number (`debtQuery`)
+        // a person opens what is behind the number (`debtFilters`)
         <Row
           key={debt.key}
           density="compact"
-          render={<Link to="/transactions" search={{ q: debtQuery(debt) }} onClick={onSelect} />}
+          render={<Link to="/transactions" search={debtFilters(debt)} onClick={onSelect} />}
         >
           <AccountGlyph type="debt" />
           <RowContent>

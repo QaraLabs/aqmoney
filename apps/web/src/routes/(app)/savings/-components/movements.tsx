@@ -15,6 +15,7 @@ import { formatShortDate } from "#/lib/format-date.ts";
 import { movementTone } from "#/lib/ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { negate } from "#/lib/money.ts";
+import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import type { SavingsMovement } from "../-lib/savings.ts";
@@ -30,14 +31,14 @@ const ROW_HEIGHT = 56;
 
 export function Movements({
   movements,
-  query,
+  filters,
   ledger,
   currency,
   hidden,
 }: {
   movements: readonly SavingsMovement[];
-  /** The search a row opens the transaction list with (`savingsQuery`). */
-  query: string;
+  /** The search a row opens the transaction list with (`savingsFilters`). */
+  filters: TransactionFilters;
   ledger: Ledger;
   currency: number;
   hidden: boolean;
@@ -97,7 +98,7 @@ export function Movements({
                     data-index={item.index}
                     className="absolute top-0 left-0"
                     style={{ transform: `translateY(${item.start}px)` }}
-                    render={<Link to="/transactions" search={{ open: mv.id, q: query }} />}
+                    render={<Link to="/transactions" search={{ open: mv.id, ...filters }} />}
                   >
                     <IconChip tone={movementTone[into ? "to-savings" : "from-savings"]}>
                       {into ? <ArrowDownLeftIcon /> : <ArrowUpRightIcon />}

@@ -179,7 +179,7 @@ Three zones, left to right:
   beside it (a narrow sheet), the total takes a line of its own under it, on the same edge. Debts
   shows owed to me / I owe in its header, and under "Owe me" and "I owe" sub-headings one row per
   person with the plain name and the amount; a person's row opens Transactions on their debt rows
-  over all time (`type:debt payee:Name`). Each row marks the account in a 32px slot: the
+  over all time (the Debt type and their name as filters). Each row marks the account in a 32px slot: the
   bank's logo when ZenMoney has one for the account's company (ZenMoney's artwork, used with its
   permission), drawn bare at its own shape and 28px, with no circle or backing behind
   it and nothing cut away (on the dark surface the few near-black logos take a fine light
@@ -188,7 +188,7 @@ Three zones, left to right:
   The same mark stands for an account wherever it is listed. Then the name, and the native
   balance, on a 48px row. "Balance" is a headline figure. Selecting an account filters the main
   zone and is stored in the URL; selecting it again clears it. A loan opens Transactions
-  searched by it over all time instead (`account:Name`, in the search field like any filter), as
+  filtered to it over all time instead (an Account filter, a chip like any other), as
   a person in Debts opens their rows: a loan moves a few
   times a month at most, so one month of another screen would be nearly empty.
 - **Hiding balances.** Every group header has a compact eye toggle (28px) after the group name,
@@ -528,29 +528,33 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
 - **Chip filter.** Removable chips, one control tall, on `surface-raised` above a list; each
   maps to a URL search param. On Transactions the search leads the filters' line (the period is in
-  the page header, as on every screen), then the chips, then Summary and New at its end; the line
-  does not wrap (a line that does not fit scrolls sideways), so a chip coming or going, or a pane
-  opening, never moves the list. While any expense or income in the period and account has no
-  category, an outlined toggle "No category N" follows the chips: pressing it adds `category:none`
-  to the search, pressing again takes it out, and it goes once none are left. Transfers and debts
-  never count. The totals are not a line over the list: each day's heading
-  carries its own, and Summary has the whole list's.
-- **Transaction search.** One field for words and filters, written as GitHub's issue search is:
-  free words match the payee, comment, category or account, and a number also the start of an
-  amount, so words and an amount combine ("taxi 1500"); `key:value`
-  qualifiers narrow by one field: `account:`, `category:` (a parent takes its subcategories; `none`, an expense or income
-  without one),
-  `payee:`, `type:` (expense, income, transfer, debt), `amount:` and `date:` (`>5000`, `<=100`,
-  `100..500`; a date is a day, a month or a year). A value with a space is quoted, a leading `-`
-  excludes, two qualifiers of one key are alternatives and everything else must all hold. Keys
-  stay English in every language, like code; the list names them in the reader's. While the caret
-  is in a word, a list under the field offers the keys it could start (all six, with their icons,
-  in an empty word) and after `key:` that key's values from the ledger, first one highlighted;
-  picking a key keeps the list open on its values, picking a value ends the token. The whole query
-  is the `q` param, so a filtered list is a link. Transactions and the Overview's list use it; `/`
-  focuses it, Esc closes the list, then clears, then leaves the field. Right-clicking a row in
-  Transactions opens its menu: Duplicate, then a search for its payee, its category and each of its
-  accounts, which replaces the query and keeps the period.
+  the page header, as on every screen), then Filters, then a chip for each filter value that is on
+  (each type, account, category and payee, then "Refunds only" and "With a receipt only"), then
+  Summary and New at its end; the line does not wrap (a line that does not fit scrolls sideways),
+  so a chip coming or going, or a pane opening, never moves the list. While any expense or income
+  in the period and account has no category, an outlined toggle "No category N" follows the chips:
+  it is the No category filter's chip, pressed while the filter is on, and it goes once none are
+  left and the filter is off. Transfers and debts never count. The totals are not a line over the
+  list: each day's heading carries its own, and Summary has the whole list's.
+- **Transaction search.** A plain field for free text: every word must appear in the payee,
+  comment, category (or its parent) or an account name, and a number may instead be the start of an
+  amount, so words and an amount combine ("taxi 1500"). It narrows by nothing else: a field (type,
+  account, category, payee) is a filter, set in the Filter panel or by a link, never typed. The text
+  is the `q` param. Transactions and the Overview's list use it; `/` focuses it, Esc clears it, then
+  leaves the field. Right-clicking a row in Transactions opens its menu: Duplicate, then the list
+  narrowed to its payee, its category and each of its accounts, each of which replaces the filters
+  and the search and keeps the period.
+- **Filter panel.** Filters, an outline button after the search with the number of filters on, holds
+  every filter of Transactions: a popover under it (a sheet from the bottom on a phone, where the
+  button shows only its funnel and count). Period, the header's presets and Custom (two date
+  fields) as a wrapping row of toggles; Type, the four types as toggles; Account, Category and
+  Payee, each a field of removable chips that searches the ledger's names; then "No category
+  only", "Refunds only" and "With a receipt only" as switches ("Show deleted" joins them); Clear
+  filters at the end. Each filter is its own search param (`types`, `accounts`, `categories`,
+  `payees`, `uncategorised`, `refunds`, `receipts`; accounts and categories by id, so a rename keeps
+  a link), and the panel keeps no state: each control reads its param and writes it back, so the
+  chips, a link and the panel always agree. Values of one filter are alternatives; different
+  filters and the search must all hold. A category takes its subcategories.
 - **Summary pane.** Summary (a chart toggle beside New) opens the pane the editor uses, when no
   transaction is open: how many transactions and over which days, income minus expenses, then
   income, expenses, transfers and debts apart, then expenses by category as one bar of shares
@@ -582,7 +586,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   picks the first day and the second the last, which applies. The calendar offers the first date
   with data to today, Monday first. The chosen preset is pressed, a picked range shows as Custom.
   The URL says `period=1y` or `from=2026-01-01&to=2026-06-30`, both days included. Transactions
-  opens on all time, so a search, an account or a person's debts shows its whole history; a link
+  also offers Today, Yesterday, This month (to today) and Last month, its months by the user's month
+  start day, and opens on all time, so a search, an account or a person's debts shows its whole history; a link
   from a screen that goes by month ("All transactions" on the Overview) opens that month as its
   days. A list a narrower period leaves empty offers "Show all time" in its empty state.
 - **Rows without a date.** A transaction dated 1 January 1970 has no date: it is how an opening
@@ -595,7 +600,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   transaction"). The form's first field is the kind, a full-width segmented control, so changing
   it is one press: Expense, Income, Transfer, Debt. Debt is ZenMoney's two
   debts; a small Lent / Borrowed segmented control sits over its amount. At the header's end a
-  More menu when editing (Split, Duplicate; then the row menu's searches, the list narrowed to this payee,
+  More menu when editing (Split, Duplicate; then the row menu's filters, the list narrowed to this payee,
   category or each account; then Delete), and the close ×. Lent and Borrowed are ZenMoney's debts,
   a transfer to or from the debt account naming the person as the payee, so they show in the
   accounts panel's Owe me and I owe; they are offered only when there is a debt account, and the
@@ -855,7 +860,7 @@ Transactions; a picked day's list has none, the card's title naming the day, wit
 day spent, earned and the net of the two (green with its + when it gained), search or not;
 transfers and debts are in neither. The transaction
 search (Components) sits over the list and narrows it, with the day or without; its `q` goes with
-the links into Transactions, so "All transactions" opens the same filtered list. A row opens its
+the links into Transactions, so "All transactions" opens the same searched list. A row opens its
 transaction in the editor as a sheet over the Overview (`open`, a detail in history), as a new
 one does, so checking or fixing one never leaves the month.
 
@@ -971,8 +976,8 @@ Everything is shown in one display currency with daily historical rates.
    rounding. A currency valued at today's rate for want of a historical one says it is
    approximate. The rows add up to the bar exactly.
    A transaction row here or in Movements opens it in Transactions, on its month, with the
-   search narrowed to the list it came from: the type, the categories when every row has one,
-   and the savings accounts involved (`type:income category:Interest account:Deposit`).
+   filters narrowed to the list it came from: the type, the categories when every row has one,
+   and the savings accounts involved (Income, Interest, Deposit).
 4. **Movements.** Every transfer into or out of the savings set, newest first, with both sides of
    a cross-currency transfer and the value in the display currency. A contribution is blue, a
    withdrawal gold, chip and amount alike, as in Transactions. A contribution naming the

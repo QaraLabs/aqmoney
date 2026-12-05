@@ -47,17 +47,21 @@ import { isoDate } from "#/lib/month.ts";
 import { periodFromSearch, periodToSearch } from "#/lib/period.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import {
+  activeFilters,
   isUncategorised,
-  matchesQuery,
-  narrowsToUncategorised,
-  parseQuery,
-  toggleUncategorised,
-} from "#/lib/transaction-query.ts";
+  matchesFilters,
+  NO_FILTERS,
+  type TransactionFilters,
+} from "#/lib/transaction-filters.ts";
+import { matchesSearch } from "#/lib/transaction-query.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useTransactions, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { EditorPane } from "./editor-pane.tsx";
+import { FilterChips } from "./filter-chips.tsx";
+import { FilterPanel } from "./filter-panel.tsx";
 import { tickRows } from "../-lib/selection.ts";
 import {
   TRANSACTIONS_DEFAULT_PERIOD,
@@ -121,7 +125,9 @@ function usePeriod() {
   const transactions = useTransactions().data;
   // where the calendar starts
   const first = useMemo(() => firstDatedDay(transactions ?? []), [transactions]);
-  const range = transactionsRange(period, { today, first });
+  // this month and last month open on the user's month start day
+  const startDay = useMonthStartDay();
+  const range = transactionsRange(period, { today, first, startDay });
   return { period, range, first, today, filter: period === "all" ? {} : range };
 }
 
@@ -211,7 +217,7 @@ function NewTransaction() {
 function Ledgered({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
-  const { period, filter } = usePeriod();
+  const { period, range, filter } = usePeriod();
   const all = useTransactions({ account: search.account, ...filter }).data;
 
   const context = useMemo(
@@ -222,11 +228,16 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
     }),
     [ledger],
   );
-  const query = useMemo(() => parseQuery(search.q ?? ""), [search.q]);
   const shown = useMemo(
-    () => (all ?? []).filter((t) => matchesQuery(t, query, ledger)),
-    [all, query, ledger],
+    () =>
+      (all ?? []).filter(
+        (t) => matchesFilters(t, search, ledger) && matchesSearch(t, search.q ?? "", ledger),
+      ),
+    [all, search, ledger],
   );
+  const filtered = activeFilters(search) > 0;
+  const setFilters = (change: TransactionFilters) =>
+    void navigate({ search: (prev) => ({ ...prev, ...change }) });
   const groups = useMemo(() => groupByDay(shown, context), [shown, context]);
   // the period's (and the account's) uncategorised rows, whatever the search shows
   const uncategorised = useMemo(
@@ -329,8 +340,22 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                     replace: true,
                   })
                 }
+                className="min-w-32 flex-1 sm:max-w-72"
+              />
+              <FilterPanel
                 ledger={ledger}
-                className="min-w-32 flex-1 sm:max-w-96"
+                filters={search}
+                onFiltersChange={setFilters}
+                period={period}
+                range={range}
+                onPeriodChange={(next) =>
+                  void navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      ...periodToSearch(next, TRANSACTIONS_DEFAULT_PERIOD),
+                    }),
+                  })
+                }
               />
               {account && (
                 <FilterChip>
@@ -343,19 +368,14 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   />
                 </FilterChip>
               )}
-              {uncategorised > 0 && (
-                // the inbox of rows still to categorise; it goes once none are left
+              <FilterChips ledger={ledger} filters={search} onFiltersChange={setFilters} />
+              {(uncategorised > 0 || search.uncategorised) && (
+                // The inbox of rows still to categorise, and the chip of the `uncategorised` filter:
+                // it goes once none are left, unless the filter is still on.
                 <Toggle
                   variant="outline"
-                  pressed={narrowsToUncategorised(query)}
-                  onPressedChange={(pressed) =>
-                    void navigate({
-                      search: (prev) => ({
-                        ...prev,
-                        q: toggleUncategorised(prev.q ?? "", pressed) || undefined,
-                      }),
-                    })
-                  }
+                  pressed={search.uncategorised === true}
+                  onPressedChange={(pressed) => setFilters({ uncategorised: pressed || undefined })}
                   className="shrink-0"
                 >
                   {m.tx_no_category()}
@@ -380,29 +400,46 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
             <Empty className="flex-1">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  {search.q ? <MagnifyingGlassIcon /> : <TrayIcon />}
+                  {search.q || filtered ? <MagnifyingGlassIcon /> : <TrayIcon />}
                 </EmptyMedia>
                 <EmptyTitle>
                   {search.q
                     ? m.tx_empty_search_title({ query: search.q })
-                    : period === "all"
-                      ? m.tx_empty_all_title()
-                      : m.tx_empty_period_title()}
+                    : filtered
+                      ? m.tx_empty_filters_title()
+                      : period === "all"
+                        ? m.tx_empty_all_title()
+                        : m.tx_empty_period_title()}
                 </EmptyTitle>
-                {(search.q || period !== "all") && (
+                {(search.q || filtered || period !== "all") && (
                   <EmptyDescription>
-                    {search.q ? m.tx_empty_search_description() : m.tx_empty_period_description()}
+                    {search.q
+                      ? m.tx_empty_search_description()
+                      : filtered
+                        ? m.tx_empty_filters_description()
+                        : m.tx_empty_period_description()}
                   </EmptyDescription>
                 )}
               </EmptyHeader>
               <EmptyContent className="flex-row flex-wrap justify-center gap-2">
-                {search.q ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => void navigate({ search: (prev) => ({ ...prev, q: undefined }) })}
-                  >
-                    {m.tx_clear_search()}
-                  </Button>
+                {search.q || filtered ? (
+                  <>
+                    {search.q && (
+                      <Button
+                        variant="secondary"
+                        onClick={() =>
+                          void navigate({ search: (prev) => ({ ...prev, q: undefined }) })
+                        }
+                      >
+                        {m.tx_clear_search()}
+                      </Button>
+                    )}
+                    {filtered && (
+                      <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>
+                        {m.tx_filters_reset()}
+                      </Button>
+                    )}
+                  </>
                 ) : (
                   <Button
                     render={

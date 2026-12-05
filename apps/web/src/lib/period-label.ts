@@ -13,6 +13,14 @@ import {
 
 export function presetLabel(preset: PeriodPreset, today: string): string {
   switch (preset) {
+    case "today":
+      return m.period_today();
+    case "yesterday":
+      return m.period_yesterday();
+    case "month":
+      return m.period_month();
+    case "last-month":
+      return m.period_last_month();
     case "1m":
       return m.period_1m();
     case "3m":
