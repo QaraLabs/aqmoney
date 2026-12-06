@@ -1,7 +1,6 @@
 import { FunnelIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
-import { DatePicker } from "#/components/date-picker.tsx";
 import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -23,9 +22,6 @@ import { Switch } from "#/components/ui/switch.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { dateOf, isoDate } from "#/lib/month.ts";
-import { isPreset, rangeDays, type DateRange, type Period } from "#/lib/period.ts";
-import { presetLabel } from "#/lib/period-label.ts";
 import {
   activeFilters,
   NO_FILTERS,
@@ -35,31 +31,23 @@ import {
 import { m } from "#/shared/i18n/messages.js";
 
 import { accountLabel, categoryLabel, typeLabel } from "../-lib/filter-labels.ts";
-import { TRANSACTIONS_DEFAULT_PERIOD, TRANSACTIONS_PRESETS } from "../-lib/view.ts";
 
-// The filter panel (DESIGN.md, Filter panel): every filter of the list in one place. Filters beside
-// the search opens it, a popover, or a sheet from the bottom on a phone. It holds no state of its
-// own: each control reads its search param (the period's, or a filter's) and writes it back, so the
-// tokens in the search, a link and the panel always agree.
-
-const CUSTOM = "custom";
+// The filter panel (DESIGN.md, Filter panel): every filter of the list in one place; the period is
+// the header's picker, not one of them. Filters beside the search opens it, a popover, or a sheet
+// from the bottom on a phone. It holds no state of its own: each control reads its search param and
+// writes it back, so the tokens in the search, a link and the panel always agree.
 
 interface FilterPanelProps {
   ledger: Ledger;
   filters: TransactionFilters;
   /** Writes the filters given, leaving the others as they are. */
   onFiltersChange: (change: TransactionFilters) => void;
-  period: Period;
-  /** `period` resolved to dates. */
-  range: DateRange;
-  onPeriodChange: (period: Period) => void;
 }
 
 export function FilterPanel(props: FilterPanelProps) {
   const phone = !useMediaQuery("(min-width: 640px)");
   const [open, setOpen] = useState(false);
-  const count =
-    activeFilters(props.filters) + (props.period === TRANSACTIONS_DEFAULT_PERIOD ? 0 : 1);
+  const count = activeFilters(props.filters);
   const face = (
     <>
       <FunnelIcon data-icon="inline-start" />
@@ -115,62 +103,9 @@ export function FilterPanel(props: FilterPanelProps) {
   );
 }
 
-function FilterFields({
-  ledger,
-  filters,
-  onFiltersChange,
-  period,
-  range,
-  onPeriodChange,
-}: FilterPanelProps) {
-  const days = rangeDays(range);
+function FilterFields({ ledger, filters, onFiltersChange }: FilterPanelProps) {
   return (
     <FieldGroup className="gap-5">
-      <FieldSet className="gap-2">
-        <FieldLegend variant="label">{m.period_picker_label()}</FieldLegend>
-        <ToggleGroup
-          aria-label={m.period_presets()}
-          variant="outline"
-          size="sm"
-          spacing={1}
-          className="w-full flex-wrap"
-          value={[isPreset(period) ? period : CUSTOM]}
-          onValueChange={(next) => {
-            const picked = TRANSACTIONS_PRESETS.find((p) => next.includes(p));
-            if (picked !== undefined) onPeriodChange(picked);
-            // Custom starts from the days shown, which the fields below then move
-            else if (next.includes(CUSTOM)) onPeriodChange(days);
-          }}
-        >
-          {TRANSACTIONS_PRESETS.map((preset) => (
-            <ToggleGroupItem key={preset} value={preset}>
-              {presetLabel(preset, isoDate(new Date()))}
-            </ToggleGroupItem>
-          ))}
-          <ToggleGroupItem value={CUSTOM}>{m.period_custom()}</ToggleGroupItem>
-        </ToggleGroup>
-        {!isPreset(period) && (
-          <div className="grid grid-cols-2 gap-2">
-            <Field>
-              <FieldLabel htmlFor="filter-from">{m.tx_filter_from()}</FieldLabel>
-              <DatePicker
-                id="filter-from"
-                value={dateOf(period.first)}
-                onValueChange={(date) => onPeriodChange({ ...period, first: isoDate(date) })}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="filter-to">{m.tx_filter_to()}</FieldLabel>
-              <DatePicker
-                id="filter-to"
-                value={dateOf(period.last)}
-                onValueChange={(date) => onPeriodChange({ ...period, last: isoDate(date) })}
-              />
-            </Field>
-          </div>
-        )}
-      </FieldSet>
-
       <FieldSet className="gap-2">
         <FieldLegend variant="label">{m.search_key_type()}</FieldLegend>
         <ToggleGroup
@@ -243,11 +178,8 @@ function FilterFields({
 
       <Button
         variant="secondary"
-        disabled={activeFilters(filters) === 0 && period === TRANSACTIONS_DEFAULT_PERIOD}
-        onClick={() => {
-          onFiltersChange(NO_FILTERS);
-          onPeriodChange(TRANSACTIONS_DEFAULT_PERIOD);
-        }}
+        disabled={activeFilters(filters) === 0}
+        onClick={() => onFiltersChange(NO_FILTERS)}
       >
         {m.tx_filters_reset()}
       </Button>

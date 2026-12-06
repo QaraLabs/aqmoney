@@ -49,7 +49,6 @@ import { periodFromSearch, periodToSearch } from "#/lib/period.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import {
   activeFilters,
-  isUncategorised,
   matchesFilters,
   NO_FILTERS,
   type TransactionFilters,
@@ -141,7 +140,7 @@ function usePeriod() {
 }
 
 /**
- * Missed, after the filters as the uncategorised inbox is: lists only the missed planned operations, how many there are beside it.
+ * Missed, after the filters: lists only the missed planned operations, how many there are beside it.
  * Shown while there are some, or while it is on.
  */
 function MissedToggle({ count }: { count: number }) {
@@ -299,11 +298,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   const filtered = activeFilters(search) > 0;
   const setFilters = (change: TransactionFilters) =>
     void navigate({ search: (prev) => ({ ...prev, ...change }) });
-  // the period's (and the account's) uncategorised rows, whatever the search shows; never deleted ones
-  const uncategorised = useMemo(
-    () => (all ?? []).filter((t) => !t.deleted && isUncategorised(t, ledger)).length,
-    [all, ledger],
-  );
   // The advanced view (Settings, Experiments) needs the room for its form, its columns and a pane;
   // below that it is the standard list.
   const view = useSelector(transactionsView.atom);
@@ -481,34 +475,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 }
                 className="min-w-64 flex-1 sm:min-w-48 sm:max-w-xl"
               />
-              <FilterPanel
-                ledger={ledger}
-                filters={search}
-                onFiltersChange={setFilters}
-                period={period}
-                range={range}
-                onPeriodChange={(next) =>
-                  void navigate({
-                    search: (prev) => ({
-                      ...prev,
-                      ...periodToSearch(next, TRANSACTIONS_DEFAULT_PERIOD),
-                    }),
-                  })
-                }
-              />
-              {(uncategorised > 0 || search.uncategorised) && (
-                // The inbox of rows still to categorise, and the chip of the `uncategorised` filter:
-                // it goes once none are left, unless the filter is still on.
-                <Toggle
-                  variant="outline"
-                  pressed={search.uncategorised === true}
-                  onPressedChange={(pressed) => setFilters({ uncategorised: pressed || undefined })}
-                  className="shrink-0"
-                >
-                  {m.tx_no_category()}
-                  <span className="tabular-nums">{uncategorised}</span>
-                </Toggle>
-              )}
+              <FilterPanel ledger={ledger} filters={search} onFiltersChange={setFilters} />
               {!advanced && <MissedToggle count={missed.length} />}
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 {advanced && <ColumnsMenu />}

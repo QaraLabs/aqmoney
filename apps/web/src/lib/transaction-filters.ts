@@ -16,7 +16,7 @@ import { fold, type Lookups } from "./transaction-query.ts";
 //   accounts=[<id>]              either leg on one of these accounts
 //   categories=[<id>]            the category, or any subcategory of it
 //   payees=["Magnum"]            the merchant or the payee as typed, case aside
-//   uncategorised=true           an expense or income with no category (the inbox toggle)
+//   uncategorised=true           an expense or income with no category
 //   refunds=true                 income in an expense category, a returned purchase
 //   receipts=true                a fiscal receipt is attached
 

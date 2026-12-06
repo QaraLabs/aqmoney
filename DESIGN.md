@@ -537,19 +537,16 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   shorter than the field. On Transactions the filtered search leads the filters' line (the period
   is in the page header, as on every screen), then Filters, then Summary and New at its end; the
   line does not wrap (a line that does not fit scrolls sideways), so a token coming or going, or a
-  pane opening, never moves the list. While any expense or income in the period and account has no
-  category, an outlined toggle "No category N" follows Filters: it is the No category filter's
-  chip, pressed while the filter is on, and it goes once none are left and the filter is off.
-  Transfers and debts never count. The totals are not a line over the list: each day's heading
+  pane opening, never moves the list. The totals are not a line over the list: each day's heading
   carries its own, muted like the day (income keeps its +, not its green), and Summary has the
   whole list's.
 - **Transaction search.** Free text: every word must appear in the payee, comment, category (or
   its parent) or an account name, and a number may instead be the start of an amount, so words and
   an amount combine ("taxi 1500"). The text is the `q` param. The Overview's list has it as a plain
   field. On Transactions it is a filtered search, as GitLab's is: the filters that are on sit inside
-  the field as tokens (Chip filter), each type, account, category and payee value, then "Refunds
-  only" and "With a receipt only", and the text follows them. Focusing the field lists the fields
-  with their icons (Type, Account, Category, Payee, then the two switches), narrowed by the word
+  the field as tokens (Chip filter), each type, account, category and payee value, then "No category
+  only", "Refunds only" and "With a receipt only", and the text follows them. Focusing the field
+  lists the fields with their icons (Type, Account, Category, Payee, then the three switches), narrowed by the word
   being typed; picking one takes that word, starts its token ("Category |") and lists its values
   from the ledger, narrowed as the value is typed, first one highlighted; picking a value ends the
   token and lists the fields again. A payee may be any text, offered after the ledger's names. In
@@ -561,8 +558,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   each of its accounts, each of which replaces the filters and the search and keeps the period.
 - **Filter panel.** Filters, an outline button after the search with the number of filters on, holds
   every filter of Transactions: a popover under it (a sheet from the bottom on a phone, where the
-  button shows only its funnel and count). Period, the header's presets and Custom (two date
-  fields) as a wrapping row of toggles; Type, the four types as toggles; Account, Category and
+  button shows only its funnel and count). The period is not one of them: it is the header's
+  picker. Type, the four types as toggles; Account, Category and
   Payee, each a field of removable chips that searches the ledger's names; then "No category
   only", "Refunds only" and "With a receipt only" as switches; Clear
   filters at the end. Each filter is its own search param (`types`, `accounts`, `categories`,
@@ -597,7 +594,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   plan, a calendar icon beside Summary). Saving writes the plan and its operations a year ahead,
   as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
   those transactions keep their plan. While any are missed, Missed and their count follow the
-  filters, as No category does: pressed (`missed`), the list holds only the missed ones, to clear
+  filters: pressed (`missed`), the list holds only the missed ones, to clear
   them in one place. The search, the filters and the account narrow planned rows as they do
   recorded ones. The advanced
   view's table lists recorded transactions only.

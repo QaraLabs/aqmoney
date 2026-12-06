@@ -3,6 +3,7 @@ import {
   ArrowsDownUpIcon,
   MagnifyingGlassIcon,
   ReceiptIcon,
+  TrayIcon,
   StorefrontIcon,
   TagIcon,
   WalletIcon,
@@ -51,7 +52,10 @@ import { accountLabel, categoryLabel, typeLabel } from "../-lib/filter-labels.ts
 // closes the list, then drops a started token, then clears the text, then leaves the field.
 
 type ValueField = "types" | "accounts" | "categories" | "payees";
-type FlagField = "refunds" | "receipts";
+type FlagField = "uncategorised" | "refunds" | "receipts";
+const FLAG_FIELDS: readonly FlagField[] = ["uncategorised", "refunds", "receipts"];
+const isFlag = (field: ValueField | FlagField): field is FlagField =>
+  (FLAG_FIELDS as readonly string[]).includes(field);
 
 interface Token {
   key: string;
@@ -72,6 +76,7 @@ const FIELDS: { field: ValueField | FlagField; label: () => string; icon: Icon }
   { field: "accounts", label: m.search_key_account, icon: WalletIcon },
   { field: "categories", label: m.search_key_category, icon: TagIcon },
   { field: "payees", label: m.search_key_payee, icon: StorefrontIcon },
+  { field: "uncategorised", label: m.tx_filter_uncategorised, icon: TrayIcon },
   { field: "refunds", label: m.tx_filter_refunds, icon: ArrowUUpLeftIcon },
   { field: "receipts", label: m.tx_filter_receipts, icon: ReceiptIcon },
 ];
@@ -145,24 +150,11 @@ export function FilteredSearch({
     ...valueTokens("accounts", filters.accounts, (id) => accountLabel(id, ledger)),
     ...valueTokens("categories", filters.categories, (id) => categoryLabel(id, ledger)),
     ...valueTokens("payees", filters.payees, (name) => name),
-    ...(filters.refunds
-      ? [
-          {
-            key: "refunds",
-            label: m.tx_filter_refunds(),
-            remove: () => onFiltersChange({ refunds: undefined }),
-          },
-        ]
-      : []),
-    ...(filters.receipts
-      ? [
-          {
-            key: "receipts",
-            label: m.tx_filter_receipts(),
-            remove: () => onFiltersChange({ receipts: undefined }),
-          },
-        ]
-      : []),
+    ...FLAG_FIELDS.filter((field) => filters[field]).map((field) => ({
+      key: field,
+      label: FIELDS.find((f) => f.field === field)?.label() ?? "",
+      remove: () => onFiltersChange({ [field]: undefined }),
+    })),
   ];
 
   // The word the caret ends, which the fields are matched against and which picking one takes.
@@ -171,15 +163,13 @@ export function FilteredSearch({
     pending === null
       ? FIELDS.filter(
           ({ field, label }) =>
-            !(field === "refunds" && filters.refunds) &&
-            !(field === "receipts" && filters.receipts) &&
-            fold(label()).includes(fold(lastWord)),
+            !(isFlag(field) && filters[field]) && fold(label()).includes(fold(lastWord)),
         ).map(({ field, label, icon }) => ({ kind: "field", field, label: label(), icon }))
       : valuesOf(pending, ledger, filters, valueText);
 
   const pickField = (field: ValueField | FlagField) => {
     onQueryChange(query.slice(0, query.length - lastWord.length).trimEnd());
-    if (field === "refunds" || field === "receipts") onFiltersChange({ [field]: true });
+    if (isFlag(field)) onFiltersChange({ [field]: true });
     else {
       setPending(field);
       setValueText("");

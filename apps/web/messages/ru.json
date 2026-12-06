@@ -176,8 +176,6 @@
   "tx_new_short": "Новая",
   "tx_filters": "Фильтры",
   "tx_filters_count": "Фильтры, включено: {count}",
-  "tx_filter_from": "С",
-  "tx_filter_to": "По",
   "tx_filter_refunds": "Только возвраты",
   "tx_filter_receipts": "Только с чеком",
   "tx_filters_reset": "Сбросить фильтры",

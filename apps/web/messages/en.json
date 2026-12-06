@@ -176,8 +176,6 @@
   "tx_new_short": "New",
   "tx_filters": "Filters",
   "tx_filters_count": "Filters, {count} on",
-  "tx_filter_from": "From",
-  "tx_filter_to": "To",
   "tx_filter_refunds": "Refunds only",
   "tx_filter_receipts": "With a receipt only",
   "tx_filters_reset": "Clear filters",
