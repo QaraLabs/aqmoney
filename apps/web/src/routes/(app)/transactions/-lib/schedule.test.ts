@@ -5,7 +5,7 @@ import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import {
   addMonths,
   deleteReminderChanges,
-  processMarkerChanges,
+  recordingOf,
   saveReminderChanges,
   scheduleDates,
 } from "./schedule.ts";
@@ -73,17 +73,10 @@ describe("schedule", () => {
     ]);
   });
 
-  it("records a planned operation as a transaction tied to its marker", () => {
+  it("starts saving a planned operation from its legs, dated today when planned for later", () => {
     const marker = markers.find((mk) => mk.id === demoIds.marker.rent2);
     if (!marker) throw new Error("no marker");
-    const changes = processMarkerChanges(marker, TODAY, "t1");
-    expect(changes.transaction?.[0]).toMatchObject({
-      id: "t1",
-      outcome: 180000,
-      reminderMarker: marker.id,
-      // planned for later, recorded now
-      date: TODAY,
-    });
-    expect(changes.reminderMarker?.[0]?.state).toBe("processed");
+    expect(recordingOf(marker, TODAY)).toMatchObject({ outcome: 180000, date: TODAY });
+    expect(recordingOf(marker, marker.date)).toMatchObject({ date: marker.date });
   });
 });

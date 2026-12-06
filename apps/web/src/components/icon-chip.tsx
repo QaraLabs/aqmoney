@@ -24,8 +24,14 @@ const iconChipVariants = cva(
         // Reads `--chip`, set from the `color` prop.
         category: "bg-[color-mix(in_oklab,var(--chip)_16%,transparent)] text-(--chip)",
       },
+      // Planned, not yet happened: an empty dashed ring around a muted outline icon, whatever the
+      // tone (DESIGN.md, Planned operations).
+      planned: {
+        true: "border border-dashed border-muted-foreground bg-transparent text-muted-foreground",
+        false: "",
+      },
     },
-    defaultVariants: { tone: "neutral", size: "default" },
+    defaultVariants: { tone: "neutral", size: "default", planned: false },
   },
 );
 
@@ -38,19 +44,35 @@ interface IconChipProps
 
 // Icons in a tinted chip are drawn filled: a thin outline goes wiry on a coloured ground.
 const filled = { weight: "fill" } as const;
+const outlined = { weight: "regular" } as const;
 
-function IconChip({ color, tone, size, className, style, children, ...props }: IconChipProps) {
-  // The one runtime value: the category's colour.
-  const chipStyle: React.CSSProperties & { "--chip"?: string } = { ...style, "--chip": color };
+function IconChip({
+  color,
+  tone,
+  size,
+  planned,
+  className,
+  style,
+  children,
+  ...props
+}: IconChipProps) {
+  // The one runtime value: the category's colour; a planned chip takes none.
+  const chipStyle: React.CSSProperties & { "--chip"?: string } = {
+    ...style,
+    "--chip": planned ? undefined : color,
+  };
   return (
     <span
       data-slot="icon-chip"
       aria-hidden
-      className={cn(iconChipVariants({ tone: color ? "category" : tone, size }), className)}
+      className={cn(
+        iconChipVariants({ tone: planned ? "neutral" : color ? "category" : tone, size, planned }),
+        className,
+      )}
       style={chipStyle}
       {...props}
     >
-      <IconContext.Provider value={filled}>{children}</IconContext.Provider>
+      <IconContext.Provider value={planned ? outlined : filled}>{children}</IconContext.Provider>
     </span>
   );
 }

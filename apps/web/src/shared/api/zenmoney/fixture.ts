@@ -95,6 +95,7 @@ export const demoIds = {
     rent2: "50000000-0000-4000-8000-000000000003",
     gym: "50000000-0000-4000-8000-000000000004",
     icloud: "50000000-0000-4000-8000-000000000005",
+    gymMissed: "50000000-0000-4000-8000-000000000006",
     service: "50000000-0000-4000-8000-0000000000ff",
   },
 } as const;
@@ -324,7 +325,8 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     comment: '{"type":"settings","payload":{"theme":"dark"}}',
   };
 
-  // the gym on the 2nd and iCloud on the 15th: plans with only their next date marked, nothing paid through them
+  // the gym on the 2nd and iCloud on the 15th: plans with only their next date marked (and the
+  // gym's last one, missed), nothing paid through them
   const gym: Legs = {
     ...rent,
     outcome: 25000,
@@ -416,6 +418,14 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     marker(demoIds.marker.rent2, demoIds.reminder.rent, rent, rent2, "planned"),
     marker(demoIds.marker.service, demoIds.reminder.service, service, today, "planned"),
     marker(demoIds.marker.gym, demoIds.reminder.gym, gym, nextDay("02"), "planned"),
+    // the gym's last date went by with nothing recorded or skipped: a missed one
+    marker(
+      demoIds.marker.gymMissed,
+      demoIds.reminder.gym,
+      gym,
+      addMonths(nextDay("02"), -1),
+      "planned",
+    ),
     marker(demoIds.marker.icloud, demoIds.reminder.icloud, icloud, nextDay("15"), "planned"),
   ];
 

@@ -157,7 +157,10 @@ export function TransactionTable({
     // while a transaction is open, moving opens the next one
     onMove: (next) => {
       if (open && open !== "new")
-        void navigate({ search: (prev) => ({ ...prev, open: next }), replace: true });
+        void navigate({
+          search: (prev) => ({ ...prev, open: next, plan: undefined }),
+          replace: true,
+        });
     },
   });
 
@@ -236,7 +239,12 @@ export function TransactionTable({
                     render={
                       <Link
                         to="/transactions"
-                        search={(prev) => ({ ...prev, open: item.key, copy: undefined })}
+                        search={(prev) => ({
+                          ...prev,
+                          open: item.key,
+                          copy: undefined,
+                          plan: undefined,
+                        })}
                         role="row"
                         aria-current={open === item.key ? "true" : undefined}
                         tabIndex={current === item.key ? 0 : -1}
@@ -453,6 +461,8 @@ function TableRow({
               tagsById={ledger.tagsById}
             />
             <span className="truncate">{parts.label}</span>
+            {/* a deleted row (`deleted=true`) is faded with its amounts struck, and says so */}
+            {t.deleted && <span className="shrink-0 text-muted-foreground">{m.tx_deleted()}</span>}
           </span>
         );
       case "account":
@@ -474,12 +484,14 @@ function TableRow({
                 currency={ledger.currencyOf(second.instrument)}
                 tone="muted"
                 size="label"
+                struck={t.deleted}
               />
             )}
             <Amount
               value={amount}
               currency={ledger.currencyOf(amount.instrument)}
               tone={movementTone[movement]}
+              struck={t.deleted}
             />
           </span>
         );
@@ -494,6 +506,7 @@ function TableRow({
       density="compact"
       data-id={t.id}
       selected={selected}
+      dimmed={t.deleted}
       render={render}
       className="grid grid-cols-(--columns) gap-0 px-0 py-0"
     >

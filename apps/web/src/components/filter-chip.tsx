@@ -7,19 +7,41 @@ import { m } from "#/shared/i18n/messages.js";
 // A removable filter above a list (DESIGN.md, Chip filter): a pill on the raised surface, one
 // control tall (`h-control`) like the controls beside it. A leading 32px icon chip (a category's)
 // sits 4px in, as the remove button does at the end.
+// A chip for one value of a field leads with the field's name, in a darker segment that fills the
+// pill's start, as GitLab's filter tokens do: "Category | Food › Groceries ×".
 // Each chip stands for one URL search param; removing it is the caller's navigation.
 //
 //   <FilterChip>
-//     <FilterChipLabel>December 2026</FilterChipLabel>
+//     <FilterChipKey>Account</FilterChipKey>
+//     <FilterChipLabel>Kaspi Gold</FilterChipLabel>
 //     <FilterChipRemove onClick={() => navigate({ search: … })} />
 //   </FilterChip>
 
-function FilterChip({ className, ...props }: React.ComponentProps<"span">) {
+// `size="sm"` is a token inside a field (the Transactions search), a step shorter than the field.
+function FilterChip({
+  className,
+  size = "default",
+  ...props
+}: React.ComponentProps<"span"> & { size?: "default" | "sm" }) {
   return (
     <span
       data-slot="filter-chip"
+      data-size={size}
       className={cn(
-        "inline-flex h-control max-w-full min-w-0 items-center gap-1 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1",
+        "inline-flex h-control max-w-full min-w-0 items-center gap-1 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1 has-[>[data-slot=filter-chip-key]:first-child]:pl-0 data-[size=sm]:h-7 data-[size=sm]:px-3 data-[size=sm]:has-data-[slot=filter-chip-remove]:pr-0.5 data-[size=sm]:has-[>[data-slot=filter-chip-key]:first-child]:pl-0 has-[>[data-slot=filter-chip-key]:only-child]:pr-0",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+function FilterChipKey({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="filter-chip-key"
+      className={cn(
+        "mr-1 inline-flex h-full shrink-0 items-center rounded-l-4xl bg-foreground/8 pr-2.5 pl-4 text-muted-foreground in-data-[size=sm]:pl-3 only:mr-0 only:rounded-r-4xl",
         className,
       )}
       {...props}
@@ -66,4 +88,4 @@ function FilterChipRemove({
   );
 }
 
-export { FilterChip, FilterChipLabel, FilterChipRemove, FilterChipTrigger };
+export { FilterChip, FilterChipKey, FilterChipLabel, FilterChipRemove, FilterChipTrigger };

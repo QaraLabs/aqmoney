@@ -39,6 +39,7 @@ import {
 import { RailItem } from "#/components/blocks/app-rail/index.ts";
 import {
   FilterChip,
+  FilterChipKey,
   FilterChipLabel,
   FilterChipRemove,
   FilterChipTrigger,
@@ -566,6 +567,7 @@ function Controls() {
           </Select>
           <MonthPicker month={month} onMonthChange={setMonth} />
           <FilterChip>
+            <FilterChipKey>Account</FilterChipKey>
             <FilterChipLabel>Kaspi Gold</FilterChipLabel>
             <FilterChipRemove aria-label="Show every account" />
           </FilterChip>
@@ -575,6 +577,12 @@ function Controls() {
               <FilterChipLabel>Food › Groceries</FilterChipLabel>
             </FilterChipTrigger>
             <FilterChipRemove aria-label="Remove Food › Groceries" />
+          </FilterChip>
+          {/* a token inside a field, as the Transactions search holds them */}
+          <FilterChip size="sm">
+            <FilterChipKey>Payee</FilterChipKey>
+            <FilterChipLabel>Magnum</FilterChipLabel>
+            <FilterChipRemove aria-label="Remove Magnum" />
           </FilterChip>
         </Example>
         <Example
@@ -602,6 +610,7 @@ function Controls() {
         <EditorParts />
         <Example title="Filter chips">
           <FilterChip>
+            <FilterChipKey>Account</FilterChipKey>
             <FilterChipLabel>Kaspi Gold</FilterChipLabel>
             <FilterChipRemove aria-label="Show every account" />
           </FilterChip>

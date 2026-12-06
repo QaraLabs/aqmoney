@@ -529,41 +529,82 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Corner menus.** The sign-in screen puts language and theme in its top-right corner, each a
   compact quiet select (`variant="quiet"`, no border, muted ink until
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
-- **Chip filter.** Removable chips, one control tall, on `surface-raised` above a list; each
-  maps to a URL search param. On Transactions the search leads the filters' line (the period is in
-  the page header, as on every screen), then Filters, then a chip for each filter value that is on
-  (each type, account, category and payee, then "Refunds only" and "With a receipt only"), then
-  Summary and New at its end; the line does not wrap (a line that does not fit scrolls sideways),
-  so a chip coming or going, or a pane opening, never moves the list. While any expense or income
-  in the period and account has no category, an outlined toggle "No category N" follows the chips:
-  it is the No category filter's chip, pressed while the filter is on, and it goes once none are
-  left and the filter is off. Transfers and debts never count. The totals are not a line over the
-  list: each day's heading carries its own, muted like the day (income keeps its +, not its green), and Summary has the whole list's.
-- **Transaction search.** A plain field for free text: every word must appear in the payee,
-  comment, category (or its parent) or an account name, and a number may instead be the start of an
-  amount, so words and an amount combine ("taxi 1500"). It narrows by nothing else: a field (type,
-  account, category, payee) is a filter, set in the Filter panel or by a link, never typed. The text
-  is the `q` param. Transactions and the Overview's list use it; `/` focuses it, Esc clears it, then
-  leaves the field. Right-clicking a row in Transactions opens its menu: Duplicate, then the list
-  narrowed to its payee, its category and each of its accounts, each of which replaces the filters
-  and the search and keeps the period.
-- **Filter panel.** Filters, an outline button after the search with the number of filters on, holds
+- **Chip filter.** Removable chips on `surface-raised`; each maps to a URL search param. A chip
+  for one value of a field is a two-part pill, as GitLab's filter tokens are: the field's name in
+  muted ink on a darker segment that fills the pill's start (`foreground` at 8%), then the value
+  and the remove button ("Category | Food › Groceries ×"). A switch's chip ("Refunds only") has no
+  field segment. Above a list a chip is one control tall; inside a field (`size="sm"`) it is a step
+  shorter than the field. On Transactions the filtered search leads the filters' line (the period
+  is in the page header, as on every screen), then Filters, then Summary and New at its end; the
+  line does not wrap (a line that does not fit scrolls sideways), so a token coming or going, or a
+  pane opening, never moves the list. The totals are not a line over the list: each day's heading
+  carries its own, muted like the day (income keeps its +, not its green), and Summary has the
+  whole list's.
+- **Transaction search.** Free text: every word must appear in the payee, comment, category (or
+  its parent) or an account name, and a number may instead be the start of an amount, so words and
+  an amount combine ("taxi 1500"). The text is the `q` param. The Overview's list has it as a plain
+  field. On Transactions it is a filtered search, as GitLab's is: the filters that are on sit inside
+  the field as tokens (Chip filter), each type, account, category and payee value, then "No category
+  only", "Refunds only", "With a receipt only" and "Missed only", and the text follows them.
+  Focusing the field lists the fields with their icons (Type, Account, Category, Payee, then the
+  four switches), narrowed by the word
+  being typed; picking one takes that word, starts its token ("Category |") and lists its values
+  from the ledger, narrowed as the value is typed, first one highlighted; picking a value ends the
+  token and lists the fields again. A payee may be any text, offered after the ledger's names. In
+  an empty field, Backspace reopens the last token on its field, to pick another value, and once
+  more drops the started token. A clear button at the field's end takes every token and the text.
+  `/` focuses it; Esc closes the list, then drops a started token, then clears the text, then
+  leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a row in
+  Transactions opens its menu: Duplicate, then the list narrowed to its payee, its category and
+  each of its accounts, each of which replaces the filters and the search and keeps the period.
+- **Filter panel.** Filters, an outline button after the search, holds
   every filter of Transactions: a popover under it (a sheet from the bottom on a phone, where the
-  button shows only its funnel and count). Period, the header's presets and Custom (two date
-  fields) as a wrapping row of toggles; Type, the four types as toggles; Account, Category and
+  button shows only its funnel). It shows no count: the search's tokens show each filter, and a
+  count coming and going would resize the search beside it. The period is not one of them: it is the header's
+  picker. Type, the four types as toggles; Account, Category and
   Payee, each a field of removable chips that searches the ledger's names; then "No category
-  only", "Refunds only" and "With a receipt only" as switches ("Show deleted" joins them); Clear
+  only", "Refunds only", "With a receipt only" and "Missed only" as switches; Clear
   filters at the end. Each filter is its own search param (`types`, `accounts`, `categories`,
-  `payees`, `uncategorised`, `refunds`, `receipts`; accounts and categories by id, so a rename keeps
+  `payees`, `uncategorised`, `refunds`, `receipts`, `missed`; accounts and categories by id, so a rename keeps
   a link), and the panel keeps no state: each control reads its param and writes it back, so the
-  chips, a link and the panel always agree. Values of one filter are alternatives; different
+  search's tokens, a link and the panel always agree. Values of one filter are alternatives; different
   filters and the search must all hold. A category takes its subcategories.
+- **Deleted transactions.** ZenMoney keeps a deleted transaction, so it can come back. They are a
+  hidden filter, with no button, switch or chip: `deleted=true` on Transactions adds deleted rows to
+  the list, with any search, filters and period, so a list with them stays a link. No other list
+  shows them. A deleted row is listed in its day, faded, its second line starting "Deleted"
+  and its amounts struck through; no total counts it, a day's heading, Summary or any report.
+  Opening one shows that it is deleted and Restore, in place of the editor; its right-click
+  menu starts with Restore, and a selection holding deleted rows offers Restore alone. Restore
+  saves the row back as any other save. Deleting from the editor ends in a toast with Undo.
 - **Summary pane.** Summary (a chart toggle beside New) opens the pane the editor uses, when no
   transaction is open: how many transactions and over which days, income minus expenses, then
   income, expenses, transfers and debts apart, then expenses by category as one bar of shares
   over the six largest and "N more". It adds up exactly the rows the list shows, search included,
   at the rates the rows read, each total naming its rate date on hover. `summary` in the URL;
   opening a transaction takes the pane and closing it brings the summary back.
+- **Planned operations.** ZenMoney's planned operations are rows of the Transactions list, as
+  Budgera has them. A period that runs to today lists what is planned for the month ahead (a
+  picked period, up to its last day) above today's rows, by day, those days' headings with what
+  they will spend and earn. One whose day went by with nothing recorded or skipped is missed: it
+  stays in the list on its day, and the day's figures leave it out. Planned rows come first in
+  their day. Each is a transaction row drawn as planned, as Budgera draws them: faded, its chip an
+  empty dashed ring around the category's outline icon in muted ink, and, once missed, "Missed"
+  and a calendar icon under the amount in the caution colour. Two quiet icon buttons follow it: Save as transaction, as Budgera's "Save as fact", opens the
+  transaction editor on the plan's values (dated as planned, or today if that is later) to check
+  or change them, and saving it records the plan (`record`, the occurrence, with `open=new`); and
+  Skip this time. A planned row is not ticked or opened in
+  the editor; it opens the plan editor where a transaction's editor opens (the pane beside the
+  list, a sheet below 1280px; the two take each other's place), with the transaction editor's
+  fields (kind, amount, account, category, payee, comment) and Repeats and First date, Delete in
+  its menu (`plan`, `new` for New plan, a calendar icon beside Summary). Switching between
+  expense and income keeps only the categories that side lists: a plan is never a refund. Saving writes the plan and its operations a year ahead,
+  as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
+  those transactions keep their plan. "Missed only" is a filter like the
+  others (`missed`, a switch in Filters and a token in the search): the list then holds only the
+  missed ones, to clear them in one place. The search, the filters and the account narrow planned rows as they do
+  recorded ones. The advanced
+  view's table lists recorded transactions only.
 - **Advanced transactions view (experiment).** Settings → Experiments → Transactions screen,
   Standard or Advanced, remembered on the device; from 1280px only, the standard list below. The
   new-transaction form is the right pane, where the editor opens in the standard view, and it never closes: a save starts the next
@@ -669,7 +710,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   row, `Esc` clears). Shift with a click on a row or its box, or `⇧X`, ticks every row from
   the one last clicked, as a file list does; ⌘ or Ctrl and a click still open a new tab. A ticked
   row is on `selected`. While rows are ticked, the search's row turns
-  into the selection's: clear ×, the count, and Merge from two rows. The dialog shows the rows, an
+  into the selection's: clear ×, the count, Change, and Merge from two rows (Restore alone when a
+  ticked row is deleted). The dialog shows the rows, an
   arrow, and the one row they become as the list will show it, titled by its kind ("Merge into an
   expense"). Expenses and income on one account net out (a 3 000 ₸ purchase and 120 ₸ change make
   a 2 880 ₸ expense) on the largest row of the side that wins, which keeps its category, payee and
@@ -780,7 +822,7 @@ TanStack Charts. Load its Intent skills before building one.
 | Savings      | How much have I saved, where did it come from, and where did it go? |
 | Breakdown    | Where did the money go this month, by category or payee?            |
 | Trends       | How are my net worth, income and expenses moving over months?       |
-| Plans        | What is coming up, and am I within this month's plan?               |
+| Plans        | Am I within this month's plan?                                      |
 | Account      | What happened on this account?                                      |
 | Categories   | Which categories do I sort by, and how do they look?                |
 | Payees       | Which payees does ZenMoney know, and which are duplicates?          |
@@ -1025,23 +1067,16 @@ Everything is shown in one display currency with daily historical rates.
 
 ### Plans
 
-ZenMoney's own planned operations and budgets, so its apps show the same. One page, `/plan`, with
-a switch between Planned, Budget and Year; Option and 6 opens it, and on a phone it is in More.
-The switch sits right after the title, not at the row's end, so it stays put while what follows
-it changes with the view: New plan, the budget's side and month, or the year. On a phone it is
-the row under the title, and the view's controls take the rows after it, each full width: the
-month or the year is always the second row, so it stays put between Budget and Year, and the
-budget's side is the third.
+ZenMoney's own budgets, so its apps show the same; the planned operations behind them are rows in
+Transactions (Planned operations). One page, `/plan`, with a switch between Budget and Year;
+Option and 6 opens it, and on a phone it is in More. The switch sits right after the title, not at
+the row's end, so it stays put while what follows it changes with the view: the budget's side and
+month, or the year. On a phone it is the row under the title, and the view's controls take the
+rows after it, each full width: the month or the year is always the second row, so it stays put
+between Budget and Year, and the budget's side is the third. A link from when planned operations
+were here opens Transactions: a plan in its editor (`open`) opens there, and `view=planned` opens
+the list; `/plan` alone is the budget.
 
-- **Planned.** Coming up: every planned operation due in the next month, overdue ones first under
-  an Overdue heading in the negative colour, then by day, under the Transactions list's day
-  headings with what each day will spend and earn. Each is a transaction row with two quiet
-  icon buttons beside it: Record (a transaction with the plan's legs, dated as planned or today if
-  that is later) and Skip this time. Then All plans: each plan still running, its category, how
-  often, when next and its payee. A row opens the plan editor, a dialog with the transaction
-  editor's fields (kind, amount, account, category, payee, comment) and Repeats and First date.
-  Saving writes the plan and its operations a year ahead, as ZenMoney's apps do; deleting a plan
-  that something was recorded from ends it instead, so those transactions keep their plan.
 - **Budget.** Expenses or income and the month, as Breakdown has them. Planned, spent and left for
   the month, then each category with a bar of what it took of its plan, its subcategories indented
   under it and a line for what was recorded on the category itself. A plan is typed in the field

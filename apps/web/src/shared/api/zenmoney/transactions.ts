@@ -1,4 +1,4 @@
-// Transactions: list and detail reads, saves, soft deletes, and the builder for a new row.
+// Transactions: list and detail reads, saves, soft deletes and restores, and the builder for a new row.
 import {
   eq,
   gte,
@@ -14,7 +14,7 @@ import { fromUnits, type Money } from "#/lib/money";
 
 import { zenmoneyKeys } from "./keys";
 import { ReceiptUnavailableError } from "./receipts";
-import type { Account, Merchant, Transaction } from "./schema";
+import type { Account, Merchant, ReminderMarker, Transaction } from "./schema";
 import { liveResult, sessionFor, toRows, useCollections, useReplica } from "./session";
 
 export type { Transaction };
@@ -109,18 +109,25 @@ export function useSaveTransactionWithPayee() {
     mutationFn: ({
       transaction,
       merchant,
+      planned,
     }: {
       readonly transaction: Transaction;
       readonly merchant?: Merchant;
+      /** The planned operation this transaction records: tied to it, and marked processed with it. */
+      readonly planned?: ReminderMarker;
     }) =>
       replica().save({
         ...(merchant && { merchant: [merchant] }),
-        transaction: [transaction],
+        transaction: [planned ? { ...transaction, reminderMarker: planned.id } : transaction],
+        ...(planned && { reminderMarker: [{ ...planned, state: "processed" }] }),
       }),
   });
 }
 
-/** Soft delete: ZenMoney deletes transactions with `deleted: true`, irreversibly for that id. */
+/**
+ * Soft delete: ZenMoney deletes transactions with `deleted: true` and keeps the row, so it can be listed and
+ * restored (`useRestoreTransaction`).
+ */
 export function useDeleteTransaction() {
   const replica = useReplica();
   return useMutation({
@@ -132,6 +139,19 @@ export function useDeleteTransaction() {
 }
 
 export const deletedTransaction = (t: Transaction): Transaction => ({ ...t, deleted: true });
+
+/** Undoes a soft delete: the same rows saved with `deleted: false`. ZenMoney refusing one undoes it here too. */
+export function useRestoreTransaction() {
+  const replica = useReplica();
+  return useMutation({
+    mutationFn: (rows: Transaction | readonly Transaction[]) =>
+      replica().save({
+        transaction: toRows(rows).map(restoredTransaction),
+      }),
+  });
+}
+
+export const restoredTransaction = (t: Transaction): Transaction => ({ ...t, deleted: false });
 
 // ---- builder ----
 

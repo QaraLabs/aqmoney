@@ -1,3 +1,5 @@
+import { CalendarXIcon } from "@phosphor-icons/react";
+
 import { Amount } from "#/components/money/amount.tsx";
 import {
   Row,
@@ -10,6 +12,7 @@ import {
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { counterAmount, movementTone, originalAmount, shownAmount } from "#/lib/ledger.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { m } from "#/shared/i18n/messages.js";
 
 import { transactionParts } from "../lib/parts.ts";
 import { CategoryChip } from "./category-chip.tsx";
@@ -17,21 +20,18 @@ import { CategoryChip } from "./category-chip.tsx";
 // One transaction as a Row (DESIGN.md, Row): the category chip, the category or `A → B` for a
 // transfer, the account and payee under it, and the amount in the colour of what happened.
 // A cross-currency transfer shows both sides; a purchase in another currency shows what it cost there.
-// `description` replaces the second line, as Plans says there how often a plan repeats. Navigation is
-// the caller's, through `render`.
+// Navigation is the caller's, through `render`. A deleted row (listed with `deleted=true`) is faded,
+// its second line starts with "Deleted" and its amounts are struck through: it counts in no total.
+// A planned operation is faded too, its chip a dashed ring; a missed one says so under its amount.
 
 interface TransactionRowProps extends Omit<RowProps, "children"> {
   transaction: Transaction;
   ledger: Ledger;
-  description?: string;
+  /** A planned operation, still to come or missed (its day went by unrecorded). */
+  planned?: "upcoming" | "missed" | undefined;
 }
 
-export function TransactionRow({
-  transaction: t,
-  ledger,
-  description: shownDescription,
-  ...props
-}: TransactionRowProps) {
+export function TransactionRow({ transaction: t, ledger, planned, ...props }: TransactionRowProps) {
   const { movement, category, label, account, payee } = transactionParts(t, ledger);
 
   let title: string;
@@ -51,15 +51,21 @@ export function TransactionRow({
       detail = [label];
   }
   if (t.comment) detail.push(t.comment);
+  if (t.deleted) detail.unshift(m.tx_deleted());
 
-  const description = shownDescription ?? detail.filter(Boolean).join(" · ");
+  const description = detail.filter(Boolean).join(" · ");
   const amount = shownAmount(t, movement);
   const counter = counterAmount(t, movement);
   const paid = originalAmount(t, movement);
 
   return (
-    <Row data-id={t.id} {...props}>
-      <CategoryChip movement={movement} category={category} tagsById={ledger.tagsById} />
+    <Row data-id={t.id} dimmed={t.deleted || planned !== undefined} {...props}>
+      <CategoryChip
+        movement={movement}
+        category={category}
+        tagsById={ledger.tagsById}
+        planned={planned !== undefined}
+      />
       <RowContent>
         {/* both truncate in a narrow card; a pointer reads the rest on hover, a tap opens it all */}
         <RowTitle title={title}>{title}</RowTitle>
@@ -70,6 +76,7 @@ export function TransactionRow({
           value={amount}
           currency={ledger.currencyOf(amount.instrument)}
           tone={movementTone[movement]}
+          struck={t.deleted}
         />
         {counter && (
           <span className="type-label font-normal text-muted-foreground">
@@ -79,6 +86,7 @@ export function TransactionRow({
               currency={ledger.currencyOf(counter.instrument)}
               tone="muted"
               size="label"
+              struck={t.deleted}
             />
           </span>
         )}
@@ -88,7 +96,16 @@ export function TransactionRow({
             currency={ledger.currencyOf(paid.instrument)}
             tone="muted"
             size="label"
+            struck={t.deleted}
           />
+        )}
+        {planned === "missed" ? (
+          <span className="type-label inline-flex items-center gap-1 text-caution">
+            {m.tx_planned_missed()}
+            <CalendarXIcon aria-hidden className="size-4" />
+          </span>
+        ) : (
+          planned === "upcoming" && <span className="sr-only">{m.tx_planned()}</span>
         )}
       </RowTrailing>
     </Row>

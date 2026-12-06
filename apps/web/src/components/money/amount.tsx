@@ -31,6 +31,8 @@ const amountVariants = cva("inline-block whitespace-nowrap tabular-nums", {
       headline: "type-headline",
       display: "type-display",
     },
+    // An amount that counts nowhere, as a deleted transaction's. The row says so in words too.
+    struck: { true: "line-through" },
   },
   defaultVariants: { tone: "plain", size: "body" },
 });
@@ -58,6 +60,7 @@ function Amount({
   currency,
   tone,
   size,
+  struck,
   hidden = false,
   signed = false,
   bare = false,
@@ -78,7 +81,7 @@ function Amount({
       <span
         data-slot="amount"
         data-hidden=""
-        className={cn(amountVariants({ tone, size }), className)}
+        className={cn(amountVariants({ tone, size, struck }), className)}
         {...props}
       >
         <span className="sr-only">{m.amount_hidden()}</span>
@@ -90,7 +93,11 @@ function Amount({
   }
 
   return (
-    <span data-slot="amount" className={cn(amountVariants({ tone, size }), className)} {...props}>
+    <span
+      data-slot="amount"
+      className={cn(amountVariants({ tone, size, struck }), className)}
+      {...props}
+    >
       {parts.sign}
       {!bare && parts.prefix}
       {parts.integer}
