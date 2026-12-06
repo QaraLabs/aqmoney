@@ -1,3 +1,5 @@
+import { CalendarXIcon } from "@phosphor-icons/react";
+
 import { Amount } from "#/components/money/amount.tsx";
 import {
   Row,
@@ -20,13 +22,16 @@ import { CategoryChip } from "./category-chip.tsx";
 // A cross-currency transfer shows both sides; a purchase in another currency shows what it cost there.
 // Navigation is the caller's, through `render`. A deleted row (listed with `deleted=true`) is faded,
 // its second line starts with "Deleted" and its amounts are struck through: it counts in no total.
+// A planned operation is faded too, its chip a dashed ring; a missed one says so under its amount.
 
 interface TransactionRowProps extends Omit<RowProps, "children"> {
   transaction: Transaction;
   ledger: Ledger;
+  /** A planned operation, still to come or missed (its day went by unrecorded). */
+  planned?: "upcoming" | "missed" | undefined;
 }
 
-export function TransactionRow({ transaction: t, ledger, ...props }: TransactionRowProps) {
+export function TransactionRow({ transaction: t, ledger, planned, ...props }: TransactionRowProps) {
   const { movement, category, label, account, payee } = transactionParts(t, ledger);
 
   let title: string;
@@ -54,8 +59,13 @@ export function TransactionRow({ transaction: t, ledger, ...props }: Transaction
   const paid = originalAmount(t, movement);
 
   return (
-    <Row data-id={t.id} dimmed={t.deleted} {...props}>
-      <CategoryChip movement={movement} category={category} tagsById={ledger.tagsById} />
+    <Row data-id={t.id} dimmed={t.deleted || planned !== undefined} {...props}>
+      <CategoryChip
+        movement={movement}
+        category={category}
+        tagsById={ledger.tagsById}
+        planned={planned !== undefined}
+      />
       <RowContent>
         {/* both truncate in a narrow card; a pointer reads the rest on hover, a tap opens it all */}
         <RowTitle title={title}>{title}</RowTitle>
@@ -88,6 +98,14 @@ export function TransactionRow({ transaction: t, ledger, ...props }: Transaction
             size="label"
             struck={t.deleted}
           />
+        )}
+        {planned === "missed" ? (
+          <span className="type-label inline-flex items-center gap-1 text-caution">
+            {m.tx_planned_missed()}
+            <CalendarXIcon aria-hidden className="size-4" />
+          </span>
+        ) : (
+          planned === "upcoming" && <span className="sr-only">{m.tx_planned()}</span>
         )}
       </RowTrailing>
     </Row>

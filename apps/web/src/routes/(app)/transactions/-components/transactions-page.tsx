@@ -139,29 +139,6 @@ function usePeriod() {
   return { period, range, first, today, filter: period === "all" ? {} : range };
 }
 
-/**
- * Missed, after the filters: lists only the missed planned operations, how many there are beside it.
- * Shown while there are some, or while it is on.
- */
-function MissedToggle({ count }: { count: number }) {
-  const { missed } = route.useSearch();
-  const navigate = route.useNavigate();
-  if (count === 0 && !missed) return null;
-  return (
-    <Toggle
-      variant="outline"
-      pressed={missed === true}
-      onPressedChange={(pressed) =>
-        void navigate({ search: (prev) => ({ ...prev, missed: pressed || undefined }) })
-      }
-      className="shrink-0"
-    >
-      {m.tx_planned_missed_filter()}
-      <span className="tabular-nums">{count}</span>
-    </Toggle>
-  );
-}
-
 /** New plan, beside Summary: the plan editor, which writes a planned operation. */
 function NewPlan() {
   return (
@@ -317,7 +294,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       .map((marker) => ({ marker, transaction: transactionOf(marker, marker.date) }))
       .filter(
         ({ transaction }) =>
-          matchesFilters(transaction, search, ledger) &&
+          // `missed` is applied below: matchesFilters passes no row while it is on
+          matchesFilters(transaction, { ...search, missed: undefined }, ledger) &&
           matchesSearch(transaction, search.q ?? "", ledger),
       );
   }, [advanced, markers, range.from, range.to, period, today, search, ledger]);
@@ -476,7 +454,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 className="min-w-64 flex-1 sm:min-w-48 sm:max-w-xl"
               />
               <FilterPanel ledger={ledger} filters={search} onFiltersChange={setFilters} />
-              {!advanced && <MissedToggle count={missed.length} />}
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 {advanced && <ColumnsMenu />}
                 <NewPlan />

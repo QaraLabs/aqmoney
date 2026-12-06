@@ -1,7 +1,6 @@
 import { FunnelIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
-import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Combobox,
@@ -51,9 +50,9 @@ export function FilterPanel(props: FilterPanelProps) {
   const face = (
     <>
       <FunnelIcon data-icon="inline-start" />
-      {/* a phone keeps the row for the search: the funnel and the count say it */}
+      {/* a phone keeps the row for the search: the funnel says it. No count: the search's tokens
+          show each filter, and a badge coming and going would resize the search beside it */}
       <span className="max-sm:sr-only">{m.tx_filters()}</span>
-      {count > 0 && <Badge>{count}</Badge>}
     </>
   );
   const buttonProps = {
@@ -173,6 +172,12 @@ function FilterFields({ ledger, filters, onFiltersChange }: FilterPanelProps) {
           label={m.tx_filter_receipts()}
           checked={filters.receipts === true}
           onCheckedChange={(on) => onFiltersChange({ receipts: on || undefined })}
+        />
+        <FlagField
+          id="filter-missed"
+          label={m.tx_filter_missed()}
+          checked={filters.missed === true}
+          onCheckedChange={(on) => onFiltersChange({ missed: on || undefined })}
         />
       </FieldGroup>
 

@@ -545,8 +545,9 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   an amount combine ("taxi 1500"). The text is the `q` param. The Overview's list has it as a plain
   field. On Transactions it is a filtered search, as GitLab's is: the filters that are on sit inside
   the field as tokens (Chip filter), each type, account, category and payee value, then "No category
-  only", "Refunds only" and "With a receipt only", and the text follows them. Focusing the field
-  lists the fields with their icons (Type, Account, Category, Payee, then the three switches), narrowed by the word
+  only", "Refunds only", "With a receipt only" and "Missed only", and the text follows them.
+  Focusing the field lists the fields with their icons (Type, Account, Category, Payee, then the
+  four switches), narrowed by the word
   being typed; picking one takes that word, starts its token ("Category |") and lists its values
   from the ledger, narrowed as the value is typed, first one highlighted; picking a value ends the
   token and lists the fields again. A payee may be any text, offered after the ledger's names. In
@@ -556,14 +557,15 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a row in
   Transactions opens its menu: Duplicate, then the list narrowed to its payee, its category and
   each of its accounts, each of which replaces the filters and the search and keeps the period.
-- **Filter panel.** Filters, an outline button after the search with the number of filters on, holds
+- **Filter panel.** Filters, an outline button after the search, holds
   every filter of Transactions: a popover under it (a sheet from the bottom on a phone, where the
-  button shows only its funnel and count). The period is not one of them: it is the header's
+  button shows only its funnel). It shows no count: the search's tokens show each filter, and a
+  count coming and going would resize the search beside it. The period is not one of them: it is the header's
   picker. Type, the four types as toggles; Account, Category and
   Payee, each a field of removable chips that searches the ledger's names; then "No category
-  only", "Refunds only" and "With a receipt only" as switches; Clear
+  only", "Refunds only", "With a receipt only" and "Missed only" as switches; Clear
   filters at the end. Each filter is its own search param (`types`, `accounts`, `categories`,
-  `payees`, `uncategorised`, `refunds`, `receipts`; accounts and categories by id, so a rename keeps
+  `payees`, `uncategorised`, `refunds`, `receipts`, `missed`; accounts and categories by id, so a rename keeps
   a link), and the panel keeps no state: each control reads its param and writes it back, so the
   search's tokens, a link and the panel always agree. Values of one filter are alternatives; different
   filters and the search must all hold. A category takes its subcategories.
@@ -586,16 +588,17 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   picked period, up to its last day) above today's rows, by day, those days' headings with what
   they will spend and earn. One whose day went by with nothing recorded or skipped is missed: it
   stays in the list on its day, and the day's figures leave it out. Planned rows come first in
-  their day. Each is a transaction row with a badge after it, Planned or Missed in the negative
-  colour, and two quiet icon buttons: Record (a transaction with the plan's legs, dated as
+  their day. Each is a transaction row drawn as planned, as Budgera draws them: faded, its chip an
+  empty dashed ring around the category's outline icon in muted ink, and, once missed, "Missed"
+  and a calendar icon under the amount in the caution colour. Two quiet icon buttons follow it: Record (a transaction with the plan's legs, dated as
   planned or today if that is later) and Skip this time. A planned row is not ticked or opened in
   the editor; it opens the plan editor, a dialog with the transaction editor's fields (kind,
   amount, account, category, payee, comment) and Repeats and First date (`plan`, `new` for New
   plan, a calendar icon beside Summary). Saving writes the plan and its operations a year ahead,
   as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
-  those transactions keep their plan. While any are missed, Missed and their count follow the
-  filters: pressed (`missed`), the list holds only the missed ones, to clear
-  them in one place. The search, the filters and the account narrow planned rows as they do
+  those transactions keep their plan. "Missed only" is a filter like the
+  others (`missed`, a switch in Filters and a token in the search): the list then holds only the
+  missed ones, to clear them in one place. The search, the filters and the account narrow planned rows as they do
   recorded ones. The advanced
   view's table lists recorded transactions only.
 - **Advanced transactions view (experiment).** Settings → Experiments → Transactions screen,

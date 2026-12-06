@@ -19,6 +19,8 @@ import { fold, type Lookups } from "./transaction-query.ts";
 //   uncategorised=true           an expense or income with no category
 //   refunds=true                 income in an expense category, a returned purchase
 //   receipts=true                a fiscal receipt is attached
+//   missed=true                  only the planned operations whose day went by unrecorded; no
+//                                recorded row passes, and the page applies it to its planned rows
 
 export const TYPE_VALUES = ["expense", "income", "transfer", "debt"] as const;
 export type TypeValue = (typeof TYPE_VALUES)[number];
@@ -35,6 +37,7 @@ export const transactionFiltersSchema = {
   uncategorised: flag,
   refunds: flag,
   receipts: flag,
+  missed: flag,
 };
 
 export interface TransactionFilters {
@@ -45,6 +48,7 @@ export interface TransactionFilters {
   readonly uncategorised?: boolean | undefined;
   readonly refunds?: boolean | undefined;
   readonly receipts?: boolean | undefined;
+  readonly missed?: boolean | undefined;
 }
 
 export type FilterKey = keyof typeof transactionFiltersSchema;
@@ -59,6 +63,7 @@ export const NO_FILTERS = {
   uncategorised: undefined,
   refunds: undefined,
   receipts: undefined,
+  missed: undefined,
 } satisfies Record<FilterKey, undefined>;
 
 /** How many filters are on: a filter counts once, however many values it has. */
@@ -75,6 +80,8 @@ export function matchesFilters(
   lookups: Lookups,
 ): boolean {
   const { types, accounts, categories, payees } = filters;
+  // a recorded row is never missed; the page lists the missed planned operations itself
+  if (filters.missed) return false;
   if (types?.length && !types.includes(typeOf(t, lookups.accountsById))) return false;
   if (
     accounts?.length &&
