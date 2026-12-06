@@ -1181,8 +1181,34 @@ turns into Hide token and reveals the token under it on a `muted` line in the mo
 selectable as a whole, with Copy beside it (under it on a phone) that reads Copied for two seconds.
 The token is read from storage only when shown and is dropped when hidden, when the page is left
 and when the tab is hidden; it never enters the URL, the title, history state or a log. In the demo
-the card says there is no token instead of offering one, and on an AqMoney server, which keeps no
-ZenMoney token, it says that; Settings does not link to it there.
+the card says there is no token instead of offering one, and on an AqMoney server, which has no
+ZenMoney sign-in token, it says that (and that the token kept for Also write to ZenMoney, when that
+is on, stays in the browser until it is turned off or the reader signs out); Settings does not link
+to it there.
+
+### Link with ZenMoney
+
+On an AqMoney server Settings has one more card, under Sync, "Link with ZenMoney", with a muted
+description (this account is a copy of the ZenMoney one). Two rows:
+
+- **Also write to ZenMoney**, a checkbox with its label and a muted description saying every change
+  is also sent to ZenMoney from this browser and that the ZenMoney token is kept here until it is
+  turned off or the reader signs out. It is off by default. Ticking it opens a dialog with the token
+  field and Cancel and Turn on; one ZenMoney request proves the token before anything is kept, and a
+  refusal is an Alert in the dialog. Unticking turns it off and deletes the token at once. The same
+  checkbox is offered under the token field of the import form, and applies after the import.
+- **Sync with ZenMoney**, a `secondary` button at the end of a muted line saying what it does. It
+  opens a dialog: the token field (not asked when Also write to ZenMoney holds a token) and Compare,
+  which runs a dry run. The dialog then states "Send N to ZenMoney, receive M from ZenMoney, K
+  skipped", with a small table of transactions, accounts, categories, payees, planned operations and
+  deletions, one column each way, kinds with nothing left out, and a line that Confirm writes to both
+  accounts. Confirm runs it and the dialog says what was sent and received. When nothing goes either
+  way the dialog says both sides are in step and only Close is left. A failure is an Alert naming the
+  reason.
+
+While Also write to ZenMoney is on and ZenMoney missed a change, the sync status (Settings' Sync
+card, the rail button's tooltip) adds a quiet muted line: ZenMoney is behind, use Sync with ZenMoney.
+If ZenMoney refuses the token the line says writing stopped and the checkbox is off.
 
 ### Landing
 

@@ -176,7 +176,12 @@ This app handles personal finance data. These rules are requirements.
   `apps/web/src/shared/api/zenmoney/storage.ts`); signing out deletes them. They leave the browser
   only for the server the reader chose (ZenMoney, or an AqMoney server, ours or self-hosted) and the
   receipt call below. Importing a ZenMoney account into a new AqMoney account sends the ZenMoney
-  token to that AqMoney server, once, for that request.
+  token to that AqMoney server, once, for that request, and so does Sync with ZenMoney in Settings
+  (after a dry run the reader confirms), which writes into the real ZenMoney account. With Also
+  write to ZenMoney on (off by default; `shared/api/zenmoney/mirror.ts`), the ZenMoney token is also
+  kept in this browser's IndexedDB record `mirror`, and every push to the AqMoney server is sent to
+  `api.zenmoney.ru` too, from the browser; turning it off or signing out deletes the token. Do not
+  store the ZenMoney token any other way.
 - A payee's logo is its website's icon, loaded from Google's favicon service
   (`apps/web/src/components/merchant-glyph.tsx`). The request names that website's domain, read
   from the payee's name or bank wording, and nothing else: no amount, account, date or referrer.
