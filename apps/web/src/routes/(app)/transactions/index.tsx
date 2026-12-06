@@ -32,6 +32,8 @@ export const Route = createFileRoute("/(app)/transactions/")({
     deleted: z.catch(z.optional(z.boolean()), undefined),
     // the Summary pane beside the list, while no transaction is open
     summary: z.catch(z.optional(z.boolean()), undefined),
+    // with `open=new`, the planned occurrence (a reminder marker) being saved as a transaction
+    record: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
     /** A reminder id, or `new`. */
     plan: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
   }),

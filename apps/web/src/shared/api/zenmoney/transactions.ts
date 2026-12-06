@@ -14,7 +14,7 @@ import { fromUnits, type Money } from "#/lib/money";
 
 import { zenmoneyKeys } from "./keys";
 import { ReceiptUnavailableError } from "./receipts";
-import type { Account, Merchant, Transaction } from "./schema";
+import type { Account, Merchant, ReminderMarker, Transaction } from "./schema";
 import { liveResult, sessionFor, toRows, useCollections, useReplica } from "./session";
 
 export type { Transaction };
@@ -109,13 +109,17 @@ export function useSaveTransactionWithPayee() {
     mutationFn: ({
       transaction,
       merchant,
+      planned,
     }: {
       readonly transaction: Transaction;
       readonly merchant?: Merchant;
+      /** The planned operation this transaction records: tied to it, and marked processed with it. */
+      readonly planned?: ReminderMarker;
     }) =>
       replica().save({
         ...(merchant && { merchant: [merchant] }),
-        transaction: [transaction],
+        transaction: [planned ? { ...transaction, reminderMarker: planned.id } : transaction],
+        ...(planned && { reminderMarker: [{ ...planned, state: "processed" }] }),
       }),
   });
 }

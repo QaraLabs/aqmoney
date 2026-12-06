@@ -189,17 +189,11 @@ export function transactionOf(
 }
 
 /**
- * Recording a planned operation: a transaction with the marker's legs, tied to it, and the marker
- * marked processed. Dated as planned when that day has come, else today: it happened now.
+ * A planned operation as the transaction that saving it starts from, in the editor: the marker's
+ * legs, dated as planned when that day has come, else today, as it happens now.
  */
-export const processMarkerChanges = (
-  marker: ReminderMarker,
-  today: string,
-  id: string = crypto.randomUUID(),
-): DiffPayload => ({
-  transaction: [transactionOf(marker, marker.date <= today ? marker.date : today, id)],
-  reminderMarker: [{ ...marker, state: "processed" }],
-});
+export const recordingOf = (marker: ReminderMarker, today: string): Transaction =>
+  transactionOf(marker, marker.date <= today ? marker.date : today);
 
 /** Skipping one occurrence: ZenMoney keeps it as a `deleted` marker so the rule does not plan it again. */
 export const skipMarkerChanges = (marker: ReminderMarker): DiffPayload => ({

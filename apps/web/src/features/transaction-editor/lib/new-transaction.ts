@@ -20,7 +20,7 @@ export function useNewTransaction(): () => void {
     if (onTransactions) {
       void navigate({
         to: "/transactions",
-        search: (prev) => ({ ...prev, open: "new", copy: undefined }),
+        search: (prev) => ({ ...prev, open: "new", copy: undefined, record: undefined }),
       });
     } else setOpen(true);
   }, [navigate, onTransactions, setOpen]);

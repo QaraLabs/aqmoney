@@ -51,7 +51,10 @@ export function RowMenu({
         )}
         <ContextMenuItem
           render={
-            <Link to="/transactions" search={(prev) => ({ ...prev, open: "new", copy: t.id })} />
+            <Link
+              to="/transactions"
+              search={(prev) => ({ ...prev, open: "new", copy: t.id, record: undefined })}
+            />
           }
         >
           <CopyIcon />

@@ -11,11 +11,12 @@ import type { DiffPayload } from "#/shared/api/zenmoney/schema.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { processMarkerChanges, skipMarkerChanges } from "../-lib/schedule.ts";
+import { skipMarkerChanges } from "../-lib/schedule.ts";
 
 // A planned operation in the list (DESIGN.md, Planned operations): the transaction it plans, a
 // link to its plan in the plan editor, drawn as planned (a dashed chip, faded, "Missed" under the
-// amount once its day went by), then two quiet actions, Record and Skip this time. The actions
+// amount once its day went by), then two quiet actions, Save as transaction (the editor on the plan's values) and Skip this
+// time. The actions
 // take a column of their own beside the row, as buttons cannot sit inside its link.
 export function PlannedRow({
   marker,
@@ -60,11 +61,16 @@ export function PlannedRow({
           />
         }
       />
+      {/* opens the editor on the plan's values, to check or change before it is saved */}
       <PlannedAction
         label={m.plan_record()}
         tabIndex={tabIndex}
-        disabled={save.isPending}
-        onClick={() => apply(processMarkerChanges(marker, today), m.plan_recorded())}
+        render={
+          <Link
+            to="/transactions"
+            search={(prev) => ({ ...prev, open: "new", copy: undefined, record: marker.id })}
+          />
+        }
       >
         <CheckIcon />
       </PlannedAction>

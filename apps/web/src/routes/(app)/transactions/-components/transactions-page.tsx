@@ -233,7 +233,10 @@ function NewTransaction() {
   return (
     <Button
       render={
-        <Link to="/transactions" search={(prev) => ({ ...prev, open: "new", copy: undefined })} />
+        <Link
+          to="/transactions"
+          search={(prev) => ({ ...prev, open: "new", copy: undefined, record: undefined })}
+        />
       }
       nativeButton={false}
       className="shrink-0 max-sm:hidden"
@@ -537,7 +540,15 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 ) : (
                   <Button
                     render={
-                      <Link to="/transactions" search={(prev) => ({ ...prev, open: "new" })} />
+                      <Link
+                        to="/transactions"
+                        search={(prev) => ({
+                          ...prev,
+                          open: "new",
+                          copy: undefined,
+                          record: undefined,
+                        })}
+                      />
                     }
                     nativeButton={false}
                   >
