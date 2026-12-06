@@ -16,7 +16,7 @@ import {
   type SessionDeps,
 } from "./session";
 import type { DataSource } from "./source";
-import { memoryStorage } from "./storage";
+import { memoryStorage, type AqMoneySignIn, type SignInStore } from "./storage";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const T0 = d.serverTimestamp;
@@ -80,6 +80,8 @@ function setup(shared?: {
   const server = shared?.server ?? fakeServer();
   const demoFlag = shared?.demoFlag ?? tabStorage();
   const queryClient = new QueryClient();
+  /** Every AqMoney source the session opened: what it was given, and the store it rotates tokens through. */
+  const aqmoney: { token: string; aqmoney: AqMoneySignIn; store: SignInStore }[] = [];
   const deps: SessionDeps = {
     storage,
     source: (token) =>
@@ -94,6 +96,10 @@ function setup(shared?: {
             },
             receipt: async (code) => demoReceipt(code),
           },
+    aqmoneySource: (token, signIn, store) => {
+      aqmoney.push({ token, aqmoney: signIn, store });
+      return server.source;
+    },
     demoSource: () => ({
       pull: async (ts) => (ts === 0 ? structuredClone(d) : { serverTimestamp: T0 }),
       push: async (c) => ({ ...structuredClone(c), serverTimestamp: T0 + 1 }),
@@ -108,7 +114,7 @@ function setup(shared?: {
   const state = () => queryClient.getQueryData(session.stateQuery.queryKey);
   /** The open session's collection, as the entity hooks read it. */
   const collection = <K extends EntityName>(name: K) => session.collectionsAtom.get()?.[name];
-  return { storage, server, demoFlag, queryClient, session, state, collection };
+  return { storage, server, demoFlag, queryClient, session, state, collection, aqmoney };
 }
 
 afterEach(() => {
@@ -210,6 +216,53 @@ describe("session", () => {
     await session.signOut();
     expect(state()).toBe("empty");
     expect(collection("account")).toBeUndefined();
+  });
+
+  it("an AqMoney sign-in keeps its server and rotated tokens and reopens on AqMoney", async () => {
+    freshChannel();
+    const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+    const first = setup();
+    await first.session.connect({ token: "access-1", aqmoney: signIn });
+    expect(first.state()).toBe("ready");
+    expect(first.session.backendAtom.get()).toBe("aqmoney");
+    // there is no ZenMoney token to show
+    expect(await first.session.token()).toBeNull();
+    const rotated = { ...signIn, refreshToken: "refresh-2", expiresAt: 2 };
+    await first.aqmoney[0]?.store.write({ token: "access-2", aqmoney: rotated });
+    expect(await first.aqmoney[0]?.store.read()).toEqual({ token: "access-2", aqmoney: rotated });
+
+    // a reload opens the same server with the rotated tokens
+    const reloaded = setup({ storage: first.storage, server: first.server });
+    expect(await reloaded.queryClient.fetchQuery(reloaded.session.stateQuery)).toBe("ready");
+    expect(reloaded.session.backendAtom.get()).toBe("aqmoney");
+    expect(reloaded.aqmoney.at(-1)).toMatchObject({ token: "access-2", aqmoney: rotated });
+
+    await reloaded.session.signOut();
+    expect(reloaded.storage.records.size).toBe(0);
+    expect(reloaded.session.backendAtom.get()).toBeNull();
+  });
+
+  it("tokens rotated during the first sync are the ones stored", async () => {
+    freshChannel();
+    const { session, server, storage, aqmoney } = setup();
+    const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+    const pull = server.source.pull;
+    server.source.pull = async (ts) => {
+      await aqmoney[0]?.store.write({ token: "access-2", aqmoney: { ...signIn, expiresAt: 2 } });
+      return pull(ts);
+    };
+    await session.connect({ token: "access-1", aqmoney: signIn });
+    expect(storage.records.get("sign-in")).toMatchObject({
+      token: "access-2",
+      aqmoney: { expiresAt: 2 },
+    });
+  });
+
+  it("a ZenMoney sign-in is on ZenMoney", async () => {
+    freshChannel();
+    const { session } = setup();
+    await session.connect({ token: "good-token" });
+    expect(session.backendAtom.get()).toBe("zenmoney");
   });
 
   it("signing out drops the replica from memory and deletes everything stored", async () => {

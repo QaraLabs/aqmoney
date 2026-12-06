@@ -1,5 +1,6 @@
-// Session lifecycle: nothing stored, ready (a token on this device), expired (a token ZenMoney no longer accepts), or
-// the demo. The engine lives outside React, one
+// Session lifecycle: nothing stored, ready (a sign-in on this device), expired (a token the server no longer accepts),
+// or the demo. The server is ZenMoney, or an AqMoney server reached with OAuth tokens (shared/api/aqmoney), which
+// speaks the same protocol; the stored sign-in says which. The engine lives outside React, one
 // per QueryClient. The open replica's TanStack DB collections are in `collectionsAtom`; the entity modules read them
 // with live queries through `useCollections()`, and get null while no session is open.
 //
@@ -15,6 +16,7 @@
 //   shows first, then a background sync.
 // - Expired: a sync answered 401/403. The cached data stays open, auto-sync stops, and the app asks the reader to
 //   connect again, which replaces the token and the data. A later sync that succeeds (a manual one) makes it ready.
+//   On an AqMoney server a 401 first refreshes the tokens (aqmoney/oauth.ts); only a refused refresh expires.
 // - Demo mode: `startDemo(queryClient)` (the `/demo` route) loads the synthetic dataset in memory. Only "the demo is on" is kept, in
 //   this tab's sessionStorage, so a reload re-enters the demo with a fresh dataset (edits made in it are lost);
 //   `useSignOut()` ends it.
@@ -45,8 +47,20 @@ import {
   type ReplicaOptions,
 } from "./replica";
 import type { ReceiptDetails } from "./receipts";
-import { demoSource, zenmoneySource, type DataSource } from "./source";
-import { deleteEncryptedVault, indexedDbStorage, LocalData, type DataStorage } from "./storage";
+import { aqmoneySource, demoSource, zenmoneySource, type DataSource } from "./source";
+import {
+  deleteEncryptedVault,
+  indexedDbStorage,
+  LocalData,
+  type AqMoneySignIn,
+  type DataStorage,
+  type SignIn,
+  type SignInStore,
+} from "./storage";
+
+export type { SignIn } from "./storage";
+/** Which server the open session talks to; null while none is open and in the demo. */
+export type Backend = "zenmoney" | "aqmoney" | null;
 
 export type SessionState = "loading" | "empty" | "ready" | "expired" | "demo";
 type KnownState = Exclude<SessionState, "loading">;
@@ -78,6 +92,8 @@ export class SessionChangedError extends Error {
 export interface SessionDeps {
   storage: DataStorage;
   source: (token: string) => DataSource;
+  /** An AqMoney server; `store` keeps the tokens it rotates. */
+  aqmoneySource: (token: string, aqmoney: AqMoneySignIn, store: SignInStore) => DataSource;
   demoSource: () => DataSource;
   /** Tabs tell each other about syncs and sign-ins. Null: this tab only. */
   channel: (() => BroadcastChannel) | null;
@@ -110,6 +126,7 @@ export class Session {
   private readonly channel: BroadcastChannel | null;
   /** The open replica's collections; null while no session is open. */
   readonly collectionsAtom = createAtom<Collections | null>(null);
+  readonly backendAtom = createAtom<Backend>(null);
   readonly stateQuery;
 
   constructor(
@@ -156,10 +173,19 @@ export class Session {
     return this.active.source.receipt(code);
   }
 
-  /** Validates the token with a first full sync, then stores it with the replica. */
-  async connect({ token }: { token: string }): Promise<void> {
+  /** Validates the sign-in with a first full sync, then stores it with the replica. */
+  async connect(signIn: SignIn): Promise<void> {
     const generation = await this.close();
-    const source = this.deps.source(token);
+    // Tokens rotated before the sign-in is stored are kept here, then stored with it.
+    let data: LocalData | undefined;
+    let latest = signIn;
+    const source = this.sourceFor(signIn, {
+      read: async () => (data ? data.readSignIn() : latest),
+      write: async (next) => {
+        latest = next;
+        await data?.writeSignIn(next);
+      },
+    });
     const replica = createReplica(source, this.publishing());
     try {
       await replica.sync();
@@ -172,12 +198,13 @@ export class Session {
       throw error;
     }
     this.assertCurrent(generation, replica);
-    const data = await LocalData.create(this.deps.storage, token);
+    const stored = await LocalData.create(this.deps.storage, latest.token, latest.aqmoney);
+    data = stored;
     this.post({ type: "signed-in-or-out" });
     this.assertCurrent(generation, replica);
-    await replica.attachPersistence((changes) => data.writeCache(changes));
+    await replica.attachPersistence((changes) => stored.writeCache(changes));
     this.assertCurrent(generation, replica);
-    this.activate("ready", replica, source, false);
+    this.activate("ready", replica, source, false, signIn);
   }
 
   /** The synthetic dataset, in memory only; this tab remembers that the demo is on. */
@@ -204,11 +231,12 @@ export class Session {
     this.setState(await this.probe());
   }
 
-  /** The stored ZenMoney token, for the token page; null in the demo, which has none. */
+  /** The stored ZenMoney token, for the token page; null in the demo and on AqMoney, which have none. */
   async token(): Promise<string | null> {
     if (!this.active) throw new NoSessionError();
     if (this.active.mode === "demo") return null;
-    return (await LocalData.open(this.deps.storage))?.token ?? null;
+    const stored = await LocalData.open(this.deps.storage);
+    return stored && !stored.aqmoney ? stored.token : null;
   }
 
   /** Tests only: stops listening to other tabs. */
@@ -239,8 +267,14 @@ export class Session {
     const stored = await LocalData.open(this.deps.storage);
     if (!stored) return null;
     if (generation !== this.generation || this.active) return null;
-    this.openStored(stored.data, stored.token);
+    this.openStored(stored.data, stored);
     return "ready";
+  }
+
+  private sourceFor(signIn: SignIn, store: SignInStore): DataSource {
+    return signIn.aqmoney
+      ? this.deps.aqmoneySource(signIn.token, signIn.aqmoney, store)
+      : this.deps.source(signIn.token);
   }
 
   /**
@@ -248,14 +282,17 @@ export class Session {
    * screens show their placeholders until the cache fills the collections; the sync waits for it and starts from its
    * cursor.
    */
-  private openStored(data: LocalData, token: string): void {
-    const source = this.deps.source(token);
+  private openStored(data: LocalData, signIn: SignIn): void {
+    const source = this.sourceFor(signIn, {
+      read: () => data.readSignIn(),
+      write: (next) => data.writeSignIn(next),
+    });
     const replica = createReplica(source, {
       ...this.publishing(),
       persist: (changes) => data.writeCache(changes),
     });
     void replica.restore(data.loadCache());
-    this.activate("ready", replica, source, true);
+    this.activate("ready", replica, source, true, signIn);
   }
 
   private publishing(): Pick<ReplicaOptions, "onStatus" | "onChanged"> {
@@ -273,9 +310,16 @@ export class Session {
     };
   }
 
-  private activate(mode: "ready" | "demo", replica: Replica, source: DataSource, sync: boolean) {
+  private activate(
+    mode: "ready" | "demo",
+    replica: Replica,
+    source: DataSource,
+    sync: boolean,
+    signIn?: SignIn,
+  ) {
     this.active = { mode, replica, source, stop: this.startAutoSync(replica) };
     this.collectionsAtom.set(replica.collections);
+    this.backendAtom.set(mode === "demo" ? null : signIn?.aqmoney ? "aqmoney" : "zenmoney");
     if (mode === "demo") this.deps.demoFlag.set(true);
     this.setState(mode);
     // the error lands in the sync status
@@ -317,6 +361,7 @@ export class Session {
     if (active) {
       this.active = null;
       this.collectionsAtom.set(null);
+      this.backendAtom.set(null);
       if (active.mode === "demo") this.deps.demoFlag.set(false);
       active.stop();
       active.replica.dispose();
@@ -359,6 +404,7 @@ function defaultDeps(): SessionDeps {
   return {
     storage: indexedDbStorage(),
     source: (token) => zenmoneySource(token),
+    aqmoneySource: (token, aqmoney, store) => aqmoneySource(token, aqmoney, store),
     demoSource,
     channel:
       browser && typeof BroadcastChannel !== "undefined"
@@ -418,10 +464,15 @@ export function useSession(): SessionState {
   return data ?? "loading";
 }
 
-/** Rejects with InvalidTokenError for a token ZenMoney refuses; other errors are network or storage failures. */
+/** Rejects with InvalidTokenError for a token the server refuses; other errors are network or storage failures. */
 export function useConnect() {
   const session = sessionFor(useQueryClient());
-  return useMutation({ mutationFn: (input: { token: string }) => session.connect(input) });
+  return useMutation({ mutationFn: (input: SignIn) => session.connect(input) });
+}
+
+/** Which server the open session talks to: ZenMoney or AqMoney; null in the demo and while none is open. */
+export function useBackend(): Backend {
+  return useSelector(sessionFor(useQueryClient()).backendAtom);
 }
 
 /** Signs out, deleting everything this device stored; in the demo, ends the demo. */
