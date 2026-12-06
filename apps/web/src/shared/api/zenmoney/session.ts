@@ -17,6 +17,8 @@
 // - Expired: a sync answered 401/403. The cached data stays open, auto-sync stops, and the app asks the reader to
 //   connect again, which replaces the token and the data. A later sync that succeeds (a manual one) makes it ready.
 //   On an AqMoney server a 401 first refreshes the tokens (aqmoney/oauth.ts); only a refused refresh expires.
+// - "Also write to ZenMoney" (mirror.ts) belongs to an AqMoney session: it wraps the session's source, and its token
+//   is kept with the sign-in and deleted with it.
 // - Demo mode: `startDemo(queryClient)` (the `/demo` route) loads the synthetic dataset in memory. Only "the demo is on" is kept, in
 //   this tab's sessionStorage, so a reload re-enters the demo with a fresh dataset (edits made in it are lost);
 //   `useSignOut()` ends it.
@@ -35,8 +37,11 @@ import { z } from "zod/mini";
 
 import { DEMO_FLAG_KEY } from "#/lib/boot.ts";
 
-import { ZenMoneyError } from "./client";
+import type { ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
+
+import { createDiffClient, ZenMoneyError, type DiffClient } from "./client";
 import { sessionKeys, syncStatusQuery, zenmoneyKeys } from "./keys";
+import { MIRROR_OFF, ZenMoneyMirror, type MirrorStatus } from "./mirror";
 import {
   browserAutoSyncEnv,
   createReplica,
@@ -54,6 +59,7 @@ import {
   LocalData,
   type AqMoneySignIn,
   type DataStorage,
+  type MirrorRecord,
   type SignIn,
   type SignInStore,
 } from "./storage";
@@ -95,6 +101,8 @@ export interface SessionDeps {
   /** An AqMoney server; `store` keeps the tokens it rotates. */
   aqmoneySource: (token: string, aqmoney: AqMoneySignIn, store: SignInStore) => DataSource;
   demoSource: () => DataSource;
+  /** A client of ZenMoney's diff API, for the mirror. */
+  zenmoney: (token: string) => DiffClient;
   /** Tabs tell each other about syncs and sign-ins. Null: this tab only. */
   channel: (() => BroadcastChannel) | null;
   /** Null: no auto-sync (tests, server). */
@@ -116,6 +124,8 @@ interface Active {
   readonly replica: Replica;
   /** Holds the token; the session keeps it nowhere else. */
   readonly source: DataSource;
+  /** An AqMoney session's "Also write to ZenMoney"; null on ZenMoney and in the demo. */
+  readonly mirror: ZenMoneyMirror | null;
   readonly stop: () => void;
 }
 
@@ -127,6 +137,7 @@ export class Session {
   /** The open replica's collections; null while no session is open. */
   readonly collectionsAtom = createAtom<Collections | null>(null);
   readonly backendAtom = createAtom<Backend>(null);
+  readonly mirrorAtom = createAtom<MirrorStatus>(MIRROR_OFF);
   readonly stateQuery;
 
   constructor(
@@ -179,14 +190,20 @@ export class Session {
     // Tokens rotated before the sign-in is stored are kept here, then stored with it.
     let data: LocalData | undefined;
     let latest = signIn;
-    const source = this.sourceFor(signIn, {
-      read: async () => (data ? data.readSignIn() : latest),
-      write: async (next) => {
-        latest = next;
-        await data?.writeSignIn(next);
+    const { source, mirror } = this.sourceFor(
+      signIn,
+      {
+        read: async () => (data ? data.readSignIn() : latest),
+        write: async (next) => {
+          latest = next;
+          await data?.writeSignIn(next);
+        },
       },
-    });
+      null,
+      async (record) => data?.writeMirror(record),
+    );
     const replica = createReplica(source, this.publishing());
+    mirror?.attach(() => replica.list("instrument"));
     try {
       await replica.sync();
     } catch (error) {
@@ -204,7 +221,7 @@ export class Session {
     this.assertCurrent(generation, replica);
     await replica.attachPersistence((changes) => stored.writeCache(changes));
     this.assertCurrent(generation, replica);
-    this.activate("ready", replica, source, false, signIn);
+    this.activate("ready", replica, source, mirror, false, signIn);
   }
 
   /** The synthetic dataset, in memory only; this tab remembers that the demo is on. */
@@ -214,7 +231,7 @@ export class Session {
     const replica = createReplica(source, this.publishing());
     await replica.sync();
     this.assertCurrent(generation, replica);
-    this.activate("demo", replica, source, false);
+    this.activate("demo", replica, source, null, false);
   }
 
   /**
@@ -239,6 +256,58 @@ export class Session {
     return stored && !stored.aqmoney ? stored.token : null;
   }
 
+  /**
+   * Turns on "Also write to ZenMoney" with the reader's ZenMoney token, which one ZenMoney pull proves and which is
+   * kept on this device until it is turned off or the reader signs out. Rejects with InvalidTokenError for a token
+   * ZenMoney refuses.
+   */
+  async enableMirror(token: string): Promise<void> {
+    const mirror = this.mirrorOf();
+    try {
+      await mirror.enable(token);
+    } catch (error) {
+      if (error instanceof ZenMoneyError && (error.status === 401 || error.status === 403)) {
+        throw new InvalidTokenError(error);
+      }
+      throw error;
+    }
+    // the other tabs reopen with the mirror on, so their saves are mirrored too
+    this.post({ type: "signed-in-or-out" });
+  }
+
+  /** Turns the mirror off and deletes the ZenMoney token from this device. */
+  async disableMirror(): Promise<void> {
+    await this.mirrorOf().disable();
+    this.post({ type: "signed-in-or-out" });
+  }
+
+  /**
+   * Syncs both ways with the ZenMoney account this AqMoney account was copied from. With `dryRun` nothing is written
+   * anywhere and the report says what a real run would do. The ZenMoney token is the one given, else the mirror's;
+   * the AqMoney server uses it for this request only. After a real run the replica pulls what the server wrote.
+   */
+  async syncWithZenMoney(dryRun: boolean, token?: string): Promise<ZenMoneySyncReport> {
+    const active = this.active;
+    if (!active) throw new NoSessionError();
+    const run = active.source.syncZenMoney;
+    const zenmoneyToken = token ?? active.mirror?.token;
+    if (!run || !zenmoneyToken)
+      throw new Error("No AqMoney session or no ZenMoney token to sync with");
+    const report = await run(zenmoneyToken, dryRun);
+    if (!dryRun) {
+      await active.mirror?.level();
+      // a failure lands in the sync status; the two servers are level either way
+      await active.replica.sync().catch(() => {});
+    }
+    return report;
+  }
+
+  private mirrorOf(): ZenMoneyMirror {
+    const mirror = this.active?.mirror;
+    if (!mirror) throw new NoSessionError();
+    return mirror;
+  }
+
   /** Tests only: stops listening to other tabs. */
   dispose(): void {
     this.channel?.close();
@@ -261,20 +330,33 @@ export class Session {
         replica.dispose();
         return null;
       }
-      this.activate("demo", replica, source, false);
+      this.activate("demo", replica, source, null, false);
       return "demo";
     }
     const stored = await LocalData.open(this.deps.storage);
     if (!stored) return null;
     if (generation !== this.generation || this.active) return null;
-    this.openStored(stored.data, stored);
+    this.openStored(stored.data, stored, stored.mirror);
     return "ready";
   }
 
-  private sourceFor(signIn: SignIn, store: SignInStore): DataSource {
-    return signIn.aqmoney
-      ? this.deps.aqmoneySource(signIn.token, signIn.aqmoney, store)
-      : this.deps.source(signIn.token);
+  /** The source of a sign-in; an AqMoney one comes with its mirror, `record` being what this device kept of it. */
+  private sourceFor(
+    signIn: SignIn,
+    store: SignInStore,
+    record: MirrorRecord | null,
+    save: (record: MirrorRecord | null) => Promise<void>,
+  ): { source: DataSource; mirror: ZenMoneyMirror | null } {
+    if (!signIn.aqmoney) return { source: this.deps.source(signIn.token), mirror: null };
+    const mirror: ZenMoneyMirror = new ZenMoneyMirror(record, {
+      client: this.deps.zenmoney,
+      save,
+      publish: (status) => {
+        if (this.active?.mirror === mirror) this.mirrorAtom.set(status);
+      },
+    });
+    const source = mirror.wrap(this.deps.aqmoneySource(signIn.token, signIn.aqmoney, store));
+    return { source, mirror };
   }
 
   /**
@@ -282,17 +364,23 @@ export class Session {
    * screens show their placeholders until the cache fills the collections; the sync waits for it and starts from its
    * cursor.
    */
-  private openStored(data: LocalData, signIn: SignIn): void {
-    const source = this.sourceFor(signIn, {
-      read: () => data.readSignIn(),
-      write: (next) => data.writeSignIn(next),
-    });
+  private openStored(data: LocalData, signIn: SignIn, record: MirrorRecord | null): void {
+    const { source, mirror } = this.sourceFor(
+      signIn,
+      {
+        read: () => data.readSignIn(),
+        write: (next) => data.writeSignIn(next),
+      },
+      record,
+      (next) => data.writeMirror(next),
+    );
     const replica = createReplica(source, {
       ...this.publishing(),
       persist: (changes) => data.writeCache(changes),
     });
+    mirror?.attach(() => replica.list("instrument"));
     void replica.restore(data.loadCache());
-    this.activate("ready", replica, source, true, signIn);
+    this.activate("ready", replica, source, mirror, true, signIn);
   }
 
   private publishing(): Pick<ReplicaOptions, "onStatus" | "onChanged"> {
@@ -314,12 +402,14 @@ export class Session {
     mode: "ready" | "demo",
     replica: Replica,
     source: DataSource,
+    mirror: ZenMoneyMirror | null,
     sync: boolean,
     signIn?: SignIn,
   ) {
-    this.active = { mode, replica, source, stop: this.startAutoSync(replica) };
+    this.active = { mode, replica, source, mirror, stop: this.startAutoSync(replica) };
     this.collectionsAtom.set(replica.collections);
     this.backendAtom.set(mode === "demo" ? null : signIn?.aqmoney ? "aqmoney" : "zenmoney");
+    this.mirrorAtom.set(mirror?.status ?? MIRROR_OFF);
     if (mode === "demo") this.deps.demoFlag.set(true);
     this.setState(mode);
     // the error lands in the sync status
@@ -362,6 +452,7 @@ export class Session {
       this.active = null;
       this.collectionsAtom.set(null);
       this.backendAtom.set(null);
+      this.mirrorAtom.set(MIRROR_OFF);
       if (active.mode === "demo") this.deps.demoFlag.set(false);
       active.stop();
       active.replica.dispose();
@@ -405,6 +496,7 @@ function defaultDeps(): SessionDeps {
     storage: indexedDbStorage(),
     source: (token) => zenmoneySource(token),
     aqmoneySource: (token, aqmoney, store) => aqmoneySource(token, aqmoney, store),
+    zenmoney: (token) => createDiffClient({ token }),
     demoSource,
     channel:
       browser && typeof BroadcastChannel !== "undefined"
@@ -473,6 +565,31 @@ export function useConnect() {
 /** Which server the open session talks to: ZenMoney or AqMoney; null in the demo and while none is open. */
 export function useBackend(): Backend {
   return useSelector(sessionFor(useQueryClient()).backendAtom);
+}
+
+/** The open AqMoney session's "Also write to ZenMoney": on or off, and whether ZenMoney is behind. */
+export function useMirror(): MirrorStatus {
+  return useSelector(sessionFor(useQueryClient()).mirrorAtom);
+}
+
+/** Turns "Also write to ZenMoney" on with a ZenMoney token; rejects with InvalidTokenError when ZenMoney refuses it. */
+export function useEnableMirror() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({ mutationFn: (token: string) => session.enableMirror(token) });
+}
+
+export function useDisableMirror() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({ mutationFn: () => session.disableMirror() });
+}
+
+/** One run of the two-way sync with ZenMoney, a dry run or the real one; see `Session.syncWithZenMoney`. */
+export function useSyncWithZenMoney() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({
+    mutationFn: (input: { dryRun: boolean; token?: string }) =>
+      session.syncWithZenMoney(input.dryRun, input.token),
+  });
 }
 
 /** Signs out, deleting everything this device stored; in the demo, ends the demo. */

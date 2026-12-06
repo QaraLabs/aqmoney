@@ -3,11 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { z } from "zod/mini";
 
-import { ZenMoneyError } from "./client";
+import { ZenMoneyError, type DiffClient } from "./client";
 import { demoDiff, demoIds } from "./fixture";
+import { deletionRow } from "./replica";
 import { demoReceipt } from "./receipts";
 import { syncStatusQuery, zenmoneyKeys } from "./keys";
-import type { DiffPayload, DiffResponse, EntityName } from "./schema";
+import type { DiffPayload, DiffRequest, DiffResponse, EntityName } from "./schema";
 import {
   InvalidTokenError,
   NoSessionError,
@@ -62,6 +63,34 @@ function fakeServer() {
   return { source, pulls: () => pulls, refuse: (on: boolean) => void (refused = on) };
 }
 
+const ZENMONEY_USER = 777;
+
+/**
+ * A tiny ZenMoney for the mirror: it holds the same currencies under other ids and another user, and records what it
+ * is sent. `failure` makes every call fail.
+ */
+function fakeZenMoney() {
+  const requests: { token: string; request: DiffRequest }[] = [];
+  const state: { failure: Error | null } = { failure: null };
+  const instruments = (d.instrument ?? []).map((i) => ({ ...i, id: i.id + 1000 }));
+  const user = d.user?.[0];
+  if (!user) throw new Error("the demo has a user");
+  const client = (token: string): DiffClient => ({
+    diff: async (request) => {
+      requests.push({ token, request: structuredClone(request) });
+      if (state.failure) throw state.failure;
+      return request.forceFetch
+        ? {
+            serverTimestamp: request.serverTimestamp,
+            instrument: instruments,
+            user: [{ ...user, id: ZENMONEY_USER }],
+          }
+        : { serverTimestamp: request.serverTimestamp };
+    },
+  });
+  return { client, requests, state, instruments };
+}
+
 const sessions: Session[] = [];
 let channelName = "";
 
@@ -75,10 +104,14 @@ function setup(shared?: {
   storage: ReturnType<typeof memoryStorage>;
   server: ReturnType<typeof fakeServer>;
   demoFlag?: ReturnType<typeof tabStorage>;
+  zenmoney?: ReturnType<typeof fakeZenMoney>;
 }) {
   const storage = shared?.storage ?? memoryStorage();
   const server = shared?.server ?? fakeServer();
   const demoFlag = shared?.demoFlag ?? tabStorage();
+  const zenmoney = shared?.zenmoney ?? fakeZenMoney();
+  /** What the AqMoney server was asked to sync with ZenMoney. */
+  const syncs: { token: string; dryRun: boolean }[] = [];
   const queryClient = new QueryClient();
   /** Every AqMoney source the session opened: what it was given, and the store it rotates tokens through. */
   const aqmoney: { token: string; aqmoney: AqMoneySignIn; store: SignInStore }[] = [];
@@ -98,8 +131,21 @@ function setup(shared?: {
           },
     aqmoneySource: (token, signIn, store) => {
       aqmoney.push({ token, aqmoney: signIn, store });
-      return server.source;
+      return {
+        ...server.source,
+        syncZenMoney: async (zenmoneyToken, dryRun) => {
+          syncs.push({ token: zenmoneyToken, dryRun });
+          const none = { account: 0, tag: 0, merchant: 0, reminder: 0, reminderMarker: 0 };
+          return {
+            dryRun,
+            pulled: { ...none, transaction: 2, deletion: 0 },
+            pushed: { ...none, transaction: 1, deletion: 1 },
+            skipped: 0,
+          };
+        },
+      };
     },
+    zenmoney: zenmoney.client,
     demoSource: () => ({
       pull: async (ts) => (ts === 0 ? structuredClone(d) : { serverTimestamp: T0 }),
       push: async (c) => ({ ...structuredClone(c), serverTimestamp: T0 + 1 }),
@@ -114,7 +160,18 @@ function setup(shared?: {
   const state = () => queryClient.getQueryData(session.stateQuery.queryKey);
   /** The open session's collection, as the entity hooks read it. */
   const collection = <K extends EntityName>(name: K) => session.collectionsAtom.get()?.[name];
-  return { storage, server, demoFlag, queryClient, session, state, collection, aqmoney };
+  return {
+    storage,
+    server,
+    demoFlag,
+    queryClient,
+    session,
+    state,
+    collection,
+    aqmoney,
+    zenmoney,
+    syncs,
+  };
 }
 
 afterEach(() => {
@@ -403,5 +460,190 @@ describe("session across reloads", () => {
     expect(next.state()).toBe("empty");
     const last = reload(next);
     expect(await last.queryClient.fetchQuery(last.session.stateQuery)).toBe("empty");
+  });
+});
+
+describe("also write to ZenMoney", () => {
+  const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+
+  async function open() {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    const t = tab.collection("transaction")?.toArray[0];
+    if (!t) throw new Error("shown transactions");
+    return { ...tab, t };
+  }
+
+  /** What was pushed to ZenMoney (the pulls that turn the mirror on are not pushes). */
+  const pushes = (zenmoney: ReturnType<typeof fakeZenMoney>) =>
+    zenmoney.requests.filter(({ request }) => !request.forceFetch);
+
+  it("keeps the ZenMoney token only while it is on, and deletes it with the sign-in", async () => {
+    const { session, storage, zenmoney } = await open();
+    expect(storage.records.get("mirror")).toBeUndefined();
+    expect(session.mirrorAtom.get().enabled).toBe(false);
+
+    await session.enableMirror("zm-token");
+    // one pull proves the token and brings the user and the currencies
+    expect(zenmoney.requests).toHaveLength(1);
+    expect(zenmoney.requests[0]).toMatchObject({
+      token: "zm-token",
+      request: { forceFetch: ["instrument", "user"] },
+    });
+    expect(storage.records.get("mirror")).toMatchObject({
+      token: "zm-token",
+      user: ZENMONEY_USER,
+      behind: false,
+    });
+    expect(session.mirrorAtom.get().enabled).toBe(true);
+
+    await session.disableMirror();
+    expect(JSON.stringify([...storage.records])).not.toContain("zm-token");
+    expect(session.mirrorAtom.get().enabled).toBe(false);
+
+    await session.enableMirror("zm-token");
+    await session.signOut();
+    expect(storage.records.size).toBe(0);
+    expect(session.mirrorAtom.get().enabled).toBe(false);
+  });
+
+  it("keeps nothing when ZenMoney refuses the token", async () => {
+    const { session, storage, zenmoney } = await open();
+    zenmoney.state.failure = new ZenMoneyError(401, null);
+    await expect(session.enableMirror("bad")).rejects.toBeInstanceOf(InvalidTokenError);
+    expect(storage.records.get("mirror")).toBeUndefined();
+    expect(session.mirrorAtom.get().enabled).toBe(false);
+  });
+
+  it("is for AqMoney sessions only", async () => {
+    freshChannel();
+    const { session } = setup();
+    await session.connect({ token: "good-token" });
+    await expect(session.enableMirror("zm-token")).rejects.toBeInstanceOf(NoSessionError);
+  });
+
+  it("sends every save to ZenMoney too, as ZenMoney's rows", async () => {
+    const { session, zenmoney, t, server, collection } = await open();
+    await session.enableMirror("zm-token");
+    await session.replica().save({
+      transaction: [{ ...t, comment: "both" }],
+      deletion: [deletionRow("tag", "some-tag", t.user)],
+    });
+    await vi.waitFor(() => expect(pushes(zenmoney)).toHaveLength(1));
+
+    const sent = pushes(zenmoney)[0];
+    expect(sent?.token).toBe("zm-token");
+    const row = sent?.request.transaction?.[0];
+    expect(row).toMatchObject({ id: t.id, comment: "both", user: ZENMONEY_USER });
+    // the currencies are ZenMoney's ids for the same codes
+    expect(row?.incomeInstrument).toBe(t.incomeInstrument + 1000);
+    expect(row?.outcomeInstrument).toBe(t.outcomeInstrument + 1000);
+    expect(sent?.request.deletion).toEqual([
+      expect.objectContaining({ id: "some-tag", object: "tag", user: ZENMONEY_USER }),
+    ]);
+    // the server stays primary: it got the save with its own ids, and the replica follows it alone
+    expect(collection("transaction")?.get(t.id)?.comment).toBe("both");
+    expect(collection("transaction")?.get(t.id)?.user).toBe(t.user);
+    expect(server.pulls()).toBeGreaterThan(0);
+  });
+
+  it("never fails the save when ZenMoney cannot be reached, and says ZenMoney is behind", async () => {
+    const { session, zenmoney, t, collection, storage } = await open();
+    await session.enableMirror("zm-token");
+    zenmoney.state.failure = new ZenMoneyError(500, null);
+    await session.replica().save({ transaction: [{ ...t, comment: "primary only" }] });
+    expect(collection("transaction")?.get(t.id)?.comment).toBe("primary only");
+    await vi.waitFor(() => expect(session.mirrorAtom.get().behind).toBe(true));
+    expect(session.mirrorAtom.get().enabled).toBe(true);
+    expect(storage.records.get("mirror")).toMatchObject({ behind: true });
+  });
+
+  it("leaves a row out when ZenMoney lacks its currency, and says ZenMoney is behind", async () => {
+    const { session, zenmoney, t } = await open();
+    await session.enableMirror("zm-token");
+    await session
+      .replica()
+      .save({ transaction: [{ ...t, incomeInstrument: 424242, outcomeInstrument: 424242 }] });
+    await vi.waitFor(() => expect(session.mirrorAtom.get().behind).toBe(true));
+    expect(pushes(zenmoney)).toHaveLength(0);
+  });
+
+  it("turns off, with a message, when ZenMoney stops accepting the token", async () => {
+    const { session, zenmoney, t, storage } = await open();
+    await session.enableMirror("zm-token");
+    zenmoney.state.failure = new ZenMoneyError(403, null);
+    await session.replica().save({ transaction: [{ ...t, comment: "first" }] });
+    await vi.waitFor(() =>
+      expect(session.mirrorAtom.get()).toMatchObject({ enabled: false, refused: true }),
+    );
+    expect(JSON.stringify([...storage.records])).not.toContain("zm-token");
+
+    zenmoney.requests.length = 0;
+    await session.replica().save({ transaction: [{ ...t, comment: "second" }] });
+    expect(zenmoney.requests).toHaveLength(0);
+  });
+
+  it("is still on after a reload, with the same token", async () => {
+    const first = await open();
+    await first.session.enableMirror("zm-token");
+    const reloaded = setup({
+      storage: first.storage,
+      server: first.server,
+      zenmoney: first.zenmoney,
+    });
+    expect(await reloaded.queryClient.fetchQuery(reloaded.session.stateQuery)).toBe("ready");
+    expect(reloaded.session.mirrorAtom.get().enabled).toBe(true);
+    await vi.waitFor(() => expect(reloaded.collection("transaction")?.size).toBeGreaterThan(0));
+    await reloaded.session
+      .replica()
+      .save({ transaction: [{ ...first.t, comment: "after reload" }] });
+    await vi.waitFor(() => expect(pushes(first.zenmoney)).toHaveLength(1));
+  });
+});
+
+describe("sync with ZenMoney", () => {
+  const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+
+  it("a dry run writes nothing; the real run then syncs the replica and levels the mirror", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    const t = tab.collection("transaction")?.toArray[0];
+    if (!t) throw new Error("shown transactions");
+    await tab.session.enableMirror("zm-token");
+    tab.zenmoney.state.failure = new ZenMoneyError(500, null);
+    await tab.session.replica().save({ transaction: [{ ...t, comment: "x" }] });
+    await vi.waitFor(() => expect(tab.session.mirrorAtom.get().behind).toBe(true));
+
+    const pulls = tab.server.pulls();
+    const preview = await tab.session.syncWithZenMoney(true);
+    expect(preview.dryRun).toBe(true);
+    // the stored token is used without asking, and nothing is pulled or levelled
+    expect(tab.syncs).toEqual([{ token: "zm-token", dryRun: true }]);
+    expect(tab.server.pulls()).toBe(pulls);
+    expect(tab.session.mirrorAtom.get().behind).toBe(true);
+
+    await tab.session.syncWithZenMoney(false);
+    expect(tab.syncs.at(-1)).toEqual({ token: "zm-token", dryRun: false });
+    expect(tab.server.pulls()).toBe(pulls + 1);
+    expect(tab.session.mirrorAtom.get().behind).toBe(false);
+  });
+
+  it("takes the token it is given, and keeps it nowhere", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    await tab.session.syncWithZenMoney(true, "typed-token");
+    await tab.session.syncWithZenMoney(false, "typed-token");
+    expect(tab.syncs.map((run) => run.token)).toEqual(["typed-token", "typed-token"]);
+    expect(JSON.stringify([...tab.storage.records])).not.toContain("typed-token");
+  });
+
+  it("is for an AqMoney session", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" });
+    await expect(tab.session.syncWithZenMoney(true, "t")).rejects.toThrow();
   });
 });

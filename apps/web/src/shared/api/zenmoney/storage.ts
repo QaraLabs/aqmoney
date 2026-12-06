@@ -3,8 +3,9 @@
 // browser profile can read it, as with any site's storage. Signing out deletes the database.
 //
 // Records: 'sign-in' (the token, an id that changes with every sign-in, and for an AqMoney server its address and
-// refresh token; without them the token is ZenMoney's), 'cursor' (the server timestamp the rows are current to), and
-// one 'collection:<name>' per synced collection, each holding the collection's rows whole.
+// refresh token; without them the token is ZenMoney's), 'mirror' (only while "Also write to ZenMoney" is on: the
+// ZenMoney token and what is needed to map rows to it, see mirror.ts), 'cursor' (the server timestamp the rows are
+// current to), and one 'collection:<name>' per synced collection, each holding the collection's rows whole.
 //
 // Why not a TanStack DB persistence adapter: its IndexedDB collections persist a collection's own local mutations (an
 // unanswered save would be stored as if confirmed), and its synced persistence keeps a stream position per collection
@@ -49,6 +50,7 @@ export class SignedOutError extends Error {
 }
 
 const SIGN_IN = "sign-in";
+const MIRROR = "mirror";
 const CURSOR = "cursor";
 const collectionKey = (name: EntityName) => `collection:${name}`;
 
@@ -65,6 +67,19 @@ const signInSchema = z.object({
   token: z.string().check(z.minLength(1)),
   aqmoney: z.optional(aqmoneySchema),
 });
+
+const mirrorSchema = z.object({
+  /** The ZenMoney token the mirrored pushes are sent with. */
+  token: z.string().check(z.minLength(1)),
+  /** The ZenMoney user the rows are written for. */
+  user: z.int(),
+  /** ZenMoney's currencies, to map the server's instrument ids to ZenMoney's by code. */
+  instruments: z.array(z.object({ id: z.int(), code: z.string() })),
+  /** A mirrored push did not reach ZenMoney since the last "Sync with ZenMoney". */
+  behind: z.boolean(),
+});
+/** "Also write to ZenMoney" is on: where the app's pushes to an AqMoney server are also sent. */
+export type MirrorRecord = z.infer<typeof mirrorSchema>;
 
 /** What signs the requests: a ZenMoney token, or an AqMoney server's tokens. */
 export interface SignIn {
@@ -112,11 +127,19 @@ export class LocalData {
   }
 
   /** The stored sign-in, or undefined when this device has none. */
-  static async open(storage: DataStorage): Promise<({ data: LocalData } & SignIn) | undefined> {
+  static async open(
+    storage: DataStorage,
+  ): Promise<({ data: LocalData; mirror: MirrorRecord | null } & SignIn) | undefined> {
     const parsed = signInSchema.safeParse(await storage.read(SIGN_IN));
     if (!parsed.success) return undefined;
     const { id, token, aqmoney } = parsed.data;
-    return { data: new LocalData(storage, id), token, ...(aqmoney ? { aqmoney } : {}) };
+    const mirror = mirrorSchema.safeParse(await storage.read(MIRROR));
+    return {
+      data: new LocalData(storage, id),
+      mirror: mirror.success ? mirror.data : null,
+      token,
+      ...(aqmoney ? { aqmoney } : {}),
+    };
   }
 
   /** This sign-in as stored now; undefined once it was signed out or replaced. */
@@ -135,6 +158,14 @@ export class LocalData {
           guard: this.guard(),
         }))
       )
+        throw new SignedOutError();
+    });
+  }
+
+  /** Keeps the mirror's token and mapping, or (null) overwrites them with nothing, unless this sign-in was replaced meanwhile. */
+  writeMirror(mirror: MirrorRecord | null): Promise<void> {
+    return this.serial(async () => {
+      if (!(await this.storage.commit(new Map([[MIRROR, mirror]]), { guard: this.guard() })))
         throw new SignedOutError();
     });
   }

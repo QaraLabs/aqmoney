@@ -1,6 +1,7 @@
 // The only seam between the sync engine and where the data comes from: ZenMoney or an AqMoney server, called directly
 // from the browser, or the in-memory demo.
 import { fromUnits, toUnits } from "#/lib/money";
+import { syncZenMoney, type ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
 import { authorizedFetch, oauthClient, type Tokens } from "#/shared/api/aqmoney/oauth.ts";
 
 import { createDiffClient, type DiffClient, type DiffClientOptions } from "./client";
@@ -19,6 +20,8 @@ export interface SyncSource {
 export interface DataSource extends SyncSource {
   /** The items of a receipt by its QR text. Rejects with ReceiptUnavailableError. */
   receipt: (code: string) => Promise<ReceiptDetails>;
+  /** An AqMoney server only: syncs both ways with the ZenMoney account it was copied from. */
+  syncZenMoney?: (zenmoneyToken: string, dryRun: boolean) => Promise<ZenMoneySyncReport>;
 }
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -87,6 +90,8 @@ export function aqmoneySource(
   return {
     ...diffSource(client),
     receipt: (code) => fetchReceipt(null, code, { url: `${server}/parse_qr_code/`, fetch: signed }),
+    syncZenMoney: (zenmoneyToken, dryRun) =>
+      syncZenMoney(server, zenmoneyToken, dryRun, { fetch: signed }),
   };
 }
 

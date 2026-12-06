@@ -11,9 +11,10 @@ import { useSyncLabel } from "../lib/use-sync-label.ts";
 // The rail's sync control: the state at a glance (idle, turning, failed) and "sync now" on press.
 // The tooltip says when the last sync was or why it failed.
 export function SyncButton({ side = "right" }: { side?: "right" | "top" }) {
-  const { status, label } = useSyncLabel();
+  const { status, label, warning } = useSyncLabel();
   const syncNow = useSyncNow();
   const action = status.error ? m.sync_retry() : m.sync_now();
+  const detail = warning ? `${label} ${warning}` : label;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -21,7 +22,7 @@ export function SyncButton({ side = "right" }: { side?: "right" | "top" }) {
           <Button
             variant="quiet"
             size="icon-lg"
-            aria-label={`${action}. ${label}`}
+            aria-label={`${action}. ${detail}`}
             aria-busy={status.syncing || undefined}
             onClick={() => syncNow.mutate()}
           />
@@ -35,7 +36,7 @@ export function SyncButton({ side = "right" }: { side?: "right" | "top" }) {
           <ArrowsClockwiseIcon />
         )}
       </TooltipTrigger>
-      <TooltipContent side={side}>{`${label} · ${action}`}</TooltipContent>
+      <TooltipContent side={side}>{`${detail} · ${action}`}</TooltipContent>
     </Tooltip>
   );
 }

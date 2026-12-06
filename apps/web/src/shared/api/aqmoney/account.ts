@@ -1,5 +1,5 @@
-// The two AqMoney calls that are not ZenMoney's protocol: creating an account and copying a ZenMoney account into a
-// new one. Both answer errors as `{"error": code}` with CORS open, so the browser calls them directly.
+// The AqMoney calls that are not ZenMoney's protocol: creating an account, copying a ZenMoney account into a new
+// one, and syncing both ways with that account afterwards. All answer errors as `{"error": code}` with CORS open, so the browser calls them directly.
 import { z } from "zod/mini";
 
 /** The server refused the call. `code` is its error code ("unknown" when the body had none). */
@@ -123,4 +123,49 @@ export async function importZenMoney(
   const parsed = importSchema.safeParse(answer);
   if (!parsed.success) throw new AqMoneyError(502, null);
   return parsed.data.imported;
+}
+
+const counts = z.object({
+  account: count,
+  tag: count,
+  merchant: count,
+  reminder: count,
+  reminderMarker: count,
+  transaction: count,
+  deletion: count,
+});
+export type SyncCounts = z.infer<typeof counts>;
+const syncSchema = z.object({
+  dryRun: z.boolean(),
+  /** Changes written into the AqMoney account from ZenMoney. */
+  pulled: counts,
+  /** Changes sent to ZenMoney. */
+  pushed: counts,
+  /** Objects left out: a currency or account the other side lacks. */
+  skipped: count,
+});
+export type ZenMoneySyncReport = z.infer<typeof syncSchema>;
+
+/**
+ * POST /v1/sync/zenmoney: two-way sync with the ZenMoney account this one was copied from. `zenmoneyToken` is used for
+ * this request only. With `dryRun` nothing is written anywhere and the report says what a real run would do. The
+ * request goes through `options.fetch`, which signs it with the AqMoney access token and refreshes it. Errors: 409
+ * not_linked, 422 zenmoney_token_rejected, zenmoney_rejected or invalid_zenmoney_data (both with a message), 413
+ * zenmoney_account_too_large, 502 zenmoney_unavailable, 401 when the AqMoney sign-in is not accepted.
+ */
+export async function syncZenMoney(
+  server: string,
+  zenmoneyToken: string,
+  dryRun: boolean,
+  options: Pick<CallOptions, "fetch">,
+): Promise<ZenMoneySyncReport> {
+  // the server downloads the ZenMoney account first, as an import does
+  const answer = await post(
+    `${server}/v1/sync/zenmoney`,
+    { token: zenmoneyToken, dryRun },
+    { ...options, timeoutMs: 180_000 },
+  );
+  const parsed = syncSchema.safeParse(answer);
+  if (!parsed.success) throw new AqMoneyError(502, null);
+  return parsed.data;
 }

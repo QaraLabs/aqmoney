@@ -2,6 +2,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 
+import { ZenMoneyTokenInput } from "#/components/zenmoney-token-input.tsx";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -13,16 +14,18 @@ import {
   FieldSeparator,
 } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
+import { toast } from "#/components/ui/toast.tsx";
+import { MirrorCheckbox, mirrorErrorMessage } from "#/features/zenmoney-link/index.ts";
 import { shownError } from "#/lib/field-error.ts";
 import { importZenMoney } from "#/shared/api/aqmoney/account.ts";
-import { useConnect, type SignIn } from "#/shared/api/zenmoney/session.ts";
+import { useConnect, useEnableMirror, type SignIn } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { ZenMoneyTokenInput } from "../../../-components/zenmoney-token-input.tsx";
 import { aqmoneyErrorMessage } from "../../../-lib/error-message.ts";
 
 // A new AqMoney account, signed in: copy a ZenMoney account into it, or start with it empty. The
-// ZenMoney token goes to the AqMoney server for the import alone and is not kept here either.
+// ZenMoney token goes to the AqMoney server for the import alone, and is kept here only when the reader
+// ticks Also write to ZenMoney, which is offered here because this is where the token is at hand.
 // Either way the account then opens with a full sync, so the app shows what was imported.
 export function ImportChoice({
   signIn,
@@ -31,20 +34,36 @@ export function ImportChoice({
 }) {
   const { server } = signIn.aqmoney;
   const connect = useConnect();
+  const enableMirror = useEnableMirror();
   const importing = useMutation({
     mutationFn: (zenmoneyToken: string) => importZenMoney(server, signIn.token, zenmoneyToken),
   });
   const busy = importing.isPending || connect.isPending;
 
   const form = useForm({
-    defaultValues: { token: "" },
+    defaultValues: { token: "", mirror: false },
     onSubmit: async ({ value }) => {
       // a failure shows below the form; the session opening moves on
       // after an import that went through, only opening the account is left to retry
       const imported = importing.isSuccess
         ? Promise.resolve()
         : importing.mutateAsync(value.token.trim());
-      await imported.then(() => connect.mutateAsync(signIn)).catch(() => {});
+      const opened = await imported
+        .then(() => connect.mutateAsync(signIn))
+        .then(
+          () => true,
+          () => false,
+        );
+      // the session is open now and the screen is leaving: a refusal can only be a toast, and Settings still offers it
+      if (opened && value.mirror) {
+        await enableMirror.mutateAsync(value.token.trim()).catch((error: unknown) =>
+          toast.add({
+            title: m.mirror_enable_failed(),
+            description: mirrorErrorMessage(error),
+            type: "error",
+          }),
+        );
+      }
     },
   });
 
@@ -96,6 +115,16 @@ export function ImportChoice({
                   </Field>
                 );
               }}
+            </form.Field>
+            <form.Field name="mirror">
+              {(field) => (
+                <MirrorCheckbox
+                  id="import-mirror"
+                  checked={field.state.value}
+                  disabled={busy}
+                  onCheckedChange={field.handleChange}
+                />
+              )}
             </form.Field>
             {error && (
               <Alert variant="destructive" role="alert">

@@ -4,6 +4,7 @@ import { WarningIcon } from "@phosphor-icons/react";
 
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 
+import { ZenMoneyTokenInput } from "#/components/zenmoney-token-input.tsx";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -21,7 +22,6 @@ import { shownError } from "#/lib/field-error.ts";
 import { useConnect } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { ZenMoneyTokenInput } from "../../-components/zenmoney-token-input.tsx";
 import { sessionErrorMessage } from "../../-lib/error-message.ts";
 import { AqMoneySignIn } from "./aqmoney-sign-in.tsx";
 
