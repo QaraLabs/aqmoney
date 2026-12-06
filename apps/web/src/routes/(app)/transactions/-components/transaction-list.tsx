@@ -66,7 +66,10 @@ export function TransactionList({
     // while a transaction is open, moving opens the next one
     onMove: (next) => {
       if (open && open !== "new" && !planned.has(next))
-        void navigate({ search: (prev) => ({ ...prev, open: next }), replace: true });
+        void navigate({
+          search: (prev) => ({ ...prev, open: next, plan: undefined }),
+          replace: true,
+        });
     },
   });
 
@@ -124,7 +127,12 @@ export function TransactionList({
                       render={
                         <Link
                           to="/transactions"
-                          search={(prev) => ({ ...prev, open: item.key, copy: undefined })}
+                          search={(prev) => ({
+                            ...prev,
+                            open: item.key,
+                            copy: undefined,
+                            plan: undefined,
+                          })}
                           tabIndex={current === item.key ? 0 : -1}
                           onFocus={() => setCursor(item.key)}
                           onClick={(event) => {

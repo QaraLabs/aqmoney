@@ -1,5 +1,7 @@
 import { useForm, useStore } from "@tanstack/react-form";
 import { useSelector } from "@tanstack/react-store";
+import { DotsThreeVerticalIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { useMemo, useState } from "react";
 
 import { DatePicker } from "#/components/date-picker.tsx";
@@ -14,13 +16,13 @@ import {
   AlertDialogTitle,
 } from "#/components/ui/alert-dialog.tsx";
 import { Button } from "#/components/ui/button.tsx";
+import { Card } from "#/components/ui/card.tsx";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "#/components/ui/dialog.tsx";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu.tsx";
 import { Field, FieldError, FieldGroup, FieldLabel } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import {
@@ -33,8 +35,11 @@ import {
 } from "#/components/ui/select.tsx";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs.tsx";
 import { toast } from "#/components/ui/toast.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { localeAtom } from "#/lib/locale.ts";
+import { shortcuts } from "#/lib/shortcuts.ts";
 import { dateOf, isoDate } from "#/lib/month.ts";
 import {
   useReminderMarkers,
@@ -55,6 +60,7 @@ import {
   problemMessage,
   toDraft,
   transactionFrom,
+  TransactionEditorSheet,
   valuesOf,
   type EditorKind,
   type EditorValues,
@@ -70,7 +76,8 @@ import {
 
 // The plan editor (DESIGN.md, Planned operations): what a planned operation is, as the transaction editor has it
 // (kind, amount, account, category, payee, comment), and when: the first date and how often. Saving
-// writes the plan and its operations a year ahead; deleting ends it (see schedule.ts).
+// writes the plan and its operations a year ahead; deleting ends it (see schedule.ts). It opens where
+// a transaction's editor does: a pane beside the list on wide screens, a sheet below that.
 
 const repeatNames: Record<Repeat, () => string> = {
   once: m.plan_repeat_once,
@@ -89,19 +96,25 @@ interface PlanValues extends EditorValues {
 export function PlanEditor({
   ledger,
   id,
+  inPane,
   onClose,
 }: {
   ledger: Ledger;
   /** A reminder id, or `new`. */
   id: string;
+  /** The page has room for the pane beside the list; else it is a sheet. */
+  inPane: boolean;
   onClose: () => void;
 }) {
+  const wide = useMediaQuery("(min-width: 1280px)");
   const reminders = useReminders().data;
   const markers = useReminderMarkers().data;
   if (reminders === undefined || markers === undefined) return null;
   const original = reminders.find((r) => r.id === id);
   // a plan that is gone (deleted elsewhere) or a bad link opens a new one
-  return <PlanForm ledger={ledger} original={original} markers={markers} onClose={onClose} />;
+  const form = <PlanForm ledger={ledger} original={original} markers={markers} onClose={onClose} />;
+  if (wide && inPane) return <Card className="w-pane shrink-0 gap-0 py-0">{form}</Card>;
+  return <TransactionEditorSheet onClose={onClose}>{form}</TransactionEditorSheet>;
 }
 
 function PlanForm({
@@ -200,29 +213,85 @@ function PlanForm({
   const values = useStore(form.store, (state) => state.values);
   const kind = values.kind;
   const accounts = ledger.accounts.filter((a) => kind === "transfer" || a.type !== "debt");
+  useHotkey(shortcuts.close, onClose);
+  // switching between expense and income keeps only the categories that side lists: a plan is
+  // never a refund, an income in an expense category
+  const changeKind = (next: EditorKind) => {
+    form.setFieldValue("kind", next);
+    if (next === "expense" || next === "income")
+      form.setFieldValue(
+        "categories",
+        values.categories.filter((id) => {
+          const tag = ledger.tagsById.get(id);
+          return tag !== undefined && (next === "income" ? tag.showIncome : tag.showOutcome);
+        }),
+      );
+  };
   const errorOf = (field: { state: { meta: { errors: unknown[] } } }) =>
     field.state.meta.errors.find((e): e is string => typeof e === "string");
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{original ? m.plan_edit_title() : m.plan_new_title()}</DialogTitle>
-        </DialogHeader>
-        <form
-          noValidate
-          className="flex flex-col gap-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
+    <>
+      <form
+        noValidate
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-4">
+          <h2 className="mr-auto min-w-0 truncate type-title">
+            {original ? m.plan_edit_title() : m.plan_new_title()}
+          </h2>
+          {original && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="icon-sm"
+                    aria-label={m.editor_more()}
+                  />
+                }
+              >
+                <DotsThreeVerticalIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto">
+                <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
+                  <TrashIcon />
+                  {m.editor_delete()}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="icon-sm"
+                  aria-label={m.close()}
+                  onClick={onClose}
+                />
+              }
+            >
+              <XIcon />
+            </TooltipTrigger>
+            <TooltipContent>{m.close()}</TooltipContent>
+          </Tooltip>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-3 max-sm:px-4">
           <FieldGroup className="gap-4">
             <form.Field name="kind">
               {(field) => (
                 <Tabs
                   value={field.state.value}
-                  onValueChange={(next: EditorKind) => field.handleChange(next)}
+                  onValueChange={(next: EditorKind) =>
+                    next !== field.state.value && changeKind(next)
+                  }
                 >
                   <TabsList aria-label={m.editor_kind()} className="w-full">
                     {EDITOR_KINDS.map((option) => (
@@ -412,25 +481,14 @@ function PlanForm({
               )}
             </form.Field>
           </FieldGroup>
+        </div>
 
-          <DialogFooter>
-            {original && (
-              <Button
-                type="button"
-                variant="destructive"
-                className="sm:mr-auto"
-                onClick={() => setConfirming(true)}
-              >
-                {m.editor_delete()}
-              </Button>
-            )}
-            <Button type="button" variant="outline" onClick={onClose}>
-              {m.cancel()}
-            </Button>
-            <Button type="submit">{m.editor_save()}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
+        <div className="px-6 pt-3 pb-5 max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <Button type="submit" className="w-full">
+            {m.editor_save()}
+          </Button>
+        </div>
+      </form>
       {original && (
         <AlertDialog open={confirming} onOpenChange={setConfirming}>
           <AlertDialogContent>
@@ -455,6 +513,6 @@ function PlanForm({
           </AlertDialogContent>
         </AlertDialog>
       )}
-    </Dialog>
+    </>
   );
 }

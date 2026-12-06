@@ -157,7 +157,10 @@ export function TransactionTable({
     // while a transaction is open, moving opens the next one
     onMove: (next) => {
       if (open && open !== "new")
-        void navigate({ search: (prev) => ({ ...prev, open: next }), replace: true });
+        void navigate({
+          search: (prev) => ({ ...prev, open: next, plan: undefined }),
+          replace: true,
+        });
     },
   });
 
@@ -236,7 +239,12 @@ export function TransactionTable({
                     render={
                       <Link
                         to="/transactions"
-                        search={(prev) => ({ ...prev, open: item.key, copy: undefined })}
+                        search={(prev) => ({
+                          ...prev,
+                          open: item.key,
+                          copy: undefined,
+                          plan: undefined,
+                        })}
                         role="row"
                         aria-current={open === item.key ? "true" : undefined}
                         tabIndex={current === item.key ? 0 : -1}

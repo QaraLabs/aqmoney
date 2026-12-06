@@ -594,9 +594,11 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   transaction editor on the plan's values (dated as planned, or today if that is later) to check
   or change them, and saving it records the plan (`record`, the occurrence, with `open=new`); and
   Skip this time. A planned row is not ticked or opened in
-  the editor; it opens the plan editor, a dialog with the transaction editor's fields (kind,
-  amount, account, category, payee, comment) and Repeats and First date (`plan`, `new` for New
-  plan, a calendar icon beside Summary). Saving writes the plan and its operations a year ahead,
+  the editor; it opens the plan editor where a transaction's editor opens (the pane beside the
+  list, a sheet below 1280px; the two take each other's place), with the transaction editor's
+  fields (kind, amount, account, category, payee, comment) and Repeats and First date, Delete in
+  its menu (`plan`, `new` for New plan, a calendar icon beside Summary). Switching between
+  expense and income keeps only the categories that side lists: a plan is never a refund. Saving writes the plan and its operations a year ahead,
   as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
   those transactions keep their plan. "Missed only" is a filter like the
   others (`missed`, a switch in Filters and a token in the search): the list then holds only the

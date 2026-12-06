@@ -148,7 +148,18 @@ function NewPlan() {
           <Button
             variant="outline"
             size="icon"
-            render={<Link to="/transactions" search={(prev) => ({ ...prev, plan: "new" })} />}
+            render={
+              <Link
+                to="/transactions"
+                search={(prev) => ({
+                  ...prev,
+                  plan: "new",
+                  open: undefined,
+                  copy: undefined,
+                  record: undefined,
+                })}
+              />
+            }
             nativeButton={false}
             aria-label={m.plan_new()}
             className="shrink-0"
@@ -235,7 +246,13 @@ function NewTransaction() {
       render={
         <Link
           to="/transactions"
-          search={(prev) => ({ ...prev, open: "new", copy: undefined, record: undefined })}
+          search={(prev) => ({
+            ...prev,
+            open: "new",
+            copy: undefined,
+            record: undefined,
+            plan: undefined,
+          })}
         />
       }
       nativeButton={false}
@@ -547,6 +564,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                           open: "new",
                           copy: undefined,
                           record: undefined,
+                          plan: undefined,
                         })}
                       />
                     }
@@ -614,7 +632,16 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
           }
         }}
       />
-      {search.open && !advanced ? (
+      {/* a plan opens where a transaction does, and the two take each other's place */}
+      {search.plan && !advanced ? (
+        <PlanEditor
+          key={search.plan}
+          ledger={ledger}
+          id={search.plan}
+          inPane
+          onClose={() => void navigate({ search: (prev) => ({ ...prev, plan: undefined }) })}
+        />
+      ) : search.open && !advanced ? (
         <EditorPane ledger={ledger} />
       ) : (
         search.summary &&
@@ -629,11 +656,13 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       )}
       {/* the advanced view's form takes the editor's place, on the right */}
       {advanced && <EntryPane ledger={ledger} />}
-      {search.plan && (
+      {/* the advanced view's right side is its form: a plan opens over it */}
+      {search.plan && advanced && (
         <PlanEditor
           key={search.plan}
           ledger={ledger}
           id={search.plan}
+          inPane={false}
           onClose={() => void navigate({ search: (prev) => ({ ...prev, plan: undefined }) })}
         />
       )}

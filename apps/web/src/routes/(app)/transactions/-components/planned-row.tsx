@@ -55,7 +55,13 @@ export function PlannedRow({
         render={
           <Link
             to="/transactions"
-            search={(prev) => ({ ...prev, plan: marker.reminder })}
+            search={(prev) => ({
+              ...prev,
+              plan: marker.reminder,
+              open: undefined,
+              copy: undefined,
+              record: undefined,
+            })}
             tabIndex={tabIndex}
             onFocus={onFocus}
           />
@@ -68,7 +74,13 @@ export function PlannedRow({
         render={
           <Link
             to="/transactions"
-            search={(prev) => ({ ...prev, open: "new", copy: undefined, record: marker.id })}
+            search={(prev) => ({
+              ...prev,
+              open: "new",
+              copy: undefined,
+              record: marker.id,
+              plan: undefined,
+            })}
           />
         }
       >

@@ -53,7 +53,13 @@ export function RowMenu({
           render={
             <Link
               to="/transactions"
-              search={(prev) => ({ ...prev, open: "new", copy: t.id, record: undefined })}
+              search={(prev) => ({
+                ...prev,
+                open: "new",
+                copy: t.id,
+                record: undefined,
+                plan: undefined,
+              })}
             />
           }
         >
