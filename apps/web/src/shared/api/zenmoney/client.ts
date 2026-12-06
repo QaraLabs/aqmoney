@@ -1,5 +1,6 @@
 // Browser client for POST /v8/diff/. API: https://github.com/zenmoney/ZenPlugins/wiki/ZenMoney-API
-// The browser talks to ZenMoney directly; sync never passes through a server of ours.
+// The browser talks to the server directly: ZenMoney, or an AqMoney server, which speaks the same protocol. Sync never
+// passes through the app's own worker.
 import {
   apiErrorBodySchema,
   diffResponseSchema,
@@ -13,7 +14,8 @@ import {
 export const ZENMONEY_BASE_URL = "https://api.zenmoney.ru";
 
 export interface DiffClientOptions {
-  token: string;
+  /** Absent: the injected `fetch` signs the requests (an AqMoney server's rotating tokens). */
+  token?: string;
   baseUrl?: string;
   fetch?: typeof fetch;
   /** Per request, including a full sync. */
@@ -122,7 +124,9 @@ export function createDiffClient(options: DiffClientOptions): DiffClient {
       try {
         res = await fetchFn(url, {
           method: "POST",
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          headers: token
+            ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }
+            : { "Content-Type": "application/json" },
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(timeoutMs),
         });

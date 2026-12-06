@@ -171,16 +171,26 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
 
 This app handles personal finance data. These rules are requirements.
 
-- The ZenMoney token and the cached copy of the data are stored unencrypted in this browser's
-  IndexedDB (`qaramoney-data`, `apps/web/src/shared/api/zenmoney/storage.ts`); signing out deletes
-  them. They leave the browser only for ZenMoney and the receipt call below.
+- The sign-in (a ZenMoney token, or an AqMoney server's address and OAuth tokens) and the cached
+  copy of the data are stored unencrypted in this browser's IndexedDB (`qaramoney-data`,
+  `apps/web/src/shared/api/zenmoney/storage.ts`); signing out deletes them. They leave the browser
+  only for the server the reader chose (ZenMoney, or an AqMoney server, ours or self-hosted) and the
+  receipt call below. Importing a ZenMoney account into a new AqMoney account sends the ZenMoney
+  token to that AqMoney server, once, for that request, and so does Sync with ZenMoney in Settings
+  (after a dry run the reader confirms), which writes into the real ZenMoney account. With Also
+  write to ZenMoney on (off by default; `shared/api/zenmoney/mirror.ts`), the ZenMoney token is also
+  kept in this browser's IndexedDB record `mirror`, and every push to the AqMoney server is sent to
+  `api.zenmoney.ru` too, from the browser; turning it off or signing out deletes the token. Do not
+  store the ZenMoney token any other way.
 - A payee's logo is its website's icon, loaded from Google's favicon service
   (`apps/web/src/components/merchant-glyph.tsx`). The request names that website's domain, read
   from the payee's name or bank wording, and nothing else: no amount, account, date or referrer.
   Send no other part of the data to a third party this way.
-- Finance data and the ZenMoney token stay in the browser. Nothing in this repository sends them to
-  a log, an analytics service, or an error tracker. The one exception to "nothing reaches a server
-  we operate" is the receipt call, `POST /api/receipt` (`apps/web/src/routes/api/receipt`): ZenMoney
+- Finance data and tokens stay in the browser and with the server the reader chose. Nothing in this
+  repository sends them to a log, an analytics service, or an error tracker. The app's own worker
+  serves one more route, `GET /api/oauth-client` (the OAuth client metadata document AqMoney
+  servers read), which reads only the request's URL. The one exception to "nothing reaches the
+  app's worker" is the ZenMoney receipt call, `POST /api/receipt` (`apps/web/src/routes/api/receipt`): ZenMoney
   does not allow it from browsers (CORS), so the app's worker forwards the user's token and the
   receipt's QR text to one fixed ZenMoney URL. They pass through and are never stored or logged
   (observability off). Add a server route only for a call that cannot be made from the browser,

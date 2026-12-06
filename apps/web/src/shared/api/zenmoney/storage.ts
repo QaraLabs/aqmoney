@@ -1,9 +1,11 @@
-// What this browser keeps between visits: the ZenMoney token and the replica as the server last confirmed it, in one
+// What this browser keeps between visits: the sign-in and the replica as the server last confirmed it, in one
 // IndexedDB database (`qaramoney-data`), unencrypted. Nothing here leaves the browser; anyone who can open this
 // browser profile can read it, as with any site's storage. Signing out deletes the database.
 //
-// Records: 'sign-in' (the token, and an id that changes with every sign-in), 'cursor' (the server timestamp the rows
-// are current to), and one 'collection:<name>' per synced collection, each holding the collection's rows whole.
+// Records: 'sign-in' (the token, an id that changes with every sign-in, and for an AqMoney server its address and
+// refresh token; without them the token is ZenMoney's), 'mirror' (only while "Also write to ZenMoney" is on: the
+// ZenMoney token and what is needed to map rows to it, see mirror.ts), 'cursor' (the server timestamp the rows are
+// current to), and one 'collection:<name>' per synced collection, each holding the collection's rows whole.
 //
 // Why not a TanStack DB persistence adapter: its IndexedDB collections persist a collection's own local mutations (an
 // unanswered save would be stored as if confirmed), and its synced persistence keeps a stream position per collection
@@ -48,10 +50,51 @@ export class SignedOutError extends Error {
 }
 
 const SIGN_IN = "sign-in";
+const MIRROR = "mirror";
 const CURSOR = "cursor";
 const collectionKey = (name: EntityName) => `collection:${name}`;
 
-const signInSchema = z.object({ id: z.string(), token: z.string().check(z.minLength(1)) });
+const aqmoneySchema = z.object({
+  server: z.string(),
+  refreshToken: z.string(),
+  /** When the access token (`token`) runs out, in epoch milliseconds. */
+  expiresAt: z.number(),
+});
+/** Signed in to an AqMoney server rather than ZenMoney: `token` is its access token. */
+export type AqMoneySignIn = z.infer<typeof aqmoneySchema>;
+const signInSchema = z.object({
+  id: z.string(),
+  token: z.string().check(z.minLength(1)),
+  aqmoney: z.optional(aqmoneySchema),
+});
+
+const mirrorSchema = z.object({
+  /** The ZenMoney token the mirrored pushes are sent with. */
+  token: z.string().check(z.minLength(1)),
+  /** The ZenMoney user the rows are written for. */
+  user: z.int(),
+  /** ZenMoney's currencies, to map the server's instrument ids to ZenMoney's by code. */
+  instruments: z.array(z.object({ id: z.int(), code: z.string() })),
+  /** A mirrored push did not reach ZenMoney since the last "Sync with ZenMoney". */
+  behind: z.boolean(),
+});
+/** "Also write to ZenMoney" is on: where the app's pushes to an AqMoney server are also sent. */
+export type MirrorRecord = z.infer<typeof mirrorSchema>;
+
+/** What signs the requests: a ZenMoney token, or an AqMoney server's tokens. */
+export interface SignIn {
+  token: string;
+  aqmoney?: AqMoneySignIn;
+}
+
+/** The stored sign-in as one tab sees it, for rotating tokens. */
+export interface SignInStore {
+  read(): Promise<SignIn | undefined>;
+  write(signIn: SignIn): Promise<void>;
+}
+
+const signInRecord = (id: string, { token, aqmoney }: SignIn) =>
+  aqmoney ? { id, token, aqmoney } : { id, token };
 const cursorSchema = z.int().check(z.nonnegative());
 
 /** Rows validated between two yields: a few milliseconds of work even on a slow phone. */
@@ -70,18 +113,69 @@ export class LocalData {
     private readonly id: string,
   ) {}
 
-  /** Stores the token, replacing whatever this device kept before. */
-  static async create(storage: DataStorage, token: string): Promise<LocalData> {
+  /** Stores the sign-in, replacing whatever this device kept before. */
+  static async create(
+    storage: DataStorage,
+    token: string,
+    aqmoney?: AqMoneySignIn,
+  ): Promise<LocalData> {
     const id = crypto.randomUUID();
-    await storage.commit(new Map([[SIGN_IN, { id, token }]]), { replace: true });
+    await storage.commit(new Map([[SIGN_IN, signInRecord(id, { token, aqmoney })]]), {
+      replace: true,
+    });
     return new LocalData(storage, id);
   }
 
   /** The stored sign-in, or undefined when this device has none. */
-  static async open(storage: DataStorage): Promise<{ data: LocalData; token: string } | undefined> {
+  static async open(
+    storage: DataStorage,
+  ): Promise<({ data: LocalData; mirror: MirrorRecord | null } & SignIn) | undefined> {
     const parsed = signInSchema.safeParse(await storage.read(SIGN_IN));
     if (!parsed.success) return undefined;
-    return { data: new LocalData(storage, parsed.data.id), token: parsed.data.token };
+    const { id, token, aqmoney } = parsed.data;
+    const mirror = mirrorSchema.safeParse(await storage.read(MIRROR));
+    return {
+      data: new LocalData(storage, id),
+      mirror: mirror.success ? mirror.data : null,
+      token,
+      ...(aqmoney ? { aqmoney } : {}),
+    };
+  }
+
+  /** This sign-in as stored now; undefined once it was signed out or replaced. */
+  async readSignIn(): Promise<SignIn | undefined> {
+    const parsed = signInSchema.safeParse(await this.storage.read(SIGN_IN));
+    if (parsed.data?.id !== this.id) return undefined;
+    const { token, aqmoney } = parsed.data;
+    return aqmoney ? { token, aqmoney } : { token };
+  }
+
+  /** Replaces this sign-in's tokens (a refresh), unless it was signed out or replaced meanwhile. */
+  writeSignIn(signIn: SignIn): Promise<void> {
+    return this.serial(async () => {
+      if (
+        !(await this.storage.commit(new Map([[SIGN_IN, signInRecord(this.id, signIn)]]), {
+          guard: this.guard(),
+        }))
+      )
+        throw new SignedOutError();
+    });
+  }
+
+  /** Keeps the mirror's token and mapping, or (null) overwrites them with nothing, unless this sign-in was replaced meanwhile. */
+  writeMirror(mirror: MirrorRecord | null): Promise<void> {
+    return this.serial(async () => {
+      if (!(await this.storage.commit(new Map([[MIRROR, mirror]]), { guard: this.guard() })))
+        throw new SignedOutError();
+    });
+  }
+
+  private guard() {
+    const id = this.id;
+    return {
+      key: SIGN_IN,
+      accept: (value: unknown) => signInSchema.safeParse(value).data?.id === id,
+    };
   }
 
   private serial<T>(job: () => Promise<T>): Promise<T> {
@@ -123,12 +217,8 @@ export class LocalData {
         const rows = changes.collections[name];
         if (rows) records.set(collectionKey(name), rows);
       }
-      const id = this.id;
-      const guard = {
-        key: SIGN_IN,
-        accept: (value: unknown) => signInSchema.safeParse(value).data?.id === id,
-      };
-      if (!(await this.storage.commit(records, { guard }))) throw new SignedOutError();
+      if (!(await this.storage.commit(records, { guard: this.guard() })))
+        throw new SignedOutError();
     });
   }
 }

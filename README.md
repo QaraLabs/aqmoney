@@ -2,8 +2,9 @@
 
 An open-source web client for [ZenMoney](https://zenmoney.ru).
 
-AqMoney runs in your browser and talks to the ZenMoney API directly, with no separate user accounts
-or analytics.
+AqMoney runs in your browser and talks to the ZenMoney API directly, with no analytics. You can
+also keep your data on an AqMoney server instead of
+ZenMoney, ours or one you run yourself, and import an existing ZenMoney account into it.
 
 [Web app](https://aqmoney.app) · [Self-hosting](docs/operations/deployment.md) ·
 [Docs](docs/README.md) · [Issues](https://github.com/QaraLabs/aqmoney/issues)
@@ -23,7 +24,8 @@ or analytics.
 - **Savings and trends** — track contributions, interest, exchange-rate changes, and net worth over
   time.
 - **Plans and budgets** — manage recurring plans and monthly or yearly category budgets.
-- **Two-way sync** — reads from and writes back to the ZenMoney API directly.
+- **Two-way sync** — reads from and writes back to the ZenMoney API, or an AqMoney server that
+  speaks the same protocol, directly from the browser.
 
 You can try it with synthetic demo data from the landing page before connecting a ZenMoney account.
 
@@ -31,6 +33,16 @@ You can try it with synthetic demo data from the landing page before connecting 
 
 ZenMoney's receipt endpoint does not allow browser requests directly, so loading a receipt forwards
 your token and the receipt QR text through the app's server without storing or logging either.
+With an AqMoney server the app asks the server itself.
+
+On an AqMoney server your data is stored on that server. Importing from ZenMoney sends your
+ZenMoney token to the AqMoney server once, for the import; the server does not keep it.
+
+An account kept on an AqMoney server can also stay level with the ZenMoney account it was copied
+from. **Sync with ZenMoney** in Settings sends your ZenMoney token to the AqMoney server for that
+one request, after showing what it would change. **Also write to ZenMoney**, off by default, keeps
+your ZenMoney token in this browser and sends every change to ZenMoney as well as to the AqMoney
+server, directly from the browser. Turning it off or signing out deletes the token.
 
 ## Contributing
 
