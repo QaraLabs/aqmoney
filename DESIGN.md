@@ -1113,6 +1113,28 @@ back link to Settings before it, and the column is Settings' width.
   its name takes the target's. The merged record is then deleted. Every delete and merge is one
   save: ZenMoney takes all of it, or it is undone here and a toast says so.
 
+### Sign in
+
+`/connect` is one narrow column under the mark: the title, then where the data is kept, a
+full-width segmented control, ZenMoney or AqMoney (`backend=aqmoney` in the URL), then that
+choice's sign-in, then the demo as a quiet line.
+
+- **ZenMoney** is the token field, Sign in, and the disabled Sign in with ZenMoney.
+- **AqMoney** is a muted line on what it means (the data is kept on an AqMoney server, ours or the
+  reader's own), the Server field (`https://api.aqmoney.app` by default, a globe leading it, a line
+  under it saying data goes to that server), then Sign in, primary, and Create account, outline.
+  Both check the address first. Sign in leaves for the server's own login page.
+- **Create account** (`/connect/signup`) is login, password (8 characters at least) and main
+  currency (a short select of codes with their names in the reader's language), then Create
+  account, and "Already have an account? Sign in" back to the AqMoney choice. A server that does not
+  open sign-ups says so in an Alert under the fields.
+- **Back from the server** (`/connect/callback`) shows a spinner line while the sign-in completes.
+  An account made just now first asks: "Your account is ready", then Import from ZenMoney (a title
+  line, a muted paragraph on what it copies and that the token goes to the server once and is not
+  kept, the token field, Import), "or", and Start from scratch, outline. Either opens the app on a
+  full sync. A refused import says why in an Alert above Import. An account that already existed
+  opens straight away.
+
 ### Token
 
 `/token` shows the ZenMoney token this browser keeps, for signing in to another client. It is not
@@ -1124,7 +1146,8 @@ turns into Hide token and reveals the token under it on a `muted` line in the mo
 selectable as a whole, with Copy beside it (under it on a phone) that reads Copied for two seconds.
 The token is read from storage only when shown and is dropped when hidden, when the page is left
 and when the tab is hidden; it never enters the URL, the title, history state or a log. In the demo
-the card says there is no token instead of offering one.
+the card says there is no token instead of offering one, and on an AqMoney server, which keeps no
+ZenMoney token, it says that; Settings does not link to it there.
 
 ### Landing
 
