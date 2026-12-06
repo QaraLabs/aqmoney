@@ -40,7 +40,7 @@ export function SyncDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <SyncSteps onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
@@ -145,8 +145,8 @@ function SyncSteps({ onClose }: { onClose: () => void }) {
             <TableHeader>
               <TableRow>
                 <TableHead />
-                <TableHead className="text-right">{m.zsync_to_zenmoney()}</TableHead>
-                <TableHead className="text-right">{m.zsync_from_zenmoney()}</TableHead>
+                <TableHead className="text-right">{m.zsync_col_send()}</TableHead>
+                <TableHead className="text-right">{m.zsync_col_receive()}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
