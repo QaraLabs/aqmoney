@@ -9,13 +9,16 @@ import { useSyncLabel } from "../lib/use-sync-label.ts";
 
 // The sync state as a line of text with "Sync now", for Settings.
 export function SyncSummary() {
-  const { status, label } = useSyncLabel();
+  const { status, label, warning } = useSyncLabel();
   const syncNow = useSyncNow();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p role="status" className={status.error ? "text-negative" : "text-muted-foreground"}>
-        {label}
-      </p>
+      <div className="flex flex-col gap-1">
+        <p role="status" className={status.error ? "text-negative" : "text-muted-foreground"}>
+          {label}
+        </p>
+        {warning && <p className="text-muted-foreground">{warning}</p>}
+      </div>
       <Button variant="secondary" disabled={status.syncing} onClick={() => syncNow.mutate()}>
         {status.syncing ? (
           <Spinner data-icon="inline-start" />

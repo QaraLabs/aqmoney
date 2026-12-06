@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { AqMoneyError, importZenMoney, signUp } from "./account";
+import { AqMoneyError, importZenMoney, signUp, syncZenMoney } from "./account";
 
 const SERVER = "https://aq.example";
 const bodyOf = (init: RequestInit | undefined) => (typeof init?.body === "string" ? init.body : "");
@@ -76,5 +76,46 @@ describe("ZenMoney import", () => {
   it("refuses an answer that is not a summary", async () => {
     const fetch = async () => Response.json({ imported: { account: "3" } });
     await expect(importZenMoney(SERVER, "a", "z", { fetch })).rejects.toBeInstanceOf(AqMoneyError);
+  });
+});
+
+describe("sync with ZenMoney", () => {
+  const counts = { account: 0, tag: 0, merchant: 0, reminder: 0, reminderMarker: 0, deletion: 0 };
+  const report = {
+    dryRun: true,
+    pulled: { ...counts, transaction: 3 },
+    pushed: { ...counts, transaction: 1, deletion: 2 },
+    skipped: 1,
+  };
+
+  it("sends the ZenMoney token and whether it is a dry run, and returns the report", async () => {
+    const fetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json(report),
+    );
+    expect(await syncZenMoney(SERVER, "zm-token", true, { fetch })).toEqual(report);
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(url).toBe(`${SERVER}/v1/sync/zenmoney`);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(bodyOf(init))).toEqual({ token: "zm-token", dryRun: true });
+  });
+
+  it("keeps the details of a refused sync", async () => {
+    const refused = (status: number, body: unknown) => async () => Response.json(body, { status });
+    await expect(
+      syncZenMoney(SERVER, "z", true, { fetch: refused(409, { error: "not_linked" }) }),
+    ).rejects.toMatchObject({ status: 409, code: "not_linked" });
+    await expect(
+      syncZenMoney(SERVER, "z", false, {
+        fetch: refused(422, { error: "zenmoney_rejected", message: "bad tag" }),
+      }),
+    ).rejects.toMatchObject({ code: "zenmoney_rejected", detail: "bad tag" });
+    await expect(
+      syncZenMoney(SERVER, "z", false, { fetch: refused(401, null) }),
+    ).rejects.toMatchObject({ status: 401 });
+  });
+
+  it("refuses an answer that is not a report", async () => {
+    const fetch = async () => Response.json({ dryRun: true, skipped: "1" });
+    await expect(syncZenMoney(SERVER, "z", true, { fetch })).rejects.toBeInstanceOf(AqMoneyError);
   });
 });

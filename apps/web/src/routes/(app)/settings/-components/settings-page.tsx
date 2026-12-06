@@ -29,6 +29,7 @@ import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { SignOutDialog } from "#/features/sign-out/index.ts";
 import { SyncSummary } from "#/features/sync-status/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
+import { ZenMoneyLink } from "#/features/zenmoney-link/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
 import { hideGroupShortcut, shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
@@ -137,6 +138,8 @@ export function SettingsPage() {
             <SyncSummary />
           </CardContent>
         </Card>
+
+        {aqmoney && <ZenMoneyLink />}
 
         <ExchangeRates />
 
