@@ -1,5 +1,22 @@
 # @aqmoney/web
 
+## 1.8.0
+
+### Minor Changes
+
+- 99f3ae7: Settings can change the main currency and the day months start on. Both are saved in ZenMoney, so its other apps use them too, and every screen follows at once.
+- 226ec1d: Deleted transactions can be seen and restored: `deleted=true` on Transactions adds them to the list, struck through and left out of every total, and Restore brings one or a selection back. Deleting a transaction offers Undo.
+- 226ec1d: The Transactions search is a filtered search, as GitLab's is: the filters sit inside the field as tokens ("Category | Food › Groceries"), and focusing it lists the fields, then a field's values, to add one without opening Filters. The text after them searches words and amounts.
+- c784b65: The landing page shows the app in two sections: savings and net worth, and spending and transactions.
+- 226ec1d: Planned operations are now rows in Transactions, faded and with a dashed chip: what is coming up sits above today, and a missed one stays on its day marked Missed. Save as transaction opens the editor on a plan's values to check them before saving, and Skip passes over it this time. The Missed only filter lists the overdue ones. The plan editor opens in the side pane, and switching a plan between expense and income keeps only the categories that side lists. Plans keeps Budget and Year, and old links to the planned list open Transactions.
+- 765b5e2: Filter Transactions from a Filters panel beside the search: types, accounts, categories, payees, no category, refunds only, with a receipt only and missed only.
+- 76a3b7e: Trends shows how many months your money would last without income, next to net worth.
+
+### Patch Changes
+
+- 0b3edcb: Plans: the Year table and the Budget fields never cut a number, and income short of its plan reads as still to come instead of overspending.
+- a3e56fa: A day's totals in the transaction list are grey like the date, so income no longer shows green in the heading.
+
 ## 1.7.0
 
 ### Minor Changes
