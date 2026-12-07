@@ -17,7 +17,7 @@ import { formatDate } from "#/lib/format-date.ts";
 import { flowsOf, isUndated, type LedgerContext } from "#/lib/ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { isoDate } from "#/lib/month.ts";
-import { subtractMoney, sumMoney, type ConvertedTotal } from "#/lib/money.ts";
+import { subtractMoney, type ConvertedTotal } from "#/lib/money.ts";
 import type { RateNote } from "#/lib/rates.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -26,9 +26,6 @@ import { m } from "#/shared/i18n/messages.js";
 import { expensesByCategory } from "../-lib/summary.ts";
 
 const route = getRouteApi("/(app)/transactions/");
-
-// The categories the pane names before folding the rest into "N more".
-const SHOWN_CATEGORIES = 6;
 
 // What the listed transactions add up to (DESIGN.md, Transactions), in the pane the editor uses
 // when no transaction is open: how many and over which days, income minus expenses, the four
@@ -79,36 +76,19 @@ function Summary({
     () => expensesByCategory(transactions, { ...context, tagsById: ledger.tagsById }),
     [transactions, context, ledger],
   );
-  const shown = categories.slice(0, SHOWN_CATEGORIES);
-  const rest = categories.slice(SHOWN_CATEGORIES);
-  const restTotal = sumMoney(
-    ledger.currency,
-    rest.map((c) => c.total.money),
-  );
   const net = subtractMoney(flows.income.money, flows.expenses.money);
   // Newest first, so the last is the oldest. Opening amounts have no day (`isUndated`): they are
   // listed last, and neither the days nor the sums below count them.
   const dated = transactions.filter((t) => !isUndated(t));
   const newest = dated[0]?.date;
   const oldest = dated.at(-1)?.date;
-  const lines = [
-    ...shown.map((c) => ({
-      key: c.tag?.id ?? "",
-      label: c.tag?.title ?? m.tx_no_category(),
-      color: c.tag ? categoryColor(c.tag, ledger.tagsById) : "var(--on-surface-faint)",
-      total: c.total,
-    })),
-    ...(rest.length > 0
-      ? [
-          {
-            key: "\u0000rest",
-            label: m.overview_more_rows({ count: rest.length }),
-            color: "var(--chart-4)",
-            total: { money: restTotal, rateDate: null } satisfies ConvertedTotal,
-          },
-        ]
-      : []),
-  ];
+  // every category, so the list names where all of it went (the pane scrolls)
+  const lines = categories.map((c) => ({
+    key: c.tag?.id ?? "",
+    label: c.tag?.title ?? m.tx_no_category(),
+    color: c.tag ? categoryColor(c.tag, ledger.tagsById) : "var(--on-surface-faint)",
+    total: c.total,
+  }));
   const expenses = flows.expenses.money.units;
 
   return (
