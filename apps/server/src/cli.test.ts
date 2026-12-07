@@ -18,7 +18,7 @@ import { cli } from "./cli.ts";
 import * as ServerConfig from "./config.ts";
 import { layerApp } from "./server.ts";
 import { authorize, authorizeQuery, pkce, redirectUri } from "./oauth/testing.ts";
-import { layerConfig } from "./testing.ts";
+import { banksKey, layerConfig } from "./testing.ts";
 
 /** A running server, its configuration, and an HttpClient that reaches it. */
 const layerServer = layerApp.pipe(
@@ -44,7 +44,11 @@ const run = Effect.fnUntraced(function* (args: ReadonlyArray<string>, password?:
         }),
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
-            env: { AQMONEY_AUTH_SECRET: Redacted.value(config.authSecret) },
+            env: {
+              AQMONEY_AUTH_SECRET: Redacted.value(config.authSecret),
+              AQMONEY_ZENPLUGINS: config.zenPlugins,
+              AQMONEY_BANKS_KEY: banksKey,
+            },
           }),
         ),
       ),
@@ -136,6 +140,70 @@ it.layer(layerServer)("cli", (it) => {
       );
       assert.deepInclude(refused, { _tag: "ClientRefused" });
     }),
+  );
+
+  it.effect(
+    "connects a bank for a user, syncs it and deletes the connection",
+    () =>
+      Effect.gen(function* () {
+        const email = ["--email", "bank@example.com"];
+        yield* run(
+          ["user", "create", ...email, "--name", "Bank", "--currency", "RUB", "--country", "KZ"],
+          "a long test password\n",
+        );
+        // Each plugin with the settings it requires; the last of the made-up checkout has none.
+        assert.strictEqual(yield* run(["bank", "plugins"]), "nosybank\t");
+        assert.strictEqual(yield* run(["bank", "plugins", "--check"]), "nosybank\t\tok");
+
+        const connect = ["bank", "connect", ...email, "--plugin", "fakebank"];
+        // A password is never a flag, and is asked for: here, as a line of standard input.
+        const flagged = yield* Effect.flip(
+          run([...connect, "--pref", "login=alice", "--pref", "password=secret"]),
+        );
+        assert.deepInclude(flagged, { _tag: "SecretInFlag", key: "password" });
+        const missing = yield* Effect.flip(run([...connect, "--pref", "login=alice"]));
+        assert.deepInclude(missing, { _tag: "PreferenceMissing", key: "password" });
+        const unknown = yield* Effect.flip(run(["bank", "connect", ...email, "--plugin", "x"]));
+        assert.deepInclude(unknown, { _tag: "UnknownPlugin" });
+        // The ruble is the one currency this server has.
+        const id = yield* run(
+          [...connect, "--pref", "login=alice", "--pref", "currency=RUB"],
+          "secret\n",
+        );
+        assert.match(id, /^[0-9a-f-]{36}$/);
+        assert.strictEqual(
+          yield* run(["bank", "list", ...email]),
+          `${id}\tfakebank\tlast sync never`,
+        );
+
+        // The plugin asks for an SMS code: the next line of standard input.
+        const sync = ["bank", "sync", ...email, "--id", id];
+        assert.strictEqual(
+          yield* run(sync, "1234\n"),
+          "accounts: 2 new, 0 matched; transactions: 6 new, 0 updated, 0 duplicates, 1 skipped",
+        );
+        assert.strictEqual(
+          yield* run(sync),
+          "accounts: 0 new, 2 matched; transactions: 0 new, 1 updated, 5 duplicates, 1 skipped",
+        );
+        assert.match(yield* run(["bank", "list", ...email]), /\tlast sync \d{4}-/);
+
+        // The running server's user has what was imported.
+        const token = yield* run(["token", "create", ...email]);
+        const synced = yield* HttpClientResponse.schemaBodyJson(Synced)(yield* diff(token));
+        assert.sameMembers(
+          synced.account.map(({ type }) => type),
+          ["debt", "ccard", "checking"],
+        );
+
+        assert.strictEqual(
+          yield* run(["bank", "delete", ...email, "--id", id]),
+          `Deleted the connection ${id}.`,
+        );
+        const gone = yield* Effect.flip(run(sync));
+        assert.deepInclude(gone, { _tag: "ConnectionNotFound" });
+      }),
+    { timeout: 60_000 },
   );
 
   it.effect("issues no token for an email nobody signed up with", () =>

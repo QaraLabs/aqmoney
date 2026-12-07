@@ -32,21 +32,33 @@ else in the root guide applies.
   `layerApp` for `serve`, `layerAdmin` for the commands that only open the database.
   `src/http.ts` holds routes and middleware that belong to no feature.
 - A feature is a folder (`auth/`, `oauth/`, `sync/`, `suggest/`, `mcp/`, `users/`,
-  `dictionary/`, `rates/`, `zenmoney/`, ...) with
+  `dictionary/`, `rates/`, `zenmoney/`, `banks/`, `receipts/`, ...) with
   one module per service and an `http.ts` for its routes. `persistence/` holds `Database` and the
   Drizzle tables (`persistence/schema/`).
 - `src/http/zenmoney.ts` holds the responses and body limits every ZenMoney-compatible route
   shares. `src/json/` keeps a number's source text through a parse and a write, and `src/money/`
   is the only place amounts are added up.
 - `testdata/probes/` holds recordings of ZenMoney's own answers, made on a throwaway account;
-  `src/sync/replay.test.ts`, `src/suggest/replay.test.ts`, `src/oauth/replay.test.ts` and
-  `src/mcp/http.test.ts` replay them.
+  `src/sync/replay.test.ts`, `src/suggest/replay.test.ts`, `src/oauth/replay.test.ts`,
+  `src/mcp/http.test.ts` and `src/receipts/Receipts.test.ts` replay them.
   [`docs/protocol/unknowns.md`](docs/protocol/unknowns.md) lists what no recording settles and
   what this server does there.
 - `mcp/` answers ZenMoney's MCP tools at `/mcp`: `Mcp.ts` runs a tool, `Ledger.ts` is what a tool
   reads and writes through, and the other modules hold the tools. Only the tool list is
   ZenMoney's; [`docs/protocol/mcp-implementation.md`](docs/protocol/mcp-implementation.md) says
   what ours do.
+- `banks/` is bank sync through ZenMoney's plugins (ZenPlugins, GPL-3.0, the submodule
+  `contrib/ZenPlugins`; never copy its source into `src/`). `Catalog.ts` reads the plugins of
+  the checkout, `Connections.ts` keeps a user's connections with their credentials sealed
+  (`seal.ts`, `AQMONEY_BANKS_KEY`), `PluginHost.ts` runs a plugin, `Statements.ts` writes what it
+  returned through `Sync`, and `Banks.ts` puts them together. `receipts/` answers
+  `/parse_qr_code/` with ZenPlugins' receipt fetchers through the same host.
+- ZenPlugins code never runs in the server's process. `PluginHost.ts` bundles a plugin with
+  esbuild and hands the text to `banks/host.ts`, a child that Node's permission model keeps from
+  the file system and from starting processes, and whose environment has no `AQMONEY_*`.
+  `host.ts` therefore imports nothing but `node:` builtins. A plugin's messages are for its user
+  and are never logged. `testdata/zenplugins/` is a made-up checkout for the tests; no test
+  reaches a bank.
 
 ## Rules
 
@@ -90,5 +102,5 @@ vp run @aqmoney/server#dev
 ```
 
 [`docs/operations/server.md`](../../docs/operations/server.md) is the runbook: every setting, the
-container, and the commands that manage users, tokens, OAuth clients and exchange rates. Keep it in step with
-the flags.
+container, and the commands that manage users, tokens, OAuth clients, exchange rates and bank
+connections. Keep it in step with the flags.

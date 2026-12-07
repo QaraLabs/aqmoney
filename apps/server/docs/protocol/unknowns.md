@@ -286,3 +286,60 @@ per entity and `deletion`. The token is used for the requests of that run only.
   What ZenMoney accepted is recorded request by request (300 objects each, deletions last); after
   a refusal half-way (422 `zenmoney_rejected` with ZenMoney's `message`) the next run sends the
   rest.
+
+## Receipts (`src/receipts`)
+
+`POST /parse_qr_code/` `{code}` answers a receipt by the text of its QR code. Recorded: a body
+without a code (probe 223) and a code that is no receipt's (probe 224). Everything else is ours.
+
+- The receipts come from ZenPlugins' receipt fetchers, as in ZenMoney's apps; whether ZenMoney's
+  server uses them too is not known. Without a ZenPlugins checkout a code of a Russian or Kazakh
+  receipt answers "not found", and nothing pretends to return items.
+- The answer for a receipt that is found has the keys, in the order, of two answers ZenMoney gave
+  in December 2026 to receipts of consumer.wofd.kz. Those answers hold a real purchase and are not
+  kept as recordings. `inn` is filled from an identifier of scheme INN only: ZenMoney answered
+  null for a Kazakh seller's BIN. `cardSum` adds cashless payments to card ones.
+- A receipt that the operator does not have, or not yet, is 404
+  `{"error":{"message":"Receipt not found","code":"notFound"}}`: the shape of probe 223, a guess.
+- A fetcher that fails, or takes more than 60 seconds, answers as probe 224 does (500
+  `{"error":"invalid_request"}`).
+- ZenMoney answers this route without CORS. A request that names an `Origin` gets
+  `Access-Control-Allow-Origin: *` here, and its preflight an answer, so a browser can call it.
+- A code that starts with `http://` and that no fetcher takes is asked again as `https://`.
+- The list of Kazakh operators that are recognised without a checkout (`src/receipts/qr.ts`) is
+  from public receipt links, not verified.
+
+## Bank sync (`src/banks`, ours, not a ZenMoney endpoint)
+
+ZenMoney runs ZenPlugins inside its apps and merges what a plugin returns there; none of that is
+public or recorded. `/v1/banks/*` and every rule below are ours.
+
+- An account of a statement is an account here that is not the debt account, has the same
+  currency and shares a `syncID` (the last four characters of a card or account number).
+  ZenPlugins widens that mask when two numbers of one result end alike; this does not, so two
+  such cards in one currency become one account. No match makes a new account, in the balance,
+  with `balanceCorrectionType: "request"`, which the diff turns into `enableCorrection: true`.
+- A plugin's `investment` account becomes `checking`. A loan or a deposit without its start date
+  and term fails the whole import.
+- One movement on an account of the statement is an income or an expense, two are a transfer. A
+  counterparty that a plugin describes by data and not by an account is dropped: only our side
+  is kept. A transaction without a movement of ours, without an amount, or of zero is skipped
+  and counted.
+- The amount is `|sum + fee|`. An `invoice` becomes `opIncome`/`opOutcome` when its currency has
+  an instrument. The merchant's title is both `payee` and `originalPayee`; the bank's id of a
+  movement is `incomeBankID`/`outcomeBankID`. The date is the calendar day in the server's time
+  zone (`TZ`). A new transaction is not `viewed`, and its category is suggested as for any push.
+- A transaction repeats one that has the same bank id on the same account, deleted ones included:
+  what the user deleted does not come back. Without bank ids, it repeats a live one with the same
+  date, accounts and amounts, each matched once. A hold that settled takes the bank's date,
+  amounts and bank ids and keeps what the user set; anything else that repeats is left alone.
+- An account with `enableCorrection` is made to hold the bank's balance by moving its
+  `startBalance`. ZenMoney may add a correction transaction instead. Loans and deposits are not
+  corrected.
+- A sync asks the bank for the time since the `startDate` setting, later since the midnight 14
+  days before the last successful sync, as ZenPlugins' own adapter does. Without a readable
+  `startDate` it is a year.
+- An account's `company` is the plugin's, when the dictionary has that company. The seeded
+  dictionary has none, so it is null unless ZenMoney's companies were imported.
+- Syncs are started by hand. There is no schedule: the plugins ask for SMS codes, and ZenMoney's
+  apps sync when they are opened.

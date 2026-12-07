@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+    <EditTextPreference android:key="login" obligatory="true" android:title="Login" android:dialogMessage="As on the bank&apos;s site"/>
+    <EditTextPreference android:key="password" obligatory="true" android:inputType="textPassword" android:title="Password"/>
+    <ListPreference android:key="currency" android:title="Currency" android:entries="Tenge|Ruble" android:entryValues="KZT|RUB" android:defaultValue="KZT"/>
+    <CheckBoxPreference android:key="savings" android:title="Savings" android:checked="true"/>
+    <EditTextPreference android:key="startDate" obligatory="true" android:inputType="date" android:title="From" android:defaultValue="2026-01-01T00:00:00.000Z"/>
+</PreferenceScreen>

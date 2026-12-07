@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A made-up plugin that looks for what the host must keep from it. -->
+<provider>
+    <id>nosybank</id>
+    <description>Reports what a plugin can reach of the server.</description>
+</provider>

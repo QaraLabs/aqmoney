@@ -11,6 +11,12 @@ import * as Authentication from "./auth/Authentication.ts";
 import * as ClientMetadata from "./auth/ClientMetadata.ts";
 import * as AuthHttp from "./auth/http.ts";
 import * as RateLimiter from "./auth/RateLimiter.ts";
+import * as Banks from "./banks/Banks.ts";
+import * as Catalog from "./banks/Catalog.ts";
+import * as Connections from "./banks/Connections.ts";
+import * as BanksHttp from "./banks/http.ts";
+import * as PluginHost from "./banks/PluginHost.ts";
+import * as Statements from "./banks/Statements.ts";
 import * as ServerConfig from "./config.ts";
 import * as Dictionary from "./dictionary/Dictionary.ts";
 import * as Http from "./http.ts";
@@ -20,6 +26,8 @@ import * as OAuthHttp from "./oauth/http.ts";
 import * as OAuth from "./oauth/OAuth.ts";
 import * as Database from "./persistence/Database.ts";
 import * as Rates from "./rates/Rates.ts";
+import * as ReceiptsHttp from "./receipts/http.ts";
+import * as Receipts from "./receipts/Receipts.ts";
 import * as ServerLogger from "./serverLogger.ts";
 import * as SuggestHttp from "./suggest/http.ts";
 import * as Suggest from "./suggest/Suggest.ts";
@@ -35,14 +43,18 @@ import * as ZenMoneyClient from "./zenmoney/ZenMoneyClient.ts";
 
 const layerRoutes = Layer.mergeAll(
   // Our own routes, for the web app.
-  Layer.mergeAll(Http.layerHealthRoute, AuthHttp.layerRoutes, ZenMoneyHttp.layerRoutes).pipe(
-    Layer.provide(Http.layerCors),
-  ),
+  Layer.mergeAll(
+    Http.layerHealthRoute,
+    AuthHttp.layerRoutes,
+    ZenMoneyHttp.layerRoutes,
+    BanksHttp.layerRoutes,
+  ).pipe(Layer.provide(Http.layerCors)),
   // ZenMoney's, with ZenMoney's own CORS and its 404 for everything else.
   SyncHttp.layerRoutes,
   SuggestHttp.layerRoutes,
   OAuthHttp.layerRoutes,
   McpHttp.layerRoutes,
+  ReceiptsHttp.layerRoutes,
   Http.layerFallbackRoute,
 );
 
@@ -53,8 +65,30 @@ const layerRoutes = Layer.mergeAll(
  */
 export const layerHttp = HttpRouter.serve(layerRoutes, { disableLogger: true });
 
-/** The services of the ZenMoney-compatible API, over `Auth`, `TagSuggester` and `Database`. */
-export const layerApi = Layer.mergeAll(Authentication.layer, OAuth.layer, Mcp.layer).pipe(
+/**
+ * Bank sync, over the sync engine and the dictionary. It runs ZenPlugins code in processes of
+ * its own, so it needs Node's services.
+ */
+export const layerBanks = Banks.layer.pipe(
+  Layer.provide(
+    Layer.mergeAll(Catalog.layer, Connections.layer, PluginHost.layer, Statements.layer),
+  ),
+);
+
+/** Receipts by QR code, fetched by ZenPlugins' receipt fetchers in the same host. */
+const layerReceipts = Receipts.layer.pipe(Layer.provide(PluginHost.layer));
+
+/**
+ * The services behind the routes: the ZenMoney-compatible API, bank sync and receipts, over
+ * `Auth`, `TagSuggester` and `Database`.
+ */
+export const layerApi = Layer.mergeAll(
+  Authentication.layer,
+  OAuth.layer,
+  Mcp.layer,
+  layerBanks,
+  layerReceipts,
+).pipe(
   Layer.provideMerge(Layer.mergeAll(Users.layer, RateLimiter.layer)),
   Layer.provideMerge(Layer.mergeAll(Sync.layer, Dictionary.layer)),
   Layer.provideMerge(Layer.mergeAll(Documents.layer, Suggest.layer)),
@@ -93,9 +127,16 @@ export const layerAdmin = Layer.mergeAll(
   Rates.layer.pipe(Layer.provide(FetchHttpClient.layer)),
 ).pipe(
   Layer.provide(Dictionary.layerSeed),
-  Layer.provide(Dictionary.layer),
-  Layer.provide(Documents.layer),
-  Layer.provide(Database.layer),
+  Layer.provideMerge(Dictionary.layer),
+  Layer.provideMerge(Documents.layer),
+  Layer.provideMerge(Database.layer),
+);
+
+/** What the `bank` commands work on: bank sync and the users, beside the rest of `layerAdmin`. */
+export const layerBankAdmin = Layer.mergeAll(layerBanks, Users.layer).pipe(
+  Layer.provide(Sync.layer),
+  Layer.provide(Suggest.layerTagSuggester),
+  Layer.provideMerge(layerAdmin),
 );
 
 const layerHttpServer = Layer.unwrap(
