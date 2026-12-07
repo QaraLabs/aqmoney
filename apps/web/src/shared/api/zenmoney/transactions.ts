@@ -13,7 +13,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fromUnits, type Money } from "#/lib/money";
 
 import { zenmoneyKeys } from "./keys";
-import { ReceiptUnavailableError } from "./receipts";
 import type { Account, Merchant, ReminderMarker, Transaction } from "./schema";
 import { liveResult, sessionFor, toRows, useCollections, useReplica } from "./session";
 
@@ -84,9 +83,11 @@ export function useReceiptDetails(code: string | null) {
     staleTime: Infinity,
     // "not found" may turn into a receipt once the operator has sent it
     gcTime: 5 * 60_000,
-    // ZenMoney fails about half of these calls and answers the same code on the next try: three tries
-    retry: (count, error) =>
-      count < 2 && !(error instanceof ReceiptUnavailableError && error.reason !== "failed"),
+    // A failed call can hold the reader for ~30 s, and some receipts never load, so trying again is
+    // theirs to choose: opening Split or coming back from the operator's tab does not repeat it.
+    retry: false,
+    retryOnMount: false,
+    refetchOnWindowFocus: false,
   });
 }
 

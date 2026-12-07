@@ -136,14 +136,14 @@ import {
   type EditorValues,
 } from "../lib/draft.ts";
 import { accountOptions, categoryOptions } from "../lib/options.ts";
-import { parseReceipt } from "../lib/receipt.ts";
+import { parseReceipt, receiptFrameUrl } from "../lib/receipt.ts";
 import { canSplit } from "../lib/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
 import { EditorCategories } from "./editor-categories.tsx";
 import { EditorDebtSide, EditorKind } from "./editor-kind.tsx";
 import { suggestCategories } from "../lib/suggest.ts";
 import { ReceiptScanner } from "./receipt-scanner.tsx";
-import { ReceiptDialog, ReceiptItems } from "./receipt-view.tsx";
+import { ReceiptDialog, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
 import { SplitDialog } from "./split-dialog.tsx";
 
 export function problemMessage(problem: EditorProblem): string {
@@ -1071,17 +1071,20 @@ function EditorForm({
               </div>
               <ReceiptItems code={receipt.code} ledger={ledger} instrument={amountInstrument} />
               <div className="flex flex-wrap gap-2">
-                {receipt.url && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setDialog("receipt")}
-                  >
-                    <ReceiptIcon data-icon="inline-start" />
-                    {m.receipt_open()}
-                  </Button>
-                )}
+                {receipt.url &&
+                  (receiptFrameUrl(receipt) ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setDialog("receipt")}
+                    >
+                      <ReceiptIcon data-icon="inline-start" />
+                      {m.receipt_open()}
+                    </Button>
+                  ) : (
+                    <ReceiptFrame receipt={receipt} />
+                  ))}
                 {splittable && savedReceipt?.code === receipt.code && (
                   <Button
                     type="button"

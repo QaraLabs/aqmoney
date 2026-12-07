@@ -56,8 +56,8 @@ export async function fetchReceipt(
     throw new ReceiptUnavailableError("failed");
   });
   const body: unknown = await response.json().catch(() => null);
-  // a 500 is not "no such receipt": ZenMoney fails about half its calls that way, after ~30 s, and
-  // answers the same code on the next try
+  // a 500 is not "no such receipt": ZenMoney fails many calls that way, often after ~30 s. The same
+  // code may load on the next try, or never
   if ([400, 404, 422].includes(response.status))
     throw new ReceiptUnavailableError("not-found", response.status);
   if (!response.ok) throw new ReceiptUnavailableError("failed", response.status);

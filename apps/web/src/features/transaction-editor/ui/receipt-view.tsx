@@ -19,13 +19,12 @@ import { ReceiptUnavailableError, type ReceiptItem } from "#/shared/api/zenmoney
 import { useReceiptDetails } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import type { Receipt } from "../lib/receipt.ts";
+import { receiptFrameUrl, type Receipt } from "../lib/receipt.ts";
 
 // A receipt's items, as ZenMoney reads them through the app's server (shared/api/zenmoney/receipts.ts),
 // and, for a receipt with a public page, that page as its fiscal operator shows it. The page is
 // framed rather than read: the operators' APIs refuse requests from other sites, but most of
-// their pages may be framed (wofd.kz and oofd.kz may; ofd1.kz refuses, hence the link beside
-// it). The frame is another site, so it learns nothing of this page beyond the receipt it shows.
+// their pages may be framed (`receiptFrameUrl`); the others are only a link. The frame is another site, so it learns nothing of this page beyond the receipt it shows.
 
 const unavailableText: Record<ReceiptUnavailableError["reason"], () => string> = {
   "not-found": m.receipt_unavailable_not_found,
@@ -137,30 +136,38 @@ export function ReceiptItems({
   );
 }
 
-/** The operator's page for a receipt with a link, or a note that it has none. */
+/**
+ * The operator's page for a receipt with a link (only the link when the page cannot be framed), or
+ * a note that it has none.
+ */
 export function ReceiptFrame({ receipt, className }: { receipt: Receipt; className?: string }) {
   if (!receipt.url) {
     return <p className="type-label text-muted-foreground">{m.receipt_no_page()}</p>;
   }
+  const frameUrl = receiptFrameUrl(receipt);
+  const link = (
+    <a
+      href={receipt.url}
+      target="_blank"
+      rel="noreferrer noopener"
+      className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "self-start")}
+    >
+      <ArrowSquareOutIcon data-icon="inline-start" />
+      {m.receipt_open_tab()}
+    </a>
+  );
+  if (!frameUrl) return link;
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
       <iframe
-        src={receipt.url}
+        src={frameUrl}
         title={m.receipt_frame_title()}
         referrerPolicy="no-referrer"
         // the operator's page is a script-driven app that loads the receipt from its own origin
         sandbox="allow-scripts allow-same-origin"
         className="min-h-80 w-full flex-1 rounded-2xl border border-border"
       />
-      <a
-        href={receipt.url}
-        target="_blank"
-        rel="noreferrer noopener"
-        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "self-start")}
-      >
-        <ArrowSquareOutIcon data-icon="inline-start" />
-        {m.receipt_open_tab()}
-      </a>
+      {link}
     </div>
   );
 }
