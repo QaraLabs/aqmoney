@@ -1,0 +1,11 @@
+# The build context is the repository root. Nothing of it reaches the build but what the server
+# is installed and run from: no .env, no database, no other app.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!patches
+!apps/server/package.json
+!apps/server/drizzle
+!apps/server/src
+**/*.test.ts

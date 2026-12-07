@@ -109,7 +109,8 @@ it.effect("creates an instrument per currency with a rate and moves only the cha
     yield* dictionary.seedIfEmpty;
     assert.isUndefined(yield* dictionary.instrumentId("KZT"));
 
-    yield* rates.refresh;
+    // USD, KZT and ISK: XDR and BTC are not ISO 4217 currencies, and RUB is the unit.
+    assert.strictEqual(yield* rates.refresh, 3);
     // The Bank of Russia's rate where it has one, the currency API's for the rest; a code that
     // is not an ISO currency gets no instrument.
     assert.deepStrictEqual(yield* instruments(["RUB", "USD", "KZT", "ISK", "BTC"]), [
@@ -158,7 +159,7 @@ it.effect("keeps what is stored when no source answers", () => {
     const failure = yield* Effect.flip(rates.refresh);
     assert.deepStrictEqual(
       failure,
-      new Rates.RatesUnavailable({ source: "bank-of-russia", reason: "body" }),
+      new Rates.RatesUnavailable({ source: "bank-of-russia", reason: "body", stored: 0 }),
     );
     assert.deepStrictEqual(yield* instruments(["USD", "KZT", "ISK"]), before);
   }).pipe(Effect.provide(layerRates(sources)));
@@ -170,7 +171,7 @@ it.effect("stores the Bank of Russia's rates and reports the currency API's fail
     const failure = yield* Effect.flip(rates.refresh);
     assert.deepStrictEqual(
       failure,
-      new Rates.RatesUnavailable({ source: "currency-api", reason: "request" }),
+      new Rates.RatesUnavailable({ source: "currency-api", reason: "request", stored: 2 }),
     );
     assert.deepStrictEqual(
       (yield* instruments(["USD", "ISK"])).map(({ shortTitle }) => shortTitle),

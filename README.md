@@ -6,7 +6,7 @@ AqMoney runs in your browser and talks to the ZenMoney API directly, with no sep
 or analytics.
 
 [Web app](https://aqmoney.app) · [Self-hosting](docs/operations/deployment.md) ·
-[Docs](docs/README.md) · [Issues](https://github.com/QaraLabs/aqmoney/issues)
+[Server](docs/operations/server.md) · [Docs](docs/README.md) · [Issues](https://github.com/QaraLabs/aqmoney/issues)
 
 <!-- The landing page's own screenshot (apps/web/public/landing), so the two never drift apart. -->
 <picture>

@@ -6,6 +6,7 @@ import { Command, Flag } from "effect/cli";
 
 import * as ServerConfig from "../config.ts";
 import { runServer } from "../server.ts";
+import { authSecret, dbFlag } from "./config.ts";
 
 const flags = {
   host: Flag.String("host").pipe(
@@ -23,11 +24,7 @@ const flags = {
     Flag.withFallbackConfig(Config.String("AQMONEY_PUBLIC_URL")),
     Flag.withDefault("http://localhost:8080"),
   ),
-  db: Flag.String("db").pipe(
-    Flag.withDescription("SQLite file, created if missing (AQMONEY_DB)."),
-    Flag.withFallbackConfig(Config.String("AQMONEY_DB")),
-    Flag.withDefault("data/aqmoney.db"),
-  ),
+  db: dbFlag,
   webOrigins: Flag.String("web-origins").pipe(
     Flag.withDescription("Origins of the web app, comma-separated (AQMONEY_WEB_ORIGINS)."),
     Flag.withFallbackConfig(Config.String("AQMONEY_WEB_ORIGINS")),
@@ -70,15 +67,13 @@ export const serveCommand = Command.make(
     rateEvery,
     ratesEvery,
   }) {
-    // Environment only: a flag would show the secret in the process list.
-    const authSecret = yield* Config.Redacted("AQMONEY_AUTH_SECRET");
     return yield* runServer.pipe(
       Effect.provideService(ServerConfig.ServerConfig, {
         host,
         port,
         publicUrl: publicUrl.replace(/\/+$/, ""),
         dbPath: db,
-        authSecret,
+        authSecret: yield* authSecret,
         webOrigins: webOrigins.split(",").map((origin) => origin.trim()),
         rateBurst,
         rateEvery,

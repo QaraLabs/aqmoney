@@ -75,6 +75,20 @@ export const layerApp = layerHttp.pipe(
   Layer.provide(Database.layer),
 );
 
+/**
+ * What the commands other than `serve` work on: the same database, migrated and with its
+ * dictionary seeded, and no listener.
+ */
+export const layerAdmin = Layer.mergeAll(
+  Auth.layer,
+  Rates.layer.pipe(Layer.provide(FetchHttpClient.layer)),
+).pipe(
+  Layer.provide(Dictionary.layerSeed),
+  Layer.provide(Dictionary.layer),
+  Layer.provide(Documents.layer),
+  Layer.provide(Database.layer),
+);
+
 const layerHttpServer = Layer.unwrap(
   Effect.gen(function* () {
     const { host, port } = yield* ServerConfig.ServerConfig;

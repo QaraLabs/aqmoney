@@ -26,7 +26,8 @@ else in the root guide applies.
 ## Layout
 
 - `src/bin.ts` runs the CLI; `src/cli.ts` is the root command and `src/cli/` its subcommands.
-- `src/config.ts` is `ServerConfig`, what `serve` was told. `src/server.ts` composes the layers.
+- `src/config.ts` is `ServerConfig`, what `serve` was told. `src/server.ts` composes the layers:
+  `layerApp` for `serve`, `layerAdmin` for the commands that only open the database.
   `src/http.ts` holds routes and middleware that belong to no feature.
 - A feature is a folder (`auth/`, `sync/`, `suggest/`, `users/`, `dictionary/`, `rates/`,
   `zenmoney/`, ...) with
@@ -80,3 +81,7 @@ pre-1.0 Drizzle API.
 cp .env.example .env      # set AQMONEY_AUTH_SECRET
 vp run @aqmoney/server#dev
 ```
+
+[`docs/operations/server.md`](../../docs/operations/server.md) is the runbook: every setting, the
+container, and the commands that manage users, tokens and exchange rates. Keep it in step with
+the flags.

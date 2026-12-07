@@ -1,0 +1,131 @@
+# Running the AqMoney server
+
+`@aqmoney/server` (`apps/server`) is a ZenMoney-compatible API on Node 24. It is one process and one SQLite file. The web app does not call it yet, and where it will be hosted is not decided: this page covers running it yourself.
+
+## Configuration
+
+Every setting of `serve` is a flag with an environment variable behind it. The flag wins.
+
+| Flag            | Variable              | Default                 | Meaning                                                                                             |
+| --------------- | --------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `--host`        | `AQMONEY_HOST`        | `127.0.0.1`             | Address to listen on.                                                                               |
+| `--port`        | `AQMONEY_PORT`        | `8080`                  | Port to listen on.                                                                                  |
+| `--public-url`  | `AQMONEY_PUBLIC_URL`  | `http://localhost:8080` | Where clients reach the server. Auth URLs are built from it.                                        |
+| `--db`          | `AQMONEY_DB`          | `data/aqmoney.db`       | The SQLite file, created if missing. Relative to the working directory.                             |
+| `--web-origins` | `AQMONEY_WEB_ORIGINS` | `http://localhost:3000` | Origins of the web app, comma-separated. Only they may call the server's own routes from a browser. |
+| `--rate-burst`  | `AQMONEY_RATE_BURST`  | `120`                   | Per-user request limit: requests in a burst.                                                        |
+| `--rate-every`  | `AQMONEY_RATE_EVERY`  | `500 millis`            | Per-user request limit: time for one request to come back.                                          |
+| `--rates-every` | `AQMONEY_RATES_EVERY` | `6 hours`               | How often exchange rates are fetched. `0` for never.                                                |
+
+Two values are read from the environment only, so they never show in the process list:
+
+- `AQMONEY_AUTH_SECRET` is required by every command. It signs sessions. Generate one with `openssl rand -base64 32` and keep it: a new secret signs every browser out.
+- `AQMONEY_PASSWORD` is the password of the user that `user create` makes. It is optional; see below.
+
+The other commands (`user create`, `token create`, `rates fetch`) take `--db` and nothing else from the table. They open the same file as `serve`, and are safe to run while it is running.
+
+## Run it locally
+
+```sh
+cp apps/server/.env.example apps/server/.env   # set AQMONEY_AUTH_SECRET
+vp run @aqmoney/server#dev                     # restarts on change
+vp run @aqmoney/server#start                   # no watcher
+```
+
+Both read `apps/server/.env`. Run another command from `apps/server` the same way:
+
+```sh
+node --env-file-if-exists=.env src/bin.ts rates fetch
+node --env-file-if-exists=.env src/bin.ts --help
+```
+
+`GET /health` answers `ok` once the database is migrated.
+
+## Run it in a container
+
+Build from the repository root. The build needs the workspace's lockfile, catalog and patches, which live there.
+
+```sh
+docker build -f apps/server/Dockerfile -t aqmoney-server .
+docker run -d --name aqmoney-server --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 -v aqmoney:/data \
+  -e AQMONEY_AUTH_SECRET="$(openssl rand -base64 32)" \
+  -e AQMONEY_PUBLIC_URL=https://api.example.com \
+  -e AQMONEY_WEB_ORIGINS=https://money.example.com \
+  aqmoney-server
+```
+
+The image listens on `0.0.0.0:8080` and keeps the database at `/data/aqmoney.db`, on the volume. It runs as the `node` user. Put TLS in front of it with a reverse proxy and set `AQMONEY_PUBLIC_URL` to the address the proxy serves.
+
+Keep the secret somewhere that outlives the container, such as an env file passed with `--env-file`. The command above makes a new one each time it is run.
+
+The image's health check calls `/health` on `AQMONEY_PORT`. Change the port with that variable, not with `--port`, or the check will fail.
+
+The image runs `aqmoney-server serve`. Anything after the image name replaces `serve`, and `aqmoney-server` is on the path inside the container:
+
+```sh
+docker run --rm aqmoney-server --help
+docker exec aqmoney-server aqmoney-server rates fetch
+```
+
+`docker stop` ends the server cleanly. It exits with code 130.
+
+## Create the first user and a token
+
+A user's main currency needs an exchange rate before they can be created; the ruble always has one. `serve` fetches rates when it starts, unless `AQMONEY_RATES_EVERY` is `0`. To fetch them now:
+
+```sh
+docker exec aqmoney-server aqmoney-server rates fetch
+```
+
+It prints how many currencies it stored. It exits with an error if one of the two sources did not answer, after storing what the other one gave.
+
+Create the user. The password is never a flag. It comes from `AQMONEY_PASSWORD`, else from a hidden prompt at a terminal, else from the first line of standard input:
+
+```sh
+docker exec -it aqmoney-server aqmoney-server user create \
+  --email dana@example.com --name Dana --currency KZT --country KZ
+```
+
+```sh
+printf '%s\n' "$PASSWORD" | docker exec -i aqmoney-server aqmoney-server user create \
+  --email dana@example.com --name Dana --currency KZT
+```
+
+This is the same sign-up the web app makes, with the same checks. A refusal names better-auth's code, such as `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL`, `PASSWORD_TOO_SHORT` (under 8 characters), `VALIDATION_ERROR` (an unknown currency or country) or `CURRENCY_UNAVAILABLE` (no exchange rate yet).
+
+Then make a bearer token for a client of the ZenMoney-compatible API:
+
+```sh
+TOKEN=$(docker exec aqmoney-server aqmoney-server token create --email dana@example.com)
+curl -X POST https://api.example.com/v8/diff/ \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"currentClientTimestamp":0,"serverTimestamp":0}'
+```
+
+The token is printed once, alone on standard output; the note about its lifetime goes to standard error. It is a session of that user, like the one a sign-in makes. It expires 7 days after it was made. Using it moves that forward to 7 days from the use, at most once a day, so a client that syncs every week keeps its token and an idle one loses it. Each run makes a new token and leaves the earlier ones valid. There is no command to revoke one yet.
+
+## Back up the database
+
+All state is the SQLite file. It runs in WAL mode, so recent writes sit in `aqmoney.db-wal` beside it. Do not copy `aqmoney.db` alone from a running server.
+
+Take a consistent copy while the server runs, then move it off the volume:
+
+```sh
+docker exec aqmoney-server node -e \
+  "new (require('node:sqlite').DatabaseSync)('/data/aqmoney.db').exec(\"VACUUM INTO '/data/backup.db'\")"
+docker cp aqmoney-server:/data/backup.db ./aqmoney-$(date +%F).db
+docker exec aqmoney-server rm /data/backup.db
+```
+
+`VACUUM INTO` refuses to overwrite a file, so remove the copy after taking it. Outside a container, `sqlite3 data/aqmoney.db ".backup backup.db"` does the same.
+
+To restore, stop the server, replace `aqmoney.db` with the copy, delete `aqmoney.db-wal` and `aqmoney.db-shm`, and start it again with the same `AQMONEY_AUTH_SECRET`. The backup holds finance data and password hashes: store it as you would store those.
+
+## Upgrade
+
+1. Back up the database.
+2. Build the new image.
+3. Replace the container, keeping the volume and the secret: `docker rm -f aqmoney-server`, then the `docker run` above.
+
+The server applies pending database migrations when it starts, before it answers `/health`. So does every other command. Migrations only go forward: to return to an older version, restore the backup taken before the upgrade.
