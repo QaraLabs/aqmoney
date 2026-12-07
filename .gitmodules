@@ -1,3 +1,8 @@
-[submodule "third_party/zenmoney-assets"]
-	path = third_party/zenmoney-assets
-	url = https://github.com/QaraLabs/aqmoney-zenmoney-assets
+[submodule "third_party/banks"]
+	path = third_party/banks
+	url = https://github.com/zenmoney/banks
+	shallow = true
+[submodule "third_party/zerro"]
+	path = third_party/zerro
+	url = https://github.com/ardov/zerro
+	shallow = true

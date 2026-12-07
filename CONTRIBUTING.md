@@ -8,7 +8,7 @@ How changes reach `main`, for people and agents alike. Coding rules live in
 The repository is a [Vite+](https://viteplus.dev) monorepo. Install the `vp` CLI, then:
 
 ```bash
-git submodule update --init --recursive --depth 1   # ZenMoney's artwork (third_party/zenmoney-assets)
+git submodule update --init --depth 1   # ZenMoney's artwork (third_party/banks, third_party/zerro)
 vp install        # install dependencies
 vp run dev        # start the web app on http://localhost:3000
 vp check          # format, lint and type-check

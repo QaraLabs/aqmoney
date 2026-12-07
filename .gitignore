@@ -25,5 +25,5 @@ skills-lock.json
 /data/
 *.snapshot.json
 # Design copies of ZenMoney's bank artwork stay local; the app reads the artwork from the
-# third_party/zenmoney-assets submodule
+# third_party/banks submodule
 /design/icons/banks/
