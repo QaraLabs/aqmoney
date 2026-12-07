@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vp run @aqmoney/web#dev",
-    "ready": "vp check && vp run -r test && vp run -r build"
+    "ready": "vp check && vp run -r test && vp run -r build",
+    "sync:repos": "node scripts/sync-reference-repos.ts"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
     "@tanstack/intent": "catalog:",
+    "@types/node": "catalog:",
     "vite-plus": "catalog:"
   },
   "devEngines": {

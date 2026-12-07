@@ -1,0 +1,74 @@
+# Server agent guide
+
+`@aqmoney/server` is a Node server that behaves like ZenMoney's API, so AqMoney can run against
+our own backend. It is modelled on t3code's `apps/server`. Before writing Effect code, read
+`.repos/effect/LLMS.md` and the example it links for the task, and look at how
+`.repos/t3code/apps/server` solves the same problem (`vp run sync:repos` fetches both). Effect's
+API changes between versions: trust that checkout, which matches the installed version, over
+memory.
+
+These rules replace the root guide's "TypeScript and React" section for this package. Everything
+else in the root guide applies.
+
+## Stack
+
+- **Effect 4** for everything that runs: services and layers, `effect/http` for the server,
+  `effect/cli` for commands, `Schema` for every boundary, `Schema.TaggedError` for failures,
+  Effect logging. No zod here.
+- **SQLite** through `node:sqlite`, one file. **Drizzle 1.0** (`drizzle-orm/effect-sqlite-node`
+  over `@effect/sql-sqlite-node`) for tables and queries: a query is an Effect.
+- **better-auth** for accounts, sessions and, later, OAuth. It is the one promise-based part; it
+  lives behind the `Auth` service and nothing else imports it.
+- Node runs the source directly (`node src/bin.ts`), so only erasable syntax: no enums,
+  namespaces or parameter properties, and relative imports end in `.ts`.
+- Tests are `@effect/vitest` on `vite-plus/test` (`it.effect`, `it.layer`).
+
+## Layout
+
+- `src/bin.ts` runs the CLI; `src/cli.ts` is the root command and `src/cli/` its subcommands.
+- `src/config.ts` is `ServerConfig`, what `serve` was told. `src/server.ts` composes the layers.
+  `src/http.ts` holds routes and middleware that belong to no feature.
+- A feature is a folder (`auth/`, later `sync/`, `suggest/`, ...) with one module per service and
+  an `http.ts` for its routes. `persistence/` holds `Database` and the Drizzle tables
+  (`persistence/schema/`).
+
+## Rules
+
+- A service module, in order: imports, errors and schemas, the `Context.Service` class with its
+  interface inline, a private `make`, then `layer`. Dependencies come from the environment
+  (`yield* Database.Database`), not as arguments.
+- Import Effect modules as namespaces from their subpaths (`import * as Effect from
+  "effect/Effect"`), and a service module the same way (`import * as Auth from "./Auth.ts"`, then
+  `Auth.Auth` and `Auth.layer`).
+- A route handler decodes the request, calls one service method and maps its errors to a
+  response. Logic lives in the service, where the CLI and other transports reach it too.
+- Reusable effectful functions are `Effect.fn("Service.operation")`; `Effect.gen` is for inline
+  programs and layer construction.
+- Errors carry structured fields and a fixed message, never a payload, token or amount. Nothing
+  logs a request body or a URL: auth links carry tokens in theirs.
+- No `runPromise` outside `bin.ts` and an adapter for a promise-based library.
+- ZenMoney-compatible routes follow the recorded behaviour, odd choices included. Where it is not
+  known, say so in the code; do not present a guess as ZenMoney's.
+
+## Database changes
+
+Edit or add a table under `src/persistence/schema/`, then run
+`vp run @aqmoney/server#db:generate` and commit the new folder under `drizzle/`. The server
+applies pending migrations at start. Never edit a committed migration.
+
+`persistence/schema/auth.ts` belongs to better-auth. After changing `src/auth/options.ts` (a
+plugin, a field), regenerate it, then write the migration as above:
+
+```sh
+pnpm dlx auth@<the better-auth version> generate --config auth.config.ts --output src/persistence/schema/auth.ts -y
+```
+
+Delete the `relations(...)` block the CLI appends and the `relations` import: that is the
+pre-1.0 Drizzle API.
+
+## Run
+
+```sh
+cp .env.example .env      # set AQMONEY_AUTH_SECRET
+vp run @aqmoney/server#dev
+```
