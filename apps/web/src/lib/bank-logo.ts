@@ -1,11 +1,11 @@
 // ZenMoney's bank logos, keyed by `account.company`. The API sends only the company id, so the
 // logo is the icon of the institution whose folder carries it: `<name>_<companyId>-<cc>/icon.svg`
-// in the zenmoney/banks submodule (third_party/banks). Nothing is copied here.
+// in the zenmoney/banks submodule (contrib/banks). Nothing is copied here.
 //
 // `?no-inline` keeps every logo a separate hashed file under the app's base path: most are under
 // Vite's inline limit and would otherwise land in the bundle as data URLs. The bundle carries only
 // the id → URL map, and a browser fetches the logos it shows.
-const files = import.meta.glob<string>("../../../../third_party/banks/banks/*/icon.svg", {
+const files = import.meta.glob<string>("../../../../contrib/banks/banks/*/icon.svg", {
   query: "?no-inline",
   import: "default",
   eager: true,

@@ -6,11 +6,11 @@ import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 // ZenMoney names a category's icon by an id such as `1001_bunch_ingredients`. Its own artwork
 // for the id comes first: it is the icon the user picked in ZenMoney. ZenMoney publishes no
 // category icons itself; they are read from the Zerro submodule, which keeps them under ZenMoney's
-// names (third_party/zerro). Each file is one colour, drawn through a mask in the
+// names (contrib/zerro). Each file is one colour, drawn through a mask in the
 // chip's colour.
 // `?no-inline` keeps each a separate hashed file rather than a data URL in the bundle.
 const ASSET_FILES = import.meta.glob<string>(
-  "../../../../third_party/zerro/src/6-shared/zenmoney-assets/categories/a*.svg",
+  "../../../../contrib/zerro/src/6-shared/zenmoney-assets/categories/a*.svg",
   {
     query: "?no-inline",
     import: "default",

@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          # ZenMoney's artwork (third_party/banks, third_party/zerro)
+          # ZenMoney's artwork (contrib/banks, contrib/zerro)
           submodules: true
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:

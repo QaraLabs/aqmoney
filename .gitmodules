@@ -1,8 +1,8 @@
-[submodule "third_party/banks"]
-	path = third_party/banks
+[submodule "contrib/banks"]
+	path = contrib/banks
 	url = https://github.com/zenmoney/banks
 	shallow = true
-[submodule "third_party/zerro"]
-	path = third_party/zerro
+[submodule "contrib/zerro"]
+	path = contrib/zerro
 	url = https://github.com/ardov/zerro
 	shallow = true
