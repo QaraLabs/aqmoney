@@ -15,3 +15,5 @@ reading a single source file does not show. Most code changes do not need a doc 
 ## Operations
 
 - [Deployment](./operations/deployment.md) — self-hosting on Cloudflare Workers and CI previews
+- [Server](./operations/server.md) — running the AqMoney server: configuration, the container,
+  users and tokens, backups, upgrades

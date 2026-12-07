@@ -34,12 +34,12 @@ export class Dictionary extends Context.Service<
     /**
      * Stores the rates of one day (YYYY-MM-DD; RUB per unit as decimal text, by currency code)
      * and brings the instruments in line with the rate history. Codes that are not ISO 4217
-     * currencies are left out.
+     * currencies are left out. Answers how many currencies' rates were stored.
      */
     readonly storeRates: (
       date: string,
       rates: ReadonlyMap<string, string>,
-    ) => Effect.Effect<void, Database.DatabaseError>;
+    ) => Effect.Effect<number, Database.DatabaseError>;
   }
 >()("aqmoney/server/dictionary/Dictionary") {}
 
@@ -154,7 +154,7 @@ const make = Effect.gen(function* () {
       (stored) => new Map([...stored].map(([code, instrument]) => [code, instrument.id])),
     ),
     storeRates: Effect.fn("Dictionary.storeRates")(function* (date, published) {
-      yield* documents.transaction(
+      return yield* documents.transaction(
         Effect.gen(function* () {
           const stored = yield* storedInstruments;
           const rows = currencies.flatMap((currency) => {
@@ -174,6 +174,7 @@ const make = Effect.gen(function* () {
               .pipe(Database.failed("store exchange rates"));
           }
           yield* refreshInstruments(yield* seconds);
+          return rows.length;
         }),
       );
     }),

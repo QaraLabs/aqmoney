@@ -1,8 +1,11 @@
 import { Command } from "effect/cli";
 
+import { ratesCommand } from "./cli/rates.ts";
 import { serveCommand } from "./cli/serve.ts";
+import { tokenCommand } from "./cli/token.ts";
+import { userCommand } from "./cli/user.ts";
 
 export const cli = Command.make("aqmoney-server").pipe(
   Command.withDescription("The AqMoney server: a ZenMoney-compatible API."),
-  Command.withSubcommands([serveCommand]),
+  Command.withSubcommands([serveCommand, userCommand, tokenCommand, ratesCommand]),
 );

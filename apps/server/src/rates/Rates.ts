@@ -18,6 +18,8 @@ import { bankOfRussiaUrl, currencyApiUrl, parseBankOfRussia, parseCurrencyApi } 
 export class RatesUnavailable extends Schema.TaggedError<RatesUnavailable>()("RatesUnavailable", {
   source: Schema.Literals(["bank-of-russia", "currency-api"]),
   reason: Schema.Literals(["request", "body"]),
+  /** The currencies whose rate was stored all the same, from the other source. */
+  stored: Schema.Number,
 }) {
   override get message(): string {
     return `No exchange rates from ${this.source}`;
@@ -36,9 +38,10 @@ export class Rates extends Context.Service<
      * currency API is asked only for the currencies the Bank of Russia leaves out, or for all of
      * them when the Bank of Russia does not answer (its site is unreachable from some networks,
      * and without rates there is no instrument but RUB). What one source gave is stored even when
-     * the other failed; the failure is still reported, the Bank of Russia's first.
+     * the other failed; the failure is still reported, the Bank of Russia's first. Answers how
+     * many currencies' rates were stored.
      */
-    readonly refresh: Effect.Effect<void, RatesUnavailable | DatabaseError>;
+    readonly refresh: Effect.Effect<number, RatesUnavailable | DatabaseError>;
   }
 >()("aqmoney/server/rates/Rates") {}
 
@@ -71,11 +74,11 @@ const make = Effect.gen(function* () {
     }).pipe(
       Effect.scoped,
       Effect.timeout(requestTimeout),
-      Effect.mapError(() => new RatesUnavailable({ source, reason: "request" })),
+      Effect.mapError(() => new RatesUnavailable({ source, reason: "request", stored: 0 })),
       Effect.flatMap((body) => {
         const rates = parse(body);
         return rates === undefined
-          ? Effect.fail(new RatesUnavailable({ source, reason: "body" }))
+          ? Effect.fail(new RatesUnavailable({ source, reason: "body", stored: 0 }))
           : Effect.succeed(rates);
       }),
     );
@@ -104,10 +107,12 @@ const make = Effect.gen(function* () {
           if (rate !== undefined) rates.set(code, rate);
         }
       }
-      yield* dictionary.storeRates(date, rates);
+      const stored = yield* dictionary.storeRates(date, rates);
       if (fallback !== undefined && Result.isFailure(fallback)) {
-        return yield* Result.isFailure(primary) ? primary.failure : fallback.failure;
+        const { reason, source } = Result.isFailure(primary) ? primary.failure : fallback.failure;
+        return yield* new RatesUnavailable({ source, reason, stored });
       }
+      return stored;
     }).pipe(Effect.withSpan("Rates.refresh")),
   });
 });

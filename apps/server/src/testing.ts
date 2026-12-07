@@ -141,6 +141,8 @@ export const layerProbeAuth = Layer.succeed(
             }
           : undefined,
       ),
+    createUser: () => Effect.die("The recordings sign nobody up"),
+    createToken: () => Effect.die("The recordings issue no token"),
   }),
 );
 
