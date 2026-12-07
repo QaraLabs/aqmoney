@@ -108,6 +108,42 @@ it.effect("imports an account: instrument ids are ours, the starter data is repl
   );
 });
 
+it.effect("takes ZenMoney's objects as they are", () => {
+  // Uncategorised on purpose: a new transaction with this payee would be given the cafe category.
+  const uncategorised = {
+    ...transaction("0f0f0f0f-0000-4000-8000-000000000022", false),
+    tag: null,
+    payee: "McDonalds",
+  };
+  const account = {
+    ...zenmoneyAccount,
+    tag: zenmoneyAccount.tag.map((tag) => ({ ...tag, title: "Кафе и рестораны" })),
+    account: zenmoneyAccount.account.map((row) =>
+      row.type === "cash" ? { ...row, type: "emoney" } : row,
+    ),
+    transaction: [uncategorised],
+  };
+  return Effect.gen(function* () {
+    const token = yield* signUp;
+    assert.strictEqual((yield* post(path, token, { token: "t" })).status, 200);
+    const Taken = Schema.Struct({
+      account: Schema.Array(Schema.Struct({ enableCorrection: Schema.Boolean })),
+      transaction: Schema.Array(
+        Schema.Struct({
+          tag: Schema.NullOr(Schema.Array(Schema.String)),
+          originalPayee: Schema.NullOr(Schema.String),
+        }),
+      ),
+    });
+    const sync = yield* fullSync(token, Taken);
+    assert.deepStrictEqual(
+      sync.account.map((row) => row.enableCorrection),
+      [false, false],
+    );
+    assert.deepStrictEqual(sync.transaction, [{ tag: null, originalPayee: null }]);
+  }).pipe(Effect.provide(layerServer(answering(account))));
+});
+
 it.effect("refuses a second import", () =>
   Effect.gen(function* () {
     const token = yield* signUp;

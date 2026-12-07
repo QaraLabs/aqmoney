@@ -178,6 +178,16 @@ const sync = Effect.fn("test.sync")(function* (cursor: number, extra: Sent = {},
   return yield* Schema.decodeUnknownEffect(Response)(result.body);
 });
 
+const decodeDocument = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+);
+
+/** A stored document. */
+const read = Effect.fnUntraced(function* (kind: string, id: string) {
+  const documents = yield* Documents.Documents;
+  return yield* decodeDocument(yield* documents.get(space, kind, id));
+});
+
 describe("Sync", () => {
   it.effect("answers a full sync, an incremental one and forceFetch", () =>
     engine(
@@ -394,6 +404,154 @@ describe("Sync", () => {
             [c]: null,
           },
         );
+      }),
+    ),
+  );
+
+  it.effect(
+    "takes a child tag before its parent, and an edit of it next to the parent's move",
+    () =>
+      engine(
+        Effect.gen(function* () {
+          const a = "00000000-0000-4000-8000-0000000000a1";
+          const b = "00000000-0000-4000-8000-0000000000b1";
+          const c = "00000000-0000-4000-8000-0000000000c1";
+          const created = yield* sync(1, { tag: [tag(b, a, 1), tag(a, null, 1), tag(c, null, 1)] });
+          assert.strictEqual(created.tag.find((row) => row.id === b)?.parent, a);
+          yield* later;
+          // The edit was made before the push: the move must not make it stale.
+          const edited = (yield* now) - 5;
+          yield* sync(1, {
+            tag: [tag(a, c, edited), { ...tag(b, a, edited), title: "edited" }],
+          });
+          const stored = yield* read("tag", b);
+          assert.deepStrictEqual([stored["title"], stored["parent"]], ["edited", c]);
+        }),
+      ),
+  );
+
+  it.effect("keeps a debt in the currency of the account the money moved on", () =>
+    engine(
+      Effect.gen(function* () {
+        const dollars = { ...account(acc1, "cash", 0), instrument: 840 };
+        yield* sync(1, {
+          account: [dollars, account(acc2, "debt", 0)],
+          transaction: [{ ...transaction(tx1, acc1, acc2, 30), payee: " Masha " }],
+        });
+        const lent = yield* read("transaction", tx1);
+        assert.deepStrictEqual(
+          [lent["incomeInstrument"], lent["outcomeInstrument"], lent["payee"]],
+          [840, 840, "Masha"],
+        );
+        yield* later;
+        // The account's new currency is the debt's too.
+        yield* sync(1, { account: [{ ...dollars, instrument: 398, changed: yield* now }] });
+        const moved = yield* read("transaction", tx1);
+        assert.deepStrictEqual([moved["incomeInstrument"], moved["outcomeInstrument"]], [398, 398]);
+      }),
+    ),
+  );
+
+  it.effect("protects the debt account and a debt's payee and merchant", () =>
+    engine(
+      Effect.gen(function* () {
+        const shop = "00000000-0000-4000-8000-0000000000e1";
+        const lent = { ...transaction(tx1, acc1, acc2, 30), payee: "Masha", merchant: shop };
+        const merchant = { id: shop, user: space, changed: 1, title: "Masha" };
+        yield* sync(1, {
+          account: [account(acc1, "cash", 0), account(acc2, "debt", 0)],
+          merchant: [merchant],
+          transaction: [lent],
+        });
+        yield* later;
+        yield* sync(1, deletion("account", acc2));
+        yield* sync(1, deletion("merchant", shop));
+        const full = yield* sync(0);
+        assert.lengthOf(full.account, 2);
+        assert.strictEqual((yield* read("transaction", tx1))["merchant"], shop);
+        const refused = yield* Effect.flip(
+          sync(1, { transaction: [{ ...lent, payee: " ", changed: yield* now }] }),
+        );
+        assert.strictEqual(refused._tag, "ValidationError");
+        yield* sync(1, deletion("transaction", tx1));
+        yield* sync(1, deletion("merchant", shop));
+        assert.strictEqual((yield* read("transaction", tx1))["merchant"], null);
+      }),
+    ),
+  );
+
+  it.effect("renames the payee of a merchant's transactions, an edit in the same push kept", () =>
+    engine(
+      Effect.gen(function* () {
+        const shop = "00000000-0000-4000-8000-0000000000e1";
+        const merchant = { id: shop, user: space, changed: 1, title: "Old" };
+        const paid = { ...transaction(tx1, acc1, acc1, 5), payee: "Old", merchant: shop };
+        yield* sync(1, {
+          account: [account(acc1, "cash", 0)],
+          merchant: [merchant],
+          transaction: [paid],
+        });
+        yield* later;
+        const changed = (yield* now) - 5;
+        yield* sync(1, {
+          merchant: [{ ...merchant, changed, title: "New" }],
+          transaction: [{ ...paid, changed, comment: "edited" }],
+        });
+        const stored = yield* read("transaction", tx1);
+        assert.deepStrictEqual(
+          [stored["payee"], stored["originalPayee"], stored["comment"]],
+          ["New", "Old", "edited"],
+        );
+      }),
+    ),
+  );
+
+  it.effect("removes a transaction whose amounts round to zero", () =>
+    engine(
+      Effect.gen(function* () {
+        yield* sync(1, {
+          account: [account(acc1, "cash", 10)],
+          transaction: [transaction(tx1, acc1, acc1, 5)],
+        });
+        yield* later;
+        const response = yield* sync(yield* now, {
+          transaction: [
+            { ...transaction(tx1, acc1, acc1, 0.00001), changed: yield* now },
+            transaction(tx2, acc1, acc1, 0.00001),
+          ],
+        });
+        assert.deepStrictEqual(
+          response.transaction.map((row) => [row.id, row.deleted]),
+          [[tx1, true]],
+        );
+        assert.strictEqual(response.account[0]?.balance, 10);
+        assert.lengthOf(response.deletion, 1);
+      }),
+    ),
+  );
+
+  it.effect("checks a reminder's repetition and keeps its days", () =>
+    engine(
+      Effect.gen(function* () {
+        const id = "00000000-0000-4000-8000-0000000000f1";
+        const plan = (interval: string | null, step: number, points: ReadonlyArray<number>) => ({
+          ...transaction(id, acc1, acc1, 5),
+          startDate: "2026-12-05",
+          endDate: null,
+          interval,
+          step,
+          points,
+        });
+        yield* sync(1, { account: [account(acc1, "cash", 0)] });
+        for (const bad of [plan("day", 0, [0]), plan("day", 1, [0, 1])]) {
+          const error = yield* Effect.flip(sync(1, { reminder: [bad] }));
+          assert.strictEqual(error._tag, "ValidationError");
+        }
+        yield* sync(1, { reminder: [plan("day", 7, [0, 2, 4])] });
+        assert.deepStrictEqual((yield* read("reminder", id))["points"], [0, 2, 4]);
+        yield* sync(1, { reminder: [{ ...plan(null, 1, []), changed: yield* now }] });
+        const once = yield* read("reminder", id);
+        assert.deepStrictEqual([once["step"], once["points"]], [0, [0]]);
       }),
     ),
   );
