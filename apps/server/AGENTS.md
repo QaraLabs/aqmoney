@@ -43,6 +43,15 @@ else in the root guide applies.
   `src/mcp/http.test.ts` and `src/receipts/Receipts.test.ts` replay them.
   [`docs/protocol/unknowns.md`](docs/protocol/unknowns.md) lists what no recording settles and
   what this server does there.
+  [`docs/protocol/sources.md`](docs/protocol/sources.md) lists ZenMoney's public repositories,
+  their licences and how they are used.
+- A live call to ZenMoney is made only to answer what the recordings cannot, and only on a test
+  account: `ZENMONEY_TEST_TOKEN` in the file `ZENMONEY_ENV_FILE` names. Never print, log, copy or
+  commit the token, and send it nowhere but `api.zenmoney.ru`. Use `tools/probe/zm.py`, one
+  process at a time, and keep its pacing: ZenMoney rate-limits. Back the account up first, prefix
+  what you create with `aqprobe`, delete it afterwards and compare with the backup. Never send
+  another user's id, never write system entities (instrument, company, country), and do no load
+  or security testing. Run `tools/probe/sanitize.py` on the logs before one becomes a recording.
 - `mcp/` answers ZenMoney's MCP tools at `/mcp`: `Mcp.ts` runs a tool, `Ledger.ts` is what a tool
   reads and writes through, and the other modules hold the tools. Only the tool list is
   ZenMoney's; [`docs/protocol/mcp-implementation.md`](docs/protocol/mcp-implementation.md) says
