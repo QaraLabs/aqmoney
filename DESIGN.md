@@ -252,8 +252,7 @@ Three zones, left to right:
   tall, with a screen's own action at its end), then each row of controls and each card 8px
   apart. Controls never sit beside the title on a phone (`PageHeaderControls`): they take
   full-width rows under it, so a header has the same shape in every language. A row's main
-  control fills it: the month picker, the search, a tab switch whose segments share the width;
-  the Savings period picker shares its row with the currency select, which keeps its width. A row of
+  control fills it: the period control, the search, a tab switch whose segments share the width. A row of
   switches that does not fit scrolls sideways instead of wrapping (`ScrollRow`): it starts on the
   edge, bleeds to the screen's or the card's edge so the next switch peeks in, fades over that
   bleed, snaps to a switch and draws no scrollbar. Chart legends scroll the same way inside their
@@ -420,8 +419,8 @@ the same token one step down), rail buttons 48px, `w-rail` 72px,
 toasts, dialogs, the phone's New transaction button) take `shadow-2xl`, and in dark they also step up to `surface-high`.
 
 One control height. Every control in a page header or a toolbar is exactly one `h-control` tall:
-buttons (New), the search field, segmented controls, selects, a menu's trigger, the month picker
-and filter chips. The border is drawn inside that height (a filled button's fill covers its
+buttons (New), the search field, segmented controls, selects, a menu's trigger, the period
+control and filter chips. The border is drawn inside that height (a filled button's fill covers its
 transparent border too), and nothing inside a control, an icon, a key cap or a chevron, makes it
 taller. They share the 10px radius and 16px side padding (12px beside a leading or trailing icon
 and inside a segmented control's segments), and centre their label and icons on one line.
@@ -529,8 +528,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   not tabs. Choices that change how the content is drawn rather than which figures it shows (a
   chart type, a grouping) share one `DropdownMenu` of radio groups whose trigger names the
   current choice ("Donut · Categories"). A screen has at most one row of switches above its first
-  card on desktop, and two compact rows on a phone; the month picker and the switch beside it
-  count as that row.
+  card on desktop, and two compact rows on a phone; the period control and the switch beside the
+  title count as that row.
 - **Corner menus.** The sign-in screen puts language and theme in its top-right corner, each a
   compact quiet select (`variant="quiet"`, no border, muted ink until
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
@@ -551,27 +550,28 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   an amount combine ("taxi 1500"). The text is the `q` param. The Overview's list has it as a plain
   field. On Transactions it is a filtered search, as GitLab's is: the filters that are on sit inside
   the field as tokens (Chip filter), each type, account, category and payee value, then "No category
-  only", "Refunds only" and "With a receipt only", and the text follows them; a period other than
-  all time leads them ("Period | This month ×", which brings back all time).
+  only", "Refunds only" and "With a receipt only", and the text follows them. The period is not a
+  token: the list's period control, after Filters, shows it.
   Focusing the field lists the fields with their icons (Type, Account, Category, Payee, then the
   three switches), narrowed by the word
   being typed; picking one takes that word, starts its token ("Category |") and lists its values
   from the ledger, narrowed as the value is typed, first one highlighted; picking a value ends the
   token and lists the fields again. A payee may be any text, offered after the ledger's names. In
   an empty field, Backspace reopens the last token on its field, to pick another value, and once
-  more drops the started token. A clear button at the field's end takes every token and the text.
+  more drops the started token. A clear button at the field's end takes every token and the text, and leaves the period.
   `/` focuses it; Esc closes the list, then drops a started token, then clears the text, then
   leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a row in
   Transactions opens its menu: Duplicate, then the list narrowed to its payee, its category and
   each of its accounts, each of which replaces the filters and the search and keeps the period.
 - **Filter panel.** Filters, an outline button after the search, holds
   every filter of Transactions: a popover under it (a sheet from the bottom on a phone, where the
-  button shows only its funnel). It shows no count: the search's tokens show each filter, and a
-  count coming and going would resize the search beside it. Period first, the period picker
-  across the panel's width; then Type, the four types as toggles; Account, Category and
+  button shows only its icon). While filters are on, their count stands where the funnel was, so
+  the button keeps its width and the search beside it never resizes. Type, the four types as
+  toggles; Account, Category and
   Payee, each a field of removable chips that searches the ledger's names; then "No category
   only", "Refunds only" and "With a receipt only" as switches; Clear
-  filters at the end, which brings back all time too. Each filter is its own search param (`types`, `accounts`, `categories`,
+  filters at the end. The period is not in the panel: it is the list's period control, after
+  Filters in the toolbar and on its own row on a phone. Each filter is its own search param (`types`, `accounts`, `categories`,
   `payees`, `uncategorised`, `refunds`, `receipts`; accounts and categories by id, so a rename keeps
   a link), and the panel keeps no state: each control reads its param and writes it back, so the
   search's tokens, a link and the panel always agree. Values of one filter are alternatives; different
@@ -625,33 +625,55 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   edge to resize it (or, focused, with the arrow keys). Columns, a toolbar button beside Summary,
   turns columns on and off, moves them and resets them. The columns give way to their minimum
   widths before the table scrolls sideways, so the amounts stay in view.
-- **Month picker.** The month a screen shows, as one outlined control: previous and next month on its
+- **Period control.** The time a screen covers is one control, the same on every screen: an
+  outlined pill at the end of the page header (in the toolbar on Transactions, after Filters),
+  the step back and the step on at its ends and the period's name between them (`PeriodStepper`).
+  `←` and `→` make the same steps on every screen, and the name opens the period's picker. It
+  names a month (Overview, Breakdown, Plans), a year (Plans' year table) or a span of days
+  (Savings, Trends, Transactions). Nothing else sits at the header's end: what a screen is about
+  (Expenses or Income, History or Upcoming) follows the title, and what changes one card (a chart
+  type, the currency a total is shown in) sits in that card.
+
+  The period follows the reader between screens, by the rail, a screen's shortcut and the command
+  menu alike: the month between Overview, Breakdown and Plans, with what it is compared with, and
+  the span between Savings and Trends. Transactions keeps its own, all time unless narrowed.
+
+- **Month picker.** The month in the period control: previous and next month on its
   ends, the month's name between them. The name opens a picker: a year stepper over a grid of the
   twelve months, the current month ringed, the chosen one filled, "This month" at the foot; every
   month from the first one with a transaction can be picked, with data or without, and arrows
   move through the grid. Before that first month there is nothing to show, so the step back, the
   months before it and `←` are disabled there. It writes the same `month` search param as the
-  arrows and `←` `→`. The year on Plans stops at that month's year in the same way.
-- **Compare with.** What a month is compared with on Overview and Breakdown, one outlined control
-  in the page header just before the month picker, in the URL as `compare` and kept when moving
-  between the two: the previous month (the default, left out of the URL), the same month a year
-  earlier, or a typical month, the average of the three months before, counting only months from
-  the ledger's first. It names the base: "vs Last month", "vs A year ago" or "vs Avg. month". Every
-  comparison on the page follows it: the stats' changes, the spending chart's dashed line,
+  arrows and `←` `→`. On Plans the picker opens with a Month | Year switch: Year shows the year's
+  table, and the control then names the year, steps by years and opens a grid of years, from the
+  first one with a transaction to the one after this one.
+- **Compare with.** What a month is compared with on Overview and Breakdown: a list at the foot of
+  the month picker, under a rule, as it belongs to the month. It is in the URL as `compare` and
+  kept when moving between the two: the previous month (the default, left out of the URL), the
+  same month a year earlier, or a typical month, the average of the three months before, counting
+  only months from the ledger's first. Each row names the base and the days or months it reads
+  ("Previous month · 1–5 Nov", "Typical month · Sept – Nov"); picking one keeps the picker open.
+  Every comparison on the page follows it: the stats' changes, the spending chart's dashed line,
   Breakdown's total and What changed, whose captions name the exact months or days ("−12% vs
-  November", "vs 1–5 Nov"). Its menu lists the three bases, each with the days it reads ("1–5 Nov",
-  "Average of Sept – Nov"), and nothing else. While a month runs, each base month is cut to as
+  November", "vs 1–5 Nov"), so the page says what it is compared with without a control in the
+  header. While a month runs, each base month is cut to as
   many days as have gone by, so its first days are not set against a whole month; the chart's
   dashed line still runs the base's whole month. A base the ledger does not reach back to has
   nothing to compare with, and the captions say so.
-- **Period picker.** The span Savings, Trends and Transactions cover, as one outlined control in the page header
-  naming it ("Past 12 months", "1 Jan – 30 Jun 2026") with a calendar icon, at least as wide as
-  the longest preset so switching presets moves nothing. It opens the screen's presets in a list
+- **Period picker.** The span Savings, Trends and Transactions cover, in the period control,
+  naming it ("Past 12 months", "1 Jan – 30 Jun 2026"); the name keeps a width, so switching
+  presets moves nothing. The ends step to the span of the same length before and after: a span
+  that opens with a month moves by its months (the year to date steps back to all of last year),
+  a span between the same day of two months by those months, any other by its days. A step that
+  lands on a preset is that preset again, the step on stops at today, the step back at the first
+  date with data, and all time has no steps. The name opens the screen's presets in a list
   beside a range calendar (two months from `lg`, one below; a sheet from the bottom on a phone,
   the presets in two columns over the month): a preset applies at once; on the calendar the first press
   picks the first day and the second the last, which applies. The calendar offers the first date
   with data to today, Monday first. The chosen preset is pressed, a picked range shows as Custom.
-  The URL says `period=1y` or `from=2026-01-01&to=2026-06-30`, both days included. Transactions
+  The URL says `period=1y` or `from=2026-01-01&to=2026-06-30`, both days included. Savings and
+  Trends offer the same presets (past month, 3 months, year to date, past 12 months, last year,
+  past 3 years, all time). Transactions
   also offers Today, Yesterday, This month (to today) and Last month, its months by the user's month
   start day, and opens on all time, so a search, an account or a person's debts shows its whole history; a link
   from a screen that goes by month ("All transactions" on the Overview) opens that month as its
@@ -975,10 +997,10 @@ Breakdown and Trends were tabs of one Analytics page, opens Trends with its rang
 
 The page header holds what changes the whole page: Expenses | Income (`\` flips it, named in
 the other side's tooltip) right after the title, as it says what the page is about, and the month
-picker at the row's end; on a phone the switch takes the row under the title and the month the
-next, both full width. For expenses, an "Optional only" toggle before the month picker narrows the
-whole page to optional categories (`optional` in the URL), and Compare with sits between it and
-the month picker. The View
+at the row's end, as on every screen; on a phone the switch takes the row under the title and the month the
+next, both full width. For expenses, an "Optional only" toggle beside the switch, checked while it
+is on, narrows the whole page to optional categories (`optional` in the URL): it qualifies
+Expenses, so it sits with it. Compare with is in the month picker. The View
 menu (the chart: donut, by month, tiles or bubbles; the grouping: categories or payees, both in
 the URL as `chart` and `by`) changes only the chart, so it sits at the end of the chart card's
 title row ("Expenses by category"), right-aligned, the same for every chart type; on a phone it is
@@ -1042,9 +1064,10 @@ Year in review is not designed yet.
 The savings set is every account marked as savings or of type deposit, editable by the user.
 Everything is shown in one display currency with daily historical rates.
 
-1. **Headline.** Total savings, change over the period as a delta pill, the period picker (past
-   month, 3 months, year to date, past 12 months, last year, all time, or days picked; year to
-   date when the URL names none) and the currency.
+1. **Headline.** Total savings and its change over the period as a delta pill. The currency the
+   totals are shown in is a small select beside the headline's label, as it is the unit of what
+   the card shows; the period (year to date when the URL names none) is the header's period
+   control.
 2. **Growth chart.** The value line in `savings` over a dashed net-contributions line. The gap
    between them is growth that the user did not deposit: interest and exchange-rate change. Hover
    shows the date, the total, each account, and contributions to date. A switch at the end of the legend's row stacks the area by
@@ -1082,12 +1105,12 @@ Everything is shown in one display currency with daily historical rates.
 ### Plans
 
 ZenMoney's own budgets, so its apps show the same; the planned operations behind them are rows in
-Transactions (Planned operations). One page, `/plan`, with a switch between Budget and Year;
-Option and 6 opens it, and on a phone it is in More. The switch sits right after the title, not at
-the row's end, so it stays put while what follows it changes with the view: the budget's side and
-month, or the year. On a phone it is the row under the title, and the view's controls take the
-rows after it, each full width: the month or the year is always the second row, so it stays put
-between Budget and Year, and the budget's side is the third. A link from when planned operations
+Transactions (Planned operations). One page, `/plan`, with a month's budget or the year's table;
+Option and 6 opens it, and on a phone it is in More. The period control at the header's end
+chooses between them, as a month and a year are the period's two units: its picker opens with a
+Month | Year switch, and the control names and steps the month or the year. The budget's side,
+Expenses | Income, follows the title as on Breakdown; the year's table shows both sides, so it has
+none. On a phone the side is the row under the title and the period the next. A link from when planned operations
 were here opens Transactions: a plan in its editor (`open`) opens there, and `view=planned` opens
 the list; `/plan` alone is the budget.
 

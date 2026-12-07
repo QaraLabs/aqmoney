@@ -51,9 +51,9 @@ import { AmountInput } from "#/components/money/amount-input.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import type { BreakdownKind } from "#/lib/breakdown.ts";
 import { comparisons, type CompareBase } from "#/lib/compare.ts";
-import { ComparePicker } from "#/components/compare-picker.tsx";
+import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
-import { MonthPicker } from "#/components/month-picker.tsx";
+import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
 import { PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
@@ -488,6 +488,7 @@ function Rows() {
 function Controls() {
   const [period, setPeriod] = useState<(typeof periods)[number]>("1y");
   const [month, setMonth] = useState<Month>(currentMonth());
+  const [year, setYear] = useState(() => new Date().getFullYear());
   const [kind, setKind] = useState<BreakdownKind>("expense");
   const [compare, setCompare] = useState<CompareBase>("previous");
   const options = comparisons(month, { today: isoDate(new Date()), startDay: 1, first: undefined });
@@ -495,20 +496,21 @@ function Controls() {
     <Section
       id="product-controls"
       title="Product controls"
-      description="Composed from the primitives: the page header, what the month is compared with, the month picker, chips, the segmented control and shortcut keys."
+      description="Composed from the primitives: the page header, the period controls (a month, a year, a span of days), chips, the segmented control and shortcut keys."
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <Example title="Page header" className="lg:col-span-2" stage="page">
           <PageHeader className="w-full">
             <PageHeaderTitle>Overview</PageHeaderTitle>
             <PageHeaderControls>
-              <ComparePicker
-                base={compare}
-                comparisons={options}
-                onBaseChange={setCompare}
+              <MonthPicker
+                month={month}
+                onMonthChange={setMonth}
+                footer={
+                  <CompareOptions base={compare} comparisons={options} onBaseChange={setCompare} />
+                }
                 className="max-sm:w-full"
               />
-              <MonthPicker month={month} onMonthChange={setMonth} className="max-sm:w-full" />
             </PageHeaderControls>
           </PageHeader>
         </Example>
@@ -587,10 +589,22 @@ function Controls() {
         </Example>
         <Example
           title="Month picker"
-          caption="Arrows step a month; the name opens a year of months. It stops at the first month with data."
+          caption="Arrows step a month; the name opens a year of months, and under them what a screen adds, as what the month is compared with. It stops at the first month with data."
         >
-          <MonthPicker month={month} onMonthChange={setMonth} />
+          <MonthPicker
+            month={month}
+            onMonthChange={setMonth}
+            footer={
+              <CompareOptions base={compare} comparisons={options} onBaseChange={setCompare} />
+            }
+          />
           <MonthPicker month={month} first={month} onMonthChange={setMonth} />
+        </Example>
+        <Example
+          title="Year picker"
+          caption="The same stepper for a year, as the Plans table has it."
+        >
+          <YearPicker year={year} first={year - 3} onYearChange={setYear} />
         </Example>
         <Example title="Segmented control" caption="One value, always set.">
           <SegmentedControl
@@ -655,7 +669,7 @@ function PeriodPickers() {
   return (
     <Example
       title="Period picker"
-      caption="The screen's presets beside a range calendar: a preset applies at once, two days make a custom range."
+      caption="The same stepper for a span of days: the arrows step to the span of the same length before and after; the name opens the screen's presets beside a range calendar."
     >
       {[
         { period: preset, set: setPreset },
@@ -664,7 +678,7 @@ function PeriodPickers() {
         <PeriodPicker
           key={index}
           period={period}
-          range={resolvePeriod(period, { today, first })}
+          resolve={(of) => resolvePeriod(of, { today, first })}
           presets={["1m", "3m", "ytd", "1y", "last-year", "all"]}
           first={first}
           today={today}

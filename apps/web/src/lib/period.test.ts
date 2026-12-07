@@ -10,6 +10,9 @@ import {
   periodToSearch,
   rangeDays,
   resolvePeriod,
+  stepPeriod,
+  stepRange,
+  type Period,
   type PeriodPreset,
 } from "./period";
 
@@ -175,5 +178,65 @@ describe("labels", () => {
     expect(label("2025-12-12", "2026-07-01", "en")).toBe("12 Dec 2025 – 30 Jun 2026");
     expect(label("2026-12-03", "2026-12-04", "en")).toBe("3 Dec 2026");
     expect(label("2026-01-01", "2026-07-01", "ru")).toMatch(/^1 янв\. – 30 июн\. 2026/);
+  });
+});
+
+describe("stepping", () => {
+  const options = { today: TODAY, first: "2024-03-10" };
+
+  it("moves a span that opens with a month by its months, the last one whole", () => {
+    const ytd = resolvePeriod("ytd", day);
+    expect(stepRange(ytd, -1, options)).toEqual({ first: "2025-01-01", last: "2025-12-31" });
+    expect(stepRange({ from: "2026-11-01", to: "2026-12-01" }, -1, options)).toEqual({
+      first: "2026-10-01",
+      last: "2026-10-31",
+    });
+  });
+
+  it("cuts the span after at today, so last year steps on to the year to date", () => {
+    expect(stepRange({ from: "2025-01-01", to: "2026-01-01" }, 1, options)).toEqual({
+      first: "2026-01-01",
+      last: TODAY,
+    });
+  });
+
+  it("moves a span between the same day of two months by those months", () => {
+    expect(stepRange(resolvePeriod("3m", day), -1, options)).toEqual({
+      first: "2026-06-03",
+      last: "2026-09-02",
+    });
+  });
+
+  it("moves any other span by its days", () => {
+    expect(stepRange({ from: "2026-11-10", to: "2026-11-17" }, -1, options)).toEqual({
+      first: "2026-11-03",
+      last: "2026-11-09",
+    });
+    expect(stepRange({ from: "2026-11-10", to: "2026-11-17" }, 1, options)).toEqual({
+      first: "2026-11-17",
+      last: "2026-11-23",
+    });
+  });
+
+  it("follows the user's month start day", () => {
+    expect(
+      stepRange({ from: "2026-10-25", to: "2026-11-25" }, -1, { ...options, startDay: 25 }),
+    ).toEqual({ first: "2026-09-25", last: "2026-10-24" });
+  });
+
+  it("has nothing after a span that reaches today, or before the first day with data", () => {
+    expect(stepRange(resolvePeriod("ytd", day), 1, options)).toBeNull();
+    expect(stepRange(resolvePeriod("1m", day), 1, options)).toBeNull();
+    expect(stepRange({ from: "2024-03-10", to: "2026-12-03" }, -1, options)).toBeNull();
+    expect(stepRange({ from: "2024-03-01", to: "2024-04-01" }, -1, options)).toBeNull();
+  });
+
+  it("names the preset a step lands on, and stays on all time", () => {
+    const presets = ["ytd", "last-year", "all"] as const;
+    const step = { ...options, presets, resolve: (p: Period) => resolvePeriod(p, options) };
+    expect(stepPeriod("ytd", -1, step)).toBe("last-year");
+    expect(stepPeriod("last-year", 1, step)).toBe("ytd");
+    expect(stepPeriod("last-year", -1, step)).toEqual({ first: "2024-01-01", last: "2024-12-31" });
+    expect(stepPeriod("all", -1, step)).toBeNull();
   });
 });

@@ -1,14 +1,7 @@
-import { CaretDownIcon } from "@phosphor-icons/react";
 import { useSelector } from "@tanstack/react-store";
+import { useId } from "react";
 
-import { Button } from "#/components/ui/button.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "#/components/ui/dropdown-menu.tsx";
+import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { COMPARE_BASES, type CompareBase, type Comparison } from "#/lib/compare.ts";
 import {
   formatComparedMonth,
@@ -22,26 +15,19 @@ import { shiftMonth, type Month } from "#/lib/month.ts";
 import { shiftDate } from "#/lib/rates.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// What the month is compared with (DESIGN.md, Compare with): one picker in the page header, before
-// the month picker, on Overview and Breakdown. Every comparison on the page follows it: the stats'
-// changes, the spending chart's dashed line, Breakdown's total and What changed. The trigger names
-// the base by name ("vs Last month"), while the captions name its days ("−12% vs 1–5 Nov"); each
-// option says which days it reads.
+// What the month is compared with (DESIGN.md, Compare with), on Overview and Breakdown: a list in
+// the month picker, under the months, since it belongs to the month. Every comparison on the page
+// follows it: the stats' changes, the spending chart's dashed line, Breakdown's total and What
+// changed, whose captions name the base's days ("−12% vs 1–5 Nov"). Each option says which days it
+// reads.
 //
-//   <ComparePicker base={base} comparisons={…}
-//     onBaseChange={(base) => navigate({ search: … })} />
+//   <MonthPicker … footer={<CompareOptions base={base} comparisons={…}
+//     onBaseChange={(base) => navigate({ search: … })} />} />
 
 const titles: Record<CompareBase, () => string> = {
   previous: m.compare_previous,
   year: m.compare_year,
   typical: m.compare_typical,
-};
-
-/** The base as the trigger names it after "vs", short enough for the header. */
-const shortNames: Record<CompareBase, () => string> = {
-  previous: m.compare_short_previous,
-  year: m.compare_short_year,
-  typical: m.compare_short_typical,
 };
 
 /** The month a single-month base stands for, whether or not the ledger reaches back to it. */
@@ -99,58 +85,48 @@ export function comparedLabel(c: Comparison, locale: string): string | undefined
 function detail(c: Comparison, locale: string): string {
   const first = c.months[0];
   if (!first) return m.compare_nothing_earlier();
-  if (c.base === "typical") {
-    const months = typicalMonths(c, locale) ?? "";
-    return c.days === undefined
-      ? m.compare_typical_detail({ months })
-      : m.compare_typical_detail_days({ months });
-  }
+  if (c.base === "typical") return typicalMonths(c, locale) ?? "";
   return (c.days !== undefined && days(c, locale)) || formatMonth(first, locale);
 }
 
-export function ComparePicker({
+export function CompareOptions({
   base,
   comparisons,
   onBaseChange,
-  className,
 }: {
   base: CompareBase;
   /** What the month is compared with under each base. */
   comparisons: Record<CompareBase, Comparison>;
   onBaseChange: (base: CompareBase) => void;
-  className?: string;
 }) {
   const locale = useSelector(localeAtom);
+  const id = useId();
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="outline" className={className} />}
-        aria-label={`${m.compare_label()}: ${titles[base]()}`}
+    <div className="flex flex-col gap-2">
+      <span id={id} className="type-label text-muted-foreground">
+        {m.compare_label()}
+      </span>
+      <ToggleGroup
+        aria-labelledby={id}
+        orientation="vertical"
+        spacing={1}
+        value={[base]}
+        onValueChange={(next) => {
+          // pressing the chosen base keeps it
+          const picked = COMPARE_BASES.find((b) => next.includes(b));
+          if (picked) onBaseChange(picked);
+        }}
+        className="w-full flex-col items-stretch"
       >
-        <span className="text-muted-foreground">{m.compare_vs()}</span>
-        <span className="truncate">{shortNames[base]()}</span>
-        <CaretDownIcon data-icon="inline-end" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
-        <DropdownMenuRadioGroup
-          value={base}
-          onValueChange={(next: string) => {
-            const picked = COMPARE_BASES.find((b) => b === next);
-            if (picked) onBaseChange(picked);
-          }}
-        >
-          {COMPARE_BASES.map((value) => (
-            <DropdownMenuRadioItem key={value} value={value} closeOnClick>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span>{titles[value]()}</span>
-                <span className="text-xs text-muted-foreground">
-                  {detail(comparisons[value], locale)}
-                </span>
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        {COMPARE_BASES.map((value) => (
+          <ToggleGroupItem key={value} value={value} className="justify-between gap-3">
+            <span className="text-foreground">{titles[value]()}</span>
+            <span className="truncate type-label font-normal text-muted-foreground">
+              {detail(comparisons[value], locale)}
+            </span>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </div>
   );
 }

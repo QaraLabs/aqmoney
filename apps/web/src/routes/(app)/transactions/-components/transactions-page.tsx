@@ -49,10 +49,8 @@ import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { transactionsView } from "#/lib/device-preferences.ts";
 import { groupByDay } from "#/lib/day-groups.ts";
 import { firstDatedDay } from "#/lib/ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
 import { isoDate } from "#/lib/month.ts";
-import { periodFromSearch, periodToSearch } from "#/lib/period.ts";
-import { periodLabel } from "#/lib/period-label.ts";
+import { periodFromSearch, periodToSearch, type Period } from "#/lib/period.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import {
   activeFilters,
@@ -142,8 +140,17 @@ function usePeriod() {
   const first = useMemo(() => firstDatedDay(transactions ?? []), [transactions]);
   // this month and last month open on the user's month start day
   const startDay = useMonthStartDay();
-  const range = transactionsRange(period, { today, first, startDay });
-  return { period, range, first, today, filter: period === "all" ? {} : range };
+  const resolve = (of: Period) => transactionsRange(of, { today, first, startDay });
+  const range = resolve(period);
+  return {
+    period,
+    range,
+    resolve,
+    first,
+    today,
+    startDay,
+    filter: period === "all" ? {} : range,
+  };
 }
 
 /** The advanced view (Settings, Experiments) needs the room for its form, its columns and a pane. */
@@ -280,8 +287,7 @@ function NewTransaction() {
 function Ledgered({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
-  const { period, range, first, today, filter } = usePeriod();
-  const locale = useSelector(localeAtom);
+  const { period, range, resolve, first, today, startDay, filter } = usePeriod();
   // deleted rows are read only with `deleted=true`; no total counts them
   const all = useTransactions({
     account: search.account,
@@ -313,6 +319,22 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       search: (prev) => ({ ...prev, ...periodToSearch(next, TRANSACTIONS_DEFAULT_PERIOD) }),
     });
   const advanced = useAdvanced();
+  const phone = !useMediaQuery("(min-width: 640px)");
+  // The list's period, in the toolbar as every screen has its period in the header: all time
+  // unless the reader narrows it.
+  const periodPicker = (
+    <PeriodPicker
+      period={period}
+      resolve={resolve}
+      presets={TRANSACTIONS_PRESETS}
+      first={first}
+      today={today}
+      startDay={startDay}
+      hotkeys
+      onPeriodChange={setPeriod}
+      className="max-sm:w-full"
+    />
+  );
 
   // The planned operations a tab lists, as the transactions they plan, the filters and the search
   // applied to them too. The advanced view's table lists what was recorded only.
@@ -471,14 +493,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   ledger={ledger}
                   filters={search}
                   account={search.account}
-                  period={
-                    period === "all"
-                      ? undefined
-                      : {
-                          label: periodLabel(period, range, today, locale),
-                          clear: () => setPeriod(TRANSACTIONS_DEFAULT_PERIOD),
-                        }
-                  }
                   query={search.q ?? ""}
                   onFiltersChange={setFilters}
                   onAccountClear={() =>
@@ -492,32 +506,16 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   }
                   className="min-w-0 flex-1 sm:min-w-48 sm:max-w-xl"
                 />
-                <FilterPanel
-                  ledger={ledger}
-                  filters={search}
-                  onFiltersChange={setFilters}
-                  period={{
-                    picker: (
-                      <PeriodPicker
-                        period={period}
-                        range={range}
-                        presets={TRANSACTIONS_PRESETS}
-                        first={first}
-                        today={today}
-                        onPeriodChange={setPeriod}
-                        className="w-full"
-                      />
-                    ),
-                    set: period !== "all",
-                    clear: () => setPeriod(TRANSACTIONS_DEFAULT_PERIOD),
-                  }}
-                />
+                <FilterPanel ledger={ledger} filters={search} onFiltersChange={setFilters} />
+                {!phone && periodPicker}
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   {advanced && <ColumnsMenu />}
                   {!tab && <SummaryToggle />}
                 </div>
               </ScrollRow>
             )}
+            {/* a phone's row has no room for the period beside the search: it takes its own */}
+            {phone && periodPicker}
           </PageToolbar>
           <Card className="min-h-0 flex-1 gap-0 py-0">
             {all === undefined ? (

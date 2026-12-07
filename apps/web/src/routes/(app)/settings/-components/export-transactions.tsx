@@ -14,6 +14,7 @@ import {
   periodToSearch,
   rangeDays,
   resolvePeriod,
+  type Period,
 } from "#/lib/period.ts";
 import { transactionsCsv } from "#/lib/transactions-csv.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
@@ -43,7 +44,8 @@ function ExportCard({ ledger }: { ledger: Ledger }) {
   // Where "All time" and the calendar start. Opening amounts have no date (`isUndated`), so they
   // are no day to start from; all time still exports them, with every other row up to today.
   const first = useMemo(() => firstDatedDay(transactions ?? []), [transactions]);
-  const range = resolvePeriod(period, { today, first });
+  const resolve = (of: Period) => resolvePeriod(of, { today, first });
+  const range = resolve(period);
   const rows =
     transactions?.filter((t) => (period === "all" || t.date >= range.from) && t.date < range.to) ??
     [];
@@ -69,7 +71,7 @@ function ExportCard({ ledger }: { ledger: Ledger }) {
         <PeriodPicker
           className="max-sm:w-full"
           period={period}
-          range={range}
+          resolve={resolve}
           presets={PERIOD_PRESETS}
           first={first}
           today={today}

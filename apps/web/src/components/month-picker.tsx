@@ -3,27 +3,30 @@ import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { useRef, useState } from "react";
 
-import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
+import { PeriodStepper } from "#/components/period-stepper.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover.tsx";
+import { Separator } from "#/components/ui/separator.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { dateLocale, formatMonth } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { currentMonth, monthSchema, shiftMonth, type Month } from "#/lib/month.ts";
-import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
+import { currentMonth, currentYear, monthSchema, shiftMonth, type Month } from "#/lib/month.ts";
+import { shortcuts } from "#/lib/shortcuts.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// The month a screen shows (DESIGN.md, Month picker): an outlined pill with the previous and next
-// month on its ends and the month's name between them. It is one control tall (`h-control`) and as
-// wide as the locale's longest month name, so stepping through months never moves the arrows;
-// given a wider box (`w-full` on a phone) the name takes the room between them. The name opens a picker to jump straight
-// to any month: a year stepper over the twelve months, the current month ringed, the chosen one
-// filled, and "This month" at the foot. Every month from `first` on can be picked, with data or
-// without: `first` is the month of the oldest transaction, and the step back and the months before
-// it are disabled, as nothing is there. The screen owns the month (a URL search param) and the
-// `←` `→` shortcuts, which it stops at `first` too.
+// The month a screen shows (DESIGN.md, Period control): the month's name in the period stepper,
+// the previous and next month on its ends. It is as wide as the locale's longest month name, so
+// stepping through months never moves the arrows; given a wider box (`w-full` on a phone) the name
+// takes the room between them. The name opens a picker to jump straight to any month: a year
+// stepper over the twelve months, the current month ringed, the chosen one filled, and "This
+// month" at the foot. Every month from `first` on can be picked, with data or without: `first` is
+// the month of the oldest transaction, and the step back and the months before it are disabled, as
+// nothing is there. The screen owns the month (a URL search param) and the `←` `→` shortcuts,
+// which it stops at `first` too.
+//
+// A screen adds to the picker what belongs to its time: `header` over the months (Plans' switch
+// between a month and a year), `footer` under them (what the month is compared with).
 //
 //   <MonthPicker month={month} onMonthChange={(month) => navigate({ search: … })} />
 
@@ -39,49 +42,41 @@ function MonthPicker({
   month,
   onMonthChange,
   first,
+  header,
+  footer,
   className,
 }: {
   month: Month;
   onMonthChange: (month: Month) => void;
   /** The earliest month to step or jump to; none while unknown. */
   first?: Month | undefined;
+  /** Over the months in the picker. */
+  header?: React.ReactNode;
+  /** Under the months in the picker, after a rule. */
+  footer?: React.ReactNode;
   className?: string;
 }) {
   const locale = useSelector(localeAtom);
-  const caps = useShortcutCaps();
   const [open, setOpen] = useState(false);
   // Opening the picker puts focus on the chosen month, so arrows start from there.
   const chosen = useRef<HTMLButtonElement>(null);
 
   return (
-    <div
-      data-slot="month-picker"
-      role="group"
-      aria-label={m.month_picker_label()}
-      className={cn(
-        "flex h-control shrink-0 items-center rounded-4xl border border-input p-px",
-        className,
-      )}
+    <PeriodStepper
+      label={m.month_picker_label()}
+      previous={{
+        label: m.ui_previous_month(),
+        disabled: first !== undefined && month <= first,
+        onClick: () => onMonthChange(shiftMonth(month, -1)),
+        shortcut: shortcuts.previousMonth,
+      }}
+      next={{
+        label: m.ui_next_month(),
+        onClick: () => onMonthChange(shiftMonth(month, 1)),
+        shortcut: shortcuts.nextMonth,
+      }}
+      className={className}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="quiet"
-              size="icon-sm"
-              aria-label={m.ui_previous_month()}
-              disabled={first !== undefined && month <= first}
-              onClick={() => onMonthChange(shiftMonth(month, -1))}
-            />
-          }
-        >
-          <CaretLeftIcon />
-        </TooltipTrigger>
-        <TooltipContent>
-          {m.ui_previous_month()}
-          <ShortcutKeys keys={caps(shortcuts.previousMonth)} />
-        </TooltipContent>
-      </Tooltip>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
@@ -109,7 +104,8 @@ function MonthPicker({
           </span>
           <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />
         </PopoverTrigger>
-        <PopoverContent align="center" initialFocus={chosen} className="w-80 gap-3 p-3">
+        <PopoverContent align="end" initialFocus={chosen} className="w-80 gap-3 p-3">
+          {header}
           <MonthGrid
             month={month}
             first={first}
@@ -119,28 +115,118 @@ function MonthPicker({
               setOpen(false);
             }}
           />
+          {footer && (
+            <>
+              <Separator className="-mx-3 w-[calc(100%+--spacing(6))]" />
+              {footer}
+            </>
+          )}
         </PopoverContent>
       </Popover>
-      <Tooltip>
-        <TooltipTrigger
+    </PeriodStepper>
+  );
+}
+
+// The year a screen shows (Plans' year table), stepped and picked as a month is: the year in the
+// period stepper, and a picker of the years from `first` to the one after this one.
+function YearPicker({
+  year,
+  onYearChange,
+  first,
+  header,
+  className,
+}: {
+  year: number;
+  onYearChange: (year: number) => void;
+  /** The earliest year to step or jump to; none while unknown. */
+  first?: number | undefined;
+  /** Over the years in the picker. */
+  header?: React.ReactNode;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const chosen = useRef<HTMLButtonElement>(null);
+  const now = currentYear();
+  const start = Math.min(first ?? now - 5, year);
+  const years = Array.from({ length: Math.max(now + 1, year) - start + 1 }, (_, i) => start + i);
+
+  return (
+    <PeriodStepper
+      label={m.plan_year()}
+      previous={{
+        label: m.month_picker_previous_year(),
+        disabled: first !== undefined && year <= first,
+        onClick: () => onYearChange(year - 1),
+        shortcut: shortcuts.previousMonth,
+      }}
+      next={{
+        label: m.month_picker_next_year(),
+        onClick: () => onYearChange(year + 1),
+        shortcut: shortcuts.nextMonth,
+      }}
+      className={className}
+    >
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
           render={
             <Button
-              variant="quiet"
-              size="icon-sm"
-              aria-label={m.ui_next_month()}
-              onClick={() => onMonthChange(shiftMonth(month, 1))}
+              variant="ghost"
+              size="sm"
+              aria-label={m.year_picker_open({ year: String(year) })}
             />
           }
+          className="grow max-sm:px-2"
         >
-          <CaretRightIcon />
-        </TooltipTrigger>
-        <TooltipContent>
-          {m.ui_next_month()}
-          <ShortcutKeys keys={caps(shortcuts.nextMonth)} />
-        </TooltipContent>
-      </Tooltip>
-    </div>
+          <span className="min-w-14 text-center tabular-nums" aria-live="polite">
+            {year}
+          </span>
+          <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />
+        </PopoverTrigger>
+        <PopoverContent align="end" initialFocus={chosen} className="w-80 gap-3 p-3">
+          {header}
+          <ToggleGroup
+            aria-label={m.plan_year()}
+            spacing={1}
+            value={[String(year)]}
+            onValueChange={(next) => {
+              const picked = years.find((value) => next.includes(String(value)));
+              onYearChange(picked ?? year);
+              setOpen(false);
+            }}
+            onKeyDown={rowKeys}
+            className="grid w-full grid-cols-3"
+          >
+            {years.map((value) => (
+              <ToggleGroupItem
+                key={value}
+                value={String(value)}
+                ref={value === year ? chosen : undefined}
+                aria-current={value === now ? "date" : undefined}
+                className={CELL}
+              >
+                {value}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </PopoverContent>
+      </Popover>
+    </PeriodStepper>
   );
+}
+
+/** A cell of a picker's grid: the current one ringed, the chosen one filled. */
+const CELL =
+  "w-full text-foreground tabular-nums aria-[current=date]:ring-1 aria-[current=date]:ring-input aria-[current=date]:ring-inset data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary/90";
+
+// Up and down move a whole row of a picker's grid; the group itself moves left and right.
+function rowKeys(event: React.KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+  const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
+  const index = items.indexOf(document.activeElement as HTMLButtonElement);
+  const next = items[index + (event.key === "ArrowDown" ? COLUMNS : -COLUMNS)];
+  if (index === -1 || !next) return;
+  event.preventDefault();
+  next.focus();
 }
 
 // The picker's body: the year it browses starts at the chosen month's year. Arrow keys move
@@ -166,17 +252,6 @@ function MonthGrid({
   const name = (value: Month) => {
     const text = short.format(new Date(year, Number(value.slice(5, 7)) - 1, 1, 12));
     return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-  };
-
-  // Up and down move a whole row; the group itself moves left and right.
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
-    const next = items[index + (event.key === "ArrowDown" ? COLUMNS : -COLUMNS)];
-    if (index === -1 || !next) return;
-    event.preventDefault();
-    next.focus();
   };
 
   return (
@@ -212,7 +287,7 @@ function MonthGrid({
           // Pressing the chosen month again keeps it and closes the picker.
           onPick(picked ?? month);
         }}
-        onKeyDown={onKeyDown}
+        onKeyDown={rowKeys}
         className="grid w-full grid-cols-3"
       >
         {months.map((value) => (
@@ -223,7 +298,7 @@ function MonthGrid({
             ref={value === month ? chosenRef : undefined}
             aria-current={value === today ? "date" : undefined}
             aria-label={formatMonth(value, locale)}
-            className="w-full text-foreground aria-[current=date]:ring-1 aria-[current=date]:ring-input aria-[current=date]:ring-inset data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary/90"
+            className={CELL}
           >
             {name(value)}
           </ToggleGroupItem>
@@ -236,4 +311,4 @@ function MonthGrid({
   );
 }
 
-export { MonthPicker };
+export { MonthPicker, YearPicker };

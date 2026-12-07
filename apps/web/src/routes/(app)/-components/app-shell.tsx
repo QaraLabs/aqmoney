@@ -1,6 +1,6 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { PlusIcon } from "@phosphor-icons/react";
-import { Outlet, useMatchRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import { Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
@@ -19,6 +19,7 @@ import {
   useNewTransaction,
 } from "#/features/transaction-editor/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { hiddenGroups, setGroupHidden, panelCollapsed } from "#/lib/device-preferences.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
@@ -34,7 +35,8 @@ import { SessionBanner } from "./session-banner.tsx";
 // money. The app-wide shortcuts live here, next to the actions they run.
 export function AppShell() {
   const navigate = useNavigate();
-  const { account } = useSearch({ strict: false });
+  const keep = useScreenSearch();
+  const { account } = keep.account;
   const newTransaction = useNewTransaction();
   const matchRoute = useMatchRoute();
   // Settings, its Categories and Payees, and the token hold no transactions to add to.
@@ -88,15 +90,15 @@ export function AppShell() {
   useHotkey(shortcuts.hideDebts, () => setGroupHidden("debts", !hidden.includes("debts")));
   useHotkey(shortcuts.hideLoans, () => setGroupHidden("loans", !hidden.includes("loans")));
   // the screens, in the rail's order (`lib/shortcuts.ts` says why Option or Alt and a digit)
-  useHotkey(shortcuts.overview, () => void navigate({ to: "/overview", search: { account } }));
+  useHotkey(shortcuts.overview, () => void navigate({ to: "/overview", search: keep.month }));
   useHotkey(
     shortcuts.transactions,
     () => void navigate({ to: "/transactions", search: { account } }),
   );
-  useHotkey(shortcuts.plan, () => void navigate({ to: "/plan", search: { account } }));
-  useHotkey(shortcuts.breakdown, () => void navigate({ to: "/analytics", search: { account } }));
-  useHotkey(shortcuts.savings, () => void navigate({ to: "/savings", search: { account } }));
-  useHotkey(shortcuts.trends, () => void navigate({ to: "/trends", search: { account } }));
+  useHotkey(shortcuts.plan, () => void navigate({ to: "/plan", search: keep.plan }));
+  useHotkey(shortcuts.breakdown, () => void navigate({ to: "/analytics", search: keep.month }));
+  useHotkey(shortcuts.savings, () => void navigate({ to: "/savings", search: keep.savings }));
+  useHotkey(shortcuts.trends, () => void navigate({ to: "/trends", search: keep.trends }));
   useHotkey(shortcuts.newTransaction, newTransaction);
 
   return (

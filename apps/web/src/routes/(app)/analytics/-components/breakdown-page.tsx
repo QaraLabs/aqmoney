@@ -1,8 +1,8 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { CheckIcon, WarningIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
 
-import { ComparePicker } from "#/components/compare-picker.tsx";
+import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
@@ -66,10 +66,11 @@ export function BreakdownPage() {
 }
 
 // The page's controls (DESIGN.md, Breakdown): only what changes the whole page. Expenses or income
-// says what the page is about, so it sits beside the title; for expenses the switch to only the
-// optional ones and the month are at the row's end. The View menu changes only the chart, so it
-// sits in the chart's card. On a phone they take the rows under the title, the switch first, all
-// full width.
+// says what the page is about, so it sits beside the title, and with it, for expenses, the switch
+// to only the optional ones, which narrows that choice. The month is at the row's end, as on every
+// screen; its picker says what the month is compared with. The View menu changes only the chart,
+// so it sits in the chart's card. On a phone they take the rows under the title, the switch first,
+// all full width.
 function BreakdownControls() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
@@ -99,8 +100,6 @@ function BreakdownControls() {
           }
           className="max-sm:w-full"
         />
-      </PageHeaderControls>
-      <PageHeaderControls className="ml-auto">
         {(search.kind ?? "expense") === "expense" && (
           <Toggle
             variant="outline"
@@ -113,21 +112,30 @@ function BreakdownControls() {
             }
             className="max-sm:w-full"
           >
+            {search.optional === true && <CheckIcon data-icon="inline-start" />}
             {m.analytics_optional_only()}
           </Toggle>
         )}
-        <ComparePicker
-          base={search.compare ?? "previous"}
-          comparisons={options}
-          onBaseChange={(next) =>
-            void navigate({
-              search: (prev) => ({ ...prev, compare: next === "previous" ? undefined : next }),
-              replace: true,
-            })
+      </PageHeaderControls>
+      <PageHeaderControls className="ml-auto">
+        <MonthPicker
+          month={month}
+          first={first}
+          onMonthChange={show}
+          footer={
+            <CompareOptions
+              base={search.compare ?? "previous"}
+              comparisons={options}
+              onBaseChange={(next) =>
+                void navigate({
+                  search: (prev) => ({ ...prev, compare: next === "previous" ? undefined : next }),
+                  replace: true,
+                })
+              }
+            />
           }
           className="max-sm:w-full"
         />
-        <MonthPicker month={month} first={first} onMonthChange={show} className="max-sm:w-full" />
       </PageHeaderControls>
     </>
   );

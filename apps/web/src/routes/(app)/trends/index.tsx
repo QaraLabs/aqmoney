@@ -3,13 +3,19 @@ import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
 import { isoDate } from "#/lib/month.ts";
-import { periodFromSearch, periodSearchSchema, resolvePeriod } from "#/lib/period.ts";
+import {
+  periodFromSearch,
+  periodSearchSchema,
+  RANGE_PRESETS,
+  resolvePeriod,
+  TRENDS_DEFAULT_PERIOD,
+} from "#/lib/period.ts";
 import { periodLabel } from "#/lib/period-label.ts";
 import { getLocale } from "#/shared/i18n/runtime.js";
 import { m } from "#/shared/i18n/messages.js";
 
 import { TrendsPage } from "./-components/trends-page.tsx";
-import { TREND_RANGES, TRENDS_DEFAULT_PERIOD, TRENDS_PRESETS } from "./-lib/view.ts";
+import { TREND_RANGES } from "./-lib/view.ts";
 
 // Trends (DESIGN.md, Trends): the period (a preset, or the first and last day: `lib/period.ts`) is
 // in the URL, so a view can be shared and comes back on reload. Without it: the past 12 months.
@@ -31,7 +37,7 @@ export const Route = createFileRoute("/(app)/trends/")({
   head: ({ match: { search } }) => {
     const today = isoDate(new Date());
     const period = periodFromSearch(search, {
-      presets: TRENDS_PRESETS,
+      presets: RANGE_PRESETS,
       fallback: TRENDS_DEFAULT_PERIOD,
       today,
     });

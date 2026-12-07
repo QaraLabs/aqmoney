@@ -1,9 +1,9 @@
-import { CaretLeftIcon, CaretRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
 
 import { KindSwitch } from "#/components/kind-switch.tsx";
-import { MonthPicker } from "#/components/month-picker.tsx";
+import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
@@ -41,36 +41,26 @@ export function PlanPage() {
   return (
     <Page>
       <PageHeader>
-        {/* The view switch sits beside the title, so it stays where it is while the controls at
-            the row's end change with the view. */}
+        {/* The budget's side follows the title, as on Breakdown, so the title does not push it to
+            the end; the year's table shows both sides. The period is at the row's end. */}
         <PageHeaderTitle className="sm:mr-0">{m.nav_plan()}</PageHeaderTitle>
-        <PageHeaderControls className="sm:mr-auto">
-          <SegmentedControl
-            aria-label={m.plan_view()}
-            values={["budget", "year"] as const}
-            value={view}
-            onValueChange={(next) =>
-              void navigate({
-                search: (prev) => ({ ...prev, view: next === "budget" ? undefined : next }),
-                replace: true,
-              })
-            }
-            className="max-sm:flex-1"
-          >
-            <ToggleGroupItem value="budget">{m.plan_budget()}</ToggleGroupItem>
-            <ToggleGroupItem value="year">{m.plan_year()}</ToggleGroupItem>
-          </SegmentedControl>
-        </PageHeaderControls>
         {view === "budget" && (
-          <PageHeaderControls>
-            <BudgetControls />
+          <PageHeaderControls className="sm:mr-auto">
+            <KindSwitch
+              kind={search.kind ?? "expense"}
+              onKindChange={(next) =>
+                void navigate({
+                  search: (prev) => ({ ...prev, kind: next === "income" ? "income" : undefined }),
+                  replace: true,
+                })
+              }
+              className="max-sm:w-full"
+            />
           </PageHeaderControls>
         )}
-        {view === "year" && (
-          <PageHeaderControls>
-            <YearControls />
-          </PageHeaderControls>
-        )}
+        <PageHeaderControls className="sm:ml-auto">
+          {view === "budget" ? <BudgetMonth /> : <BudgetYear />}
+        </PageHeaderControls>
       </PageHeader>
       {state.status === "ready" && base ? (
         view === "year" ? (
@@ -110,9 +100,38 @@ export function PlanPage() {
   );
 }
 
-// The budget's side and month, as Breakdown has them, with the same shortcuts: `\` and
-// `[` `]`.
-function BudgetControls() {
+// A month's budget or the year's table: the period's unit, so it is chosen where the period is, at
+// the top of its picker. A year opens on the year of the month that was showing.
+function UnitSwitch() {
+  const search = route.useSearch();
+  const navigate = route.useNavigate();
+  const month = search.month ?? currentMonth(useMonthStartDay());
+  return (
+    <SegmentedControl
+      aria-label={m.plan_view()}
+      values={["budget", "year"] as const}
+      value={search.view === "year" ? "year" : "budget"}
+      onValueChange={(next) => {
+        const year = Number(month.slice(0, 4));
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            view: next === "budget" ? undefined : next,
+            year: next === "year" && year !== currentYear() ? year : undefined,
+          }),
+          replace: true,
+        });
+      }}
+      className="w-full *:flex-1"
+    >
+      <ToggleGroupItem value="budget">{m.month_picker_label()}</ToggleGroupItem>
+      <ToggleGroupItem value="year">{m.plan_year()}</ToggleGroupItem>
+    </SegmentedControl>
+  );
+}
+
+// The budget's month, with the same shortcuts as on Overview and Breakdown: `←` and `→`.
+function BudgetMonth() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const now = currentMonth(useMonthStartDay());
@@ -126,32 +145,19 @@ function BudgetControls() {
   });
   useHotkey(shortcuts.nextMonth, () => show(shiftMonth(month, 1)), monthStepOptions);
   return (
-    <div className="flex items-center gap-2 max-sm:contents">
-      <KindSwitch
-        kind={search.kind ?? "expense"}
-        onKindChange={(next) =>
-          void navigate({
-            search: (prev) => ({ ...prev, kind: next === "income" ? "income" : undefined }),
-            replace: true,
-          })
-        }
-        className="max-sm:w-full"
-      />
-      {/* On a phone the month takes the row under the view switch, where Year has its year, so
-          the picker stays put between the two views. */}
-      <MonthPicker
-        month={month}
-        first={first}
-        onMonthChange={show}
-        className="max-sm:order-first max-sm:w-full"
-      />
-    </div>
+    <MonthPicker
+      month={month}
+      first={first}
+      onMonthChange={show}
+      header={<UnitSwitch />}
+      className="max-sm:w-full"
+    />
   );
 }
 
-// The table's year, stepped like a month: the arrows on its ends, `[` and `]`. Like the month, it
-// stops at the first one with a transaction; there is nothing to plan against before it.
-function YearControls() {
+// The table's year, stepped like a month, with the same keys. Like the month, it stops at the
+// first one with a transaction; there is nothing to plan against before it.
+function BudgetYear() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const now = currentYear();
@@ -163,38 +169,19 @@ function YearControls() {
       resetScroll: false,
     });
   const first = useFirstMonth();
-  const canGoBack = first === undefined || year > Number(first.slice(0, 4));
+  const firstYear = first === undefined ? undefined : Number(first.slice(0, 4));
   useHotkey(shortcuts.previousMonth, () => show(year - 1), {
     ...monthStepOptions,
-    enabled: canGoBack,
+    enabled: firstYear === undefined || year > firstYear,
   });
   useHotkey(shortcuts.nextMonth, () => show(year + 1), monthStepOptions);
   return (
-    <div
-      role="group"
-      aria-label={m.plan_year()}
-      className="flex h-control items-center gap-1 rounded-4xl border border-input p-px max-sm:w-full max-sm:justify-between"
-    >
-      <Button
-        variant="quiet"
-        size="icon-sm"
-        aria-label={m.month_picker_previous_year()}
-        disabled={!canGoBack}
-        onClick={() => show(year - 1)}
-      >
-        <CaretLeftIcon />
-      </Button>
-      <span className="min-w-14 text-center type-control tabular-nums" aria-live="polite">
-        {year}
-      </span>
-      <Button
-        variant="quiet"
-        size="icon-sm"
-        aria-label={m.month_picker_next_year()}
-        onClick={() => show(year + 1)}
-      >
-        <CaretRightIcon />
-      </Button>
-    </div>
+    <YearPicker
+      year={year}
+      first={firstYear}
+      onYearChange={show}
+      header={<UnitSwitch />}
+      className="max-sm:w-full"
+    />
   );
 }
