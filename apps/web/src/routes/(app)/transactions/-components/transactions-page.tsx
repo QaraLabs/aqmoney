@@ -154,20 +154,19 @@ function useAdvanced() {
 }
 
 /**
- * The title, then what the list shows (History, Upcoming, Missed) and New, where other screens
- * keep their period: the period is one of the filters here. On a phone the tabs are their icons,
- * so the title's row holds them, and the shell floats New.
+ * The title with what the list shows (History, Upcoming, Missed) beside it, as Breakdown keeps its
+ * Expenses and Income switch, then New at the end. On a phone the tabs are their icons, so the
+ * title's row holds them, and the shell floats New.
  */
 function Header({ missed }: { missed: number }) {
   const advanced = useAdvanced();
   return (
     <PageHeader>
-      <PageHeaderTitle>{m.nav_transactions()}</PageHeaderTitle>
-      <PageHeaderActions>
-        {/* the advanced view's table lists what was recorded only, and its form is always open */}
-        {!advanced && <PlannedTabs missed={missed} />}
-        {!advanced && <NewTransaction />}
-      </PageHeaderActions>
+      {/* the tabs follow the title, so the title does not push them to the end */}
+      <PageHeaderTitle className="mr-0">{m.nav_transactions()}</PageHeaderTitle>
+      {/* the advanced view's table lists what was recorded only, and its form is always open */}
+      {!advanced && <PlannedTabs missed={missed} />}
+      <PageHeaderActions className="ml-auto">{!advanced && <NewTransaction />}</PageHeaderActions>
     </PageHeader>
   );
 }
