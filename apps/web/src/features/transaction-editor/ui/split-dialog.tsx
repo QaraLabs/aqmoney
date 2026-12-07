@@ -25,7 +25,7 @@ import {
 } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import type { Receipt } from "../lib/receipt.ts";
+import { receiptFrameUrl, type Receipt } from "../lib/receipt.ts";
 import { splitTotal, splitTransaction, type SplitProblem } from "../lib/split.ts";
 import { CategoryCombobox } from "./category-combobox.tsx";
 import { itemUnits, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
@@ -140,7 +140,7 @@ export function SplitDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={
-          receipt && (details.isSuccess || receipt.url)
+          receipt && (details.isSuccess || receiptFrameUrl(receipt))
             ? "max-h-[92dvh] overflow-y-auto sm:max-w-4xl md:grid-cols-2 md:grid-rows-[auto_1fr]"
             : "max-h-[90dvh] overflow-y-auto"
         }

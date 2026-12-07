@@ -702,7 +702,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     copy dated today.
 - **Receipt and split.** A transaction with a receipt QR (scanned by ZenMoney's app) shows the
   receipt's date and time. A Kazakh receipt opens its fiscal operator's page in a frame, items and
-  all; a Russian one has no page, so only its total is known. Split shares an expense or income out
+  all, or in a new tab when the operator refuses frames; a Russian one has no page, so only its total is known. Split shares an expense or income out
   into parts with their own amount, category and comment: what the parts leave stays on the
   original, shown live, and the receipt sits beside the parts when it has a page.
 - **Merge.** The opposite of split: ticked transactions become one. A checkbox covers a row's

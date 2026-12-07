@@ -19,6 +19,28 @@ export interface Receipt {
   readonly url: string | null;
 }
 
+// Operators whose receipt pages may be framed, with the hosts they redirect to. The others refuse it
+// (ofd1.kz, ofd.beeline.kz) or are unknown. The Content-Security-Policy's `frame-src`
+// (public/_headers, src/server.ts) lists the same hosts.
+export const FRAME_HOSTS = [
+  "consumer.oofd.kz",
+  "consumer.wofd.kz",
+  "cabinet.wofd.kz",
+  "consumer.kofd.kz",
+  "cabinet.kofd.kz",
+];
+
+/**
+ * The receipt's page to show in a frame, or null when it can only be a link. Always `https:`: some
+ * QRs say `http:`, which a browser blocks inside the app.
+ */
+export function receiptFrameUrl({ url }: Receipt): string | null {
+  if (url === null) return null;
+  const page = new URL(url);
+  page.protocol = "https:";
+  return FRAME_HOSTS.includes(page.host) ? page.href : null;
+}
+
 const TIME = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/;
 
 /** What a scanned QR says about the receipt, or null when it is not a fiscal receipt's QR. */
