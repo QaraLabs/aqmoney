@@ -1,0 +1,27 @@
+{
+ "name": "qr-empty",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/parse_qr_code/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {}
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:55:57 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "62",
+   "Connection": "close",
+   "ETag": "W/\"3e-C1dQnr6YtRgcuys3iTS6hCslZM4\""
+  },
+  "body": {
+   "error": {
+    "message": "Wrong request",
+    "code": "invalid_request"
+   }
+  }
+ }
+}

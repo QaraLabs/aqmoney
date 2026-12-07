@@ -1,0 +1,26 @@
+{
+ "name": "qr-garbage",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/parse_qr_code/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "code": "aqprobe-not-a-receipt"
+  }
+ },
+ "response": {
+  "status": 500,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:56:33 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "27",
+   "Connection": "close",
+   "ETag": "W/\"1b-WJVp2bnCdBNm40JHvp3t41llPJs\""
+  },
+  "body": {
+   "error": "invalid_request"
+  }
+ }
+}

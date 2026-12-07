@@ -92,6 +92,8 @@ export class Auth extends Context.Service<
      * `expiresAt`, moved forward while the token is in use.
      */
     readonly createToken: (email: string) => Effect.Effect<Token, UserNotFound>;
+    /** The user who signed up with this email, for a command that acts for them. */
+    readonly userByEmail: (email: string) => Effect.Effect<AuthUser, UserNotFound>;
     /**
      * The user a bearer token stands for: the token of a live session, or an OAuth access token
      * a client was given for that user. Undefined for any other token.
@@ -221,6 +223,21 @@ const make = Effect.gen(function* () {
           .where(eq(authSchema.user.id, userId));
         return user;
       }),
+    userByEmail: Effect.fn("Auth.userByEmail")(function* (email: string) {
+      const [user] = yield* Effect.promise(() =>
+        db
+          .select({
+            id: authSchema.user.id,
+            email: authSchema.user.email,
+            currency: authSchema.user.currency,
+            countryCode: authSchema.user.countryCode,
+          })
+          .from(authSchema.user)
+          // Emails are stored in lower case.
+          .where(eq(authSchema.user.email, email.toLowerCase())),
+      );
+      return user ?? (yield* new UserNotFound());
+    }),
     createClient: (client) =>
       Effect.tryPromise({
         try: () =>

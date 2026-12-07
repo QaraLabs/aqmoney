@@ -19,7 +19,8 @@
     "@effect/sql-sqlite-node": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "esbuild": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

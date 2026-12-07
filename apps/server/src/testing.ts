@@ -4,6 +4,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -19,8 +20,11 @@ import * as Database from "./persistence/Database.ts";
 import { user as authUsers } from "./persistence/schema/auth.ts";
 import { zenUsers } from "./persistence/schema/users.ts";
 
+/** A key for bank connections that only the tests know: 32 bytes in base64. */
+export const banksKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
+
 /** A configuration whose database is a file in a temporary directory, removed with the scope. */
-export const layerConfig = (publicUrl: string) =>
+export const layerConfig = (publicUrl: string, key: string | null = banksKey) =>
   Layer.effect(
     ServerConfig.ServerConfig,
     Effect.gen(function* () {
@@ -38,6 +42,9 @@ export const layerConfig = (publicUrl: string) =>
         rateEvery: Duration.millis(500),
         // Tests never reach the network.
         ratesEvery: Duration.zero,
+        // Made-up plugins and receipt fetchers, laid out as a ZenPlugins checkout.
+        zenPlugins: path.join(import.meta.dirname, "../testdata/zenplugins"),
+        banksKey: Option.map(Option.fromNullishOr(key), Redacted.make),
       };
     }),
   );
@@ -115,7 +122,7 @@ export const loadProbes = Effect.fn("testing.loadProbes")(function* (
 
 export const probeUser = 1000001;
 const probeAuthUser = "probe-user";
-const probeToken = "the-recorded-token";
+export const probeToken = "the-recorded-token";
 
 /** The recorded account's categories: ids as recorded, synthetic titles. */
 export const probeTags = {
@@ -154,6 +161,7 @@ export const layerProbeAuth = Layer.succeed(
       ),
     createUser: () => Effect.die("The recordings sign nobody up"),
     createToken: () => Effect.die("The recordings issue no token"),
+    userByEmail: () => Effect.die("The recordings look nobody up"),
   }),
 );
 

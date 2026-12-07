@@ -6,3 +6,7 @@
 	path = contrib/zerro
 	url = https://github.com/ardov/zerro
 	shallow = true
+[submodule "contrib/ZenPlugins"]
+	path = contrib/ZenPlugins
+	url = https://github.com/zenmoney/ZenPlugins
+	shallow = true

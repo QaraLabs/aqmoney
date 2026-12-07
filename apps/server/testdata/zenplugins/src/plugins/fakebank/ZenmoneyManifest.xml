@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A made-up bank for the tests; it reaches no network. -->
+<provider>
+    <id>fakebank</id>
+    <company>4624</company>
+    <description>Test bank: two accounts, an SMS code on the first run.</description>
+    <codeRequired>false</codeRequired>
+</provider>
