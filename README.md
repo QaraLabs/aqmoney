@@ -52,7 +52,9 @@ Other third-party ZenMoney clients worth checking out, both of which inspired Aq
 
 ## License
 
-Source code is licensed under the [MIT License](LICENSE).
+Source code is licensed under the [GNU General Public License v3.0](LICENSE). It was MIT up to
+version 1.8.0; the change lets the server run bank plugins from
+[ZenPlugins](https://github.com/zenmoney/ZenPlugins), which are GPL-3.0.
 
-Bank logos and category icons are ZenMoney artwork, used with permission and not covered by the MIT
-License.
+Bank logos and category icons are ZenMoney artwork, used with permission and not covered by the
+GPL.
