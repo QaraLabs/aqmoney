@@ -1,0 +1,23 @@
+{
+ "name": "suggest-get",
+ "request": {
+  "method": "GET",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": null,
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:12 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "2",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"2-vyGp6PvFo4RvsFtPoIWeCReyIC8\""
+  },
+  "body": {}
+ }
+}

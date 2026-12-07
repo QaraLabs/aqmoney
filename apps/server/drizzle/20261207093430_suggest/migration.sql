@@ -1,0 +1,2 @@
+CREATE INDEX `objects_payee_idx` ON `objects` (`space`,(data->>'$.payee')) WHERE kind = 'transaction';--> statement-breakpoint
+CREATE INDEX `objects_original_payee_idx` ON `objects` (`space`,(data->>'$.originalPayee')) WHERE kind = 'transaction';

@@ -1,0 +1,35 @@
+{
+ "name": "suggest-mcc",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "payee": "ZZQX Unknown Shop",
+   "mcc": 5411
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:05 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "145",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"91-I9xasGW0kHsz3B2PwMADhIyyDtA\""
+  },
+  "body": {
+   "payee": "ZZQX Unknown Shop",
+   "mcc": 5411,
+   "comment": null,
+   "merchant": null,
+   "merchantVenue": "16314929",
+   "tag": [
+    "b1e7546b-40fd-41dc-8775-8884a0cd0461"
+   ]
+  }
+ }
+}

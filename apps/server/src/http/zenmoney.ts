@@ -147,19 +147,27 @@ const readBody = Effect.fn("zenmoney.readBody")(function* (
 
 /**
  * Reads a body the way ZenMoney's JSON parser does: only for a JSON content type, anything else
- * reads as an empty object (probe 036), and so does a JSON value that is not an object (an array:
- * probe 035).
+ * reads as an empty object (probe 036), and so does no body at all (probe 012).
  */
-export const readJson = Effect.fn("zenmoney.readJson")(function* (
+export const readJsonValue = Effect.fn("zenmoney.readJsonValue")(function* (
   request: HttpServerRequest.HttpServerRequest,
   limit: number,
 ) {
-  const empty: Json.Members = {};
+  const empty: unknown = {};
   const mediaType = (request.headers["content-type"] ?? "").split(";", 1)[0]?.trim().toLowerCase();
   if (mediaType !== "application/json" && !mediaType?.endsWith("+json")) return empty;
   const text = yield* readBody(request, limit);
   if (text.trim() === "") return empty;
-  const value = yield* Effect.try({ try: () => Json.parse(text), catch: () => new InvalidBody() });
+  return yield* Effect.try({ try: () => Json.parse(text), catch: () => new InvalidBody() });
+});
+
+/** `readJsonValue` for a route that takes an object: any other JSON value reads as an empty one (an array: probe 035). */
+export const readJson = Effect.fn("zenmoney.readJson")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+  limit: number,
+) {
+  const value = yield* readJsonValue(request, limit);
+  const empty: Json.Members = {};
   return Json.isMembers(value) ? value : empty;
 });
 

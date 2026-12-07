@@ -16,10 +16,11 @@ import * as Http from "./http.ts";
 import * as Database from "./persistence/Database.ts";
 import * as Rates from "./rates/Rates.ts";
 import * as ServerLogger from "./serverLogger.ts";
+import * as SuggestHttp from "./suggest/http.ts";
+import * as Suggest from "./suggest/Suggest.ts";
 import * as Documents from "./sync/Documents.ts";
 import * as SyncHttp from "./sync/http.ts";
 import * as Sync from "./sync/Sync.ts";
-import * as TagSuggester from "./sync/TagSuggester.ts";
 import * as Users from "./users/Users.ts";
 
 const layerRoutes = Layer.mergeAll(
@@ -27,6 +28,7 @@ const layerRoutes = Layer.mergeAll(
   Layer.mergeAll(Http.layerHealthRoute, AuthHttp.layerRoutes).pipe(Layer.provide(Http.layerCors)),
   // ZenMoney's, with ZenMoney's own CORS and its 404 for everything else.
   SyncHttp.layerRoutes,
+  SuggestHttp.layerRoutes,
   Http.layerFallbackRoute,
 );
 
@@ -41,7 +43,7 @@ export const layerHttp = HttpRouter.serve(layerRoutes, { disableLogger: true });
 export const layerApi = Authentication.layer.pipe(
   Layer.provideMerge(Layer.mergeAll(Users.layer, RateLimiter.layer)),
   Layer.provideMerge(Layer.mergeAll(Sync.layer, Dictionary.layer)),
-  Layer.provideMerge(Documents.layer),
+  Layer.provideMerge(Layer.mergeAll(Documents.layer, Suggest.layer)),
 );
 
 /** The whole server. Tests serve this in-process; `runServer` adds the listener. */
@@ -52,7 +54,7 @@ export const layerApp = layerHttp.pipe(
   ),
   Layer.provide(Dictionary.layerSeed),
   Layer.provide(layerApi),
-  Layer.provide(Layer.mergeAll(Auth.layer, TagSuggester.layerNone)),
+  Layer.provide(Layer.mergeAll(Auth.layer, Suggest.layerTagSuggester)),
   Layer.provide(Database.layer),
 );
 

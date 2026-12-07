@@ -11,9 +11,9 @@ import * as TestClock from "effect/testing/TestClock";
 import * as Json from "../json/Json.ts";
 import * as Database from "../persistence/Database.ts";
 import { layerConfig } from "../testing.ts";
+import * as Suggest from "../suggest/Suggest.ts";
 import * as Documents from "./Documents.ts";
 import * as Sync from "./Sync.ts";
-import * as TagSuggester from "./TagSuggester.ts";
 import { parseDate } from "./validation.ts";
 
 const space = 1000001;
@@ -25,7 +25,7 @@ const tx2 = "00000000-0000-4000-8000-000000000012";
 /** The engine over a database of its own. */
 const layerEngine = Sync.layer.pipe(
   Layer.provideMerge(Documents.layer),
-  Layer.provide(TagSuggester.layerNone),
+  Layer.provide(Suggest.layerTagSuggester),
   Layer.provide(Database.layer),
   Layer.provide(layerConfig("http://localhost")),
   Layer.provide(NodeServices.layer),
@@ -152,7 +152,13 @@ const Response = Schema.fromJsonString(
       }),
     ),
     tag: list(Schema.Struct({ id: Schema.String, parent: Schema.NullOr(Schema.String) })),
-    transaction: list(Schema.Struct({ id: Schema.String, deleted: Schema.Boolean })),
+    transaction: list(
+      Schema.Struct({
+        id: Schema.String,
+        deleted: Schema.Boolean,
+        tag: Schema.NullOr(Schema.Array(Schema.String)),
+      }),
+    ),
     deletion: list(Schema.Unknown),
   }),
 );
@@ -202,6 +208,31 @@ describe("Sync", () => {
         assert.deepStrictEqual([forced.account.length, forced.transaction.length], [1, 0]);
       }),
     ),
+  );
+
+  it.effect(
+    "gives a new transaction with a payee a suggested tag, but not a transfer or a debt",
+    () =>
+      engine(
+        Effect.gen(function* () {
+          const debt = "00000000-0000-4000-8000-000000000003";
+          const cafe = "00000000-0000-4000-8000-000000000021";
+          const tx3 = "00000000-0000-4000-8000-000000000013";
+          const paid = (id: string, to: string) => ({
+            ...transaction(id, acc1, to, 5),
+            payee: "McDonalds",
+          });
+          const response = yield* sync(1, {
+            account: [account(acc1, "cash", 0), account(acc2, "cash", 0), account(debt, "debt", 0)],
+            tag: [{ ...tag(cafe, null, 1), title: "Кафе и рестораны" }],
+            transaction: [paid(tx1, acc1), paid(tx2, acc2), paid(tx3, debt)],
+          });
+          assert.deepStrictEqual(
+            Object.fromEntries(response.transaction.map((row) => [row.id, row.tag])),
+            { [tx1]: [cafe], [tx2]: null, [tx3]: null },
+          );
+        }),
+      ),
   );
 
   it.effect("leaves a loan's startBalance out of its balance", () =>

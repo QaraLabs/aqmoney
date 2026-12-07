@@ -1,0 +1,39 @@
+{
+ "name": "suggest-extra-fields",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "payee": "Netflix",
+   "outcome": 4990,
+   "date": "2026-12-05",
+   "foo": "bar"
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:09 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "171",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"ab-XsZDP8L+sBAX+8B7MKxH007kSDU\""
+  },
+  "body": {
+   "payee": "Netflix",
+   "outcome": 4990,
+   "date": "2026-12-05",
+   "foo": "bar",
+   "comment": null,
+   "merchant": null,
+   "merchantVenue": "12324846",
+   "tag": [
+    "a89e6b4a-e6aa-4a63-ac7b-4a29b31ae680"
+   ]
+  }
+ }
+}

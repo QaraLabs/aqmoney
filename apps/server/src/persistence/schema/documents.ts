@@ -26,6 +26,13 @@ export const objects = sqliteTable(
     index("objects_outcome_account_idx")
       .on(table.space, sql`(data->>'$.outcomeAccount')`)
       .where(sql`kind = 'transaction'`),
+    // A payee's transactions, for the category the user gave them before (suggest/Suggest.ts).
+    index("objects_payee_idx")
+      .on(table.space, sql`(data->>'$.payee')`)
+      .where(sql`kind = 'transaction'`),
+    index("objects_original_payee_idx")
+      .on(table.space, sql`(data->>'$.originalPayee')`)
+      .where(sql`kind = 'transaction'`),
   ],
 );
 
