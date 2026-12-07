@@ -208,6 +208,12 @@ catalogs:
     '@base-ui/react':
       specifier: ^1.9.0
       version: 1.9.0
+    '@better-auth/cimd':
+      specifier: 1.7.29
+      version: 1.7.29
+    '@better-auth/oauth-provider':
+      specifier: 1.7.29
+      version: 1.7.29
     '@changesets/cli':
       specifier: ^3.1.0
       version: 3.1.0
@@ -323,6 +329,12 @@ importers:
 
   apps/server:
     dependencies:
+      '@better-auth/cimd':
+        specifier: 'catalog:'
+        version: 1.7.29(9f43f7cac573b3e038d822e536063261)
+      '@better-auth/oauth-provider':
+        specifier: 'catalog:'
+        version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.28.20)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(@tanstack/react-start@1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)(vitest@5.1.1))(better-call@1.4.6(zod@4.6.7))
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.1(effect@4.2.1)(redis@6.4.0)
@@ -644,6 +656,14 @@ packages:
       '@types/react':
         optional: true
 
+  '@better-auth/cimd@1.7.29':
+    resolution: {integrity: sha512-kQueKroaIksWq5mWmBVomLB18Lq/tzgVMqQgJZn84IaIN6L+BNiFfdt1qUZtcUsFnY0Fu3V0i8TQ0TtFF9gWig==}
+    peerDependencies:
+      '@better-auth/core': ^1.7.29
+      '@better-auth/oauth-provider': ^1.7.29
+      better-auth: ^1.7.29
+      better-call: ~1.4.5
+
   '@better-auth/core@1.7.29':
     resolution: {integrity: sha512-zLDC4nUtBz7t3uPM+TG6OukkALYQYi+IxWjBNX59ynSiyHomXLj0q2dDe6k61y3mFzhSAdDYhjZ/0D0W/LGcyw==}
     peerDependencies:
@@ -693,6 +713,15 @@ packages:
     peerDependenciesMeta:
       mongodb:
         optional: true
+
+  '@better-auth/oauth-provider@1.7.29':
+    resolution: {integrity: sha512-uY+jUZ+0uKclgaqH0TWbb9/h/O0Pa1S+h6gGH6NFMwF0yVard8kSjAPJcm6px4ox0OHRS215wPX1XBt4oxyjkA==}
+    peerDependencies:
+      '@better-auth/core': ^1.7.29
+      '@better-auth/utils': ^0.4.2 || ^0.5.0
+      '@better-fetch/fetch': 1.3.3
+      better-auth: ^1.7.29
+      better-call: ~1.4.5
 
   '@better-auth/prisma-adapter@1.7.29':
     resolution: {integrity: sha512-0hslQE28c8CF3p1hIf1D/vVBQOm8DO40JLPV4uGLXSZlB1wqmuLOBOZ7wbPiw2NHggJm8WBRbO1WJ9JYL7ROYQ==}
@@ -5677,6 +5706,13 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
+  '@better-auth/cimd@1.7.29(9f43f7cac573b3e038d822e536063261)':
+    dependencies:
+      '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.28.20)(nanostores@1.5.5)
+      '@better-auth/oauth-provider': 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.28.20)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(@tanstack/react-start@1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)(vitest@5.1.1))(better-call@1.4.6(zod@4.6.7))
+      better-auth: 1.7.29(@tanstack/react-start@1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)(vitest@5.1.1)
+      better-call: 1.4.6(zod@4.6.7)
+
   '@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.28.20)(nanostores@1.5.5)':
     dependencies:
       '@better-auth/utils': 0.5.1
@@ -5711,6 +5747,16 @@ snapshots:
     dependencies:
       '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.28.20)(nanostores@1.5.5)
       '@better-auth/utils': 0.5.1
+
+  '@better-auth/oauth-provider@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.28.20)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(@tanstack/react-start@1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)(vitest@5.1.1))(better-call@1.4.6(zod@4.6.7))':
+    dependencies:
+      '@better-auth/core': 1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.28.20)(nanostores@1.5.5)
+      '@better-auth/utils': 0.5.1
+      '@better-fetch/fetch': 1.3.3
+      better-auth: 1.7.29(@tanstack/react-start@1.170.0(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.3.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(drizzle-kit@1.0.0-rc.6(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7)))(drizzle-orm@1.0.0-rc.6(@effect/sql-sqlite-node@4.2.1(effect@4.2.1))(effect@4.2.1)(valibot@1.5.0(typescript@7.0.2))(zod@4.6.7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.20)(vitest@5.1.1)
+      better-call: 1.4.6(zod@4.6.7)
+      jose: 6.3.0
+      zod: 4.6.7
 
   '@better-auth/prisma-adapter@1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.3.0)(kysely@0.28.20)(nanostores@1.5.5))(@better-auth/utils@0.5.1)':
     dependencies:

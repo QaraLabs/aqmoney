@@ -12,6 +12,7 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import type * as HttpMethod from "effect/http/HttpMethod";
 
 import * as Auth from "./auth/Auth.ts";
+import * as ClientMetadata from "./auth/ClientMetadata.ts";
 import * as ServerConfig from "./config.ts";
 import * as Json from "./json/Json.ts";
 import * as Database from "./persistence/Database.ts";
@@ -40,6 +41,15 @@ export const layerConfig = (publicUrl: string) =>
       };
     }),
   );
+
+/**
+ * `Auth` with `fetch` in place of the network for client ID metadata documents; without one, a
+ * test that names such a client fails.
+ */
+export const layerAuth = (
+  fetch: ClientMetadata.ClientMetadata["Service"]["fetch"] = () =>
+    Promise.reject(new Error("Tests never reach the network")),
+) => Auth.layer.pipe(Layer.provide(Layer.succeed(ClientMetadata.ClientMetadata, { fetch })));
 
 /** One recorded request and the answer ZenMoney gave. JSON values keep their numbers' source text. */
 export interface Probe {
@@ -130,7 +140,8 @@ export const layerProbeAuth = Layer.succeed(
   Auth.Auth,
   Auth.Auth.of({
     handle: () => Effect.succeed(new Response(null, { status: 404 })),
-    sessionUser: (token) =>
+    createClient: () => Effect.die("No recording registers a client"),
+    tokenUser: (token) =>
       Effect.succeed(
         token === probeToken
           ? {

@@ -1,0 +1,36 @@
+{
+ "name": "wk-mcp",
+ "request": {
+  "method": "GET",
+  "url": "https://api.zenmoney.app/.well-known/oauth-protected-resource/mcp",
+  "auth": "none",
+  "contentType": null,
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:56:46 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "192",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Cache-Control": "public, max-age=300",
+   "ETag": "W/\"c0-mUZlWV5agg4HM8ChX9zeQgzDrg8\""
+  },
+  "body": {
+   "resource": "https://api.zenmoney.app/mcp",
+   "authorization_servers": [
+    "https://api.zenmoney.app"
+   ],
+   "scopes_supported": [
+    "all"
+   ],
+   "bearer_methods_supported": [
+    "header"
+   ],
+   "resource_name": "Zenmoney MCP"
+  }
+ }
+}

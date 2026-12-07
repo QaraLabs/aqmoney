@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 
 import { betterAuth } from "better-auth";
@@ -8,6 +9,7 @@ import { drizzle } from "drizzle-orm/node-sqlite";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
@@ -15,7 +17,8 @@ import * as ServerConfig from "../config.ts";
 import * as Database from "../persistence/Database.ts";
 import * as authSchema from "../persistence/schema/auth.ts";
 import { objects } from "../persistence/schema/documents.ts";
-import { authOptions } from "./options.ts";
+import * as ClientMetadata from "./ClientMetadata.ts";
+import { authOptions, mcpResource } from "./options.ts";
 
 /** A signed-in better-auth user, as far as the rest of the server needs one. */
 export interface AuthUser {
@@ -60,13 +63,24 @@ export class UserNotFound extends Schema.TaggedError<UserNotFound>()("UserNotFou
   }
 }
 
+/** The registration of an OAuth client was refused: a redirect URI the provider does not take. */
+export class ClientRefused extends Schema.TaggedError<ClientRefused>()("ClientRefused", {
+  /** The provider's words: they name the redirect URI, never a secret. */
+  reason: Schema.String,
+}) {
+  override get message(): string {
+    return `The OAuth client was refused: ${this.reason}`;
+  }
+}
+
 export class Auth extends Context.Service<
   Auth,
   {
-    /** Answers better-auth's own endpoints (sign-up, sign-in, session, ...) under /api/auth. */
+    /**
+     * Answers a request to one of better-auth's endpoints under /api/auth: sign-up, sign-in,
+     * session, and the OAuth provider's, which only oauth/OAuth.ts calls.
+     */
     readonly handle: (request: Request) => Effect.Effect<Response>;
-    /** The user of a live session token sent as a bearer token; undefined for any other token. */
-    readonly sessionUser: (token: string) => Effect.Effect<AuthUser | undefined>;
     /**
      * Signs a user up as the sign-up endpoint does, with its validation, and leaves them signed
      * out. Their ZenMoney user is created at their first API call, as after any sign-up.
@@ -78,13 +92,50 @@ export class Auth extends Context.Service<
      * `expiresAt`, moved forward while the token is in use.
      */
     readonly createToken: (email: string) => Effect.Effect<Token, UserNotFound>;
+    /**
+     * The user a bearer token stands for: the token of a live session, or an OAuth access token
+     * a client was given for that user. Undefined for any other token.
+     */
+    readonly tokenUser: (token: string) => Effect.Effect<AuthUser | undefined>;
+    /**
+     * Registers an OAuth client for the authorization code and refresh token grants. A
+     * confidential client's secret is returned here once and never again.
+     */
+    readonly createClient: (client: {
+      readonly name: string;
+      readonly redirectUris: ReadonlyArray<string>;
+      /** A client that cannot keep a secret: it gets none and relies on PKCE. */
+      readonly public: boolean;
+    }) => Effect.Effect<
+      { readonly id: string; readonly secret: string | undefined },
+      ClientRefused
+    >;
   }
 >()("aqmoney/server/auth/Auth") {}
 
+const refusalReason = Schema.decodeUnknownOption(
+  Schema.Struct({ body: Schema.Struct({ error_description: Schema.String }) }),
+);
+
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
-  // Not used here, but the tables better-auth reads exist only once Database has migrated.
-  yield* Database.Database;
+  const clientMetadata = yield* ClientMetadata.ClientMetadata;
+  // The tables better-auth reads exist only once Database has migrated.
+  const database = yield* Database.Database;
+
+  // The one resource (RFC 8707) a token may be asked for, which the provider looks up by its
+  // identifier.
+  yield* database
+    .insert(authSchema.oauthResource)
+    .values({
+      id: randomUUID(),
+      identifier: mcpResource(config.publicUrl),
+      name: "AqMoney MCP",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .onConflictDoNothing()
+    .pipe(Effect.orDie);
 
   // better-auth awaits its adapter's queries, and the queries of Database are Effects, so it
   // gets a promise-style Drizzle on a second connection to the same file.
@@ -96,8 +147,14 @@ const make = Effect.gen(function* () {
 
   const db = drizzle({ client });
 
+  const registrationToken = randomBytes(32).toString("base64url");
+  const options = authOptions({
+    fetchClientMetadata: clientMetadata.fetch,
+    registrationToken,
+  });
+
   const auth = betterAuth({
-    ...authOptions,
+    ...options,
     baseURL: config.publicUrl,
     secret: Redacted.value(config.authSecret),
     trustedOrigins: [...config.webOrigins],
@@ -118,7 +175,7 @@ const make = Effect.gen(function* () {
                   eq(objects.kind, "instrument"),
                   eq(
                     sql`${objects.data}->>'$.shortTitle'`,
-                    user["currency"] ?? authOptions.user.additionalFields.currency.defaultValue,
+                    user["currency"] ?? options.user.additionalFields.currency.defaultValue,
                   ),
                 ),
               );
@@ -137,21 +194,62 @@ const make = Effect.gen(function* () {
   return Auth.of({
     // better-auth answers its own failures as responses; a rejection here is a defect.
     handle: (request) => Effect.promise(() => auth.handler(request)),
-    sessionUser: (token) =>
-      Effect.promise(() =>
+    tokenUser: (token) =>
+      Effect.promise(async () => {
         // Only this header: a session cookie is not a token of the ZenMoney-compatible API.
-        auth.api.getSession({ headers: new Headers({ authorization: `Bearer ${token}` }) }),
-      ).pipe(
-        Effect.map((session) =>
-          session === null
-            ? undefined
-            : {
-                id: session.user.id,
-                email: session.user.email,
-                currency: session.user.currency,
-                countryCode: session.user.countryCode ?? null,
-              },
-        ),
+        const session = await auth.api.getSession({
+          headers: new Headers({ authorization: `Bearer ${token}` }),
+        });
+        if (session !== null) {
+          return {
+            id: session.user.id,
+            email: session.user.email,
+            currency: session.user.currency,
+            countryCode: session.user.countryCode ?? null,
+          };
+        }
+        const { userId } = await auth.api.oauthAccessTokenUser({ body: { token } });
+        if (userId === null) return undefined;
+        const [user] = await db
+          .select({
+            id: authSchema.user.id,
+            email: authSchema.user.email,
+            currency: authSchema.user.currency,
+            countryCode: authSchema.user.countryCode,
+          })
+          .from(authSchema.user)
+          .where(eq(authSchema.user.id, userId));
+        return user;
+      }),
+    createClient: (client) =>
+      Effect.tryPromise({
+        try: () =>
+          auth.api.registerOAuthClient({
+            headers: new Headers({ authorization: `Bearer ${registrationToken}` }),
+            body: {
+              client_name: client.name,
+              redirect_uris: [...client.redirectUris],
+              // One method per client is all the provider takes; OAuth.ts turns a Basic header
+              // into this one, so a client may use either, as with ZenMoney.
+              token_endpoint_auth_method: client.public ? "none" : "client_secret_post",
+              grant_types: ["authorization_code", "refresh_token"],
+            },
+          }),
+        catch: (cause) => cause,
+      }).pipe(
+        Effect.map((created) => ({ id: created.client_id, secret: created.client_secret })),
+        Effect.catch((cause) => {
+          // By name: the provider throws the APIError of its own copy of better-call.
+          if (!(cause instanceof Error) || cause.name !== "APIError") return Effect.die(cause);
+          return Effect.fail(
+            new ClientRefused({
+              reason: Option.match(refusalReason(cause), {
+                onNone: () => "the provider refused the client",
+                onSome: (refusal) => refusal.body.error_description,
+              }),
+            }),
+          );
+        }),
       ),
     createUser: Effect.fn("Auth.createUser")(function* (user: NewUser) {
       const { token } = yield* Effect.tryPromise({

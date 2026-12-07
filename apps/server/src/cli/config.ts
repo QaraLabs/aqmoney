@@ -18,6 +18,14 @@ export const dbFlag = Flag.String("db").pipe(
 export const authSecret = Config.Redacted("AQMONEY_AUTH_SECRET");
 
 /**
+ * Where clients reach the server. Environment for every command, so that they agree: the OAuth
+ * provider records it in the database as the resource its tokens are for.
+ */
+export const publicUrl = Config.String("AQMONEY_PUBLIC_URL").pipe(
+  Config.withDefault("http://localhost:8080"),
+);
+
+/**
  * Runs a command that is not `serve` on the database at `db`, which it opens as `serve` does. No
  * server is started, so what describes one is never read.
  */
@@ -28,7 +36,7 @@ export const withAdmin =
       const config = Layer.succeed(ServerConfig.ServerConfig, {
         host: "127.0.0.1",
         port: 0,
-        publicUrl: "http://localhost",
+        publicUrl: (yield* publicUrl).replace(/\/+$/, ""),
         dbPath: db,
         authSecret: yield* authSecret,
         webOrigins: [],

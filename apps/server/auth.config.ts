@@ -7,6 +7,10 @@ import { drizzle } from "drizzle-orm/node-sqlite";
 import { authOptions } from "./src/auth/options.ts";
 
 export const auth = betterAuth({
-  ...authOptions,
+  ...authOptions({
+    // The CLI only reads the tables: nothing is fetched or registered.
+    fetchClientMetadata: () => Promise.reject(new Error("Not available to the CLI")),
+    registrationToken: "",
+  }),
   database: drizzleAdapter(drizzle.mock(), { provider: "sqlite" }),
 });

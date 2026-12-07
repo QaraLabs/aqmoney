@@ -171,6 +171,19 @@ export const readJson = Effect.fn("zenmoney.readJson")(function* (
   return Json.isMembers(value) ? value : empty;
 });
 
+/**
+ * The fields of an urlencoded body, as a form parser reads them: any other content type has
+ * none (probe 221 sent an empty one).
+ */
+export const readForm = Effect.fn("zenmoney.readForm")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+  limit: number,
+) {
+  const mediaType = (request.headers["content-type"] ?? "").split(";", 1)[0]?.trim().toLowerCase();
+  if (mediaType !== "application/x-www-form-urlencoded") return new URLSearchParams();
+  return new URLSearchParams(yield* readBody(request, limit));
+});
+
 /** The answer to a `readJson` failure. The 413 is ours: ZenMoney's is not recorded. */
 export const bodyError = (
   error: BodyTooLarge | InvalidBody,
