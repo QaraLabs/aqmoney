@@ -415,7 +415,7 @@ export class Session {
     if (mode === "demo") this.deps.demoFlag.set(true);
     this.setState(mode);
     // the error lands in the sync status
-    if (sync) replica.sync().catch(() => {});
+    if (sync) this.syncAll(parts, false).catch(() => {});
   }
 
   /**
