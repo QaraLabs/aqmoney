@@ -27,6 +27,7 @@ skills-lock.json
 /data/
 # the server's local database
 /apps/server/data/
+/apps/server/tools/probe/log/
 *.snapshot.json
 # Design copies of ZenMoney's bank artwork stay local; the app reads the artwork from the
 # contrib/banks submodule
