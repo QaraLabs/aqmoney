@@ -70,7 +70,7 @@ import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { EditorPane } from "./editor-pane.tsx";
-import { FilterPanel } from "./filter-panel.tsx";
+import { FilterMenu } from "./filter-menu.tsx";
 import { FilteredSearch } from "./filtered-search.tsx";
 import { groupWithPlanned, plannedIn, type PlannedTab } from "../-lib/planned.ts";
 import { transactionOf } from "#/lib/schedule.ts";
@@ -421,7 +421,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
           moves the title's row. */}
       <div className="flex min-h-0 flex-1 gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
-          {/* The search, Filters and Summary on one line that does not wrap, on a phone too: a line
+          {/* The search, Filter and Summary on one line that does not wrap, on a phone too: a line
             that does not fit scrolls sideways, so a filter chip coming or going, or a pane opening
             beside the list, never moves the list. */}
           <PageToolbar className="flex-col flex-nowrap items-stretch">
@@ -506,7 +506,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   }
                   className="min-w-0 flex-1 sm:min-w-48 sm:max-w-xl"
                 />
-                <FilterPanel ledger={ledger} filters={search} onFiltersChange={setFilters} />
+                <FilterMenu ledger={ledger} filters={search} onFiltersChange={setFilters} />
                 {!phone && periodPicker}
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   {advanced && <ColumnsMenu />}

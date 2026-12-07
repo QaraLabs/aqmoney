@@ -539,7 +539,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   and the remove button ("Category | Food › Groceries ×"). A switch's chip ("Refunds only") has no
   field segment. Above a list a chip is one control tall; inside a field (`size="sm"`) it is a step
   shorter than the field. On Transactions the filtered search leads the filters' line, then
-  Filters, then Summary at its end; the period is one of the filters there, and the header holds
+  Filter, then Summary at its end; the period is one of the filters there, and the header holds
   the list's tabs and New where other screens keep their period. The line does not wrap, on a
   phone too (a line that does not fit scrolls sideways), so a token coming or going, or a
   pane opening, never moves the list. The totals are not a line over the list: each day's heading
@@ -551,7 +551,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   field. On Transactions it is a filtered search, as GitLab's is: the filters that are on sit inside
   the field as tokens (Chip filter), each type, account, category and payee value, then "No category
   only", "Refunds only" and "With a receipt only", and the text follows them. The period is not a
-  token: the list's period control, after Filters, shows it.
+  token: the list's period control, after Filter, shows it.
   Focusing the field lists the fields with their icons (Type, Account, Category, Payee, then the
   three switches), narrowed by the word
   being typed; picking one takes that word, starts its token ("Category |") and lists its values
@@ -563,18 +563,29 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a row in
   Transactions opens its menu: Duplicate, then the list narrowed to its payee, its category and
   each of its accounts, each of which replaces the filters and the search and keeps the period.
-- **Filter panel.** Filters, an outline button after the search, holds
-  every filter of Transactions: a popover under it (a sheet from the bottom on a phone, where the
-  button shows only its icon). While filters are on, their count stands where the funnel was, so
-  the button keeps its width and the search beside it never resizes. Type, the four types as
-  toggles; Account, Category and
-  Payee, each a field of removable chips that searches the ledger's names; then "No category
-  only", "Refunds only" and "With a receipt only" as switches; Clear
-  filters at the end. The period is not in the panel: it is the list's period control, after
-  Filters in the toolbar and on its own row on a phone. Each filter is its own search param (`types`, `accounts`, `categories`,
+- **Filter menu.** Filter, an outline button after the search with a funnel and its key (`F`),
+  opens every filter of Transactions as one menu, 264px wide (on a phone the button shows only
+  its icon). While filters are on, their count stands where the funnel was, so the button keeps
+  its width and the search beside it never resizes. The menu starts with a field typed into,
+  "Filter by…", which narrows the items under it. Then the fields that hold values, each with
+  its icon and a caret: Account, Category, Payee, Type. A field with values applied shows how
+  many before the caret. Under a divider, "Uncategorised", "Refunds" and "Has a receipt" are
+  ticked in the menu itself, a tick at the row's end.
+  A field's values open beside the menu when it is hovered or focused: a field typed into, with
+  the field's name as its placeholder, over rows that each start with a checkbox. Ticking a row
+  applies at once and the menu stays open, so several are picked in one visit. An account row
+  shows its logo or glyph and a category row its icon in the category's colour. Subcategories
+  sit under their category, their checkboxes in the same column and their icons under its
+  name; ticking a category ticks its subcategories, and a category with only some of them
+  ticked shows a dash. Payees list the first 50 until text narrows them. There is no Clear in
+  the menu: the search's clear button takes every filter and the text. The period is not in the
+  menu: it is the list's period control, after Filter in the toolbar and on its own row on a
+  phone. On a phone the menu is a sheet from the bottom, and a field's values take the fields'
+  place in it, with a back button beside the field's name. Each filter
+  is its own search param (`types`, `accounts`, `categories`,
   `payees`, `uncategorised`, `refunds`, `receipts`; accounts and categories by id, so a rename keeps
-  a link), and the panel keeps no state: each control reads its param and writes it back, so the
-  search's tokens, a link and the panel always agree. Values of one filter are alternatives; different
+  a link), and the menu keeps no state: each row reads its param and writes it back, so the
+  search's tokens, a link and the menu always agree. Values of one filter are alternatives; different
   filters and the search must all hold. A category takes its subcategories.
 - **Deleted transactions.** ZenMoney keeps a deleted transaction, so it can come back. They are a
   hidden filter, with no button, switch or chip: `deleted=true` on Transactions adds deleted rows to
@@ -626,7 +637,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   turns columns on and off, moves them and resets them. The columns give way to their minimum
   widths before the table scrolls sideways, so the amounts stay in view.
 - **Period control.** The time a screen covers is one control, the same on every screen: an
-  outlined pill at the end of the page header (in the toolbar on Transactions, after Filters),
+  outlined pill at the end of the page header (in the toolbar on Transactions, after Filter),
   the step back and the step on at its ends and the period's name between them (`PeriodStepper`).
   `←` and `→` make the same steps on every screen, and the name opens the period's picker. It
   names a month (Overview, Breakdown, Plans), a year (Plans' year table) or a span of days
@@ -761,7 +772,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   touch-first device. `⌘K`
   menu; `⌥1` Overview, `⌥2` Transactions, `⌥3` Plan, `⌥4` Breakdown, `⌥5` Savings,
   `⌥6` Trends (Alt and the digit on Windows and Linux), in the rail's order and named in each rail tooltip, the menu and
-  Settings; `N` new transaction, `/` search, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
+  Settings; `N` new transaction, `/` search, `F` the Transactions filter menu, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
   `→` previous and next month (unless a focused control such as a chart moves with them), `T` switches between expenses and income on Breakdown and the budget, `⇧A` `⇧H` `⇧D` `⇧L` hide cards and accounts, savings, debts or
   loans, `⌘B` accounts panel, `⌘↵` save, `Esc` close.
   Single-key shortcuts can be turned off in Settings; the screens' shortcuts stay on.

@@ -6,6 +6,7 @@ import {
   ChartPieSliceIcon,
   CopyIcon,
   DotsThreeIcon,
+  FunnelSimpleIcon,
   MagnifyingGlassIcon,
   PencilSimpleIcon,
   PlusIcon,
@@ -75,10 +76,18 @@ import {
 } from "#/components/ui/context-menu.tsx";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuEmpty,
+  DropdownMenuFilter,
   DropdownMenuGroup,
+  DropdownMenuInput,
   DropdownMenuItem,
+  DropdownMenuList,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu.tsx";
 import {
@@ -760,6 +769,43 @@ export function Primitives() {
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
+          {/* a menu typed into, with a list of values ticked beside it */}
+          <DropdownMenuFilter>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" />}>
+                <FunnelSimpleIcon data-icon="inline-start" />
+                Filter
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-66">
+                <DropdownMenuInput aria-label="Filter by" placeholder="Filter by…" />
+                <DropdownMenuEmpty>Nothing found</DropdownMenuEmpty>
+                <DropdownMenuList>
+                  <DropdownMenuGroup>
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger>Category</DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent className="w-56">
+                        <DropdownMenuCheckboxItem variant="box" indeterminate>
+                          Food
+                        </DropdownMenuCheckboxItem>
+                        <DropdownMenuCheckboxItem variant="box" defaultChecked>
+                          Groceries
+                        </DropdownMenuCheckboxItem>
+                        <DropdownMenuCheckboxItem variant="box">
+                          Restaurants
+                        </DropdownMenuCheckboxItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                    <DropdownMenuItem>Period</DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuCheckboxItem defaultChecked>Refunds</DropdownMenuCheckboxItem>
+                    <DropdownMenuCheckboxItem>Has a receipt</DropdownMenuCheckboxItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuList>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </DropdownMenuFilter>
           <ContextMenu>
             <ContextMenuTrigger className="rounded-2xl border border-dashed px-4 py-3 text-muted-foreground">
               Right-click here

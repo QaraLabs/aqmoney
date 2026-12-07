@@ -25,6 +25,8 @@ export const shortcuts = {
   trends: "Alt+[Digit6]",
   newTransaction: "N",
   search: "/",
+  // opens the Transactions filter menu
+  filter: "F",
   // Shift and a letter hides a group's balances. Savings keeps H, the first of these; the others
   // take their group's initial. A letter on a non-Latin layout matches by its key's position.
   hideAccounts: "Shift+A",
