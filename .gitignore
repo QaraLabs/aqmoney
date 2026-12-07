@@ -21,8 +21,12 @@ docs/research/
 .claude/skills/
 .claude/worktrees/
 skills-lock.json
+# read-only reference checkouts (Effect, t3code): `vp run sync:repos` fetches them
+/.repos/
 # personal ZenMoney data: never commit
 /data/
+# the server's local database
+/apps/server/data/
 *.snapshot.json
 # Design copies of ZenMoney's bank artwork stay local; the app reads the artwork from the
 # contrib/banks submodule

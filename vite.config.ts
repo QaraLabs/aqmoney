@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 
-const generated = ["**/routeTree.gen.ts", "apps/web/src/shared/i18n/**", "contrib/**"];
+const generated = ["**/routeTree.gen.ts", "apps/web/src/shared/i18n/**", "contrib/**", ".repos/**"];
 
 export default defineConfig({
   fmt: {

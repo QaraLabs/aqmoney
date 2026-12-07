@@ -148,6 +148,12 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
 - `apps/web` is the TanStack Start application (`@aqmoney/web`), deployed as one Cloudflare
   Worker. Its app pages are a prerendered shell served as static assets; its server code is
   `src/server.ts`, which renders the landing page, and `src/routes/api/`.
+- `apps/server` is the AqMoney server (`@aqmoney/server`), a ZenMoney-compatible API on Node:
+  Effect, Drizzle on SQLite, better-auth. Its own [`AGENTS.md`](apps/server/AGENTS.md) replaces
+  the TypeScript and React rules below for that package. The web app does not call it yet.
+- `.repos/` holds read-only reference checkouts, ignored by git: Effect at the installed version
+  and t3code, whose `apps/server` the server is modelled on. `vp run sync:repos` fetches them.
+  Never edit or import from them.
 - `packages/*` holds shared libraries. Create one only when a second consumer exists or the code
   must be testable without the app.
 - `design/` holds the pen.dev source files. `DESIGN.md` is the written design system; the two must
