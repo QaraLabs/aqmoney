@@ -1,0 +1,22 @@
+{
+ "name": "diff-get",
+ "request": {
+  "method": "GET",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": null,
+  "body": null
+ },
+ "response": {
+  "status": 404,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:45 GMT",
+   "Content-Type": "text/html; charset=utf-8",
+   "Content-Length": "155",
+   "Connection": "close",
+   "ETag": "W/\"9b-sSsZbZ1MSivsxZZg9X72IhbXXCs\""
+  },
+  "body": "<html>\n<head><title>404 Not Found</title></head>\n<body bgcolor=\"white\">\n<center><h1>404 Not Found</h1></center>\n<hr><center>nginx</center>\n</body>\n</html>\n"
+ }
+}

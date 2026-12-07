@@ -1,0 +1,170 @@
+// ZenMoney's HTTP answers as the recordings show them: a body with its Express-style ETag, the
+// JSON content type, CORS, the nginx 404 and the answers of the body parser. Shared by every
+// ZenMoney-compatible route.
+import { createHash } from "node:crypto";
+
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import type * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+
+import * as Json from "../json/Json.ts";
+
+/**
+ * The cap on an authenticated diff body. ZenMoney's limit is not known; a full push of a large
+ * account fits in this.
+ */
+export const maxBody = 64 << 20;
+/**
+ * The cap on every other body, and on a diff body whose token does not check out: the body is
+ * parsed before the token is refused, as ZenMoney does (probe 034), so an anonymous caller must
+ * not get the large limit.
+ */
+export const smallBody = 1 << 20;
+
+/** The body is over the limit. */
+export class BodyTooLarge extends Schema.TaggedError<BodyTooLarge>()("BodyTooLarge", {
+  limit: Schema.Number,
+}) {
+  override get message(): string {
+    return `The request body is over ${this.limit} bytes`;
+  }
+}
+
+/** The body is not JSON, or could not be read: the client went away. */
+export class InvalidBody extends Schema.TaggedError<InvalidBody>()("InvalidBody", {}) {
+  override get message(): string {
+    return "The request body is not valid JSON";
+  }
+}
+
+/** The CORS header of every answer but a preflight (probe). */
+export const allowOrigin = { "Access-Control-Allow-Origin": "*" };
+
+/** Express's weak ETag: W/"<length in hex>-<first 27 characters of the base64 SHA-1>" (probe). */
+const etag = (body: Uint8Array): string =>
+  `W/"${body.length.toString(16)}-${createHash("sha1").update(body).digest("base64").slice(0, 27)}"`;
+
+/** A body with its length and, unless told otherwise, its ETag. No Content-Type unless the headers carry one. */
+export const body = (
+  status: number,
+  text: string,
+  headers?: Record<string, string>,
+  options?: { readonly etag: false },
+): HttpServerResponse.HttpServerResponse => {
+  const bytes = Buffer.from(text, "utf8");
+  return HttpServerResponse.raw(bytes, {
+    status,
+    contentLength: bytes.length,
+    headers: options?.etag === false ? { ...headers } : { ...headers, ETag: etag(bytes) },
+  });
+};
+
+/** JSON text with ZenMoney's content type. */
+export const json = (
+  status: number,
+  text: string,
+  headers?: Record<string, string>,
+): HttpServerResponse.HttpServerResponse =>
+  body(status, text, { ...headers, "Content-Type": "application/json; charset=utf-8" });
+
+/** ZenMoney's nginx answer for an unknown path, and for a known one with another method (probes 031, 227). */
+export const notFound = (): HttpServerResponse.HttpServerResponse =>
+  body(
+    404,
+    '<html>\n<head><title>404 Not Found</title></head>\n<body bgcolor="white">\n<center><h1>404 Not Found</h1></center>\n<hr><center>nginx</center>\n</body>\n</html>\n',
+    { "Content-Type": "text/html; charset=utf-8" },
+  );
+
+/** The body parser's failure, without CORS (probe 034). */
+export const invalidRequest = (status = 400): HttpServerResponse.HttpServerResponse =>
+  json(status, '{"error":"invalid_request"}');
+
+/** ZenMoney's own 500 (probe 243). */
+export const serverError = (): HttpServerResponse.HttpServerResponse =>
+  json(
+    500,
+    '{"error":{"message":"Server inner error. Try again after some time. If error occurs again please connect Zenmoney support service.","code":"serverError"}}',
+    allowOrigin,
+  );
+
+/**
+ * A missing or refused token (probes 032, 033): a text body without a Content-Type. `realm` is
+ * where clients reach the server.
+ */
+export const unauthorized = (
+  realm: string,
+  invalidToken: boolean,
+): HttpServerResponse.HttpServerResponse =>
+  body(
+    401,
+    "Unauthorized",
+    {
+      ...allowOrigin,
+      "WWW-Authenticate": `Bearer realm=${JSON.stringify(realm)}${invalidToken ? ', error="invalid_token"' : ""}`,
+    },
+    { etag: false },
+  );
+
+/** ZenMoney's 429 body. Its headers are not recorded. */
+export const tooManyRequests = (): HttpServerResponse.HttpServerResponse =>
+  json(429, '{"error":{"code":"tooManyRequests","message":"Too many requests"}}', allowOrigin);
+
+/** The answer to a preflight (probe 037): any origin, POST, the headers that were asked for. */
+export const preflight = (
+  request: HttpServerRequest.HttpServerRequest,
+): HttpServerResponse.HttpServerResponse => {
+  const asked = request.headers["access-control-request-headers"];
+  return HttpServerResponse.empty({
+    status: 204,
+    headers: {
+      ...allowOrigin,
+      "Access-Control-Allow-Methods": "POST",
+      "Content-Length": "0",
+      ...(asked === undefined || asked === ""
+        ? {}
+        : { Vary: "Access-Control-Request-Headers", "Access-Control-Allow-Headers": asked }),
+    },
+  });
+};
+
+/** The whole body; fails as soon as it passes `limit` bytes. */
+const readBody = Effect.fn("zenmoney.readBody")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+  limit: number,
+) {
+  const chunks: Array<Uint8Array> = [];
+  let size = 0;
+  yield* Stream.runForEach(request.stream, (chunk) => {
+    size += chunk.length;
+    if (size > limit) return Effect.fail(new BodyTooLarge({ limit }));
+    chunks.push(chunk);
+    return Effect.void;
+  }).pipe(Effect.catchTag("HttpServerError", () => Effect.fail(new InvalidBody())));
+  return Buffer.concat(chunks).toString("utf8");
+});
+
+/**
+ * Reads a body the way ZenMoney's JSON parser does: only for a JSON content type, anything else
+ * reads as an empty object (probe 036), and so does a JSON value that is not an object (an array:
+ * probe 035).
+ */
+export const readJson = Effect.fn("zenmoney.readJson")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+  limit: number,
+) {
+  const empty: Json.Members = {};
+  const mediaType = (request.headers["content-type"] ?? "").split(";", 1)[0]?.trim().toLowerCase();
+  if (mediaType !== "application/json" && !mediaType?.endsWith("+json")) return empty;
+  const text = yield* readBody(request, limit);
+  if (text.trim() === "") return empty;
+  const value = yield* Effect.try({ try: () => Json.parse(text), catch: () => new InvalidBody() });
+  return Json.isMembers(value) ? value : empty;
+});
+
+/** The answer to a `readJson` failure. The 413 is ours: ZenMoney's is not recorded. */
+export const bodyError = (
+  error: BodyTooLarge | InvalidBody,
+): HttpServerResponse.HttpServerResponse =>
+  invalidRequest(error._tag === "BodyTooLarge" ? 413 : 400);

@@ -1,0 +1,77 @@
+{
+ "name": "budget-zero-unlocked",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796532249,
+   "serverTimestamp": 1796532249,
+   "budget": [
+    {
+     "changed": 1796532249,
+     "user": 1000001,
+     "tag": "00000000-0000-0000-0000-000000000000",
+     "date": "2027-05-01",
+     "income": 0,
+     "incomeLock": false,
+     "outcome": 0,
+     "outcomeLock": false
+    },
+    {
+     "changed": 1796532249,
+     "user": 1000001,
+     "tag": null,
+     "date": "2027-05-01",
+     "income": 0,
+     "incomeLock": false,
+     "outcome": 0,
+     "outcomeLock": false
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sun, 06 Dec 2026 04:44:16 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "439",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "2",
+   "ETag": "W/\"1b7-udK7SgOVu75mEYSc2jLOWC3LA2U\""
+  },
+  "body": {
+   "serverTimestamp": 1796532256,
+   "budget": [
+    {
+     "user": 1000001,
+     "changed": 1796532249,
+     "date": "2027-05-01",
+     "tag": null,
+     "income": 0,
+     "outcome": 0,
+     "incomeLock": false,
+     "outcomeLock": false,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    },
+    {
+     "user": 1000001,
+     "changed": 1796532249,
+     "date": "2027-05-01",
+     "tag": "00000000-0000-0000-0000-000000000000",
+     "income": 0,
+     "outcome": 0,
+     "incomeLock": false,
+     "outcomeLock": false,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    }
+   ]
+  }
+ }
+}

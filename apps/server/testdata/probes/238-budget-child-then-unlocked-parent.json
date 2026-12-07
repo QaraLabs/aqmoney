@@ -1,0 +1,89 @@
+{
+ "name": "budget-child-then-unlocked-parent",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796511169,
+   "serverTimestamp": 1796511169,
+   "budget": [
+    {
+     "changed": 1796511169,
+     "user": 1000001,
+     "tag": "764a090c-65f7-4616-94ee-40f316e72f0f",
+     "date": "2027-03-01",
+     "income": 0,
+     "incomeLock": false,
+     "outcome": 40,
+     "outcomeLock": true
+    },
+    {
+     "changed": 1796511169,
+     "user": 1000001,
+     "tag": "5b816c75-2ac4-4b0c-8430-c59b6d5d8538",
+     "date": "2027-03-01",
+     "income": 0,
+     "incomeLock": false,
+     "outcome": 0,
+     "outcomeLock": false
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 22:52:55 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "694",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "3",
+   "ETag": "W/\"2b6-UmEvivAJ0cjOpUJ6wI9aIuml2zs\""
+  },
+  "body": {
+   "serverTimestamp": 1796511175,
+   "budget": [
+    {
+     "user": 1000001,
+     "changed": 1796511169,
+     "date": "2027-03-01",
+     "tag": "5b816c75-2ac4-4b0c-8430-c59b6d5d8538",
+     "income": 0,
+     "outcome": 0,
+     "incomeLock": false,
+     "outcomeLock": false,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    },
+    {
+     "user": 1000001,
+     "changed": 1796511169,
+     "date": "2027-03-01",
+     "tag": "764a090c-65f7-4616-94ee-40f316e72f0f",
+     "income": 0,
+     "outcome": 40,
+     "incomeLock": false,
+     "outcomeLock": true,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    },
+    {
+     "user": 1000001,
+     "changed": 1796511163,
+     "date": "2027-02-01",
+     "tag": "5e0bc8bb-7264-451b-b6e0-5a4b52d8d2da",
+     "income": 0,
+     "outcome": 12.3457,
+     "incomeLock": false,
+     "outcomeLock": true,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    }
+   ]
+  }
+ }
+}

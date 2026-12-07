@@ -1,0 +1,34 @@
+{
+ "name": "required-tag",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796495841,
+   "serverTimestamp": 1796495809,
+   "tag": [
+    {
+     "id": "dd105624-645b-4aa9-9481-652aa0d4415f",
+     "changed": 1796495809,
+     "user": 1000001,
+     "title": "aqprobe req tag",
+     "parent": null,
+     "showIncome": false
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 502,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:37:28 GMT",
+   "Content-Type": "text/html",
+   "Content-Length": "150",
+   "Connection": "close"
+  },
+  "body": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+ }
+}

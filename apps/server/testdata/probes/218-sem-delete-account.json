@@ -1,0 +1,268 @@
+{
+ "name": "sem-delete-account",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496877,
+   "serverTimestamp": 1796496877,
+   "deletion": [
+    {
+     "id": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "object": "account",
+     "stamp": 1796496877,
+     "user": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:54:45 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "4221",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "5",
+   "ETag": "W/\"107d-4vsvaz6t/MpQEF3DnM55hZffdZ0\""
+  },
+  "body": {
+   "serverTimestamp": 1796496884,
+   "account": [
+    {
+     "id": "8e04d2bf-b804-4dfa-850d-80e91a898238",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796496871,
+     "instrument": 2,
+     "title": "aqprobe second",
+     "startBalance": 0,
+     "balance": 25,
+     "type": "cash",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": true,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": false,
+     "balanceCorrectionType": "request"
+    },
+    {
+     "id": "a36d2ffc-0eab-48c3-a43f-583d86384cc6",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796496877,
+     "instrument": 2,
+     "title": "Долги",
+     "startBalance": 0,
+     "balance": -700,
+     "type": "debt",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": false,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": null,
+     "balanceCorrectionType": "request"
+    }
+   ],
+   "transaction": [
+    {
+     "id": "ff92bf55-ad4a-42c7-ac78-6dfdd141ae03",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 11,
+     "outcome": 11,
+     "changed": 1796496877,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496502,
+     "originalPayee": "Aqprobe Debtor",
+     "deleted": true,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "a36d2ffc-0eab-48c3-a43f-583d86384cc6",
+     "outcomeAccount": null,
+     "comment": "debt",
+     "payee": "Aqprobe Debtor",
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    },
+    {
+     "id": "d79d1bb0-49e0-4aef-a89b-73b85eaaba7f",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 25,
+     "outcome": 0,
+     "changed": 1796496877,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496871,
+     "originalPayee": "Aqprobe Zorblat Cafe",
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "8e04d2bf-b804-4dfa-850d-80e91a898238",
+     "outcomeAccount": "8e04d2bf-b804-4dfa-850d-80e91a898238",
+     "comment": "transfer before delete",
+     "payee": null,
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    },
+    {
+     "id": "5750c4f7-a09c-43e0-9617-af147578e759",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 50,
+     "outcome": 0,
+     "changed": 1796496877,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496443,
+     "originalPayee": null,
+     "deleted": true,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "8e04d2bf-b804-4dfa-850d-80e91a898238",
+     "outcomeAccount": "8e04d2bf-b804-4dfa-850d-80e91a898238",
+     "comment": "transfer",
+     "payee": null,
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    }
+   ],
+   "deletion": [
+    {
+     "object": "account",
+     "user": 1000001,
+     "id": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "2405efe5-29df-40f7-ae39-a56b47b067b8",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "6adc59b7-1443-4848-bb4f-d17dbb8937af",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "99ae35c3-53c5-44b8-8eef-2e905c6270d2",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "30a84998-11ec-492c-8790-3460b500bd64",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "98ec09ff-a761-4817-859f-23f4d20a174c",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "90fd6caa-3d8d-4395-88c3-23b222629d3c",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "eca3795f-458d-44a3-8944-2e3bb25550cc",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "a9a4ec80-a339-4de9-aa3a-76465d6b4c16",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "977fd6d6-d538-4732-9f22-635459ae2b3c",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "cbfa12ff-3f89-42a6-b5b1-20153162cd42",
+     "stamp": 1796496877
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "8f75aec1-590d-4d8e-8600-32c65d79671d",
+     "stamp": 1796496877
+    }
+   ]
+  }
+ }
+}

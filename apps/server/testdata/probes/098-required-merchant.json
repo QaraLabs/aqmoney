@@ -1,0 +1,38 @@
+{
+ "name": "required-merchant",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796495874,
+   "serverTimestamp": 1796495861,
+   "merchant": [
+    {
+     "id": "eb26d0eb-1960-4ca8-ac3c-bbca42a63afe",
+     "changed": 1796495861,
+     "user": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:38:00 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "146",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"92-vC2Lgy7KX6Y47wKJejgQNKdj8ns\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"title\" in object Merchant eb26d0eb-1960-4ca8-ac3c-bbca42a63afe provided."
+   }
+  }
+ }
+}

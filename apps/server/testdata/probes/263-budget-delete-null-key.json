@@ -1,0 +1,37 @@
+{
+ "name": "budget-delete-null-key",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796532237,
+   "serverTimestamp": 1796532237,
+   "deletion": [
+    {
+     "id": "null#2027-05-01",
+     "object": "budget",
+     "stamp": 1796532237,
+     "user": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sun, 06 Dec 2026 04:44:03 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "30",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "0",
+   "ETag": "W/\"1e-lFs7hp+JFCvEfAxDfDHDGUOU278\""
+  },
+  "body": {
+   "serverTimestamp": 1796532243
+  }
+ }
+}

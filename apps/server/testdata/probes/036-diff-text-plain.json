@@ -1,0 +1,28 @@
+{
+ "name": "diff-text-plain",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "text/plain",
+  "body": "{\"currentClientTimestamp\": 1796495376, \"serverTimestamp\": 1796495376}"
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:49 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "115",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"73-niOotLwL6jjL2tqXiwRggH74Pr0\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No time of the last synchronization (lastServerTimestamp) provided"
+   }
+  }
+ }
+}

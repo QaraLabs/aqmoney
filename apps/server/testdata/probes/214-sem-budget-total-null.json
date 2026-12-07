@@ -1,0 +1,55 @@
+{
+ "name": "sem-budget-total-null",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496845,
+   "serverTimestamp": 1796496844,
+   "budget": [
+    {
+     "changed": 1796496845,
+     "user": 1000001,
+     "tag": null,
+     "date": "2027-03-01",
+     "income": 0,
+     "outcome": 3,
+     "incomeLock": false,
+     "outcomeLock": true
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:54:11 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "222",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "1",
+   "ETag": "W/\"de-R4XfE9Mx12q8AkUksAJAX74Q8gQ\""
+  },
+  "body": {
+   "serverTimestamp": 1796496851,
+   "budget": [
+    {
+     "user": 1000001,
+     "changed": 1796496845,
+     "date": "2027-03-01",
+     "tag": null,
+     "income": 0,
+     "outcome": 3,
+     "incomeLock": false,
+     "outcomeLock": true,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    }
+   ]
+  }
+ }
+}

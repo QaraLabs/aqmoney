@@ -3,27 +3,57 @@ import * as NodeHttp from "node:http";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 
 import * as Auth from "./auth/Auth.ts";
+import * as Authentication from "./auth/Authentication.ts";
 import * as AuthHttp from "./auth/http.ts";
+import * as RateLimiter from "./auth/RateLimiter.ts";
 import * as ServerConfig from "./config.ts";
+import * as Dictionary from "./dictionary/Dictionary.ts";
 import * as Http from "./http.ts";
 import * as Database from "./persistence/Database.ts";
+import * as Rates from "./rates/Rates.ts";
 import * as ServerLogger from "./serverLogger.ts";
+import * as Documents from "./sync/Documents.ts";
+import * as SyncHttp from "./sync/http.ts";
+import * as Sync from "./sync/Sync.ts";
+import * as TagSuggester from "./sync/TagSuggester.ts";
+import * as Users from "./users/Users.ts";
 
-const layerRoutes = Layer.mergeAll(Http.layerHealthRoute, AuthHttp.layerRoutes).pipe(
-  Layer.provide(Http.layerCors),
+const layerRoutes = Layer.mergeAll(
+  // Our own routes, for the web app.
+  Layer.mergeAll(Http.layerHealthRoute, AuthHttp.layerRoutes).pipe(Layer.provide(Http.layerCors)),
+  // ZenMoney's, with ZenMoney's own CORS and its 404 for everything else.
+  SyncHttp.layerRoutes,
+  Http.layerFallbackRoute,
 );
 
-const layerServices = Auth.layer.pipe(Layer.provideMerge(Database.layer));
-
 /**
- * Every route over every service. Tests serve this in-process; `runServer` adds the listener.
- * The router's request log stays off: it prints URLs, and auth links carry tokens in theirs.
+ * Every route, served. It needs the services below; tests bring their own `Auth` and
+ * `TagSuggester`. The router's request log stays off: it prints URLs, and auth links carry
+ * tokens in theirs.
  */
-export const layerApp = HttpRouter.serve(layerRoutes, { disableLogger: true }).pipe(
-  Layer.provide(layerServices),
+export const layerHttp = HttpRouter.serve(layerRoutes, { disableLogger: true });
+
+/** The services of the ZenMoney-compatible API, over `Auth`, `TagSuggester` and `Database`. */
+export const layerApi = Authentication.layer.pipe(
+  Layer.provideMerge(Layer.mergeAll(Users.layer, RateLimiter.layer)),
+  Layer.provideMerge(Layer.mergeAll(Sync.layer, Dictionary.layer)),
+  Layer.provideMerge(Documents.layer),
+);
+
+/** The whole server. Tests serve this in-process; `runServer` adds the listener. */
+export const layerApp = layerHttp.pipe(
+  // The seed first, so the first rates meet a seeded dictionary and not an empty one.
+  Layer.provide(
+    Rates.layerRefresh.pipe(Layer.provide(Rates.layer), Layer.provide(FetchHttpClient.layer)),
+  ),
+  Layer.provide(Dictionary.layerSeed),
+  Layer.provide(layerApi),
+  Layer.provide(Layer.mergeAll(Auth.layer, TagSuggester.layerNone)),
+  Layer.provide(Database.layer),
 );
 
 const layerHttpServer = Layer.unwrap(

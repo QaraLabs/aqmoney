@@ -1,0 +1,79 @@
+{
+ "name": "budget-unlocked-parent-with-amount",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796511182,
+   "serverTimestamp": 1796511182,
+   "budget": [
+    {
+     "changed": 1796511182,
+     "user": 1000001,
+     "tag": "5b816c75-2ac4-4b0c-8430-c59b6d5d8538",
+     "date": "2027-04-15",
+     "income": 0,
+     "incomeLock": false,
+     "outcome": 70,
+     "outcomeLock": false
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 22:53:08 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "692",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "3",
+   "ETag": "W/\"2b4-Cgs9CMBK7+R/dJeXuXqK70LO4RE\""
+  },
+  "body": {
+   "serverTimestamp": 1796511188,
+   "budget": [
+    {
+     "user": 1000001,
+     "changed": 1796511182,
+     "date": "2027-04-15",
+     "tag": "5b816c75-2ac4-4b0c-8430-c59b6d5d8538",
+     "income": 0,
+     "outcome": 70,
+     "incomeLock": false,
+     "outcomeLock": false,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    },
+    {
+     "user": 1000001,
+     "changed": 1796511176,
+     "date": "2027-04-01",
+     "tag": "764a090c-65f7-4616-94ee-40f316e72f0f",
+     "income": 0,
+     "outcome": 150,
+     "incomeLock": false,
+     "outcomeLock": true,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    },
+    {
+     "user": 1000001,
+     "changed": 1796511176,
+     "date": "2027-04-01",
+     "tag": "5b816c75-2ac4-4b0c-8430-c59b6d5d8538",
+     "income": 0,
+     "outcome": 100,
+     "incomeLock": false,
+     "outcomeLock": true,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    }
+   ]
+  }
+ }
+}

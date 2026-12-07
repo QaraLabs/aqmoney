@@ -4,7 +4,8 @@ const generated = ["**/routeTree.gen.ts", "apps/web/src/shared/i18n/**", "contri
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: generated,
+    // The server's recordings of ZenMoney stay byte for byte as they were recorded.
+    ignorePatterns: [...generated, "apps/server/testdata/**"],
   },
   lint: {
     ignorePatterns: generated,
