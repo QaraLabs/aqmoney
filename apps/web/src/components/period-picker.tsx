@@ -1,8 +1,10 @@
-import { CalendarBlankIcon, CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon } from "@phosphor-icons/react";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { useRef, useState } from "react";
 
+import { PeriodStepper } from "#/components/period-stepper.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Calendar } from "#/components/ui/calendar.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover.tsx";
@@ -17,47 +19,55 @@ import { dateOf, isoDate } from "#/lib/month.ts";
 import {
   isPreset,
   rangeDays,
+  stepPeriod,
   type DateRange,
   type Period,
   type PeriodPreset,
 } from "#/lib/period.ts";
 import { periodLabel, presetLabel } from "#/lib/period-label.ts";
+import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// The span a screen covers (DESIGN.md, Period picker): one outlined control in the page header
-// naming the period ("Past 12 months", "1 Jan – 30 Jun 2026"), at least as wide as the longest
-// preset so switching presets never moves its neighbours. It opens the screen's presets beside a
-// range calendar: a preset applies at once and closes; on the calendar the first press picks the
-// first day and the second the last, which applies. The calendar runs from the first date with
-// data to today, Monday first, in the reader's language; two months from `lg`, one below. On a
-// phone it opens as a sheet from the bottom, the presets in two columns over one month. The screen owns
-// the period (search params, `lib/period.ts`) and resolves it; this shows `range`, the resolved
-// dates.
+// The span a screen covers (DESIGN.md, Period control): the span's name ("Past 12 months", "1 Jan –
+// 30 Jun 2026") in the period stepper, whose ends step to the span of the same length before and
+// after (`stepPeriod`); the label keeps a width, so switching presets never moves the arrows. The
+// name opens the screen's presets beside a range calendar: a preset applies at once and closes; on
+// the calendar the first press picks the first day and the second the last, which applies. The
+// calendar runs from the first date with data to today, Monday first, in the reader's language;
+// two months from `lg`, one below. On a phone it opens as a sheet from the bottom, the presets in
+// two columns over one month. The screen owns the period (search params, `lib/period.ts`) and says
+// what dates a period covers there (`resolve`).
 //
-//   <PeriodPicker period={period} range={range} presets={PRESETS} first={first} today={today}
+//   <PeriodPicker period={period} resolve={resolve} presets={PRESETS} first={first} today={today}
 //     onPeriodChange={(period) => navigate({ search: periodToSearch(period, "1y") })} />
 
 const CUSTOM = "custom";
 
 interface PeriodPickerProps {
   period: Period;
-  /** `period` resolved to dates. */
-  range: DateRange;
+  /** The dates a period covers on this screen. */
+  resolve: (period: Period) => DateRange;
   /** The presets this screen offers, in the order listed. */
   presets: readonly PeriodPreset[];
   /** The first date with data, the earliest day the calendar offers; null while unknown. */
   first: string | null;
   today: string;
+  /** The day the user's months open on, for a step by whole months. */
+  startDay?: number | undefined;
+  /** `←` and `→` step the period: for the period a screen is about, not a field in a form. */
+  hotkeys?: boolean;
   onPeriodChange: (period: Period) => void;
   className?: string;
 }
 
 function PeriodPicker({
   period,
-  range,
+  resolve,
   presets,
   first,
   today,
+  startDay,
+  hotkeys = false,
   onPeriodChange,
   className,
 }: PeriodPickerProps) {
@@ -67,7 +77,20 @@ function PeriodPicker({
   const trigger = useRef<HTMLButtonElement>(null);
   // Opening puts focus on the chosen preset, or on Custom, so the arrows start there.
   const chosen = useRef<HTMLButtonElement>(null);
+  const range = resolve(period);
   const label = periodLabel(period, range, today, locale);
+
+  const step = { presets, resolve, today, first, ...(startDay === undefined ? {} : { startDay }) };
+  const before = stepPeriod(period, -1, step);
+  const after = stepPeriod(period, 1, step);
+  useHotkey(shortcuts.previousMonth, () => before && onPeriodChange(before), {
+    ...monthStepOptions,
+    enabled: hotkeys && before !== null,
+  });
+  useHotkey(shortcuts.nextMonth, () => after && onPeriodChange(after), {
+    ...monthStepOptions,
+    enabled: hotkeys && after !== null,
+  });
 
   const pick = (next: Period) => {
     onPeriodChange(next);
@@ -75,8 +98,7 @@ function PeriodPicker({
   };
   const face = (
     <>
-      <CalendarBlankIcon data-icon="inline-start" className="text-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+      <span className="min-w-0 flex-1 truncate">{label}</span>
       <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />
     </>
   );
@@ -94,50 +116,67 @@ function PeriodPicker({
   );
   const buttonProps = {
     ref: trigger,
-    variant: "outline",
+    variant: "ghost",
+    size: "sm",
     "aria-label": m.period_picker_open({ period: label }),
-    className: cn("justify-start sm:min-w-68", className),
+    className: "min-w-0 grow max-sm:px-2 sm:w-48",
   } as const;
 
-  if (phone)
-    return (
-      <>
-        <Button
-          {...buttonProps}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={() => setOpen(true)}
-        >
-          {face}
-        </Button>
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent
-            side="bottom"
-            initialFocus={chosen}
-            finalFocus={trigger}
-            className="max-h-[90dvh] overflow-y-auto rounded-t-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          >
-            <SheetHeader className="pb-2">
-              <SheetTitle>{m.period_picker_label()}</SheetTitle>
-            </SheetHeader>
-            {body}
-          </SheetContent>
-        </Sheet>
-      </>
-    );
-
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button {...buttonProps} />}>{face}</PopoverTrigger>
-      <PopoverContent
-        align="end"
-        initialFocus={chosen}
-        aria-label={m.period_picker_label()}
-        className="w-auto p-0"
-      >
-        {body}
-      </PopoverContent>
-    </Popover>
+    <PeriodStepper
+      label={m.period_picker_label()}
+      previous={{
+        label: m.period_previous(),
+        disabled: before === null,
+        onClick: () => before && onPeriodChange(before),
+        shortcut: hotkeys ? shortcuts.previousMonth : undefined,
+      }}
+      next={{
+        label: m.period_next(),
+        disabled: after === null,
+        onClick: () => after && onPeriodChange(after),
+        shortcut: hotkeys ? shortcuts.nextMonth : undefined,
+      }}
+      className={className}
+    >
+      {phone ? (
+        <>
+          <Button
+            {...buttonProps}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+          >
+            {face}
+          </Button>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetContent
+              side="bottom"
+              initialFocus={chosen}
+              finalFocus={trigger}
+              className="max-h-[90dvh] overflow-y-auto rounded-t-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            >
+              <SheetHeader className="pb-2">
+                <SheetTitle>{m.period_picker_label()}</SheetTitle>
+              </SheetHeader>
+              {body}
+            </SheetContent>
+          </Sheet>
+        </>
+      ) : (
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger render={<Button {...buttonProps} />}>{face}</PopoverTrigger>
+          <PopoverContent
+            align="end"
+            initialFocus={chosen}
+            aria-label={m.period_picker_label()}
+            className="w-auto p-0"
+          >
+            {body}
+          </PopoverContent>
+        </Popover>
+      )}
+    </PeriodStepper>
   );
 }
 
@@ -150,7 +189,9 @@ function PeriodPanel({
   phone,
   chosenRef,
   onPick,
-}: Omit<PeriodPickerProps, "onPeriodChange" | "className"> & {
+}: Pick<PeriodPickerProps, "period" | "presets" | "first" | "today"> & {
+  /** `period` resolved to dates. */
+  range: DateRange;
   phone: boolean;
   chosenRef: React.Ref<HTMLButtonElement>;
   onPick: (period: Period) => void;

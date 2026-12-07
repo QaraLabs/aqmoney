@@ -22,7 +22,15 @@ import { formatPercent } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { ratio, subtractMoney, sumMoney } from "#/lib/money.ts";
 import { currentMonth, isoDate, monthOf, shiftMonth } from "#/lib/month.ts";
-import { periodFromSearch, periodToSearch, resolvePeriod, type DateRange } from "#/lib/period.ts";
+import {
+  periodFromSearch,
+  periodToSearch,
+  RANGE_PRESETS,
+  resolvePeriod,
+  TRENDS_DEFAULT_PERIOD,
+  type DateRange,
+  type Period,
+} from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
 import { ACCOUNT_GROUPS, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
@@ -39,7 +47,6 @@ import {
 } from "../-lib/trends.ts";
 import { loanProgress } from "../-lib/loans.ts";
 import { RUNWAY_MONTHS, runwayMonths, runwayOf } from "../-lib/runway.ts";
-import { TRENDS_DEFAULT_PERIOD, TRENDS_PRESETS } from "../-lib/view.ts";
 import { BalanceHistory } from "./balance-history.tsx";
 import { CashflowChart } from "./cashflow-chart.tsx";
 import { LoansCard } from "./loans-card.tsx";
@@ -59,7 +66,7 @@ export function TrendsPage() {
   const syncNow = useSyncNow();
   const today = isoDate(new Date());
   const period = periodFromSearch(search, {
-    presets: TRENDS_PRESETS,
+    presets: RANGE_PRESETS,
     fallback: TRENDS_DEFAULT_PERIOD,
     today,
   });
@@ -67,7 +74,9 @@ export function TrendsPage() {
   const transactions = useTransactions().data;
   const oldest = useMemo(() => firstDatedDay(transactions ?? []), [transactions]);
   const startDay = state.ledger?.user.monthStartDay ?? 1;
-  const range = resolvePeriod(period, { today, first: oldest, unit: "month", startDay });
+  const resolve = (of: Period) =>
+    resolvePeriod(of, { today, first: oldest, unit: "month", startDay });
+  const range = resolve(period);
   // everything is valued in the main currency, which always has its instrument row
   const base = state.ledger?.instruments.get(state.ledger.currency);
 
@@ -79,10 +88,12 @@ export function TrendsPage() {
           <PeriodPicker
             className="max-sm:w-full"
             period={period}
-            range={range}
-            presets={TRENDS_PRESETS}
+            resolve={resolve}
+            presets={RANGE_PRESETS}
             first={oldest}
             today={today}
+            startDay={startDay}
+            hotkeys
             onPeriodChange={(next) =>
               void navigate({
                 search: (prev) => ({ ...prev, ...periodToSearch(next, TRENDS_DEFAULT_PERIOD) }),

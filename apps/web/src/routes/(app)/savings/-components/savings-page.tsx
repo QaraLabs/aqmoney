@@ -44,7 +44,15 @@ import { formatPercent } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { sumMoney } from "#/lib/money.ts";
 import { isoDate } from "#/lib/month.ts";
-import { periodFromSearch, periodToSearch, resolvePeriod, type DateRange } from "#/lib/period.ts";
+import {
+  periodFromSearch,
+  periodToSearch,
+  RANGE_PRESETS,
+  resolvePeriod,
+  SAVINGS_DEFAULT_PERIOD,
+  type DateRange,
+  type Period,
+} from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
 import { ratesKeys, useRateTable } from "#/shared/api/rates/queries.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
@@ -64,13 +72,7 @@ import {
   savingsSeries,
   savingsWaterfall,
 } from "../-lib/savings.ts";
-import {
-  GROWTH_VIEWS,
-  SAVINGS_DEFAULT_PERIOD,
-  SAVINGS_PRESETS,
-  type GrowthView,
-  type WaterfallKind,
-} from "../-lib/view.ts";
+import { GROWTH_VIEWS, type GrowthView, type WaterfallKind } from "../-lib/view.ts";
 import { BucketSheetBody } from "./bucket-sheet.tsx";
 import { GrowthChart, growthParts, type GrowthSeries } from "./growth-chart.tsx";
 import { Movements } from "./movements.tsx";
@@ -124,7 +126,7 @@ function Savings({ ledger }: { ledger: Ledger }) {
 
   const today = isoDate(new Date());
   const period = periodFromSearch(search, {
-    presets: SAVINGS_PRESETS,
+    presets: RANGE_PRESETS,
     fallback: SAVINGS_DEFAULT_PERIOD,
     today,
   });
@@ -153,7 +155,8 @@ function Savings({ ledger }: { ledger: Ledger }) {
     () => (transactions ? firstSavingsDate(transactions, savingsIds) : null),
     [transactions, savingsIds],
   );
-  const range = resolvePeriod(period, { today, first });
+  const resolve = (of: Period) => resolvePeriod(of, { today, first });
+  const range = resolve(period);
   const currencyId =
     currencyIds.find((id) => ledger.currencyOf(id).shortTitle === search.currency) ??
     ledger.currency;
@@ -166,47 +169,49 @@ function Savings({ ledger }: { ledger: Ledger }) {
   const header = (
     <PageHeader>
       <PageHeaderTitle>{m.nav_savings()}</PageHeaderTitle>
-      {/* on a phone one row under the title: the period takes what the currency leaves */}
-      <PageHeaderControls className="max-sm:flex-nowrap">
+      <PageHeaderControls>
         <PeriodPicker
-          className="max-sm:min-w-0 max-sm:flex-1"
+          className="max-sm:w-full"
           period={period}
-          range={range}
-          presets={SAVINGS_PRESETS}
+          resolve={resolve}
+          presets={RANGE_PRESETS}
           first={first}
           today={today}
+          hotkeys
           onPeriodChange={(next) => set(periodToSearch(next, SAVINGS_DEFAULT_PERIOD))}
         />
-        {currencyIds.length > 1 && (
-          <Select
-            items={currencyIds.map((id) => ({
-              value: ledger.currencyOf(id).shortTitle,
-              label: ledger.currencyOf(id).shortTitle,
-            }))}
-            value={currency.shortTitle}
-            onValueChange={(code: string | null) =>
-              code &&
-              set({
-                currency: code === ledger.currencyOf(ledger.currency).shortTitle ? undefined : code,
-              })
-            }
-          >
-            <SelectTrigger aria-label={m.savings_currency()} className="w-28 max-sm:w-24">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-              <SelectGroup>
-                {currencyIds.map((id) => (
-                  <SelectItem key={id} value={ledger.currencyOf(id).shortTitle}>
-                    {ledger.currencyOf(id).shortTitle}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        )}
       </PageHeaderControls>
     </PageHeader>
+  );
+  // The currency the totals are shown in is their unit, not the screen's period: it sits with the
+  // total, in the headline.
+  const currencySelect = currencyIds.length > 1 && (
+    <Select
+      items={currencyIds.map((id) => ({
+        value: ledger.currencyOf(id).shortTitle,
+        label: ledger.currencyOf(id).shortTitle,
+      }))}
+      value={currency.shortTitle}
+      onValueChange={(code: string | null) =>
+        code &&
+        set({
+          currency: code === ledger.currencyOf(ledger.currency).shortTitle ? undefined : code,
+        })
+      }
+    >
+      <SelectTrigger size="sm" aria-label={m.savings_currency()} className="w-24">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent alignItemWithTrigger={false}>
+        <SelectGroup>
+          {currencyIds.map((id) => (
+            <SelectItem key={id} value={ledger.currencyOf(id).shortTitle}>
+              {ledger.currencyOf(id).shortTitle}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   );
 
   const dialog = (
@@ -260,6 +265,7 @@ function Savings({ ledger }: { ledger: Ledger }) {
       savingsIds={savingsIds}
       accounts={accounts}
       header={header}
+      currencySelect={currencySelect}
       dialog={dialog}
       onEdit={() => setEditing(true)}
       set={set}
@@ -277,6 +283,7 @@ function SavingsBody({
   savingsIds,
   accounts,
   header,
+  currencySelect,
   dialog,
   onEdit,
   set,
@@ -289,6 +296,8 @@ function SavingsBody({
   savingsIds: ReadonlySet<string>;
   accounts: readonly Account[];
   header: React.ReactNode;
+  /** The display currency's select, when the savings are held in more than one. */
+  currencySelect: React.ReactNode;
   dialog: React.ReactNode;
   onEdit: () => void;
   set: (patch: SavingsSearch) => void;
@@ -402,8 +411,9 @@ function SavingsBody({
           {/* the stats sit beside the total when there is room, under it when there is not */}
           <div className="grid items-start gap-x-10 gap-y-6 @4xl:grid-cols-[auto_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col gap-2">
-              <div className="type-body text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-3 type-body text-muted-foreground">
                 {m.savings_total_on({ date: formatDate(waterfall.closing.date, locale) })}
+                {currencySelect}
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <ValuedAmount

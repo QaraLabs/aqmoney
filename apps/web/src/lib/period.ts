@@ -37,6 +37,21 @@ export interface CustomPeriod {
 
 export type Period = PeriodPreset | CustomPeriod;
 
+// Savings and Trends cover one span between them (DESIGN.md, Period picker): the same presets, and
+// the span chosen on one is the span the other opens with. Each has its own default, the span it
+// shows when the URL names none.
+export const RANGE_PRESETS: readonly PeriodPreset[] = [
+  "1m",
+  "3m",
+  "ytd",
+  "1y",
+  "last-year",
+  "3y",
+  "all",
+];
+export const SAVINGS_DEFAULT_PERIOD = "ytd" satisfies PeriodPreset;
+export const TRENDS_DEFAULT_PERIOD = "1y" satisfies PeriodPreset;
+
 /** Inclusive `from`, exclusive `to`. */
 export interface DateRange {
   readonly from: string;
@@ -177,6 +192,78 @@ export function resolvePeriod(
       return { from, to: tomorrow };
     }
   }
+}
+
+const monthIndex = (month: Month) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+
+/**
+ * The span of the same length just before (`-1`) or after (`1`) `range`, as picked days; null when
+ * there is nothing there: it would end before `first`, or start after today. A span after is cut
+ * at today.
+ *
+ * - A span that opens on a month's first day moves by its months, the month it ends in counted
+ *   whole: the year to date steps back to all of last year, and that to the year before.
+ * - A span between the same day of two months (the past 3 months) moves by those months.
+ * - Any other span moves by its days.
+ */
+export function stepRange(
+  range: DateRange,
+  direction: -1 | 1,
+  options: { today: string; first: string | null; startDay?: number },
+): CustomPeriod | null {
+  const { today, first, startDay = 1 } = options;
+  const { from, to } = range;
+  const last = shiftDate(to, -1);
+  let next: DateRange;
+  const opening = monthOf(from, startDay);
+  if (monthRange(opening, startDay).from === from) {
+    const closing = monthOf(last, startDay);
+    const count = (monthIndex(closing) - monthIndex(opening) + 1) * direction;
+    next = {
+      from: monthRange(shiftMonth(opening, count), startDay).from,
+      to: monthRange(shiftMonth(closing, count), startDay).to,
+    };
+  } else if (from.slice(8) === to.slice(8) && from.slice(0, 7) !== to.slice(0, 7)) {
+    const count = (monthIndex(monthOf(to)) - monthIndex(monthOf(from))) * direction;
+    next = { from: monthsBefore(from, -count), to: monthsBefore(to, -count) };
+  } else {
+    const [a, b] = [dateOf(from), dateOf(to)];
+    const days = Math.round((b.getTime() - a.getTime()) / 86_400_000) * direction;
+    next = { from: shiftDate(from, days), to: shiftDate(to, days) };
+  }
+  const end = shiftDate(next.to, -1);
+  if (next.from > today) return null;
+  if (first !== null && end < first) return null;
+  return { first: next.from, last: end > today ? today : end };
+}
+
+/**
+ * The period a step back or on from `period` shows, or null when nothing lies that way. All time
+ * has nothing either side of it. A step that lands on one of the screen's presets is that preset,
+ * so stepping back and on again returns to "Year to date" by name.
+ */
+export function stepPeriod(
+  period: Period,
+  direction: -1 | 1,
+  options: {
+    presets: readonly PeriodPreset[];
+    /** The dates a period covers on this screen. */
+    resolve: (period: Period) => DateRange;
+    today: string;
+    first: string | null;
+    startDay?: number;
+  },
+): Period | null {
+  if (period === "all") return null;
+  const { presets, resolve } = options;
+  const next = stepRange(resolve(period), direction, options);
+  if (next === null) return null;
+  const range = resolve(next);
+  const same = (preset: PeriodPreset) => {
+    const other = resolve(preset);
+    return other.from === range.from && other.to === range.to;
+  };
+  return presets.find(same) ?? next;
 }
 
 /** The days of a range as a reader picks them: the first and the last, both inclusive. */

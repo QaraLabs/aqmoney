@@ -8,7 +8,7 @@ import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
 import { lineOf } from "#/components/breakdown/items.ts";
 import { ChartLegend } from "#/components/charts/chart-legend.tsx";
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
-import { ComparePicker, comparedLabel, comparedName } from "#/components/compare-picker.tsx";
+import { CompareOptions, comparedLabel, comparedName } from "#/components/compare-picker.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
@@ -135,7 +135,7 @@ export function OverviewPage() {
   );
 }
 
-// The page's controls: what the month is compared with, then the month.
+// The page's control: the month, whose picker also says what the month is compared with.
 function OverviewHeader({
   month,
   first,
@@ -154,23 +154,27 @@ function OverviewHeader({
     <PageHeader>
       <PageHeaderTitle>{m.nav_overview()}</PageHeaderTitle>
       <PageHeaderControls>
-        {ledger && (
-          <ComparePicker
-            base={compare}
-            comparisons={options}
-            onBaseChange={(next) =>
-              void navigate({
-                search: (prev) => ({ ...prev, compare: next === "previous" ? undefined : next }),
-                replace: true,
-              })
-            }
-            className="max-sm:w-full"
-          />
-        )}
         <MonthPicker
           month={month}
           first={first}
           onMonthChange={onMonthChange}
+          footer={
+            ledger && (
+              <CompareOptions
+                base={compare}
+                comparisons={options}
+                onBaseChange={(next) =>
+                  void navigate({
+                    search: (prev) => ({
+                      ...prev,
+                      compare: next === "previous" ? undefined : next,
+                    }),
+                    replace: true,
+                  })
+                }
+              />
+            )
+          }
           className="max-sm:w-full"
         />
       </PageHeaderControls>

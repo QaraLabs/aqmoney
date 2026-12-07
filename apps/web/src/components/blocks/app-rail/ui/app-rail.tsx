@@ -12,7 +12,7 @@ import {
   SidebarSimpleIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react";
-import { Link, useMatchRoute, useSearch } from "@tanstack/react-router";
+import { Link, useMatchRoute } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 
 import { preloadCommandPalette } from "#/components/blocks/command-palette/index.ts";
@@ -25,6 +25,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import { SyncButton } from "#/features/sync-status/index.ts";
 import { preloadTransactionEditor } from "#/features/transaction-editor/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { homePage } from "#/lib/device-preferences.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { shortcuts, useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
@@ -35,8 +36,7 @@ import { m } from "#/shared/i18n/messages.js";
 // sheet (below `lg`, where the panel is a sheet; wider, the panel has its own toggle), the
 // command menu, sync and settings. 48px buttons with 24px icons and tooltips that
 // name the shortcut; the active screen sits on the `selected` fill. Moving between screens keeps
-// the selected account, and the month and what it is compared with between the screens that go by
-// month.
+// the selected account and the period the screens share (`useScreenSearch`).
 //
 // On a phone (below `sm`) the rail is a bar along the bottom of the screen, in thumb reach, above
 // the home indicator (the safe area): five 48px targets, which fit a 320px screen. Overview,
@@ -59,8 +59,8 @@ export function AppRail({
   onNewTransaction: () => void;
 }) {
   const matchRoute = useMatchRoute();
-  const { account, month, compare } = useSearch({ strict: false });
-  const keep = { account, month, compare };
+  const keep = useScreenSearch();
+  const { account } = keep.account;
   const phone = !useMediaQuery("(min-width: 640px)");
   const side = phone ? "top" : "right";
   const trendsActive = Boolean(matchRoute({ to: "/trends" }));
@@ -83,7 +83,7 @@ export function AppRail({
         <Button
           variant="quiet"
           size="icon-lg"
-          render={<Link to="/overview" search={keep} />}
+          render={<Link to="/overview" search={keep.month} />}
           nativeButton={false}
         >
           <SquaresFourIcon />
@@ -109,7 +109,7 @@ export function AppRail({
           variant="quiet"
           size="icon-lg"
           className="max-sm:hidden"
-          render={<Link to="/plan" search={{ account }} />}
+          render={<Link to="/plan" search={keep.plan} />}
           nativeButton={false}
         >
           <CalendarCheckIcon />
@@ -124,7 +124,7 @@ export function AppRail({
         <Button
           variant="quiet"
           size="icon-lg"
-          render={<Link to="/analytics" search={keep} />}
+          render={<Link to="/analytics" search={keep.month} />}
           nativeButton={false}
         >
           <ChartPieSliceIcon />
@@ -139,7 +139,7 @@ export function AppRail({
         <Button
           variant="quiet"
           size="icon-lg"
-          render={<Link to="/savings" search={{ account }} />}
+          render={<Link to="/savings" search={keep.savings} />}
           nativeButton={false}
         >
           <PiggyBankIcon />
@@ -155,7 +155,7 @@ export function AppRail({
           variant="quiet"
           size="icon-lg"
           className="max-sm:hidden"
-          render={<Link to="/trends" search={{ account }} />}
+          render={<Link to="/trends" search={keep.trends} />}
           nativeButton={false}
         >
           <ChartLineUpIcon />
@@ -245,7 +245,8 @@ function MoreSheet({
 }) {
   // Back closes it (lib/navigation.ts, overlays).
   const [open, setOpen] = useOverlay("more");
-  const { account } = useSearch({ strict: false });
+  const keep = useScreenSearch();
+  const { account } = keep.account;
   const close = () => setOpen(false);
   return (
     <>
@@ -274,14 +275,14 @@ function MoreSheet({
           <div className="flex flex-col gap-1 px-2">
             <MoreItem
               active={planActive}
-              render={<Link to="/plan" search={{ account }} onClick={close} />}
+              render={<Link to="/plan" search={keep.plan} onClick={close} />}
             >
               <CalendarCheckIcon data-icon="inline-start" />
               {m.nav_plan()}
             </MoreItem>
             <MoreItem
               active={trendsActive}
-              render={<Link to="/trends" search={{ account }} onClick={close} />}
+              render={<Link to="/trends" search={keep.trends} onClick={close} />}
             >
               <ChartLineUpIcon data-icon="inline-start" />
               {m.nav_trends()}

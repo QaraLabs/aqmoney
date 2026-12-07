@@ -21,7 +21,7 @@ import {
   TranslateIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
@@ -35,6 +35,7 @@ import {
   Command,
 } from "#/components/ui/command.tsx";
 import { useNewTransaction } from "#/features/transaction-editor/index.ts";
+import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { hiddenGroups, setGroupHidden } from "#/lib/device-preferences.ts";
 import { changeLocale } from "#/lib/locale.ts";
 import { hideGroupShortcut, shortcuts, useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
@@ -68,7 +69,8 @@ export function PaletteCommands({
   onTogglePanel: () => void;
 }) {
   const navigate = useNavigate();
-  const { account } = useSearch({ strict: false });
+  const keep = useScreenSearch();
+  const { account } = keep.account;
   const session = useSession();
   const signOut = useSignOut();
   const syncNow = useSyncNow();
@@ -85,7 +87,7 @@ export function PaletteCommands({
           label: m.nav_overview(),
           icon: SquaresFourIcon,
           shortcut: shortcuts.overview,
-          onSelect: () => void navigate({ to: "/overview", search: { account } }),
+          onSelect: () => void navigate({ to: "/overview", search: keep.month }),
         },
         {
           id: "transactions",
@@ -99,28 +101,28 @@ export function PaletteCommands({
           label: m.nav_plan(),
           icon: CalendarCheckIcon,
           shortcut: shortcuts.plan,
-          onSelect: () => void navigate({ to: "/plan", search: { account } }),
+          onSelect: () => void navigate({ to: "/plan", search: keep.plan }),
         },
         {
           id: "breakdown",
           label: m.nav_breakdown(),
           icon: ChartPieSliceIcon,
           shortcut: shortcuts.breakdown,
-          onSelect: () => void navigate({ to: "/analytics", search: { account } }),
+          onSelect: () => void navigate({ to: "/analytics", search: keep.month }),
         },
         {
           id: "savings",
           label: m.nav_savings(),
           icon: PiggyBankIcon,
           shortcut: shortcuts.savings,
-          onSelect: () => void navigate({ to: "/savings", search: { account } }),
+          onSelect: () => void navigate({ to: "/savings", search: keep.savings }),
         },
         {
           id: "trends",
           label: m.nav_trends(),
           icon: ChartLineUpIcon,
           shortcut: shortcuts.trends,
-          onSelect: () => void navigate({ to: "/trends", search: { account } }),
+          onSelect: () => void navigate({ to: "/trends", search: keep.trends }),
         },
         {
           id: "settings",

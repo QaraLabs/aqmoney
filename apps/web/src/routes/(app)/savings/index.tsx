@@ -3,18 +3,19 @@ import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
 import { isoDate } from "#/lib/month.ts";
-import { periodFromSearch, periodSearchSchema, resolvePeriod } from "#/lib/period.ts";
+import {
+  periodFromSearch,
+  periodSearchSchema,
+  RANGE_PRESETS,
+  resolvePeriod,
+  SAVINGS_DEFAULT_PERIOD,
+} from "#/lib/period.ts";
 import { periodLabel } from "#/lib/period-label.ts";
 import { getLocale } from "#/shared/i18n/runtime.js";
 import { m } from "#/shared/i18n/messages.js";
 
 import { SavingsPage } from "./-components/savings-page.tsx";
-import {
-  GROWTH_VIEWS,
-  SAVINGS_DEFAULT_PERIOD,
-  SAVINGS_PRESETS,
-  WATERFALL_KINDS,
-} from "./-lib/view.ts";
+import { GROWTH_VIEWS, WATERFALL_KINDS } from "./-lib/view.ts";
 
 // The period (a preset, or the first and last day: `lib/period.ts`), the display currency (its
 // code), the growth chart's split and the opened waterfall bar are in the URL, so a view can be
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/(app)/savings/")({
   head: ({ match: { search } }) => {
     const today = isoDate(new Date());
     const period = periodFromSearch(search, {
-      presets: SAVINGS_PRESETS,
+      presets: RANGE_PRESETS,
       fallback: SAVINGS_DEFAULT_PERIOD,
       today,
     });

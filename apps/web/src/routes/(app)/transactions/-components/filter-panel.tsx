@@ -31,28 +31,38 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { accountLabel, categoryLabel, typeLabel } from "../-lib/filter-labels.ts";
 
-// The filter panel (DESIGN.md, Filter panel): every filter of the list in one place, the period
-// first. Filters beside the search opens it, a popover, or a sheet from the bottom on a phone. It holds no state of its own: each control reads its search param and
-// writes it back, so the tokens in the search, a link and the panel always agree.
+// The filter panel (DESIGN.md, Filter panel): every filter of the list in one place. Filters beside
+// the search opens it, a popover, or a sheet from the bottom on a phone. It holds no state of its
+// own: each control reads its search param and writes it back, so the tokens in the search, a link
+// and the panel always agree. The period is not a filter here: it has the list's period control.
 
 interface FilterPanelProps {
   ledger: Ledger;
   filters: TransactionFilters;
   /** Writes the filters given, leaving the others as they are. */
   onFiltersChange: (change: TransactionFilters) => void;
-  /** The period's picker; `set` while it is not all time, which `clear` brings back. */
-  period: { picker: React.ReactNode; set: boolean; clear: () => void };
 }
 
 export function FilterPanel(props: FilterPanelProps) {
   const phone = !useMediaQuery("(min-width: 640px)");
   const [open, setOpen] = useState(false);
-  const count = activeFilters(props.filters) + (props.period.set ? 1 : 0);
+  const count = activeFilters(props.filters);
   const face = (
     <>
-      <FunnelIcon data-icon="inline-start" />
-      {/* a phone keeps the row for the search: the funnel says it. No count: the search's tokens
-          show each filter, and a badge coming and going would resize the search beside it */}
+      {/* How many filters are on stands where the funnel was, so the button keeps its width and
+          the search beside it never resizes. */}
+      {count > 0 ? (
+        <span
+          data-icon="inline-start"
+          aria-hidden
+          className="grid size-4 place-items-center rounded-full bg-primary text-[0.625rem] font-semibold text-primary-foreground tabular-nums"
+        >
+          {count}
+        </span>
+      ) : (
+        <FunnelIcon data-icon="inline-start" />
+      )}
+      {/* a phone keeps the row for the search: the funnel, or the count, says it */}
       <span className="max-sm:sr-only">{m.tx_filters()}</span>
     </>
   );
@@ -103,14 +113,9 @@ export function FilterPanel(props: FilterPanelProps) {
   );
 }
 
-function FilterFields({ ledger, filters, onFiltersChange, period }: FilterPanelProps) {
+function FilterFields({ ledger, filters, onFiltersChange }: FilterPanelProps) {
   return (
     <FieldGroup className="gap-5">
-      <FieldSet className="gap-2">
-        <FieldLegend variant="label">{m.search_key_period()}</FieldLegend>
-        {period.picker}
-      </FieldSet>
-
       <FieldSet className="gap-2">
         <FieldLegend variant="label">{m.search_key_type()}</FieldLegend>
         <ToggleGroup
@@ -183,11 +188,8 @@ function FilterFields({ ledger, filters, onFiltersChange, period }: FilterPanelP
 
       <Button
         variant="secondary"
-        disabled={activeFilters(filters) === 0 && !period.set}
-        onClick={() => {
-          onFiltersChange(NO_FILTERS);
-          period.clear();
-        }}
+        disabled={activeFilters(filters) === 0}
+        onClick={() => onFiltersChange(NO_FILTERS)}
       >
         {m.tx_filters_reset()}
       </Button>
