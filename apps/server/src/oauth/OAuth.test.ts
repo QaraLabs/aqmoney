@@ -224,6 +224,27 @@ it.layer(layerServer())("OAuth", (it) => {
       });
       assert.strictEqual(rotated.status, 200);
 
+      // The access token opens /mcp, the resource the discovery document names.
+      const { access_token } = yield* granted(rotated.text);
+      const handshake = yield* send(
+        HttpClientRequest.post("/mcp").pipe(
+          HttpClientRequest.bearerToken(access_token),
+          HttpClientRequest.setHeader("accept", "application/json, text/event-stream"),
+          HttpClientRequest.bodyJsonUnsafe({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: {
+              protocolVersion: "2025-06-18",
+              capabilities: {},
+              clientInfo: { name: "t", version: "1" },
+            },
+          }),
+        ),
+      );
+      assert.strictEqual(handshake.status, 200);
+      assert.include(handshake.text, '"serverInfo"');
+
       const closed = yield* createClient(false);
       const basic = [closed.id, closed.secret] as const;
       const cases: ReadonlyArray<
