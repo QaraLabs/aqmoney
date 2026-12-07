@@ -29,6 +29,8 @@ export class Dictionary extends Context.Service<
     readonly instrumentId: (
       code: string,
     ) => Effect.Effect<number | undefined, Database.DatabaseError>;
+    /** The ids of the stored instruments by currency code. */
+    readonly instrumentIds: Effect.Effect<ReadonlyMap<string, number>, Database.DatabaseError>;
     /**
      * Stores the rates of one day (YYYY-MM-DD; RUB per unit as decimal text, by currency code)
      * and brings the instruments in line with the rate history. Codes that are not ISO 4217
@@ -147,6 +149,10 @@ const make = Effect.gen(function* () {
     instrumentId: Effect.fn("Dictionary.instrumentId")(function* (code: string) {
       return (yield* storedInstruments).get(code)?.id;
     }),
+    instrumentIds: Effect.map(
+      storedInstruments,
+      (stored) => new Map([...stored].map(([code, instrument]) => [code, instrument.id])),
+    ),
     storeRates: Effect.fn("Dictionary.storeRates")(function* (date, published) {
       yield* documents.transaction(
         Effect.gen(function* () {

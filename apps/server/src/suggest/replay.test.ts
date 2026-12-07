@@ -11,7 +11,7 @@ import type * as Headers from "effect/http/Headers";
 
 import * as Json from "../json/Json.ts";
 import * as Database from "../persistence/Database.ts";
-import { layerApi, layerHttp } from "../server.ts";
+import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
 import * as Documents from "../sync/Documents.ts";
 import * as Entities from "../sync/entities.ts";
 import {
@@ -46,6 +46,8 @@ const seed = Effect.gen(function* () {
 /** The server with the recorded token as its only session. `publicUrl` is ZenMoney's, for the 401 realm. */
 const layerServer = Layer.effectDiscard(seed).pipe(
   Layer.provideMerge(layerHttp),
+  // The routes of the import need it; no recording calls them, so its HttpClient is never used.
+  Layer.provide(layerZenMoney),
   Layer.provideMerge(layerApi),
   Layer.provide(Layer.mergeAll(layerProbeAuth, Suggest.layerTagSuggester)),
   Layer.provideMerge(Database.layer),

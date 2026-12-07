@@ -126,3 +126,55 @@ item says what this server does instead; the code marks the same places.
 - A rate is stored under the UTC day it was fetched on, not the feed's own effective date; a
   later fetch the same day replaces it.
 - Precious metals and other codes outside our ISO 4217 list get no instrument.
+
+## Import from ZenMoney (`src/zenmoney/Importer.ts`, ours, not a ZenMoney endpoint)
+
+`POST /v1/import/zenmoney` `{token}` copies the ZenMoney account behind `token` with one full
+diff. The token is used for that one request and is not stored or logged. Every rule is ours.
+
+- Only into a new account (starter categories and debt account only, never imported before;
+  otherwise 409 `account_not_empty`). The starter debt account gives way when ZenMoney's data has
+  one, the starter categories when it has any.
+- Every object goes through the sync engine, as a client's push would, in one transaction: an
+  object the engine refuses refuses the whole import (422 `invalid_zenmoney_data`, with the
+  engine's message).
+- Every imported object's `changed` becomes the import time, so the original change times are
+  lost.
+- Soft-deleted transactions and reminders are skipped; tombstones are not part of a full sync
+  anyway.
+- ZenMoney's instrument ids are mapped to ours by currency code. A currency an object uses that
+  has no instrument here (a cryptocurrency, or a currency no rate was stored for yet) refuses the
+  whole import, and the answer lists the codes (422 `unknown_instrument`).
+- The user's `currency`, `monthStartDay` and the other settings a diff accepts are copied. The
+  user's `country` is not (ZenMoney's country ids are not ours); `countryCode` is.
+- Companies (banks) keep ZenMoney's ids, and none is seeded here, so an account's `company` points
+  at nothing.
+- Not imported: bank connections, receipts, anything outside the diff.
+- More than one debt account in ZenMoney's data (seen in a real account): the import keeps them
+  all (`Sync.push` with `mirror`); only creating a second one through a diff is refused (probe
+  200), as before.
+- An answer without `serverTimestamp` or a user is taken as no answer (502
+  `zenmoney_unexpected_response`); one over 64 MiB is refused (413 `zenmoney_account_too_large`).
+
+## Two-way sync with ZenMoney (`src/zenmoney/Synchronizer.ts`, ours)
+
+`POST /v1/sync/zenmoney` `{token, dryRun?}` answers `{dryRun, pulled, pushed, skipped}`: counts
+per entity and `deletion`. The token is used for the requests of that run only.
+
+- Not recorded against a live account: ZenMoney's real answers to our pushes (rewrites, rebalanced
+  accounts, which objects it refuses) are only simulated in the tests. The first run should be a
+  `dryRun`.
+- Only an account that was imported is synced (409 `not_linked` otherwise, before ZenMoney is
+  asked): the import records ZenMoney's cursor and user id.
+- Changes here are found by hashing our copy of each object at every run (`zenmoney_synced`), not
+  by time, leaving out `changed`, `balance` and `user`, which each side computes for itself.
+  ZenMoney's side is read by its `serverTimestamp` cursor, which is inclusive, so our own pushes
+  come back once and are written again unchanged.
+- Both sides' clocks are taken as equal when the newer `changed` is chosen; a deletion beats an
+  edit. Every object that comes from ZenMoney gets the run's time as `changed` here.
+- Budgets are not synced. An object with a currency that has no counterpart on the other side (by
+  code), or one whose account neither side has, is skipped and counted.
+- Our side is read, settled and written in one transaction, so no client's push comes in between.
+  What ZenMoney accepted is recorded request by request (300 objects each, deletions last); after
+  a refusal half-way (422 `zenmoney_rejected` with ZenMoney's `message`) the next run sends the
+  rest.

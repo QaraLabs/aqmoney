@@ -15,6 +15,14 @@ export interface Tombstone {
   readonly stamp: number;
 }
 
+/** A document with its key and the time it carries. */
+export interface Stored {
+  readonly kind: string;
+  readonly id: string;
+  readonly changed: number;
+  readonly data: string;
+}
+
 /** What an account's balance is summed from: the sides of one live transaction. */
 export interface Movement {
   readonly incomeAccount: string | null;
@@ -60,6 +68,11 @@ export class Documents extends Context.Service<
       space: number,
       kinds: ReadonlyArray<string>,
     ) => Effect.Effect<number, Database.DatabaseError>;
+    /** Every document of these kinds a space holds. */
+    readonly ofKinds: (
+      space: number,
+      kinds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<Stored>, Database.DatabaseError>;
     /** The documents of a kind whose string property `field` is one of `values`. */
     readonly byField: (
       space: number,
@@ -178,6 +191,17 @@ const make = Effect.gen(function* () {
       db
         .$count(objects, and(eq(objects.space, space), inArray(objects.kind, [...kinds])))
         .pipe(failed("count documents")),
+    ofKinds: (space, kinds) =>
+      db
+        .select({
+          kind: objects.kind,
+          id: objects.id,
+          changed: objects.changed,
+          data: objects.data,
+        })
+        .from(objects)
+        .where(and(eq(objects.space, space), inArray(objects.kind, [...kinds])))
+        .pipe(failed("read documents")),
     byField: (space, kind, field, values) =>
       select(space, kind)
         .where(sql`${objects.data}->>${`$.${field}`} IN ${[...values]}`)
