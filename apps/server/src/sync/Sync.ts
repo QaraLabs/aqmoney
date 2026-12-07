@@ -63,8 +63,9 @@ export class Sync extends Context.Service<
      * so a server-side write goes through the same rules and side effects. `payload` is plain
      * JSON: arrays of objects by entity. Unlike a diff it is strict: an object's `changed` is the
      * stored time the caller based its edit on, and a newer stored one fails the whole push.
-     * `mirror` is for a copy of a ZenMoney account (zenmoney/): its debt accounts are taken as
-     * they are, because ZenMoney's own data can hold several and only creating a second one
+     * `mirror` is for a copy of a ZenMoney account (zenmoney/): its objects are old, so the rules
+     * for what a client may create or delete, and what a new object is given, do not apply.
+     * ZenMoney's own data can hold several debt accounts, for one; only creating a second one
      * through a diff is refused (probe 200).
      */
     readonly push: (
@@ -84,7 +85,7 @@ interface Run {
   readonly offset: number;
   /** A stale object is a Conflict, not a silent drop. */
   readonly strict: boolean;
-  /** The objects are a copy of a ZenMoney account's: several debt accounts are allowed. */
+  /** The objects are a copy of a ZenMoney account's, taken as they are (see `push`). */
   readonly mirror: boolean;
   /** Accounts whose balance must be recomputed. */
   readonly touched: Set<string>;
@@ -92,6 +93,13 @@ interface Run {
   readonly pushed: Set<string>;
   /** Budget keys written in this request. */
   readonly budgets: Set<string>;
+  // What `settle` follows up on once every pushed object is written.
+  /** Tags the client wrote. */
+  readonly tags: Set<string>;
+  /** Merchants whose title changed. */
+  readonly renamed: Set<string>;
+  /** Accounts whose currency changed. */
+  readonly redenominated: Set<string>;
 }
 
 /** The tag AqMoney uses for a month's total budget. */
@@ -99,6 +107,17 @@ const totalBudgetTag = "00000000-0000-0000-0000-000000000000";
 
 const accountTypes = new Set(["cash", "ccard", "checking", "loan", "deposit", "emoney", "debt"]);
 const markerStates = new Set(["planned", "processed", "deleted"]);
+
+/**
+ * The currency of each side: its account's (probes 186, 187), except that a debt is kept in the
+ * currency of the account the money moved on, not in the debt account's (ZenMoney's wiki).
+ */
+const instruments = (income: Entities.Account, outcome: Entities.Account) => ({
+  incomeInstrument:
+    income.type === "debt" && outcome.type !== "debt" ? outcome.instrument : income.instrument,
+  outcomeInstrument:
+    outcome.type === "debt" && income.type !== "debt" ? income.instrument : outcome.instrument,
+});
 
 const invalid = (message: string) => new ValidationError({ message });
 
@@ -218,7 +237,7 @@ const make = Effect.gen(function* () {
 
   /**
    * The conflict rule: the incoming object wins unless its time, moved to the server clock, is
-   * older than the stored one (probes 172-176). Equal times apply: the tie rule is not recorded.
+   * older than the stored one (probes 172-176). Equal times apply (probe 173).
    */
   const newer = (run: Run, object: Json.Members, stored: number) => {
     const changed = Math.trunc(Json.float(object["changed"]) ?? 0);
@@ -284,7 +303,14 @@ const make = Effect.gen(function* () {
       if (debts.length > 0) return yield* debtRule;
     }
     if (yield* skip(run, "account", id, object, stored?.changed)) return;
-    const account = yield* accounts.overlay(stored ?? Entities.newAccount, object);
+    // Seen by zerro; the message is not recorded.
+    if (stored === undefined && type === "emoney" && !run.mirror) {
+      return yield* wrongValue("type", label);
+    }
+    const sent = yield* accounts.overlay(stored ?? Entities.newAccount, object);
+    // A client cannot change the debt account's currency (zerro).
+    const account =
+      stored?.type === "debt" && !run.mirror ? { ...sent, instrument: stored.instrument } : sent;
     if (
       (type === "loan" || type === "deposit") &&
       (account.startDate === null ||
@@ -303,11 +329,12 @@ const make = Effect.gen(function* () {
     // enableCorrection true, the one that left it out kept false (probes 038, 087, 177). Updates
     // keep what was sent. The real rule is not known.
     const enableCorrection =
-      stored === undefined && object["balanceCorrectionType"] === "request"
+      stored === undefined && !run.mirror && object["balanceCorrectionType"] === "request"
         ? true
         : account.enableCorrection;
     run.touched.add(id);
     run.pushed.add(id);
+    if (stored !== undefined && stored.instrument !== account.instrument) run.redenominated.add(id);
     yield* accounts.save(run, id, {
       ...account,
       enableCorrection,
@@ -321,23 +348,43 @@ const make = Effect.gen(function* () {
     const stored = yield* tags.load(run, id);
     if (yield* skip(run, "tag", id, object, stored?.changed)) return;
     const tag = yield* tags.overlay(stored ?? Entities.newTag, object);
-    let parent = tag.parent;
-    if (parent !== null) {
-      // Two levels only: a grandchild is moved under the top-level parent (probe 198). Not
-      // recorded: an unknown parent is dropped, and so is one that would make a cycle.
-      const above = yield* tags.load(run, parent);
-      if (above === undefined || parent === id || above.parent === id) parent = null;
-      else if (above.parent !== null) parent = above.parent;
-    }
-    if (parent !== null) {
-      // Not recorded: a parent moved under another tag takes its children along, so no third
-      // level appears.
-      const children = yield* documents.byField(run.space, "tag", "parent", [id]);
-      for (const child of yield* tags.readAll(children)) {
-        yield* tags.save(run, child.id, { ...child, parent, changed: run.now });
+    run.tags.add(id);
+    yield* tags.save(run, id, { ...tag, user: run.space, changed: run.now });
+  });
+
+  /**
+   * Brings the tree back to two levels once every pushed tag is written, so a child may come before
+   * its parent in a request. A tag goes under its topmost ancestor (probe 198), a moved parent's
+   * children included. Not recorded: an unknown parent is dropped, and so is the pushed one that
+   * closes a cycle.
+   */
+  const settleTags = Effect.fn("Sync.settleTags")(function* (run: Run) {
+    if (run.tags.size === 0) return;
+    const rows = yield* documents.ofKinds(run.space, ["tag"]);
+    const all = yield* tags.readAll(rows.map((row) => row.data));
+    const parents = new Map(all.map((tag) => [tag.id, tag.parent]));
+    /** The topmost known ancestor, null for none; the tag itself when its ancestors lead back to it. */
+    const top = (id: string): string | null => {
+      const seen = new Set<string>();
+      let found: string | null = null;
+      for (
+        let next = parents.get(id);
+        next !== undefined && next !== null && parents.has(next) && !seen.has(next);
+        next = parents.get(next)
+      ) {
+        if (next === id) return id;
+        seen.add(next);
+        found = next;
       }
+      return found;
+    };
+    // Every cycle holds a pushed tag, so this cuts them all.
+    for (const id of run.tags) if (top(id) === id) parents.set(id, null);
+    for (const tag of all) {
+      const parent = top(tag.id);
+      if (parent !== tag.parent)
+        yield* tags.save(run, tag.id, { ...tag, parent, changed: run.now });
     }
-    yield* tags.save(run, id, { ...tag, parent, user: run.space, changed: run.now });
   });
 
   const putMerchant = Effect.fn("Sync.putMerchant")(function* (run: Run, object: Json.Members) {
@@ -345,6 +392,7 @@ const make = Effect.gen(function* () {
     const stored = yield* merchants.load(run, id);
     if (yield* skip(run, "merchant", id, object, stored?.changed)) return;
     const merchant = yield* merchants.overlay(stored ?? Entities.newMerchant, object);
+    if (stored !== undefined && stored.title !== merchant.title) run.renamed.add(id);
     yield* merchants.save(run, id, { ...merchant, user: run.space, changed: run.now });
   });
 
@@ -372,8 +420,9 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * The rewrites ZenMoney makes to money sides: instruments follow the accounts (probes 186,
-   * 187), amounts are absolute (188), unknown tags and merchants are dropped (195, 196).
+   * The rewrites ZenMoney makes to money sides: instruments follow the accounts, amounts are
+   * absolute (probe 188), unknown tags and merchants are dropped (195, 196), a payee is trimmed
+   * and an empty payee or comment is null (zerro).
    */
   const fixLegs = Effect.fn("Sync.fixLegs")(function* (
     run: Run,
@@ -382,6 +431,8 @@ const make = Effect.gen(function* () {
       readonly outcome: Money.Money;
       readonly tag: ReadonlyArray<string> | null;
       readonly merchant: string | null;
+      readonly payee: string | null;
+      readonly comment: string | null;
     },
     income: Entities.Account,
     outcome: Entities.Account,
@@ -394,17 +445,23 @@ const make = Effect.gen(function* () {
         ? legs.merchant
         : null;
     return {
-      incomeInstrument: income.instrument,
-      outcomeInstrument: outcome.instrument,
+      ...instruments(income, outcome),
       income: Money.abs(legs.income),
       outcome: Money.abs(legs.outcome),
       tag: known.length > 0 ? known : null,
       merchant,
+      payee: legs.payee?.trim() || null,
+      comment: legs.comment || null,
     };
   });
 
+  /** A debt without a payee is refused (zerro); the message is not recorded. */
+  const needsPayee = (label: string) =>
+    invalid(`Invalid object ${label}. Debt operation should have "payee" filled`);
+
   const putReminder = Effect.fn("Sync.putReminder")(function* (run: Run, object: Json.Members) {
     const id = text(object["id"]);
+    const label = objectLabel("reminder", object);
     // Inferred: a stale or deleted object is dropped before its relations are checked, so a client
     // that edited, offline, a row whose account another device deleted is not locked out of sync
     // by a relation error.
@@ -414,7 +471,27 @@ const make = Effect.gen(function* () {
     const outcome = yield* referencedAccount(run, "reminder", object, "outcomeAccount");
     const reminder = yield* reminders.overlay(stored ?? Entities.newReminder, object);
     const legs = yield* fixLegs(run, reminder, income, outcome);
-    yield* reminders.save(run, id, { ...reminder, ...legs, user: run.space, changed: run.now });
+    let { points, step } = reminder;
+    if (!run.mirror) {
+      // Seen by zerro; the messages are not recorded.
+      const debts = [income, outcome].filter((account) => account.type === "debt").length;
+      if (debts === 2) return yield* wrongValue("incomeAccount", label);
+      if (debts === 1 && legs.payee === null) return yield* needsPayee(label);
+      if (reminder.interval === null) step = 0;
+      else if (step === null || step <= 0) return yield* wrongValue("step", label);
+      else if (points !== null && points.length > step) return yield* wrongValue("points", label);
+      // zerro got [0] back for every list it sent. Only an empty one is replaced here: the wiki
+      // documents lists such as [0, 2, 4], and [0] would lose the days of such a plan.
+      if (points?.length === 0) points = [0];
+    }
+    yield* reminders.save(run, id, {
+      ...reminder,
+      ...legs,
+      step,
+      points,
+      user: run.space,
+      changed: run.now,
+    });
   });
 
   const putMarker = Effect.fn("Sync.putMarker")(function* (run: Run, object: Json.Members) {
@@ -446,6 +523,21 @@ const make = Effect.gen(function* () {
     yield* markers.save(run, id, { ...marker, ...legs, user: run.space, changed: run.now });
   });
 
+  /** A soft delete, no tombstone (probe 206). */
+  const deleteTransaction = Effect.fn("Sync.deleteTransaction")(function* (
+    run: Run,
+    transaction: Entities.Transaction,
+  ) {
+    for (const account of [transaction.incomeAccount, transaction.outcomeAccount]) {
+      if (account !== null) run.touched.add(account);
+    }
+    yield* transactions.save(run, transaction.id, {
+      ...transaction,
+      deleted: true,
+      changed: run.now,
+    });
+  });
+
   const putTransaction = Effect.fn("Sync.putTransaction")(function* (
     run: Run,
     object: Json.Members,
@@ -460,10 +552,21 @@ const make = Effect.gen(function* () {
     const sent = yield* transactions.overlay(stored ?? Entities.newTransaction, object);
     const legs = yield* fixLegs(run, sent, income, outcome);
     if (legs.income === 0n && legs.outcome === 0n) {
-      // probe 189
-      return yield* invalid(
-        `Invalid object ${label}. Both "income" and "outcome" fields cannot be equal to zero`,
-      );
+      if (Json.float(object["income"]) === 0 && Json.float(object["outcome"]) === 0) {
+        // probe 189
+        return yield* invalid(
+          `Invalid object ${label}. Both "income" and "outcome" fields cannot be equal to zero`,
+        );
+      }
+      // Amounts that only round to zero remove the transaction (zerro). ZenMoney drops the row;
+      // a stored one is soft-deleted here, which the two-way sync can pass on.
+      return yield* stored === undefined
+        ? documents.tombstone(run.space, "transaction", id, run.now)
+        : deleteTransaction(run, stored);
+    }
+    const debt = income.type === "debt" || outcome.type === "debt";
+    if (debt && legs.payee === null && !sent.deleted && !run.mirror) {
+      return yield* needsPayee(label);
     }
     const date = parseDate(sent.date);
     if (Option.isNone(date)) return yield* wrongValue("date", label); // message not recorded
@@ -477,7 +580,6 @@ const make = Effect.gen(function* () {
         yield* markers.save(run, marker.id, { ...marker, state: "processed", changed: run.now });
       }
     }
-    const debt = income.type === "debt" || outcome.type === "debt";
     const transfer = income.id !== outcome.id && !debt;
     let transaction: Entities.Transaction = {
       ...sent,
@@ -488,11 +590,13 @@ const make = Effect.gen(function* () {
       date: date.value,
       reminderMarker,
       // A transfer between own accounts loses its payee (probe 217).
-      payee: transfer ? null : sent.payee,
+      payee: transfer ? null : legs.payee,
       user: run.space,
       changed: run.now,
     };
-    if (stored !== undefined) {
+    if (run.mirror) {
+      // ZenMoney applied the rules below when the transaction was made.
+    } else if (stored !== undefined) {
       transaction = {
         ...transaction,
         originalPayee: stored.originalPayee, // set on creation only (inferred)
@@ -623,6 +727,47 @@ const make = Effect.gen(function* () {
     }
   });
 
+  /** What the pushed objects change in others. It runs after them all, so it makes none of them stale. */
+  const settle = Effect.fn("Sync.settle")(function* (run: Run) {
+    yield* settleTags(run);
+    // A merchant's new title becomes the payee of its transactions; originalPayee stays (zerro).
+    for (const id of run.renamed) {
+      const payee = (yield* merchants.load(run, id))?.title.trim() || null;
+      if (payee === null) continue;
+      const linked = yield* documents.byField(run.space, "transaction", "merchant", [id]);
+      for (const transaction of yield* transactions.readAll(linked)) {
+        if (transaction.deleted || transaction.payee === payee) continue;
+        yield* transactions.save(run, transaction.id, { ...transaction, payee, changed: run.now });
+      }
+    }
+    // An account's new currency becomes that of its transactions, amounts untouched (zerro). Not
+    // recorded for reminders and markers; the same rule.
+    for (const id of run.redenominated) {
+      const currencies = Effect.fnUntraced(function* (row: {
+        readonly incomeAccount: string | null;
+        readonly outcomeAccount: string | null;
+      }) {
+        const income = yield* accounts.load(run, row.incomeAccount ?? "");
+        const outcome = yield* accounts.load(run, row.outcomeAccount ?? "");
+        return income === undefined || outcome === undefined ? {} : instruments(income, outcome);
+      });
+      const on = (kind: Entities.Kind) => documents.onAccount(run.space, kind, id);
+      for (const row of yield* transactions.readAll(yield* on("transaction"))) {
+        if (row.deleted) continue;
+        const moved = { ...row, ...(yield* currencies(row)), changed: run.now };
+        yield* transactions.save(run, row.id, moved);
+      }
+      for (const row of yield* reminders.readAll(yield* on("reminder"))) {
+        const moved = { ...row, ...(yield* currencies(row)), changed: run.now };
+        yield* reminders.save(run, row.id, moved);
+      }
+      for (const row of yield* markers.readAll(yield* on("reminderMarker"))) {
+        const moved = { ...row, ...(yield* currencies(row)), changed: run.now };
+        yield* markers.save(run, row.id, moved);
+      }
+    }
+  });
+
   const tombstone = (run: Run, object: Entities.Kind, id: string) =>
     documents.tombstone(run.space, object, id, run.now);
 
@@ -679,11 +824,25 @@ const make = Effect.gen(function* () {
   /** Transactions get merchant null and payee null; originalPayee stays (probe 210). */
   const deleteMerchant = Effect.fn("Sync.deleteMerchant")(function* (run: Run, id: string) {
     if (!(yield* documents.exists(run.space, "merchant", id))) return;
+    const using = (kind: Entities.Kind) => documents.byField(run.space, kind, "merchant", [id]);
+    const linked = yield* transactions.readAll(yield* using("transaction"));
+    if (!run.mirror) {
+      // A live debt keeps its merchant: the deletion is ignored (zerro).
+      const debts = new Set(
+        (yield* accounts.readAll(
+          yield* documents.byField(run.space, "account", "type", ["debt"]),
+        )).map((account) => account.id),
+      );
+      const owed = linked.some(
+        ({ deleted, incomeAccount, outcomeAccount }) =>
+          !deleted && (debts.has(incomeAccount ?? "") || debts.has(outcomeAccount ?? "")),
+      );
+      if (owed) return;
+    }
     yield* documents.remove(run.space, "merchant", id);
     yield* tombstone(run, "merchant", id);
     const cleared = { merchant: null, payee: null, changed: run.now };
-    const using = (kind: Entities.Kind) => documents.byField(run.space, kind, "merchant", [id]);
-    for (const transaction of yield* transactions.readAll(yield* using("transaction"))) {
+    for (const transaction of linked) {
       yield* transactions.save(run, transaction.id, { ...transaction, ...cleared });
     }
     // Not recorded for reminders and markers; the same rule.
@@ -737,7 +896,9 @@ const make = Effect.gen(function* () {
    * accounts are recomputed.
    */
   const deleteAccount = Effect.fn("Sync.deleteAccount")(function* (run: Run, id: string) {
-    if (!(yield* documents.exists(run.space, "account", id))) return;
+    const account = yield* accounts.load(run, id);
+    // The debt account cannot be deleted: ignored, as ZenMoney does (zerro).
+    if (account === undefined || (account.type === "debt" && !run.mirror)) return;
     yield* documents.remove(run.space, "account", id);
     yield* tombstone(run, "account", id);
     const on = (kind: Entities.Kind) => documents.onAccount(run.space, kind, id);
@@ -780,15 +941,7 @@ const make = Effect.gen(function* () {
       case "transaction": {
         const transaction = yield* transactions.load(run, id);
         if (transaction === undefined || transaction.deleted) return;
-        // A soft delete, no tombstone (probe 206).
-        for (const account of [transaction.incomeAccount, transaction.outcomeAccount]) {
-          if (account !== null) run.touched.add(account);
-        }
-        return yield* transactions.save(run, id, {
-          ...transaction,
-          deleted: true,
-          changed: run.now,
-        });
+        return yield* deleteTransaction(run, transaction);
       }
       case "tag":
         return yield* deleteTag(run, id);
@@ -825,6 +978,7 @@ const make = Effect.gen(function* () {
         yield* put[kind](run, item);
       }
     }
+    yield* settle(run);
     const deletion = body["deletion"];
     if (Array.isArray(deletion)) {
       // Malformed entries are skipped, like unknown objects (probe 030).
@@ -887,6 +1041,9 @@ const make = Effect.gen(function* () {
         touched: new Set(),
         pushed: new Set(),
         budgets: new Set(),
+        tags: new Set(),
+        renamed: new Set(),
+        redenominated: new Set(),
       };
     });
 

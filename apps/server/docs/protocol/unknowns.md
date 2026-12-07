@@ -3,10 +3,44 @@
 What ZenMoney does here is not known from the recordings (`testdata/probes/`) or its wiki. Each
 item says what this server does instead; the code marks the same places.
 
+Two outside sources are quoted below. "zerro" is
+[its notes on the diff](https://github.com/ardov/zerro/blob/fec508d617fb62757a18acfb97645d7f61efb195/src/zerro-core/internal/domain/zenmoney/sync-api.md),
+observed on the same endpoint by another client's author: strong evidence, but not our recording,
+and a recording wins where the two disagree. "Support" is what ZenMoney's support answers users
+(July-September 2026).
+
+## To probe next
+
+Open questions a throwaway account can settle. Until then the server does what is said here.
+
+- Debt account `balance` with debts in several currencies: converted (at which rate), or the bare
+  numbers added up? Ours adds the bare numbers, so it means nothing once currencies mix; clients
+  should sum the transactions per currency, as AqMoney does.
+- A marker written with state `deleted`: zerro says ZenMoney ignores it, the wiki lists the state,
+  and AqMoney skips a planned operation that way. Ours stores it. If zerro is right, skipping does
+  not work in AqMoney with ZenMoney today.
+- Reminder `points`: zerro got `[0]` back for every list it sent, the wiki documents `[0, 2, 4]`.
+  Ours keeps the list and turns only an empty one into `[0]`.
+- The words of the refusals zerro saw without quoting them: a new `emoney` account, a debt without
+  a payee, a reminder between debt accounts, a repeating reminder without a positive `step` or with
+  more `points` than `step`. Ours are made up.
+- Deleting a merchant that has a live debt transaction: a 400 or ignored? Ours ignores it. Once
+  the transaction is deleted, zerro saw the merchant's deletion remove its row too; ours keeps the
+  row, soft-deleted.
+- The debt account's currency when the user changes theirs: the wiki says the two are always equal,
+  zerro that a client cannot change it. Ours stays as it was.
+- Does renaming a merchant change the payee of its reminders and markers? Ours changes
+  transactions only. Does an account's new currency reach its reminders and markers? Ours does.
+- Budget copying to the next month, the rate limit, and family accounting: see below.
+- zerro also saw `balanceCorrectionType: null` and a changed `user` refused. Not checked here.
+
 ## Diff (`src/sync`)
 
-- Tie rule when `incoming.changed + offset` equals the stored value exactly. We apply the write
-  (`>=`).
+- Tie rule: the write applies (`>=`). Probe 173 is an exact tie: it sent 1796496039 with an offset
+  of 6 s, and the stored time was 1796496045 in every earlier pull (124, 141, 142, 168). This
+  takes the offset to be `serverTimestamp` minus the client's time, which fits every pull. The
+  wiki agrees (only a newer server object is kept); zerro says an equal time is ignored.
+- zerro also calls the cursor exclusive; probes 095 and 099 show it inclusive.
 - Order of checks inside one object: each property in the recorded order for presence, then its
   type; relation checks follow, then object rules (both amounts zero, debt account, loan terms).
   Order across entities: user, account, tag, merchant, reminder, reminderMarker, transaction,
@@ -17,19 +51,24 @@ item says what this server does instead; the code marks the same places.
   unparseable transaction date (`Invalid property "date" ... Wrong value`).
 - Dates: `YYYY-MM-DD`, an ISO date-time (date part) and `M.D.YYYY` (month first, as probe 191
   shows for `05.12.2026`) are accepted; anything else is rejected.
-- A pushed object whose id has a tombstone is ignored (as a soft-deleted transaction is).
+- A pushed object whose id has a tombstone is ignored, as zerro saw too.
 - `enableCorrection`: the creations that sent `balanceCorrectionType: "request"` came back `true`,
   the one without it kept `false` (probes 038, 087, 177). We set `true` only on creation; an
   update keeps what it sends.
 - A stale or deleted object is dropped before its relations are checked, so an offline edit of a
   transaction whose account another device deleted does not fail the whole push.
+- From zerro, not recorded by us: the debt account cannot be deleted or change currency; a renamed
+  merchant renames the payee of its transactions; an account's new currency becomes that of its
+  transactions, amounts untouched; payees are trimmed, and an empty payee or comment is null.
+- Amounts that are not zero but round to zero remove the transaction (zerro). ZenMoney drops the
+  row; ours soft-deletes it, so the two-way sync can pass the deletion on.
 - Tag tree: a tag moved under another takes its children along (no third level), and a parent
   whose own parent is the tag itself is dropped (no cycle). Not recorded.
 - Balance rules for loan, deposit and debt accounts; balance correction transactions. We use one
   rule: `startBalance` (not for loan/deposit) + incomes - outcomes of live transactions, which
   matches every recording, the debt account included.
 - Transactions: the suggested tag is applied on creation only (an update could otherwise never
-  clear a category); `originalPayee` is kept from creation on updates; `opIncome/opOutcome` null
+  clear a category); `originalPayee` is kept from creation on updates (zerro saw the same); `opIncome/opOutcome` null
   becomes 0 on update only (probe 173); an unknown `reminderMarker` becomes null; `mcc` is written
   only when set (ZenMoney's responses never showed it null). A transfer between own accounts loses
   its payee (probe 217); its merchant and tags are kept.
@@ -40,11 +79,13 @@ item says what this server does instead; the code marks the same places.
   `planSettings`, `countryCode`, `country` are taken; writes to another user id are ignored. Which
   user properties are required is not recorded.
 - Budgets (probes 232-264): an impossible calendar date such as `2027-02-30` is assumed to fail
-  like the other bad dates (500). A budget's date is brought to its month's first day on creation
-  and on update alike. Month-to-month copying and lock arithmetic are not done by the server at
-  all (none seen).
+  like the other bad dates (500). A mid-month date is kept as sent, as a budget of its own (probe
+  234).
+- Budget copying: support says the plan is copied to the next month 9 days before it starts,
+  leaving out categories already edited there. Whether ZenMoney's server or its app does it is
+  not known; no recording shows it, and ours does not.
 - Cascades not recorded, ours: a deleted tag or merchant is also removed from reminders and
-  markers; a deleted account deletes its reminders (tombstone) and markers; a deleted marker gets
+  markers (zerro saw it for merchants); a deleted account deletes its reminders (tombstone) and markers; a deleted marker gets
   a tombstone; an account's already soft-deleted income/expense transactions vanish without a
   tombstone (probe 218 lists none for them).
 - A full sync (cursor 0) carries no tombstones. Rows are ordered by `changed` descending.
@@ -55,7 +96,9 @@ item says what this server does instead; the code marks the same places.
   an array as JSON; ZenMoney's wording for those two is not recorded.
 - Server-side writes (`Sync.push`, used for a new user's starter data) are strict: a refused
   object fails the call instead of being skipped.
-- Family accounting: `parent`, `role`, `private`, invitations, shared accounts. Not probed. Each
+- Family accounting: `parent`, `role`, `private`, invitations, shared accounts. Not probed.
+  Support: categories and budgets are shared and everyone has equal rights; the transactions of a
+  `private` account are visible to its owner only; only the main user adds and removes others. Each
   user is a separate space; `role` and `private` are stored as sent and do nothing; `user.parent`
   is always null.
 
@@ -65,7 +108,8 @@ item says what this server does instead; the code marks the same places.
   the user's own payees, then MCC, then keywords, mapped to the user's tags by title; `merchant`
   and `merchantVenue` are always null (no venue base); a payee with no evidence (probe 005
   `qqzzxx-no-such-place`) gets null where ZenMoney said cafes; Magnum is groceries, not home.
-- History: one transaction is enough for us to answer its tag for the same payee. ZenMoney kept
+- History: one transaction is enough for us to answer its tag for the same payee. Support promises
+  the same, yet ZenMoney kept
   answering cafes for a payee the account had just filed under another tag (probes 042, then
   044-046 and 169-171), so the suggest recordings are replayed on an account without
   transactions.
@@ -95,8 +139,10 @@ item says what this server does instead; the code marks the same places.
 
 - A person signs up through better-auth; their ZenMoney user (ids from 1000001) is created on the
   first authenticated request. `login` is null, `paidTill` is 0 and has no effect.
-- New user data: ZenMoney's starter categories are not recorded; ours are our own Russian set,
-  plus the debt account "Долги" every recording shows.
+- New user data: ours is our own Russian set of categories, plus the debt account "Долги" every
+  recording shows. ZenMoney's set has no subcategories and is, by support's "roughly": Дети, Забота
+  о себе, Зарплата, Здоровье и фитнес, Кафе и рестораны, Корректировка, Машина, Образование, Отдых
+  и развлечения, Платежи, комиссии, Подарки, Покупки: одежда, техника, Продукты, Проезд.
 - The main currency is chosen at sign-up (ISO 4217, `USD` when absent). A currency without an
   instrument (no rate was ever stored for it) is refused: sign-up answers 503
   `CURRENCY_UNAVAILABLE`, and a user who has one anyway gets a 500 from the diff instead of
@@ -116,7 +162,8 @@ item says what this server does instead; the code marks the same places.
 
 ## Exchange rates (`src/rates`)
 
-- ZenMoney's exchange-rate source and update time. Ours: the Bank of Russia's daily XML, with the
+- ZenMoney takes its rates from openexchangerates.org once a day, around midnight (support; the
+  time zone is not known). Ours: the Bank of Russia's daily XML, with the
   currencies it leaves out taken from the fawazahmed0 currency API (`@latest`), which supplies
   every currency when the Bank of Russia does not answer. `serve` fetches at start and every
   `--rates-every` (6 hours; `0` never).
@@ -135,7 +182,8 @@ diff. The token is used for that one request and is not stored or logged. Every 
 - Only into a new account (starter categories and debt account only, never imported before;
   otherwise 409 `account_not_empty`). The starter debt account gives way when ZenMoney's data has
   one, the starter categories when it has any.
-- Every object goes through the sync engine, as a client's push would, in one transaction: an
+- Every object goes through the sync engine in one transaction, without the rules for new objects
+  (no suggested category, `enableCorrection` and `originalPayee` as they were): an
   object the engine refuses refuses the whole import (422 `invalid_zenmoney_data`, with the
   engine's message).
 - Every imported object's `changed` becomes the import time, so the original change times are
