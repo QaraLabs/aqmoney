@@ -55,8 +55,12 @@ Style with Tailwind classes in the component that renders the element.
 
 - UI icons come from `@phosphor-icons/react`, regular weight, filled inside a tinted chip and for
   the active rail item.
-- Bank logos and category icons live in
-  [`shared/zenmoney-assets`](../../apps/web/src/shared/zenmoney-assets/README.md) and are rendered
+- Bank logos and category icons are ZenMoney's, and none is copied into this repository: the
+  submodules `third_party/banks` ([zenmoney/banks](https://github.com/zenmoney/banks): logos,
+  `<name>_<company id>-<cc>/icon.svg`) and `third_party/zerro`
+  ([Zerro](https://github.com/ardov/zerro): category icons, which ZenMoney does not publish) pin
+  them. [`lib/bank-logo.ts`](../../apps/web/src/lib/bank-logo.ts) and
+  [`lib/category-icon.ts`](../../apps/web/src/lib/category-icon.ts) glob them. They are rendered
   through [`AccountGlyph`](../../apps/web/src/components/account-glyph.tsx) and
   [`CategoryGlyph`](../../apps/web/src/components/category-glyph.tsx).
 - ZenMoney has no artwork for payees. A payee's logo is its website's icon from Google's favicon
