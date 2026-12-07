@@ -8,11 +8,14 @@ import * as HttpRouter from "effect/http/HttpRouter";
 
 import * as Auth from "./auth/Auth.ts";
 import * as Authentication from "./auth/Authentication.ts";
+import * as ClientMetadata from "./auth/ClientMetadata.ts";
 import * as AuthHttp from "./auth/http.ts";
 import * as RateLimiter from "./auth/RateLimiter.ts";
 import * as ServerConfig from "./config.ts";
 import * as Dictionary from "./dictionary/Dictionary.ts";
 import * as Http from "./http.ts";
+import * as OAuthHttp from "./oauth/http.ts";
+import * as OAuth from "./oauth/OAuth.ts";
 import * as Database from "./persistence/Database.ts";
 import * as Rates from "./rates/Rates.ts";
 import * as ServerLogger from "./serverLogger.ts";
@@ -36,6 +39,7 @@ const layerRoutes = Layer.mergeAll(
   // ZenMoney's, with ZenMoney's own CORS and its 404 for everything else.
   SyncHttp.layerRoutes,
   SuggestHttp.layerRoutes,
+  OAuthHttp.layerRoutes,
   Http.layerFallbackRoute,
 );
 
@@ -47,7 +51,7 @@ const layerRoutes = Layer.mergeAll(
 export const layerHttp = HttpRouter.serve(layerRoutes, { disableLogger: true });
 
 /** The services of the ZenMoney-compatible API, over `Auth`, `TagSuggester` and `Database`. */
-export const layerApi = Authentication.layer.pipe(
+export const layerApi = Layer.mergeAll(Authentication.layer, OAuth.layer).pipe(
   Layer.provideMerge(Layer.mergeAll(Users.layer, RateLimiter.layer)),
   Layer.provideMerge(Layer.mergeAll(Sync.layer, Dictionary.layer)),
   Layer.provideMerge(Layer.mergeAll(Documents.layer, Suggest.layer)),
@@ -71,7 +75,9 @@ export const layerApp = layerHttp.pipe(
   Layer.provide(Dictionary.layerSeed),
   Layer.provide(layerZenMoney.pipe(Layer.provide(FetchHttpClient.layer))),
   Layer.provide(layerApi),
-  Layer.provide(Layer.mergeAll(Auth.layer, Suggest.layerTagSuggester)),
+  Layer.provide(
+    Layer.mergeAll(Auth.layer.pipe(Layer.provide(ClientMetadata.layer)), Suggest.layerTagSuggester),
+  ),
   Layer.provide(Database.layer),
 );
 
@@ -80,7 +86,7 @@ export const layerApp = layerHttp.pipe(
  * dictionary seeded, and no listener.
  */
 export const layerAdmin = Layer.mergeAll(
-  Auth.layer,
+  Auth.layer.pipe(Layer.provide(ClientMetadata.layer)),
   Rates.layer.pipe(Layer.provide(FetchHttpClient.layer)),
 ).pipe(
   Layer.provide(Dictionary.layerSeed),

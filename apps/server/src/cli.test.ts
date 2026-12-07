@@ -17,6 +17,7 @@ import * as TestConsole from "effect/testing/TestConsole";
 import { cli } from "./cli.ts";
 import * as ServerConfig from "./config.ts";
 import { layerApp } from "./server.ts";
+import { authorize, authorizeQuery, pkce, redirectUri } from "./oauth/testing.ts";
 import { layerConfig } from "./testing.ts";
 
 /** A running server, its configuration, and an HttpClient that reaches it. */
@@ -114,6 +115,26 @@ it.layer(layerServer)("cli", (it) => {
       assert.deepInclude(unavailable, { _tag: "SignUpRefused", code: "CURRENCY_UNAVAILABLE" });
       const missing = yield* Effect.flip(run([...create, "--currency", "RUB"]));
       assert.deepInclude(missing, { _tag: "PasswordMissing" });
+    }),
+  );
+
+  it.effect("registers an OAuth client the running server knows", () =>
+    Effect.gen(function* () {
+      const create = ["client", "create", "--name", "App", "--redirect-uri", redirectUri];
+      const printed = yield* run([...create, "--public"]);
+      assert.match(printed, /^client_id: \S+$/);
+      const started = yield* authorize(
+        authorizeQuery(printed.slice("client_id: ".length), pkce().challenge),
+      );
+      assert.strictEqual(started.status, 302);
+      assert.isTrue(started.location.startsWith("/oauth2/login?"));
+
+      // A client that keeps a secret is told it, last.
+      assert.match(yield* run(create), /^client_secret: \S+$/);
+      const refused = yield* Effect.flip(
+        run(["client", "create", "--name", "App", "--redirect-uri", "/relative"]),
+      );
+      assert.deepInclude(refused, { _tag: "ClientRefused" });
     }),
   );
 

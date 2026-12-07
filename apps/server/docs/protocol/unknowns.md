@@ -125,8 +125,8 @@ Open questions a throwaway account can settle. Until then the server does what i
 
 ## Requests (`src/http/zenmoney.ts`, `src/auth`)
 
-- The bearer token is a better-auth session token, not a ZenMoney OAuth token; the 401 answers are
-  the recorded ones. The realm is the server's public URL.
+- The bearer token is a better-auth session token or an access token of the OAuth below; the 401
+  answers are the recorded ones. The realm is the server's public URL.
 - Rate-limit quota and window. Ours: a per-user token bucket in memory, 120 burst, one request per
   500 ms (`--rate-burst`, `--rate-every`), answering the recorded 429. A request is counted once
   its token is accepted, even when its body is then refused.
@@ -134,6 +134,37 @@ Open questions a throwaway account can settle. Until then the server does what i
   `{"error":"invalid_request"}`. Neither is ZenMoney's.
 - `/v8/diff` without the trailing slash, and any path no route owns, answers the recorded nginx
   404 page.
+
+## OAuth (`src/oauth`)
+
+The recordings show four refusals (probes 219-222) and the two discovery documents (226, 228),
+which are answered as recorded; `resource_name` is "AqMoney MCP". Nobody recorded a login, so
+everything past that is better-auth's OAuth provider behind ZenMoney's paths, and our choices:
+
+- Lifetimes: access token 24 h, refresh token 90 days from each rotation, code 10 min. Tokens are
+  opaque and stored hashed; a client secret is stored encrypted under `AQMONEY_AUTH_SECRET`.
+- Refresh tokens rotate. Using a rotated one again ends the refresh tokens and access tokens
+  that came of it; using a code again revokes what it was exchanged for.
+- Authorize: an unknown client or redirect URI answers 400 `invalid_request` and sends the
+  browser nowhere (probe 219 also lacked PKCE, so which check fired there is not known). Later
+  errors go to the redirect URI, in the query, with `state` and `iss` and without
+  `error_description`. PKCE with S256 is required. A loopback redirect URI matches on any port
+  (RFC 8252). The only `resource` taken is `<public URL>/mcp`.
+- Token: a repeated parameter or a missing `grant_type` answers `invalid_request` before the
+  client is authenticated. A client may send its secret in a Basic header or in the form, not
+  both. A wrong secret in a Basic header answers 401 `invalid_client` with `WWW-Authenticate`, in
+  the form 400 (probe 222). The answer has the wiki's four keys: `scope` is not echoed, and
+  `token_type` is `bearer` in lower case.
+- Scope: `all`, as the discovery document says, and the same when none is asked for.
+- Methods other than the recorded ones on these paths answer the nginx 404.
+- The login and consent pages are ours, in English. A signed-in browser is not asked for its
+  password again, and a client that was allowed once is not asked about again. A wrong password
+  is counted per account: 5 in 15 minutes, in memory, then 429.
+- Client ID metadata documents (advertised in probe 228; how ZenMoney fetches and checks them is
+  not recorded): https only, public addresses only, no redirects, 5 s, 5 KiB, kept for 5 minutes;
+  an absent `token_endpoint_auth_method` is read as `none`, and only public clients are taken.
+- Dynamic client registration is not offered, as ZenMoney's discovery document offers none.
+  Clients are registered with `aqmoney-server client create`.
 
 ## Users (`src/users`)
 

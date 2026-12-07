@@ -1,0 +1,27 @@
+{
+ "name": "oauth-token-empty",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/oauth2/token/",
+  "auth": "none",
+  "contentType": "application/x-www-form-urlencoded",
+  "body": ""
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:55:44 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "27",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Cache-Control": "no-store",
+   "Pragma": "no-cache",
+   "ETag": "W/\"1b-WJVp2bnCdBNm40JHvp3t41llPJs\""
+  },
+  "body": {
+   "error": "invalid_request"
+  }
+ }
+}

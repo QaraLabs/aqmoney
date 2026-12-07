@@ -19,10 +19,10 @@ Every setting of `serve` is a flag with an environment variable behind it. The f
 
 Two values are read from the environment only, so they never show in the process list:
 
-- `AQMONEY_AUTH_SECRET` is required by every command. It signs sessions. Generate one with `openssl rand -base64 32` and keep it: a new secret signs every browser out.
+- `AQMONEY_AUTH_SECRET` is required by every command. It signs sessions and encrypts the secrets of OAuth clients. Generate one with `openssl rand -base64 32` and keep it: a new secret signs every browser out and makes every OAuth client's secret wrong.
 - `AQMONEY_PASSWORD` is the password of the user that `user create` makes. It is optional; see below.
 
-The other commands (`user create`, `token create`, `rates fetch`) take `--db` and nothing else from the table. They open the same file as `serve`, and are safe to run while it is running.
+The other commands (`user create`, `token create`, `client create`, `rates fetch`) take `--db` and nothing else from the table. They open the same file as `serve`, and are safe to run while it is running.
 
 ## Run it locally
 
@@ -104,6 +104,23 @@ curl -X POST https://api.example.com/v8/diff/ \
 ```
 
 The token is printed once, alone on standard output; the note about its lifetime goes to standard error. It is a session of that user, like the one a sign-in makes. It expires 7 days after it was made. Using it moves that forward to 7 days from the use, at most once a day, so a client that syncs every week keeps its token and an idle one loses it. Each run makes a new token and leaves the earlier ones valid. There is no command to revoke one yet.
+
+## Let a third-party app sign in
+
+An app that signs in with ZenMoney's OAuth can do the same here: the authorization code flow with PKCE (S256) at `/oauth2/authorize/` and `/oauth2/token/`, described at `/.well-known/oauth-authorization-server`. The user signs in and agrees on a page of this server, and the app gets an access token for the ZenMoney-compatible API, good for 24 hours, and a refresh token.
+
+Register the app. Run it with the same `AQMONEY_AUTH_SECRET` as `serve`:
+
+```sh
+docker exec aqmoney-server aqmoney-server client create \
+  --name "My app" --redirect-uri https://app.example.com/callback
+```
+
+It prints `client_id` and `client_secret`. The secret is shown this once. Repeat `--redirect-uri` for more addresses; one must be https, or for an app on the user's machine http on a loopback address (any port then matches) or a scheme of its own. Add `--public` for an app that cannot keep a secret, such as one running in a browser or on a phone: it gets no secret and relies on PKCE. There is no command to list or remove clients yet.
+
+An app may also name itself with the https URL of a client ID metadata document instead of being registered. The server fetches the document from public addresses only.
+
+The pages are served at `AQMONEY_PUBLIC_URL`, and their forms are accepted from that origin only, so it must be the address a browser really uses.
 
 ## Back up the database
 

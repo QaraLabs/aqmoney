@@ -315,8 +315,11 @@ it.layer(layerServer)("the recordings of ZenMoney", (it) => {
     "are answered as ZenMoney answered them",
     () =>
       Effect.gen(function* () {
-        // The /v8/suggest/ recordings are replayed by suggest/replay.test.ts.
-        const probes = yield* loadProbes((file) => !file.includes("-suggest-"));
+        // The /v8/suggest/ recordings are replayed by suggest/replay.test.ts, and those of OAuth
+        // and the discovery documents by oauth/replay.test.ts.
+        const probes = yield* loadProbes(
+          (file) => !["-suggest-", "-oauth-", "-wk-"].some((part) => file.includes(part)),
+        );
         yield* seed(probes);
         const problems: Array<string> = [];
         let replayed = 0;
@@ -328,8 +331,8 @@ it.layer(layerServer)("the recordings of ZenMoney", (it) => {
           problems.push(...compare(probe, yield* sendProbe(probe)));
         }
         assert.deepStrictEqual(problems, []);
-        // Every /v8/diff/ recording but the outages, and the unknown path (227).
-        assert.strictEqual(replayed, 229);
+        // Every /v8/diff/ recording but the outages.
+        assert.strictEqual(replayed, 228);
       }),
     { timeout: 60_000 },
   );

@@ -10,12 +10,11 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as TestClock from "effect/testing/TestClock";
 
-import * as Auth from "../auth/Auth.ts";
 import * as Dictionary from "../dictionary/Dictionary.ts";
 import * as Database from "../persistence/Database.ts";
 import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
 import * as Suggest from "../suggest/Suggest.ts";
-import { layerConfig } from "../testing.ts";
+import { layerAuth, layerConfig } from "../testing.ts";
 
 export const webOrigin = "http://localhost:3000";
 
@@ -62,7 +61,7 @@ export const layerServer = (zenmoney: (call: Call) => Response) =>
       ),
     ),
     Layer.provideMerge(layerApi),
-    Layer.provide(Layer.mergeAll(Auth.layer, Suggest.layerTagSuggester)),
+    Layer.provide(Layer.mergeAll(layerAuth(), Suggest.layerTagSuggester)),
     Layer.provide(Database.layer),
     Layer.provideMerge(NodeHttpServer.layerTest),
     Layer.provide(layerConfig("http://localhost")),

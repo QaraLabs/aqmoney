@@ -9,7 +9,7 @@ import * as Users from "../users/Users.ts";
 import * as Auth from "./Auth.ts";
 import * as RateLimiter from "./RateLimiter.ts";
 
-/** No token, or one that is not a live session's. */
+/** No token, or one that is neither a live session's nor a live OAuth access token. */
 export class Unauthorized extends Schema.TaggedError<Unauthorized>()("Unauthorized", {
   /** A token was sent and refused, as opposed to none at all. */
   invalidToken: Schema.Boolean,
@@ -64,7 +64,7 @@ const make = Effect.gen(function* () {
     authenticate: Effect.fn("Authentication.authenticate")(function* (headers: Headers.Headers) {
       const token = bearerToken(headers);
       if (token === undefined) return yield* new Unauthorized({ invalidToken: false });
-      const authUser = token === "" ? undefined : yield* auth.sessionUser(token);
+      const authUser = token === "" ? undefined : yield* auth.tokenUser(token);
       if (authUser === undefined) return yield* new Unauthorized({ invalidToken: true });
       const user = yield* users.ensure(authUser);
       if (!(yield* limiter.allow(user))) return yield* new TooManyRequests();

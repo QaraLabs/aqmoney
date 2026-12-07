@@ -17,8 +17,10 @@ else in the root guide applies.
   Effect logging. No zod here.
 - **SQLite** through `node:sqlite`, one file. **Drizzle 1.0** (`drizzle-orm/effect-sqlite-node`
   over `@effect/sql-sqlite-node`) for tables and queries: a query is an Effect.
-- **better-auth** for accounts, sessions and, later, OAuth. It is the one promise-based part; it
-  lives behind the `Auth` service and nothing else imports it.
+- **better-auth** for accounts, sessions and OAuth (its `oauth-provider` and `cimd` plugins). It
+  is the one promise-based part; it lives behind the `Auth` service and nothing else imports it.
+  `oauth/` puts ZenMoney's paths, answers and our login and consent pages in front of the
+  provider's endpoints, which are not served themselves.
 - Node runs the source directly (`node src/bin.ts`), so only erasable syntax: no enums,
   namespaces or parameter properties, and relative imports end in `.ts`.
 - Tests are `@effect/vitest` on `vite-plus/test` (`it.effect`, `it.layer`).
@@ -29,15 +31,16 @@ else in the root guide applies.
 - `src/config.ts` is `ServerConfig`, what `serve` was told. `src/server.ts` composes the layers:
   `layerApp` for `serve`, `layerAdmin` for the commands that only open the database.
   `src/http.ts` holds routes and middleware that belong to no feature.
-- A feature is a folder (`auth/`, `sync/`, `suggest/`, `users/`, `dictionary/`, `rates/`,
-  `zenmoney/`, ...) with
+- A feature is a folder (`auth/`, `oauth/`, `sync/`, `suggest/`, `users/`, `dictionary/`,
+  `rates/`, `zenmoney/`, ...) with
   one module per service and an `http.ts` for its routes. `persistence/` holds `Database` and the
   Drizzle tables (`persistence/schema/`).
 - `src/http/zenmoney.ts` holds the responses and body limits every ZenMoney-compatible route
   shares. `src/json/` keeps a number's source text through a parse and a write, and `src/money/`
   is the only place amounts are added up.
 - `testdata/probes/` holds recordings of ZenMoney's own answers, made on a throwaway account;
-  `src/sync/replay.test.ts` and `src/suggest/replay.test.ts` replay them.
+  `src/sync/replay.test.ts`, `src/suggest/replay.test.ts` and `src/oauth/replay.test.ts` replay
+  them.
   [`docs/protocol/unknowns.md`](docs/protocol/unknowns.md) lists what no recording settles and
   what this server does there.
 
@@ -83,5 +86,5 @@ vp run @aqmoney/server#dev
 ```
 
 [`docs/operations/server.md`](../../docs/operations/server.md) is the runbook: every setting, the
-container, and the commands that manage users, tokens and exchange rates. Keep it in step with
+container, and the commands that manage users, tokens, OAuth clients and exchange rates. Keep it in step with
 the flags.

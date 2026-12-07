@@ -6,7 +6,7 @@ import { Command, Flag } from "effect/cli";
 
 import * as ServerConfig from "../config.ts";
 import { runServer } from "../server.ts";
-import { authSecret, dbFlag } from "./config.ts";
+import { authSecret, dbFlag, publicUrl } from "./config.ts";
 
 const flags = {
   host: Flag.String("host").pipe(
@@ -21,8 +21,7 @@ const flags = {
   ),
   publicUrl: Flag.String("public-url").pipe(
     Flag.withDescription("Where clients reach this server (AQMONEY_PUBLIC_URL)."),
-    Flag.withFallbackConfig(Config.String("AQMONEY_PUBLIC_URL")),
-    Flag.withDefault("http://localhost:8080"),
+    Flag.withFallbackConfig(publicUrl),
   ),
   db: dbFlag,
   webOrigins: Flag.String("web-origins").pipe(
