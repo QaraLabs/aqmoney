@@ -844,11 +844,13 @@
   "zsync_error_unavailable": "The server could not reach ZenMoney. Try again in a few minutes.",
   "zsync_error_too_large": "This ZenMoney account is too large for the server to sync.",
   "mirror_label": "Also write to ZenMoney",
-  "mirror_description": "Every change you make here is also sent to ZenMoney from this browser, so both stay current. Your ZenMoney token is kept in this browser until you turn this off or sign out.",
+  "mirror_description": "Every change you make here is also sent to ZenMoney from this browser, and changes made in ZenMoney come here, so both stay current. If ZenMoney deleted something, you review it first. Your ZenMoney token is kept in this browser until you turn this off or sign out.",
   "mirror_dialog_description": "Enter the token of the ZenMoney account this one was copied from. It stays in this browser, and every change you make here is also sent to ZenMoney until you turn this off or sign out.",
   "mirror_enable": "Turn on",
   "mirror_enabling": "Checking the token",
   "mirror_enable_failed": "Could not turn on writing to ZenMoney",
   "mirror_behind": "ZenMoney is behind. Use Sync with ZenMoney.",
+  "mirror_review": "ZenMoney deleted something that is still here. Review it before it is deleted here too.",
+  "zsync_review": "Review",
   "mirror_refused": "ZenMoney no longer accepts the token, so changes are not written to it. Turn Also write to ZenMoney on again in Settings."
 }

@@ -3,6 +3,12 @@
 // and a mirrored push never fails, delays or undoes the save. What ZenMoney did not get is counted as "behind" until
 // "Sync with ZenMoney" brings the two level; ZenMoney refusing the token turns the mirror off.
 //
+// It also brings ZenMoney's own changes here: with the app's sync (at most every five minutes, or at once on "Sync
+// now") the server compares the two in a dry run, and a run with something to do is applied right away, unless it
+// would delete something here because ZenMoney deleted it. Then nothing is applied and the reader reviews it in "Sync
+// with ZenMoney". Deletions going the other way are the reader's own deletions here, already mirrored, so they do not
+// ask. The real run can still take in a ZenMoney deletion made in the seconds after its dry run; that is accepted.
+//
 // Rows are rewritten for ZenMoney: `user` is the ZenMoney user's id, and every instrument id (`instrument` and the
 // `*Instrument` fields) is the ZenMoney id of the currency with the same code, because the two dictionaries need not
 // share ids. A row whose currency ZenMoney lacks is not sent. The user's own row (main currency, month start) is not
@@ -10,6 +16,8 @@
 //
 // Not recorded, ours: that ZenMoney answers a pull with `forceFetch` and a recent `serverTimestamp` by the user and
 // the currencies alone, which is what turning the mirror on relies on to avoid downloading the whole account.
+import { AqMoneyError, type ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
+
 import { ZenMoneyError, type DiffClient } from "./client";
 import type { DiffPayload, Entities, Instrument, PayloadKey } from "./schema";
 import type { DataSource } from "./source";
@@ -21,9 +29,33 @@ export interface MirrorStatus {
   readonly behind: boolean;
   /** ZenMoney refused the token, so the mirror was turned off. */
   readonly refused: boolean;
+  /** ZenMoney deleted something that is still here; nothing was applied until the reader reviews it. */
+  readonly review: boolean;
 }
 
-export const MIRROR_OFF: MirrorStatus = { enabled: false, behind: false, refused: false };
+export const MIRROR_OFF: MirrorStatus = {
+  enabled: false,
+  behind: false,
+  refused: false,
+  review: false,
+};
+
+/** One run of the server's two-way sync with ZenMoney (aqmoney/account.ts `syncZenMoney`). */
+export type ZenMoneySyncRun = (token: string, dryRun: boolean) => Promise<ZenMoneySyncReport>;
+
+/** The least time between two automatic catch-ups: each one is a request to ZenMoney, which rate-limits. */
+export const CATCH_UP_MS = 5 * 60_000;
+
+const changes = ({ pushed, pulled }: ZenMoneySyncReport) =>
+  [...Object.values(pushed), ...Object.values(pulled)].reduce((sum, n) => sum + n, 0);
+
+const LOCK = "aqmoney-zenmoney-sync";
+const locks = () => (typeof navigator === "undefined" ? undefined : navigator.locks);
+
+/** Across tabs: one sync with ZenMoney at a time; this one waits its turn. */
+export function exclusiveZenMoneySync<T>(job: () => Promise<T>): Promise<T> {
+  return locks()?.request(LOCK, job) ?? job();
+}
 
 /** The rows that go to ZenMoney, referenced objects first. */
 const MIRRORED = [
@@ -116,6 +148,9 @@ export interface MirrorDeps {
 export class ZenMoneyMirror {
   private record: MirrorRecord | null;
   private refused = false;
+  private review = false;
+  private lastCatchUp = Number.NEGATIVE_INFINITY;
+  private catchingUp: Promise<boolean> | null = null;
   /** Mirrored pushes go out one at a time, in the order the saves were made. */
   private tail: Promise<void> = Promise.resolve();
   private instruments: () => Iterable<Pick<Instrument, "id" | "shortTitle">> = () => [];
@@ -132,6 +167,7 @@ export class ZenMoneyMirror {
       enabled: this.record !== null,
       behind: this.record?.behind ?? false,
       refused: this.refused,
+      review: this.review,
     };
   }
 
@@ -191,13 +227,61 @@ export class ZenMoneyMirror {
   async disable(refused = false): Promise<void> {
     this.record = null;
     this.refused = refused;
+    this.review = false;
     this.deps.publish(this.status);
     await this.deps.save(null);
   }
 
   /** "Sync with ZenMoney" brought the two level. */
   level(): Promise<void> {
+    if (this.review) {
+      this.review = false;
+      this.deps.publish(this.status);
+    }
     return this.setBehind(false);
+  }
+
+  /**
+   * Brings ZenMoney's changes here and sends what it missed (see the top of this file). `force` skips the five-minute
+   * wait. Resolves true when it wrote something, so the replica should pull; never rejects: a failure waits for the
+   * next try, and ZenMoney refusing the token turns the mirror off.
+   */
+  catchUp(run: ZenMoneySyncRun, force = false): Promise<boolean> {
+    if (this.catchingUp) return this.catchingUp;
+    const token = this.record?.token;
+    if (!token || (!force && Date.now() - this.lastCatchUp < CATCH_UP_MS))
+      return Promise.resolve(false);
+    this.lastCatchUp = Date.now();
+    // another tab syncing with ZenMoney now does this tab's catch-up too
+    const job = (
+      locks()?.request(LOCK, { ifAvailable: true }, (lock) =>
+        lock ? this.runCatchUp(run, token) : false,
+      ) ?? this.runCatchUp(run, token)
+    ).finally(() => (this.catchingUp = null));
+    this.catchingUp = job;
+    return job;
+  }
+
+  private async runCatchUp(run: ZenMoneySyncRun, token: string): Promise<boolean> {
+    try {
+      const dry = await run(token, true);
+      // turned off, or on again with another token, while this waited
+      if (this.record?.token !== token) return false;
+      if (dry.pulled.deletion > 0) {
+        if (!this.review) {
+          this.review = true;
+          this.deps.publish(this.status);
+        }
+        return false;
+      }
+      if (changes(dry) > 0) await run(token, false);
+      await this.level();
+      return changes(dry) > 0;
+    } catch (error) {
+      if (error instanceof AqMoneyError && error.code === "zenmoney_token_rejected")
+        await this.disable(true).catch(() => {});
+      return false;
+    }
   }
 
   private async setBehind(behind: boolean): Promise<void> {

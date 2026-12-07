@@ -180,8 +180,10 @@ This app handles personal finance data. These rules are requirements.
   (after a dry run the reader confirms), which writes into the real ZenMoney account. With Also
   write to ZenMoney on (off by default; `shared/api/zenmoney/mirror.ts`), the ZenMoney token is also
   kept in this browser's IndexedDB record `mirror`, and every push to the AqMoney server is sent to
-  `api.zenmoney.ru` too, from the browser; turning it off or signing out deletes the token. Do not
-  store the ZenMoney token any other way.
+  `api.zenmoney.ru` too, from the browser. While it is on, the app's sync also runs Sync with
+  ZenMoney with that token, at most every five minutes, and applies it without asking unless
+  ZenMoney deleted something that is still here. Turning it off or signing out deletes the token.
+  Do not store the ZenMoney token any other way.
 - A payee's logo is its website's icon, loaded from Google's favicon service
   (`apps/web/src/components/merchant-glyph.tsx`). The request names that website's domain, read
   from the payee's name or bank wording, and nothing else: no amount, account, date or referrer.

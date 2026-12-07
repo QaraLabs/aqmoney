@@ -18,7 +18,8 @@
 //   connect again, which replaces the token and the data. A later sync that succeeds (a manual one) makes it ready.
 //   On an AqMoney server a 401 first refreshes the tokens (aqmoney/oauth.ts); only a refused refresh expires.
 // - "Also write to ZenMoney" (mirror.ts) belongs to an AqMoney session: it wraps the session's source, and its token
-//   is kept with the sign-in and deleted with it.
+//   is kept with the sign-in and deleted with it. While it is on, a sync (auto or "Sync now") is followed by the
+//   mirror's catch-up with ZenMoney, and the replica pulls again when that wrote something.
 // - Demo mode: `startDemo(queryClient)` (the `/demo` route) loads the synthetic dataset in memory. Only "the demo is on" is kept, in
 //   this tab's sessionStorage, so a reload re-enters the demo with a fresh dataset (edits made in it are lost);
 //   `useSignOut()` ends it.
@@ -41,7 +42,7 @@ import type { ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
 
 import { createDiffClient, ZenMoneyError, type DiffClient } from "./client";
 import { sessionKeys, syncStatusQuery, zenmoneyKeys } from "./keys";
-import { MIRROR_OFF, ZenMoneyMirror, type MirrorStatus } from "./mirror";
+import { exclusiveZenMoneySync, MIRROR_OFF, ZenMoneyMirror, type MirrorStatus } from "./mirror";
 import {
   browserAutoSyncEnv,
   createReplica,
@@ -293,7 +294,7 @@ export class Session {
     const zenmoneyToken = token ?? active.mirror?.token;
     if (!run || !zenmoneyToken)
       throw new Error("No AqMoney session or no ZenMoney token to sync with");
-    const report = await run(zenmoneyToken, dryRun);
+    const report = await exclusiveZenMoneySync(() => run(zenmoneyToken, dryRun));
     if (!dryRun) {
       await active.mirror?.level();
       // a failure lands in the sync status; the two servers are level either way
@@ -406,7 +407,8 @@ export class Session {
     sync: boolean,
     signIn?: SignIn,
   ) {
-    this.active = { mode, replica, source, mirror, stop: this.startAutoSync(replica) };
+    const parts = { replica, source, mirror };
+    this.active = { mode, ...parts, stop: this.startAutoSync(parts) };
     this.collectionsAtom.set(replica.collections);
     this.backendAtom.set(mode === "demo" ? null : signIn?.aqmoney ? "aqmoney" : "zenmoney");
     this.mirrorAtom.set(mirror?.status ?? MIRROR_OFF);
@@ -416,9 +418,28 @@ export class Session {
     if (sync) replica.sync().catch(() => {});
   }
 
-  private startAutoSync(replica: Replica): () => void {
+  /**
+   * "Sync now" in the open session: the replica, then, with "Also write to ZenMoney" on, the catch-up with ZenMoney
+   * without its five-minute wait. Rejects as the replica's sync does.
+   */
+  syncNow(): Promise<void> {
+    const active = this.active;
+    if (!active) throw new NoSessionError();
+    return this.syncAll(active, true);
+  }
+
+  private async syncAll(
+    { replica, source, mirror }: Pick<Active, "replica" | "source" | "mirror">,
+    force: boolean,
+  ): Promise<void> {
+    await replica.sync();
+    const run = source.syncZenMoney;
+    if (mirror && run && (await mirror.catchUp(run, force))) await replica.sync();
+  }
+
+  private startAutoSync(parts: Pick<Active, "replica" | "source" | "mirror">): () => void {
     const autoSync = this.deps.autoSync;
-    return autoSync ? startAutoSync(() => replica.sync(), autoSync) : () => {};
+    return autoSync ? startAutoSync(() => this.syncAll(parts, false), autoSync) : () => {};
   }
 
   /** ZenMoney refused the stored token: keep what is open, stop syncing on its own. */
@@ -434,7 +455,7 @@ export class Session {
   private unexpire(): void {
     const active = this.active;
     if (active?.mode !== "expired") return;
-    this.active = { ...active, mode: "ready", stop: this.startAutoSync(active.replica) };
+    this.active = { ...active, mode: "ready", stop: this.startAutoSync(active) };
     this.setState("ready");
   }
 

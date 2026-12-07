@@ -1,6 +1,7 @@
-import { ArrowsLeftRightIcon } from "@phosphor-icons/react";
+import { ArrowsLeftRightIcon, WarningIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
+import { Alert, AlertAction, AlertDescription } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Card,
@@ -18,7 +19,8 @@ import { MirrorDialog } from "./mirror-dialog.tsx";
 import { SyncDialog } from "./sync-dialog.tsx";
 
 // Settings, for an account kept on an AqMoney server: how it stays level with the ZenMoney account it was copied
-// from. Also write to ZenMoney keeps the two level as the reader works; Sync with ZenMoney brings them level once.
+// from. Also write to ZenMoney keeps the two level as the reader works; Sync with ZenMoney brings them level once, and
+// is where the reader reviews a ZenMoney deletion the mirror would not apply on its own.
 export function ZenMoneyLink() {
   const mirror = useMirror();
   const disable = useDisableMirror();
@@ -32,6 +34,17 @@ export function ZenMoneyLink() {
       </CardHeader>
       <CardContent>
         <FieldGroup className="gap-5">
+          {mirror.review && (
+            <Alert>
+              <WarningIcon />
+              <AlertDescription>{m.mirror_review()}</AlertDescription>
+              <AlertAction>
+                <Button variant="secondary" size="sm" onClick={() => setSyncing(true)}>
+                  {m.zsync_review()}
+                </Button>
+              </AlertAction>
+            </Alert>
+          )}
           <MirrorCheckbox
             id="mirror"
             checked={mirror.enabled}

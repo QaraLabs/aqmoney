@@ -1192,7 +1192,8 @@ On an AqMoney server Settings has one more card, under Sync, "Link with ZenMoney
 description (this account is a copy of the ZenMoney one). Two rows:
 
 - **Also write to ZenMoney**, a checkbox with its label and a muted description saying every change
-  is also sent to ZenMoney from this browser and that the ZenMoney token is kept here until it is
+  is also sent to ZenMoney from this browser, that changes made in ZenMoney come here (a deletion is
+  shown first), and that the ZenMoney token is kept here until it is
   turned off or the reader signs out. It is off by default. Ticking it opens a dialog with the token
   field and Cancel and Turn on; one ZenMoney request proves the token before anything is kept, and a
   refusal is an Alert in the dialog. Unticking turns it off and deletes the token at once. The same
@@ -1206,9 +1207,13 @@ description (this account is a copy of the ZenMoney one). Two rows:
   way the dialog says both sides are in step and only Close is left. A failure is an Alert naming the
   reason.
 
-While Also write to ZenMoney is on and ZenMoney missed a change, the sync status (Settings' Sync
-card, the rail button's tooltip) adds a quiet muted line: ZenMoney is behind, use Sync with ZenMoney.
-If ZenMoney refuses the token the line says writing stopped and the checkbox is off.
+While Also write to ZenMoney is on, the app's sync also brings ZenMoney's changes here without a
+dialog. When ZenMoney deleted something that is still here nothing is applied: the card opens with a
+default Alert (warning icon, the line that ZenMoney deleted something, a `secondary` small Review
+button that opens Sync with ZenMoney), and the sync status (Settings' Sync card, the rail button's
+tooltip) carries the same line. When ZenMoney missed a change the status adds a quiet muted line:
+ZenMoney is behind, use Sync with ZenMoney. If ZenMoney refuses the token the line says writing
+stopped and the checkbox is off.
 
 ### Landing
 

@@ -646,4 +646,22 @@ describe("sync with ZenMoney", () => {
     await tab.session.connect({ token: "good-token" });
     await expect(tab.session.syncWithZenMoney(true, "t")).rejects.toThrow();
   });
+
+  it("Sync now with Also write to ZenMoney on brings ZenMoney's changes in, then pulls them", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    await tab.session.syncNow();
+    // off: the app's sync alone
+    expect(tab.syncs).toEqual([]);
+
+    await tab.session.enableMirror("zm-token");
+    const pulls = tab.server.pulls();
+    await tab.session.syncNow();
+    expect(tab.syncs).toEqual([
+      { token: "zm-token", dryRun: true },
+      { token: "zm-token", dryRun: false },
+    ]);
+    expect(tab.server.pulls()).toBe(pulls + 2);
+  });
 });

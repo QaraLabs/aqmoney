@@ -11,7 +11,8 @@ import { syncErrorMessage } from "./sync-error-message.ts";
 
 /**
  * The sync state in words ("Synced 3 minutes ago"), kept current as time passes, and the quiet warning of an
- * AqMoney account that also writes to ZenMoney: ZenMoney is behind, or it refused the token and writing stopped.
+ * AqMoney account that also writes to ZenMoney: ZenMoney deleted something to review, ZenMoney is behind, or it
+ * refused the token and writing stopped.
  */
 export function useSyncLabel() {
   const status = useSyncStatus();
@@ -32,8 +33,10 @@ export function useSyncLabel() {
         : m.sync_done({ ago: formatAgo(status.lastSync, locale, Math.max(now, status.lastSync)) });
   const warning = mirror.refused
     ? m.mirror_refused()
-    : mirror.behind
-      ? m.mirror_behind()
-      : undefined;
+    : mirror.review
+      ? m.mirror_review()
+      : mirror.behind
+        ? m.mirror_behind()
+        : undefined;
   return { status, label, warning };
 }

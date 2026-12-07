@@ -42,7 +42,9 @@ An account kept on an AqMoney server can also stay level with the ZenMoney accou
 from. **Sync with ZenMoney** in Settings sends your ZenMoney token to the AqMoney server for that
 one request, after showing what it would change. **Also write to ZenMoney**, off by default, keeps
 your ZenMoney token in this browser and sends every change to ZenMoney as well as to the AqMoney
-server, directly from the browser. Turning it off or signing out deletes the token.
+server, directly from the browser. While it is on, changes made in ZenMoney come here too: every few
+minutes the app runs Sync with ZenMoney with that token, and only asks first when ZenMoney deleted
+something. Turning it off or signing out deletes the token.
 
 ## Contributing
 
