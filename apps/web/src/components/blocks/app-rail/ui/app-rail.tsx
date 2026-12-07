@@ -12,6 +12,7 @@ import {
   SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { Link, useMatchRoute, useSearch } from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
 
 import { preloadCommandPalette } from "#/components/blocks/command-palette/index.ts";
 import { Logo } from "#/components/logo.tsx";
@@ -21,6 +22,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "#/components/ui/sh
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { SyncButton } from "#/features/sync-status/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { homePage } from "#/lib/device-preferences.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { shortcuts, useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -352,14 +354,15 @@ export function RailItem({
   );
 }
 
-// The mark at the top of the rail: a link home to the Overview with no filters, centred in the
+// The mark at the top of the rail: a link to the reader's home page with no filters, centred in the
 // rail's width and level with the main zone's first line. Shared with the shell's loading frame,
 // so the mark stays put when the session opens.
 export function RailMark() {
+  const home = useSelector(homePage.atom);
   return (
     <div className="flex h-20 items-center max-sm:hidden">
       <Link
-        to="/overview"
+        to={home}
         search={{}}
         aria-label={m.nav_home()}
         className="flex h-10 items-center rounded-xl px-2 outline-none"

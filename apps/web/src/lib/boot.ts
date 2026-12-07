@@ -13,6 +13,14 @@ export const DEMO_FLAG_KEY = "qaramoney-demo";
 
 export type BootScreen = "app" | "connect";
 
+/** The screens a reader can pick as their home page (Settings), the app's first screen. */
+export const HOME_PAGES = ["/overview", "/transactions"] as const;
+export type HomePage = (typeof HOME_PAGES)[number];
+
+// Where the chosen home page is stored, as JSON. `homePage` in `device-preferences.ts` owns the
+// choice; the landing page's redirect reads the key itself, since it runs before the app's code.
+const HOME_PAGE_KEY = "qaramoney-home-page";
+
 const pickScreen = `var screen = "connect";
   try {
     if (localStorage.getItem(${JSON.stringify(STORAGE_KEY)}) === "app") screen = "app";
@@ -29,12 +37,18 @@ export const bootScript = `(function () {
 })();`;
 
 /**
- * Runs as an inline script in the landing page's head: a reader the app will let in goes to it
- * before the landing page paints.
+ * Runs as an inline script in the landing page's head: a reader the app will let in goes to their
+ * home page before the landing page paints.
  */
 export const landingRedirectScript = `(function () {
   ${pickScreen}
-  if (screen === "app") location.replace("/overview");
+  if (screen !== "app") return;
+  var home = ${JSON.stringify(HOME_PAGES[0])};
+  try {
+    var picked = JSON.parse(localStorage.getItem(${JSON.stringify(HOME_PAGE_KEY)}));
+    if (${JSON.stringify(HOME_PAGES)}.indexOf(picked) >= 0) home = picked;
+  } catch (e) {}
+  location.replace(home);
 })();`;
 
 /**

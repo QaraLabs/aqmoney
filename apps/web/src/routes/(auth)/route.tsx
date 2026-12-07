@@ -4,6 +4,7 @@ import { z } from "zod/mini";
 
 import { AuthSkeleton } from "#/components/boot-skeleton.tsx";
 import { rememberBootScreen } from "#/lib/boot.ts";
+import { homePage } from "#/lib/device-preferences.ts";
 import { ensureSessionState, useSession } from "#/shared/api/zenmoney/session.ts";
 
 import { AuthLayout } from "./-components/auth-layout.tsx";
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/(auth)")({
   beforeLoad: async ({ context, search }) => {
     const state = await ensureSessionState(context.queryClient).catch(() => "empty" as const);
     if (state === "ready" || state === "demo") {
-      throw redirect({ href: search.redirect ?? "/overview", replace: true });
+      throw redirect({ href: search.redirect ?? homePage.atom.get(), replace: true });
     }
     rememberBootScreen("connect");
   },
@@ -35,7 +36,7 @@ function AuthRoute() {
   // Connecting or starting the demo opens the session: go where the reader was headed.
   useEffect(() => {
     if (state === "ready" || state === "demo") {
-      void navigate({ href: returnTo ?? "/overview", replace: true });
+      void navigate({ href: returnTo ?? homePage.atom.get(), replace: true });
     }
   }, [state, returnTo, navigate]);
 

@@ -1,6 +1,7 @@
 import { createAtom } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
+import { HOME_PAGES } from "#/lib/boot.ts";
 import { CURRENCY_FORMATS } from "#/lib/money.ts";
 import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 
@@ -76,6 +77,13 @@ export const archivedShown = persistedAtom("archived-shown", z.array(z.string())
 
 /** Single-key shortcuts (N, /, J, K, X, [ and ]) on or off, so they can be turned off (WCAG 2.1.4). */
 export const characterKeyShortcuts = persistedAtom("character-key-shortcuts", z.boolean(), true);
+
+/**
+ * The screen the app opens on (Settings, Home page): where the landing page, connecting, the demo
+ * and the rail's mark send the reader. Stored as `qaramoney-home-page`, which the landing page's
+ * redirect in `boot.ts` reads before the app loads.
+ */
+export const homePage = persistedAtom("home-page", z.enum(HOME_PAGES), HOME_PAGES[0]);
 
 /** How amounts are written (Settings, Currency format): automatic by language, or a fixed format. */
 export const currencyFormat = persistedAtom("currency-format", z.enum(CURRENCY_FORMATS), "auto");
