@@ -38,13 +38,13 @@ catalog:
 
 overrides:
   vite@*: "catalog:"
-  # @effect/vitest is patched to import vite-plus/test, the runner `vp test` uses.
-  "@effect/vitest>vitest": "-"
 
+# @effect/vitest is patched to import vite-plus/test, the runner `vp test` uses.
 packageExtensions:
   "@effect/vitest@*":
     dependencies:
-      vite-plus: "catalog:"
+      # the catalog's version: a package outside the workspace cannot say "catalog:"
+      vite-plus: 1.8.0
 
 allowBuilds:
   esbuild: true

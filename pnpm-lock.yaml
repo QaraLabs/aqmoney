@@ -299,6 +299,11 @@ catalogs:
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8001
 
+packageExtensionsChecksum: sha256-a8+9ownjJQt1Q/4vtHJw7M8ZGZk+vUnrjoUvdtIKqVY=
+
+patchedDependencies:
+  '@effect/vitest@4.2.1': 3cad79bce857f3a4d98adba45c5aa40186572916def9d70902b5799f68dc4683
+
 importers:
 
   .:
@@ -336,7 +341,7 @@ importers:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
-        version: 4.2.1(effect@4.2.1)(vitest@5.1.1)
+        version: 4.2.1(patch_hash=3cad79bce857f3a4d98adba45c5aa40186572916def9d70902b5799f68dc4683)(@types/node@26.6.11)(@vitest/ui@5.1.1(vitest@5.1.1))(effect@4.2.1)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.7.0)(typescript@7.0.2)(vitest@5.1.1)(yaml@2.9.1)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
@@ -6016,10 +6021,49 @@ snapshots:
     dependencies:
       effect: 4.2.1
 
-  '@effect/vitest@4.2.1(effect@4.2.1)(vitest@5.1.1)':
+  '@effect/vitest@4.2.1(patch_hash=3cad79bce857f3a4d98adba45c5aa40186572916def9d70902b5799f68dc4683)(@types/node@26.6.11)(@vitest/ui@5.1.1(vitest@5.1.1))(effect@4.2.1)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.7.0)(typescript@7.0.2)(vitest@5.1.1)(yaml@2.9.1)':
     dependencies:
       effect: 4.2.1
+      vite-plus: 1.8.0(@types/node@26.6.11)(@vitest/ui@5.1.1)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)
       vitest: 5.1.1(@types/node@26.6.11)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(happy-dom@21.0.4)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - '@arethetypeswrong/core'
+      - '@astrojs/compiler-rs'
+      - '@edge-runtime/vm'
+      - '@opentelemetry/api'
+      - '@types/node'
+      - '@typescript/native-preview'
+      - '@vitejs/devtools'
+      - '@vitest/browser-playwright'
+      - '@vitest/browser-webdriverio'
+      - '@vitest/coverage-istanbul'
+      - '@vitest/coverage-v8'
+      - '@vitest/ui'
+      - '@volar/typescript'
+      - '@vue/language-core'
+      - bufferutil
+      - esbuild
+      - happy-dom
+      - jiti
+      - jsdom
+      - less
+      - msw
+      - oxlint-tsgolint
+      - playwright
+      - publint
+      - sass
+      - sass-embedded
+      - stylus
+      - sugarss
+      - svelte
+      - terser
+      - tsx
+      - typescript
+      - unplugin-unused
+      - unrun
+      - utf-8-validate
+      - vue-tsc
+      - yaml
 
   '@emnapi/core@1.11.1':
     dependencies:
