@@ -28,7 +28,8 @@ else in the root guide applies.
 - `src/bin.ts` runs the CLI; `src/cli.ts` is the root command and `src/cli/` its subcommands.
 - `src/config.ts` is `ServerConfig`, what `serve` was told. `src/server.ts` composes the layers.
   `src/http.ts` holds routes and middleware that belong to no feature.
-- A feature is a folder (`auth/`, `sync/`, `suggest/`, `users/`, `dictionary/`, `rates/`, ...) with
+- A feature is a folder (`auth/`, `sync/`, `suggest/`, `users/`, `dictionary/`, `rates/`,
+  `zenmoney/`, ...) with
   one module per service and an `http.ts` for its routes. `persistence/` holds `Database` and the
   Drizzle tables (`persistence/schema/`).
 - `src/http/zenmoney.ts` holds the responses and body limits every ZenMoney-compatible route

@@ -63,10 +63,14 @@ export class Sync extends Context.Service<
      * so a server-side write goes through the same rules and side effects. `payload` is plain
      * JSON: arrays of objects by entity. Unlike a diff it is strict: an object's `changed` is the
      * stored time the caller based its edit on, and a newer stored one fails the whole push.
+     * `mirror` is for a copy of a ZenMoney account (zenmoney/): its debt accounts are taken as
+     * they are, because ZenMoney's own data can hold several and only creating a second one
+     * through a diff is refused (probe 200).
      */
     readonly push: (
       space: number,
       payload: { readonly [kind: string]: ReadonlyArray<unknown> },
+      options?: { readonly mirror?: boolean },
     ) => Effect.Effect<void, ValidationError | ServerError | Conflict | DatabaseError>;
   }
 >()("aqmoney/server/sync/Sync") {}
@@ -80,6 +84,8 @@ interface Run {
   readonly offset: number;
   /** A stale object is a Conflict, not a silent drop. */
   readonly strict: boolean;
+  /** The objects are a copy of a ZenMoney account's: several debt accounts are allowed. */
+  readonly mirror: boolean;
   /** Accounts whose balance must be recomputed. */
   readonly touched: Set<string>;
   /** Accounts the client wrote in this request. */
@@ -273,7 +279,7 @@ const make = Effect.gen(function* () {
     if (stored !== undefined && (stored.type === "debt") !== (type === "debt")) {
       return yield* debtRule;
     }
-    if (stored === undefined && type === "debt") {
+    if (stored === undefined && type === "debt" && !run.mirror) {
       const debts = yield* documents.byField(run.space, "account", "type", ["debt"]);
       if (debts.length > 0) return yield* debtRule;
     }
@@ -867,7 +873,7 @@ const make = Effect.gen(function* () {
     return result;
   });
 
-  const start = (space: number, clientTime: number | undefined, strict: boolean) =>
+  const start = (space: number, clientTime: number | undefined, strict: boolean, mirror = false) =>
     // The clock is read inside the transaction: the database runs one at a time, so a write
     // committed after this moment carries a time >= now and the inclusive cursor still finds it.
     Effect.map(Clock.currentTimeMillis, (millis): Run => {
@@ -877,6 +883,7 @@ const make = Effect.gen(function* () {
         now,
         offset: clientTime === undefined ? 0 : now - clientTime,
         strict,
+        mirror,
         touched: new Set(),
         pushed: new Set(),
         budgets: new Set(),
@@ -899,13 +906,17 @@ const make = Effect.gen(function* () {
           Effect.catchTag("Conflict", (conflict) => Effect.die(conflict)),
         );
     }),
-    push: Effect.fn("Sync.push")(function* (space: number, payload: unknown) {
+    push: Effect.fn("Sync.push")(function* (
+      space: number,
+      payload: unknown,
+      options?: { readonly mirror?: boolean },
+    ) {
       // Through JSON text, so numbers are read the way a request's are.
       const body = Json.parse(Json.stringify(payload));
       if (!Json.isMembers(body)) return;
       yield* documents.transaction(
         Effect.gen(function* () {
-          const run = yield* start(space, undefined, true);
+          const run = yield* start(space, undefined, true, options?.mirror);
           yield* apply(run, body);
         }),
       );

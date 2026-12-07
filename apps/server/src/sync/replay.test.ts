@@ -12,7 +12,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as Json from "../json/Json.ts";
 import * as Database from "../persistence/Database.ts";
-import { layerApi, layerHttp } from "../server.ts";
+import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
 import {
   layerConfig,
   layerProbeAuth,
@@ -172,6 +172,8 @@ const layerSuggester = Layer.succeed(
  * token as its only session. `publicUrl` is ZenMoney's, for the 401 realm.
  */
 const layerServer = layerHttp.pipe(
+  // The routes of the import need it; no recording calls them, so its HttpClient is never used.
+  Layer.provide(layerZenMoney),
   Layer.provideMerge(layerApi),
   Layer.provide(Layer.mergeAll(layerProbeAuth, layerSuggester)),
   Layer.provideMerge(Database.layer),
