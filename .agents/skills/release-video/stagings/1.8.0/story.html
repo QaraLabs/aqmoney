@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <title>AqMoney 1.8.0</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=block"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0b0b0c;
+        --fg: #f1f3f7;
+        --muted: #a3a3a3;
+        --gold: #e9b949;
+        --line: rgba(255, 255, 255, 0.08);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        width: 1600px;
+        height: 900px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: Inter, -apple-system, "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #screen {
+        position: relative;
+        width: 1600px;
+        height: 900px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 0;
+        background:
+          radial-gradient(ellipse 60% 45% at 50% -8%, rgba(233, 185, 73, 0.16), transparent 70%),
+          var(--bg);
+      }
+      /* the app's window; its size is Kit.WIN */
+      .window {
+        position: absolute;
+        left: 200px;
+        top: 28px;
+        width: 1200px;
+        height: 750px;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        box-shadow:
+          0 40px 100px rgba(0, 0, 0, 0.65),
+          0 0 0 1px rgba(0, 0, 0, 0.6);
+        background: #000;
+      }
+      #app,
+      .beat {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #cursor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+        opacity: 0;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+      }
+      #ripple {
+        position: absolute;
+        left: -22px;
+        top: -22px;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 3px solid var(--gold);
+        background: rgba(233, 185, 73, 0.18);
+        opacity: 0;
+      }
+      .caps {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .cap {
+        position: absolute;
+        left: 50%;
+        bottom: 30px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        white-space: nowrap;
+        padding: 12px 30px 12px 14px;
+        border-radius: 999px;
+        background: rgba(18, 18, 20, 0.86);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--line);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        font-size: 40px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        opacity: 0;
+      }
+      .cap .n {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: var(--gold);
+        color: var(--bg);
+        font-weight: 800;
+        font-size: 30px;
+      }
+      .cap b {
+        font-weight: 700;
+      }
+      .cap span:last-child {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .outro {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        opacity: 0;
+        background: radial-gradient(
+          ellipse 55% 50% at 50% 38%,
+          rgba(233, 185, 73, 0.13),
+          transparent 70%
+        );
+      }
+      .outro .inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .outro img {
+        width: 128px;
+        height: 128px;
+      }
+      .outro h1 {
+        margin-top: 44px;
+        font-size: 76px;
+        line-height: 1.08;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+      }
+      .outro p {
+        margin-top: 36px;
+        font-size: 34px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .outro p b {
+        color: var(--fg);
+        font-weight: 700;
+      }
+      .outro .ver {
+        display: inline-block;
+        margin-left: 4px;
+        padding: 2px 14px;
+        border-radius: 10px;
+        background: rgba(233, 185, 73, 0.14);
+        color: var(--gold);
+        font-weight: 700;
+      }
+      .outro .site {
+        margin-top: 18px;
+        font-size: 30px;
+        color: var(--gold);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="screen">
+      <div id="stage">
+        <div class="window"><div id="app"></div></div>
+        <div id="ripple"></div>
+        <svg id="cursor" width="24" height="34" viewBox="0 0 15 21" aria-hidden="true">
+          <path
+            d="M1 1v16.5l4-3.8 2.7 6.1 2.6-1.1-2.7-6h5.6z"
+            fill="#fff"
+            stroke="#000"
+            stroke-width="1.2"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+
+      <div class="caps">
+        <div class="cap" id="c1">
+          <span class="n">1</span><b>Filters in the search.</b>
+          <span>Pick a field, then a value.</span>
+        </div>
+        <div class="cap" id="c2">
+          <span class="n">2</span><b>Plans in the list.</b>
+          <span>Check one off when it happens.</span>
+        </div>
+        <div class="cap" id="c3">
+          <span class="n">3</span><b>No income?</b>
+          <span>See how long your money lasts.</span>
+        </div>
+      </div>
+
+      <div class="outro">
+        <div class="inner">
+          <img src="logo.svg" alt="" />
+          <h1>See what’s coming.<br />Know how long it lasts.</h1>
+          <p>Available now in <b>AqMoney</b> <span class="ver">1.8.0</span></p>
+          <div class="site">aqmoney.app</div>
+        </div>
+      </div>
+    </div>
+
+    <script src="kit.js"></script>
+    <script>
+      // 1.8.0: filters in the search field (0–8 s), planned operations (8–15.8 s), how long the
+      // money lasts (15.8–21.6 s), outro. Targets are "<beat>:<key>" from drive.mjs.
+      Kit.story({
+        beats: [
+          ["start", 0],
+          ["fields", 1.55, 0.15],
+          ["values", 3.25, 0.15],
+          ["filtered", 4.85, 0.2],
+          ["planned", 8.2, 0.4],
+          // a near cut: the list narrows as the pane opens, and a long crossfade ghosts it
+          ["record", 12.05, 0.1],
+          ["trends", 15.9, 0.4],
+        ],
+        camera: [
+          { t: 0.8, s: 1 },
+          { t: 1.8, on: "fields:list", fy: 0.35, s: 1.75 },
+          { t: 4.9, on: "fields:list", fy: 0.35, s: 1.75 },
+          { t: 5.9, on: "filtered:list", fx: 0.4, fy: 0.25, s: 1.4 },
+          { t: 7.4, on: "filtered:list", fx: 0.4, fy: 0.25, s: 1.4 },
+          { t: 8.2, s: 1 },
+          { t: 8.6, s: 1 },
+          { t: 9.5, on: "planned:list", fy: 0.25, s: 1.4 },
+          { t: 10.7, on: "planned:list", fy: 0.25, s: 1.4 },
+          { t: 11.5, on: "planned:record", s: 1.75, y: 330 },
+          { t: 12.1, on: "planned:record", s: 1.75, y: 330 },
+          { t: 13.0, on: "record:pane", fy: 0.3, s: 1.75 },
+          { t: 15.0, on: "record:pane", fy: 0.3, s: 1.75 },
+          { t: 15.85, s: 1 },
+          { t: 16.5, s: 1 },
+          { t: 17.4, on: "trends:card", s: 1.4 },
+          { t: 18.5, on: "trends:card", s: 1.4 },
+          { t: 19.5, on: "trends:runway", fy: 1.5, s: 2.4, y: 380 },
+        ],
+        cursor: [
+          { t: 0.3, at: [820, 560], o: 0 },
+          { t: 0.6, at: [820, 560] },
+          { t: 1.5, at: "start:search", fx: 0.25, click: true },
+          { t: 2.6, at: "fields:field", fx: 0.25 },
+          { t: 3.2, at: "fields:field", fx: 0.25, click: true },
+          { t: 4.2, at: "values:value", fx: 0.25 },
+          { t: 4.8, at: "values:value", fx: 0.25, click: true },
+          { t: 5.2, at: "values:value", fx: 0.25, o: 0 },
+          { t: 10.6, at: "planned:record", fy: 4, o: 0 },
+          { t: 10.9, at: "planned:record", fy: 4 },
+          { t: 11.6, at: "planned:record" },
+          { t: 12.0, at: "planned:record", click: true },
+          { t: 12.3, at: "planned:record" },
+          { t: 12.6, at: "planned:record", o: 0 },
+        ],
+        captions: [
+          ["#c1", 0.3, 7.9],
+          ["#c2", 8.3, 15.5],
+          ["#c3", 15.9, 21.5],
+        ],
+        outro: { at: 21.8 },
+        end: 25.2,
+      });
+    </script>
+  </body>
+</html>
