@@ -1,0 +1,24 @@
+{
+ "name": "suggest-noauth",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "none",
+  "contentType": "application/json",
+  "body": {
+   "payee": "x"
+  }
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:10 GMT",
+   "Content-Length": "12",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "WWW-Authenticate": "Bearer realm=\"https://api.zenmoney.ru\""
+  },
+  "body": "Unauthorized"
+ }
+}

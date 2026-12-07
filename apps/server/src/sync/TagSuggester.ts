@@ -1,11 +1,10 @@
 import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
+import type * as Effect from "effect/Effect";
 
 /**
  * Picks a category for a new transaction that has a payee but neither a tag nor a merchant, as
  * ZenMoney does (probes 183, 195, 196). It runs inside the push, so it sees the request's own
- * writes.
+ * writes. The server's is the model of `/v8/suggest/` (`Suggest.layerTagSuggester`).
  */
 export class TagSuggester extends Context.Service<
   TagSuggester,
@@ -21,12 +20,3 @@ export class TagSuggester extends Context.Service<
     ) => Effect.Effect<string | undefined>;
   }
 >()("aqmoney/server/sync/TagSuggester") {}
-
-/**
- * Suggests nothing. ZenMoney's model is not public and ours belongs to `/v8/suggest/`, which this
- * server does not have yet; until then a new transaction keeps the tags it was sent with.
- */
-export const layerNone = Layer.succeed(
-  TagSuggester,
-  TagSuggester.of({ suggest: () => Effect.succeed(undefined) }),
-);

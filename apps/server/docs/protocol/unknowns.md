@@ -33,9 +33,9 @@ item says what this server does instead; the code marks the same places.
   becomes 0 on update only (probe 173); an unknown `reminderMarker` becomes null; `mcc` is written
   only when set (ZenMoney's responses never showed it null). A transfer between own accounts loses
   its payee (probe 217); its merchant and tags are kept.
-- Tag suggestion on a new transaction: ZenMoney's model is not known. Until `/v8/suggest/` is
-  ported nothing is suggested (`TagSuggester.layerNone`); the replay test supplies the recorded
-  suggestions.
+- Tag suggestion on a new transaction: ZenMoney's model is not known; ours is the one of
+  `/v8/suggest/` below. The diff replay supplies the recorded suggestions instead, so it tests the
+  diff's use of a suggestion apart from any model.
 - `user` writes: only `currency`, `monthStartDay`, `isForecastEnabled`, `planBalanceMode`,
   `planSettings`, `countryCode`, `country` are taken; writes to another user id are ignored. Which
   user properties are required is not recorded.
@@ -58,6 +58,26 @@ item says what this server does instead; the code marks the same places.
 - Family accounting: `parent`, `role`, `private`, invitations, shared accounts. Not probed. Each
   user is a separate space; `role` and `private` are stored as sent and do nothing; `user.parent`
   is always null.
+
+## Suggest (`src/suggest`)
+
+- Transaction suggestion model and venue base. Ours is our own and differs on purpose: history of
+  the user's own payees, then MCC, then keywords, mapped to the user's tags by title; `merchant`
+  and `merchantVenue` are always null (no venue base); a payee with no evidence (probe 005
+  `qqzzxx-no-such-place`) gets null where ZenMoney said cafes; Magnum is groceries, not home.
+- History: one transaction is enough for us to answer its tag for the same payee. ZenMoney kept
+  answering cafes for a payee the account had just filed under another tag (probes 042, then
+  044-046 and 169-171), so the suggest recordings are replayed on an account without
+  transactions.
+- Inputs not recorded, our choices: comments are not read (probe 006 shows none for a comment
+  alone, and a diff's suggestion has no comment); only `{}` comes back unchanged, any other object
+  gets the added keys; a non-object array element or a scalar body is echoed; a given `merchant`,
+  `merchantVenue` or `tag` keeps its place but gets our value; an empty `payee` is replaced like a
+  missing one; tags archived or hidden for expenses are never suggested; a string `mcc` is read.
+- An array holds at most 1000 elements; a longer one answers 400 `{"error":"invalid_request"}`.
+  ZenMoney's limit is not recorded.
+- The preflight (OPTIONS) is answered like diff's. Every other method is answered like a POST, as
+  the recorded GET is (probe 012).
 
 ## Requests (`src/http/zenmoney.ts`, `src/auth`)
 
