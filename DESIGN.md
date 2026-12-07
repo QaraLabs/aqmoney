@@ -534,9 +534,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   muted ink on a darker segment that fills the pill's start (`foreground` at 8%), then the value
   and the remove button ("Category | Food › Groceries ×"). A switch's chip ("Refunds only") has no
   field segment. Above a list a chip is one control tall; inside a field (`size="sm"`) it is a step
-  shorter than the field. On Transactions the filtered search leads the filters' line (the period
-  is in the page header, as on every screen), then Filters, then Summary and New at its end; the
-  line does not wrap (a line that does not fit scrolls sideways), so a token coming or going, or a
+  shorter than the field. On Transactions the filtered search leads the filters' line, then
+  Filters, then Summary at its end; the period is one of the filters there, and the header holds
+  the list's tabs and New where other screens keep their period. The line does not wrap, on a
+  phone too (a line that does not fit scrolls sideways), so a token coming or going, or a
   pane opening, never moves the list. The totals are not a line over the list: each day's heading
   carries its own, muted like the day (income keeps its +, not its green), and Summary has the
   whole list's.
@@ -545,9 +546,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   an amount combine ("taxi 1500"). The text is the `q` param. The Overview's list has it as a plain
   field. On Transactions it is a filtered search, as GitLab's is: the filters that are on sit inside
   the field as tokens (Chip filter), each type, account, category and payee value, then "No category
-  only", "Refunds only", "With a receipt only" and "Missed only", and the text follows them.
+  only", "Refunds only" and "With a receipt only", and the text follows them; a period other than
+  all time leads them ("Period | This month ×", which brings back all time).
   Focusing the field lists the fields with their icons (Type, Account, Category, Payee, then the
-  four switches), narrowed by the word
+  three switches), narrowed by the word
   being typed; picking one takes that word, starts its token ("Category |") and lists its values
   from the ledger, narrowed as the value is typed, first one highlighted; picking a value ends the
   token and lists the fields again. A payee may be any text, offered after the ledger's names. In
@@ -560,12 +562,12 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Filter panel.** Filters, an outline button after the search, holds
   every filter of Transactions: a popover under it (a sheet from the bottom on a phone, where the
   button shows only its funnel). It shows no count: the search's tokens show each filter, and a
-  count coming and going would resize the search beside it. The period is not one of them: it is the header's
-  picker. Type, the four types as toggles; Account, Category and
+  count coming and going would resize the search beside it. Period first, the period picker
+  across the panel's width; then Type, the four types as toggles; Account, Category and
   Payee, each a field of removable chips that searches the ledger's names; then "No category
-  only", "Refunds only", "With a receipt only" and "Missed only" as switches; Clear
-  filters at the end. Each filter is its own search param (`types`, `accounts`, `categories`,
-  `payees`, `uncategorised`, `refunds`, `receipts`, `missed`; accounts and categories by id, so a rename keeps
+  only", "Refunds only" and "With a receipt only" as switches; Clear
+  filters at the end, which brings back all time too. Each filter is its own search param (`types`, `accounts`, `categories`,
+  `payees`, `uncategorised`, `refunds`, `receipts`; accounts and categories by id, so a rename keeps
   a link), and the panel keeps no state: each control reads its param and writes it back, so the
   search's tokens, a link and the panel always agree. Values of one filter are alternatives; different
   filters and the search must all hold. A category takes its subcategories.
@@ -583,12 +585,14 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   over the six largest and "N more". It adds up exactly the rows the list shows, search included,
   at the rates the rows read, each total naming its rate date on hover. `summary` in the URL;
   opening a transaction takes the pane and closing it brings the summary back.
-- **Planned operations.** ZenMoney's planned operations are rows of the Transactions list, as
-  Budgera has them. A period that runs to today lists what is planned for the month ahead (a
-  picked period, up to its last day) above today's rows, by day, those days' headings with what
-  they will spend and earn. One whose day went by with nothing recorded or skipped is missed: it
-  stays in the list on its day, and the day's figures leave it out. Planned rows come first in
-  their day. Each is a transaction row drawn as planned, as Budgera draws them: faded, its chip an
+- **Planned operations.** ZenMoney's planned operations are rows of Transactions, as Budgera has
+  them, under three tabs in the header (`planned` in the URL; icons alone on a phone): History,
+  the list, holds what is due among the recorded rows: today's and the missed ones, those whose
+  day went by with nothing recorded or skipped, nothing ahead; Upcoming lists the planned ones
+  from today on, soonest first; Missed lists the missed ones, latest first, and counts them on its
+  tab. On the list a planned row stays on its day and the day's figures leave it out; on the
+  planned tabs a day's heading has what it plans to spend and earn. A period other than all time
+  keeps each tab to its dates. Planned rows come first in their day. Each is a transaction row drawn as planned, as Budgera draws them: faded, its chip an
   empty dashed ring around the category's outline icon in muted ink, and, once missed, "Missed"
   and a calendar icon under the amount in the caution colour. Two quiet icon buttons follow it: Save as transaction, as Budgera's "Save as fact", opens the
   transaction editor on the plan's values (dated as planned, or today if that is later) to check
@@ -597,12 +601,13 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   the editor; it opens the plan editor where a transaction's editor opens (the pane beside the
   list, a sheet below 1280px; the two take each other's place), with the transaction editor's
   fields (kind, amount, account, category, payee, comment) and Repeats and First date, Delete in
-  its menu (`plan`, `new` for New plan, a calendar icon beside Summary). Switching between
+  its menu (`plan`). A plan is made where a transaction is: a new expense, income or transfer has
+  Repeats under its date (Doesn't repeat, every day, week, month or year), and saving one that
+  repeats starts a plan on its date. The transaction is recorded as the plan's first operation
+  when its day has come; one dated ahead is only planned. Switching between
   expense and income keeps only the categories that side lists: a plan is never a refund. Saving writes the plan and its operations a year ahead,
   as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
-  those transactions keep their plan. "Missed only" is a filter like the
-  others (`missed`, a switch in Filters and a token in the search): the list then holds only the
-  missed ones, to clear them in one place. The search, the filters and the account narrow planned rows as they do
+  those transactions keep their plan. The search, the filters and the account narrow planned rows as they do
   recorded ones. The advanced
   view's table lists recorded transactions only.
 - **Advanced transactions view (experiment).** Settings → Experiments → Transactions screen,

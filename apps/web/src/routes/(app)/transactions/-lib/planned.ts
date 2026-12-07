@@ -6,51 +6,59 @@ import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // Planned operations in the Transactions list (DESIGN.md, Planned operations): ZenMoney's planned
-// markers shown as rows among the recorded ones. One dated before today is missed: its day came
-// and nothing was recorded or skipped.
+// markers shown as rows. One dated before today is missed: its day came and nothing was recorded or
+// skipped. The list shows what is due (the missed ones and today's) among the recorded rows; the
+// Upcoming and Missed tabs list the planned ones alone.
 
-/** How far ahead a period that runs to today lists what is planned. */
-export const UPCOMING_DAYS = 31;
+export const PLANNED_TABS = ["upcoming", "missed"] as const;
+/** The planned operations' own tabs (`planned` in the URL); none is the list of what happened. */
+export type PlannedTab = (typeof PLANNED_TABS)[number];
 
 /**
- * The planned markers a period lists, by date. Missed ones as the period has them (all time: every
- * one); the ones still to come from today to the period's end, or for a month ahead when the
- * period ends today, as all time and the presets do.
+ * The planned markers a tab lists: the list takes those due by today, Upcoming those from today
+ * on, Missed those before it. A period other than all time keeps them to its dates; one that runs
+ * to today (the presets) sets no end to what is still to come.
  */
 export function plannedIn(
   markers: readonly ReminderMarker[],
-  options: { range: DateRange; all: boolean; today: string; account: string | undefined },
+  options: {
+    tab: PlannedTab | undefined;
+    range: DateRange;
+    all: boolean;
+    today: string;
+    account: string | undefined;
+  },
 ): ReminderMarker[] {
-  const { range, all, today, account } = options;
-  const openEnded = all || range.to === shiftDate(today, 1);
-  const from = all ? null : range.from;
-  const to = openEnded ? shiftDate(today, UPCOMING_DAYS) : range.to;
+  const { tab, range, all, today, account } = options;
+  const to = all || range.to === shiftDate(today, 1) ? null : range.to;
+  const due = (date: string) =>
+    tab === "upcoming" ? date >= today : tab === "missed" ? date < today : date <= today;
   return markers.filter(
     (mk) =>
       mk.state === "planned" &&
-      (from === null || mk.date >= from) &&
-      (mk.date < today ? all || mk.date < range.to : mk.date < to) &&
+      due(mk.date) &&
+      (all || mk.date >= range.from) &&
+      (to === null || mk.date < to) &&
       (account === undefined || mk.incomeAccount === account || mk.outcomeAccount === account),
   );
 }
 
 /**
- * The list's days with the planned rows among the recorded ones, newest first, the planned first
- * in their day. A day's figures are what it recorded; only a day ahead, which holds nothing but
- * plans, shows what it plans to spend and earn.
+ * The list's days with the due planned rows among the recorded ones, newest first, the planned
+ * first in their day. A day's figures are what it recorded: a plan counts once it is saved as a
+ * transaction.
  */
 export function groupWithPlanned(
   recorded: readonly Transaction[],
   planned: readonly Transaction[],
   context: LedgerContext,
-  today: string,
 ): DayGroup[] {
   if (planned.length === 0) return groupByDay(recorded, context);
   const plannedIds = new Set(planned.map((t) => t.id));
   // a stable sort keeps the recorded rows' order within a day, and the planned before them
   const rows = [...planned, ...recorded].sort((a, b) => b.date.localeCompare(a.date));
   return groupByDay(rows, context).map((group) => {
-    if (group.date > today || !group.transactions.some((t) => plannedIds.has(t.id))) return group;
+    if (!group.transactions.some((t) => plannedIds.has(t.id))) return group;
     const flows = flowsOf(
       group.transactions.filter((t) => !plannedIds.has(t.id)),
       context,

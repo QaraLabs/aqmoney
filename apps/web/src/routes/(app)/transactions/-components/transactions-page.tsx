@@ -3,9 +3,12 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
   ArrowCounterClockwiseIcon,
-  CalendarPlusIcon,
+  CalendarCheckIcon,
+  CalendarDotsIcon,
+  CalendarXIcon,
   ChartBarIcon,
   CheckCircleIcon,
+  ListBulletsIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   TrayIcon,
@@ -18,7 +21,7 @@ import { ScrollRow } from "#/components/scroll-row.tsx";
 import {
   Page,
   PageHeader,
-  PageHeaderControls,
+  PageHeaderActions,
   PageHeaderTitle,
   PageToolbar,
 } from "#/components/page.tsx";
@@ -36,6 +39,7 @@ import {
   EmptyTitle,
 } from "#/components/ui/empty.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
+import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
@@ -43,9 +47,12 @@ import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { transactionsView } from "#/lib/device-preferences.ts";
+import { groupByDay } from "#/lib/day-groups.ts";
 import { firstDatedDay } from "#/lib/ledger.ts";
+import { localeAtom } from "#/lib/locale.ts";
 import { isoDate } from "#/lib/month.ts";
 import { periodFromSearch, periodToSearch } from "#/lib/period.ts";
+import { periodLabel } from "#/lib/period-label.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import {
   activeFilters,
@@ -67,8 +74,8 @@ import { m } from "#/shared/i18n/messages.js";
 import { EditorPane } from "./editor-pane.tsx";
 import { FilterPanel } from "./filter-panel.tsx";
 import { FilteredSearch } from "./filtered-search.tsx";
-import { groupWithPlanned, plannedIn } from "../-lib/planned.ts";
-import { transactionOf } from "../-lib/schedule.ts";
+import { groupWithPlanned, plannedIn, type PlannedTab } from "../-lib/planned.ts";
+import { transactionOf } from "#/lib/schedule.ts";
 import { tickRows } from "../-lib/selection.ts";
 import {
   TRANSACTIONS_DEFAULT_PERIOD,
@@ -95,7 +102,7 @@ export function TransactionsPage() {
         <Ledgered ledger={state.ledger} />
       ) : (
         <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
-          <Header />
+          <Header missed={0} />
           <Card className="min-h-0 flex-1 px-3">
             {state.status === "error" ? (
               <Alert variant="destructive" className="mx-3 w-auto">
@@ -139,64 +146,70 @@ function usePeriod() {
   return { period, range, first, today, filter: period === "all" ? {} : range };
 }
 
-/** New plan, beside Summary: the plan editor, which writes a planned operation. */
-function NewPlan() {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon"
-            render={
-              <Link
-                to="/transactions"
-                search={(prev) => ({
-                  ...prev,
-                  plan: "new",
-                  open: undefined,
-                  copy: undefined,
-                  record: undefined,
-                })}
-              />
-            }
-            nativeButton={false}
-            aria-label={m.plan_new()}
-            className="shrink-0"
-          />
-        }
-      >
-        <CalendarPlusIcon />
-      </TooltipTrigger>
-      <TooltipContent>{m.plan_new()}</TooltipContent>
-    </Tooltip>
-  );
+/** The advanced view (Settings, Experiments) needs the room for its form, its columns and a pane. */
+function useAdvanced() {
+  const view = useSelector(transactionsView.atom);
+  const wide = useMediaQuery("(min-width: 1280px)");
+  return view === "advanced" && wide;
 }
 
-function Header() {
-  const navigate = route.useNavigate();
-  const { period, range, first, today } = usePeriod();
-
+/**
+ * The title, then what the list shows (History, Upcoming, Missed) and New, where other screens
+ * keep their period: the period is one of the filters here. On a phone the tabs are their icons,
+ * so the title's row holds them, and the shell floats New.
+ */
+function Header({ missed }: { missed: number }) {
+  const advanced = useAdvanced();
   return (
     <PageHeader>
       <PageHeaderTitle>{m.nav_transactions()}</PageHeaderTitle>
-      {/* the period sits where every screen keeps its own; on a phone it takes its own row */}
-      <PageHeaderControls>
-        <PeriodPicker
-          period={period}
-          range={range}
-          presets={TRANSACTIONS_PRESETS}
-          first={first}
-          today={today}
-          onPeriodChange={(next) =>
-            void navigate({
-              search: (prev) => ({ ...prev, ...periodToSearch(next, TRANSACTIONS_DEFAULT_PERIOD) }),
-            })
-          }
-          className="max-sm:w-full"
-        />
-      </PageHeaderControls>
+      <PageHeaderActions>
+        {/* the advanced view's table lists what was recorded only, and its form is always open */}
+        {!advanced && <PlannedTabs missed={missed} />}
+        {!advanced && <NewTransaction />}
+      </PageHeaderActions>
     </PageHeader>
+  );
+}
+
+const TABS: { value: PlannedTab | "list"; label: () => string; icon: typeof ListBulletsIcon }[] = [
+  { value: "list", label: m.tx_tab_list, icon: ListBulletsIcon },
+  { value: "upcoming", label: m.tx_tab_upcoming, icon: CalendarDotsIcon },
+  { value: "missed", label: m.tx_tab_missed, icon: CalendarXIcon },
+];
+
+/**
+ * The list of what happened (with what came due), or the planned operations alone: those to come,
+ * or those missed, which Missed counts.
+ */
+function PlannedTabs({ missed }: { missed: number }) {
+  const { planned } = route.useSearch();
+  const navigate = route.useNavigate();
+  return (
+    <Tabs
+      value={planned ?? "list"}
+      onValueChange={(next: PlannedTab | "list") =>
+        void navigate({
+          // the Summary sums recorded rows, which the planned tabs do not list
+          search: (prev) => ({
+            ...prev,
+            planned: next === "list" ? undefined : next,
+            summary: next === "list" ? prev.summary : undefined,
+          }),
+        })
+      }
+    >
+      <TabsList aria-label={m.tx_tabs()}>
+        {TABS.map(({ value, label, icon: Icon }) => (
+          <TabsTrigger key={value} value={value} aria-label={label()}>
+            <Icon data-icon="inline-start" />
+            {/* a phone keeps the title's row: the icon says it */}
+            <span className="max-sm:hidden">{label()}</span>
+            {value === "missed" && missed > 0 && <span className="tabular-nums">{missed}</span>}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 }
 
@@ -268,7 +281,8 @@ function NewTransaction() {
 function Ledgered({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
-  const { period, range, today, filter } = usePeriod();
+  const { period, range, first, today, filter } = usePeriod();
+  const locale = useSelector(localeAtom);
   // deleted rows are read only with `deleted=true`; no total counts them
   const all = useTransactions({
     account: search.account,
@@ -295,18 +309,19 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   const filtered = activeFilters(search) > 0;
   const setFilters = (change: TransactionFilters) =>
     void navigate({ search: (prev) => ({ ...prev, ...change }) });
-  // The advanced view (Settings, Experiments) needs the room for its form, its columns and a pane;
-  // below that it is the standard list.
-  const view = useSelector(transactionsView.atom);
-  const wide = useMediaQuery("(min-width: 1280px)");
-  const advanced = view === "advanced" && wide;
+  const setPeriod = (next: typeof period) =>
+    void navigate({
+      search: (prev) => ({ ...prev, ...periodToSearch(next, TRANSACTIONS_DEFAULT_PERIOD) }),
+    });
+  const advanced = useAdvanced();
 
-  // The planned operations the period lists, as the transactions they plan, the search applied to
-  // them too. The advanced view's table lists what was recorded only.
-  const planned = useMemo(() => {
-    if (advanced) return [];
-    return plannedIn(markers ?? [], {
-      range: { from: range.from, to: range.to },
+  // The planned operations a tab lists, as the transactions they plan, the filters and the search
+  // applied to them too. The advanced view's table lists what was recorded only.
+  const tab = advanced ? undefined : search.planned;
+  const plannedOf = (which: PlannedTab | undefined) =>
+    plannedIn(markers ?? [], {
+      tab: which,
+      range,
       all: period === "all",
       today,
       account: search.account,
@@ -314,45 +329,39 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       .map((marker) => ({ marker, transaction: transactionOf(marker, marker.date) }))
       .filter(
         ({ transaction }) =>
-          // `missed` is applied below: matchesFilters passes no row while it is on
-          matchesFilters(transaction, { ...search, missed: undefined }, ledger) &&
+          matchesFilters(transaction, search, ledger) &&
           matchesSearch(transaction, search.q ?? "", ledger),
       );
-  }, [advanced, markers, range.from, range.to, period, today, search, ledger]);
-  const missed = useMemo(
-    () => planned.filter(({ marker }) => marker.date < today),
-    [planned, today],
+  const planned = useMemo(
+    () => (advanced ? [] : plannedOf(tab)),
+    [advanced, tab, markers, range.from, range.to, period, today, search, ledger],
   );
-  const onlyMissed = search.missed === true && !advanced;
+  const missedCount = useMemo(
+    () => (advanced ? 0 : tab === "missed" ? planned.length : plannedOf("missed").length),
+    [advanced, tab, planned, markers, range.from, range.to, period, today, search, ledger],
+  );
   const plannedById = useMemo(
     () => new Map<string, ReminderMarker>(planned.map(({ marker }) => [marker.id, marker])),
     [planned],
   );
-  const groups = useMemo(
-    () =>
-      onlyMissed
-        ? groupWithPlanned(
-            [],
-            missed.map(({ transaction }) => transaction),
-            context,
-            today,
-          )
-        : groupWithPlanned(
-            shown,
-            planned.map(({ transaction }) => transaction),
-            context,
-            today,
-          ),
-    [onlyMissed, missed, shown, planned, context, today],
-  );
+  const groups = useMemo(() => {
+    const plannedRows = planned.map(({ transaction }) => transaction);
+    if (tab === undefined) return groupWithPlanned(shown, plannedRows, context);
+    // what is to come runs soonest first; what was missed, latest first, as the list does
+    const order = tab === "upcoming" ? 1 : -1;
+    return groupByDay(
+      plannedRows.sort((a, b) => order * a.date.localeCompare(b.date)),
+      context,
+    );
+  }, [tab, planned, shown, context]);
 
   // Ticked rows, for merging. Only the shown ones count, in list order, so a row that a search or
   // another period hides is never merged unseen.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  // the missed view lists no recorded rows, so none is ticked there
+  // the planned tabs list no recorded rows, so none is ticked there
   const selected = useMemo(
-    () => (onlyMissed ? [] : shown.filter((t) => ticked.has(t.id))),
-    [onlyMissed, shown, ticked],
+    () => (tab ? [] : shown.filter((t) => ticked.has(t.id))),
+    [tab, shown, ticked],
   );
   const selection = useMemo(() => new Set(selected.map((t) => t.id)), [selected]);
   // the row last ticked or unticked, where a Shift range starts
@@ -387,8 +396,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   return (
     <>
       <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
-        <Header />
-        {/* The search, the filter chips, Summary and New on one line that does not wrap: a line
+        <Header missed={missedCount} />
+        {/* The search, Filters and Summary on one line that does not wrap, on a phone too: a line
             that does not fit scrolls sideways, so a filter chip coming or going, or a pane opening
             beside the list, never moves the list. */}
         <PageToolbar className="flex-col flex-nowrap items-stretch">
@@ -460,6 +469,14 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 ledger={ledger}
                 filters={search}
                 account={search.account}
+                period={
+                  period === "all"
+                    ? undefined
+                    : {
+                        label: periodLabel(period, range, today, locale),
+                        clear: () => setPeriod(TRANSACTIONS_DEFAULT_PERIOD),
+                      }
+                }
                 query={search.q ?? ""}
                 onFiltersChange={setFilters}
                 onAccountClear={() =>
@@ -471,15 +488,31 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                     replace: true,
                   })
                 }
-                className="min-w-64 flex-1 sm:min-w-48 sm:max-w-xl"
+                className="min-w-0 flex-1 sm:min-w-48 sm:max-w-xl"
               />
-              <FilterPanel ledger={ledger} filters={search} onFiltersChange={setFilters} />
+              <FilterPanel
+                ledger={ledger}
+                filters={search}
+                onFiltersChange={setFilters}
+                period={{
+                  picker: (
+                    <PeriodPicker
+                      period={period}
+                      range={range}
+                      presets={TRANSACTIONS_PRESETS}
+                      first={first}
+                      today={today}
+                      onPeriodChange={setPeriod}
+                      className="w-full"
+                    />
+                  ),
+                  set: period !== "all",
+                  clear: () => setPeriod(TRANSACTIONS_DEFAULT_PERIOD),
+                }}
+              />
               <div className="ml-auto flex shrink-0 items-center gap-2">
                 {advanced && <ColumnsMenu />}
-                <NewPlan />
-                <SummaryToggle />
-                {/* the advanced view's form is always beside the list */}
-                {!advanced && <NewTransaction />}
+                {!tab && <SummaryToggle />}
               </div>
             </ScrollRow>
           )}
@@ -489,20 +522,28 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
             <div className="p-3">
               <ListSkeleton />
             </div>
-          ) : groups.length === 0 && onlyMissed ? (
+          ) : groups.length === 0 && tab ? (
             <Empty className="flex-1">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <CheckCircleIcon />
+                  {tab === "missed" ? <CheckCircleIcon /> : <CalendarCheckIcon />}
                 </EmptyMedia>
-                <EmptyTitle>{m.tx_planned_missed_empty_title()}</EmptyTitle>
-                <EmptyDescription>{m.tx_planned_missed_empty_description()}</EmptyDescription>
+                <EmptyTitle>
+                  {tab === "missed"
+                    ? m.tx_planned_missed_empty_title()
+                    : m.tx_planned_upcoming_empty_title()}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {tab === "missed"
+                    ? m.tx_planned_missed_empty_description()
+                    : m.tx_planned_upcoming_empty_description()}
+                </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
                 <Button
                   variant="secondary"
                   render={
-                    <Link to="/transactions" search={(prev) => ({ ...prev, missed: undefined })} />
+                    <Link to="/transactions" search={(prev) => ({ ...prev, planned: undefined })} />
                   }
                   nativeButton={false}
                 >
@@ -645,6 +686,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
         <EditorPane ledger={ledger} />
       ) : (
         search.summary &&
+        !tab &&
         all !== undefined && (
           // deleted rows are listed, never summed or counted
           <SummaryPane

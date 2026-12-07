@@ -114,6 +114,51 @@ export function saveReminderChanges(
 }
 
 /**
+ * A new transaction saved to repeat (the editor's Repeat): the plan it starts on its date, written
+ * as a plan made in the plan editor is. The transaction is recorded when its day has come, and is
+ * the plan's first operation: that marker is written processed, tied to it. One dated ahead is only
+ * planned.
+ */
+export function repeatChanges(
+  transaction: Transaction,
+  repeat: Exclude<Repeat, "once">,
+  today: string,
+): Pick<DiffPayload, "reminder" | "reminderMarker" | "transaction"> {
+  const reminder: Reminder = {
+    id: crypto.randomUUID(),
+    changed: 0,
+    user: transaction.user,
+    incomeInstrument: transaction.incomeInstrument,
+    incomeAccount: transaction.incomeAccount ?? "",
+    income: transaction.income,
+    outcomeInstrument: transaction.outcomeInstrument,
+    outcomeAccount: transaction.outcomeAccount ?? "",
+    outcome: transaction.outcome,
+    tag: transaction.tag,
+    merchant: transaction.merchant,
+    payee: transaction.payee,
+    comment: transaction.comment,
+    interval: repeat,
+    step: 1,
+    points: [0],
+    startDate: transaction.date,
+    endDate: null,
+    notify: true,
+  };
+  const recorded = transaction.date <= today;
+  const planned = scheduleDates(reminder, today, shiftDate(today, HORIZON_DAYS))
+    .filter((date) => !recorded || date !== transaction.date)
+    .map((date) => markerOf(reminder, date));
+  if (!recorded) return { reminder: [reminder], reminderMarker: planned };
+  const first: ReminderMarker = { ...markerOf(reminder, transaction.date), state: "processed" };
+  return {
+    reminder: [reminder],
+    reminderMarker: [first, ...planned],
+    transaction: [{ ...transaction, reminderMarker: first.id }],
+  };
+}
+
+/**
  * What deleting a plan writes. A plan nothing was ever recorded from goes with all its markers. One
  * with operations made from it ends yesterday and loses its planned markers, so those operations
  * keep the plan they came from.

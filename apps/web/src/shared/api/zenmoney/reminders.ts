@@ -41,7 +41,10 @@ export function useSavePlan() {
   const replica = useReplica();
   return useMutation({
     mutationFn: (
-      changes: Pick<DiffPayload, "reminder" | "reminderMarker" | "transaction" | "deletion">,
+      changes: Pick<
+        DiffPayload,
+        "reminder" | "reminderMarker" | "transaction" | "merchant" | "deletion"
+      >,
     ) => replica().save(changes),
   });
 }
