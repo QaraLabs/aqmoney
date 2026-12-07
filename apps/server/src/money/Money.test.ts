@@ -42,4 +42,16 @@ describe("Money", () => {
   it("refuses a sum out of range", () => {
     assert.isTrue(Option.isNone(Money.sum([9223372036854775807n - 1n, 2n])));
   });
+
+  it("converts at two rates and rounds once, half away from zero", () => {
+    const convert = (text: string, from: number, to: number) =>
+      Option.map(Money.convert(parse(text), from, to), Money.format);
+    assert.deepStrictEqual(convert("10", 90, 0.2), Option.some("4500"));
+    assert.deepStrictEqual(convert("1", 1, 3), Option.some("0.3333"));
+    assert.deepStrictEqual(convert("0.0001", 1, 2), Option.some("0.0001"));
+    assert.deepStrictEqual(convert("-0.0001", 1, 2), Option.some("-0.0001"));
+    assert.isTrue(Option.isNone(convert("1", 0, 1)));
+    assert.isTrue(Option.isNone(convert("1", 1, Number.NaN)));
+    assert.isTrue(Option.isNone(convert("900000000000000", 1e9, 1)));
+  });
 });

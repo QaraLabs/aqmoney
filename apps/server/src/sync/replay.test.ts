@@ -315,10 +315,10 @@ it.layer(layerServer)("the recordings of ZenMoney", (it) => {
     "are answered as ZenMoney answered them",
     () =>
       Effect.gen(function* () {
-        // The /v8/suggest/ recordings are replayed by suggest/replay.test.ts, and those of OAuth
-        // and the discovery documents by oauth/replay.test.ts.
+        // The /v8/suggest/ recordings are replayed by suggest/replay.test.ts, those of OAuth and
+        // the discovery documents by oauth/replay.test.ts, and the /mcp ones by mcp/http.test.ts.
         const probes = yield* loadProbes(
-          (file) => !["-suggest-", "-oauth-", "-wk-"].some((part) => file.includes(part)),
+          (file) => !["-suggest-", "-oauth-", "-wk-", "-mcp-"].some((part) => file.includes(part)),
         );
         yield* seed(probes);
         const problems: Array<string> = [];

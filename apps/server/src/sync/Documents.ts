@@ -80,6 +80,13 @@ export class Documents extends Context.Service<
       field: string,
       values: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<string>, Database.DatabaseError>;
+    /** The documents of a kind whose `date` (YYYY-MM-DD) lies in [from, to]; a bound left out is open. */
+    readonly dated: (
+      space: number,
+      kind: string,
+      from: string | undefined,
+      to: string | undefined,
+    ) => Effect.Effect<ReadonlyArray<string>, Database.DatabaseError>;
     /** The documents of a kind whose `tag` list holds one of `tags`. */
     readonly withAnyTag: (
       space: number,
@@ -206,6 +213,13 @@ const make = Effect.gen(function* () {
       select(space, kind)
         .where(sql`${objects.data}->>${`$.${field}`} IN ${[...values]}`)
         .pipe(failed("find documents by a property")),
+    dated: (space, kind, from, to) =>
+      select(space, kind)
+        .where(
+          // Every date sorts between the two defaults.
+          sql`${objects.data}->>'$.date' BETWEEN ${from ?? ""} AND ${to ?? "9999-12-31"}`,
+        )
+        .pipe(failed("find documents by date")),
     withAnyTag: (space, kind, tags) =>
       select(space, kind)
         .where(

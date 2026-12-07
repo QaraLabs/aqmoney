@@ -103,7 +103,7 @@ interface Run {
 }
 
 /** The tag AqMoney uses for a month's total budget. */
-const totalBudgetTag = "00000000-0000-0000-0000-000000000000";
+export const totalBudgetTag = "00000000-0000-0000-0000-000000000000";
 
 const accountTypes = new Set(["cash", "ccard", "checking", "loan", "deposit", "emoney", "debt"]);
 const markerStates = new Set(["planned", "processed", "deleted"]);
