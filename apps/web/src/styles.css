@@ -144,13 +144,15 @@
   --radius-3xl: 12px;
   --radius-4xl: 10px;
 
-  /* Fixed sizes from DESIGN.md: list rows, icon chips, the rail, the panel and the detail pane. */
+  /* Fixed sizes from DESIGN.md: list rows, icon chips, the rail, the panel, the detail pane and
+     the editor sheet. */
   --spacing-chip: 40px;
   --spacing-chip-sm: 32px;
   --spacing-rail: 72px;
   --spacing-panel: 340px;
   --spacing-strip: 64px;
   --spacing-pane: 420px;
+  --spacing-sheet: 520px;
 }
 
 /* DESIGN.md type styles. Utilities rather than `text-*` theme keys, so `cn()` never mistakes one

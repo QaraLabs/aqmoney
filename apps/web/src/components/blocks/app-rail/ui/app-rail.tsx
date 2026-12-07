@@ -8,6 +8,7 @@ import {
   DotsThreeIcon,
   GearSixIcon,
   PiggyBankIcon,
+  PlusIcon,
   SidebarSimpleIcon,
   SquaresFourIcon,
 } from "@phosphor-icons/react";
@@ -18,16 +19,19 @@ import { preloadCommandPalette } from "#/components/blocks/command-palette/index
 import { Logo } from "#/components/logo.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { Button } from "#/components/ui/button.tsx";
+import { Separator } from "#/components/ui/separator.tsx";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "#/components/ui/sheet.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { SyncButton } from "#/features/sync-status/index.ts";
+import { preloadTransactionEditor } from "#/features/transaction-editor/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { homePage } from "#/lib/device-preferences.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { shortcuts, useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// The rail (DESIGN.md, Layout): the mark, the screens that exist, and at the bottom the accounts
+// The rail (DESIGN.md, Layout): the mark, the screens that exist, New transaction under a short
+// rule, and at the bottom the accounts
 // sheet (below `lg`, where the panel is a sheet; wider, the panel has its own toggle), the
 // command menu, sync and settings. 48px buttons with 24px icons and tooltips that
 // name the shortcut; the active screen sits on the `selected` fill. Moving between screens keeps
@@ -39,17 +43,20 @@ import { m } from "#/shared/i18n/messages.js";
 // Transactions, Breakdown and Savings, the screens used most, then More, a sheet with Plan, Trends,
 // the accounts and Settings; More is on the `selected` fill while one of its pages is open. The mark,
 // the command menu and sync stay off the bar: a phone has no keyboard to drive the menu, the
-// screen title names the place, and sync is in Settings.
+// screen title names the place, and sync is in Settings. New transaction stays off it too: on a
+// phone it floats over the screen (AppShell).
 export function AppRail({
   panelOpen,
   panelLabel,
   onTogglePanel,
   onOpenPalette,
+  onNewTransaction,
 }: {
   panelOpen: boolean;
   panelLabel: string;
   onTogglePanel: () => void;
   onOpenPalette: () => void;
+  onNewTransaction: () => void;
 }) {
   const matchRoute = useMatchRoute();
   const { account, month, compare } = useSearch({ strict: false });
@@ -152,6 +159,20 @@ export function AppRail({
           nativeButton={false}
         >
           <ChartLineUpIcon />
+        </Button>
+      </RailItem>
+      <Separator className="my-2 max-sm:hidden data-horizontal:w-8" />
+      <RailItem label={m.transactions_new()} shortcut={shortcuts.newTransaction} side={side}>
+        {/* about to be opened: fetch the editor now if the idle preload has not */}
+        <Button
+          variant="secondary"
+          size="icon-lg"
+          className="max-sm:hidden"
+          onClick={onNewTransaction}
+          onPointerEnter={preloadTransactionEditor}
+          onFocus={preloadTransactionEditor}
+        >
+          <PlusIcon />
         </Button>
       </RailItem>
       <span className="flex-1 max-sm:hidden" />

@@ -98,6 +98,7 @@ const sizes = [
   ["w-rail", "72px", "The rail"],
   ["w-panel", "340px", "The accounts panel"],
   ["w-pane", "420px", "The detail pane"],
+  ["w-sheet", "520px", "The transaction editor's sheet"],
 ] as const;
 
 const spacing = [
