@@ -72,7 +72,7 @@ import {
   saveReminderChanges,
   transactionOf,
   type Repeat,
-} from "../-lib/schedule.ts";
+} from "#/lib/schedule.ts";
 
 // The plan editor (DESIGN.md, Planned operations): what a planned operation is, as the transaction editor has it
 // (kind, amount, account, category, payee, comment), and when: the first date and how often. Saving

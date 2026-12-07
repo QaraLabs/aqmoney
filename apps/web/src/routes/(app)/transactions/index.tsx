@@ -10,6 +10,7 @@ import { m } from "#/shared/i18n/messages.js";
 import { getLocale } from "#/shared/i18n/runtime.js";
 
 import { TransactionsPage } from "./-components/transactions-page.tsx";
+import { PLANNED_TABS } from "./-lib/planned.ts";
 import {
   TRANSACTIONS_DEFAULT_PERIOD,
   TRANSACTIONS_PRESETS,
@@ -26,6 +27,8 @@ export const Route = createFileRoute("/(app)/transactions/")({
     ...periodSearchSchema,
     ...transactionFiltersSchema,
     q: z.catch(z.optional(z.string()), undefined),
+    // the planned operations alone, those to come or those missed, instead of the list
+    planned: z.catch(z.optional(z.enum(PLANNED_TABS)), undefined),
     open: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
     copy: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
     // deleted rows in the list too (`deleted=true`), struck through and in no total
@@ -34,7 +37,7 @@ export const Route = createFileRoute("/(app)/transactions/")({
     summary: z.catch(z.optional(z.boolean()), undefined),
     // with `open=new`, the planned occurrence (a reminder marker) being saved as a transaction
     record: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
-    /** A reminder id, or `new`. */
+    /** A reminder id. */
     plan: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
   }),
   head: ({ match: { search } }) => {
@@ -50,13 +53,12 @@ export const Route = createFileRoute("/(app)/transactions/")({
         {
           title: documentTitle(
             search.plan
-              ? search.plan === "new"
-                ? m.plan_new_title()
-                : m.plan_edit_title()
+              ? m.plan_edit_title()
               : search.open &&
                   (search.open === "new" ? m.editor_title_new() : m.editor_title_edit()),
             m.nav_transactions(),
-            search.missed && m.tx_planned_missed(),
+            search.planned === "upcoming" && m.tx_tab_upcoming(),
+            search.planned === "missed" && m.tx_tab_missed(),
             periodLabel(period, range, today, getLocale()),
             search.q && m.title_search({ query: search.q }),
           ),

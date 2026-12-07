@@ -31,9 +31,8 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { accountLabel, categoryLabel, typeLabel } from "../-lib/filter-labels.ts";
 
-// The filter panel (DESIGN.md, Filter panel): every filter of the list in one place; the period is
-// the header's picker, not one of them. Filters beside the search opens it, a popover, or a sheet
-// from the bottom on a phone. It holds no state of its own: each control reads its search param and
+// The filter panel (DESIGN.md, Filter panel): every filter of the list in one place, the period
+// first. Filters beside the search opens it, a popover, or a sheet from the bottom on a phone. It holds no state of its own: each control reads its search param and
 // writes it back, so the tokens in the search, a link and the panel always agree.
 
 interface FilterPanelProps {
@@ -41,12 +40,14 @@ interface FilterPanelProps {
   filters: TransactionFilters;
   /** Writes the filters given, leaving the others as they are. */
   onFiltersChange: (change: TransactionFilters) => void;
+  /** The period's picker; `set` while it is not all time, which `clear` brings back. */
+  period: { picker: React.ReactNode; set: boolean; clear: () => void };
 }
 
 export function FilterPanel(props: FilterPanelProps) {
   const phone = !useMediaQuery("(min-width: 640px)");
   const [open, setOpen] = useState(false);
-  const count = activeFilters(props.filters);
+  const count = activeFilters(props.filters) + (props.period.set ? 1 : 0);
   const face = (
     <>
       <FunnelIcon data-icon="inline-start" />
@@ -102,9 +103,14 @@ export function FilterPanel(props: FilterPanelProps) {
   );
 }
 
-function FilterFields({ ledger, filters, onFiltersChange }: FilterPanelProps) {
+function FilterFields({ ledger, filters, onFiltersChange, period }: FilterPanelProps) {
   return (
     <FieldGroup className="gap-5">
+      <FieldSet className="gap-2">
+        <FieldLegend variant="label">{m.search_key_period()}</FieldLegend>
+        {period.picker}
+      </FieldSet>
+
       <FieldSet className="gap-2">
         <FieldLegend variant="label">{m.search_key_type()}</FieldLegend>
         <ToggleGroup
@@ -173,18 +179,15 @@ function FilterFields({ ledger, filters, onFiltersChange }: FilterPanelProps) {
           checked={filters.receipts === true}
           onCheckedChange={(on) => onFiltersChange({ receipts: on || undefined })}
         />
-        <FlagField
-          id="filter-missed"
-          label={m.tx_filter_missed()}
-          checked={filters.missed === true}
-          onCheckedChange={(on) => onFiltersChange({ missed: on || undefined })}
-        />
       </FieldGroup>
 
       <Button
         variant="secondary"
-        disabled={activeFilters(filters) === 0}
-        onClick={() => onFiltersChange(NO_FILTERS)}
+        disabled={activeFilters(filters) === 0 && !period.set}
+        onClick={() => {
+          onFiltersChange(NO_FILTERS);
+          period.clear();
+        }}
       >
         {m.tx_filters_reset()}
       </Button>

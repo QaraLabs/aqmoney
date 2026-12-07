@@ -5,7 +5,7 @@ import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import { groupWithPlanned, plannedIn } from "./planned.ts";
-import { transactionOf } from "./schedule.ts";
+import { transactionOf } from "#/lib/schedule.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const today = "2026-11-18";
@@ -59,54 +59,72 @@ const markers = [
 ];
 const ids = (list: readonly ReminderMarker[]) => list.map((mk) => mk.id);
 
+const all = { from: "2025-01-01", to: "2026-11-19" };
+
 describe("plannedIn", () => {
-  it("lists every missed one and a month ahead over all time", () => {
+  it("lists what is due by today, missed or not, and nothing ahead", () => {
     const shown = plannedIn(markers, {
-      range: { from: "2025-01-01", to: "2026-11-19" },
+      tab: undefined,
+      range: all,
       all: true,
       today,
       account: undefined,
     });
-    expect(ids(shown)).toEqual(["long-missed", "missed", "today", "soon", "wallet"]);
+    expect(ids(shown)).toEqual(["long-missed", "missed", "today"]);
   });
 
-  it("keeps the missed ones to a preset's dates and still looks a month ahead", () => {
+  it("lists every one from today on as upcoming, and those before as missed", () => {
+    const options = { range: all, all: true, today, account: undefined };
+    expect(ids(plannedIn(markers, { ...options, tab: "upcoming" }))).toEqual([
+      "today",
+      "soon",
+      "later",
+      "wallet",
+    ]);
+    expect(ids(plannedIn(markers, { ...options, tab: "missed" }))).toEqual([
+      "long-missed",
+      "missed",
+    ]);
+  });
+
+  it("lists what is to come past the end of a period that runs to today", () => {
+    const thisMonth = { from: "2026-11-01", to: "2026-11-19" };
     const shown = plannedIn(markers, {
-      range: { from: "2026-10-19", to: "2026-11-19" },
+      tab: "upcoming",
+      range: thisMonth,
       all: false,
       today,
       account: demoIds.account.card,
     });
-    expect(ids(shown)).toEqual(["missed", "today", "soon"]);
+    expect(ids(shown)).toEqual(["today", "soon", "later"]);
   });
 
-  it("looks only as far ahead as a picked period runs", () => {
+  it("keeps them to a period's dates and an account", () => {
     const month = { from: "2026-11-01", to: "2026-12-01" };
-    expect(
-      ids(plannedIn(markers, { range: month, all: false, today, account: undefined })),
-    ).toEqual(["missed", "today", "wallet"]);
-    const past = { from: "2026-10-01", to: "2026-11-01" };
-    expect(plannedIn(markers, { range: past, all: false, today, account: undefined })).toEqual([]);
+    const options = { range: month, all: false, today, account: demoIds.account.card };
+    expect(ids(plannedIn(markers, { ...options, tab: undefined }))).toEqual(["missed", "today"]);
+    expect(ids(plannedIn(markers, { ...options, tab: "upcoming" }))).toEqual(["today"]);
+    expect(ids(plannedIn(markers, { ...options, account: undefined, tab: "upcoming" }))).toEqual([
+      "today",
+      "wallet",
+    ]);
   });
 });
 
 describe("groupWithPlanned", () => {
-  it("puts the planned first in their day and counts them only in days ahead", () => {
-    const planned = [marker("missed", "2026-11-10"), marker("soon", "2026-12-01")].map((mk) =>
+  it("puts the planned first in their day and counts only what was recorded", () => {
+    const planned = [marker("today", today), marker("missed", "2026-11-10")].map((mk) =>
       transactionOf(mk, mk.date),
     );
     const groups = groupWithPlanned(
       [expense("a", today, 300), expense("b", "2026-11-10", 200)],
       planned,
       context,
-      today,
     );
     expect(groups.map((g) => [g.date, g.transactions.map((t) => t.id)])).toEqual([
-      ["2026-12-01", ["soon"]],
-      [today, ["a"]],
+      [today, ["today", "a"]],
       ["2026-11-10", ["missed", "b"]],
     ]);
-    // the missed 1000 is left out of its day; the one ahead is all its day plans
-    expect(groups.map((g) => g.expenses.money.units)).toEqual([10_000_000, 3_000_000, 2_000_000]);
+    expect(groups.map((g) => g.expenses.money.units)).toEqual([3_000_000, 2_000_000]);
   });
 });

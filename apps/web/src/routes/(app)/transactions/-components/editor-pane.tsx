@@ -7,7 +7,7 @@ import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { isoDate } from "#/lib/month.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 
-import { recordingOf } from "../-lib/schedule.ts";
+import { recordingOf } from "#/lib/schedule.ts";
 
 const route = getRouteApi("/(app)/transactions/");
 

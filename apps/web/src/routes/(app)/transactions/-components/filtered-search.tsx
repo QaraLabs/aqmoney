@@ -1,7 +1,6 @@
 import {
   ArrowUUpLeftIcon,
   ArrowsDownUpIcon,
-  CalendarXIcon,
   MagnifyingGlassIcon,
   ReceiptIcon,
   TrayIcon,
@@ -44,7 +43,8 @@ import { accountLabel, categoryLabel, typeLabel } from "../-lib/filter-labels.ts
 
 // The search and the filters in one field, as GitLab's filtered search (DESIGN.md, Transaction
 // search): the filters that are on sit inside it as tokens, "Category | Food ×", and the text after
-// them is the free search (`q`). The field keeps no filter of its own: each token is a search param,
+// them is the free search (`q`). A period other than all time is a token too, set in the Filters
+// panel. The field keeps no filter of its own: each token is a search param,
 // so a link, the Filters panel and the field always agree.
 //
 // Focus lists the fields that fit the word being typed; picking one starts its token and lists its
@@ -53,8 +53,8 @@ import { accountLabel, categoryLabel, typeLabel } from "../-lib/filter-labels.ts
 // closes the list, then drops a started token, then clears the text, then leaves the field.
 
 type ValueField = "types" | "accounts" | "categories" | "payees";
-type FlagField = "uncategorised" | "refunds" | "receipts" | "missed";
-const FLAG_FIELDS: readonly FlagField[] = ["uncategorised", "refunds", "receipts", "missed"];
+type FlagField = "uncategorised" | "refunds" | "receipts";
+const FLAG_FIELDS: readonly FlagField[] = ["uncategorised", "refunds", "receipts"];
 const isFlag = (field: ValueField | FlagField): field is FlagField =>
   (FLAG_FIELDS as readonly string[]).includes(field);
 
@@ -80,7 +80,6 @@ const FIELDS: { field: ValueField | FlagField; label: () => string; icon: Icon }
   { field: "uncategorised", label: m.tx_filter_uncategorised, icon: TrayIcon },
   { field: "refunds", label: m.tx_filter_refunds, icon: ArrowUUpLeftIcon },
   { field: "receipts", label: m.tx_filter_receipts, icon: ReceiptIcon },
-  { field: "missed", label: m.tx_filter_missed, icon: CalendarXIcon },
 ];
 
 const fieldName = (field: ValueField) => FIELDS.find((f) => f.field === field)?.label() ?? "";
@@ -92,6 +91,7 @@ export function FilteredSearch({
   ledger,
   filters,
   account,
+  period,
   query,
   onFiltersChange,
   onAccountClear,
@@ -102,6 +102,8 @@ export function FilteredSearch({
   filters: TransactionFilters;
   /** The account the list is narrowed to from the accounts panel (`account`), if any. */
   account: string | undefined;
+  /** The period the list is cut to, named, unless it is all time: a token that clears it. */
+  period: { label: string; clear: () => void } | undefined;
   query: string;
   /** Writes the filters given, leaving the others as they are. */
   onFiltersChange: (change: TransactionFilters) => void;
@@ -148,6 +150,9 @@ export function FilteredSearch({
           },
         ]
       : []),
+    ...(period
+      ? [{ key: "period", field: m.search_key_period(), label: period.label, remove: period.clear }]
+      : []),
     ...valueTokens("types", filters.types, typeLabel),
     ...valueTokens("accounts", filters.accounts, (id) => accountLabel(id, ledger)),
     ...valueTokens("categories", filters.categories, (id) => categoryLabel(id, ledger)),
@@ -187,6 +192,7 @@ export function FilteredSearch({
   const clearAll = () => {
     onFiltersChange(NO_FILTERS);
     if (account) onAccountClear();
+    period?.clear();
     onQueryChange("");
     setPending(null);
     setValueText("");

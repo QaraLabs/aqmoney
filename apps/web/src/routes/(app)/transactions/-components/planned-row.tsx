@@ -11,7 +11,7 @@ import type { DiffPayload } from "#/shared/api/zenmoney/schema.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { skipMarkerChanges } from "../-lib/schedule.ts";
+import { skipMarkerChanges } from "#/lib/schedule.ts";
 
 // A planned operation in the list (DESIGN.md, Planned operations): the transaction it plans, a
 // link to its plan in the plan editor, drawn as planned (a dashed chip, faded, "Missed" under the
@@ -71,6 +71,7 @@ export function PlannedRow({
       <PlannedAction
         label={m.plan_record()}
         tabIndex={tabIndex}
+        nativeButton={false}
         render={
           <Link
             to="/transactions"

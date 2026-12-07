@@ -13,6 +13,7 @@ import {
   PlusIcon,
   QrCodeIcon,
   ReceiptIcon,
+  RepeatIcon,
   StorefrontIcon,
   TrashIcon,
   UserIcon,
@@ -102,6 +103,7 @@ import {
   type InstrumentId,
 } from "#/lib/money.ts";
 import { dateOf, isoDate } from "#/lib/month.ts";
+import { REPEATS, repeatChanges, type Repeat } from "#/lib/schedule.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
 import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
@@ -113,7 +115,7 @@ import {
   useTransactions,
   type Transaction,
 } from "#/shared/api/zenmoney/transactions.ts";
-import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
+import { useSavePlan, type ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import {
@@ -327,6 +329,10 @@ function EditorForm({
   const hidden = useSelector(hiddenGroups.atom);
   const caps = useShortcutCaps();
   const save = useSaveTransactionWithPayee();
+  const savePlan = useSavePlan();
+  // A new transaction can repeat: saving it starts a plan (lib/schedule.ts, repeatChanges). An
+  // edit, or one recorded from a plan, already has its place in one or none.
+  const [repeat, setRepeat] = useState<Repeat>("once");
   const remove = useDeleteTransaction();
   const restore = useRestoreTransaction();
   const [dialog, setDialog] = useState<"delete" | "split" | "receipt" | "scan" | null>(null);
@@ -359,18 +365,24 @@ function EditorForm({
         ? { ...result.draft, merchant: merchant.id, payee: merchant.title }
         : result.draft;
       const transaction = transactionFrom(draft, original, ledger.user.id);
+      const onError = () =>
+        toast.add({
+          title: m.editor_save_failed(),
+          description: m.editor_undone(),
+          type: "error",
+        });
       // saved here at once; ZenMoney is told in the background, and a refusal undoes it here too
-      save.mutate(
-        { transaction, merchant, planned },
-        {
-          onError: () =>
-            toast.add({
-              title: m.editor_save_failed(),
-              description: m.editor_undone(),
-              type: "error",
-            }),
-        },
-      );
+      if (!original && !planned && !isDebtKind(value.kind) && repeat !== "once") {
+        savePlan.mutate(
+          {
+            ...(merchant && { merchant: [merchant] }),
+            ...repeatChanges(transaction, repeat, isoDate(new Date())),
+          },
+          { onError },
+        );
+        // the list shows what is due; the plan's next operations are on the Upcoming tab
+        toast.add({ title: m.editor_repeat_saved(), type: "success" });
+      } else save.mutate({ transaction, merchant, planned }, { onError });
       if (onSaved) onSaved(value);
       else onClose();
     },
@@ -379,6 +391,8 @@ function EditorForm({
   const values = useStore(form.store, (state) => state.values);
   const kind = values.kind;
   const debt = isDebtKind(kind);
+  // a plan is an expense, income or transfer, as the plan editor writes it
+  const canRepeat = !original && !planned && !debt;
   const instrumentOf = (accountId: string): InstrumentId =>
     ledger.accountsById.get(accountId)?.instrument ?? ledger.currency;
   const codeOf = (instrument: InstrumentId) => ledger.currencyOf(instrument).shortTitle;
@@ -951,6 +965,39 @@ function EditorForm({
             )}
           </form.Field>
 
+          {canRepeat && (
+            <Field>
+              <FieldLabel htmlFor="editor-repeat" className="sr-only">
+                {m.plan_repeat()}
+              </FieldLabel>
+              <Select
+                items={REPEATS.map((r) => ({ value: r, label: repeatLabel[r]() }))}
+                value={repeat}
+                onValueChange={(next: Repeat | null) => next && setRepeat(next)}
+              >
+                <SelectTrigger id="editor-repeat" variant="filled" className="w-full">
+                  <SelectValue>
+                    {(value: Repeat) => (
+                      <>
+                        <RepeatIcon />
+                        {repeatLabel[value]()}
+                      </>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    {REPEATS.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {repeatLabel[r]()}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+
           {kind !== "transfer" && (
             <form.Field name="payee">
               {(field) => {
@@ -1399,6 +1446,14 @@ export function AccountField({
     </Field>
   );
 }
+
+const repeatLabel: Record<Repeat, () => string> = {
+  once: m.editor_repeat_never,
+  day: m.plan_repeat_day,
+  week: m.plan_repeat_week,
+  month: m.plan_repeat_month,
+  year: m.plan_repeat_year,
+};
 
 interface Option {
   value: string;

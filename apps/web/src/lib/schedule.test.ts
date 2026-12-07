@@ -6,6 +6,7 @@ import {
   addMonths,
   deleteReminderChanges,
   recordingOf,
+  repeatChanges,
   saveReminderChanges,
   scheduleDates,
 } from "./schedule.ts";
@@ -78,5 +79,23 @@ describe("schedule", () => {
     if (!marker) throw new Error("no marker");
     expect(recordingOf(marker, TODAY)).toMatchObject({ outcome: 180000, date: TODAY });
     expect(recordingOf(marker, marker.date)).toMatchObject({ date: marker.date });
+  });
+
+  it("starts a plan from a repeating transaction, recorded as its first operation", () => {
+    const base = d.transaction?.[0];
+    if (!base) throw new Error("no transaction");
+    const changes = repeatChanges({ ...base, date: TODAY }, "month", TODAY);
+    const [first, ...rest] = changes.reminderMarker ?? [];
+    expect(changes.reminder?.[0]?.startDate).toBe(TODAY);
+    expect(first).toMatchObject({ date: TODAY, state: "processed" });
+    expect(changes.transaction?.[0]?.reminderMarker).toBe(first?.id);
+    // the next ones a year ahead, planned, none on the recorded day
+    expect(rest.map((mk) => mk.state)).toEqual(Array(12).fill("planned"));
+    expect(rest[0]?.date).toBe("2026-12-18");
+
+    // a day ahead is only planned
+    const ahead = repeatChanges({ ...base, date: "2026-11-25" }, "week", TODAY);
+    expect(ahead.transaction).toBeUndefined();
+    expect(ahead.reminderMarker?.[0]).toMatchObject({ date: "2026-11-25", state: "planned" });
   });
 });
