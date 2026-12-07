@@ -166,6 +166,35 @@ everything past that is better-auth's OAuth provider behind ZenMoney's paths, an
 - Dynamic client registration is not offered, as ZenMoney's discovery document offers none.
   Clients are registered with `aqmoney-server client create`.
 
+## MCP (`src/mcp`, details in [mcp-implementation.md](mcp-implementation.md))
+
+Only the 401 (probes 229, 230) and the published tool list are known: no tool was called on
+ZenMoney's server. Everything a tool does and returns is ours.
+
+- Why ZenMoney's `/mcp` refused its diff token (audience, client or token kind). Ours takes any
+  token `/v8/diff/` takes.
+- Sessions, SSE and the JSON-RPC error codes. Ours keeps sessions in memory and answers what
+  Effect's MCP server answers, so `initialize` and `tools/list` carry the same tools and schemas
+  as ZenMoney's but are not the same bytes.
+- The words of a refusal. Ours are made up, and a bad argument is described by our schema.
+- Output shapes: the field names of accounts, transactions, schedules, report rows and goal
+  progress; the cursor; the report's rows and transfer groups.
+- "Today": the user's time zone is not stored; ours is UTC.
+- Whether a transaction made through MCP is reviewed, and the defaults of accounts and
+  categories made there.
+- How debt accounts are derived (the counterparty's key, the currency, a debt with a payee
+  only), and which category is `balanceAdjustmentCategoryId` (ours is null).
+- The financial month of `YYYY-MM` when `monthStartDay` is above 1 (ours starts in that month);
+  what counts as a refund for `factWithRefund`; how `planned` counts overdue payments.
+- Schedules: how markers are extended (ours extends only the schedules made through MCP), what
+  detaching a payment does to its slot, whether a stopped schedule keeps its reminder.
+- Goals: whether a completed goal still holds funds, who is in `non_debt`, a positive DEBT
+  target.
+- Merchant search ranking and public brands (we have none), help articles (none), and what a
+  receipt holds (ours answers the saved QR text only).
+- `planSettings` values, and `planBalanceMode` values other than `balance` and
+  `excludeOpeningBalance`. Neither is applied.
+
 ## Users (`src/users`)
 
 - A person signs up through better-auth; their ZenMoney user (ids from 1000001) is created on the

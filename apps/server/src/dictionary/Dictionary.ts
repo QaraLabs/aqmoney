@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lte, sql } from "drizzle-orm";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -31,6 +31,15 @@ export class Dictionary extends Context.Service<
     ) => Effect.Effect<number | undefined, Database.DatabaseError>;
     /** The ids of the stored instruments by currency code. */
     readonly instrumentIds: Effect.Effect<ReadonlyMap<string, number>, Database.DatabaseError>;
+    /**
+     * The price of one unit of an instrument in RUB on a date (YYYY-MM-DD): the last stored rate
+     * on or before it, or, where the history starts later, the first one after. Undefined without
+     * a stored rate.
+     */
+    readonly rateOn: (
+      instrument: number,
+      date: string,
+    ) => Effect.Effect<number | undefined, Database.DatabaseError>;
     /**
      * Stores the rates of one day (YYYY-MM-DD; RUB per unit as decimal text, by currency code)
      * and brings the instruments in line with the rate history. Codes that are not ISO 4217
@@ -153,6 +162,26 @@ const make = Effect.gen(function* () {
       storedInstruments,
       (stored) => new Map([...stored].map(([code, instrument]) => [code, instrument.id])),
     ),
+    rateOn: Effect.fn("Dictionary.rateOn")(function* (instrument: number, date: string) {
+      const nearest = (after: boolean) =>
+        db
+          .select({ rate: rates.rate })
+          .from(rates)
+          .where(
+            and(
+              eq(rates.instrument, instrument),
+              after ? gt(rates.date, date) : lte(rates.date, date),
+            ),
+          )
+          .orderBy(after ? asc(rates.date) : desc(rates.date))
+          .limit(1)
+          .pipe(
+            Effect.map((rows) => rows[0]?.rate),
+            Database.failed("read an exchange rate"),
+          );
+      const rate = (yield* nearest(false)) ?? (yield* nearest(true));
+      return rate === undefined ? undefined : parseRate(rate);
+    }),
     storeRates: Effect.fn("Dictionary.storeRates")(function* (date, published) {
       return yield* documents.transaction(
         Effect.gen(function* () {

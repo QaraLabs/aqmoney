@@ -61,3 +61,16 @@ export const sum = (amounts: Iterable<Money>): Option.Option<Money> => {
   for (const amount of amounts) total += amount;
   return inRange(total) ? Option.some(total) : Option.none();
 };
+
+/**
+ * An amount moved to another currency: `from` and `to` are the prices of one unit of each in the
+ * same third currency. Rates are floats, so the product is one, rounded once to four places,
+ * half away from zero. None when a rate is not a positive number or the result leaves the range.
+ */
+export const convert = (m: Money, from: number, to: number): Option.Option<Money> => {
+  if (!(from > 0) || !(to > 0)) return Option.none();
+  const count = (Number(m) * from) / to;
+  if (!Number.isFinite(count)) return Option.none();
+  const rounded = BigInt(count < 0 ? -Math.round(-count) : Math.round(count));
+  return inRange(rounded) ? Option.some(rounded) : Option.none();
+};

@@ -1,0 +1,33 @@
+{
+ "name": "mcp-init",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.app/mcp",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "jsonrpc": "2.0",
+   "id": 1,
+   "method": "initialize",
+   "params": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": {
+     "name": "api-probe",
+     "version": "1.0"
+    }
+   }
+  }
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:57:11 GMT",
+   "Content-Length": "0",
+   "Connection": "close",
+   "WWW-Authenticate": "Bearer resource_metadata=\"https://api.zenmoney.app/.well-known/oauth-protected-resource/mcp\", scope=\"all\", error=\"invalid_token\""
+  },
+  "body": ""
+ }
+}

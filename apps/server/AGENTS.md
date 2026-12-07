@@ -31,18 +31,22 @@ else in the root guide applies.
 - `src/config.ts` is `ServerConfig`, what `serve` was told. `src/server.ts` composes the layers:
   `layerApp` for `serve`, `layerAdmin` for the commands that only open the database.
   `src/http.ts` holds routes and middleware that belong to no feature.
-- A feature is a folder (`auth/`, `oauth/`, `sync/`, `suggest/`, `users/`, `dictionary/`,
-  `rates/`, `zenmoney/`, ...) with
+- A feature is a folder (`auth/`, `oauth/`, `sync/`, `suggest/`, `mcp/`, `users/`,
+  `dictionary/`, `rates/`, `zenmoney/`, ...) with
   one module per service and an `http.ts` for its routes. `persistence/` holds `Database` and the
   Drizzle tables (`persistence/schema/`).
 - `src/http/zenmoney.ts` holds the responses and body limits every ZenMoney-compatible route
   shares. `src/json/` keeps a number's source text through a parse and a write, and `src/money/`
   is the only place amounts are added up.
 - `testdata/probes/` holds recordings of ZenMoney's own answers, made on a throwaway account;
-  `src/sync/replay.test.ts`, `src/suggest/replay.test.ts` and `src/oauth/replay.test.ts` replay
-  them.
+  `src/sync/replay.test.ts`, `src/suggest/replay.test.ts`, `src/oauth/replay.test.ts` and
+  `src/mcp/http.test.ts` replay them.
   [`docs/protocol/unknowns.md`](docs/protocol/unknowns.md) lists what no recording settles and
   what this server does there.
+- `mcp/` answers ZenMoney's MCP tools at `/mcp`: `Mcp.ts` runs a tool, `Ledger.ts` is what a tool
+  reads and writes through, and the other modules hold the tools. Only the tool list is
+  ZenMoney's; [`docs/protocol/mcp-implementation.md`](docs/protocol/mcp-implementation.md) says
+  what ours do.
 
 ## Rules
 

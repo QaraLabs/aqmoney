@@ -122,6 +122,12 @@ An app may also name itself with the https URL of a client ID metadata document 
 
 The pages are served at `AQMONEY_PUBLIC_URL`, and their forms are accepted from that origin only, so it must be the address a browser really uses.
 
+## Connect an assistant
+
+`/mcp` is an MCP server with ZenMoney's tools: accounts, transactions, categories, scheduled payments, the monthly report and goals. Give a client the address `https://api.example.com/mcp`. A client that signs in with OAuth finds the rest by itself; register it as above, or let it name itself with a metadata document. A client that takes a header instead can send `Authorization: Bearer` with a token made by `token create`.
+
+What a tool writes goes through the same rules as a sync, so the user's other apps see it at their next one. `AQMONEY_PUBLIC_URL` must be the address clients use: a browser client from another origin is refused. Sessions are kept in memory, so after a restart a client connects again.
+
 ## Back up the database
 
 All state is the SQLite file. It runs in WAL mode, so recent writes sit in `aqmoney.db-wal` beside it. Do not copy `aqmoney.db` alone from a running server.
