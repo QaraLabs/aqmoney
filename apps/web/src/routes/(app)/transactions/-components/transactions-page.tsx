@@ -97,11 +97,11 @@ export function TransactionsPage() {
   const syncNow = useSyncNow();
   return (
     // the list scrolls inside its card, so the header and filters stay in place
-    <Page scroll={false} className="flex-row">
+    <Page scroll={false}>
       {state.status === "ready" ? (
         <Ledgered ledger={state.ledger} />
       ) : (
-        <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
+        <>
           <Header missed={0} />
           <Card className="min-h-0 flex-1 px-3">
             {state.status === "error" ? (
@@ -119,7 +119,7 @@ export function TransactionsPage() {
               <ListSkeleton />
             )}
           </Card>
-        </div>
+        </>
       )}
     </Page>
   );
@@ -394,319 +394,326 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
 
   return (
     <>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
-        <Header missed={missedCount} />
-        {/* The search, Filters and Summary on one line that does not wrap, on a phone too: a line
+      <Header missed={missedCount} />
+      {/* The panes open beside the toolbar and the list, under the header, so opening one never
+          moves the title's row. */}
+      <div className="flex min-h-0 flex-1 gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
+          {/* The search, Filters and Summary on one line that does not wrap, on a phone too: a line
             that does not fit scrolls sideways, so a filter chip coming or going, or a pane opening
             beside the list, never moves the list. */}
-        <PageToolbar className="flex-col flex-nowrap items-stretch">
-          {selection.size > 0 ? (
-            // the selection's own row stands in for the search's while rows are ticked
-            <div className="flex items-center gap-2">
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      variant="quiet"
-                      size="icon"
-                      aria-label={m.tx_clear_selection()}
-                      onClick={clearSelection}
-                    />
-                  }
-                >
-                  <XIcon />
-                </TooltipTrigger>
-                <TooltipContent>{m.tx_clear_selection()}</TooltipContent>
-              </Tooltip>
-              <span className="type-body text-foreground" aria-live="polite">
-                {m.tx_selected_count({ count: selection.size })}
-              </span>
-              {deletedSelected.length > 0 ? (
-                <Button
-                  className="ml-auto"
-                  onClick={() => {
-                    restore.mutateAsync(deletedSelected).catch(() =>
-                      toast.add({
-                        title: m.tx_restore_failed(),
-                        description: m.editor_undone(),
-                        type: "error",
-                      }),
-                    );
-                    clearSelection();
-                  }}
-                >
-                  <ArrowCounterClockwiseIcon data-icon="inline-start" />
-                  {m.tx_restore()}
-                </Button>
-              ) : (
-                <>
+          <PageToolbar className="flex-col flex-nowrap items-stretch">
+            {selection.size > 0 ? (
+              // the selection's own row stands in for the search's while rows are ticked
+              <div className="flex items-center gap-2">
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="quiet"
+                        size="icon"
+                        aria-label={m.tx_clear_selection()}
+                        onClick={clearSelection}
+                      />
+                    }
+                  >
+                    <XIcon />
+                  </TooltipTrigger>
+                  <TooltipContent>{m.tx_clear_selection()}</TooltipContent>
+                </Tooltip>
+                <span className="type-body text-foreground" aria-live="polite">
+                  {m.tx_selected_count({ count: selection.size })}
+                </span>
+                {deletedSelected.length > 0 ? (
                   <Button
-                    variant="secondary"
                     className="ml-auto"
                     onClick={() => {
-                      setMerging(selected);
-                      setEditOpen(true);
+                      restore.mutateAsync(deletedSelected).catch(() =>
+                        toast.add({
+                          title: m.tx_restore_failed(),
+                          description: m.editor_undone(),
+                          type: "error",
+                        }),
+                      );
+                      clearSelection();
                     }}
                   >
-                    {m.bulk_action()}
+                    <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                    {m.tx_restore()}
                   </Button>
-                  <Button
-                    disabled={selected.length < 2}
-                    onClick={() => {
-                      setMerging(selected);
-                      setMergeOpen(true);
-                    }}
-                  >
-                    {m.merge_action()}
-                  </Button>
-                </>
-              )}
-            </div>
-          ) : (
-            <ScrollRow wrap={false}>
-              <FilteredSearch
-                ledger={ledger}
-                filters={search}
-                account={search.account}
-                period={
-                  period === "all"
-                    ? undefined
-                    : {
-                        label: periodLabel(period, range, today, locale),
-                        clear: () => setPeriod(TRANSACTIONS_DEFAULT_PERIOD),
-                      }
-                }
-                query={search.q ?? ""}
-                onFiltersChange={setFilters}
-                onAccountClear={() =>
-                  void navigate({ search: (prev) => ({ ...prev, account: undefined }) })
-                }
-                onQueryChange={(q) =>
-                  void navigate({
-                    search: (prev) => ({ ...prev, q: q || undefined }),
-                    replace: true,
-                  })
-                }
-                className="min-w-0 flex-1 sm:min-w-48 sm:max-w-xl"
-              />
-              <FilterPanel
-                ledger={ledger}
-                filters={search}
-                onFiltersChange={setFilters}
-                period={{
-                  picker: (
-                    <PeriodPicker
-                      period={period}
-                      range={range}
-                      presets={TRANSACTIONS_PRESETS}
-                      first={first}
-                      today={today}
-                      onPeriodChange={setPeriod}
-                      className="w-full"
-                    />
-                  ),
-                  set: period !== "all",
-                  clear: () => setPeriod(TRANSACTIONS_DEFAULT_PERIOD),
-                }}
-              />
-              <div className="ml-auto flex shrink-0 items-center gap-2">
-                {advanced && <ColumnsMenu />}
-                {!tab && <SummaryToggle />}
-              </div>
-            </ScrollRow>
-          )}
-        </PageToolbar>
-        <Card className="min-h-0 flex-1 gap-0 py-0">
-          {all === undefined ? (
-            <div className="p-3">
-              <ListSkeleton />
-            </div>
-          ) : groups.length === 0 && tab ? (
-            <Empty className="flex-1">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  {tab === "missed" ? <CheckCircleIcon /> : <CalendarCheckIcon />}
-                </EmptyMedia>
-                <EmptyTitle>
-                  {tab === "missed"
-                    ? m.tx_planned_missed_empty_title()
-                    : m.tx_planned_upcoming_empty_title()}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {tab === "missed"
-                    ? m.tx_planned_missed_empty_description()
-                    : m.tx_planned_upcoming_empty_description()}
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button
-                  variant="secondary"
-                  render={
-                    <Link to="/transactions" search={(prev) => ({ ...prev, planned: undefined })} />
-                  }
-                  nativeButton={false}
-                >
-                  {m.tx_planned_missed_leave()}
-                </Button>
-              </EmptyContent>
-            </Empty>
-          ) : groups.length === 0 ? (
-            <Empty className="flex-1">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  {search.q || filtered ? <MagnifyingGlassIcon /> : <TrayIcon />}
-                </EmptyMedia>
-                <EmptyTitle>
-                  {search.q
-                    ? m.tx_empty_search_title({ query: search.q })
-                    : filtered
-                      ? m.tx_empty_filters_title()
-                      : period === "all"
-                        ? m.tx_empty_all_title()
-                        : m.tx_empty_period_title()}
-                </EmptyTitle>
-                {(search.q || filtered || period !== "all") && (
-                  <EmptyDescription>
-                    {search.q
-                      ? m.tx_empty_search_description()
-                      : filtered
-                        ? m.tx_empty_filters_description()
-                        : m.tx_empty_period_description()}
-                  </EmptyDescription>
-                )}
-              </EmptyHeader>
-              <EmptyContent className="flex-row flex-wrap justify-center gap-2">
-                {search.q || filtered ? (
-                  <>
-                    {search.q && (
-                      <Button
-                        variant="secondary"
-                        onClick={() =>
-                          void navigate({ search: (prev) => ({ ...prev, q: undefined }) })
-                        }
-                      >
-                        {m.tx_clear_search()}
-                      </Button>
-                    )}
-                    {filtered && (
-                      <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>
-                        {m.tx_filters_reset()}
-                      </Button>
-                    )}
-                  </>
                 ) : (
-                  <Button
-                    render={
-                      <Link
-                        to="/transactions"
-                        search={(prev) => ({
-                          ...prev,
-                          open: "new",
-                          copy: undefined,
-                          record: undefined,
-                          plan: undefined,
-                        })}
-                      />
-                    }
-                    nativeButton={false}
-                  >
-                    <PlusIcon data-icon="inline-start" />
-                    {m.transactions_new()}
-                  </Button>
+                  <>
+                    <Button
+                      variant="secondary"
+                      className="ml-auto"
+                      onClick={() => {
+                        setMerging(selected);
+                        setEditOpen(true);
+                      }}
+                    >
+                      {m.bulk_action()}
+                    </Button>
+                    <Button
+                      disabled={selected.length < 2}
+                      onClick={() => {
+                        setMerging(selected);
+                        setMergeOpen(true);
+                      }}
+                    >
+                      {m.merge_action()}
+                    </Button>
+                  </>
                 )}
-                {/* A month opened from another screen, or a period left on, can hide every row of
-                    an account or a search: the whole history is one press away. */}
-                {period !== "all" && (
+              </div>
+            ) : (
+              <ScrollRow wrap={false}>
+                <FilteredSearch
+                  ledger={ledger}
+                  filters={search}
+                  account={search.account}
+                  period={
+                    period === "all"
+                      ? undefined
+                      : {
+                          label: periodLabel(period, range, today, locale),
+                          clear: () => setPeriod(TRANSACTIONS_DEFAULT_PERIOD),
+                        }
+                  }
+                  query={search.q ?? ""}
+                  onFiltersChange={setFilters}
+                  onAccountClear={() =>
+                    void navigate({ search: (prev) => ({ ...prev, account: undefined }) })
+                  }
+                  onQueryChange={(q) =>
+                    void navigate({
+                      search: (prev) => ({ ...prev, q: q || undefined }),
+                      replace: true,
+                    })
+                  }
+                  className="min-w-0 flex-1 sm:min-w-48 sm:max-w-xl"
+                />
+                <FilterPanel
+                  ledger={ledger}
+                  filters={search}
+                  onFiltersChange={setFilters}
+                  period={{
+                    picker: (
+                      <PeriodPicker
+                        period={period}
+                        range={range}
+                        presets={TRANSACTIONS_PRESETS}
+                        first={first}
+                        today={today}
+                        onPeriodChange={setPeriod}
+                        className="w-full"
+                      />
+                    ),
+                    set: period !== "all",
+                    clear: () => setPeriod(TRANSACTIONS_DEFAULT_PERIOD),
+                  }}
+                />
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  {advanced && <ColumnsMenu />}
+                  {!tab && <SummaryToggle />}
+                </div>
+              </ScrollRow>
+            )}
+          </PageToolbar>
+          <Card className="min-h-0 flex-1 gap-0 py-0">
+            {all === undefined ? (
+              <div className="p-3">
+                <ListSkeleton />
+              </div>
+            ) : groups.length === 0 && tab ? (
+              <Empty className="flex-1">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    {tab === "missed" ? <CheckCircleIcon /> : <CalendarCheckIcon />}
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {tab === "missed"
+                      ? m.tx_planned_missed_empty_title()
+                      : m.tx_planned_upcoming_empty_title()}
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    {tab === "missed"
+                      ? m.tx_planned_missed_empty_description()
+                      : m.tx_planned_upcoming_empty_description()}
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
                   <Button
                     variant="secondary"
                     render={
                       <Link
                         to="/transactions"
-                        search={(prev) => ({
-                          ...prev,
-                          ...periodToSearch(
-                            TRANSACTIONS_DEFAULT_PERIOD,
-                            TRANSACTIONS_DEFAULT_PERIOD,
-                          ),
-                        })}
+                        search={(prev) => ({ ...prev, planned: undefined })}
                       />
                     }
                     nativeButton={false}
                   >
-                    {m.tx_show_all_time()}
+                    {m.tx_planned_missed_leave()}
                   </Button>
-                )}
-              </EmptyContent>
-            </Empty>
-          ) : advanced ? (
-            <TransactionTable groups={groups} ledger={ledger} />
-          ) : (
-            <TransactionList
-              groups={groups}
-              ledger={ledger}
-              planned={plannedById}
-              today={today}
-              selection={selection}
-              onToggle={toggle}
-            />
-          )}
-        </Card>
-      </div>
-      <BulkEditDialog
-        ledger={ledger}
-        transactions={merging}
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        onSaved={clearSelection}
-      />
-      <MergeDialog
-        ledger={ledger}
-        transactions={merging}
-        open={mergeOpen}
-        onOpenChange={setMergeOpen}
-        onMerged={(kept, deleted) => {
-          clearSelection();
-          // an open transaction that was merged away opens as the merged one
-          if (search.open && deleted.includes(search.open)) {
-            void navigate({ search: (prev) => ({ ...prev, open: kept }), replace: true });
-          }
-        }}
-      />
-      {/* a plan opens where a transaction does, and the two take each other's place */}
-      {search.plan && !advanced ? (
-        <PlanEditor
-          key={search.plan}
+                </EmptyContent>
+              </Empty>
+            ) : groups.length === 0 ? (
+              <Empty className="flex-1">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    {search.q || filtered ? <MagnifyingGlassIcon /> : <TrayIcon />}
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    {search.q
+                      ? m.tx_empty_search_title({ query: search.q })
+                      : filtered
+                        ? m.tx_empty_filters_title()
+                        : period === "all"
+                          ? m.tx_empty_all_title()
+                          : m.tx_empty_period_title()}
+                  </EmptyTitle>
+                  {(search.q || filtered || period !== "all") && (
+                    <EmptyDescription>
+                      {search.q
+                        ? m.tx_empty_search_description()
+                        : filtered
+                          ? m.tx_empty_filters_description()
+                          : m.tx_empty_period_description()}
+                    </EmptyDescription>
+                  )}
+                </EmptyHeader>
+                <EmptyContent className="flex-row flex-wrap justify-center gap-2">
+                  {search.q || filtered ? (
+                    <>
+                      {search.q && (
+                        <Button
+                          variant="secondary"
+                          onClick={() =>
+                            void navigate({ search: (prev) => ({ ...prev, q: undefined }) })
+                          }
+                        >
+                          {m.tx_clear_search()}
+                        </Button>
+                      )}
+                      {filtered && (
+                        <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>
+                          {m.tx_filters_reset()}
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <Button
+                      render={
+                        <Link
+                          to="/transactions"
+                          search={(prev) => ({
+                            ...prev,
+                            open: "new",
+                            copy: undefined,
+                            record: undefined,
+                            plan: undefined,
+                          })}
+                        />
+                      }
+                      nativeButton={false}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      {m.transactions_new()}
+                    </Button>
+                  )}
+                  {/* A month opened from another screen, or a period left on, can hide every row of
+                    an account or a search: the whole history is one press away. */}
+                  {period !== "all" && (
+                    <Button
+                      variant="secondary"
+                      render={
+                        <Link
+                          to="/transactions"
+                          search={(prev) => ({
+                            ...prev,
+                            ...periodToSearch(
+                              TRANSACTIONS_DEFAULT_PERIOD,
+                              TRANSACTIONS_DEFAULT_PERIOD,
+                            ),
+                          })}
+                        />
+                      }
+                      nativeButton={false}
+                    >
+                      {m.tx_show_all_time()}
+                    </Button>
+                  )}
+                </EmptyContent>
+              </Empty>
+            ) : advanced ? (
+              <TransactionTable groups={groups} ledger={ledger} />
+            ) : (
+              <TransactionList
+                groups={groups}
+                ledger={ledger}
+                planned={plannedById}
+                today={today}
+                selection={selection}
+                onToggle={toggle}
+              />
+            )}
+          </Card>
+        </div>
+        <BulkEditDialog
           ledger={ledger}
-          id={search.plan}
-          inPane
-          onClose={() => void navigate({ search: (prev) => ({ ...prev, plan: undefined }) })}
+          transactions={merging}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          onSaved={clearSelection}
         />
-      ) : search.open && !advanced ? (
-        <EditorPane ledger={ledger} />
-      ) : (
-        search.summary &&
-        !tab &&
-        all !== undefined && (
-          // deleted rows are listed, never summed or counted
-          <SummaryPane
-            transactions={shown.filter((t) => !t.deleted)}
+        <MergeDialog
+          ledger={ledger}
+          transactions={merging}
+          open={mergeOpen}
+          onOpenChange={setMergeOpen}
+          onMerged={(kept, deleted) => {
+            clearSelection();
+            // an open transaction that was merged away opens as the merged one
+            if (search.open && deleted.includes(search.open)) {
+              void navigate({ search: (prev) => ({ ...prev, open: kept }), replace: true });
+            }
+          }}
+        />
+        {/* a plan opens where a transaction does, and the two take each other's place */}
+        {search.plan && !advanced ? (
+          <PlanEditor
+            key={search.plan}
             ledger={ledger}
-            context={context}
+            id={search.plan}
+            inPane
+            onClose={() => void navigate({ search: (prev) => ({ ...prev, plan: undefined }) })}
           />
-        )
-      )}
-      {/* the advanced view's form takes the editor's place, on the right */}
-      {advanced && <EntryPane ledger={ledger} />}
-      {/* the advanced view's right side is its form: a plan opens over it */}
-      {search.plan && advanced && (
-        <PlanEditor
-          key={search.plan}
-          ledger={ledger}
-          id={search.plan}
-          inPane={false}
-          onClose={() => void navigate({ search: (prev) => ({ ...prev, plan: undefined }) })}
-        />
-      )}
+        ) : search.open && !advanced ? (
+          <EditorPane ledger={ledger} />
+        ) : (
+          search.summary &&
+          !tab &&
+          all !== undefined && (
+            // deleted rows are listed, never summed or counted
+            <SummaryPane
+              transactions={shown.filter((t) => !t.deleted)}
+              ledger={ledger}
+              context={context}
+            />
+          )
+        )}
+        {/* the advanced view's form takes the editor's place, on the right */}
+        {advanced && <EntryPane ledger={ledger} />}
+        {/* the advanced view's right side is its form: a plan opens over it */}
+        {search.plan && advanced && (
+          <PlanEditor
+            key={search.plan}
+            ledger={ledger}
+            id={search.plan}
+            inPane={false}
+            onClose={() => void navigate({ search: (prev) => ({ ...prev, plan: undefined }) })}
+          />
+        )}
+      </div>
     </>
   );
 }
