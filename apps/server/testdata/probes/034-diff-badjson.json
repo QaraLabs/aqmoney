@@ -1,0 +1,24 @@
+{
+ "name": "diff-badjson",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": "{oops"
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:47 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "27",
+   "Connection": "close",
+   "ETag": "W/\"1b-WJVp2bnCdBNm40JHvp3t41llPJs\""
+  },
+  "body": {
+   "error": "invalid_request"
+  }
+ }
+}

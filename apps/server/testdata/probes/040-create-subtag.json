@@ -1,0 +1,67 @@
+{
+ "name": "create-subtag",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796495433,
+   "serverTimestamp": 1796495431,
+   "tag": [
+    {
+     "id": "7812310f-2d23-474c-89ac-03ebe59ef342",
+     "changed": 1796495431,
+     "user": 1000001,
+     "title": "aqprobe sub",
+     "parent": "eebff7e3-2a64-45c4-a0a5-aea6cb00c4ea",
+     "icon": null,
+     "picture": null,
+     "color": null,
+     "showIncome": false,
+     "showOutcome": true,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "archive": false,
+     "staticId": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:30:33 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "358",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "1",
+   "ETag": "W/\"166-/SsM7gmQdEcwyy5z9TsG+KnXqN0\""
+  },
+  "body": {
+   "serverTimestamp": 1796495433,
+   "tag": [
+    {
+     "id": "7812310f-2d23-474c-89ac-03ebe59ef342",
+     "user": 1000001,
+     "changed": 1796495433,
+     "title": "aqprobe sub",
+     "parent": "eebff7e3-2a64-45c4-a0a5-aea6cb00c4ea",
+     "showIncome": false,
+     "showOutcome": true,
+     "archive": false,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "icon": null,
+     "color": null,
+     "picture": null,
+     "staticId": null
+    }
+   ]
+  }
+ }
+}

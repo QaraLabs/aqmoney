@@ -1,0 +1,136 @@
+{
+ "name": "required-transaction",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496038,
+   "serverTimestamp": 1796495886,
+   "transaction": [
+    {
+     "id": "6adc59b7-1443-4848-bb4f-d17dbb8937af",
+     "user": 1000001,
+     "created": 1796495887,
+     "changed": 1796495887,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "incomeInstrument": 2,
+     "income": 0,
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeInstrument": 2,
+     "outcome": 100,
+     "tag": [
+      "eebff7e3-2a64-45c4-a0a5-aea6cb00c4ea"
+     ],
+     "merchant": "65e65e59-d356-42a7-a431-7d138750db0a",
+     "payee": "Aqprobe Zorblat Cafe",
+     "comment": "aqprobe",
+     "date": "2026-12-05",
+     "reminderMarker": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "opIncome": null,
+     "opOutcome": null,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "deleted": false
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:40:45 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "1448",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "3",
+   "ETag": "W/\"5a8-IZBJWidwpluekS+/TuzJlw7sK/g\""
+  },
+  "body": {
+   "serverTimestamp": 1796496044,
+   "account": [
+    {
+     "id": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796496039,
+     "instrument": 2,
+     "title": "aqprobe wallet",
+     "startBalance": 1000,
+     "balance": 900,
+     "type": "cash",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": true,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": false,
+     "balanceCorrectionType": "request"
+    }
+   ],
+   "merchant": [
+    {
+     "id": "eb26d0eb-1960-4ca8-ac3c-bbca42a63afe",
+     "user": 1000001,
+     "title": "aqprobe req merchant",
+     "changed": 1796495880,
+     "mcc": null
+    }
+   ],
+   "transaction": [
+    {
+     "id": "6adc59b7-1443-4848-bb4f-d17dbb8937af",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 0,
+     "outcome": 100,
+     "changed": 1796496039,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796495887,
+     "originalPayee": "Aqprobe Zorblat Cafe",
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "comment": "aqprobe",
+     "payee": "Aqprobe Zorblat Cafe",
+     "opIncome": null,
+     "opOutcome": null,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": "65e65e59-d356-42a7-a431-7d138750db0a",
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": [
+      "eebff7e3-2a64-45c4-a0a5-aea6cb00c4ea"
+     ]
+    }
+   ]
+  }
+ }
+}

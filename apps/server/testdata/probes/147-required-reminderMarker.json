@@ -1,0 +1,40 @@
+{
+ "name": "required-reminderMarker",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496187,
+   "serverTimestamp": 1796496155,
+   "reminderMarker": [
+    {
+     "id": "a13f5c2d-7fc3-4586-9cfe-a0e345de26c6",
+     "user": 1000001,
+     "changed": 1796496162,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "incomeInstrument": 2
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:43:13 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "153",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"99-pOyqJH3XkNXvjoLT+r/Bv3sYKtA\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"income\" in object ReminderMarker a13f5c2d-7fc3-4586-9cfe-a0e345de26c6 provided."
+   }
+  }
+ }
+}

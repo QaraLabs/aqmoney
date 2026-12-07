@@ -1,0 +1,41 @@
+{
+ "name": "required-account",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796495733,
+   "serverTimestamp": 1796495624,
+   "account": [
+    {
+     "id": "0a39e9f7-5328-4f9a-aa95-1ddd031b27b4",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796495701,
+     "instrument": 2
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:35:39 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "145",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"91-MlpEJ3YisCID1hATmPp/4dhlT8U\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"title\" in object Account 0a39e9f7-5328-4f9a-aa95-1ddd031b27b4 provided."
+   }
+  }
+ }
+}

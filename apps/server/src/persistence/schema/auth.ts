@@ -17,6 +17,8 @@ export const user = sqliteTable("user", {
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  currency: text("currency").default("USD").notNull(),
+  countryCode: text("country_code"),
 });
 
 export const session = sqliteTable(
