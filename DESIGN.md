@@ -88,6 +88,7 @@ spacing:
   rail: 72px
   panel: 340px
   pane: 420px
+  sheet: 520px
 ---
 
 # AqMoney
@@ -153,7 +154,9 @@ change with the theme. Sources are in `design/logo/`.
 Three zones, left to right:
 
 - **Rail, 72px.** Logo, then the screens that exist: Overview, Transactions, Plan, Breakdown,
-  Savings and Trends; Budgets joins when it is built, never as a placeholder. At the bottom: the accounts
+  Savings and Trends; Budgets joins when it is built, never as a placeholder. Under them a short
+  rule and New transaction, a 48px `secondary` square with a plus, its tooltip naming `N`: the one
+  action in the rail, set apart from the places. At the bottom: the accounts
   sheet (only below `lg`, where the panel is a sheet), the command menu, sync state (sync now on press, the last sync or the
   error in the tooltip) and Settings. 48px buttons with 24px icons and tooltips that name the
   shortcut; the active item sits on `selected` in full ink with its icon filled, the rest are
@@ -218,8 +221,10 @@ Three zones, left to right:
   only controls that change the whole page (a period, a side); a control that changes one card
   lives in that card's header, at the end of its title row, `sm` in size, on one line on a phone
   too. A detail (a transaction, an account) opens as a right
-  pane, 420px, without leaving the list. On narrow screens the panel becomes a sheet; on phones the
-  editor rises as a bottom sheet, at most 94% of the screen, in thumb reach.
+  pane, 420px, without leaving the list. Over any other screen the editor is a 520px sheet from the
+  right, wider than the pane since it covers the screen rather than sharing it. On narrow screens
+  the panel becomes a sheet; on phones the editor rises as a bottom sheet, at most 94% of the
+  screen, in thumb reach.
 - **Phones (below 640px).** The rail becomes a bar along the bottom of the screen, in thumb reach,
   of at most five 48px targets, so it fits a 320px screen with room between them: Overview,
   Transactions, Breakdown, Savings, then More. More opens a sheet from the bottom with Plan,
@@ -411,7 +416,7 @@ spacing, not from roundness.
 Fixed sizes: `h-row` 56px (40px chip, `size-chip`), `h-row-compact` 48px (32px chip,
 `size-chip-sm`), controls `h-control` 40px and `h-control-sm` 36px small (36 and 32px on a phone,
 the same token one step down), rail buttons 48px, `w-rail` 72px,
-`w-panel` 340px, `w-strip` 64px, `w-pane` 420px. Surfaces have no shadow; only floating layers (menus, popovers,
+`w-panel` 340px, `w-strip` 64px, `w-pane` 420px, `w-sheet` 520px. Surfaces have no shadow; only floating layers (menus, popovers,
 toasts, dialogs, the phone's New transaction button) take `shadow-2xl`, and in dark they also step up to `surface-high`.
 
 One control height. Every control in a page header or a toolbar is exactly one `h-control` tall:
@@ -673,10 +678,14 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     expense or income of the last year votes for its category, less the older it is, more the
     closer its amount is to the one typed, and far more when it went to the payee chosen. So the
     tiles reorder as the amount and the payee are entered; nothing is picked for the reader. A
-    tile is a toggle on the `selected` fill when chosen. More opens the whole list, to find
-    another or pick several. The list is a tree: each
-    category by name, its subcategories by name indented under it; while a search hides the
-    category, a subcategory shows its full "Food › Groceries" name.
+    tile is a toggle on the `selected` fill when chosen. More unfolds the whole list in place under
+    the tiles, outlined, to find another or pick several: a search field, then two columns, the
+    categories by name on the left (a caret marks one with subcategories) and, on the right, the
+    subcategories of the one under the pointer or the arrow keys, by name. A press on a row
+    picks it or drops it, with a check at its end; a category with subcategories shows them on
+    the first tap where nothing hovers, and is picked on the next. While a search is typed the
+    columns give way to one list of what matches, a subcategory by its full "Food › Groceries"
+    name. More, on the `selected` fill while open, or Esc folds it.
   - Then a stack of filled rows (the `filled` variant of select, input group and the date
     picker: the raised fill, no border, no label over it, the label kept for screen readers), each
     with a leading mark: the account (its logo and name, the balance after the edit muted at the

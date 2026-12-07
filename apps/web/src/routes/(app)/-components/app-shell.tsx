@@ -113,6 +113,7 @@ export function AppShell() {
         panelLabel={panelLabel}
         onTogglePanel={togglePanel}
         onOpenPalette={() => setPaletteOpen(true)}
+        onNewTransaction={newTransaction}
       />
       {/* On a phone the main zone clears the notch (viewport-fit=cover) and runs to the screen's
           sides and the bar: the page keeps the gutter and the gap above the bar inside its own

@@ -141,18 +141,22 @@ function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
 
 // `inset` indents an item under the one before it, a subcategory under its category: by the
 // leading 32px chip and the gap after it, so its chip lines up with the parent's label.
+// `current` keeps an item on the hover fill while what it opens is shown beside the list: a
+// category whose subcategories fill the column next to it.
 function ComboboxItem({
   className,
   children,
   inset,
+  current,
   ...props
-}: ComboboxPrimitive.Item.Props & { inset?: boolean }) {
+}: ComboboxPrimitive.Item.Props & { inset?: boolean; current?: boolean }) {
   return (
     <ComboboxPrimitive.Item
       data-slot="combobox-item"
       data-inset={inset || undefined}
+      data-current={current || undefined}
       className={cn(
-        "relative flex w-full cursor-default items-center gap-2.5 rounded-xl py-2.5 pr-9 pl-3 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-inset:pl-13.5",
+        "relative flex w-full cursor-default items-center gap-2.5 rounded-xl py-2.5 pr-9 pl-3 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-current:bg-accent not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-inset:pl-13.5",
         className,
       )}
       {...props}
