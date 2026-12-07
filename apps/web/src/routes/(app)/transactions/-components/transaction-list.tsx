@@ -23,7 +23,8 @@ const ROW_HEIGHT = 56;
 // Enter opens it, and while a transaction is open they open the next one instead.
 //
 // Rows are ticked for merging with a checkbox over the category chip: it shows on hover, on
-// keyboard focus (Tab from the current row reaches its box), and on every row once one is ticked.
+// keyboard focus (Tab from the current row reaches its box), and stays on a ticked row; the rows
+// not ticked keep their category chip.
 // X ticks the current row. Shift with a click on a row or its box, or Shift+X, ticks every row
 // from the last one ticked, as a file list does. ⌘ or Ctrl and a click are left to the link, so
 // it still opens a new tab.
@@ -146,7 +147,7 @@ export function TransactionList({
                     />
                     {/* A sibling of the link, not inside it, covering the chip in a neutral one. */}
                     <span
-                      data-shown={selection.size > 0 || undefined}
+                      data-shown={selection.has(item.key) || undefined}
                       className="pointer-events-none absolute top-1/2 left-3 grid size-chip -translate-y-1/2 place-items-center rounded-full bg-surface-raised opacity-0 transition-opacity duration-100 group-focus-within/item:pointer-events-auto group-focus-within/item:opacity-100 group-hover/item:pointer-events-auto group-hover/item:opacity-100 data-shown:pointer-events-auto data-shown:opacity-100"
                     >
                       <Checkbox

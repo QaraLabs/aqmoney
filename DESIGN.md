@@ -720,7 +720,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   into parts with their own amount, category and comment: what the parts leave stays on the
   original, shown live, and the receipt sits beside the parts when it has a page.
 - **Merge.** The opposite of split: ticked transactions become one. A checkbox covers a row's
-  chip on hover or keyboard focus, and every row's once one is ticked (`X` ticks the current
+  chip on hover or keyboard focus and stays on a ticked row; the others keep their chip (`X` ticks the current
   row, `Esc` clears). Shift with a click on a row or its box, or `⇧X`, ticks every row from
   the one last clicked, as a file list does; ⌘ or Ctrl and a click still open a new tab. A ticked
   row is on `selected`. While rows are ticked, the search's row turns
