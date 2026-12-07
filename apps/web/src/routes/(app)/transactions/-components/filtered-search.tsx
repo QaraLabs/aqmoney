@@ -44,7 +44,7 @@ import { accountLabel, categoryLabel, typeLabel } from "../-lib/filter-labels.ts
 // The search and the filters in one field, as GitLab's filtered search (DESIGN.md, Transaction
 // search): the filters that are on sit inside it as tokens, "Category | Food ×", and the text after
 // them is the free search (`q`). The period is not a token: the list's period control shows it.
-// The field keeps no filter of its own: each token is a search param, so a link, the Filters panel
+// The field keeps no filter of its own: each token is a search param, so a link, the filter menu
 // and the field always agree.
 //
 // Focus lists the fields that fit the word being typed; picking one starts its token and lists its

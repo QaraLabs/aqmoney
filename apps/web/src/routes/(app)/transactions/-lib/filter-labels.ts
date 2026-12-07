@@ -2,7 +2,7 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { TypeValue } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// What the filter panel and the chips call a filter's values, in the reader's language. The URL
+// What the filter menu and the chips call a filter's values, in the reader's language. The URL
 // keeps ids (an account, a category) and English words (a type), so a rename never breaks a link.
 
 const TYPES = {
