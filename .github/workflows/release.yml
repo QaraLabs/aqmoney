@@ -2,8 +2,8 @@ name: Release
 
 # A release is a `@aqmoney/web@x.y.z` tag, made by `changeset git-tag` after `changeset version`
 # (CONTRIBUTING.md, Releases). Pushing the tag publishes a GitHub release with that version's
-# section of the changelog. Deploying is CI's job and does not wait for a release: main always
-# deploys, versioned as the last release plus the commits on top.
+# section of the changelog. Deploying is deploy-web.yml's job and does not wait for a release: main
+# always deploys, versioned as the last release plus the commits on top.
 on:
   push:
     tags:
