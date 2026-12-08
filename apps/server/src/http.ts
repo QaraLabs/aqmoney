@@ -21,7 +21,7 @@ export const layerHealthRoute = HttpRouter.add(
 );
 
 /**
- * For our own routes: browsers may call them only from the web app, with its session cookie.
+ * For our own routes: browsers may call them only from the web app, with a bearer token.
  * Provide it to those routes; the ZenMoney-compatible ones answer with ZenMoney's CORS instead.
  */
 export const layerCors = Layer.unwrap(
@@ -31,7 +31,6 @@ export const layerCors = Layer.unwrap(
       HttpMiddleware.cors({
         allowedOrigins: webOrigins,
         allowedHeaders: ["authorization", "content-type"],
-        credentials: true,
       }),
     ).layer;
   }),

@@ -58,6 +58,8 @@ const within =
         dbPath: db,
         authSecret: yield* authSecret,
         webOrigins: [],
+        signUp: false,
+        ipHeader: Option.none(),
         rateBurst: 0,
         rateEvery: Duration.zero,
         ratesEvery: Duration.zero,

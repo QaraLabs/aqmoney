@@ -7,7 +7,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { useReadToken, useSession } from "#/shared/api/zenmoney/session.ts";
+import { useBackend, useReadToken, useSession } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 /** How long Copy reads "Copied" after a copy. */
@@ -18,6 +18,7 @@ const COPIED_MS = 2000;
 // is dropped when they hide it, leave the page, or the tab is hidden.
 export function TokenPage() {
   const demo = useSession() === "demo";
+  const aqmoney = useBackend() === "aqmoney";
   return (
     <Page>
       <PageHeader>
@@ -36,7 +37,7 @@ export function TokenPage() {
             </div>
             <p className="text-muted-foreground">{m.token_warning()}</p>
           </section>
-          {demo ? <p>{m.token_demo()}</p> : <TokenReveal />}
+          {demo ? <p>{m.token_demo()}</p> : aqmoney ? <p>{m.token_aqmoney()}</p> : <TokenReveal />}
         </CardContent>
       </Card>
     </Page>

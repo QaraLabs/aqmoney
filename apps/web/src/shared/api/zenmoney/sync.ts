@@ -15,5 +15,5 @@ export function useSyncStatus(): SyncStatus {
 /** Pulls now. The failure is also in `useSyncStatus().error`. */
 export function useSyncNow() {
   const session = sessionFor(useQueryClient());
-  return useMutation({ mutationFn: () => session.replica().sync() });
+  return useMutation({ mutationFn: () => session.syncNow() });
 }

@@ -6,11 +6,13 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 import * as Cookies from "effect/http/Cookies";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
+import * as Auth from "../auth/Auth.ts";
 import * as Dictionary from "../dictionary/Dictionary.ts";
 import * as Database from "../persistence/Database.ts";
 import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
@@ -60,11 +62,13 @@ export const get = (path: string, cookie?: string) =>
 export const postForm = (
   path: string,
   fields: Record<string, string>,
-  options?: { readonly cookie?: string; readonly origin?: string | null },
+  options?: { readonly cookie?: string; readonly origin?: string | null; readonly ip?: string },
 ) =>
   send(
     HttpClientRequest.post(path, {
       headers: {
+        // Each form from an address of its own, so that the limits by address stay out of the way.
+        "x-test-ip": options?.ip ?? randomBytes(8).toString("hex"),
         ...(options?.origin === null ? {} : { origin: options?.origin ?? issuer }),
         ...(options?.cookie === undefined ? {} : { cookie: options.cookie }),
       },
@@ -74,12 +78,16 @@ export const postForm = (
 export const password = "a long test password";
 
 /** A new account, in the one currency a server without exchange rates has. */
-export const signUp = (email: string) =>
-  send(
-    HttpClientRequest.post("/api/auth/sign-up/email", {
-      headers: { origin: "http://localhost:3000" },
-    }).pipe(HttpClientRequest.bodyJsonUnsafe({ name: "Test", email, password, currency: "RUB" })),
-  );
+export const signUp = Effect.fnUntraced(function* (email: string) {
+  const auth = yield* Auth.Auth;
+  yield* auth.createUser({
+    email,
+    name: "Test",
+    password: Redacted.make(password),
+    currency: "RUB",
+    countryCode: undefined,
+  });
+});
 
 export const pkce = () => {
   const verifier = randomBytes(32).toString("base64url");

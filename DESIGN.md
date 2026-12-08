@@ -1196,6 +1196,29 @@ back link to Settings before it, and the column is Settings' width.
   its name takes the target's. The merged record is then deleted. Every delete and merge is one
   save: ZenMoney takes all of it, or it is undone here and a toast says so.
 
+### Sign in
+
+`/connect` is one narrow column under the mark: the title, then where the data is kept, a
+full-width segmented control, ZenMoney or AqMoney (`backend=aqmoney` in the URL), then that
+choice's sign-in, then the demo as a quiet line.
+
+- **ZenMoney** is the token field, Sign in, and the disabled Sign in with ZenMoney.
+- **AqMoney** is a muted line on what it means, then Sign in, primary, and Create account, outline.
+  Both leave for the server's own pages, so the password is never typed into the app.
+- **The server's pages** (`apps/server/src/oauth/pages.ts`) repeat this screen without a script: the
+  mark, the title with a muted line, the fields and one large button in the same column, in the
+  same colours, light or dark by the system, in the language the app was in. Sign in is email and
+  password. Create account is email, password (10 characters at least) and main currency. Each
+  links to the other in a quiet line. A refusal is a tinted red block above the button. Another app
+  that asks for access is named, and after the sign-in Allow access asks with Deny, outline, and
+  Allow, primary; AqMoney itself is not asked about.
+- **Back from the server** (`/connect/callback`) shows a spinner line while the sign-in completes.
+  An account made just now first asks: "Your account is ready", then Import from ZenMoney (a title
+  line, a muted paragraph on what it copies and that the token goes to the server once and is not
+  kept, the token field, Import), "or", and Start from scratch, outline. Either opens the app on a
+  full sync. A refused import says why in an Alert above Import. An account that already existed
+  opens straight away.
+
 ### Token
 
 `/token` shows the ZenMoney token this browser keeps, for signing in to another client. It is not
@@ -1207,7 +1230,39 @@ turns into Hide token and reveals the token under it on a `muted` line in the mo
 selectable as a whole, with Copy beside it (under it on a phone) that reads Copied for two seconds.
 The token is read from storage only when shown and is dropped when hidden, when the page is left
 and when the tab is hidden; it never enters the URL, the title, history state or a log. In the demo
-the card says there is no token instead of offering one.
+the card says there is no token instead of offering one, and on an AqMoney server, which has no
+ZenMoney sign-in token, it says that (and that the token kept for Also write to ZenMoney, when that
+is on, stays in the browser until it is turned off or the reader signs out); Settings does not link
+to it there.
+
+### Link with ZenMoney
+
+On an AqMoney server Settings has one more card, under Sync, "Link with ZenMoney", with a muted
+description (this account is a copy of the ZenMoney one). Two rows:
+
+- **Also write to ZenMoney**, a checkbox with its label and a muted description saying every change
+  is also sent to ZenMoney from this browser, that changes made in ZenMoney come here (a deletion is
+  shown first), and that the ZenMoney token is kept here until it is
+  turned off or the reader signs out. It is off by default. Ticking it opens a dialog with the token
+  field and Cancel and Turn on; one ZenMoney request proves the token before anything is kept, and a
+  refusal is an Alert in the dialog. Unticking turns it off and deletes the token at once. The same
+  checkbox is offered under the token field of the import form, and applies after the import.
+- **Sync with ZenMoney**, a `secondary` button at the end of a muted line saying what it does. It
+  opens a dialog: the token field (not asked when Also write to ZenMoney holds a token) and Compare,
+  which runs a dry run. The dialog then states "Send N to ZenMoney, receive M from ZenMoney, K
+  skipped", with a small table of transactions, accounts, categories, payees, planned operations and
+  deletions, one column each way, kinds with nothing left out, and a line that Confirm writes to both
+  accounts. Confirm runs it and the dialog says what was sent and received. When nothing goes either
+  way the dialog says both sides are in step and only Close is left. A failure is an Alert naming the
+  reason.
+
+While Also write to ZenMoney is on, the app's sync also brings ZenMoney's changes here without a
+dialog. When ZenMoney deleted something that is still here nothing is applied: the card opens with a
+default Alert (warning icon, the line that ZenMoney deleted something, a `secondary` small Review
+button that opens Sync with ZenMoney), and the sync status (Settings' Sync card, the rail button's
+tooltip) carries the same line. When ZenMoney missed a change the status adds a quiet muted line:
+ZenMoney is behind, use Sync with ZenMoney. If ZenMoney refuses the token the line says writing
+stopped and the checkbox is off.
 
 ### Landing
 

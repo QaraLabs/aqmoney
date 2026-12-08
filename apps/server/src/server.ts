@@ -6,10 +6,10 @@ import * as Layer from "effect/Layer";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 
+import * as AddressLimiter from "./auth/AddressLimiter.ts";
 import * as Auth from "./auth/Auth.ts";
 import * as Authentication from "./auth/Authentication.ts";
 import * as ClientMetadata from "./auth/ClientMetadata.ts";
-import * as AuthHttp from "./auth/http.ts";
 import * as RateLimiter from "./auth/RateLimiter.ts";
 import * as Banks from "./banks/Banks.ts";
 import * as Catalog from "./banks/Catalog.ts";
@@ -43,12 +43,9 @@ import * as ZenMoneyClient from "./zenmoney/ZenMoneyClient.ts";
 
 const layerRoutes = Layer.mergeAll(
   // Our own routes, for the web app.
-  Layer.mergeAll(
-    Http.layerHealthRoute,
-    AuthHttp.layerRoutes,
-    ZenMoneyHttp.layerRoutes,
-    BanksHttp.layerRoutes,
-  ).pipe(Layer.provide(Http.layerCors)),
+  Layer.mergeAll(Http.layerHealthRoute, ZenMoneyHttp.layerRoutes, BanksHttp.layerRoutes).pipe(
+    Layer.provide(Http.layerCors),
+  ),
   // ZenMoney's, with ZenMoney's own CORS and its 404 for everything else.
   SyncHttp.layerRoutes,
   SuggestHttp.layerRoutes,
@@ -83,6 +80,7 @@ const layerReceipts = Receipts.layer.pipe(Layer.provide(PluginHost.layer));
  * `Auth`, `TagSuggester` and `Database`.
  */
 export const layerApi = Layer.mergeAll(
+  AddressLimiter.layer,
   Authentication.layer,
   OAuth.layer,
   Mcp.layer,

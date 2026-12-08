@@ -67,7 +67,26 @@ const createCommand = Command.make(
   ),
 );
 
+const passwordCommand = Command.make(
+  "password",
+  {
+    db: dbFlag,
+    email: Flag.String("email").pipe(Flag.withDescription("The email the user signs in with.")),
+  },
+  ({ db, email }) =>
+    Effect.gen(function* () {
+      const password = yield* readPassword;
+      const auth = yield* Auth.Auth;
+      yield* auth.setPassword(email, password);
+      yield* Console.log(`Changed the password of ${email} and signed them out everywhere.`);
+    }).pipe(withAdmin(db)),
+).pipe(
+  Command.withDescription(
+    "Give a user a new password and sign them out everywhere. It is read as for `user create`.",
+  ),
+);
+
 export const userCommand = Command.make("user").pipe(
   Command.withDescription("Manage users."),
-  Command.withSubcommands([createCommand]),
+  Command.withSubcommands([createCommand, passwordCommand]),
 );

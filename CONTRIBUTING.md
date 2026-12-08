@@ -17,7 +17,7 @@ vp run ready      # check, test and build everything
 
 - `apps/web` is the TanStack Start application, one Cloudflare Worker. The build prerenders a
   single HTML shell into `apps/web/dist/client`, which Cloudflare serves for every page; the
-  worker (`apps/web/dist/server`) only renders the landing page (`/`) and answers `/api/receipt`. `vp run dev` and
+  worker (`apps/web/dist/server`) only renders the landing page (`/`) and answers `/api/receipt` and `/api/oauth-client`. `vp run dev` and
   `vp -C apps/web preview` run it in the Workers runtime locally.
 - `design/` holds the pen.dev design source, its exported previews, and the English dark demo
   screenshots it uses in `design/screens/`.

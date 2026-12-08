@@ -1,21 +1,23 @@
 # Running the AqMoney server
 
-`@aqmoney/server` (`apps/server`) is a ZenMoney-compatible API on Node 24. It is one process and one SQLite file. The web app does not call it yet. Ours runs at `https://api.aqmoney.app` ([how it is deployed](#how-apiaqmoneyapp-is-deployed)); the rest of this page covers running it yourself.
+`@aqmoney/server` (`apps/server`) is a ZenMoney-compatible API on Node 24. It is one process and one SQLite file. The web app can keep its data there. Ours runs at `https://api.aqmoney.app` ([how it is deployed](#how-apiaqmoneyapp-is-deployed)); the rest of this page covers running it yourself.
 
 ## Configuration
 
 Every setting of `serve` is a flag with an environment variable behind it. The flag wins.
 
-| Flag            | Variable              | Default                 | Meaning                                                                                             |
-| --------------- | --------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `--host`        | `AQMONEY_HOST`        | `127.0.0.1`             | Address to listen on.                                                                               |
-| `--port`        | `AQMONEY_PORT`        | `8080`                  | Port to listen on.                                                                                  |
-| `--public-url`  | `AQMONEY_PUBLIC_URL`  | `http://localhost:8080` | Where clients reach the server. Auth URLs are built from it.                                        |
-| `--db`          | `AQMONEY_DB`          | `data/aqmoney.db`       | The SQLite file, created if missing. Relative to the working directory.                             |
-| `--web-origins` | `AQMONEY_WEB_ORIGINS` | `http://localhost:3000` | Origins of the web app, comma-separated. Only they may call the server's own routes from a browser. |
-| `--rate-burst`  | `AQMONEY_RATE_BURST`  | `120`                   | Per-user request limit: requests in a burst.                                                        |
-| `--rate-every`  | `AQMONEY_RATE_EVERY`  | `500 millis`            | Per-user request limit: time for one request to come back.                                          |
-| `--rates-every` | `AQMONEY_RATES_EVERY` | `6 hours`               | How often exchange rates are fetched. `0` for never.                                                |
+| Flag            | Variable              | Default                 | Meaning                                                                                                                                                                                                                                                                                             |
+| --------------- | --------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--host`        | `AQMONEY_HOST`        | `127.0.0.1`             | Address to listen on.                                                                                                                                                                                                                                                                               |
+| `--port`        | `AQMONEY_PORT`        | `8080`                  | Port to listen on.                                                                                                                                                                                                                                                                                  |
+| `--public-url`  | `AQMONEY_PUBLIC_URL`  | `http://localhost:8080` | Where clients reach the server. Auth URLs are built from it.                                                                                                                                                                                                                                        |
+| `--db`          | `AQMONEY_DB`          | `data/aqmoney.db`       | The SQLite file, created if missing. Relative to the working directory.                                                                                                                                                                                                                             |
+| `--web-origins` | `AQMONEY_WEB_ORIGINS` | `http://localhost:3000` | Origins of the web app, comma-separated. Only they may call the server's own routes from a browser, and an app served from them signs in without the consent page.                                                                                                                                  |
+| `--sign-up`     | `AQMONEY_SIGN_UP`     | `false`                 | Let anyone create an account on the sign-up page. `user create` works either way.                                                                                                                                                                                                                   |
+| `--ip-header`   | `AQMONEY_IP_HEADER`   | none                    | The header in which the proxy in front names the caller's address, such as `cf-connecting-ip`. The limits on sign-ins and sign-ups count by it. Set it only when every request comes through that proxy: a caller could otherwise write it. Behind a proxy without it, all callers share one limit. |
+| `--rate-burst`  | `AQMONEY_RATE_BURST`  | `120`                   | Per-user request limit: requests in a burst.                                                                                                                                                                                                                                                        |
+| `--rate-every`  | `AQMONEY_RATE_EVERY`  | `500 millis`            | Per-user request limit: time for one request to come back.                                                                                                                                                                                                                                          |
+| `--rates-every` | `AQMONEY_RATES_EVERY` | `6 hours`               | How often exchange rates are fetched. `0` for never.                                                                                                                                                                                                                                                |
 
 These are read from the environment only. The first three are secrets, which must never show in the process list:
 
@@ -108,7 +110,13 @@ printf '%s\n' "$PASSWORD" | docker exec -i aqmoney-server aqmoney-server user cr
   --email dana@example.com --name Dana --currency KZT
 ```
 
-This is the same sign-up the web app makes, with the same checks. A refusal names better-auth's code, such as `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL`, `PASSWORD_TOO_SHORT` (under 8 characters), `VALIDATION_ERROR` (an unknown currency or country) or `CURRENCY_UNAVAILABLE` (no exchange rate yet).
+This is the same sign-up the sign-up page makes, with the same checks. A refusal names better-auth's code, such as `USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL`, `PASSWORD_TOO_SHORT` (under 10 characters), `VALIDATION_ERROR` (an unknown currency or country) or `CURRENCY_UNAVAILABLE` (no exchange rate yet).
+
+There is no reset by email. Give a user a new password, read the same way, with `user password`. It ends their sessions and every app's access:
+
+```sh
+docker exec -it aqmoney-server aqmoney-server user password --email dana@example.com
+```
 
 Then make a bearer token for a client of the ZenMoney-compatible API:
 

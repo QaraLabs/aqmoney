@@ -1,10 +1,18 @@
-// The only seam between the sync engine and where the data comes from: ZenMoney called directly from the browser,
-// or the in-memory demo.
+// The only seam between the sync engine and where the data comes from: ZenMoney or an AqMoney server, called directly
+// from the browser, or the in-memory demo.
 import { fromUnits, toUnits } from "#/lib/money";
+import { syncZenMoney, type ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
+import {
+  authorizedFetch,
+  oauthClient,
+  revokeSignIn,
+  type Tokens,
+} from "#/shared/api/aqmoney/oauth.ts";
 
-import { createDiffClient, type DiffClientOptions } from "./client";
+import { createDiffClient, type DiffClient, type DiffClientOptions } from "./client";
 import { demoReceipt, fetchReceipt, type ReceiptDetails } from "./receipts";
 import type { Account, DiffPayload, DiffResponse, Transaction } from "./schema";
+import type { AqMoneySignIn, SignIn, SignInStore } from "./storage";
 
 /** What the sync engine needs. */
 export interface SyncSource {
@@ -15,17 +23,17 @@ export interface SyncSource {
 }
 
 export interface DataSource extends SyncSource {
+  /** An AqMoney server only: ends the stored sign-in there. Call it before the stored one is deleted. */
+  revoke?: () => Promise<void>;
   /** The items of a receipt by its QR text. Rejects with ReceiptUnavailableError. */
   receipt: (code: string) => Promise<ReceiptDetails>;
+  /** An AqMoney server only: syncs both ways with the ZenMoney account it was copied from. */
+  syncZenMoney?: (zenmoneyToken: string, dryRun: boolean) => Promise<ZenMoneySyncReport>;
 }
 
 const now = () => Math.floor(Date.now() / 1000);
 
-export function zenmoneySource(
-  token: string,
-  options: Omit<DiffClientOptions, "token"> = {},
-): DataSource {
-  const client = createDiffClient({ ...options, token });
+function diffSource(client: DiffClient): SyncSource {
   return {
     pull: (serverTimestamp) => client.diff({ currentClientTimestamp: now(), serverTimestamp }),
     push: (changes, serverTimestamp) => {
@@ -38,7 +46,64 @@ export function zenmoneySource(
       }
       return client.diff({ ...changes, currentClientTimestamp: clock, serverTimestamp });
     },
-    receipt: (code) => fetchReceipt(token, code),
+  };
+}
+
+export function zenmoneySource(
+  token: string,
+  options: Omit<DiffClientOptions, "token"> = {},
+): DataSource {
+  const client = createDiffClient({ ...options, token });
+  return { ...diffSource(client), receipt: (code) => fetchReceipt(token, code) };
+}
+
+const tokensOf = ({ token, aqmoney }: SignIn): Tokens | undefined =>
+  aqmoney && {
+    accessToken: token,
+    refreshToken: aqmoney.refreshToken,
+    expiresAt: aqmoney.expiresAt,
+  };
+
+/**
+ * An AqMoney server: ZenMoney's protocol at the server's address, with its own tokens, refreshed as they run out and
+ * written back through `store`. Receipts come from the server's own /parse_qr_code/, not through the app's worker.
+ */
+export function aqmoneySource(
+  token: string,
+  aqmoney: AqMoneySignIn,
+  store: SignInStore,
+  options: Pick<DiffClientOptions, "fetch"> & { origin?: string } = {},
+): DataSource {
+  const { server } = aqmoney;
+  const origin = options.origin ?? globalThis.location.origin;
+  const signed = authorizedFetch(
+    server,
+    oauthClient(origin).clientId,
+    { accessToken: token, refreshToken: aqmoney.refreshToken, expiresAt: aqmoney.expiresAt },
+    {
+      read: async () => {
+        const stored = await store.read();
+        return stored && tokensOf(stored);
+      },
+      write: (tokens) =>
+        store.write({
+          token: tokens.accessToken,
+          aqmoney: { server, refreshToken: tokens.refreshToken, expiresAt: tokens.expiresAt },
+        }),
+    },
+    { fetch: options.fetch },
+  );
+  const client = createDiffClient({ baseUrl: server, fetch: signed });
+  return {
+    ...diffSource(client),
+    revoke: async () => {
+      const stored = await store.read();
+      const refreshToken = stored?.aqmoney?.refreshToken ?? aqmoney.refreshToken;
+      revokeSignIn(server, oauthClient(origin).clientId, refreshToken, options.fetch);
+    },
+    receipt: (code) => fetchReceipt(null, code, { url: `${server}/parse_qr_code/`, fetch: signed }),
+    syncZenMoney: (zenmoneyToken, dryRun) =>
+      syncZenMoney(server, zenmoneyToken, dryRun, { fetch: signed }),
   };
 }
 

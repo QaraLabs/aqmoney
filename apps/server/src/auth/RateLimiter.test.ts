@@ -18,6 +18,8 @@ const layerLimiter = RateLimiter.layer.pipe(
       dbPath: ":memory:",
       authSecret: Redacted.make("unused"),
       webOrigins: [],
+      signUp: false,
+      ipHeader: Option.none(),
       rateBurst: 2,
       rateEvery: Duration.millis(500),
       ratesEvery: Duration.zero,

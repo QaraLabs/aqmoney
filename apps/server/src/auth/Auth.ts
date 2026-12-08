@@ -18,7 +18,7 @@ import * as Database from "../persistence/Database.ts";
 import * as authSchema from "../persistence/schema/auth.ts";
 import { objects } from "../persistence/schema/documents.ts";
 import * as ClientMetadata from "./ClientMetadata.ts";
-import { authOptions, mcpResource } from "./options.ts";
+import { authOptions, mcpResource, minPasswordLength } from "./options.ts";
 
 /** A signed-in better-auth user, as far as the rest of the server needs one. */
 export interface AuthUser {
@@ -56,6 +56,13 @@ export class SignUpRefused extends Schema.TaggedError<SignUpRefused>()("SignUpRe
   }
 }
 
+/** The new password is too short or too long. */
+export class PasswordRefused extends Schema.TaggedError<PasswordRefused>()("PasswordRefused", {}) {
+  override get message(): string {
+    return `The password must be ${minPasswordLength} to 128 characters long`;
+  }
+}
+
 /** No user signed up with this email. */
 export class UserNotFound extends Schema.TaggedError<UserNotFound>()("UserNotFound", {}) {
   override get message(): string {
@@ -77,15 +84,20 @@ export class Auth extends Context.Service<
   Auth,
   {
     /**
-     * Answers a request to one of better-auth's endpoints under /api/auth: sign-up, sign-in,
-     * session, and the OAuth provider's, which only oauth/OAuth.ts calls.
+     * Answers a request to one of better-auth's endpoints under /api/auth. None is served: only
+     * oauth/OAuth.ts calls them, behind its own pages and limits.
      */
     readonly handle: (request: Request) => Effect.Effect<Response>;
     /**
-     * Signs a user up as the sign-up endpoint does, with its validation, and leaves them signed
+     * Signs a user up as better-auth's endpoint does, with its validation, and leaves them signed
      * out. Their ZenMoney user is created at their first API call, as after any sign-up.
      */
     readonly createUser: (user: NewUser) => Effect.Effect<void, SignUpRefused>;
+    /** Gives the user a new password and ends every session and OAuth token they have. */
+    readonly setPassword: (
+      email: string,
+      password: Redacted.Redacted<string>,
+    ) => Effect.Effect<void, UserNotFound | PasswordRefused>;
     /**
      * A new session of the user with this email, for a client that cannot sign in: its token is
      * a bearer token of the ZenMoney-compatible API. It lives as a signed-in session does: until
@@ -295,6 +307,22 @@ const make = Effect.gen(function* () {
           (await auth.$context).internalAdapter.deleteSession(token),
         );
       }
+    }),
+    setPassword: Effect.fn("Auth.setPassword")(function* (email, password) {
+      const text = Redacted.value(password);
+      if (text.length < minPasswordLength || text.length > 128) return yield* new PasswordRefused();
+      const found = yield* Effect.promise(async () => {
+        const { internalAdapter, password: passwords } = await auth.$context;
+        const user = (await internalAdapter.findUserByEmail(email.toLowerCase()))?.user;
+        if (user === undefined) return false;
+        await internalAdapter.updatePassword(user.id, await passwords.hash(text));
+        await internalAdapter.deleteUserSessions(user.id);
+        const { oauthAccessToken, oauthRefreshToken } = authSchema;
+        await db.delete(oauthAccessToken).where(eq(oauthAccessToken.userId, user.id));
+        await db.delete(oauthRefreshToken).where(eq(oauthRefreshToken.userId, user.id));
+        return true;
+      });
+      if (!found) return yield* new UserNotFound();
     }),
     createToken: Effect.fn("Auth.createToken")(function* (email: string) {
       const session = yield* Effect.promise(async () => {
