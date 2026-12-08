@@ -1,7 +1,5 @@
 name: CI
 
-# Checks every pull request and main. Deploying is deploy-web.yml's job. Other branches run nothing
-# until they have a PR, so a branch with a PR is not checked twice.
 on:
   push:
     branches: [main]
@@ -10,7 +8,6 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch or PR supersedes the run in progress.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -19,12 +16,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      # The whole history with its tags: the build names its version from the last release tag
-      # and the commits since (vite.config.ts).
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          # ZenMoney's artwork (contrib/banks, contrib/zerro) and bank plugins (contrib/ZenPlugins)
           submodules: true
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:

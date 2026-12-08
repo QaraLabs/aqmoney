@@ -1,8 +1,5 @@
 name: Deploy web
 
-# main deploys to production; a pull request from this repository uploads a preview. Run by hand,
-# it deploys the chosen branch: main to production, any other to its preview. It runs beside CI,
-# not after it: branch protection keeps main to what CI passed, and Alchemy builds the app itself.
 on:
   push:
     branches: [main]
@@ -12,14 +9,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch or PR supersedes the deploy in progress.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Cloudflare, set up as docs/operations/deployment.md describes. A fork without the secret, and a
-  # PR from a fork (which gets no secrets), skip the deploy. A job's `if` cannot read secrets.
   enabled:
     runs-on: ubuntu-latest
     outputs:
@@ -37,7 +31,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    # A GitHub deployment with the URL it serves, so a PR shows "View deployment".
     environment:
       name: ${{ github.event_name != 'pull_request' && github.ref_name == 'main' && 'production' || 'preview' }}
       url: ${{ steps.deploy.outputs.url }}
@@ -46,8 +39,6 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       ALCHEMY_TELEMETRY_DISABLED: "1"
     steps:
-      # The whole history with its tags: the build names its version from the last release tag
-      # and the commits since (vite.config.ts). The submodules hold the bank artwork it bundles.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -58,11 +49,6 @@ jobs:
           cache: true
           run-install: false
       - run: vp install --frozen-lockfile
-      # Alchemy (apps/web/alchemy.run.ts) builds the app and deploys it. Stage `prod` is the
-      # Worker; any other stage is a branch's preview, a version of it that takes no traffic.
-      # The deploy is named in Cloudflare's list of versions by the build's version
-      # (vite.config.ts): the last release, plus the commits on top past it. Before the first
-      # release tag `git describe` fails, and the name is the commit instead.
       - name: Deploy
         id: deploy
         working-directory: apps/web
@@ -77,7 +63,6 @@ jobs:
               | sed -E 's|^@aqmoney/web@||; s|-([0-9]+)-g([0-9a-f]+)$|+\1.\2|')
             export AQMONEY_DEPLOY_MESSAGE="${version:-${SHA::7}}"
           else
-            # The preview's stage is its URL's prefix: <stage>-aqmoney.<subdomain>.workers.dev.
             stage=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-40)
             if [ "$stage" = prod ]; then echo "A branch named prod would deploy to production." >&2; exit 1; fi
             export AQMONEY_DEPLOY_MESSAGE="$BRANCH ${SHA::7}"
@@ -87,7 +72,6 @@ jobs:
             | sed -n '/^{/,$p' | jq -r .url)
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "sha=${SHA::7}" >> "$GITHUB_OUTPUT"
-      # One comment on the PR, updated on every upload.
       - uses: marocchino/sticky-pull-request-comment@v3.0.5
         if: github.event_name == 'pull_request'
         with:

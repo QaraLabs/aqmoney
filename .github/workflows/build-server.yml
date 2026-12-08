@@ -1,7 +1,5 @@
 name: Build server
 
-# Tests apps/server and publishes its image, ghcr.io/qaralabs/aqmoney-server, tagged with the
-# commit and `main`. Running it is up to the host: this repository holds nothing about where.
 on:
   push:
     branches: [main]
@@ -15,7 +13,6 @@ on:
       - .github/workflows/build-server.yml
   workflow_dispatch:
 
-# A newer push makes an older build pointless, so `main` always names the latest commit.
 concurrency:
   group: build-server
   cancel-in-progress: true
