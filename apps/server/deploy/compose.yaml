@@ -1,0 +1,28 @@
+# api.aqmoney.app: the server and the Cloudflare tunnel in front of it. deploy.sh runs it.
+name: aqmoney
+x-logging: &logging
+  driver: local
+  options: { max-size: 20m, max-file: "3" }
+services:
+  server:
+    image: aqmoney-server:latest
+    container_name: aqmoney-server
+    restart: unless-stopped
+    env_file: server.env
+    volumes: [data:/data]
+    logging: *logging
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: aqmoney-tunnel
+    restart: unless-stopped
+    env_file: tunnel.env
+    command: tunnel --no-autoupdate run
+    # The tunnel's target is localhost:8080, so it shares the server's network. No port is published.
+    network_mode: service:server
+    depends_on: [server]
+    logging: *logging
+volumes:
+  data:
+    # External, so `docker compose down --volumes` cannot delete it.
+    name: aqmoney-server
+    external: true
