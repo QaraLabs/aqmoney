@@ -1,6 +1,6 @@
 # Running the AqMoney server
 
-`@aqmoney/server` (`apps/server`) is a ZenMoney-compatible API on Node 24. It is one process and one SQLite file. The web app can keep its data there. Ours runs at `https://api.aqmoney.app` ([how it is deployed](#how-apiaqmoneyapp-is-deployed)); the rest of this page covers running it yourself.
+`@aqmoney/server` (`apps/server`) is a ZenMoney-compatible API on Node 24. It is one process and one SQLite file. The web app can keep its data there. Ours runs at `https://api.aqmoney.app`, from the image CI publishes; this page covers running it yourself.
 
 ## Configuration
 
@@ -228,30 +228,7 @@ To restore, stop the server, replace `aqmoney.db` with the copy, delete `aqmoney
 ## Upgrade
 
 1. Back up the database.
-2. Build the new image.
+2. Build the new image, or pull `ghcr.io/qaralabs/aqmoney-server:main`, which CI publishes from every change to the server on `main` (`.github/workflows/build-server.yml`), also tagged with its commit.
 3. Replace the container, keeping the volume and the secret: `docker rm -f aqmoney-server`, then the `docker run` above.
 
-The server applies pending database migrations when it starts, before it answers `/health`. So does every other command. Migrations only go forward: to return to an older version, restore the backup taken before the upgrade.
-
-## How api.aqmoney.app is deployed
-
-`.github/workflows/server.yml` runs on a push to `main` that touches the server, or by hand from the Actions tab. It tests the server, pushes `ghcr.io/qaralabs/aqmoney-server:<commit>`, joins our tailnet and deploys that image over SSH. `/health` must answer before the run passes.
-
-The host runs it as the user `deploy`, who has no password and no sudo, in rootless Docker. `/home/deploy/aqmoney` holds:
-
-- `compose.yaml` and `deploy.sh`, copies of the files in `apps/server/deploy`. A push does not update them: copy them over by hand after a change.
-- `server.env`, the settings and secrets above, and `tunnel.env`, the Cloudflare tunnel's `TUNNEL_TOKEN`. They exist only there.
-
-The database is the external volume `aqmoney-server`. Each deploy first copies it to `/data/backups` and keeps the last five copies. They are on the same disk, so they cover a bad migration and not a lost machine.
-
-The GitHub environment `server` accepts only `main`. It holds the secret `DEPLOY_SSH_KEY`, a key that can run nothing on the host but `deploy.sh`, and the variables `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE` of a Tailscale trust credential. That credential accepts only this repository's `server` environment and gives out only `tag:ci`, which reaches only the host's SSH port.
-
-Run a command, or go back to the image before (after a migration, restore its backup too):
-
-```sh
-ssh deploy@<host>
-docker exec -it aqmoney-server aqmoney-server user create --email dana@example.com --name Dana --currency KZT
-docker images ghcr.io/qaralabs/aqmoney-server
-docker tag ghcr.io/qaralabs/aqmoney-server:<commit> aqmoney-server:latest
-cd ~/aqmoney && docker compose up -d --wait
-```
+The server applies pending database migrations when it starts, before it answers `/health`. So does every other command. Before it applies any, it copies the database to `backups/` beside the file (`/data/backups` in the image) and keeps the last five copies. Migrations only go forward: to return to an older version, restore the copy taken before the upgrade. The copies are on the same disk, so they cover a bad migration and not a lost machine.
