@@ -1,0 +1,24 @@
+diff --git a/lib/Workers/WorkerProvider.js b/lib/Workers/WorkerProvider.js
+index df8c47c7372fa1f523df49de823ced71c357000c..da6e9e3e59c37e7dd96648ded28c504d5e1758d6 100644
+--- a/lib/Workers/WorkerProvider.js
++++ b/lib/Workers/WorkerProvider.js
+@@ -2013,7 +2013,6 @@ export const LiveWorkerProvider = () => Provider.effect(Worker, Effect.gen(funct
+             ["limits", news.limits],
+             ["workersDev", news.workersDev],
+             ["access", news.access],
+-            ["vite", news.vite],
+         ].flatMap(([key, value]) => (value !== undefined ? [key] : []));
+         if (forbidden.length > 0) {
+             return yield* new WorkerVersionConfigError({
+diff --git a/src/Workers/WorkerProvider.ts b/src/Workers/WorkerProvider.ts
+index 6919ec467d80e68e97ec71a56473492a7de149ef..c9d4a9d641023fdc6234b57b784afb74fff822be 100644
+--- a/src/Workers/WorkerProvider.ts
++++ b/src/Workers/WorkerProvider.ts
+@@ -2732,7 +2732,6 @@ export const LiveWorkerProvider = () =>
+             ["limits", news.limits],
+             ["workersDev", news.workersDev],
+             ["access", news.access],
+-            ["vite", news.vite],
+           ] as const
+         ).flatMap(([key, value]) => (value !== undefined ? [key] : []));
+         if (forbidden.length > 0) {
