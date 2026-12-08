@@ -19,8 +19,7 @@ services:
     restart: unless-stopped
     env_file: tunnel.env
     command: tunnel --no-autoupdate run
-    # It shares the server's network, where the tunnel's target, http://aqmoney-server:8080, resolves.
-    # No port is published.
+    # The tunnel's target is localhost:8080, so it shares the server's network. No port is published.
     network_mode: service:server
     depends_on: [server]
     logging: *logging
