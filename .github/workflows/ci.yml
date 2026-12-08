@@ -39,16 +39,6 @@ jobs:
       - run: vp check
       - run: vp run -r test
       - run: vp run -r build
-      # What the deploy needs: the worker and its config (dist/server, wrangler.json included), the
-      # files it serves (dist/client), and the pointer Wrangler follows to that config
-      # (.wrangler/deploy/config.json). Hidden files are part of it: .assetsignore and .wrangler.
-      - uses: actions/upload-artifact@v7
-        with:
-          name: app
-          include-hidden-files: true
-          path: |
-            apps/web/dist
-            apps/web/.wrangler/deploy/config.json
 
   deploy:
     needs: check
@@ -60,61 +50,57 @@ jobs:
     # A GitHub deployment with the URL it serves, so a PR shows "View deployment".
     environment:
       name: ${{ github.event_name == 'push' && 'production' || 'preview' }}
-      url: ${{ steps.deploy.outputs.url || steps.preview.outputs.url }}
+      url: ${{ steps.deploy.outputs.url }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # Wrangler appends a JSON line per command here; the URLs come from it, not from its log.
-      WRANGLER_OUTPUT_FILE_PATH: ${{ github.workspace }}/wrangler.ndjson
+      ALCHEMY_TELEMETRY_DISABLED: "1"
     steps:
+      # The build names its version from the last release tag and the commits since, and reads
+      # the bank artwork from the submodules, as in the check job.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          submodules: true
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: "24"
           cache: true
           run-install: false
       - run: vp install --frozen-lockfile
-      # the paths are relative to apps/web, the artifact's common root
-      - uses: actions/download-artifact@v8
-        with:
-          name: app
-          path: apps/web
-      # Wrangler, run in apps/web, follows .wrangler/deploy/config.json to the built config. No
-      # `--config`: that would deploy the source wrangler.jsonc instead of the build.
-      # Cloudflare lists the deployment as the build's version, as the build names it
+      # Alchemy (apps/web/alchemy.run.ts) builds the app and deploys it. Stage `prod` is the
+      # Worker; any other stage is a pull request's preview, a version of it that takes no
+      # traffic. The deploy is named in Cloudflare's list of versions by the build's version
       # (vite.config.ts): the last release, plus the commits on top past it. Before the first
-      # release tag `git describe` fails, and the message is the commit instead.
+      # release tag `git describe` fails, and the name is the commit instead.
       - name: Deploy
         id: deploy
-        if: github.event_name == 'push'
         working-directory: apps/web
         env:
           APP_DOMAIN: ${{ vars.APP_DOMAIN }}
-        run: |
-          version=$({ git describe --tags --match '@aqmoney/web@*' 2>/dev/null || true; } \
-            | sed -E 's|^@aqmoney/web@||; s|-([0-9]+)-g([0-9a-f]+)$|+\1.\2|')
-          vp exec wrangler deploy ${APP_DOMAIN:+--domain "$APP_DOMAIN"} --message "${version:-${GITHUB_SHA::7}}"
-          url=${APP_DOMAIN:+https://$APP_DOMAIN}
-          echo "url=${url:-$(jq -r 'select(.type == "deploy") | .targets[] | select(endswith(".workers.dev"))' "$WRANGLER_OUTPUT_FILE_PATH" | head -1)}" >> "$GITHUB_OUTPUT"
-      # A PR: a version with a preview URL, <branch>-<worker>.<subdomain>.workers.dev, that
-      # production does not serve.
-      - name: Preview
-        id: preview
-        if: github.event_name == 'pull_request'
-        working-directory: apps/web
-        env:
+          EVENT: ${{ github.event_name }}
           BRANCH: ${{ github.head_ref }}
-          SHA: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          alias=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-40)
-          vp exec wrangler versions upload --preview-alias "$alias" --message "$BRANCH ${SHA::7}"
-          echo "url=$(jq -r 'select(.type == "version-upload") | .preview_alias_url' "$WRANGLER_OUTPUT_FILE_PATH")" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = push ]; then
+            stage=prod
+            version=$({ git describe --tags --match '@aqmoney/web@*' 2>/dev/null || true; } \
+              | sed -E 's|^@aqmoney/web@||; s|-([0-9]+)-g([0-9a-f]+)$|+\1.\2|')
+            export AQMONEY_DEPLOY_MESSAGE="${version:-${SHA::7}}"
+          else
+            # The preview's stage is its URL's prefix: <stage>-aqmoney.<subdomain>.workers.dev.
+            stage=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-40)
+            if [ "$stage" = prod ]; then echo "A branch named prod would deploy to production." >&2; exit 1; fi
+            export AQMONEY_DEPLOY_MESSAGE="$BRANCH ${SHA::7}"
+          fi
+          vp exec alchemy deploy --stage "$stage" --yes --no-input
+          url=$(vp exec alchemy state read "AqMoneyWeb/$stage/output" --backend cloudflare --log-level error --no-input \
+            | sed -n '/^{/,$p' | jq -r .url)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "sha=${SHA::7}" >> "$GITHUB_OUTPUT"
       # One comment on the PR, updated on every upload.
       - uses: marocchino/sticky-pull-request-comment@v3.0.5
         if: github.event_name == 'pull_request'
         with:
           header: preview
-          message: "**Preview:** ${{ steps.preview.outputs.url }} (`${{ steps.preview.outputs.sha }}`)"
+          message: "**Preview:** ${{ steps.deploy.outputs.url }} (`${{ steps.deploy.outputs.sha }}`)"

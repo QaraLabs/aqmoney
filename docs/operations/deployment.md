@@ -1,6 +1,8 @@
 # Deploying your own
 
-The app runs on Cloudflare's free plan as one Worker, `aqmoney`. CI (`.github/workflows/ci.yml`) deploys `main` to production and uploads every pull request as a preview at `https://<branch>-aqmoney.<your-subdomain>.workers.dev`.
+The app runs on Cloudflare's free plan as one Worker, `aqmoney`. [Alchemy](https://alchemy.run) deploys it from `apps/web/alchemy.run.ts`; what the Worker is (its entry, compatibility settings, routing and the receipt rate limit) lives in `apps/web/worker.config.ts`, which `vp dev` and `vp build` read too. CI (`.github/workflows/ci.yml`) deploys `main` to production and uploads every pull request as a preview at `https://<branch>-aqmoney.<your-subdomain>.workers.dev`.
+
+Alchemy keeps what it deployed in a state store inside the Cloudflare account, created on the first deploy. CI and a maintainer's machine therefore see the same state. The stage `prod` is the Worker itself. Any other stage is a pull request's preview: a version of the production Worker that takes no traffic, named after the branch. Deploy `prod` once before the first preview.
 
 1. Fork the repository and sign up at Cloudflare. A custom domain is optional; its zone must be on the same Cloudflare account.
 2. Create an API token from the **Edit Cloudflare Workers** template (scope its zone policy to your domain).
@@ -14,4 +16,10 @@ The app runs on Cloudflare's free plan as one Worker, `aqmoney`. CI (`.github/wo
 
 4. Push to `main`. Without the token the deploy job skips itself, so a fork that only wants CI needs none of this.
 
-By hand: `vp run @aqmoney/web#deploy` builds and runs `wrangler deploy` (add `--domain` for a custom domain). Wrangler deploys the built config, `apps/web/dist/server/wrangler.json`, which the build points it to.
+By hand, from `apps/web`, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set, or after adding the account to Alchemy's profile with `vp exec alchemy profile edit --add Cloudflare`:
+
+```sh
+APP_DOMAIN=money.example.com vp run deploy --stage prod
+```
+
+Without `--stage`, Alchemy deploys a stage of your own, `live_<user>`, as a preview of `prod` at `https://live-<user>-aqmoney.<your-subdomain>.workers.dev`.

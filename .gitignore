@@ -11,6 +11,8 @@ coverage/
 .nitro/
 .tanstack/
 .wrangler/
+# Alchemy's local logs and build cache; its state lives in the Cloudflare account
+.alchemy/
 # local-only research notes: never committed
 docs/research/
 # local agent tooling; the release-video skill is the project's own and is committed
