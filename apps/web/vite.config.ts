@@ -14,6 +14,8 @@ import viteReact from "@vitejs/plugin-react";
 import { z } from "zod";
 import tailwindcss from "@tailwindcss/vite";
 
+import * as Worker from "./worker.config.ts";
+
 const clientOutDir = fileURLToPath(new URL("dist/client/", import.meta.url));
 
 // The prerendered shell is the same page for every URL. The framework renders it for `/_shell`,
@@ -120,7 +122,7 @@ const config = defineConfig({
     // which the `prepare` compile reads too.
     paraglideVitePlugin({ project: "./project.inlang" }),
     tailwindcss(),
-    // One Cloudflare Worker, `aqmoney` (wrangler.jsonc, src/server.ts), serves the app. Its
+    // One Cloudflare Worker, `aqmoney` (worker.config.ts, src/server.ts), serves the app. Its
     // app pages are static: the build prerenders one HTML shell, and every app route renders in
     // the browser, so finance data never passes through server rendering. Cloudflare serves the
     // shell as an asset for every page (`not_found_handling`), for free and without running the
@@ -128,7 +130,30 @@ const config = defineConfig({
     // it renders in the reader's language, and for the receipt call (routes/api/receipt), the one
     // request a browser cannot make itself. Tests run in Node, not in the Workers runtime the
     // plugin starts.
-    !process.env.VITEST && cloudflare({ viteEnvironment: { name: "ssr" } }),
+    // Under Alchemy (alchemy.run.ts: `alchemy dev` and deploys) its own Cloudflare plugin builds
+    // the worker from the stack's settings, and this one stands down.
+    !process.env.VITEST &&
+      process.env.ALCHEMY_CLOUDFLARE_VITE_INJECTED !== "1" &&
+      cloudflare({
+        viteEnvironment: { name: "ssr" },
+        config: {
+          name: "aqmoney",
+          main: Worker.main,
+          compatibility_date: Worker.compatibilityDate,
+          compatibility_flags: Worker.compatibilityFlags,
+          assets: {
+            run_worker_first: Worker.runWorkerFirst,
+            not_found_handling: "single-page-application",
+          },
+          ratelimits: [
+            {
+              name: "RECEIPT_LIMIT",
+              namespace_id: String(Worker.receiptLimit.namespaceId),
+              simple: { limit: Worker.receiptLimit.limit, period: Worker.receiptLimit.period },
+            },
+          ],
+        },
+      }),
     tanstackStart({
       spa: {
         enabled: true,

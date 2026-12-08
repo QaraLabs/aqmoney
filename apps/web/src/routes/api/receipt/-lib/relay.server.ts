@@ -1,11 +1,11 @@
 // The app's only server code: the one ZenMoney call a browser cannot make itself. ZenMoney's apps
 // read a fiscal receipt's items with POST /parse_qr_code/, which, unlike the sync API, sends no
 // CORS headers. This forwards that call and nothing else, to that one URL. It keeps nothing: no
-// storage, no logs (observability is off in wrangler.jsonc); the user's token and the receipt's QR
+// storage, no logs (observability is off in alchemy.run.ts); the user's token and the receipt's QR
 // text pass through and are never read beyond the checks below, or kept.
 import { z } from "zod/mini";
 
-/** Cloudflare's rate limiting binding (`ratelimits` in wrangler.jsonc). */
+/** Cloudflare's rate limiting binding (`receiptLimit` in worker.config.ts). */
 export interface RateLimit {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }

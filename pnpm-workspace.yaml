@@ -5,6 +5,7 @@ packages:
 catalogMode: prefer
 
 catalog:
+  "@alchemy.run/cloudflare": 2.0.0-beta.88
   "@base-ui/react": ^1.9.0
   "@better-auth/cimd": 1.7.29
   "@better-auth/oauth-provider": 1.7.29
@@ -21,6 +22,7 @@ catalog:
   "@tanstack/react-db": 1.0.0-rc.1.7
   "@tanstack/react-virtual": ^3.14.31
   "@types/node": ^26.6.5
+  alchemy: 2.0.0-beta.88
   better-auth: 1.7.29
   class-variance-authority: ^0.7.1
   cmdk: ^1.1.1
@@ -37,7 +39,6 @@ catalog:
   typescript: ^7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
-  wrangler: ^4.170.0
 
 overrides:
   vite@*: "catalog:"

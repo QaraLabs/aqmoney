@@ -1,6 +1,6 @@
 // The worker: the receipt call (/api/*) and the landing page (`/`), which it renders for each
 // request in the reader's language. Every other page is the prerendered shell, served as a static
-// file without the worker (wrangler.jsonc).
+// file without the worker (worker.config.ts).
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
 import { paraglideMiddleware } from "#/shared/i18n/server.js";
