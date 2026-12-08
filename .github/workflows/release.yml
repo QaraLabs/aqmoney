@@ -1,24 +1,75 @@
 name: Release
 
+# One version for the app and the server: `vx.y.z` tags the commit where `changeset version`
+# bumped both to x.y.z (CONTRIBUTING.md#releases). The release publishes the server image as that
+# version, then the GitHub release with both changelogs. The app is not deployed here: main
+# deploys on every push (deploy-web.yml), and a build names itself after the last tag.
 on:
   push:
     tags:
-      - "@aqmoney/web@*"
+      - "v*.*.*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  github-release:
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        name: Check the tag against both packages
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          for package in apps/web apps/server; do
+            found=$(jq -r .version "$package/package.json")
+            if [ "$found" != "$version" ]; then
+              echo "::error::$TAG tags $package at $found. Tag the commit that changeset version made."
+              exit 1
+            fi
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  server-image:
+    needs: version
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-server.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  github-release:
+    needs: [version, server-image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          version="${TAG#@aqmoney/web@}"
-          awk -v v="$version" '$0 == "## " v { on = 1; next } /^## / { on = 0 } on' \
-            apps/web/CHANGELOG.md > notes.md
-          gh release create "$TAG" --title "v$version" --notes-file notes.md --verify-tag
+          # This version's section of a changelog, left out when Changesets bumped the package only
+          # to keep the versions together.
+          section() {
+            [ -f "$1" ] || return 0
+            awk -v v="$VERSION" '$0 == "## " v { on = 1; next } /^## / { on = 0 } on' "$1" \
+              | sed '/^No changes in this release\.$/d'
+          }
+          {
+            for part in "App:apps/web/CHANGELOG.md" "Server:apps/server/CHANGELOG.md"; do
+              notes=$(section "${part#*:}")
+              if [ -n "$(printf '%s' "$notes" | tr -d '[:space:]')" ]; then
+                printf '## %s\n%s\n\n' "${part%%:*}" "$notes"
+              fi
+            done
+            echo "Server image: \`ghcr.io/qaralabs/aqmoney-server:$VERSION\`"
+          } > notes.md
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag

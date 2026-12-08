@@ -228,7 +228,7 @@ To restore, stop the server, replace `aqmoney.db` with the copy, delete `aqmoney
 ## Upgrade
 
 1. Back up the database.
-2. Build the new image, or pull `ghcr.io/qaralabs/aqmoney-server:main`, which CI publishes from every change to the server on `main` (`.github/workflows/build-server.yml`), also tagged with its commit.
+2. Build the new image, or pull a published one: `ghcr.io/qaralabs/aqmoney-server:latest` is the last release, and `:x.y.z` a given one, the same version as the app it was released with. `:main` is every change to the server on `main` (`.github/workflows/build-server.yml`), also tagged with its commit.
 3. Replace the container, keeping the volume and the secret: `docker rm -f aqmoney-server`, then the `docker run` above.
 
 The server applies pending database migrations when it starts, before it answers `/health`. So does every other command. Before it applies any, it copies the database to `backups/` beside the file (`/data/backups` in the image) and keeps the last five copies. Migrations only go forward: to return to an older version, restore the copy taken before the upgrade. The copies are on the same disk, so they cover a bad migration and not a lost machine.

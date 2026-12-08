@@ -26,25 +26,29 @@ vp run ready      # check, test and build everything
 
 ## Releases
 
-One package, one version: `@aqmoney/web` is the app, released with
-[Changesets](https://github.com/changesets/changesets).
+One version for the app and the server: `@aqmoney/web` and `@aqmoney/server` are released together
+with [Changesets](https://github.com/changesets/changesets) and always carry the same version.
 
-- A change a user would notice comes with a changeset: run `vp exec changeset`, pick `patch`,
-  `minor` or `major`, and write one line for users. Commit it with the change.
+- A change a user would notice comes with a changeset: run `vp exec changeset`, pick the package it
+  changes (the app, the server, or both), `patch`, `minor` or `major`, and write one line for
+  users. Commit it with the change.
 - To release, on an up-to-date `main`:
 
   ```bash
-  vp exec changeset version   # bump apps/web/package.json, write apps/web/CHANGELOG.md
+  vp exec changeset version   # bump both packages, write their CHANGELOG.md
   vp check --fix
-  git commit -am "chore: release x.y.z"
-  vp exec changeset git-tag   # tag @aqmoney/web@x.y.z
-  git push && git push --tags
+  version=$(jq -r .version apps/web/package.json)
+  git commit -am "chore: release $version"
+  git tag "v$version"
+  git push origin main "v$version"
   ```
 
-  The tag publishes a GitHub release with that version's changelog (`.github/workflows/release.yml`).
+  The tag publishes the server image as `ghcr.io/qaralabs/aqmoney-server:x.y.z` and `latest`, then
+  a GitHub release with that version's changelogs (`.github/workflows/release.yml`).
 
-- `main` deploys on every push, release or not. A build names itself after the last release and the
-  commits on top of it, `1.0.0+3.ab12cd3`; Settings and the Cloudflare deployment show it.
+- `main` deploys the app and publishes the server image as `main` on every push, release or not. An
+  app build names itself after the last release and the commits on top of it, `1.0.0+3.ab12cd3`;
+  Settings and the Cloudflare deployment show it.
 
 ## One problem per PR
 

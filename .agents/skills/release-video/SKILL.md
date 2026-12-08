@@ -20,7 +20,7 @@ http://localhost:3000 (`vp run dev` from the repo root).
 
 ## Workflow
 
-1. **Read what changed.** `git log @aqmoney/web@<prev>..@aqmoney/web@<new>` and the version's
+1. **Read what changed.** `git log v<prev>..v<new>` and the version's
    entry in `apps/web/CHANGELOG.md`. Then read the components the features touch. Pick 2–3
    features a user would notice; each gets one beat.
 2. **Write the story first**: per beat, the action and its visible payoff, in a user's words

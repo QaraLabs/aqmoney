@@ -1,5 +1,5 @@
 # Changesets
 
-One package, one release: `@aqmoney/web` is the app, and its version is the app's version. A
-change worth a line in the changelog adds a changeset (`vp exec changeset`); releasing is in
-[CONTRIBUTING.md](../CONTRIBUTING.md#releases).
+One version: `@aqmoney/web` and `@aqmoney/server` are a fixed group, so a release bumps both to
+the same version. A change worth a line in a changelog adds a changeset (`vp exec changeset`);
+releasing is in [CONTRIBUTING.md](../CONTRIBUTING.md#releases).
