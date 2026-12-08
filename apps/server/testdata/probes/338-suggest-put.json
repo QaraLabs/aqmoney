@@ -1,0 +1,29 @@
+{
+ "name": "suggest-put",
+ "request": {
+  "method": "PUT",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "payee": "McDonalds"
+  }
+ },
+ "response": {
+  "status": 404,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:28:20 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "60",
+   "Connection": "close",
+   "ETag": "W/\"3c-yGFiB72V4mIBC5xXEGAk9Cy/XRU\""
+  },
+  "body": {
+   "error": {
+    "message": "File not found",
+    "code": "fileNotFound"
+   }
+  }
+ }
+}

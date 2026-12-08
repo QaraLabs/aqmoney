@@ -75,7 +75,7 @@ export interface Probe {
 
 const Recording = Schema.Struct({
   request: Schema.Struct({
-    method: Schema.Literals(["GET", "POST", "OPTIONS"]),
+    method: Schema.Literals(["GET", "POST", "PUT", "OPTIONS"]),
     url: Schema.String,
     auth: Schema.String,
     contentType: Schema.NullOr(Schema.String),

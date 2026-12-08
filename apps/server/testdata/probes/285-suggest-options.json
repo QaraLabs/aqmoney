@@ -1,0 +1,24 @@
+{
+ "name": "suggest-options",
+ "request": {
+  "method": "OPTIONS",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "none",
+  "contentType": null,
+  "body": null
+ },
+ "response": {
+  "status": 204,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:03:18 GMT",
+   "Content-Length": "0",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Access-Control-Allow-Methods": "GET,POST",
+   "Vary": "Access-Control-Request-Headers",
+   "Access-Control-Allow-Headers": "authorization,content-type"
+  },
+  "body": ""
+ }
+}

@@ -1,0 +1,119 @@
+{
+ "name": "sem-delete-merchant-rem-mk",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796735518,
+   "serverTimestamp": 1796735509,
+   "deletion": [
+    {
+     "id": "33333333-3333-4333-8333-000000000003",
+     "object": "merchant",
+     "stamp": 1796735518,
+     "user": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:12:07 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "1554",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "3",
+   "ETag": "W/\"612-uGourss4819q6wEDcYkGr3FflQc\""
+  },
+  "body": {
+   "serverTimestamp": 1796735525,
+   "reminder": [
+    {
+     "id": "33333333-3333-4333-8333-000000000004",
+     "user": 1000001,
+     "changed": 1796735518,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 1,
+     "outcomeInstrument": 1,
+     "tag": null,
+     "merchant": null,
+     "payee": null,
+     "comment": null,
+     "notify": false,
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "interval": "week",
+     "step": 1,
+     "points": [
+      0
+     ]
+    }
+   ],
+   "reminderMarker": [
+    {
+     "id": "33333333-3333-4333-8333-000000000005",
+     "user": 1000001,
+     "changed": 1796735518,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 1,
+     "outcomeInstrument": 1,
+     "tag": null,
+     "merchant": null,
+     "payee": null,
+     "comment": null,
+     "notify": false,
+     "reminder": "33333333-3333-4333-8333-000000000004",
+     "date": "2026-12-08",
+     "state": "deleted",
+     "isForecast": false
+    },
+    {
+     "id": "33333333-3333-4333-8333-000000000006",
+     "user": 1000001,
+     "changed": 1796735518,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 1,
+     "outcomeInstrument": 1,
+     "tag": null,
+     "merchant": null,
+     "payee": null,
+     "comment": null,
+     "notify": false,
+     "reminder": "33333333-3333-4333-8333-000000000004",
+     "date": "2026-12-15",
+     "state": "planned",
+     "isForecast": false
+    }
+   ],
+   "deletion": [
+    {
+     "object": "tag",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000002",
+     "stamp": 1796735503
+    },
+    {
+     "object": "merchant",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000003",
+     "stamp": 1796735519
+    }
+   ]
+  }
+ }
+}

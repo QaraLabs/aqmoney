@@ -70,8 +70,7 @@ const diff = Effect.fnUntraced(
 );
 
 /**
- * `POST /v8/diff/` and its preflight; any other method is the nginx 404. The path is the recorded
- * one, slash included: what ZenMoney answers without it is not recorded, and here that is the
- * fallback's 404.
+ * `POST /v8/diff/` (and `/v8/diff`, probe 283 — matched by the router without a trailing slash)
+ * and its preflight; any other method is the nginx 404.
  */
 export const layerRoutes = HttpRouter.add("*", "/v8/diff/", diff);

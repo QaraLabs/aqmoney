@@ -1,0 +1,101 @@
+{
+ "name": "sem-b3-cleanup",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796735573,
+   "serverTimestamp": 1796735566,
+   "budget": [
+    {
+     "changed": 1796735573,
+     "user": 1000001,
+     "tag": "a89e6b4a-e6aa-4a63-ac7b-4a29b31ae680",
+     "date": "2026-11-01",
+     "income": 0,
+     "incomeLock": false,
+     "outcome": 200,
+     "outcomeLock": false
+    }
+   ],
+   "deletion": [
+    {
+     "id": "33333333-3333-4333-8333-000000000010",
+     "object": "account",
+     "stamp": 1796735573,
+     "user": 1000001
+    },
+    {
+     "id": "33333333-3333-4333-8333-000000000009",
+     "object": "tag",
+     "stamp": 1796735573,
+     "user": 1000001
+    },
+    {
+     "id": "33333333-3333-4333-8333-000000000004",
+     "object": "reminder",
+     "stamp": 1796735573,
+     "user": 1000001
+    },
+    {
+     "id": "33333333-3333-4333-8333-000000000007",
+     "object": "reminder",
+     "stamp": 1796735573,
+     "user": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:13:12 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "569",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "1",
+   "ETag": "W/\"239-R82A5+elXWvm8zU6uvW9CEmJafE\""
+  },
+  "body": {
+   "serverTimestamp": 1796735580,
+   "budget": [
+    {
+     "user": 1000001,
+     "changed": 1796735573,
+     "date": "2026-11-01",
+     "tag": "a89e6b4a-e6aa-4a63-ac7b-4a29b31ae680",
+     "income": 0,
+     "outcome": 200,
+     "incomeLock": false,
+     "outcomeLock": false,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    }
+   ],
+   "deletion": [
+    {
+     "object": "tag",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000009",
+     "stamp": 1796735574
+    },
+    {
+     "object": "account",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000010",
+     "stamp": 1796735583
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000011",
+     "stamp": 1796735583
+    }
+   ]
+  }
+ }
+}
