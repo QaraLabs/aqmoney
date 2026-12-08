@@ -539,8 +539,9 @@ it.layer(layerServer())("OAuth", (it) => {
       const { location } = yield* authorize(authorizeQuery(id, pkce().challenge));
       const from = (ip: string, email: string, secret: string) =>
         postForm(location, { email, password: secret }, { ip });
+      // One account, locked after five: the rest hash no password, yet count for the address.
       for (let attempt = 0; attempt < 30; attempt++) {
-        assert.strictEqual((yield* from("2001:db8:1:2::1", `a${attempt}@x.test`, "x")).status, 401);
+        yield* from("2001:db8:1:2::1", "nobody@x.test", "x");
       }
       // Another address of the same /64 is the same caller; another network is not.
       assert.strictEqual(
