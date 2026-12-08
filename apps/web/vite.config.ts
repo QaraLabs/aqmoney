@@ -8,6 +8,7 @@ import { defineConfig, lazyPlugins, type Plugin } from "vite-plus";
 import { devtools } from "@tanstack/devtools-vite";
 
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import alchemyCloudflare from "@alchemy.run/cloudflare-runtime/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 
 import viteReact from "@vitejs/plugin-react";
@@ -110,7 +111,46 @@ function buildVersion() {
 }
 const version = buildVersion();
 
-const config = defineConfig({
+/**
+ * The Cloudflare plugin that builds and runs the worker. Alone (`vp dev`, `vp build`) it is
+ * Cloudflare's own, with the worker's settings from worker.config.ts. Under Alchemy
+ * (alchemy.run.ts) Alchemy adds its plugin to the build itself, so none is added here; but the
+ * prerender then starts a preview server from this file alone, which needs Alchemy's plugin to
+ * run the worker Alchemy just built.
+ */
+function workerPlugin(isPreview: boolean | undefined) {
+  if (process.env.ALCHEMY_CLOUDFLARE_VITE_INJECTED === "1") {
+    return isPreview
+      ? alchemyCloudflare({
+          main: fileURLToPath(new URL(Worker.main, import.meta.url)),
+          compatibilityDate: Worker.compatibilityDate,
+          compatibilityFlags: Worker.compatibilityFlags,
+        })
+      : false;
+  }
+  return cloudflare({
+    viteEnvironment: { name: "ssr" },
+    config: {
+      name: "aqmoney",
+      main: Worker.main,
+      compatibility_date: Worker.compatibilityDate,
+      compatibility_flags: Worker.compatibilityFlags,
+      assets: {
+        run_worker_first: Worker.runWorkerFirst,
+        not_found_handling: "single-page-application",
+      },
+      ratelimits: [
+        {
+          name: "RECEIPT_LIMIT",
+          namespace_id: String(Worker.receiptLimit.namespaceId),
+          simple: { limit: Worker.receiptLimit.limit, period: Worker.receiptLimit.period },
+        },
+      ],
+    },
+  });
+}
+
+const config = defineConfig(({ isPreview }) => ({
   define: { "import.meta.env.APP_VERSION": JSON.stringify(version) },
   resolve: { tsconfigPaths: true },
   plugins: lazyPlugins(() => [
@@ -130,30 +170,7 @@ const config = defineConfig({
     // it renders in the reader's language, and for the receipt call (routes/api/receipt), the one
     // request a browser cannot make itself. Tests run in Node, not in the Workers runtime the
     // plugin starts.
-    // Under Alchemy (alchemy.run.ts: `alchemy dev` and deploys) its own Cloudflare plugin builds
-    // the worker from the stack's settings, and this one stands down.
-    !process.env.VITEST &&
-      process.env.ALCHEMY_CLOUDFLARE_VITE_INJECTED !== "1" &&
-      cloudflare({
-        viteEnvironment: { name: "ssr" },
-        config: {
-          name: "aqmoney",
-          main: Worker.main,
-          compatibility_date: Worker.compatibilityDate,
-          compatibility_flags: Worker.compatibilityFlags,
-          assets: {
-            run_worker_first: Worker.runWorkerFirst,
-            not_found_handling: "single-page-application",
-          },
-          ratelimits: [
-            {
-              name: "RECEIPT_LIMIT",
-              namespace_id: String(Worker.receiptLimit.namespaceId),
-              simple: { limit: Worker.receiptLimit.limit, period: Worker.receiptLimit.period },
-            },
-          ],
-        },
-      }),
+    !process.env.VITEST && workerPlugin(isPreview),
     tanstackStart({
       spa: {
         enabled: true,
@@ -181,6 +198,6 @@ const config = defineConfig({
     viteReact(),
     screenPreloads(),
   ]),
-});
+}));
 
 export default config;

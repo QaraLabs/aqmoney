@@ -50,6 +50,7 @@
   },
   "devDependencies": {
     "@alchemy.run/cloudflare": "catalog:",
+    "@alchemy.run/cloudflare-runtime": "catalog:",
     "@cloudflare/vite-plugin": "catalog:",
     "@effect/platform-node": "catalog:",
     "@inlang/paraglide-js": "catalog:",
