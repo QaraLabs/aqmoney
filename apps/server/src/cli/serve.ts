@@ -1,6 +1,7 @@
 import * as Config from "effect/Config";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Command, Flag } from "effect/cli";
 
@@ -28,6 +29,18 @@ const flags = {
     Flag.withDescription("Origins of the web app, comma-separated (AQMONEY_WEB_ORIGINS)."),
     Flag.withFallbackConfig(Config.String("AQMONEY_WEB_ORIGINS")),
     Flag.withDefault("http://localhost:3000"),
+  ),
+  signUp: Flag.Boolean("sign-up").pipe(
+    Flag.withDescription("Let anyone create an account (AQMONEY_SIGN_UP)."),
+    Flag.withFallbackConfig(Config.Boolean("AQMONEY_SIGN_UP")),
+    Flag.withDefault(false),
+  ),
+  ipHeader: Flag.String("ip-header").pipe(
+    Flag.withDescription(
+      "Header in which the proxy in front names the caller's address, such as cf-connecting-ip (AQMONEY_IP_HEADER).",
+    ),
+    Flag.withFallbackConfig(Config.String("AQMONEY_IP_HEADER")),
+    Flag.optional,
   ),
   rateBurst: Flag.Int("rate-burst").pipe(
     Flag.withDescription("Per-user request limit: requests in a burst (AQMONEY_RATE_BURST)."),
@@ -62,6 +75,8 @@ export const serveCommand = Command.make(
     publicUrl,
     db,
     webOrigins,
+    signUp,
+    ipHeader,
     rateBurst,
     rateEvery,
     ratesEvery,
@@ -74,6 +89,8 @@ export const serveCommand = Command.make(
         dbPath: db,
         authSecret: yield* authSecret,
         webOrigins: webOrigins.split(",").map((origin) => origin.trim()),
+        signUp,
+        ipHeader: Option.map(ipHeader, (name) => name.toLowerCase()),
         rateBurst,
         rateEvery,
         ratesEvery: ratesEvery === "0" ? Duration.zero : ratesEvery,

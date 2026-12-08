@@ -4,12 +4,14 @@
 # The Content-Security-Policy guards the token and the cached data in IndexedDB, which any script
 # on the page could read. Scripts load only from this origin; inline ones are allowed because the
 # head scripts (theme, boot) and the router's bootstrap are inline. The page connects only to this
-# origin, ZenMoney and the exchange-rate mirrors (src/shared/api/rates/client.ts). Images also load
+# origin, ZenMoney, the AqMoney server (AQMONEY_SERVER in src/shared/api/aqmoney/oauth.ts; change it
+# there, here and in src/server.ts for another one) and the exchange-rate mirrors
+# (src/shared/api/rates/client.ts). Images also load
 # from Google's favicon service and the gstatic host it redirects to: payee logos
 # (src/components/merchant-glyph.tsx). Frames load only from the fiscal operators whose receipt pages
 # may be framed (FRAME_HOSTS in src/features/transaction-editor/lib/receipt.ts).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com; connect-src 'self' https://api.zenmoney.ru https://api.frankfurter.dev; frame-src https://consumer.oofd.kz https://consumer.wofd.kz https://cabinet.wofd.kz https://consumer.kofd.kz https://cabinet.kofd.kz; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com; connect-src 'self' https://api.zenmoney.ru https://api.aqmoney.app https://api.frankfurter.dev; frame-src https://consumer.oofd.kz https://consumer.wofd.kz https://cabinet.wofd.kz https://consumer.kofd.kz https://cabinet.kofd.kz; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Cross-Origin-Opener-Policy: same-origin

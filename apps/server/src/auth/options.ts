@@ -27,8 +27,12 @@ const accessTokenTtl = 24 * 60 * 60;
 const refreshTokenTtl = 90 * 24 * 60 * 60;
 const codeTtl = 10 * 60;
 
+/** Characters in a password, at least. There is no second factor. */
+export const minPasswordLength = 10;
+
 /** Our own pages, where the provider sends a browser that has to sign in or to agree. */
 export const loginPage = "/oauth2/login";
+export const signUpPage = "/oauth2/signup";
 export const consentPage = "/oauth2/consent";
 
 /** The resource (RFC 8707) tokens may be asked for: the MCP server's URL. */
@@ -109,7 +113,10 @@ export const authOptions = (settings: {
 
   return {
     basePath: "/api/auth",
-    emailAndPassword: { enabled: true },
+    emailAndPassword: { enabled: true, minPasswordLength },
+    // It knows no caller's address here and would count all of them as one, so that anyone could
+    // use up everyone's sign-ins. auth/AddressLimiter.ts and oauth/OAuth.ts have the limits.
+    rateLimit: { enabled: false },
     user: {
       // What the ZenMoney user is created from at the first authenticated API call (users/Users.ts).
       additionalFields: {

@@ -17,6 +17,13 @@ export class ServerConfig extends Context.Service<
     readonly authSecret: Redacted.Redacted<string>;
     /** Origins of the web app: the only ones browsers may call our own routes from. */
     readonly webOrigins: ReadonlyArray<string>;
+    /** Whether anyone may create an account on the sign-up page; `user create` always may. */
+    readonly signUp: boolean;
+    /**
+     * The header, in lower case, in which the proxy in front names the caller's address. Without
+     * one it is the connection's address.
+     */
+    readonly ipHeader: Option.Option<string>;
     /** The per-user request limit of the ZenMoney-compatible API: the size of the bucket. */
     readonly rateBurst: number;
     /** The time for one request of that bucket to come back. */

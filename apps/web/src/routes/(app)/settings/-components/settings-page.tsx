@@ -29,10 +29,11 @@ import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { SignOutDialog } from "#/features/sign-out/index.ts";
 import { SyncSummary } from "#/features/sync-status/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
+import { ZenMoneyLink } from "#/features/zenmoney-link/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
 import { hideGroupShortcut, shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
+import { useBackend, useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { CurrencyFormatField } from "./currency-format-field.tsx";
@@ -52,6 +53,8 @@ export function SettingsPage() {
   const characterKeys = useSelector(characterKeyShortcuts.atom);
   const caps = useShortcutCaps();
   const demo = session === "demo";
+  // an AqMoney sign-in keeps no ZenMoney token to show
+  const aqmoney = useBackend() === "aqmoney";
   // the screens' shortcuts, in the rail's order; none on a touch-first device, like every cap
   const screens = [
     [m.nav_overview(), caps(shortcuts.overview)],
@@ -138,6 +141,8 @@ export function SettingsPage() {
           </CardContent>
         </Card>
 
+        {aqmoney && <ZenMoneyLink />}
+
         <ExchangeRates />
 
         <ExportTransactions />
@@ -165,20 +170,22 @@ export function SettingsPage() {
           ) : (
             <>
               {/* the row runs the card's width less 12px, its content on the card's edge */}
-              <div className="flex flex-col px-3 max-sm:px-1">
-                <Row render={<Link to="/token" search={{ account }} />}>
-                  <IconChip>
-                    <KeyIcon />
-                  </IconChip>
-                  <RowContent>
-                    <RowTitle>{m.token_title()}</RowTitle>
-                    <RowDescription>{m.token_settings_description()}</RowDescription>
-                  </RowContent>
-                  <RowTrailing>
-                    <CaretRightIcon className="size-[18px] text-muted-foreground" />
-                  </RowTrailing>
-                </Row>
-              </div>
+              {!aqmoney && (
+                <div className="flex flex-col px-3 max-sm:px-1">
+                  <Row render={<Link to="/token" search={{ account }} />}>
+                    <IconChip>
+                      <KeyIcon />
+                    </IconChip>
+                    <RowContent>
+                      <RowTitle>{m.token_title()}</RowTitle>
+                      <RowDescription>{m.token_settings_description()}</RowDescription>
+                    </RowContent>
+                    <RowTrailing>
+                      <CaretRightIcon className="size-[18px] text-muted-foreground" />
+                    </RowTrailing>
+                  </Row>
+                </div>
+              )}
               <CardContent>
                 <SignOutDialog
                   className="max-sm:w-full"

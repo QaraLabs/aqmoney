@@ -4,12 +4,13 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Schema from "effect/Schema";
+import * as Redacted from "effect/Redacted";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as TestClock from "effect/testing/TestClock";
 
+import * as Auth from "../auth/Auth.ts";
 import * as Dictionary from "../dictionary/Dictionary.ts";
 import * as Database from "../persistence/Database.ts";
 import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
@@ -61,31 +62,27 @@ export const layerServer = (zenmoney: (call: Call) => Response) =>
       ),
     ),
     Layer.provideMerge(layerApi),
-    Layer.provide(Layer.mergeAll(layerAuth(), Suggest.layerTagSuggester)),
+    Layer.provideMerge(Layer.mergeAll(layerAuth(), Suggest.layerTagSuggester)),
     Layer.provide(Database.layer),
     Layer.provideMerge(NodeHttpServer.layerTest),
     Layer.provide(layerConfig("http://localhost")),
     Layer.provide(NodeServices.layer),
   );
 
-const SignedUp = Schema.Struct({ token: Schema.String });
-
 /** Signs the first user up, in rubles, on a server that also has the dollar; their bearer token. */
 export const signUp = Effect.gen(function* () {
   yield* TestClock.setTime(1800000000 * 1000);
   const dictionary = yield* Dictionary.Dictionary;
   yield* dictionary.storeRates("2026-12-01", new Map([["USD", "80"]]));
-  const response = yield* HttpClientRequest.post("/api/auth/sign-up/email").pipe(
-    HttpClientRequest.setHeader("origin", webOrigin),
-    HttpClientRequest.bodyJsonUnsafe({
-      name: "Aigerim",
-      email: "aigerim@example.com",
-      password: "a long test password",
-      currency: "RUB",
-    }),
-    HttpClient.execute,
-  );
-  return (yield* HttpClientResponse.schemaBodyJson(SignedUp)(response)).token;
+  const auth = yield* Auth.Auth;
+  yield* auth.createUser({
+    email: "aigerim@example.com",
+    name: "Aigerim",
+    password: Redacted.make("a long test password"),
+    currency: "RUB",
+    countryCode: undefined,
+  });
+  return Redacted.value((yield* auth.createToken("aigerim@example.com")).token);
 });
 
 /** A POST with a JSON body; the answer's status and JSON. */

@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
@@ -79,6 +80,8 @@ it.layer(layerServer())("OAuth", (it) => {
         loginPage.headers["content-security-policy"],
         "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
       );
+      // With "no-referrer" a browser posts the form with "Origin: null", which is refused.
+      assert.strictEqual(loginPage.headers["referrer-policy"], "same-origin");
 
       // Signed in: to the consent page, with the session.
       const signedIn = yield* postForm(started.location, {
@@ -524,8 +527,64 @@ it.layer(layerServer())("OAuth", (it) => {
       // Locked, even for the right password, and in any spelling of the address.
       const locked = yield* postForm(started.location, { email: "Dana@example.com", password });
       assert.strictEqual(locked.status, 429);
-      assert.include(locked.text, "Too many failed attempts.");
+      assert.include(locked.text, "Too many attempts.");
       assert.strictEqual(locked.location, "");
+    }),
+  );
+
+  it.effect("limits sign-ins by address, whatever the account", () =>
+    Effect.gen(function* () {
+      yield* signUp("gulnara@example.com");
+      const { id } = yield* createClient(true);
+      const { location } = yield* authorize(authorizeQuery(id, pkce().challenge));
+      const from = (ip: string, email: string, secret: string) =>
+        postForm(location, { email, password: secret }, { ip });
+      // One account, locked after five: the rest hash no password, yet count for the address.
+      for (let attempt = 0; attempt < 30; attempt++) {
+        yield* from("2001:db8:1:2::1", "nobody@x.test", "x");
+      }
+      // Another address of the same /64 is the same caller; another network is not.
+      assert.strictEqual(
+        (yield* from("2001:db8:1:2::9", "gulnara@example.com", password)).status,
+        429,
+      );
+      assert.strictEqual((yield* from("192.0.2.7", "gulnara@example.com", password)).status, 303);
+    }),
+  );
+
+  it.effect("ends the sessions and tokens of a user whose password is changed", () =>
+    Effect.gen(function* () {
+      yield* signUp("madi@example.com");
+      const auth = yield* Auth.Auth;
+      const { id } = yield* createClient(true);
+      const { verifier, challenge } = pkce();
+      const code = yield* obtainCode(authorizeQuery(id, challenge), "madi@example.com");
+      const issued = yield* token({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: redirectUri,
+        code_verifier: verifier,
+        client_id: id,
+      });
+      const { access_token, refresh_token } = yield* granted(issued.text);
+      const session = Redacted.value((yield* auth.createToken("madi@example.com")).token);
+      const short = yield* Effect.flip(
+        auth.setPassword("madi@example.com", Redacted.make("short")),
+      );
+      assert.strictEqual(short._tag, "PasswordRefused");
+
+      yield* auth.setPassword("madi@example.com", Redacted.make("another long password"));
+      assert.strictEqual(yield* diffStatus(access_token), 401);
+      assert.strictEqual(yield* diffStatus(session), 401);
+      assert.strictEqual(
+        (yield* token({ grant_type: "refresh_token", refresh_token, client_id: id })).status,
+        400,
+      );
+      const { location } = yield* authorize(authorizeQuery(id, challenge));
+      const signIn = (secret: string) =>
+        postForm(location, { email: "madi@example.com", password: secret });
+      assert.strictEqual((yield* signIn(password)).status, 401);
+      assert.strictEqual((yield* signIn("another long password")).status, 303);
     }),
   );
 
@@ -542,9 +601,12 @@ it.layer(layerServer())("OAuth", (it) => {
     }),
   );
 
-  it.effect("does not serve the provider's own endpoints", () =>
+  it.effect("does not serve better-auth's own endpoints", () =>
     Effect.gen(function* () {
       for (const path of [
+        "/api/auth/get-session",
+        "/api/auth/sign-in/email",
+        "/api/auth/sign-up/email",
         "/api/auth/oauth2/authorize",
         "/api/auth/oauth2/register",
         "/api/auth/.well-known/oauth-authorization-server",
@@ -580,6 +642,10 @@ const document = {
   redirect_uris: [redirectUri],
   token_endpoint_auth_method: "none",
 };
+const webApp = {
+  id: "https://app.test/api/oauth-client",
+  callback: "https://app.test/connect/callback",
+};
 /** What the network holds, by URL, and how often it was asked. */
 const documents: Record<string, object> = {
   [documentUrl]: document,
@@ -588,6 +654,8 @@ const documents: Record<string, object> = {
     redirect_uris: [redirectUri],
   },
   "https://client.example/other.json": document,
+  // The web app's: its origin is one of the server's web origins.
+  [webApp.id]: { client_id: webApp.id, client_name: "AqMoney", redirect_uris: [webApp.callback] },
   "https://client.example/confidential.json": {
     ...document,
     client_id: "https://client.example/confidential.json",
@@ -645,6 +713,59 @@ it.layer(
         client_id: documentUrl,
       });
       assert.strictEqual(rotated.status, 200);
+    }),
+  );
+
+  it.effect("signs a new user up for the web app without asking it for consent", () =>
+    Effect.gen(function* () {
+      const { verifier, challenge } = pkce();
+      const query = authorizeQuery(webApp.id, challenge, webApp.callback);
+      query.set("prompt", "create");
+      query.set("ui_locales", "ru");
+      const { location } = yield* authorize(query);
+      assert.isTrue(location.startsWith("/oauth2/signup?"));
+      assert.include((yield* get(location)).text, "Новый аккаунт AqMoney");
+
+      const account = { email: "new@example.com", password, currency: "RUB" };
+      const short = yield* postForm(location, { ...account, password: "short" });
+      assert.strictEqual(short.status, 400);
+      assert.include(short.text, "Пароль должен быть от 10 до 128 символов.");
+      assert.strictEqual((yield* postForm(location, account, { origin: null })).location, "");
+
+      // Straight back to the app, which hears that the account is new, with no session here.
+      const created = yield* postForm(location, account);
+      assert.strictEqual(created.status, 303);
+      assert.strictEqual(created.cookie, "");
+      const back = new URL(created.location);
+      assert.strictEqual(back.origin + back.pathname, webApp.callback);
+      assert.strictEqual(back.searchParams.get("created"), "1");
+      const issued = yield* token({
+        grant_type: "authorization_code",
+        code: back.searchParams.get("code") ?? "",
+        redirect_uri: webApp.callback,
+        code_verifier: verifier,
+        client_id: webApp.id,
+      });
+      const { access_token, refresh_token } = yield* granted(issued.text);
+      assert.strictEqual(yield* diffStatus(access_token), 200);
+
+      const taken = yield* postForm(location, account);
+      assert.strictEqual(taken.status, 400);
+      assert.include(taken.text, "Аккаунт с этой почтой уже есть.");
+
+      // A later sign-in goes straight back too, and does not say the account is new.
+      query.set("prompt", "login");
+      const again = yield* postForm((yield* authorize(query)).location, account);
+      assert.strictEqual(new URL(again.location).searchParams.get("created"), null);
+      assert.strictEqual(again.cookie, "");
+
+      // Signing out ends both tokens.
+      const revoked = yield* postForm("/oauth2/revoke/", {
+        client_id: webApp.id,
+        token: refresh_token,
+      });
+      assert.strictEqual(revoked.status, 200);
+      assert.strictEqual(yield* diffStatus(access_token), 401);
     }),
   );
 

@@ -1,6 +1,7 @@
 // A fiscal receipt's items, as ZenMoney's apps read them: POST /parse_qr_code/ with the QR text.
-// That endpoint sends no CORS headers, so the browser reaches it through the app's own server
-// (routes/api/receipt), which forwards the call and keeps nothing.
+// ZenMoney's endpoint sends no CORS headers, so the browser reaches it through the app's own server
+// (routes/api/receipt), which forwards the call and keeps nothing. An AqMoney server serves the
+// same endpoint, called on the server itself.
 import { z } from "zod/mini";
 
 import { fromUnits, shareOf, toUnits } from "#/lib/money";
@@ -41,14 +42,17 @@ export class ReceiptUnavailableError extends Error {
   }
 }
 
+/** `token` null: the injected `fetch` signs the request. */
 export async function fetchReceipt(
-  token: string,
+  token: string | null,
   code: string,
-  { fetch: fetchImpl = globalThis.fetch.bind(globalThis) } = {},
+  { fetch: fetchImpl = globalThis.fetch.bind(globalThis), url = "/api/receipt" } = {},
 ): Promise<ReceiptDetails> {
-  const response = await fetchImpl("/api/receipt", {
+  const response = await fetchImpl(url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    headers: token
+      ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }
+      : { "Content-Type": "application/json" },
     body: JSON.stringify({ code }),
     // above the server's own 50 s wait for ZenMoney
     signal: AbortSignal.timeout(55_000),

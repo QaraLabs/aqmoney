@@ -157,9 +157,12 @@ everything past that is better-auth's OAuth provider behind ZenMoney's paths, an
   `token_type` is `bearer` in lower case.
 - Scope: `all`, as the discovery document says, and the same when none is asked for.
 - Methods other than the recorded ones on these paths answer the nginx 404.
-- The login and consent pages are ours, in English. A signed-in browser is not asked for its
-  password again, and a client that was allowed once is not asked about again. A wrong password
-  is counted per account: 5 in 15 minutes, in memory, then 429.
+- The login, sign-up and consent pages are ours, in English and Russian. A signed-in browser is
+  not asked for its password again, and a client that was allowed once is not asked about again.
+  The web app (a metadata document on one of `AQMONEY_WEB_ORIGINS`) is never asked about, and its
+  browser keeps no session here. A wrong password is counted per account: 5 in 15 minutes, in
+  memory, then 429. Sign-ins, sign-ups and OAuth requests are also counted by address.
+- `/oauth2/revoke/` is ours: a public client ends its token there (RFC 7009).
 - Client ID metadata documents (advertised in probe 228; how ZenMoney fetches and checks them is
   not recorded): https only, public addresses only, no redirects, 5 s, 5 KiB, kept for 5 minutes;
   an absent `token_endpoint_auth_method` is read as `none`, and only public clients are taken.
@@ -204,8 +207,8 @@ ZenMoney's server. Everything a tool does and returns is ours.
   о себе, Зарплата, Здоровье и фитнес, Кафе и рестораны, Корректировка, Машина, Образование, Отдых
   и развлечения, Платежи, комиссии, Подарки, Покупки: одежда, техника, Продукты, Проезд.
 - The main currency is chosen at sign-up (ISO 4217, `USD` when absent). A currency without an
-  instrument (no rate was ever stored for it) is refused: sign-up answers 503
-  `CURRENCY_UNAVAILABLE`, and a user who has one anyway gets a 500 from the diff instead of
+  instrument (no rate was ever stored for it) is refused at sign-up
+  (`CURRENCY_UNAVAILABLE`), and a user who has one anyway gets a 500 from the diff instead of
   accounts that point at nothing.
 
 ## Dictionaries (`src/dictionary`)

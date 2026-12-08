@@ -37,7 +37,9 @@ export const layerConfig = (publicUrl: string, key: string | null = banksKey) =>
         publicUrl,
         dbPath: path.join(directory, "test.db"),
         authSecret: Redacted.make("a secret only the tests know, long enough"),
-        webOrigins: ["http://localhost:3000"],
+        webOrigins: ["http://localhost:3000", "https://app.test"],
+        signUp: true,
+        ipHeader: Option.some("x-test-ip"),
         rateBurst: 120,
         rateEvery: Duration.millis(500),
         // Tests never reach the network.
@@ -160,6 +162,7 @@ export const layerProbeAuth = Layer.succeed(
           : undefined,
       ),
     createUser: () => Effect.die("The recordings sign nobody up"),
+    setPassword: () => Effect.die("The recordings change no password"),
     createToken: () => Effect.die("The recordings issue no token"),
     userByEmail: () => Effect.die("The recordings look nobody up"),
   }),

@@ -7,10 +7,18 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import * as Auth from "../auth/Auth.ts";
-import { consentPage, loginPage, mcpResource, oauthScope, refreshScope } from "../auth/options.ts";
+import {
+  consentPage,
+  loginPage,
+  mcpResource,
+  oauthScope,
+  refreshScope,
+  signUpPage,
+} from "../auth/options.ts";
 import * as ServerConfig from "../config.ts";
 
 /**
@@ -60,6 +68,13 @@ export class NotSignedIn extends Schema.TaggedError<NotSignedIn>()("NotSignedIn"
   }
 }
 
+/** This server takes no new accounts. */
+export class SignUpClosed extends Schema.TaggedError<SignUpClosed>()("SignUpClosed", {}) {
+  override get message(): string {
+    return "Sign-up is closed on this server";
+  }
+}
+
 /** The token endpoint's refusal. */
 export class TokenRefused extends Schema.TaggedError<TokenRefused>()("TokenRefused", {
   /** The OAuth error code (RFC 6749 §5.2). */
@@ -85,6 +100,8 @@ export interface Pending {
   readonly clientOrigin: string | undefined;
   /** The host the user returns to. */
   readonly returnsTo: string;
+  /** The web app itself, from one of the origins the server was told of: not asked about. */
+  readonly firstParty: boolean;
 }
 
 export interface Tokens {
@@ -100,7 +117,8 @@ export class OAuth extends Context.Service<
   {
     /**
      * Starts an authorization from the query of `/oauth2/authorize/`: to the login page, to the
-     * consent page, or back to the client with a code or an error.
+     * consent page, or back to the client with a code or an error. `prompt=create` opens the
+     * sign-up page in place of the login page.
      */
     readonly authorize: (
       query: string,
@@ -116,6 +134,22 @@ export class OAuth extends Context.Service<
       Redirect,
       AuthorizationExpired | AuthorizationRefused | WrongCredentials | TooManyAttempts
     >;
+    /**
+     * Creates an account and carries the authorization on as `signIn` does. The web app is sent
+     * back with `created=1`, so that it can offer an import.
+     */
+    readonly signUp: (
+      query: string,
+      account: { readonly email: string; readonly password: string; readonly currency: string },
+    ) => Effect.Effect<
+      Redirect,
+      | AuthorizationExpired
+      | AuthorizationRefused
+      | WrongCredentials
+      | TooManyAttempts
+      | SignUpClosed
+      | Auth.SignUpRefused
+    >;
     /** Records the signed-in user's answer and sends them back to the client. */
     readonly decide: (
       query: string,
@@ -127,6 +161,8 @@ export class OAuth extends Context.Service<
       form: URLSearchParams,
       authorization: string | undefined,
     ) => Effect.Effect<Tokens, TokenRefused>;
+    /** Ends a public client's token, and with a refresh token the access token it came with. */
+    readonly revoke: (clientId: string, token: string) => Effect.Effect<void>;
   }
 >()("aqmoney/server/oauth/OAuth") {}
 
@@ -155,8 +191,7 @@ export const protectedResourceMetadata = (publicUrl: string) => ({
 });
 
 // The limit on failed sign-ins to one account from the pages here. better-auth has none of its
-// own per account, and its limit per address needs an address this server does not know behind
-// a proxy.
+// own per account, and auth/AddressLimiter.ts counts by address.
 const maxFailures = 5;
 const failureWindow = 15 * 60 * 1000;
 
@@ -216,7 +251,8 @@ const read = <S extends Schema.Top>(answer: Answer, schema: S) =>
 
 const make = Effect.gen(function* () {
   const auth = yield* Auth.Auth;
-  const { publicUrl } = yield* ServerConfig.ServerConfig;
+  const config = yield* ServerConfig.ServerConfig;
+  const { publicUrl } = config;
   /** Failed sign-ins by account: how many, and when they are forgotten. */
   const strikes = new Map<string, { count: number; until: number }>();
 
@@ -301,74 +337,138 @@ const make = Effect.gen(function* () {
     return { location: back.toString(), cookies: answer.cookies };
   });
 
+  /**
+   * Whether the query is the web app's: its client ID metadata document and the address to
+   * return to are both on an origin the server was told of. The provider has checked that the
+   * document names the address.
+   */
+  const isFirstParty = (query: string): boolean => {
+    const params = new URLSearchParams(query);
+    const [client, back] = [params.get("client_id") ?? "", params.get("redirect_uri") ?? ""];
+    if (!URL.canParse(client) || !URL.canParse(back)) return false;
+    const { origin } = new URL(client);
+    return config.webOrigins.includes(origin) && new URL(back).origin === origin;
+  };
+
+  const decide = Effect.fn("OAuth.decide")(function* (
+    query: string,
+    cookie: string | undefined,
+    accept: boolean,
+  ) {
+    const answer = yield* post("/oauth2/consent", { accept, oauth_query: query }, cookie);
+    const next = yield* destination(answer);
+    if (next !== undefined) return next;
+    return yield* answer.status === 401 ? new NotSignedIn() : new AuthorizationExpired();
+  });
+
+  /**
+   * After a password was accepted. The web app skips the consent page, and its browser gets no
+   * session here: signing out of the app must not leave one behind.
+   */
+  const carryOn = Effect.fnUntraced(function* (query: string, next: Redirect) {
+    if (!isFirstParty(query)) return next;
+    if (!next.location.startsWith(`${consentPage}?`)) return { ...next, cookies: [] };
+    const cookie = next.cookies.map((header) => header.split(";", 1)[0]).join("; ");
+    const { location } = yield* decide(next.location.slice(consentPage.length + 1), cookie, true);
+    return { location, cookies: [] };
+  });
+
+  const pending = Effect.fn("OAuth.pending")(function* (query: string) {
+    const params = new URLSearchParams(query);
+    const clientId = params.get("client_id") ?? "";
+    const redirectUri = params.get("redirect_uri") ?? "";
+    // The provider checks the signature and the expiry of the query before it looks the client up.
+    const answer = yield* post("/oauth2/public-client-prelogin", {
+      client_id: clientId,
+      oauth_query: query,
+    });
+    const client = answer.status === 200 ? yield* read(answer, PublicClient) : undefined;
+    if (client === undefined) return yield* new AuthorizationExpired();
+    const clientOrigin =
+      clientId.startsWith("https://") && URL.canParse(clientId)
+        ? new URL(clientId).host
+        : undefined;
+    const returnsTo = URL.canParse(redirectUri) ? new URL(redirectUri).host : "";
+    return {
+      clientName: client.client_name ?? clientOrigin ?? clientId,
+      clientOrigin,
+      // A private scheme has no host: the URI itself is what the user returns to.
+      returnsTo: returnsTo === "" ? redirectUri : returnsTo,
+      firstParty: isFirstParty(query),
+    };
+  });
+
+  const signIn = Effect.fn("OAuth.signIn")(function* (
+    query: string,
+    credentials: { readonly email: string; readonly password: string },
+  ) {
+    const account = credentials.email.trim().toLowerCase();
+    const now = yield* Clock.currentTimeMillis;
+    for (const [key, strike] of strikes) if (now >= strike.until) strikes.delete(key);
+    const strike = strikes.get(account) ?? { count: 0, until: now + failureWindow };
+    if (strike.count >= maxFailures) return yield* new TooManyAttempts();
+    // Counted before the password is checked, so guesses sent at once cannot all get through.
+    strike.count += 1;
+    strikes.set(account, strike);
+    const answer = yield* post("/sign-in/email", {
+      email: credentials.email.trim(),
+      password: credentials.password,
+      oauth_query: query,
+    });
+    const next = yield* destination(answer);
+    if (next !== undefined) {
+      strikes.delete(account);
+      return yield* carryOn(query, next).pipe(
+        Effect.catchTag("NotSignedIn", () => Effect.fail(new AuthorizationExpired())),
+      );
+    }
+    if ((yield* read(answer, Failure))?.error === "invalid_signature") {
+      // Not a guess at the password.
+      strike.count -= 1;
+      return yield* new AuthorizationExpired();
+    }
+    return yield* new WrongCredentials();
+  });
+
   return OAuth.of({
     authorize: Effect.fn("OAuth.authorize")(function* (query, cookie) {
       const params = new URLSearchParams(query);
       // A repeated scope is left for the provider to refuse.
       if (params.getAll("scope").length <= 1) params.set("scope", withRefresh(params.get("scope")));
+      // The provider would ask to sign up again after the sign-up; as a login it asks once.
+      const create = params.get("prompt") === "create";
+      if (create) params.set("prompt", "login");
       const answer = yield* call(`/oauth2/authorize?${params.toString()}`, {
         method: "GET",
         cookie,
       });
-      return (yield* destination(answer)) ?? (yield* new AuthorizationRefused());
+      const next = (yield* destination(answer)) ?? (yield* new AuthorizationRefused());
+      return create && next.location.startsWith(`${loginPage}?`)
+        ? { ...next, location: signUpPage + next.location.slice(loginPage.length) }
+        : next;
     }),
+    pending,
+    signIn,
+    decide,
 
-    pending: Effect.fn("OAuth.pending")(function* (query) {
-      const params = new URLSearchParams(query);
-      const clientId = params.get("client_id") ?? "";
-      const redirectUri = params.get("redirect_uri") ?? "";
-      // The provider checks the signature and the expiry of the query before it looks the client up.
-      const answer = yield* post("/oauth2/public-client-prelogin", {
-        client_id: clientId,
-        oauth_query: query,
+    signUp: Effect.fn("OAuth.signUp")(function* (query, account) {
+      if (!config.signUp) return yield* new SignUpClosed();
+      // Before anything is created: the query must be one the provider signed.
+      yield* pending(query);
+      const email = account.email.trim();
+      yield* auth.createUser({
+        email,
+        // Nothing shows a name, and better-auth wants one.
+        name: email.split("@", 1)[0] ?? "",
+        password: Redacted.make(account.password),
+        currency: account.currency,
+        countryCode: undefined,
       });
-      const client = answer.status === 200 ? yield* read(answer, PublicClient) : undefined;
-      if (client === undefined) return yield* new AuthorizationExpired();
-      const clientOrigin =
-        clientId.startsWith("https://") && URL.canParse(clientId)
-          ? new URL(clientId).host
-          : undefined;
-      const returnsTo = URL.canParse(redirectUri) ? new URL(redirectUri).host : "";
-      return {
-        clientName: client.client_name ?? clientOrigin ?? clientId,
-        clientOrigin,
-        // A private scheme has no host: the URI itself is what the user returns to.
-        returnsTo: returnsTo === "" ? redirectUri : returnsTo,
-      };
-    }),
-
-    signIn: Effect.fn("OAuth.signIn")(function* (query, credentials) {
-      const account = credentials.email.trim().toLowerCase();
-      const now = yield* Clock.currentTimeMillis;
-      for (const [key, strike] of strikes) if (now >= strike.until) strikes.delete(key);
-      const strike = strikes.get(account) ?? { count: 0, until: now + failureWindow };
-      if (strike.count >= maxFailures) return yield* new TooManyAttempts();
-      // Counted before the password is checked, so guesses sent at once cannot all get through.
-      strike.count += 1;
-      strikes.set(account, strike);
-      const answer = yield* post("/sign-in/email", {
-        email: credentials.email.trim(),
-        password: credentials.password,
-        oauth_query: query,
-      });
-      const next = yield* destination(answer);
-      if (next !== undefined) {
-        strikes.delete(account);
-        return next;
-      }
-      if ((yield* read(answer, Failure))?.error === "invalid_signature") {
-        // Not a guess at the password.
-        strike.count -= 1;
-        return yield* new AuthorizationExpired();
-      }
-      return yield* new WrongCredentials();
-    }),
-
-    decide: Effect.fn("OAuth.decide")(function* (query, cookie, accept) {
-      const answer = yield* post("/oauth2/consent", { accept, oauth_query: query }, cookie);
-      const next = yield* destination(answer);
-      if (next !== undefined) return next;
-      return yield* answer.status === 401 ? new NotSignedIn() : new AuthorizationExpired();
+      const next = yield* signIn(query, { email, password: account.password });
+      if (!isFirstParty(query) || !URL.canParse(next.location)) return next;
+      const back = new URL(next.location);
+      back.searchParams.set("created", "1");
+      return { ...next, location: back.toString() };
     }),
 
     token: Effect.fn("OAuth.token")(function* (form, authorization) {
@@ -413,6 +513,15 @@ const make = Effect.gen(function* () {
         };
       }
       return yield* refuse((yield* read(answer, Failure))?.error ?? "invalid_request");
+    }),
+
+    revoke: Effect.fn("OAuth.revoke")(function* (clientId, token) {
+      // Whatever the answer: an unknown token is as good as a revoked one (RFC 7009 §2.2).
+      yield* call("/oauth2/revoke", {
+        method: "POST",
+        contentType: "application/x-www-form-urlencoded",
+        body: new URLSearchParams({ client_id: clientId, token }).toString(),
+      });
     }),
   });
 });

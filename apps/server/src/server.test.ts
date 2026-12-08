@@ -3,27 +3,38 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-import * as Cookies from "effect/http/Cookies";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
-import { layerApp } from "./server.ts";
+import * as Auth from "./auth/Auth.ts";
+import { layerAdmin, layerApp } from "./server.ts";
 import { layerConfig } from "./testing.ts";
-
-const webOrigin = "http://localhost:3000";
 
 /** The whole server, served in-process, with an HttpClient that reaches it. */
 const layerServer = layerApp.pipe(
+  // The same database, for the accounts the tests make.
+  Layer.provideMerge(layerAdmin),
   Layer.provideMerge(NodeHttpServer.layerTest),
   // A file, not `:memory:`: better-auth opens its own connection to the same database.
   Layer.provide(layerConfig("http://localhost")),
   Layer.provide(NodeServices.layer),
 );
 
-const Session = Schema.Struct({ user: Schema.Struct({ email: Schema.String }) });
-const SignedUp = Schema.Struct({ token: Schema.String });
+/** A new user's session token. */
+const signUp = Effect.fnUntraced(function* (email: string, currency: string, countryCode?: string) {
+  const auth = yield* Auth.Auth;
+  yield* auth.createUser({
+    email,
+    name: "Test",
+    password: Redacted.make("a long test password"),
+    currency,
+    countryCode,
+  });
+  return Redacted.value((yield* auth.createToken(email)).token);
+});
 
 /** What these tests read of a first sync. */
 const FirstSync = Schema.Struct({
@@ -54,42 +65,9 @@ it.layer(layerServer)("server", (it) => {
     }),
   );
 
-  it.effect("signs a user up and recognises their session", () =>
-    Effect.gen(function* () {
-      const signUp = yield* HttpClientRequest.post("/api/auth/sign-up/email").pipe(
-        HttpClientRequest.setHeader("origin", webOrigin),
-        HttpClientRequest.bodyJsonUnsafe({
-          name: "Aigerim",
-          email: "aigerim@example.com",
-          password: "a long test password",
-          // The one currency a server without exchange rates has.
-          currency: "RUB",
-        }),
-        HttpClient.execute,
-      );
-      assert.strictEqual(signUp.status, 200);
-
-      const session = yield* HttpClient.get("/api/auth/get-session", {
-        headers: { cookie: Cookies.toCookieHeader(signUp.cookies) },
-      }).pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(Session)));
-      assert.strictEqual(session.user.email, "aigerim@example.com");
-    }),
-  );
-
   it.effect("syncs a new user with their session token as the bearer token", () =>
     Effect.gen(function* () {
-      const signUp = yield* HttpClientRequest.post("/api/auth/sign-up/email").pipe(
-        HttpClientRequest.setHeader("origin", webOrigin),
-        HttpClientRequest.bodyJsonUnsafe({
-          name: "Dana",
-          email: "dana@example.com",
-          password: "a long test password",
-          currency: "RUB",
-          countryCode: "KZ",
-        }),
-        HttpClient.execute,
-      );
-      const { token } = yield* HttpClientResponse.schemaBodyJson(SignedUp)(signUp);
+      const token = yield* signUp("dana@example.com", "RUB", "KZ");
 
       const first = yield* diff(token);
       assert.strictEqual(first.status, 200);
@@ -125,39 +103,13 @@ it.layer(layerServer)("server", (it) => {
     }),
   );
 
-  it.effect("refuses a sign-up in a currency that does not exist", () =>
+  it.effect("refuses a sign-up in a currency it cannot use", () =>
     Effect.gen(function* () {
-      const signUp = yield* HttpClientRequest.post("/api/auth/sign-up/email").pipe(
-        HttpClientRequest.setHeader("origin", webOrigin),
-        HttpClientRequest.bodyJsonUnsafe({
-          name: "Timur",
-          email: "timur@example.com",
-          password: "a long test password",
-          currency: "ZZZ",
-        }),
-        HttpClient.execute,
-      );
-      assert.strictEqual(signUp.status, 400);
-    }),
-  );
-
-  it.effect("refuses a sign-up in a currency that has no exchange rate yet", () =>
-    Effect.gen(function* () {
-      // No currency is the default one, USD; these tests fetch no rates.
-      const signUp = yield* HttpClientRequest.post("/api/auth/sign-up/email").pipe(
-        HttpClientRequest.setHeader("origin", webOrigin),
-        HttpClientRequest.bodyJsonUnsafe({
-          name: "Sara",
-          email: "sara@example.com",
-          password: "a long test password",
-        }),
-        HttpClient.execute,
-      );
-      assert.strictEqual(signUp.status, 503);
-      const refusal = yield* HttpClientResponse.schemaBodyJson(
-        Schema.Struct({ code: Schema.String }),
-      )(signUp);
-      assert.strictEqual(refusal.code, "CURRENCY_UNAVAILABLE");
+      const unknown = yield* Effect.flip(signUp("timur@example.com", "ZZZ"));
+      assert.strictEqual(unknown._tag, "SignUpRefused");
+      // These tests fetch no rates, so the ruble is the one currency there is.
+      const unavailable = yield* Effect.flip(signUp("sara@example.com", "USD"));
+      assert.deepInclude(unavailable, { _tag: "SignUpRefused", code: "CURRENCY_UNAVAILABLE" });
     }),
   );
 });
