@@ -235,10 +235,18 @@ The server applies pending database migrations when it starts, before it answers
 
 ## How api.aqmoney.app is deployed
 
-[Alchemy](https://alchemy.run) deploys it from `apps/server/alchemy.run.ts`, the stack `AqMoneyServer`, with the one stage `prod`. It holds:
+[Alchemy](https://alchemy.run) deploys it from `apps/server/alchemy.run.ts`, the stack `AqMoneyServer`, with the one stage `prod`. Through the host's Docker engine over SSH, it holds the image, built there from this repository; the volume `aqmoney-server`, which holds the database and which no deploy may replace or delete; the network `aqmoney`; and the container `aqmoney-server`.
 
-- On our host, through its Docker engine over SSH: the image, built there from this repository; the volume `aqmoney-server`, which holds the database and which no deploy may replace or delete; the network `aqmoney`; the container `aqmoney-server`; and `aqmoney-tunnel`, the Cloudflare tunnel's connector.
-- In Cloudflare: the tunnel `aqmoney-api`, which sends `api.aqmoney.app` to `http://aqmoney-server:8080` on that network, and the DNS record that points the address at it. The host publishes no port.
+The public address is not part of the stack. A Cloudflare tunnel, made by hand in the dashboard (Zero Trust, Networks, Tunnels), sends `api.aqmoney.app` to `http://aqmoney-server:8080`. Its connector is a container on the host that joins the network `aqmoney`, and is started once, after the first deploy has made that network. Its token stays on the host, in `~/aqmoney/tunnel.env` (`TUNNEL_TOKEN=…`):
+
+```sh
+docker run -d --name aqmoney-tunnel --network aqmoney --restart unless-stopped \
+  --env-file ~/aqmoney/tunnel.env --cap-drop ALL --security-opt no-new-privileges \
+  --log-driver local --log-opt max-size=20m --log-opt max-file=3 \
+  cloudflare/cloudflared:2026.11.2 tunnel --no-autoupdate run
+```
+
+The host publishes no port, and its address is not in DNS.
 
 Alchemy keeps what it deployed in the Cloudflare account, beside the web app's stack. A deploy rebuilds the image only when what the build sees changes (`Dockerfile.dockerignore`), and replaces a container only when its image or settings changed. Going back to an older version is a deploy of the older commit; after a migration, restore its copy in `/data/backups` too.
 
@@ -247,7 +255,7 @@ Alchemy keeps what it deployed in the Cloudflare account, beside the web app's s
 | Name                                                                                                        | Kind                | Value                                                                                                                               |
 | ----------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `DEPLOY_SSH_KEY`                                                                                            | secret              | the key of the user `deploy` on the host                                                                                            |
-| `CLOUDFLARE_API_TOKEN`                                                                                      | secret              | a token that can edit Workers, Cloudflare Tunnel and the zone's DNS                                                                 |
+| `CLOUDFLARE_API_TOKEN`                                                                                      | secret              | a token that can edit Workers and the Secrets Store, where Alchemy keeps its state                                                  |
 | `CLOUDFLARE_ACCOUNT_ID`                                                                                     | secret              | the account id                                                                                                                      |
 | `AQMONEY_AUTH_SECRET`, `AQMONEY_BANKS_KEY`                                                                  | secrets             | the server's secrets ([Configuration](#configuration))                                                                              |
 | `AQMONEY_WEB_ORIGINS`, `AQMONEY_SIGN_UP`, `AQMONEY_RATE_BURST`, `AQMONEY_RATE_EVERY`, `AQMONEY_RATES_EVERY` | variables, optional | the server's settings                                                                                                               |

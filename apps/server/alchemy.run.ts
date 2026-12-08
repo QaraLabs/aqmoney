@@ -1,6 +1,9 @@
 // api.aqmoney.app, deployed by Alchemy (docs/operations/server.md, "How api.aqmoney.app is
-// deployed"). The server runs in Docker on our host, which Alchemy reaches over SSH. A Cloudflare
-// tunnel carries the API's public address to it, so the host publishes no port.
+// deployed"). The server runs in Docker on our host, which Alchemy reaches over SSH. The public
+// address reaches it through a Cloudflare tunnel that is not part of this stack: its connector,
+// the container `aqmoney-tunnel`, joins the network `aqmoney` and sends `api.aqmoney.app` to
+// `http://aqmoney-server:8080`. So the stack needs no Cloudflare rights beyond its own state, and
+// the host publishes no port.
 //
 // The host builds the image itself (Dockerfile.dockerignore decides what of the repository it is
 // sent), so no registry sits in between. Alchemy rebuilds it only when what reaches the build
@@ -14,16 +17,12 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Docker from "@alchemy.run/docker";
 import * as Alchemy from "alchemy";
 import { adopt } from "alchemy/AdoptPolicy";
-import * as Output from "alchemy/Output";
 import * as RemovalPolicy from "alchemy/RemovalPolicy";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-
-/** Where the server listens inside its container (the image's AQMONEY_PORT). */
-const port = 8080;
 
 /** Settings of `serve` passed on from the deploy's environment when they are set. */
 const optionalSettings = [
@@ -33,9 +32,6 @@ const optionalSettings = [
   "AQMONEY_RATE_EVERY",
   "AQMONEY_RATES_EVERY",
 ] as const;
-
-/** Log rotation for both containers: Docker's compact driver, three files of 20 MB. */
-const logs = { logDriver: "local", logOptions: { "max-size": "20m", "max-file": "3" } };
 
 export default Alchemy.Stack(
   "AqMoneyServer",
@@ -54,11 +50,8 @@ export default Alchemy.Stack(
       name: "aqmoney-host",
       docker: `host=${yield* Config.String("AQMONEY_DOCKER_HOST")}`,
     });
-    // The API's public address. Its hostname must sit directly under a zone of the account.
+    // The API's public address, which the tunnel serves.
     const publicUrl = new URL(yield* Config.String("AQMONEY_PUBLIC_URL"));
-    const zone = Cloudflare.Zone.Zone.lookup({
-      name: publicUrl.hostname.split(".").slice(1).join("."),
-    });
 
     const image = yield* Docker.Image("Image", {
       context: host.name,
@@ -75,7 +68,7 @@ export default Alchemy.Stack(
     const data = yield* Docker.Volume("Data", { context: host.name, name: "aqmoney-server" }).pipe(
       RemovalPolicy.protect(),
     );
-    // The server and the tunnel's connector, which reaches the server by its container's name.
+    // Shared with the tunnel's connector, which reaches the server by its container's name.
     const network = yield* Docker.Network("Network", { context: host.name, name: "aqmoney" });
 
     // An empty variable counts as unset: CI passes every variable, set or not.
@@ -87,7 +80,7 @@ export default Alchemy.Stack(
     const banksKey = (yield* Config.option(Config.Redacted("AQMONEY_BANKS_KEY"))).pipe(
       Option.filter((key) => Redacted.value(key) !== ""),
     );
-    const server = yield* Docker.Container("Server", {
+    yield* Docker.Container("Server", {
       context: host.name,
       name: "aqmoney-server",
       image,
@@ -106,42 +99,13 @@ export default Alchemy.Stack(
       capDrop: ["ALL"],
       noNewPrivileges: true,
       start: true,
-      ...logs,
-    });
-
-    const tunnel = yield* Cloudflare.Tunnel.Tunnel("Tunnel", {
-      name: "aqmoney-api",
-      ingress: [
-        {
-          hostname: publicUrl.hostname,
-          service: Output.interpolate`http://${server.name}:${port}`,
-        },
-        { service: "http_status:404" },
-      ],
-    });
-    yield* Cloudflare.DNS.Record("Address", {
-      zoneId: zone.zoneId,
-      name: publicUrl.hostname,
-      type: "CNAME",
-      content: Output.interpolate`${tunnel.tunnelId}.cfargotunnel.com`,
-      proxied: true,
-    });
-    yield* Docker.Container("Connector", {
-      context: host.name,
-      name: "aqmoney-tunnel",
-      image: "cloudflare/cloudflared:2026.11.2",
-      command: ["tunnel", "--no-autoupdate", "run"],
-      environment: { TUNNEL_TOKEN: tunnel.token },
-      networks: [{ name: network.name }],
-      restart: "unless-stopped",
-      capDrop: ["ALL"],
-      noNewPrivileges: true,
-      start: true,
-      ...logs,
+      // Docker's compact driver, three files of 20 MB.
+      logDriver: "local",
+      logOptions: { "max-size": "20m", "max-file": "3" },
     });
 
     return { url: publicUrl.origin, image: image.imageRef };
-    // The volume, the containers and the address existed before Alchemy deployed them: take
-    // them over rather than fail.
+    // The volume and the container existed before Alchemy deployed them: take them over rather
+    // than fail.
   }).pipe(adopt(true)),
 );
