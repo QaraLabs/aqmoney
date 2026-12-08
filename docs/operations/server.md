@@ -45,6 +45,8 @@ node --env-file-if-exists=.env src/bin.ts --help
 
 `GET /health` answers `ok` once the database is migrated.
 
+The API reference is at `/docs` (`/` redirects there), and its OpenAPI document at `/openapi.json`. Both come from `apps/server/src/docs/Api.ts`: when a route of ours changes, change it there too.
+
 Bank sync and receipts need ZenMoney's plugins, which are a submodule, and what the plugins import:
 
 ```sh
