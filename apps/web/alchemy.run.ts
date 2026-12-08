@@ -20,7 +20,7 @@ import * as Worker from "./worker.config.ts";
 const production = "prod";
 
 export default Alchemy.Stack(
-  "AqMoney",
+  "AqMoneyWeb",
   { providers: Cloudflare.providers(), state: Cloudflare.state() },
   Effect.gen(function* () {
     const { stage } = yield* Alchemy.Stack;

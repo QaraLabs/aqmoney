@@ -94,7 +94,7 @@ jobs:
             export AQMONEY_DEPLOY_MESSAGE="$BRANCH ${SHA::7}"
           fi
           vp exec alchemy deploy --stage "$stage" --yes --no-input
-          url=$(vp exec alchemy state read "AqMoney/$stage/output" --backend cloudflare --log-level error --no-input \
+          url=$(vp exec alchemy state read "AqMoneyWeb/$stage/output" --backend cloudflare --log-level error --no-input \
             | sed -n '/^{/,$p' | jq -r .url)
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "sha=${SHA::7}" >> "$GITHUB_OUTPUT"

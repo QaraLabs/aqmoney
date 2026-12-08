@@ -231,27 +231,39 @@ To restore, stop the server, replace `aqmoney.db` with the copy, delete `aqmoney
 2. Build the new image.
 3. Replace the container, keeping the volume and the secret: `docker rm -f aqmoney-server`, then the `docker run` above.
 
-The server applies pending database migrations when it starts, before it answers `/health`. So does every other command. Migrations only go forward: to return to an older version, restore the backup taken before the upgrade.
+The server applies pending database migrations when it starts, before it answers `/health`. So does every other command. Before it applies any, it copies the database to `backups/` beside the file (`/data/backups` in the image) and keeps the last five copies. Migrations only go forward: to return to an older version, restore the copy taken before the upgrade. The copies are on the same disk, so they cover a bad migration and not a lost machine.
 
 ## How api.aqmoney.app is deployed
 
-`.github/workflows/server.yml` runs on a push to `main` that touches the server, or by hand from the Actions tab. It tests the server, pushes `ghcr.io/qaralabs/aqmoney-server:<commit>`, joins our tailnet and deploys that image over SSH. `/health` must answer before the run passes.
+[Alchemy](https://alchemy.run) deploys it from `apps/server/alchemy.run.ts`, the stack `AqMoneyServer`, with the one stage `prod`. It holds:
 
-The host runs it as the user `deploy`, who has no password and no sudo, in rootless Docker. `/home/deploy/aqmoney` holds:
+- On our host, through its Docker engine over SSH: the image, built there from this repository; the volume `aqmoney-server`, which holds the database and which no deploy may replace or delete; the network `aqmoney`; the container `aqmoney-server`; and `aqmoney-tunnel`, the Cloudflare tunnel's connector.
+- In Cloudflare: the tunnel `aqmoney-api`, which sends `api.aqmoney.app` to `http://aqmoney-server:8080` on that network, and the DNS record that points the address at it. The host publishes no port.
 
-- `compose.yaml` and `deploy.sh`, copies of the files in `apps/server/deploy`. A push does not update them: copy them over by hand after a change.
-- `server.env`, the settings and secrets above, and `tunnel.env`, the Cloudflare tunnel's `TUNNEL_TOKEN`. They exist only there.
+Alchemy keeps what it deployed in the Cloudflare account, beside the web app's stack. A deploy rebuilds the image only when what the build sees changes (`Dockerfile.dockerignore`), and replaces a container only when its image or settings changed. Going back to an older version is a deploy of the older commit; after a migration, restore its copy in `/data/backups` too.
 
-The database is the external volume `aqmoney-server`. Each deploy first copies it to `/data/backups` and keeps the last five copies. They are on the same disk, so they cover a bad migration and not a lost machine.
+`.github/workflows/server.yml` deploys on a push to `main` that touches the server, or by hand from the Actions tab. It tests the server, joins our tailnet, runs `vp run @aqmoney/server#deploy`, and passes when `https://api.aqmoney.app/health` answers. The GitHub environment `server` accepts only `main` and holds:
 
-The GitHub environment `server` accepts only `main`. It holds the secret `DEPLOY_SSH_KEY`, a key that can run nothing on the host but `deploy.sh`, and the variables `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE` of a Tailscale trust credential. That credential accepts only this repository's `server` environment and gives out only `tag:ci`, which reaches only the host's SSH port.
+| Name                                                                                                        | Kind                | Value                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `DEPLOY_SSH_KEY`                                                                                            | secret              | the key of the user `deploy` on the host                                                                                            |
+| `CLOUDFLARE_API_TOKEN`                                                                                      | secret              | a token that can edit Workers, Cloudflare Tunnel and the zone's DNS                                                                 |
+| `CLOUDFLARE_ACCOUNT_ID`                                                                                     | secret              | the account id                                                                                                                      |
+| `AQMONEY_AUTH_SECRET`, `AQMONEY_BANKS_KEY`                                                                  | secrets             | the server's secrets ([Configuration](#configuration))                                                                              |
+| `AQMONEY_WEB_ORIGINS`, `AQMONEY_SIGN_UP`, `AQMONEY_RATE_BURST`, `AQMONEY_RATE_EVERY`, `AQMONEY_RATES_EVERY` | variables, optional | the server's settings                                                                                                               |
+| `TS_OAUTH_CLIENT_ID`, `TS_AUDIENCE`                                                                         | variables           | a Tailscale trust credential that accepts only this environment and gives out only `tag:ci`, which reaches only the host's SSH port |
 
-Run a command, or go back to the image before (after a migration, restore its backup too):
+The host runs Docker rootless as the user `deploy`, who has no password and no sudo. The CI key can do nothing there but talk to that engine: its line in `~deploy/.ssh/authorized_keys` is
+
+```
+command="DOCKER_HOST=unix:///run/user/<uid of deploy>/docker.sock exec docker system dial-stdio",restrict ssh-ed25519 AAAA… ci
+```
+
+That engine runs every container of the user, so the key is as strong as the user `deploy` and no stronger.
+
+Run a command on the server from a machine whose key may log in as `deploy`:
 
 ```sh
 ssh deploy@<host>
 docker exec -it aqmoney-server aqmoney-server user create --email dana@example.com --name Dana --currency KZT
-docker images ghcr.io/qaralabs/aqmoney-server
-docker tag ghcr.io/qaralabs/aqmoney-server:<commit> aqmoney-server:latest
-cd ~/aqmoney && docker compose up -d --wait
 ```

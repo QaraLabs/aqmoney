@@ -20,7 +20,7 @@ concurrency:
   group: server
 
 env:
-  IMAGE: ghcr.io/qaralabs/aqmoney-server
+  # The host, on our tailnet, and its SSH host key.
   HOST: 100.74.60.95
   HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFTmWrubaqibqCQsHlWyinXg1rWj954Kn5nPm6zndP+R
 
@@ -28,15 +28,14 @@ jobs:
   deploy:
     if: github.repository == 'QaraLabs/aqmoney'
     runs-on: ubuntu-latest
-    # Only main may use it: it holds the SSH key, and Tailscale trusts its name.
     environment:
       name: server
       url: https://api.aqmoney.app
     permissions:
       contents: read
-      packages: write
       id-token: write # signs in to Tailscale, so no Tailscale secret is stored
     steps:
+      # The image is built from the ZenPlugins submodule too.
       - uses: actions/checkout@v7
         with:
           submodules: true
@@ -47,37 +46,39 @@ jobs:
           run-install: false
       - run: vp install --frozen-lockfile
       - run: vp run @aqmoney/server#test
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: apps/server/Dockerfile
-          push: true
-          tags: ${{ env.IMAGE }}:${{ github.sha }}
-          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
       - uses: tailscale/github-action@v4
         with:
           oauth-client-id: ${{ vars.TS_OAUTH_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
           tags: tag:ci
           ping: ${{ env.HOST }}
-      # The key can run one thing on the host, apps/server/deploy/deploy.sh, which gets the image's
-      # name as its command and the registry token on stdin.
-      - name: Deploy
+      # The key reaches the Docker engine of the user `deploy` on the host and nothing else; Docker
+      # dials it over SSH.
+      - name: Set up SSH
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          REGISTRY_TOKEN: ${{ github.token }}
         run: |
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy)
           echo "$HOST $HOST_KEY" > ~/.ssh/known_hosts
-          printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes "deploy@$HOST" "$IMAGE:$GITHUB_SHA"
+          printf 'Host %s\n  User deploy\n  IdentityFile ~/.ssh/deploy\n  IdentitiesOnly yes\n' "$HOST" > ~/.ssh/config
+      # Alchemy (apps/server/alchemy.run.ts) builds the image on the host and replaces the
+      # containers whose image or settings changed. Nothing changes when nothing did.
+      - name: Deploy
+        working-directory: apps/server
+        env:
+          ALCHEMY_TELEMETRY_DISABLED: "1"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AQMONEY_DOCKER_HOST: ssh://deploy@${{ env.HOST }}
+          AQMONEY_PUBLIC_URL: https://api.aqmoney.app
+          AQMONEY_AUTH_SECRET: ${{ secrets.AQMONEY_AUTH_SECRET }}
+          AQMONEY_BANKS_KEY: ${{ secrets.AQMONEY_BANKS_KEY }}
+          AQMONEY_WEB_ORIGINS: ${{ vars.AQMONEY_WEB_ORIGINS }}
+          AQMONEY_SIGN_UP: ${{ vars.AQMONEY_SIGN_UP }}
+          AQMONEY_RATE_BURST: ${{ vars.AQMONEY_RATE_BURST }}
+          AQMONEY_RATE_EVERY: ${{ vars.AQMONEY_RATE_EVERY }}
+          AQMONEY_RATES_EVERY: ${{ vars.AQMONEY_RATES_EVERY }}
+        run: vp run deploy --yes --no-input
       - name: Check the public address
         run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors https://api.aqmoney.app/health
