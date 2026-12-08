@@ -59,8 +59,8 @@ jobs:
         run: |
           if [ "$BRANCH" = main ]; then
             stage=prod
-            version=$({ git describe --tags --match '@aqmoney/web@*' 2>/dev/null || true; } \
-              | sed -E 's|^@aqmoney/web@||; s|-([0-9]+)-g([0-9a-f]+)$|+\1.\2|')
+            version=$({ git describe --tags --match 'v[0-9]*' 2>/dev/null || true; } \
+              | sed -E 's|^v||; s|-([0-9]+)-g([0-9a-f]+)$|+\1.\2|')
             export AQMONEY_DEPLOY_MESSAGE="${version:-${SHA::7}}"
           else
             stage=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-40)

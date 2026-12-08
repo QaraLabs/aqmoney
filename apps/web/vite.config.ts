@@ -90,20 +90,20 @@ function screenPreloadScript(): string {
 })();</script>`;
 }
 
-// The version of the build, shown in Settings: the last release (a `@aqmoney/web@x.y.z` tag made
-// by Changesets) and, past it, the commits on top as build metadata, `1.0.0+3.ab12cd3`. Without
+// The version of the build, shown in Settings: the last release (a `vx.y.z` tag, shared with the
+// server) and, past it, the commits on top as build metadata, `1.0.0+3.ab12cd3`. Without
 // the tags (a shallow clone, a source download) it is the version in package.json.
 const { version: released } = z
   .object({ version: z.string() })
   .parse(JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8")));
 function buildVersion() {
   try {
-    const described = execFileSync("git", ["describe", "--tags", "--match", "@aqmoney/web@*"], {
+    const described = execFileSync("git", ["describe", "--tags", "--match", "v[0-9]*"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
     const [, tag = released, commits, sha] =
-      /^@aqmoney\/web@(.+?)(?:-(\d+)-g([0-9a-f]+))?$/.exec(described) ?? [];
+      /^v(.+?)(?:-(\d+)-g([0-9a-f]+))?$/.exec(described) ?? [];
     return commits ? `${tag}+${commits}.${sha}` : tag;
   } catch {
     return released;

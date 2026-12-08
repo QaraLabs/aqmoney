@@ -1,5 +1,7 @@
 name: Build server
 
+# Every change to the server on main publishes the image as `main` and as its commit. A release
+# (release.yml) calls this with its version, which publishes it as that version and `latest`.
 on:
   push:
     branches: [main]
@@ -12,10 +14,11 @@ on:
       - pnpm-workspace.yaml
       - .github/workflows/build-server.yml
   workflow_dispatch:
-
-concurrency:
-  group: build-server
-  cancel-in-progress: true
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
 
 jobs:
   build:
@@ -24,6 +27,10 @@ jobs:
     permissions:
       contents: read
       packages: write
+    # A newer push to main replaces a build in progress; a release's build always finishes.
+    concurrency:
+      group: build-server-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,7 +55,10 @@ jobs:
           push: true
           tags: |
             ghcr.io/qaralabs/aqmoney-server:${{ github.sha }}
-            ghcr.io/qaralabs/aqmoney-server:main
-          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            ${{ inputs.version && format('ghcr.io/qaralabs/aqmoney-server:{0}', inputs.version) || 'ghcr.io/qaralabs/aqmoney-server:main' }}
+            ${{ inputs.version && 'ghcr.io/qaralabs/aqmoney-server:latest' || '' }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            ${{ inputs.version && format('org.opencontainers.image.version={0}', inputs.version) || '' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
