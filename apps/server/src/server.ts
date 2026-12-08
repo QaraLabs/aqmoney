@@ -19,6 +19,7 @@ import * as PluginHost from "./banks/PluginHost.ts";
 import * as Statements from "./banks/Statements.ts";
 import * as ServerConfig from "./config.ts";
 import * as Dictionary from "./dictionary/Dictionary.ts";
+import * as DocsHttp from "./docs/http.ts";
 import * as Http from "./http.ts";
 import * as McpHttp from "./mcp/http.ts";
 import * as Mcp from "./mcp/Mcp.ts";
@@ -52,6 +53,8 @@ const layerRoutes = Layer.mergeAll(
   OAuthHttp.layerRoutes,
   McpHttp.layerRoutes,
   ReceiptsHttp.layerRoutes,
+  // The API reference, at / and /docs.
+  DocsHttp.layerRoutes,
   Http.layerFallbackRoute,
 );
 
