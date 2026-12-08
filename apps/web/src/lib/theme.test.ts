@@ -25,7 +25,6 @@ afterEach(() => {
 
 const isDark = () => document.documentElement.classList.contains("dark");
 // Runs the exact string the document head inlines. happy-dom does not run inline scripts.
-// oxlint-disable-next-line typescript/no-implied-eval
 const runHeadScript = () => new Function(themeScript)();
 
 test("the head script follows the system until the reader picks a theme", () => {
