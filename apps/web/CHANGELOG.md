@@ -1,5 +1,18 @@
 # @aqmoney/web
 
+## 1.9.0
+
+### Minor Changes
+
+- 61b6838: Sign in to AqMoney instead of ZenMoney. Create an account and import your ZenMoney account into it, or start from scratch. Bring such an account level with the ZenMoney one it came from with Sync with ZenMoney, or tick Also write to ZenMoney to send every change to both and bring ZenMoney's changes here as you work.
+- 6be7faf: Settings has a home page choice: the app opens on Overview or on Transactions.
+- 20e0cf4: Every screen has the same period control at the end of its header: arrows step the month, the year or the span, and `←` `→` do the same. The month now follows you between Overview, Breakdown and Plans, and the span between Savings and Trends. "Compare with" moved into the month picker, Plans' year table into its Month | Year switch, the Savings currency beside the total, and the Transactions period out of Filters into the toolbar. Filters shows how many are on.
+
+### Patch Changes
+
+- aed1d99: AqMoney is now licensed under GPL-3.0 instead of MIT.
+- 7d3d6cc: Open receipt shows the fiscal operator's page again, or a link when the operator does not allow it inside the app. When a receipt's items cannot be loaded, the error appears after the first failed try.
+
 ## 1.8.0
 
 ### Minor Changes
