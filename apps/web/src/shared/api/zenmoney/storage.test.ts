@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { demoDiff } from "./fixture";
-import type { Snapshot } from "./replica";
+import { createReplica, type Snapshot } from "./replica";
+import { fixtureSource } from "./source";
 import { LocalData, memoryStorage, SignedOutError } from "./storage";
 
 const d = demoDiff(new Date(2026, 10, 18));
@@ -88,5 +89,26 @@ describe("local data", () => {
     await storage.destroy();
     await expect(current.writeCache(snapshot)).rejects.toBeInstanceOf(SignedOutError);
     expect(storage.records.size).toBe(0);
+  });
+
+  it("keeps what a replica saved while offline, and gives it back", async () => {
+    const storage = memoryStorage();
+    const data = await LocalData.create(storage, "t");
+    const base = fixtureSource(d);
+    const replica = createReplica(
+      {
+        pull: base.pull,
+        push: async () => {
+          throw new TypeError("Failed to fetch");
+        },
+      },
+      { persist: (changes) => data.writeCache(changes) },
+    );
+    await replica.sync();
+    const t = d.transaction?.[0];
+    if (!t) throw new Error("fixture has transactions");
+    await replica.save({ transaction: [{ ...t, comment: "offline" }] });
+    await vi.waitFor(async () => expect((await data.loadCache())?.outbox).toHaveLength(1));
+    expect((await data.loadCache())?.outbox?.[0]?.transaction?.[0]?.comment).toBe("offline");
   });
 });

@@ -217,6 +217,7 @@ describe("replica (ported store semantics)", () => {
     });
     slow.load(replica.snapshot());
     const syncing = slow.sync();
+    await new Promise((resolve) => setTimeout(resolve, 0)); // the pull is in flight
     const saving = slow.save({ transaction: [{ ...t, comment: "now" }] });
     expect(shown(slow, t.id)?.comment).toBe("now"); // visible before the sync finishes
     release();
@@ -507,6 +508,29 @@ describe("replica (offline outbox)", () => {
     expect(shown(replica, t.id)?.comment).toBe(t.comment);
   });
 
+  it("is in the cache while it is still being sent, so a reload then loses nothing", async () => {
+    const base = fixtureSource(d);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const cache = cacheSink();
+    const replica = createReplica(
+      {
+        pull: base.pull,
+        push: async (changes, ts) => {
+          await gate;
+          return base.push(changes, ts);
+        },
+      },
+      { persist: cache.persist },
+    );
+    await replica.sync();
+    const saving = replica.save({ transaction: [{ ...tx(4), comment: "in flight" }] });
+    await vi.waitFor(() => expect(cache.get().outbox).toHaveLength(1));
+    release();
+    await saving;
+    expect(cache.get().outbox).toEqual([]);
+  });
+
   it("waits in the cache and comes back after a reload", async () => {
     const { state, source } = offlineSource();
     const cache = cacheSink();
@@ -586,9 +610,13 @@ describe("replica (persistence and notifications)", () => {
     expect(cache.writes[0]?.cursor).toBe(T0);
 
     await replica.save({ transaction: [{ ...tx(4), comment: "edited" }] });
-    expect(cache.writes).toHaveLength(2);
-    expect(Object.keys(cache.writes[1]?.collections ?? {})).toEqual(["transaction"]);
-    expect(cache.writes[1]?.cursor).toBe(T0 + 1);
+    // the save is written down before it is sent, then the answer's rows and the cleared outbox go together
+    expect(cache.writes).toHaveLength(3);
+    expect(cache.writes[1]?.outbox).toHaveLength(1);
+    expect(Object.keys(cache.writes[1]?.collections ?? {})).toEqual([]);
+    expect(Object.keys(cache.writes[2]?.collections ?? {})).toEqual(["transaction"]);
+    expect(cache.writes[2]?.outbox).toEqual([]);
+    expect(cache.writes[2]?.cursor).toBe(T0 + 1);
   });
 
   it("keeps unwritten collections for the next write when a cache write fails", async () => {

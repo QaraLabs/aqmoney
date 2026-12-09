@@ -629,57 +629,85 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     return names;
   };
 
-  function queueUp(stamped: DiffPayload): void {
-    outbox.push(stamped);
-    outboxUnpersisted = true;
-    showOutbox(namesOf(stamped));
-    setStatus({});
-    void persistChanges();
-  }
+  /** Saves of this session whose `save` still waits for the answer, and the errors the server's refusals gave them. */
+  const waiting = new WeakSet<DiffPayload>();
+  const refused = new Map<DiffPayload, unknown>();
 
   /** The last refusal while the outbox was pushed, which a pull right after must not wipe from the status. */
   let refusal: SyncError | null = null;
 
+  /** The server answered (or refused) this save: it no longer waits. */
+  function settle(stamped: DiffPayload): void {
+    if (!outbox.includes(stamped)) return;
+    outbox = outbox.filter((p) => p !== stamped);
+    outboxUnpersisted = true;
+  }
+
   /**
-   * Pushes the saves that waited for the server, oldest first. Stops, false, at the first one the server cannot be
-   * reached for; one it answers and refuses is dropped (the error is in the status, `refusal`), as an online save is.
+   * Pushes the saves in the outbox, oldest first. Stops, false, at the first one the server cannot be reached for; it
+   * and the ones behind it stay shown and waiting. One the server answers and refuses is dropped, as an online save
+   * is: the reader is told (`refusal`), and the save waiting for it gets the error. With `until`, stops after that save.
    */
-  async function flushOutbox(): Promise<boolean> {
+  async function flushOutbox(until?: DiffPayload): Promise<boolean> {
     refusal = null;
     while (outbox.length > 0 && !disposed) {
+      // already answered, by a sync that ran while it waited
+      if (until && !outbox.includes(until)) return true;
       const next = outbox[0];
       if (!next) break;
       try {
         await pushNow(next);
       } catch (error) {
         if (error instanceof Unreachable) return false;
-        // refused: it stops showing below, and the reader is told
+        // whichever flush ran it, the save that is waiting for this answer gets its error
+        if (waiting.has(next)) refused.set(next, error);
         refusal = toSyncError(error);
       }
-      outbox = outbox.filter((p) => p !== next);
-      outboxUnpersisted = true;
+      settle(next);
       showOutbox(namesOf(next));
       setStatus({});
       await persistChanges();
+      // a save's own turn ends at that save: the ones saved after it have turns of their own
+      if (next === until) return true;
     }
     return outbox.length === 0;
   }
 
-  /** Pushes a stamped save in its turn and applies the answer. Throws when any of it did not land. */
+  /**
+   * Pushes a stamped save in its turn and applies the answer. Throws when any of it did not land, unless the server
+   * could not be reached: then it waits in the outbox and this resolves.
+   */
   function push(stamped: DiffPayload): Promise<void> {
+    // written down at once, not when its turn comes (a pull that cannot be answered may hold the queue for a while),
+    // so a reload while it waits or is in flight does not lose it
+    outbox.push(stamped);
+    waiting.add(stamped);
+    outboxUnpersisted = true;
+    const written = persistChanges();
     return enqueue(async () => {
-      // saves from before wait their turn; while the server is out of reach this one waits behind them
-      if (!(await flushOutbox())) return queueUp(stamped);
-      try {
-        await pushNow(stamped);
-      } catch (error) {
-        if (error instanceof Unreachable) return queueUp(stamped);
+      await written;
+      // saves from before go first; while the server is out of reach this one waits behind them
+      if (!(await flushOutbox(stamped))) {
+        showOutbox(namesOf(stamped));
+        setStatus({});
+      }
+      waiting.delete(stamped);
+      if (refused.has(stamped)) {
+        const error = refused.get(stamped);
+        refused.delete(stamped);
         throw error;
       }
     });
   }
 
+  /** The browser knows it is offline: no attempt is made, and none of the client's retry delays are waited. */
+  const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+
   async function pushNow(stamped: DiffPayload): Promise<void> {
+    if (offline()) {
+      setStatus({ syncing: false, error: toSyncError(new TypeError("offline")) });
+      throw new Unreachable(null);
+    }
     setStatus({ syncing: true });
     let res: DiffResponse;
     let partial: PartialPushError | undefined;
@@ -699,6 +727,8 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     // reused deleted id) is missing from the echo.
     const dropped: RowRef[] = [];
     for (const name of ENTITY_NAMES) dropped.push(...missingFromEcho(stamped, res, name));
+    // answered: it leaves the outbox in the same cache write as the rows the answer brings
+    settle(stamped);
     await received(res, true);
     if (partial) {
       setStatus({ error: toSyncError(partial) });
@@ -722,6 +752,7 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
         try {
           // the saves made offline go first, so the pull brings back what the server made of them
           await flushOutbox();
+          if (offline()) throw new TypeError("offline");
           setStatus({ syncing: true });
           await received(await source.pull(readFrom()), false);
           if (refusal) setStatus({ error: refusal });
