@@ -1,12 +1,20 @@
-import { FlaskIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import {
+  ArrowClockwiseIcon,
+  CloudSlashIcon,
+  FlaskIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { Link, useLocation } from "@tanstack/react-router";
 
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
+import { applyUpdate, useOnline, useUpdateReady } from "#/lib/pwa.ts";
 import { useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// A slim row above the screen while the session is not an ordinary one. In the demo: the data is
+// A slim row above the screen while the session is not an ordinary one, or the app is not as usual:
+// a new version waits to be loaded (never swapped in by itself), or the device is offline, when the
+// screens show what it saved and a save cannot reach the server. In the demo: the data is
 // made up and changes are not kept, and leaving returns to the connect screen. Expired: ZenMoney
 // refused the stored token, so the screens show what this device saved, and signing in again
 // replaces the token and comes back here. On a phone the note and the button say it in a word
@@ -14,9 +22,35 @@ import { m } from "#/shared/i18n/messages.js";
 // zone runs to the screen's sides there (Page).
 export function SessionBanner() {
   const session = useSession();
+  const update = useUpdateReady();
+  const online = useOnline();
   if (session === "demo") return <DemoBanner />;
   if (session === "expired") return <ExpiredBanner />;
+  if (update) return <UpdateBanner />;
+  if (!online) {
+    return (
+      <Row
+        icon={<CloudSlashIcon />}
+        note={m.pwa_offline_banner()}
+        shortNote={m.pwa_offline_banner_short()}
+      />
+    );
+  }
   return null;
+}
+
+function UpdateBanner() {
+  return (
+    <Row
+      icon={<ArrowClockwiseIcon />}
+      note={m.pwa_update_banner()}
+      shortNote={m.pwa_update_banner_short()}
+    >
+      <Button variant="ghost" size="sm" onClick={applyUpdate}>
+        {m.pwa_update_reload()}
+      </Button>
+    </Row>
+  );
 }
 
 function DemoBanner() {
@@ -62,7 +96,7 @@ function Row({
   icon: React.ReactElement;
   note: string;
   shortNote: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
     <div

@@ -11,12 +11,13 @@ const route = getRouteApi("/(app)/transactions/");
 // transaction `open` names while one is open. A save starts the next one at once, on the same kind,
 // accounts and date, its amount focused; N (`open=new`) brings focus back to the amount.
 export function EntryPane({ ledger }: { ledger: Ledger }) {
-  const { open, copy, account } = route.useSearch();
+  const { open, copy, kind, account } = route.useSearch();
   const navigate = route.useNavigate();
   const pane = useRef<HTMLDivElement>(null);
   // a new key per saved transaction starts the next one afresh
   const [entry, setEntry] = useState<{ count: number; start?: Partial<EditorValues> }>({
     count: 0,
+    start: kind && { kind },
   });
   const editing = open !== undefined && open !== "new";
 
@@ -24,7 +25,10 @@ export function EntryPane({ ledger }: { ledger: Ledger }) {
   useEffect(() => {
     if (open !== "new") return;
     pane.current?.querySelector<HTMLInputElement>("#editor-amount")?.focus();
-    void navigate({ search: (prev) => ({ ...prev, open: undefined }), replace: true });
+    void navigate({
+      search: (prev) => ({ ...prev, open: undefined, kind: undefined }),
+      replace: true,
+    });
   }, [open, navigate]);
 
   return (

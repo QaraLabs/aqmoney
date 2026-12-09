@@ -42,6 +42,7 @@ function cacheSink() {
       cache = {
         cursor: changes.cursor,
         collections: { ...cache.collections, ...changes.collections },
+        outbox: changes.outbox,
       };
     },
   };
@@ -405,6 +406,126 @@ describe("replica (ported store semantics)", () => {
     const replica = createReplica(fixtureSource({ ...d, user: [me, member] }));
     await replica.sync();
     expect(replica.collections.user.toArray.map((u) => u.id)).toEqual([me.id, member.id]);
+  });
+});
+
+describe("replica (offline outbox)", () => {
+  const unreachable = () => new TypeError("Failed to fetch");
+
+  function offlineSource() {
+    const base = fixtureSource(d);
+    const state = { offline: true, pushes: [] as string[] };
+    const source: SyncSource = {
+      pull: async (ts) => {
+        if (state.offline) throw unreachable();
+        return base.pull(ts);
+      },
+      push: async (changes, ts) => {
+        if (state.offline) throw unreachable();
+        state.pushes.push(changes.transaction?.map((t) => t.comment).join(",") ?? "");
+        return base.push(changes, ts);
+      },
+    };
+    return { state, source, base };
+  }
+
+  it("a save made offline stays shown, is counted, and goes out with the next sync", async () => {
+    const { state, source } = offlineSource();
+    const replica = createReplica(source);
+    state.offline = false;
+    await replica.sync();
+    state.offline = true;
+    const t = tx(4);
+
+    await replica.save({ transaction: [{ ...t, comment: "offline" }] }); // resolves: kept, not lost
+    expect(shown(replica, t.id)?.comment).toBe("offline");
+    expect(replica.get("transaction").get(t.id)?.comment).toBe(t.comment); // confirmed rows unchanged
+    expect(replica.status().queued).toBe(1);
+    expect(replica.status().error?.code).toBe("network");
+
+    // a pull that cannot be made leaves it shown and waiting
+    await expect(replica.sync()).rejects.toThrow();
+    expect(shown(replica, t.id)?.comment).toBe("offline");
+
+    state.offline = false;
+    await replica.sync();
+    expect(state.pushes).toEqual(["offline"]);
+    expect(replica.status().queued).toBe(0);
+    expect(replica.get("transaction").get(t.id)?.comment).toBe("offline");
+    expect(shown(replica, t.id)?.comment).toBe("offline");
+  });
+
+  it("saves wait behind each other and go out in order; a new one pushes the waiting ones first", async () => {
+    const { state, source } = offlineSource();
+    const replica = createReplica(source);
+    state.offline = false;
+    await replica.sync();
+    state.offline = true;
+    const t = tx(4);
+    await replica.save({ transaction: [{ ...t, comment: "first" }] });
+    await replica.save({ transaction: [{ ...t, comment: "second" }] });
+    expect(replica.status().queued).toBe(2);
+    expect(shown(replica, t.id)?.comment).toBe("second");
+
+    state.offline = false;
+    await replica.save({ transaction: [{ ...t, comment: "third" }] });
+    expect(state.pushes).toEqual(["first", "second", "third"]);
+    expect(replica.status().queued).toBe(0);
+    expect(shown(replica, t.id)?.comment).toBe("third");
+  });
+
+  it("an offline deletion hides the row until the server confirms it", async () => {
+    const { state, source } = offlineSource();
+    const replica = createReplica(source);
+    state.offline = false;
+    await replica.sync();
+    state.offline = true;
+    const t = tx(4);
+    await replica.save({ deletion: [{ id: t.id, object: "transaction", user: 1, stamp: 0 }] });
+    expect(replica.collections.transaction.has(t.id)).toBe(false);
+    expect(replica.get("transaction").has(t.id)).toBe(true);
+  });
+
+  it("a save the server answers and refuses is dropped from the outbox and stops showing", async () => {
+    const base = fixtureSource(d);
+    let offline = true;
+    const replica = createReplica({
+      pull: base.pull,
+      push: async () => {
+        if (offline) throw unreachable();
+        return { serverTimestamp: T0 + 1 };
+      },
+    });
+    await replica.sync();
+    const t = tx(0);
+    await replica.save({ transaction: [{ ...t, comment: "refused" }] });
+    expect(replica.status().queued).toBe(1);
+    offline = false;
+    await replica.sync();
+    expect(replica.status().queued).toBe(0);
+    expect(replica.status().error?.code).toBe("not-accepted");
+    expect(shown(replica, t.id)?.comment).toBe(t.comment);
+  });
+
+  it("waits in the cache and comes back after a reload", async () => {
+    const { state, source } = offlineSource();
+    const cache = cacheSink();
+    const replica = createReplica(source, { persist: cache.persist });
+    state.offline = false;
+    await replica.sync();
+    state.offline = true;
+    const t = tx(4);
+    await replica.save({ transaction: [{ ...t, comment: "kept" }] });
+    await vi.waitFor(() => expect(cache.get().outbox).toHaveLength(1));
+
+    const reopened = createReplica(source);
+    reopened.load(cache.get());
+    expect(shown(reopened, t.id)?.comment).toBe("kept");
+    expect(reopened.status().queued).toBe(1);
+    state.offline = false;
+    await reopened.sync();
+    expect(state.pushes).toEqual(["kept"]);
+    expect(reopened.status().queued).toBe(0);
   });
 });
 

@@ -11,6 +11,7 @@ reading a single source file does not show. Most code changes do not need a doc 
 ## Internals
 
 - [Web UI](./internals/web-ui.md) — UI primitives, styling, compound slots, focus, and `/ui-kit`
+- [Installable app and offline](./internals/pwa.md) — the service worker, what it caches, the update flow
 
 ## Operations
 

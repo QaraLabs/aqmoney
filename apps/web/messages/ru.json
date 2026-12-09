@@ -88,6 +88,18 @@
   "sync_syncing": "Синхронизация",
   "sync_never": "Ещё не синхронизировано",
   "sync_done": "Синхронизировано {ago}",
+  "sync_queued": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} изменение ждёт подключения",
+        "countPlural=few": "{count} изменения ждут подключения",
+        "countPlural=many": "{count} изменений ждут подключения",
+        "countPlural=*": "{count} изменения ждут подключения"
+      }
+    }
+  ],
   "sync_error_network": "Синхронизация не удалась: сервер недоступен.",
   "sync_error_unauthorized": "Синхронизация не удалась: сервер больше не принимает вход. Войдите заново.",
   "sync_error_rate_limited": "Синхронизация приостановлена: сервер просит подождать.",
@@ -184,6 +196,12 @@
   "settings_rates_source": "Источник",
   "settings_rates_none": "Все счета в {currency}.",
   "settings_about": "О приложении",
+  "pwa_update_banner": "Вышла новая версия AqMoney.",
+  "pwa_update_banner_short": "Есть новая версия",
+  "pwa_update_reload": "Обновить",
+  "pwa_offline_banner": "Нет сети. Изменения хранятся на этом устройстве и отправятся, когда связь вернётся.",
+  "pwa_offline_banner_short": "Нет сети: правки сохранены здесь",
+  "settings_install": "Установить приложение",
   "settings_version": "Версия {version}",
   "settings_source": "Исходный код на GitHub",
   "token_copy": "Скопировать",

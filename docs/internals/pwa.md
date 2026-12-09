@@ -1,0 +1,11 @@
+# Installable app and offline
+
+The app is installable (`public/manifest.webmanifest`) and opens offline through a service worker.
+
+- **What it holds.** `apps/web/src/sw.js` caches the app's own static files only: the prerendered shell and the build's scripts, styles and fonts (precached at install), plus the icons the page asks for. It never sees an API call (`/api/*`, ZenMoney, the AqMoney server, rates), so no finance data is cached; the data is in IndexedDB. Signing out deletes these caches too (`clearCaches` in `lib/pwa.ts`); the worker refills them as the page asks.
+- **The build writes it.** The `serviceWorker` plugin in `vite.config.ts` fills `sw.js` with the file list and a version hashed from it, so `/sw.js` changes exactly when a build does. It is served `Cache-Control: no-cache` (`public/_headers`).
+- **The shell is cached as `/app-shell`.** Cloudflare redirects `/index.html` to `/`, which is the landing page, so the build also writes the shell as `app-shell.html`. The worker answers any navigation to a path without a file extension with it, as Cloudflare does for an app page.
+- **The landing page is not the worker's.** `/` is never answered from the cache, and only the app (`routes/(app)/route.tsx`) registers the worker.
+- **A new version waits.** The new worker installs but does not take over by itself; the banner (`SessionBanner`) offers Reload, which tells it to skip waiting and reloads on the switch. A session is never swapped mid-use.
+- **Offline saves wait in an outbox.** A save the server cannot be reached for (`replica.ts`) resolves, stays shown over the confirmed rows, and is stored in the cache record `outbox` (`storage.ts`), so it survives a reload. The next sync, a save, or the browser's `online` event pushes the waiting saves first, oldest first, with the `changed` stamps they were saved with; a save the server then refuses is dropped and the sync status says so, as for an online save. Conflicts follow the usual rule: the newer `changed` wins, on the server and in what is shown. Signing out deletes the outbox with the rest of the cache.
+- **One manifest per language.** `manifest.<locale>.webmanifest` for each locale but English; the root route points the `<link rel="manifest">` at the reader's (`routes/__root.tsx`). They share `id`, icons and shortcut URLs (`lib/manifest.test.ts`).

@@ -15,7 +15,7 @@ const route = getRouteApi("/(app)/transactions/");
 // (DESIGN.md, Layout). Which transaction is open is the `open` search param; with `record`, the new
 // one is a planned operation being saved as a transaction (Planned operations).
 export function EditorPane({ ledger }: { ledger: Ledger }) {
-  const { open, copy, record, account } = route.useSearch();
+  const { open, copy, record, kind, account } = route.useSearch();
   const navigate = route.useNavigate();
   const wide = useMediaQuery("(min-width: 1280px)");
   const markers = useReminderMarkers().data;
@@ -23,7 +23,13 @@ export function EditorPane({ ledger }: { ledger: Ledger }) {
 
   const close = () =>
     void navigate({
-      search: (prev) => ({ ...prev, open: undefined, copy: undefined, record: undefined }),
+      search: (prev) => ({
+        ...prev,
+        open: undefined,
+        copy: undefined,
+        record: undefined,
+        kind: undefined,
+      }),
     });
   // An occurrence already saved or skipped (here or on another device) is no longer planned: the
   // editor opens as a plain new transaction rather than record it twice.
@@ -41,6 +47,7 @@ export function EditorPane({ ledger }: { ledger: Ledger }) {
       copy={copy}
       plan={plan}
       account={account}
+      start={kind && { kind }}
       // in a sheet the editor holds focus anyway, so it starts in the amount
       focusAmount={!wide}
       onClose={close}

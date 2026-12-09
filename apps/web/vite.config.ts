@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -90,6 +91,43 @@ function screenPreloadScript(): string {
 })();</script>`;
 }
 
+// The service worker (src/sw.js) with the build's file list. It precaches the shell and every script,
+// style and font the build emitted, so any app page opens offline; the icons (574 small SVGs) are
+// cached as the page asks for them. Its version is a hash of those files' names, which carry their
+// content hashes, so /sw.js changes exactly when a build does, and the reader is offered the update.
+const precachedPublic = [
+  "/manifest.webmanifest",
+  "/manifest.ru.webmanifest",
+  "/icon.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/apple-touch-icon.png",
+  "/favicon.ico",
+];
+function serviceWorker(): Plugin {
+  return {
+    name: "aqmoney:service-worker",
+    apply: "build",
+    applyToEnvironment: (environment) => environment.name === "client",
+    generateBundle(_, bundle) {
+      const assets = Object.keys(bundle)
+        .filter((file) => /\.(js|css|woff2)$/.test(file))
+        .sort()
+        .map((file) => `/${file}`);
+      const precache = ["/app-shell", ...precachedPublic, ...assets];
+      const hash = createHash("sha256").update(precache.join("\n")).digest("hex").slice(0, 12);
+      this.emitFile({
+        type: "asset",
+        fileName: "sw.js",
+        source: readFileSync(new URL("src/sw.js", import.meta.url), "utf8")
+          .replace("__VERSION__", hash)
+          .replace("const PRECACHE = [];", `const PRECACHE = ${JSON.stringify(precache)};`),
+      });
+    },
+  };
+}
+
 // The version of the build, shown in Settings: the last release (a `vx.y.z` tag, shared with the
 // server) and, past it, the commits on top as build metadata, `1.0.0+3.ab12cd3`. Without
 // the tags (a shallow clone, a source download) it is the version in package.json.
@@ -179,15 +217,15 @@ const config = defineConfig(({ isPreview }) => ({
         prerender: {
           outputPath: "/index",
           onSuccess: async ({ html }) => {
-            await writeFile(
-              `${clientOutDir}index.html`,
-              html
-                .replace(
-                  /<link rel="modulepreload" href="\/([^"]+)"[^>]*>/g,
-                  (link, file: string) => (entryChunks.has(file) ? link : ""),
-                )
-                .replace("</head>", `${screenPreloadScript()}</head>`),
-            );
+            const shell = html
+              .replace(/<link rel="modulepreload" href="\/([^"]+)"[^>]*>/g, (link, file: string) =>
+                entryChunks.has(file) ? link : "",
+              )
+              .replace("</head>", `${screenPreloadScript()}</head>`);
+            await writeFile(`${clientOutDir}index.html`, shell);
+            // The same shell under a name of its own, for the service worker to cache: Cloudflare
+            // redirects /index.html to `/`, which is the landing page, not the shell.
+            await writeFile(`${clientOutDir}app-shell.html`, shell);
           },
         },
       },
@@ -197,6 +235,7 @@ const config = defineConfig(({ isPreview }) => ({
     }),
     viteReact(),
     screenPreloads(),
+    serviceWorker(),
   ]),
 }));
 

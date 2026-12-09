@@ -45,6 +45,9 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
+      // The browser's bar follows the page's background (--background in styles.css), light or dark.
+      { name: "theme-color", content: "#f4f4f2", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#0b0b0c", media: "(prefers-color-scheme: dark)" },
       {
         title: m.app_name(),
       },
@@ -88,6 +91,13 @@ function RootComponent() {
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    // the install dialog and the app's shortcuts read the manifest in the reader's language
+    document
+      .querySelector("link[rel=manifest]")
+      ?.setAttribute(
+        "href",
+        locale === "en" ? "/manifest.webmanifest" : `/manifest.${locale}.webmanifest`,
+      );
   }, [locale]);
 
   // Message functions read the locale when they run, so a component shows a new language only

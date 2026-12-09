@@ -31,6 +31,8 @@ export const Route = createFileRoute("/(app)/transactions/")({
     planned: z.catch(z.optional(z.enum(PLANNED_TABS)), undefined),
     open: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
     copy: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+    // with `open=new`, the kind the new transaction starts as (the install's Add expense and Add income shortcuts)
+    kind: z.catch(z.optional(z.enum(["expense", "income"])), undefined),
     // deleted rows in the list too (`deleted=true`), struck through and in no total
     deleted: z.catch(z.optional(z.boolean()), undefined),
     // the Summary pane beside the list, while no transaction is open

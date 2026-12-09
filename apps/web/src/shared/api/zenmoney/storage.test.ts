@@ -39,6 +39,7 @@ describe("local data", () => {
     expect(await data.loadCache()).toEqual({
       cursor: d.serverTimestamp + 5,
       collections: { ...snapshot.collections, merchant: [] },
+      outbox: [],
     });
   });
 
@@ -62,7 +63,11 @@ describe("local data", () => {
       id: `row-${i}`,
     }));
     await data.writeCache({ cursor: 5, collections: { transaction: rows } });
-    expect(await data.loadCache()).toEqual({ cursor: 5, collections: { transaction: rows } });
+    expect(await data.loadCache()).toEqual({
+      cursor: 5,
+      collections: { transaction: rows },
+      outbox: [],
+    });
 
     await data.writeCache({
       cursor: 6,

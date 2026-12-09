@@ -4,6 +4,7 @@ import { z } from "zod/mini";
 
 import { ShellSkeleton } from "#/components/boot-skeleton.tsx";
 import { rememberBootScreen } from "#/lib/boot.ts";
+import { registerServiceWorker } from "#/lib/pwa.ts";
 import { ensureSessionState, useSession } from "#/shared/api/zenmoney/session.ts";
 
 import { AppShell } from "./-components/app-shell.tsx";
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/(app)")({
 function AppRoute() {
   const state = useSession();
   const navigate = useNavigate();
+  useEffect(registerServiceWorker, []);
   // Signing out, leaving the demo, or another tab signing out closes the session while a screen is
   // open: leave for the connect screen at once.
   useEffect(() => {
