@@ -100,15 +100,10 @@ export async function importZenMoney(
  */
 export async function importBackup(
   server: string,
-  accessToken: string,
   file: unknown,
-  options: Pick<CallOptions, "fetch"> = {},
+  options: Pick<CallOptions, "fetch" | "accessToken">,
 ): Promise<ImportSummary> {
-  const answer = await post(`${server}/v1/import/backup`, file, {
-    ...options,
-    accessToken,
-    timeoutMs: 180_000,
-  });
+  const answer = await post(`${server}/v1/import/backup`, file, { ...options, timeoutMs: 180_000 });
   const parsed = importSchema.safeParse(answer);
   if (!parsed.success) throw new AqMoneyError(502, null);
   return parsed.data.imported;

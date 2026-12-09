@@ -20,7 +20,7 @@ describe("backup restore", () => {
       Response.json({ imported }),
     );
     const file = { format: "aqmoney-backup", version: 1, entities: {} };
-    expect(await importBackup(SERVER, "aq-access", file, { fetch })).toEqual(imported);
+    expect(await importBackup(SERVER, file, { accessToken: "aq-access", fetch })).toEqual(imported);
     const [url, init] = fetch.mock.calls[0] ?? [];
     expect(url).toBe(`${SERVER}/v1/import/backup`);
     expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer aq-access");
@@ -29,7 +29,9 @@ describe("backup restore", () => {
 
   it("keeps the code of a refused file", async () => {
     const fetch = async () => Response.json({ error: "invalid_backup" }, { status: 400 });
-    const error = await importBackup(SERVER, "a", {}, { fetch }).catch((e: unknown) => e);
+    const error = await importBackup(SERVER, {}, { accessToken: "a", fetch }).catch(
+      (e: unknown) => e,
+    );
     expect(error).toMatchObject({ status: 400, code: "invalid_backup" });
   });
 });

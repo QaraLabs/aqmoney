@@ -17,12 +17,12 @@ import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { MirrorCheckbox, mirrorErrorMessage } from "#/features/zenmoney-link/index.ts";
 import { shownError } from "#/lib/field-error.ts";
-import { importZenMoney } from "#/shared/api/aqmoney/account.ts";
+import { RestoreBackup } from "#/features/restore-backup/index.ts";
+import { importBackup, importZenMoney } from "#/shared/api/aqmoney/account.ts";
 import { useConnect, useEnableMirror, type SignIn } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { aqmoneyErrorMessage } from "../../../-lib/error-message.ts";
-import { RestoreBackup } from "./restore-backup.tsx";
 
 // A new AqMoney account, signed in: copy a ZenMoney account into it, or start with it empty. The
 // ZenMoney token goes to the AqMoney server for the import alone, and is kept here only when the reader
@@ -141,12 +141,14 @@ export function ImportChoice({
           </FieldGroup>
         </form>
         <FieldSeparator>{m.connect_or()}</FieldSeparator>
-        <RestoreBackup
-          server={server}
-          accessToken={signIn.token}
-          disabled={busy}
-          onRestored={() => connect.mutate(signIn)}
-        />
+        <div className="flex flex-col gap-4">
+          <h2 className="type-title">{m.restore_heading()}</h2>
+          <RestoreBackup
+            restore={(file) => importBackup(server, file, { accessToken: signIn.token })}
+            disabled={busy}
+            onRestored={() => connect.mutate(signIn)}
+          />
+        </div>
         <FieldSeparator>{m.connect_or()}</FieldSeparator>
         <Button variant="outline" size="lg" disabled={busy} onClick={() => connect.mutate(signIn)}>
           {connect.isPending && <Spinner data-icon="inline-start" />}

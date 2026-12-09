@@ -41,10 +41,6 @@ export function aqmoneyErrorMessage(error: unknown): string {
       case "zenmoney_unavailable":
       case "zenmoney_unexpected_response":
         return m.import_error_unavailable();
-      case "invalid_backup":
-        return m.restore_error_file();
-      case "invalid_backup_data":
-        return m.restore_error_data({ detail: error.detail ?? "" });
       case "zenmoney_account_too_large":
         return m.import_error_too_large();
     }
