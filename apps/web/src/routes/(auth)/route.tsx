@@ -5,6 +5,7 @@ import { z } from "zod/mini";
 import { AuthSkeleton } from "#/components/boot-skeleton.tsx";
 import { rememberBootScreen } from "#/lib/boot.ts";
 import { homePage } from "#/lib/device-preferences.ts";
+import { sessionKeys } from "#/shared/api/zenmoney/keys.ts";
 import { ensureSessionState, useSession } from "#/shared/api/zenmoney/session.ts";
 
 import { AuthLayout } from "./-components/auth-layout.tsx";
@@ -15,7 +16,14 @@ import { returnToSchema } from "./-lib/return-to.ts";
 export const Route = createFileRoute("/(auth)")({
   ssr: false,
   validateSearch: z.object({ redirect: returnToSchema }),
-  beforeLoad: async ({ context, search }) => {
+  beforeLoad: async ({ context, search, location }) => {
+    // Back from the server's login page the reader is replacing whatever is stored. Reopening it first would
+    // redirect into the app before the code is traded, and its old, refused tokens would show as expired.
+    if (location.pathname === "/connect/callback") {
+      context.queryClient.setQueryData(sessionKeys.state(), "empty");
+      rememberBootScreen("connect");
+      return;
+    }
     const state = await ensureSessionState(context.queryClient).catch(() => "empty" as const);
     if (state === "ready" || state === "demo") {
       throw redirect({ href: search.redirect ?? homePage.atom.get(), replace: true });
