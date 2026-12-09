@@ -524,7 +524,7 @@
   "trends_ahead_5y": "5Y",
   "trends_forecast_reach": "Balance and savings",
   "trends_forecast_debt": "Loans left",
-  "trends_forecast_on": "{label} · {date}",
+  "trends_forecast_at": "On {date}",
   "trends_forecast_kept": "Kept a month",
   "trends_forecast_label": "Balance and savings against what is left on loans, month by month until {date}",
   "trends_forecast_no_debt": "There are no open loans.",

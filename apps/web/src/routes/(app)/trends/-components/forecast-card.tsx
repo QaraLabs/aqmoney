@@ -6,7 +6,7 @@ import { scaleUtc } from "@tanstack/charts/scales/time";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
 import { useSelector } from "@tanstack/react-store";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { ChartLegend, ChartLegendItem } from "#/components/charts/chart-legend.tsx";
@@ -81,6 +81,15 @@ export function ForecastCard({
   const first = points[0];
   const last = points.at(-1);
   const hasDebt = (first?.debt.units ?? 0) > 0;
+  // the lines the legend leaves on; the reach line stays as an unpainted guide, it owns the hover
+  const [off, setOff] = useState<ReadonlySet<"reach" | "debt">>(new Set());
+  const toggle = (series: "reach" | "debt", on: boolean) =>
+    setOff((prev) => {
+      const next = new Set(prev);
+      if (on) next.delete(series);
+      else next.add(series);
+      return next;
+    });
 
   const rows = useMemo(
     (): Row[] =>
@@ -105,7 +114,7 @@ export function ForecastCard({
     return defineChart({
       marks: [
         crosshair({ x: crosshairRule, y: false }),
-        ...(hasDebt
+        ...(hasDebt && !off.has("debt")
           ? [
               decorative(
                 lineY(rows, {
@@ -126,10 +135,11 @@ export function ForecastCard({
           key: "key",
           stroke: money.savings,
           strokeWidth: LINE_WIDTH,
+          strokeOpacity: off.has("reach") ? 0 : 1,
           strokeDasharray: "6 4",
         }),
         decorative(
-          dot(crossed, {
+          dot(off.has("reach") ? [] : crossed, {
             x: "date",
             y: "reach",
             r: 5,
@@ -172,11 +182,9 @@ export function ForecastCard({
         offset: 16,
       },
     });
-  }, [rows, crossing, hasDebt, locale]);
+  }, [rows, crossing, hasDebt, off, locale]);
 
   if (!first || !last) return null;
-  const on = (label: string) =>
-    m.trends_forecast_on({ label, date: formatDate(last.date, locale) });
   const verdict = {
     "no-debt": m.trends_forecast_no_debt(),
     covered: m.trends_forecast_covered(),
@@ -205,16 +213,19 @@ export function ForecastCard({
         </SegmentedControl>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        <div className="type-body text-muted-foreground">
+          {m.trends_forecast_at({ date: formatDate(last.date, locale) })}
+        </div>
         <StatGroup layout="rows" className="sm:grid-cols-3">
           <Stat>
-            <StatLabel>{on(m.trends_forecast_reach())}</StatLabel>
+            <StatLabel>{m.trends_forecast_reach()}</StatLabel>
             <StatValue>
               <Amount value={last.reach} currency={currency} size="title" />
             </StatValue>
           </Stat>
           {hasDebt && (
             <Stat>
-              <StatLabel>{on(m.trends_forecast_debt())}</StatLabel>
+              <StatLabel>{m.trends_forecast_debt()}</StatLabel>
               <StatValue>
                 <Amount value={last.debt} currency={currency} size="title" />
               </StatValue>
@@ -235,11 +246,21 @@ export function ForecastCard({
         </StatGroup>
         <p className="type-body">{verdict}</p>
         <ChartLegend aria-label={m.chart_legend()}>
-          <ChartLegendItem color={money.savings} shape="dashed">
+          <ChartLegendItem
+            color={money.savings}
+            shape="dashed"
+            pressed={!off.has("reach")}
+            onPressedChange={(on) => toggle("reach", on)}
+          >
             {m.trends_forecast_reach()}
           </ChartLegendItem>
           {hasDebt && (
-            <ChartLegendItem color={money.negative} shape="dashed">
+            <ChartLegendItem
+              color={money.negative}
+              shape="dashed"
+              pressed={!off.has("debt")}
+              onPressedChange={(on) => toggle("debt", on)}
+            >
               {m.trends_forecast_debt()}
             </ChartLegendItem>
           )}

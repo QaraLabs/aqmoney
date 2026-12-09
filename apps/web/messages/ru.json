@@ -530,7 +530,7 @@
   "trends_ahead_5y": "5 лет",
   "trends_forecast_reach": "Баланс и сбережения",
   "trends_forecast_debt": "Осталось по кредитам",
-  "trends_forecast_on": "{label} · {date}",
+  "trends_forecast_at": "На {date}",
   "trends_forecast_kept": "Остаётся в месяц",
   "trends_forecast_label": "Баланс и сбережения против остатка по кредитам, по месяцам до {date}",
   "trends_forecast_no_debt": "Открытых кредитов нет.",
