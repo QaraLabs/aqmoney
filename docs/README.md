@@ -11,6 +11,7 @@ reading a single source file does not show. Most code changes do not need a doc 
 ## Internals
 
 - [Web UI](./internals/web-ui.md) — UI primitives, styling, compound slots, focus, and `/ui-kit`
+- [Backup file](./internals/backup.md) — the account export both the app and the server write, and how it restores
 
 ## Operations
 

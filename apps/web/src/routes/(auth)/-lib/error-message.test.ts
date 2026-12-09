@@ -26,6 +26,15 @@ describe("AqMoney error messages", () => {
     expect(aqmoneyErrorMessage(refused(401, null))).toBe(m.import_error_signed_out());
   });
 
+  it("names the restore's refusals", () => {
+    expect(aqmoneyErrorMessage(refused(400, { error: "invalid_backup" }))).toBe(
+      m.restore_error_file(),
+    );
+    expect(
+      aqmoneyErrorMessage(refused(422, { error: "invalid_backup_data", message: "account 1" })),
+    ).toBe(m.restore_error_data({ detail: "account 1" }));
+  });
+
   it("tells a callback from another tab from a refused sign-in", () => {
     expect(aqmoneyErrorMessage(new OAuthError("state_mismatch"))).toBe(m.callback_error_state());
     expect(aqmoneyErrorMessage(new OAuthError("access_denied"))).toBe(m.callback_error_denied());

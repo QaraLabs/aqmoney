@@ -22,6 +22,7 @@ import { useConnect, useEnableMirror, type SignIn } from "#/shared/api/zenmoney/
 import { m } from "#/shared/i18n/messages.js";
 
 import { aqmoneyErrorMessage } from "../../../-lib/error-message.ts";
+import { RestoreBackup } from "./restore-backup.tsx";
 
 // A new AqMoney account, signed in: copy a ZenMoney account into it, or start with it empty. The
 // ZenMoney token goes to the AqMoney server for the import alone, and is kept here only when the reader
@@ -139,6 +140,13 @@ export function ImportChoice({
             </Button>
           </FieldGroup>
         </form>
+        <FieldSeparator>{m.connect_or()}</FieldSeparator>
+        <RestoreBackup
+          server={server}
+          accessToken={signIn.token}
+          disabled={busy}
+          onRestored={() => connect.mutate(signIn)}
+        />
         <FieldSeparator>{m.connect_or()}</FieldSeparator>
         <Button variant="outline" size="lg" disabled={busy} onClick={() => connect.mutate(signIn)}>
           {connect.isPending && <Spinner data-icon="inline-start" />}

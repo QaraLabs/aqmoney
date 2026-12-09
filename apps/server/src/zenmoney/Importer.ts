@@ -71,11 +71,24 @@ export class Importer extends Context.Service<
       | ZenMoneyClient.ZenMoneyUnavailable
       | DatabaseError
     >;
+    /**
+     * Writes a whole account that was read from a file, `user` being its owner's settings, as
+     * `importAccount` does a ZenMoney one: into an account that holds only its starter data,
+     * through the sync engine, atomically. Nothing links the account to ZenMoney.
+     */
+    readonly importDiff: (
+      space: number,
+      diff: ZenMoneyClient.Diff,
+      user: Json.Members,
+    ) => Effect.Effect<
+      Imported,
+      AccountNotEmpty | UnknownInstrument | InvalidZenMoneyData | DatabaseError
+    >;
   }
 >()("aqmoney/server/zenmoney/Importer") {}
 
 /** The user the account belongs to: a diff can carry the other members of a family too. */
-const owner = (diff: ZenMoneyClient.Diff): Json.Members | undefined => {
+export const owner = (diff: ZenMoneyClient.Diff): Json.Members | undefined => {
   const id = Json.integer(diff.account?.[0]?.["user"]);
   const users = diff.user ?? [];
   return users.find((user) => id !== undefined && Json.integer(user["id"]) === id) ?? users[0];
@@ -103,6 +116,82 @@ const make = Effect.gen(function* () {
     );
   });
 
+  /**
+   * Writes `diff` into `space`: the one copy both an import and a restore make. An import passes
+   * the ZenMoney user its account is linked to; a file has none.
+   */
+  const write = Effect.fnUntraced(function* (
+    space: number,
+    diff: ZenMoneyClient.Diff,
+    user: Json.Members,
+    zenmoneyUser: number | undefined,
+  ) {
+    // ZenMoney sends its whole dictionary, so only an instrument an object uses can refuse
+    // the import.
+    const codes = instrumentCodes(diff);
+    const ours = yield* dictionary.instrumentIds;
+    const unknown = new Set<string>();
+    const withOurInstruments = (object: Json.Members, isKey?: (name: string) => boolean) => {
+      const mapped = mapInstruments(object, (id) => ours.get(codes.get(id) ?? ""), isKey);
+      for (const id of mapped.missing) unknown.add(codes.get(id) || `#${id}`);
+      return mapped.object;
+    };
+    const rows = copied.map(
+      (kind) =>
+        [
+          kind,
+          (diff[kind] ?? [])
+            // A full sync carries no tombstones, and the soft-deleted are left behind.
+            .filter((object) => object["deleted"] !== true)
+            .map((object) => withOurInstruments(object)),
+        ] as const,
+    );
+    // `currency` is the user's main currency. `country` is ZenMoney's id of a country, and
+    // the countries here have ids of their own; `countryCode` says the same.
+    const settings = Object.fromEntries(
+      Object.entries(withOurInstruments(user, (name) => name === "currency")).filter(
+        ([name]) => name !== "country",
+      ),
+    );
+    if (unknown.size > 0) return yield* new UnknownInstrument({ codes: [...unknown].sort() });
+
+    yield* documents.transaction(
+      Effect.gen(function* () {
+        if (!(yield* empty(space))) return yield* new AccountNotEmpty();
+        // The starter debt account and categories give way to the copy's.
+        const debt = (diff.account ?? []).some((account) => account["type"] === "debt");
+        const tags = (diff.tag ?? []).length > 0;
+        const starter = (yield* documents.ofKinds(space, ["account", "tag"])).filter(({ kind }) =>
+          kind === "account" ? debt : tags,
+        );
+        yield* sync
+          .push(
+            space,
+            {
+              ...Object.fromEntries(rows),
+              // A push is strict and the user exists: the write is based on the present.
+              user: [{ ...settings, id: space, changed: yield* seconds }],
+              deletion: starter.map(({ id, kind }) => ({ object: kind, id })),
+            },
+            { mirror: true },
+          )
+          .pipe(refused);
+        if (zenmoneyUser === undefined) return;
+        // The account now matches ZenMoney's: what the two-way sync starts from.
+        const imported = new Set(
+          rows.flatMap(([kind, objects]) =>
+            objects.map((object) => key(kind, Json.label(object["id"]))),
+          ),
+        );
+        for (const { data, id, kind } of yield* documents.ofKinds(space, synced)) {
+          if (imported.has(key(kind, id))) yield* links.mark(space, kind, id, Links.hash(data));
+        }
+        yield* links.setLink(space, { cursor: diff.serverTimestamp, zenmoneyUser });
+      }),
+    );
+    return Object.fromEntries(rows.map(([kind, objects]) => [kind, objects.length]));
+  });
+
   return Importer.of({
     importAccount: Effect.fn("Importer.importAccount")(function* (space, token) {
       // Asked before ZenMoney is, so a refusal costs the token no trip.
@@ -116,70 +205,11 @@ const make = Effect.gen(function* () {
       if (user === undefined || zenmoneyUser === undefined) {
         return yield* new ZenMoneyClient.ZenMoneyUnavailable({ reason: "response" });
       }
-
-      // ZenMoney sends its whole dictionary, so only an instrument an object uses can refuse
-      // the import.
-      const codes = instrumentCodes(diff);
-      const ours = yield* dictionary.instrumentIds;
-      const unknown = new Set<string>();
-      const withOurInstruments = (object: Json.Members, isKey?: (name: string) => boolean) => {
-        const mapped = mapInstruments(object, (id) => ours.get(codes.get(id) ?? ""), isKey);
-        for (const id of mapped.missing) unknown.add(codes.get(id) || `#${id}`);
-        return mapped.object;
-      };
-      const rows = copied.map(
-        (kind) =>
-          [
-            kind,
-            (diff[kind] ?? [])
-              // A full sync carries no tombstones, and the soft-deleted are left behind.
-              .filter((object) => object["deleted"] !== true)
-              .map((object) => withOurInstruments(object)),
-          ] as const,
-      );
-      // `currency` is the user's main currency. `country` is ZenMoney's id of a country, and
-      // the countries here have ids of their own; `countryCode` says the same.
-      const settings = Object.fromEntries(
-        Object.entries(withOurInstruments(user, (name) => name === "currency")).filter(
-          ([name]) => name !== "country",
-        ),
-      );
-      if (unknown.size > 0) return yield* new UnknownInstrument({ codes: [...unknown].sort() });
-
-      yield* documents.transaction(
-        Effect.gen(function* () {
-          if (!(yield* empty(space))) return yield* new AccountNotEmpty();
-          // The starter debt account and categories give way to ZenMoney's.
-          const debt = (diff.account ?? []).some((account) => account["type"] === "debt");
-          const tags = (diff.tag ?? []).length > 0;
-          const starter = (yield* documents.ofKinds(space, ["account", "tag"])).filter(({ kind }) =>
-            kind === "account" ? debt : tags,
-          );
-          yield* sync
-            .push(
-              space,
-              {
-                ...Object.fromEntries(rows),
-                // A push is strict and the user exists: the write is based on the present.
-                user: [{ ...settings, id: space, changed: yield* seconds }],
-                deletion: starter.map(({ id, kind }) => ({ object: kind, id })),
-              },
-              { mirror: true },
-            )
-            .pipe(refused);
-          // The account now matches ZenMoney's: what the two-way sync starts from.
-          const imported = new Set(
-            rows.flatMap(([kind, objects]) =>
-              objects.map((object) => key(kind, Json.label(object["id"]))),
-            ),
-          );
-          for (const { data, id, kind } of yield* documents.ofKinds(space, synced)) {
-            if (imported.has(key(kind, id))) yield* links.mark(space, kind, id, Links.hash(data));
-          }
-          yield* links.setLink(space, { cursor: diff.serverTimestamp, zenmoneyUser });
-        }),
-      );
-      return Object.fromEntries(rows.map(([kind, objects]) => [kind, objects.length]));
+      return yield* write(space, diff, user, zenmoneyUser);
+    }),
+    importDiff: Effect.fn("Importer.importDiff")(function* (space, diff, user) {
+      if (!(yield* empty(space))) return yield* new AccountNotEmpty();
+      return yield* write(space, diff, user, undefined);
     }),
   });
 });
