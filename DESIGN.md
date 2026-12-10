@@ -1118,7 +1118,8 @@ Everything is shown in one display currency with daily historical rates.
    income it came from, a withdrawal naming the expenses it paid for, and repayment chains need
    an attribution ZenMoney does not record; they are designed but not built.
 5. **Accounts.** One row per savings account: native balance, converted balance, share of the
-   total, change over the period, and a sparkline.
+   total, change over the period, and a sparkline. Archived accounts are hidden behind a "Show
+   archived" / "Hide archived" button under the list; shown, each is marked Archived.
 
 ### Plans
 
