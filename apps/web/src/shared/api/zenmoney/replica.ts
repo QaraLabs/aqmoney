@@ -701,7 +701,8 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   }
 
   /** The browser knows it is offline: no attempt is made, and none of the client's retry delays are waited. */
-  const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+  const offline = () =>
+    !source.local && typeof navigator !== "undefined" && navigator.onLine === false;
 
   async function pushNow(stamped: DiffPayload): Promise<void> {
     if (offline()) {

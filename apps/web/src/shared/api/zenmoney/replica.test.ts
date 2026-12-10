@@ -13,7 +13,7 @@ import {
 } from "./replica";
 import type { DiffResponse, Transaction } from "./schema";
 import { ServiceDataWriteError } from "./service";
-import { fixtureSource, type SyncSource } from "./source";
+import { demoSource, fixtureSource, type SyncSource } from "./source";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const T0 = d.serverTimestamp;
@@ -429,6 +429,22 @@ describe("replica (offline outbox)", () => {
     };
     return { state, source, base };
   }
+
+  it("the demo loads and saves while the browser is offline: it needs no network", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    try {
+      const replica = createReplica(demoSource());
+      await replica.sync();
+      const [t] = replica.list("transaction");
+      if (!t) throw new Error("the demo has transactions");
+      await replica.save({ transaction: [{ ...t, comment: "offline demo" }] });
+      expect(replica.get("transaction").get(t.id)?.comment).toBe("offline demo");
+      expect(replica.status().queued).toBeFalsy();
+      expect(replica.status().error).toBeFalsy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 
   it("a save made offline stays shown, is counted, and goes out with the next sync", async () => {
     const { state, source } = offlineSource();
