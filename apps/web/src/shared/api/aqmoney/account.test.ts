@@ -1,9 +1,40 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { AqMoneyError, importZenMoney, syncZenMoney } from "./account";
+import { AqMoneyError, importBackup, importZenMoney, syncZenMoney } from "./account";
 
 const SERVER = "https://aq.example";
 const bodyOf = (init: RequestInit | undefined) => (typeof init?.body === "string" ? init.body : "");
+
+describe("backup restore", () => {
+  it("sends the file with the access token and returns the counts", async () => {
+    const imported = {
+      account: 1,
+      tag: 2,
+      merchant: 0,
+      reminder: 0,
+      reminderMarker: 0,
+      transaction: 3,
+      budget: 0,
+    };
+    const fetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
+      Response.json({ imported }),
+    );
+    const file = { format: "aqmoney-backup", version: 1, entities: {} };
+    expect(await importBackup(SERVER, file, { accessToken: "aq-access", fetch })).toEqual(imported);
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(url).toBe(`${SERVER}/v1/import/backup`);
+    expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer aq-access");
+    expect(JSON.parse(bodyOf(init))).toEqual(file);
+  });
+
+  it("keeps the code of a refused file", async () => {
+    const fetch = async () => Response.json({ error: "invalid_backup" }, { status: 400 });
+    const error = await importBackup(SERVER, {}, { accessToken: "a", fetch }).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toMatchObject({ status: 400, code: "invalid_backup" });
+  });
+});
 
 describe("ZenMoney import", () => {
   const imported = {

@@ -193,11 +193,12 @@ const specs: Record<WritableKind, ReadonlyArray<Spec>> = {
     opt("isIncomeForecast", "bool"),
     opt("isOutcomeForecast", "bool"),
   ],
-  // Which user properties are required is not recorded; only the id is demanded here.
+  // Required user properties in recorded order (probes 284, 297, 325); the rest are optional.
   user: [
     req("id", "int"),
-    opt("changed", "int"),
-    opt("currency", "int"),
+    req("changed", "int"),
+    req("currency", "int"),
+    req("parent", "int", true),
     opt("monthStartDay", "int"),
     opt("isForecastEnabled", "bool"),
     opt("planBalanceMode", "string"),
@@ -255,6 +256,12 @@ const checkType = (spec: Spec, value: unknown, label: string): ValidationError |
       return typeof value === "string" ? undefined : wrongType(spec, label);
     case "array": {
       if (!Array.isArray(value)) return wrongType(spec, label);
+      if (spec.name === "tag") {
+        // probe 335: null items in tag are refused.
+        return value.every((item) => typeof item === "string")
+          ? undefined
+          : wrongValue(spec.name, label);
+      }
       const isItem =
         spec.name === "points"
           ? (item: unknown) => Json.float(item) !== undefined
@@ -282,7 +289,10 @@ export const validate = (kind: WritableKind, object: Json.Members): ValidationEr
     }
     if (value === null) {
       if (spec.nullable) continue;
-      return wrongType(spec, label);
+      // probe 267
+      return new ValidationError({
+        message: `Invalid property "${spec.name}" in object ${label}. Value must not be null`,
+      });
     }
     const problem = checkType(spec, value, label);
     if (problem !== undefined) return problem;

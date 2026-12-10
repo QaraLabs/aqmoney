@@ -2,6 +2,7 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { csvText } from "./csv.ts";
 import { categoryOf, isUndated } from "./ledger.ts";
 import { toDecimalString, toUnits } from "./money.ts";
 
@@ -11,10 +12,6 @@ import { toDecimalString, toUnits } from "./money.ts";
 // A side that moved nothing (the income side of an expense) is left blank, and so is the date of an
 // opening amount, which has none; those rows come first. Amounts are plain
 // decimals with a point, so a spreadsheet in any locale reads them as numbers.
-
-/** One field, quoted when it holds a comma, a quote or a line break (RFC 4180). */
-const field = (value: string): string =>
-  /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 
 export function transactionsCsv(transactions: Iterable<Transaction>, ledger: Ledger): string {
   const side = (account: string | null, amount: number, instrument: number) =>
@@ -55,6 +52,5 @@ export function transactionsCsv(transactions: Iterable<Transaction>, ledger: Led
       t.comment ?? "",
     ]);
   }
-  // CRLF as RFC 4180 asks; the byte order mark makes Excel read the file as UTF-8
-  return `﻿${rows.map((row) => row.map(field).join(",")).join("\r\n")}\r\n`;
+  return csvText(rows);
 }

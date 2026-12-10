@@ -176,7 +176,7 @@ export const zenmoneyAccount = {
     { id: 1, shortTitle: "USD", title: "Dollar", symbol: "$", rate: 1, changed: 1 },
     { id: 2, shortTitle: "RUB", title: "Ruble", symbol: "R", rate: 1, changed: 1 },
   ],
-  user: [{ id: zenmoneyUser, changed: 5, currency: 1, monthStartDay: 5, country: 1 }],
+  user: [{ id: zenmoneyUser, changed: 5, currency: 1, parent: null, monthStartDay: 5, country: 1 }],
   account: [debt("0f0f0f0f-0000-4000-8000-000000000001", 2), cash(walletId, 1, 100)],
   tag: [
     {

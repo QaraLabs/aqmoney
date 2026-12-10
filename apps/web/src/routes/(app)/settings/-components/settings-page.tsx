@@ -30,6 +30,7 @@ import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { SignOutDialog } from "#/features/sign-out/index.ts";
 import { SyncSummary } from "#/features/sync-status/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
+import { RestoreBackupCard } from "#/features/restore-backup/index.ts";
 import { ZenMoneyLink } from "#/features/zenmoney-link/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
@@ -41,7 +42,7 @@ import { m } from "#/shared/i18n/messages.js";
 import { CurrencyFormatField } from "./currency-format-field.tsx";
 import { ExchangeRates } from "./exchange-rates.tsx";
 import { Experiments } from "./experiments.tsx";
-import { ExportTransactions } from "./export-transactions.tsx";
+import { ExportData } from "./export-data.tsx";
 import { HomePageField } from "./home-page-field.tsx";
 import { ZenMoneySettings } from "./zenmoney-settings.tsx";
 
@@ -146,9 +147,11 @@ export function SettingsPage() {
 
         {aqmoney && <ZenMoneyLink />}
 
+        {aqmoney && <RestoreBackupCard />}
+
         <ExchangeRates />
 
-        <ExportTransactions />
+        <ExportData />
 
         <Card>
           <CardHeader>

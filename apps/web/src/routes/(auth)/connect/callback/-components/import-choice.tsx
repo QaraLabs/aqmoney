@@ -17,7 +17,8 @@ import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { MirrorCheckbox, mirrorErrorMessage } from "#/features/zenmoney-link/index.ts";
 import { shownError } from "#/lib/field-error.ts";
-import { importZenMoney } from "#/shared/api/aqmoney/account.ts";
+import { RestoreBackup } from "#/features/restore-backup/index.ts";
+import { importBackup, importZenMoney } from "#/shared/api/aqmoney/account.ts";
 import { useConnect, useEnableMirror, type SignIn } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -139,6 +140,15 @@ export function ImportChoice({
             </Button>
           </FieldGroup>
         </form>
+        <FieldSeparator>{m.connect_or()}</FieldSeparator>
+        <div className="flex flex-col gap-4">
+          <h2 className="type-title">{m.restore_heading()}</h2>
+          <RestoreBackup
+            restore={(file) => importBackup(server, file, { accessToken: signIn.token })}
+            disabled={busy}
+            onRestored={() => connect.mutate(signIn)}
+          />
+        </div>
         <FieldSeparator>{m.connect_or()}</FieldSeparator>
         <Button variant="outline" size="lg" disabled={busy} onClick={() => connect.mutate(signIn)}>
           {connect.isPending && <Spinner data-icon="inline-start" />}

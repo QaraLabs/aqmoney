@@ -331,10 +331,10 @@ const make = Effect.gen(function* () {
       comment: sent["comment"] ?? null,
       // The payee, else the original one (probe 003), else null (probe 006).
       payee: payee !== "" ? payee : originalPayee !== "" ? originalPayee : null,
-      // Always null: there is no venue base here, a deliberate difference.
-      merchant: null,
+      // Sent merchant and tag are preserved (probe 337); there is no venue base here.
+      merchant: sent["merchant"] ?? null,
       merchantVenue: null,
-      tag: tag === undefined ? null : [tag],
+      tag: sent["tag"] ?? (tag === undefined ? null : [tag]),
     };
   });
 
@@ -348,12 +348,14 @@ const make = Effect.gen(function* () {
         return yield* new TooManyItems({ limit: maxItems });
       }
       const tags = yield* loadTags(space);
-      // `{}` comes back as it is (probe 007). Not recorded, our choice: so does an element that
-      // is not an object, and a scalar body.
+      // `{}` (probe 007), `{"payee": ""}` and non-object elements (probe 286) come back as they
+      // are: ZenMoney only enriches an object when payee, originalPayee or comment is non-empty.
+      const hasInput = (item: Json.Members) =>
+        text(item["payee"]) !== "" ||
+        text(item["originalPayee"]) !== "" ||
+        text(item["comment"]) !== "";
       const one = (item: unknown): Effect.Effect<unknown, Database.DatabaseError> =>
-        Json.isMembers(item) && Object.keys(item).length > 0
-          ? element(space, tags, item)
-          : Effect.succeed(item);
+        Json.isMembers(item) && hasInput(item) ? element(space, tags, item) : Effect.succeed(item);
       return items === undefined ? yield* one(body) : yield* Effect.forEach(items, one);
     }),
   });

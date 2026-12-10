@@ -1,0 +1,132 @@
+{
+ "name": "sem-setup-r4-mk4",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796735536,
+   "serverTimestamp": 1796735534,
+   "reminder": [
+    {
+     "id": "33333333-3333-4333-8333-000000000007",
+     "user": 1000001,
+     "changed": 1796735536,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 1,
+     "income": 0,
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeInstrument": 1,
+     "outcome": 50,
+     "tag": null,
+     "merchant": null,
+     "payee": "aqprobe rem",
+     "comment": null,
+     "step": 1,
+     "interval": "week",
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "notify": false,
+     "points": [
+      0
+     ]
+    }
+   ],
+   "reminderMarker": [
+    {
+     "id": "33333333-3333-4333-8333-000000000008",
+     "user": 1000001,
+     "changed": 1796735536,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 1,
+     "income": 0,
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeInstrument": 1,
+     "outcome": 50,
+     "tag": null,
+     "merchant": null,
+     "payee": "aqprobe rem",
+     "comment": null,
+     "date": "2026-12-08",
+     "reminder": "33333333-3333-4333-8333-000000000007",
+     "state": "planned",
+     "notify": false,
+     "isForecast": false
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:12:23 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "1040",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "2",
+   "ETag": "W/\"410-yBGIh4NEyFFS+8Y7vA2BDI0TmrU\""
+  },
+  "body": {
+   "serverTimestamp": 1796735543,
+   "reminder": [
+    {
+     "id": "33333333-3333-4333-8333-000000000007",
+     "user": 1000001,
+     "changed": 1796735536,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 1,
+     "outcomeInstrument": 1,
+     "tag": null,
+     "merchant": null,
+     "payee": "aqprobe rem",
+     "comment": null,
+     "notify": false,
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "interval": "week",
+     "step": 1,
+     "points": [
+      0
+     ]
+    }
+   ],
+   "reminderMarker": [
+    {
+     "id": "33333333-3333-4333-8333-000000000008",
+     "user": 1000001,
+     "changed": 1796735536,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 1,
+     "outcomeInstrument": 1,
+     "tag": null,
+     "merchant": null,
+     "payee": "aqprobe rem",
+     "comment": null,
+     "notify": false,
+     "reminder": "33333333-3333-4333-8333-000000000007",
+     "date": "2026-12-08",
+     "state": "planned",
+     "isForecast": false
+    }
+   ],
+   "deletion": [
+    {
+     "object": "reminder",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000004",
+     "stamp": 1796735528
+    }
+   ]
+  }
+ }
+}

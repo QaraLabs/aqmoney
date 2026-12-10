@@ -21,12 +21,18 @@ const internal = (failure: string, operation?: string) =>
 
 const suggest = Effect.fnUntraced(
   function* (request: HttpServerRequest.HttpServerRequest) {
-    // Not recorded for suggest; answered like diff's.
-    if (request.method === "OPTIONS") return ZenMoney.preflight(request);
+    // Recorded in probe 285: GET,POST.
+    if (request.method === "OPTIONS") return ZenMoney.preflight(request, "GET,POST");
+    // Recorded in probe 338: methods other than GET and POST get JSON fileNotFound 404.
+    if (request.method !== "GET" && request.method !== "POST") {
+      return ZenMoney.json(404, '{"error":{"message":"File not found","code":"fileNotFound"}}');
+    }
     const authentication = yield* Authentication.Authentication;
     const suggest = yield* Suggest.Suggest;
     // The body is parsed before the token is looked at, as for a diff (probe 034).
     const body = yield* ZenMoney.readJsonValue(request, ZenMoney.smallBody);
+    // Recorded in probe 336: scalar JSON values are refused as invalid_request.
+    if (!Array.isArray(body) && !Json.isMembers(body)) return ZenMoney.invalidRequest(400);
     const user = yield* authentication.authenticate(request.headers);
     const answer = yield* suggest.answer(user, body);
     return ZenMoney.json(200, Json.stringify(answer), ZenMoney.allowOrigin);

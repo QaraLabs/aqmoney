@@ -470,12 +470,15 @@ describe("Sync", () => {
         assert.lengthOf(full.account, 2);
         assert.strictEqual((yield* read("transaction", tx1))["merchant"], shop);
         const refused = yield* Effect.flip(
-          sync(1, { transaction: [{ ...lent, payee: " ", changed: yield* now }] }),
+          sync(1, { transaction: [{ ...lent, payee: "", changed: yield* now }] }),
         );
         assert.strictEqual(refused._tag, "ValidationError");
         yield* sync(1, deletion("transaction", tx1));
-        yield* sync(1, deletion("merchant", shop));
-        assert.strictEqual((yield* read("transaction", tx1))["merchant"], null);
+        const after = yield* sync(yield* now, deletion("merchant", shop));
+        // Deleting the merchant after soft-deleting its debt tx hard-deletes that debt tx (probe 308).
+        const documents = yield* Documents.Documents;
+        assert.isUndefined(yield* documents.get(space, "transaction", tx1));
+        assert.lengthOf(after.deletion, 2);
       }),
     ),
   );
@@ -520,10 +523,9 @@ describe("Sync", () => {
             transaction(tx2, acc1, acc1, 0.00001),
           ],
         });
-        assert.deepStrictEqual(
-          response.transaction.map((row) => [row.id, row.deleted]),
-          [[tx1, true]],
-        );
+        // Updating an existing tx to tiny hard-deletes it with a tombstone (probe 331); creating a
+        // tiny tx drops it without a tombstone (probe 301).
+        assert.lengthOf(response.transaction, 0);
         assert.strictEqual(response.account[0]?.balance, 10);
         assert.lengthOf(response.deletion, 1);
       }),
@@ -543,11 +545,14 @@ describe("Sync", () => {
           points,
         });
         yield* sync(1, { account: [account(acc1, "cash", 0)] });
-        for (const bad of [plan("day", 0, [0]), plan("day", 1, [0, 1])]) {
-          const error = yield* Effect.flip(sync(1, { reminder: [bad] }));
-          assert.strictEqual(error._tag, "ValidationError");
-        }
-        yield* sync(1, { reminder: [plan("day", 7, [0, 2, 4])] });
+        const error = yield* Effect.flip(sync(1, { reminder: [plan("day", 0, [0])] }));
+        assert.strictEqual(error._tag, "ValidationError");
+        // Out-of-range points or non-day intervals normalize to [0] (probes 273, 289); valid day points stay.
+        yield* sync(1, { reminder: [plan("day", 1, [0, 1])] });
+        assert.deepStrictEqual((yield* read("reminder", id))["points"], [0]);
+        yield* sync(1, { reminder: [{ ...plan("week", 1, [0, 2, 4]), changed: yield* now }] });
+        assert.deepStrictEqual((yield* read("reminder", id))["points"], [0]);
+        yield* sync(1, { reminder: [{ ...plan("day", 7, [0, 2, 4]), changed: yield* now }] });
         assert.deepStrictEqual((yield* read("reminder", id))["points"], [0, 2, 4]);
         yield* sync(1, { reminder: [{ ...plan(null, 1, []), changed: yield* now }] });
         const once = yield* read("reminder", id);
@@ -556,19 +561,142 @@ describe("Sync", () => {
     ),
   );
 
-  it.effect("sets enableCorrection on creation only", () =>
+  it.effect("sets enableCorrection true whenever balanceCorrectionType is request", () =>
     engine(
       Effect.gen(function* () {
         const sent = { ...account(acc1, "cash", 0), balanceCorrectionType: "request" };
         const created = yield* sync(1, { account: [sent] });
         assert.isTrue(created.account[0]?.enableCorrection);
         yield* later;
-        const updated = yield* sync(1, {
+        // Updating with balanceCorrectionType: "request" keeps enableCorrection true (probe 331).
+        const stillTrue = yield* sync(1, {
           account: [{ ...sent, changed: yield* now, enableCorrection: false }],
         });
-        assert.isFalse(updated.account[0]?.enableCorrection);
+        assert.isTrue(stillTrue.account[0]?.enableCorrection);
+        yield* later;
+        // Without balanceCorrectionType: "request", enableCorrection follows what was sent.
+        const disabled = yield* sync(1, {
+          account: [{ ...account(acc1, "cash", 0), changed: yield* now, enableCorrection: false }],
+        });
+        assert.isFalse(disabled.account[0]?.enableCorrection);
       }),
     ),
+  );
+
+  it.effect(
+    "converts multi-currency debt balances and converts debt + budgets when user currency changes",
+    () =>
+      engine(
+        Effect.gen(function* () {
+          const documents = yield* Documents.Documents;
+          yield* documents.put(
+            Documents.shared,
+            "instrument",
+            "840",
+            1,
+            '{"id":840,"title":"Dollar","shortTitle":"USD","symbol":"$","rate":80,"changed":1}',
+          );
+          const debt = "00000000-0000-4000-8000-000000000003";
+          const cat = "00000000-0000-4000-8000-000000000021";
+          yield* sync(1, {
+            account: [
+              account(acc1, "cash", 0),
+              { ...account(acc2, "cash", 0), instrument: 840 },
+              account(debt, "debt", 0),
+            ],
+            tag: [tag(cat, null, 1)],
+            budget: [
+              {
+                changed: 1,
+                user: space,
+                tag: cat,
+                date: "2026-12-01",
+                income: 0,
+                incomeLock: false,
+                outcome: 240,
+                outcomeLock: true,
+              },
+            ],
+            transaction: [
+              { ...transaction(tx1, debt, acc1, 100), payee: "Alice" },
+              {
+                ...transaction(tx2, debt, acc2, 10),
+                incomeInstrument: 840,
+                outcomeInstrument: 840,
+                payee: "Bob",
+              },
+            ],
+          });
+          // -100 RUB + (-10 * 80) RUB = -900 RUB.
+          assert.strictEqual((yield* read("account", debt))["balance"], -900);
+          yield* later;
+          yield* sync(1, {
+            user: [{ id: space, changed: yield* now, currency: 840, parent: null }],
+          });
+          // Debt moves to USD: (-100 / 80) - 10 = -11.25 USD; budget 240 RUB -> 3 USD.
+          const movedDebt = yield* read("account", debt);
+          assert.deepStrictEqual([movedDebt["instrument"], movedDebt["balance"]], [840, -11.25]);
+          const movedBudget = yield* read("budget", `${cat}#2026-12-01`);
+          assert.strictEqual(movedBudget["outcome"], 3);
+        }),
+      ),
+  );
+
+  it.effect(
+    "prunes a reminder once none of its markers is live, and refuses unknown tag parent",
+    () =>
+      engine(
+        Effect.gen(function* () {
+          const rem = "00000000-0000-4000-8000-0000000000f1";
+          const mk1 = "00000000-0000-4000-8000-0000000000f2";
+          const mk2 = "00000000-0000-4000-8000-0000000000f3";
+          const marker = (id: string, date: string, state: string, changed: number) => ({
+            ...transaction(id, acc1, acc1, 5),
+            changed,
+            date,
+            reminder: rem,
+            state,
+          });
+          yield* sync(1, {
+            account: [account(acc1, "cash", 0)],
+            reminder: [
+              {
+                ...transaction(rem, acc1, acc1, 5),
+                startDate: "2026-12-05",
+                endDate: null,
+                interval: "week",
+                step: 1,
+                points: [0],
+              },
+            ],
+            reminderMarker: [
+              marker(mk1, "2026-12-05", "planned", 1),
+              marker(mk2, "2026-12-12", "planned", 1),
+            ],
+          });
+          yield* later;
+          // One of two markers deleted: marker is stored as deleted and reminder stays.
+          yield* sync(1, { reminderMarker: [marker(mk1, "2026-12-05", "deleted", yield* now)] });
+          assert.strictEqual((yield* read("reminderMarker", mk1))["state"], "deleted");
+          const documents = yield* Documents.Documents;
+          assert.isTrue(yield* documents.exists(space, "reminder", rem));
+          yield* later;
+          // Deleting the last live marker removes the reminder with a tombstone (none for marker).
+          const after = yield* sync(yield* now, deletion("reminderMarker", mk2));
+          assert.isFalse(yield* documents.exists(space, "reminder", rem));
+          assert.lengthOf(after.deletion, 1);
+
+          // Unknown tag parent is a 400 validation error; self-parent clears to null.
+          const t1 = "00000000-0000-4000-8000-0000000000d1";
+          const badParent = yield* Effect.flip(
+            sync(1, { tag: [tag(t1, "00000000-0000-4000-8000-999999999999", 1)] }),
+          );
+          assert.strictEqual(badParent._tag, "ValidationError");
+          assert.include(badParent.message, 'Invalid relation "parent" in object Tag.');
+          yield* sync(1, { tag: [tag(t1, t1, 1)] });
+          assert.isNull((yield* read("tag", t1))["parent"]);
+        }),
+      ),
   );
 });
 

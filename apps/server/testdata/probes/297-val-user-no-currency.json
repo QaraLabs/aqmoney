@@ -1,0 +1,37 @@
+{
+ "name": "val-user-no-currency",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796735167,
+   "serverTimestamp": 1796735166,
+   "user": [
+    {
+     "id": 1000001,
+     "changed": 1796735167
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:06:14 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "116",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"74-+DLEzHTCEvLuCedJB2+AIvi1nrM\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"currency\" in object User 1000001 provided."
+   }
+  }
+ }
+}

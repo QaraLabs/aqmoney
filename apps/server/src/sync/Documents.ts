@@ -27,6 +27,8 @@ export interface Stored {
 export interface Movement {
   readonly incomeAccount: string | null;
   readonly outcomeAccount: string | null;
+  readonly incomeInstrument: number;
+  readonly outcomeInstrument: number;
   /** The amounts as the documents write them. */
   readonly income: string;
   readonly outcome: string;
@@ -235,6 +237,8 @@ const make = Effect.gen(function* () {
         .select({
           incomeAccount,
           outcomeAccount,
+          incomeInstrument: sql<number>`CAST(${objects.data}->>'$.incomeInstrument' AS INTEGER)`,
+          outcomeInstrument: sql<number>`CAST(${objects.data}->>'$.outcomeInstrument' AS INTEGER)`,
           // `->` keeps the number as its JSON text, so the amount is read exactly.
           income: sql<string>`${objects.data}->'$.income'`,
           outcome: sql<string>`${objects.data}->'$.outcome'`,
@@ -248,7 +252,16 @@ const make = Effect.gen(function* () {
             sql`(${incomeAccount} = ${account} OR ${outcomeAccount} = ${account})`,
           ),
         )
-        .pipe(failed("read an account's transactions")),
+        .pipe(
+          Effect.map((rows) =>
+            rows.map((row) => ({
+              ...row,
+              incomeInstrument: Number(row.incomeInstrument),
+              outcomeInstrument: Number(row.outcomeInstrument),
+            })),
+          ),
+          failed("read an account's transactions"),
+        ),
     changedSince: (space, since, forced) =>
       db
         .select({ kind: objects.kind, data: objects.data })

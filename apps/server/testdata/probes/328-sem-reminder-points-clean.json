@@ -1,0 +1,57 @@
+{
+ "name": "check-points-clean",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "body": {
+   "currentClientTimestamp": 1796735795,
+   "serverTimestamp": 1796735795,
+   "deletion": [
+    {
+     "id": "44444444-4444-4444-8444-000000000001",
+     "object": "account",
+     "stamp": 1796735795,
+     "user": 1000001
+    }
+   ]
+  },
+  "contentType": "application/json"
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:16:43 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "342",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "0",
+   "ETag": "W/\"156-CL3NZxj9rqjdkw4a1Q9rvaQbGPM\""
+  },
+  "body": {
+   "serverTimestamp": 1796735802,
+   "deletion": [
+    {
+     "object": "account",
+     "user": 1000001,
+     "id": "44444444-4444-4444-8444-000000000001",
+     "stamp": 1796735795
+    },
+    {
+     "object": "reminder",
+     "user": 1000001,
+     "id": "44444444-4444-4444-8444-000000000003",
+     "stamp": 1796735795
+    },
+    {
+     "object": "reminder",
+     "user": 1000001,
+     "id": "44444444-4444-4444-8444-000000000002",
+     "stamp": 1796735795
+    }
+   ]
+  }
+ }
+}

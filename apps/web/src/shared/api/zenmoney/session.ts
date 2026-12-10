@@ -39,7 +39,7 @@ import { z } from "zod/mini";
 import { DEMO_FLAG_KEY } from "#/lib/boot.ts";
 import { clearCaches } from "#/lib/pwa.ts";
 
-import type { ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
+import type { ImportSummary, ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
 
 import { createDiffClient, ZenMoneyError, type DiffClient } from "./client";
 import { sessionKeys, syncStatusQuery, zenmoneyKeys } from "./keys";
@@ -306,6 +306,20 @@ export class Session {
       await active.replica.sync().catch(() => {});
     }
     return report;
+  }
+
+  /**
+   * Writes a backup file into this AqMoney account, which must be new, then pulls what the server wrote. The server
+   * refuses a file as a whole, and the refusal rejects here.
+   */
+  async restoreBackup(file: unknown): Promise<ImportSummary> {
+    const active = this.active;
+    const run = active?.source.restoreBackup;
+    if (!active || !run) throw new Error("No AqMoney session to restore a backup into");
+    const imported = await run(file);
+    // a failure lands in the sync status; the server holds the data either way
+    await active.replica.sync().catch(() => {});
+    return imported;
   }
 
   private mirrorOf(): ZenMoneyMirror {
@@ -616,6 +630,12 @@ export function useSyncWithZenMoney() {
     mutationFn: (input: { dryRun: boolean; token?: string }) =>
       session.syncWithZenMoney(input.dryRun, input.token),
   });
+}
+
+/** Writes a backup file into the open AqMoney account; see `Session.restoreBackup`. */
+export function useRestoreBackup() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({ mutationFn: (file: unknown) => session.restoreBackup(file) });
 }
 
 /** Signs out, deleting everything this device stored; in the demo, ends the demo. */

@@ -1,0 +1,31 @@
+{
+ "name": "val-bad-client-ts",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": "bad",
+   "serverTimestamp": 1796734917
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:02:31 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "87",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"57-7l2MRrknLIyLeIH6WUsJ5SRC1Sg\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "Wrong format of currentClientTimestamp"
+   }
+  }
+ }
+}
