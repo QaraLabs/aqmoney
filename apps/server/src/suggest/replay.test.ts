@@ -75,7 +75,13 @@ const compare = (
     return [`${probe.file}: status ${got.status}, want ${probe.status}; body ${got.text}`];
   }
   const problems: Array<string> = [];
-  for (const name of ["Content-Type", "Access-Control-Allow-Origin", "WWW-Authenticate"]) {
+  for (const name of [
+    "Content-Type",
+    "Access-Control-Allow-Origin",
+    "Access-Control-Allow-Methods",
+    "Access-Control-Allow-Headers",
+    "WWW-Authenticate",
+  ]) {
     const [gotHeader, wantHeader] = [
       got.headers[name.toLowerCase()] ?? "",
       probe.headers[name] ?? "",
@@ -110,7 +116,15 @@ const compare = (
   }
   want.forEach((wanted, index) => {
     const item = answered[index];
-    if (!Json.isMembers(wanted) || !Json.isMembers(item)) {
+    if (!Json.isMembers(wanted)) {
+      if (Json.stringify(item) !== Json.stringify(wanted)) {
+        problems.push(
+          `${probe.file}[${index}]: ${Json.stringify(item)}, want ${Json.stringify(wanted)}`,
+        );
+      }
+      return;
+    }
+    if (!Json.isMembers(item)) {
       problems.push(`${probe.file}[${index}]: not an object`);
       return;
     }
@@ -160,7 +174,7 @@ it.layer(layerServer)("the recordings of ZenMoney's suggest", (it) => {
       const problems: Array<string> = [];
       for (const probe of probes) problems.push(...compare(probe, yield* sendProbe(probe)));
       assert.deepStrictEqual(problems, []);
-      assert.strictEqual(probes.length, 24);
+      assert.strictEqual(probes.length, 29);
     }),
   );
 
@@ -168,17 +182,16 @@ it.layer(layerServer)("the recordings of ZenMoney's suggest", (it) => {
   it.effect("answers the shapes no recording shows", () =>
     Effect.gen(function* () {
       const cases: ReadonlyArray<readonly [string, string]> = [
-        // An element that is not an object, and a scalar body, are echoed.
+        // Non-object elements, `{}` and `{"payee": ""}` are echoed (probes 007, 286).
         [
-          `[1, "x", null, {}, {"payee": "KFC"}]`,
-          `[1,"x",null,{},{"payee":"KFC","comment":null,"merchant":null,"merchantVenue":null,"tag":["${cafes}"]}]`,
+          `[1, "x", null, {}, {"payee": ""}, {"payee": "KFC"}]`,
+          `[1,"x",null,{},{"payee":""},{"payee":"KFC","comment":null,"merchant":null,"merchantVenue":null,"tag":["${cafes}"]}]`,
         ],
-        [`"x"`, `"x"`],
-        // A sent merchant or tag keeps its place and gets our value; a string mcc is read; an
-        // empty payee is replaced like a missing one; a number comes back as it was written.
+        // Sent tag and merchant are kept (probe 337); a string mcc is read (probe 286); an empty
+        // payee with an originalPayee uses originalPayee; a number keeps its source digits.
         [
           `{"tag": ["other"], "merchant": "m", "payee": "", "originalPayee": "ZZQX ALMATY", "mcc": "5812", "outcome": 1.50}`,
-          `{"tag":["${cafes}"],"merchant":null,"payee":"ZZQX ALMATY","originalPayee":"ZZQX ALMATY","mcc":"5812","outcome":1.50,"comment":null,"merchantVenue":null}`,
+          `{"tag":["other"],"merchant":"m","payee":"ZZQX ALMATY","originalPayee":"ZZQX ALMATY","mcc":"5812","outcome":1.50,"comment":null,"merchantVenue":null}`,
         ],
         // A comment is not read.
         [
@@ -190,6 +203,8 @@ it.layer(layerServer)("the recordings of ZenMoney's suggest", (it) => {
         const got = yield* post(body);
         assert.deepStrictEqual([got.status, got.text], [200, want], body);
       }
+      const scalar = yield* post(`"x"`);
+      assert.deepStrictEqual([scalar.status, scalar.text], [400, '{"error":"invalid_request"}']);
       const long = yield* post(Json.stringify(Array.from({ length: 1001 }, () => ({}))));
       assert.deepStrictEqual([long.status, long.text], [400, '{"error":"invalid_request"}']);
     }),

@@ -111,16 +111,17 @@ export const unauthorized = (
 export const tooManyRequests = (): HttpServerResponse.HttpServerResponse =>
   json(429, '{"error":{"code":"tooManyRequests","message":"Too many requests"}}', allowOrigin);
 
-/** The answer to a preflight (probe 037): any origin, POST, the headers that were asked for. */
+/** The answer to a preflight (probes 037, 285): any origin, allowed methods, asked headers. */
 export const preflight = (
   request: HttpServerRequest.HttpServerRequest,
+  methods = "POST",
 ): HttpServerResponse.HttpServerResponse => {
   const asked = request.headers["access-control-request-headers"];
   return HttpServerResponse.empty({
     status: 204,
     headers: {
       ...allowOrigin,
-      "Access-Control-Allow-Methods": "POST",
+      "Access-Control-Allow-Methods": methods,
       "Content-Length": "0",
       ...(asked === undefined || asked === ""
         ? {}

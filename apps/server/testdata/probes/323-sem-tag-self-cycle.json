@@ -1,0 +1,81 @@
+{
+ "name": "sem-tag-self-cycle",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796735552,
+   "serverTimestamp": 1796735550,
+   "tag": [
+    {
+     "id": "33333333-3333-4333-8333-000000000009",
+     "changed": 1796735552,
+     "user": 1000001,
+     "title": "aqprobe self",
+     "parent": "33333333-3333-4333-8333-000000000009",
+     "showIncome": false,
+     "showOutcome": true,
+     "icon": null,
+     "picture": null,
+     "color": null,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "archive": false,
+     "staticId": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:12:39 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "537",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "1",
+   "ETag": "W/\"219-d6pfOmlaXLs11Hrm0HOl6AQ8e+A\""
+  },
+  "body": {
+   "serverTimestamp": 1796735559,
+   "tag": [
+    {
+     "id": "33333333-3333-4333-8333-000000000009",
+     "user": 1000001,
+     "changed": 1796735552,
+     "title": "aqprobe self",
+     "parent": null,
+     "showIncome": false,
+     "showOutcome": true,
+     "archive": false,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "icon": null,
+     "color": null,
+     "picture": null,
+     "staticId": null
+    }
+   ],
+   "deletion": [
+    {
+     "object": "account",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000001",
+     "stamp": 1796735543
+    },
+    {
+     "object": "reminder",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000007",
+     "stamp": 1796735543
+    }
+   ]
+  }
+ }
+}

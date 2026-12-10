@@ -11,28 +11,11 @@ and a recording wins where the two disagree. "Support" is what ZenMoney's suppor
 
 ## To probe next
 
-Open questions a throwaway account can settle. Until then the server does what is said here.
+Open questions that remain unrecorded. Until then the server does what is said here.
 
-- Debt account `balance` with debts in several currencies: converted (at which rate), or the bare
-  numbers added up? Ours adds the bare numbers, so it means nothing once currencies mix; clients
-  should sum the transactions per currency, as AqMoney does.
-- A marker written with state `deleted`: zerro says ZenMoney ignores it, the wiki lists the state,
-  and AqMoney skips a planned operation that way. Ours stores it. If zerro is right, skipping does
-  not work in AqMoney with ZenMoney today.
-- Reminder `points`: zerro got `[0]` back for every list it sent, the wiki documents `[0, 2, 4]`.
-  Ours keeps the list and turns only an empty one into `[0]`.
-- The words of the refusals zerro saw without quoting them: a new `emoney` account, a debt without
-  a payee, a reminder between debt accounts, a repeating reminder without a positive `step` or with
-  more `points` than `step`. Ours are made up.
-- Deleting a merchant that has a live debt transaction: a 400 or ignored? Ours ignores it. Once
-  the transaction is deleted, zerro saw the merchant's deletion remove its row too; ours keeps the
-  row, soft-deleted.
-- The debt account's currency when the user changes theirs: the wiki says the two are always equal,
-  zerro that a client cannot change it. Ours stays as it was.
-- Does renaming a merchant change the payee of its reminders and markers? Ours changes
-  transactions only. Does an account's new currency reach its reminders and markers? Ours does.
 - Budget copying to the next month, the rate limit, and family accounting: see below.
-- zerro also saw `balanceCorrectionType: null` and a changed `user` refused. Not checked here.
+- OAuth login/consent/token exchange and `/mcp` tool calls (requires an OAuth token with `/mcp`
+  audience; see below).
 
 ## Diff (`src/sync`)
 
@@ -45,55 +28,44 @@ Open questions a throwaway account can settle. Until then the server does what i
   type; relation checks follow, then object rules (both amounts zero, debt account, loan terms).
   Order across entities: user, account, tag, merchant, reminder, reminderMarker, transaction,
   budget, then deletions.
-- Messages not recorded, ours follow the recorded pattern: malformed `currentClientTimestamp`
-  (`Wrong format of currentClientTimestamp`), an entity field that is not an array, an unknown
-  reminder on a marker (`Invalid relation "reminder" ...`), a bad marker state or date, an
-  unparseable transaction date (`Invalid property "date" ... Wrong value`).
 - Dates: `YYYY-MM-DD`, an ISO date-time (date part) and `M.D.YYYY` (month first, as probe 191
-  shows for `05.12.2026`) are accepted; anything else is rejected.
-- A pushed object whose id has a tombstone is ignored, as zerro saw too.
-- `enableCorrection`: the creations that sent `balanceCorrectionType: "request"` came back `true`,
-  the one without it kept `false` (probes 038, 087, 177). We set `true` only on creation; an
-  update keeps what it sends.
-- A stale or deleted object is dropped before its relations are checked, so an offline edit of a
-  transaction whose account another device deleted does not fail the whole push.
-- From zerro, not recorded by us: the debt account cannot be deleted or change currency; a renamed
-  merchant renames the payee of its transactions; an account's new currency becomes that of its
-  transactions, amounts untouched; payees are trimmed, and an empty payee or comment is null.
-- Amounts that are not zero but round to zero remove the transaction (zerro). ZenMoney drops the
-  row; ours soft-deletes it, so the two-way sync can pass the deletion on.
-- Tag tree: a tag moved under another takes its children along (no third level), and a parent
-  whose own parent is the tag itself is dropped (no cycle). Not recorded.
-- Balance rules for loan, deposit and debt accounts; balance correction transactions. We use one
-  rule: `startBalance` (not for loan/deposit) + incomes - outcomes of live transactions, which
-  matches every recording, the debt account included.
-- Transactions: the suggested tag is applied on creation only (an update could otherwise never
-  clear a category); `originalPayee` is kept from creation on updates (zerro saw the same); `opIncome/opOutcome` null
-  becomes 0 on update only (probe 173); an unknown `reminderMarker` becomes null; `mcc` is written
-  only when set (ZenMoney's responses never showed it null). A transfer between own accounts loses
-  its payee (probe 217); its merchant and tags are kept.
+  shows for `05.12.2026`) are accepted; anything else is rejected (probe 277).
+- `enableCorrection`: whenever `balanceCorrectionType: "request"` is sent (creation or update),
+  `enableCorrection` comes back `true` (probes 038, 087, 177, 331); without it, `enableCorrection`
+  keeps what was sent.
+- A stale or deleted object is dropped before its relations are checked (probe 333), so an offline
+  edit of a transaction whose account another device deleted does not fail the whole push.
+- Amounts that are not zero but round to zero: on creation ZenMoney drops the row without a
+  tombstone (probe 301); on update of an existing transaction ZenMoney removes the row with a
+  tombstone (probe 331).
+- Balance rules: `startBalance` (not for `loan`/`deposit`, probe 306) + incomes - outcomes of live
+  transactions; a `debt` account converts movements in other currencies at the shared instruments'
+  rates and rounds to two decimals (probes 291, 298, 299). Balance correction transactions are not
+  probed.
+- Transactions: the suggested tag is applied on creation only (probe 331); `created` and
+  `originalPayee` are kept from creation on updates (probe 331); `opIncome/opOutcome` null becomes
+  0 on update only (probes 173, 331); an unknown `reminderMarker` becomes null (probe 302); `mcc`
+  is written only when set (ZenMoney's responses never showed it null). A transfer between own
+  accounts loses its payee (probe 217); its merchant and tags are kept.
 - Tag suggestion on a new transaction: ZenMoney's model is not known; ours is the one of
   `/v8/suggest/` below. The diff replay supplies the recorded suggestions instead, so it tests the
   diff's use of a suggestion apart from any model.
 - `user` writes: only `currency`, `monthStartDay`, `isForecastEnabled`, `planBalanceMode`,
-  `planSettings`, `countryCode`, `country` are taken; writes to another user id are ignored. Which
-  user properties are required is not recorded.
-- Budgets (probes 232-264): an impossible calendar date such as `2027-02-30` is assumed to fail
-  like the other bad dates (500). A mid-month date is kept as sent, as a budget of its own (probe
-  234).
+  `planSettings`, `countryCode`, `country` are taken; writes to another user id are ignored.
+  Probes 284, 297, 325 and 329 establish the exact required properties: `id`, `changed`, `currency`,
+  `parent`. Changing `user.currency` moves the debt account to that currency and converts existing
+  budgets at the current rates rounded to whole units (probes 298, 299).
+- Budgets (probes 232-264, 282): `YYYY-MM-DD` with an impossible calendar date such as `2027-02-30`
+  is a 400 `Wrong value` (probe 282), while non-`YYYY-MM-DD` strings are 500 (probes 250, 252). A
+  mid-month date is kept as sent, as a budget of its own (probe 234).
 - Budget copying: support says the plan is copied to the next month 9 days before it starts,
   leaving out categories already edited there. Whether ZenMoney's server or its app does it is
   not known; no recording shows it, and ours does not.
-- Cascades not recorded, ours: a deleted tag or merchant is also removed from reminders and
-  markers (zerro saw it for merchants); a deleted account deletes its reminders (tombstone) and markers; a deleted marker gets
-  a tombstone; an account's already soft-deleted income/expense transactions vanish without a
-  tombstone (probe 218 lists none for them).
 - A full sync (cursor 0) carries no tombstones. Rows are ordered by `changed` descending.
-- Probe 231: ZenMoney stamped account tombstones 13 s after its own `serverTimestamp`; ours carry
-  the request time. It is the one difference the replay test allows.
+- Probes 231, 313, 314, 326, 329: ZenMoney stamped account cascade tombstones 10-13 s after its own
+  `serverTimestamp`; ours carry the request time. It is the one difference the replay test allows.
 - JSON: property names are matched exactly; a number is written back with the digits it arrived
-  with. A value of the wrong type is named in the error as JavaScript would print it, an object or
-  an array as JSON; ZenMoney's wording for those two is not recorded.
+  with.
 - Server-side writes (`Sync.push`, used for a new user's starter data) are strict: a refused
   object fails the call instead of being skipped.
 - Family accounting: `parent`, `role`, `private`, invitations, shared accounts. Not probed.
@@ -113,15 +85,16 @@ Open questions a throwaway account can settle. Until then the server does what i
   answering cafes for a payee the account had just filed under another tag (probes 042, then
   044-046 and 169-171), so the suggest recordings are replayed on an account without
   transactions.
-- Inputs not recorded, our choices: comments are not read (probe 006 shows none for a comment
-  alone, and a diff's suggestion has no comment); only `{}` comes back unchanged, any other object
-  gets the added keys; a non-object array element or a scalar body is echoed; a given `merchant`,
-  `merchantVenue` or `tag` keeps its place but gets our value; an empty `payee` is replaced like a
-  missing one; tags archived or hidden for expenses are never suggested; a string `mcc` is read.
+- Inputs: comments are not read (probe 006 shows none for a comment alone, and a diff's suggestion
+  has no comment); scalar JSON bodies are refused with 400 `{"error":"invalid_request"}` (probe
+  336); non-object array elements, `{}` and `{"payee": ""}` are echoed (probes 007, 286); a sent
+  `merchant` or `tag` is preserved (probe 337); a string `mcc` is read (probe 286); tags archived
+  or hidden for expenses are never suggested.
 - An array holds at most 1000 elements; a longer one answers 400 `{"error":"invalid_request"}`.
   ZenMoney's limit is not recorded.
-- The preflight (OPTIONS) is answered like diff's. Every other method is answered like a POST, as
-  the recorded GET is (probe 012).
+- The preflight (OPTIONS) answers `Access-Control-Allow-Methods: GET,POST` (probe 285); `GET` is
+  answered like `POST` with an empty object (probe 012); other methods answer 404
+  `{"error":{"message":"File not found","code":"fileNotFound"}}` without CORS (probe 338).
 
 ## Requests (`src/http/zenmoney.ts`, `src/auth`)
 
@@ -132,8 +105,8 @@ Open questions a throwaway account can settle. Until then the server does what i
   its token is accepted, even when its body is then refused.
 - Body limits: 64 MiB for an authenticated diff, 1 MiB otherwise; over the limit answers 413
   `{"error":"invalid_request"}`. Neither is ZenMoney's.
-- `/v8/diff` without the trailing slash, and any path no route owns, answers the recorded nginx
-  404 page.
+- `/v8/diff` without the trailing slash works like `/v8/diff/` (probe 283); any path no route owns
+  answers the recorded nginx 404 page.
 
 ## OAuth (`src/oauth`)
 
@@ -272,9 +245,10 @@ diff. The token is used for that one request and is not stored or logged. Every 
 `POST /v1/sync/zenmoney` `{token, dryRun?}` answers `{dryRun, pulled, pushed, skipped}`: counts
 per entity and `deletion`. The token is used for the requests of that run only.
 
-- Not recorded against a live account: ZenMoney's real answers to our pushes (rewrites, rebalanced
-  accounts, which objects it refuses) are only simulated in the tests. The first run should be a
-  `dryRun`.
+- Verified against the live test account: full import, `dryRun` (0 pulled/pushed/skipped), pushing
+  a created tag, pulling it back once on the next run, and pushing its deletion all succeeded
+  without errors. Not yet tested on a large multi-currency personal account; the first run on a
+  real account should still be a `dryRun`.
 - Only an account that was imported is synced (409 `not_linked` otherwise, before ZenMoney is
   asked): the import records ZenMoney's cursor and user id.
 - Changes here are found by hashing our copy of each object at every run (`zenmoney_synced`), not
@@ -303,7 +277,10 @@ without a code (probe 223) and a code that is no receipt's (probe 224). Everythi
   kept as recordings. `inn` is filled from an identifier of scheme INN only: ZenMoney answered
   null for a Kazakh seller's BIN. `cardSum` adds cashless payments to card ones.
 - A receipt that the operator does not have, or not yet, is 404
-  `{"error":{"message":"Receipt not found","code":"notFound"}}`: the shape of probe 223, a guess.
+  `{"error":{"message":"Receipt not found","code":"notFound"}}` here so the web app distinguishes
+  "not found" from a server outage. On ZenMoney, an unfound Kazakh receipt (`consumer.oofd.kz`)
+  answered 500 `{"error":"invalid_request"}`, and an unfound Russian receipt answered 200 with an
+  empty body.
 - A fetcher that fails, or takes more than 60 seconds, answers as probe 224 does (500
   `{"error":"invalid_request"}`).
 - ZenMoney answers this route without CORS. A request that names an `Origin` gets
