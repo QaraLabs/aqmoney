@@ -154,6 +154,7 @@ export class Session {
     this.stateQuery = queryOptions({
       queryKey: sessionKeys.state(),
       queryFn: (): Promise<KnownState> => this.probe(),
+      networkMode: "always", // reads only this device
       staleTime: Infinity,
       gcTime: Infinity,
       retry: false,
