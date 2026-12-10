@@ -197,6 +197,10 @@ Three zones, left to right:
   filtered to it over all time instead (an Account filter, a chip like any other), as
   a person in Debts opens their rows: a loan moves a few
   times a month at most, so one month of another screen would be nearly empty.
+  The balance itself is a button of its own: it opens a dialog that sets the account to what it
+  actually holds, either with an adjustment (an income or expense for the difference, dated
+  today, with a category) or without one (the opening balance takes the difference; loans and
+  deposits have no such choice). A hidden or archived account's balance is not a button.
 - **Hiding balances.** Every group header has a compact eye toggle (28px) after the group name,
   shown while the header is hovered or holds focus, always while the group is hidden and always on
   a touch screen; unseen it keeps its place, so nothing moves when it appears. It is remembered on
