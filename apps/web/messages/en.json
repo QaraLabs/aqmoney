@@ -867,5 +867,13 @@
   "mirror_behind": "ZenMoney is behind. Use Sync with ZenMoney.",
   "mirror_review": "ZenMoney deleted something that is still here. Review it before it is deleted here too.",
   "zsync_review": "Review",
-  "mirror_refused": "ZenMoney no longer accepts the token, so changes are not written to it. Turn Also write to ZenMoney on again in Settings."
+  "mirror_refused": "ZenMoney no longer accepts the token, so changes are not written to it. Turn Also write to ZenMoney on again in Settings.",
+  "balance_update": "Update balance: {account}",
+  "balance_actual": "Actual balance",
+  "balance_difference": "Difference:",
+  "balance_mode": "How to record the difference",
+  "balance_mode_adjust": "With adjustment",
+  "balance_mode_silent": "Without adjustment",
+  "balance_silent_description": "Changes the account’s opening balance. No transaction is added, and past balances shift by the difference.",
+  "balance_comment": "Balance adjustment"
 }
