@@ -839,6 +839,18 @@
   "analytics_on_average": "в среднем за {months}",
   "tx_deleted": "Удалена",
   "tx_deleted_toast": "Операция удалена",
+  "tx_deleted_count_toast": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Удалена {count} операция",
+        "countPlural=few": "Удалены {count} операции",
+        "countPlural=many": "Удалено {count} операций",
+        "countPlural=*": "Удалено {count} операции"
+      }
+    }
+  ],
   "tx_restore": "Восстановить",
   "tx_restore_failed": "Не удалось восстановить",
   "undo": "Отменить",

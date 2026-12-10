@@ -759,7 +759,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   row, `Esc` clears). Shift with a click on a row or its box, or `⇧X`, ticks every row from
   the one last clicked, as a file list does; ⌘ or Ctrl and a click still open a new tab. A ticked
   row is on `selected`. While rows are ticked, the search's row turns
-  into the selection's: clear ×, the count, Change, and Merge from two rows (Restore alone when a
+  into the selection's: clear ×, the count, Delete (a trash button; it deletes every ticked row
+  at once, with one Undo for all of them), Change, and Merge from two rows (Restore alone when a
   ticked row is deleted). The dialog shows the rows, an
   arrow, and the one row they become as the list will show it, titled by its kind ("Merge into an
   expense"). Expenses and income on one account net out (a 3 000 ₸ purchase and 120 ₸ change make

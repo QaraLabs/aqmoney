@@ -99,7 +99,7 @@ export function RowMenu({
         {!t.deleted && (
           <>
             <ContextMenuSeparator />
-            <ContextMenuItem variant="destructive" onClick={() => deleteWithUndo(t)}>
+            <ContextMenuItem variant="destructive" onClick={() => deleteWithUndo([t])}>
               <TrashIcon />
               {m.editor_delete()}
             </ContextMenuItem>

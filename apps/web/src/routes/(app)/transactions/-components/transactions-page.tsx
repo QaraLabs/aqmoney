@@ -11,6 +11,7 @@ import {
   ListBulletsIcon,
   MagnifyingGlassIcon,
   PlusIcon,
+  TrashIcon,
   TrayIcon,
   WarningIcon,
   XIcon,
@@ -44,6 +45,7 @@ import { toast } from "#/components/ui/toast.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
+import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { transactionsView } from "#/lib/device-preferences.ts";
@@ -410,6 +412,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   const [mergeOpen, setMergeOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const restore = useRestoreTransaction();
+  const deleteWithUndo = useDeleteWithUndo();
   // A selection with deleted rows offers only Restore: changing or merging a deleted row would
   // write it back still deleted.
   const deletedSelected = selected.filter((t) => t.deleted);
@@ -465,9 +468,27 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   </Button>
                 ) : (
                   <>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant="destructive"
+                            size="icon"
+                            className="ml-auto"
+                            aria-label={m.editor_delete()}
+                            onClick={() => {
+                              deleteWithUndo(selected);
+                              clearSelection();
+                            }}
+                          />
+                        }
+                      >
+                        <TrashIcon />
+                      </TooltipTrigger>
+                      <TooltipContent>{m.editor_delete()}</TooltipContent>
+                    </Tooltip>
                     <Button
                       variant="secondary"
-                      className="ml-auto"
                       onClick={() => {
                         setMerging(selected);
                         setEditOpen(true);

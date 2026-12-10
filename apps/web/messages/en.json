@@ -825,6 +825,16 @@
   "analytics_on_average": "on average in {months}",
   "tx_deleted": "Deleted",
   "tx_deleted_toast": "Transaction deleted",
+  "tx_deleted_count_toast": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} transaction deleted",
+        "countPlural=*": "{count} transactions deleted"
+      }
+    }
+  ],
   "tx_restore": "Restore",
   "tx_restore_failed": "Could not restore",
   "undo": "Undo",

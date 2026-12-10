@@ -1197,7 +1197,7 @@ function EditorForm({
                 <AlertDialogAction
                   variant="destructive"
                   onClick={() => {
-                    deleteWithUndo(original);
+                    deleteWithUndo([original]);
                     onClose();
                   }}
                 >
