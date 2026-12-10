@@ -560,9 +560,11 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   an empty field, Backspace reopens the last token on its field, to pick another value, and once
   more drops the started token. A clear button at the field's end takes every token and the text, and leaves the period.
   `/` focuses it; Esc closes the list, then drops a started token, then clears the text, then
-  leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a row in
-  Transactions opens its menu: Duplicate, then the list narrowed to its payee, its category and
-  each of its accounts, each of which replaces the filters and the search and keeps the period.
+  leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a transaction
+  row in any list (Transactions, Overview, Breakdown's largest, a Savings sheet) opens its menu:
+  Duplicate, then Transactions narrowed to its payee, its category and each of its accounts, each
+  of which replaces the filters and the search and keeps the period, then Delete, which ends in a
+  toast with Undo and asks nothing first.
 - **Filter menu.** Filter, an outline button after the search with a funnel and its key (`F`),
   opens every filter of Transactions as one menu, 264px wide (on a phone the button shows only
   its icon). While filters are on, their count stands where the funnel was, so the button keeps

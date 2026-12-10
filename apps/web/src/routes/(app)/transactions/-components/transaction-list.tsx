@@ -3,7 +3,12 @@ import { getRouteApi, Link, useElementScrollRestoration } from "@tanstack/react-
 import { useRef } from "react";
 
 import { Checkbox } from "#/components/ui/checkbox.tsx";
-import { DayHeader, TransactionRow, useDayList } from "#/features/transaction-row/index.ts";
+import {
+  DayHeader,
+  RowMenu,
+  TransactionRow,
+  useDayList,
+} from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
@@ -12,7 +17,6 @@ import { m } from "#/shared/i18n/messages.js";
 import type { DayGroup } from "#/lib/day-groups.ts";
 
 import { PlannedRow } from "./planned-row.tsx";
-import { RowMenu } from "./row-menu.tsx";
 
 const route = getRouteApi("/(app)/transactions/");
 
