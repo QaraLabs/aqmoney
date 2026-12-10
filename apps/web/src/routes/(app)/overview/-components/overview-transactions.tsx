@@ -2,7 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
-import { DayHeader, TransactionRow, useDayList } from "#/features/transaction-row/index.ts";
+import {
+  DayHeader,
+  RowMenu,
+  TransactionRow,
+  useDayList,
+} from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { DayGroup } from "#/lib/day-groups.ts";
 import type { Month } from "#/lib/month.ts";
@@ -90,18 +95,20 @@ export function OverviewTransactions({
                   {item.kind === "day" ? (
                     <DayHeader group={item.group} currency={main} />
                   ) : (
-                    <TransactionRow
-                      transaction={item.transaction}
-                      ledger={ledger}
-                      render={
-                        <Link
-                          to="/overview"
-                          search={(prev) => ({ ...prev, open: item.key })}
-                          tabIndex={current === item.key ? 0 : -1}
-                          onFocus={() => setCursor(item.key)}
-                        />
-                      }
-                    />
+                    <RowMenu transaction={item.transaction} ledger={ledger}>
+                      <TransactionRow
+                        transaction={item.transaction}
+                        ledger={ledger}
+                        render={
+                          <Link
+                            to="/overview"
+                            search={(prev) => ({ ...prev, open: item.key })}
+                            tabIndex={current === item.key ? 0 : -1}
+                            onFocus={() => setCursor(item.key)}
+                          />
+                        }
+                      />
+                    </RowMenu>
                   )}
                 </div>
               );

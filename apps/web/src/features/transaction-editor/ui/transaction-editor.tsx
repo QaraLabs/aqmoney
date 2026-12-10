@@ -87,6 +87,7 @@ import {
 } from "#/components/ui/select.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
+import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
@@ -108,7 +109,6 @@ import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
 import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import {
-  useDeleteTransaction,
   useRestoreTransaction,
   useSaveTransactionWithPayee,
   useTransaction,
@@ -333,8 +333,7 @@ function EditorForm({
   // A new transaction can repeat: saving it starts a plan (lib/schedule.ts, repeatChanges). An
   // edit, or one recorded from a plan, already has its place in one or none.
   const [repeat, setRepeat] = useState<Repeat>("once");
-  const remove = useDeleteTransaction();
-  const restore = useRestoreTransaction();
+  const deleteWithUndo = useDeleteWithUndo();
   const [dialog, setDialog] = useState<"delete" | "split" | "receipt" | "scan" | null>(null);
 
   const initial = useMemo((): EditorValues => {
@@ -1198,38 +1197,7 @@ function EditorForm({
                 <AlertDialogAction
                   variant="destructive"
                   onClick={() => {
-                    // Promises, not `mutate` callbacks: the editor closes at once, and a callback of
-                    // an unmounted mutation never runs.
-                    remove.mutateAsync(original).then(
-                      () => {
-                        // a deleted row stays in ZenMoney, so the toast can take it back
-                        const shown = toast.add({
-                          title: m.tx_deleted_toast(),
-                          type: "success",
-                          // longer than a plain notice, so there is time to take it back
-                          timeout: 10_000,
-                          actionProps: {
-                            children: m.undo(),
-                            onClick: () => {
-                              toast.close(shown);
-                              restore.mutateAsync(original).catch(() =>
-                                toast.add({
-                                  title: m.tx_restore_failed(),
-                                  description: m.editor_undone(),
-                                  type: "error",
-                                }),
-                              );
-                            },
-                          },
-                        });
-                      },
-                      () =>
-                        toast.add({
-                          title: m.editor_delete_failed(),
-                          description: m.editor_undone(),
-                          type: "error",
-                        }),
-                    );
+                    deleteWithUndo([original]);
                     onClose();
                   }}
                 >

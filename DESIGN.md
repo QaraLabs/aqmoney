@@ -564,9 +564,11 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   an empty field, Backspace reopens the last token on its field, to pick another value, and once
   more drops the started token. A clear button at the field's end takes every token and the text, and leaves the period.
   `/` focuses it; Esc closes the list, then drops a started token, then clears the text, then
-  leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a row in
-  Transactions opens its menu: Duplicate, then the list narrowed to its payee, its category and
-  each of its accounts, each of which replaces the filters and the search and keeps the period.
+  leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a transaction
+  row in any list (Transactions, Overview, Breakdown's largest, a Savings sheet) opens its menu:
+  Duplicate, then Transactions narrowed to its payee, its category and each of its accounts, each
+  of which replaces the filters and the search and keeps the period, then Delete, which ends in a
+  toast with Undo and asks nothing first.
 - **Filter menu.** Filter, an outline button after the search with a funnel and its key (`F`),
   opens every filter of Transactions as one menu, 264px wide (on a phone the button shows only
   its icon). While filters are on, their count stands where the funnel was, so the button keeps
@@ -761,7 +763,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   row, `Esc` clears). Shift with a click on a row or its box, or `⇧X`, ticks every row from
   the one last clicked, as a file list does; ⌘ or Ctrl and a click still open a new tab. A ticked
   row is on `selected`. While rows are ticked, the search's row turns
-  into the selection's: clear ×, the count, Change, and Merge from two rows (Restore alone when a
+  into the selection's: clear ×, the count, Delete (a trash button; it deletes every ticked row
+  at once, with one Undo for all of them), Change, and Merge from two rows (Restore alone when a
   ticked row is deleted). The dialog shows the rows, an
   arrow, and the one row they become as the list will show it, titled by its kind ("Merge into an
   expense"). Expenses and income on one account net out (a 3 000 ₸ purchase and 120 ₸ change make
