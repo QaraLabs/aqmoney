@@ -225,6 +225,16 @@ docker exec aqmoney-server rm /data/backup.db
 
 To restore, stop the server, replace `aqmoney.db` with the copy, delete `aqmoney.db-wal` and `aqmoney.db-shm`, and start it again with the same `AQMONEY_AUTH_SECRET`. The backup holds finance data, password hashes and the sealed bank credentials: store it as you would store those, and never beside `AQMONEY_BANKS_KEY`. A restored database needs the key its connections were made with.
 
+## Export one user's data
+
+A person's own data, apart from the database, leaves as a backup file ([format](../internals/backup.md)). Their token (`aqmoney-server token create`, or the app's sign-in) is all it takes:
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" https://api.example.com/v1/export -o aqmoney-backup.json
+```
+
+`POST /v1/import/backup` with that file as the JSON body writes it into a new account of the same or another server. The account must hold nothing but its starter data, as for an import from ZenMoney; a refused file leaves it untouched. The app's sign-up offers it after the first sign-in. Both routes are in the API reference at `/docs`.
+
 ## Upgrade
 
 1. Back up the database.

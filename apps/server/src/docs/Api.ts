@@ -241,8 +241,37 @@ const ImportGroup = HttpApiGroup.make("import")
       }),
       error: [...zenMoneyRunErrors, refusal(409, "not_linked")],
     }).annotate(OpenApi.Summary, "Sync both ways with the ZenMoney account imported from"),
+    HttpApiEndpoint.get("export", "/v1/export", {
+      success: Schema.Struct({
+        format: Schema.Literal("aqmoney-backup"),
+        version: Schema.Literal(1),
+        exportedAt: Schema.String,
+        entities: Schema.Record(Schema.String, Schema.Array(Schema.Unknown)).annotate({
+          description:
+            "The account's objects by entity name (`instrument`, `user`, `account`, `tag`, `merchant`, `reminder`, `reminderMarker`, `transaction`, `budget`), as `/v8/diff/` sends them.",
+        }),
+      }).annotate({ description: "The whole account as one backup file, sent as an attachment." }),
+      error: ourErrors,
+    }).annotate(OpenApi.Summary, "Export the account as a backup file"),
+    HttpApiEndpoint.post("importBackup", "/v1/import/backup", {
+      payload: Schema.Unknown.annotate({
+        description: "A backup file, as `GET /v1/export` writes it.",
+      }),
+      success: Schema.Struct({
+        imported: Counts.annotate({ description: "Objects written, by entity name." }),
+      }),
+      error: [
+        ...ourErrors,
+        refusal(400, "invalid_backup"),
+        refusal(409, "account_not_empty"),
+        refusal(422, "unknown_instrument", "invalid_backup_data"),
+      ],
+    }).annotate(OpenApi.Summary, "Restore a backup file into this new account"),
   )
-  .annotate(OpenApi.Description, "Moving between ZenMoney and this server. Ours, not ZenMoney's.")
+  .annotate(
+    OpenApi.Description,
+    "Moving accounts in and out: ZenMoney, and backup files. Ours, not ZenMoney's.",
+  )
   .middleware(Bearer);
 
 const Id = Schema.Struct({ id: Schema.String });

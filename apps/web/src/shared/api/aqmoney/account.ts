@@ -1,4 +1,4 @@
-// The AqMoney calls that are not ZenMoney's protocol: copying a ZenMoney account into a new
+// The AqMoney calls that are not ZenMoney's protocol: copying a ZenMoney account or a backup file into a new
 // one, and syncing both ways with that account afterwards. All answer errors as `{"error": code}`, and browsers may call
 // them from the origins the server was told of (AQMONEY_WEB_ORIGINS).
 import { z } from "zod/mini";
@@ -88,6 +88,22 @@ export async function importZenMoney(
     { token: zenmoneyToken },
     { ...options, accessToken, timeoutMs: 180_000 },
   );
+  const parsed = importSchema.safeParse(answer);
+  if (!parsed.success) throw new AqMoneyError(502, null);
+  return parsed.data.imported;
+}
+
+/**
+ * POST /v1/import/backup: the server writes a backup file (`lib/backup-file.ts`) into the signed-in account, which must
+ * be new. Errors: 400 invalid_backup, 409 account_not_empty, 422 unknown_instrument or invalid_backup_data (with a
+ * message), 413 invalid_request for a file the server will not read, 401 when the AqMoney access token is not accepted.
+ */
+export async function importBackup(
+  server: string,
+  file: unknown,
+  options: Pick<CallOptions, "fetch" | "accessToken">,
+): Promise<ImportSummary> {
+  const answer = await post(`${server}/v1/import/backup`, file, { ...options, timeoutMs: 180_000 });
   const parsed = importSchema.safeParse(answer);
   if (!parsed.success) throw new AqMoneyError(502, null);
   return parsed.data.imported;
