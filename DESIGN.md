@@ -1268,9 +1268,10 @@ While Also write to ZenMoney is on, the app's sync also brings ZenMoney's change
 dialog. When ZenMoney deleted something that is still here nothing is applied: the card opens with a
 default Alert (warning icon, the line that ZenMoney deleted something, a `secondary` small Review
 button that opens Sync with ZenMoney), and the sync status (Settings' Sync card, the rail button's
-tooltip) carries the same line. When ZenMoney missed a change the status adds a quiet muted line:
-ZenMoney is behind, use Sync with ZenMoney. If ZenMoney refuses the token the line says writing
-stopped and the checkbox is off.
+tooltip) carries the same line. The rail's sync button also takes a `caution` dot, and pressing it
+opens Sync with ZenMoney instead of syncing (a failed sync keeps Retry). When ZenMoney missed a
+change the status adds a quiet muted line: ZenMoney is behind, use Sync with ZenMoney. If ZenMoney
+refuses the token the line says writing stopped and the checkbox is off.
 
 ### Landing
 
