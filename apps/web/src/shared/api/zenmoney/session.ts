@@ -37,6 +37,7 @@ import { createAtom, useSelector } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
 import { DEMO_FLAG_KEY } from "#/lib/boot.ts";
+import { clearCaches } from "#/lib/pwa.ts";
 
 import type { ImportSummary, ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
 
@@ -153,6 +154,7 @@ export class Session {
     this.stateQuery = queryOptions({
       queryKey: sessionKeys.state(),
       queryFn: (): Promise<KnownState> => this.probe(),
+      networkMode: "always", // reads only this device
       staleTime: Infinity,
       gcTime: Infinity,
       retry: false,
@@ -246,6 +248,7 @@ export class Session {
     await this.close();
     if (!demo) {
       await this.deps.storage.destroy();
+      await clearCaches().catch(() => {});
       this.post({ type: "signed-in-or-out" });
     }
     this.setState(await this.probe());

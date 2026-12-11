@@ -24,13 +24,19 @@ export function useSyncLabel() {
     return () => clearInterval(timer);
   }, []);
 
+  // Offline with saves waiting is not a failure to report; any other error is.
+  const waiting = status.queued > 0 && status.error?.code === "network";
   const label = status.syncing
     ? m.sync_syncing()
-    : status.error
-      ? syncErrorMessage(status.error.code)
-      : status.lastSync === null
-        ? m.sync_never()
-        : m.sync_done({ ago: formatAgo(status.lastSync, locale, Math.max(now, status.lastSync)) });
+    : waiting || (status.queued > 0 && !status.error)
+      ? m.sync_queued({ count: status.queued })
+      : status.error
+        ? syncErrorMessage(status.error.code)
+        : status.lastSync === null
+          ? m.sync_never()
+          : m.sync_done({
+              ago: formatAgo(status.lastSync, locale, Math.max(now, status.lastSync)),
+            });
   const warning = mirror.refused
     ? m.mirror_refused()
     : mirror.review

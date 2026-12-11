@@ -16,3 +16,7 @@
   X-Content-Type-Options: nosniff
   Cross-Origin-Opener-Policy: same-origin
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
+
+# The service worker is re-fetched on every visit, so a new build is noticed at once.
+/sw.js
+  Cache-Control: no-cache

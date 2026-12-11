@@ -25,6 +25,8 @@ export interface SyncSource {
   pull: (serverTimestamp: number) => Promise<DiffResponse>;
   /** Sends whole changed objects; answers like `pull` from the same cursor. */
   push: (changes: DiffPayload, serverTimestamp: number) => Promise<DiffResponse>;
+  /** Answers from this device's memory (the demo), so being offline does not stop it. */
+  local?: boolean;
 }
 
 export interface DataSource extends SyncSource {
@@ -185,6 +187,7 @@ export function fixtureSource(data: DiffResponse): DataSource {
 export function demoSource(): DataSource {
   const source = import("./fixture").then(({ demoDiff }) => fixtureSource(demoDiff()));
   return {
+    local: true,
     pull: async (serverTimestamp) => (await source).pull(serverTimestamp),
     push: async (changes, serverTimestamp) => (await source).push(changes, serverTimestamp),
     receipt: async (code) => demoReceipt(code),

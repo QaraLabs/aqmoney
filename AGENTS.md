@@ -179,7 +179,8 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
 This app handles personal finance data. These rules are requirements.
 
 - The sign-in (a ZenMoney token, or an AqMoney server's address and OAuth tokens) and the cached
-  copy of the data are stored unencrypted in this browser's IndexedDB (`qaramoney-data`,
+  copy of the data, with any saves made offline that are not yet sent, are stored unencrypted in
+  this browser's IndexedDB (`qaramoney-data`,
   `apps/web/src/shared/api/zenmoney/storage.ts`); signing out deletes them and revokes
   the OAuth tokens. They leave the browser
   only for the server the reader chose (ZenMoney, or an AqMoney server, ours or self-hosted) and the
@@ -192,6 +193,9 @@ This app handles personal finance data. These rules are requirements.
   ZenMoney with that token, at most every five minutes, and applies it without asking unless
   ZenMoney deleted something that is still here. Turning it off or signing out deletes the token.
   Do not store the ZenMoney token any other way.
+- The service worker (`apps/web/src/sw.js`) caches only the app's own static files, never an API
+  response or finance data, and signing out deletes its caches. See
+  [`docs/internals/pwa.md`](docs/internals/pwa.md).
 - A payee's logo is its website's icon, loaded from Google's favicon service
   (`apps/web/src/components/merchant-glyph.tsx`). The request names that website's domain, read
   from the payee's name or bank wording, and nothing else: no amount, account, date or referrer.

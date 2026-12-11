@@ -100,6 +100,16 @@
   "sync_syncing": "Syncing",
   "sync_never": "Not synced yet",
   "sync_done": "Synced {ago}",
+  "sync_queued": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} change waiting for a connection",
+        "countPlural=*": "{count} changes waiting for a connection"
+      }
+    }
+  ],
   "sync_error_network": "Sync failed: the server could not be reached.",
   "sync_error_unauthorized": "Sync failed: the server no longer accepts the sign-in. Sign in again.",
   "sync_error_rate_limited": "Sync paused: the server asked to slow down.",
@@ -211,6 +221,12 @@
   "settings_rates_source": "Source",
   "settings_rates_none": "Every account is in {currency}.",
   "settings_about": "About",
+  "pwa_update_banner": "A new version of AqMoney is ready.",
+  "pwa_update_banner_short": "New version ready",
+  "pwa_update_reload": "Reload",
+  "pwa_offline_banner": "You’re offline. Changes are kept on this device and sent when the connection is back.",
+  "pwa_offline_banner_short": "Offline: changes are kept here",
+  "settings_install": "Install app",
   "settings_version": "Version {version}",
   "settings_source": "Source on GitHub",
   "token_copy": "Copy",

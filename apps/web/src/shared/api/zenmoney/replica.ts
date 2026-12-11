@@ -9,6 +9,10 @@
 // DB holds the rows a pull brings for its collections and shows them when the save settles, so an older pulled copy
 // never flashes over the edit.
 //
+// A save the server cannot be reached for (offline) is not lost: it waits in an outbox, still shown, is kept in the
+// cache across reloads, and is pushed first by the next sync (or save) that reaches the server. A save the server
+// answers and refuses is dropped, as an online one is.
+//
 // Not for the application: screens use the hooks of the entity modules (see session.ts for how they reach the
 // collections).
 import {
@@ -74,14 +78,18 @@ export interface SyncStatus {
   /** ms since epoch of the last successful sync or save. */
   readonly lastSync: number | null;
   readonly error: SyncError | null;
+  /** Saves made while the server could not be reached, waiting to be pushed. */
+  readonly queued: number;
 }
 
-export const IDLE_STATUS: SyncStatus = { syncing: false, lastSync: null, error: null };
+export const IDLE_STATUS: SyncStatus = { syncing: false, lastSync: null, error: null, queued: 0 };
 
 /** Collections and the cursor they are complete up to. A persisted write carries only the collections that changed. */
 export interface Snapshot {
   readonly cursor: number;
   readonly collections: { readonly [K in EntityName]?: readonly Entities[K][] };
+  /** The saves waiting to be pushed, oldest first. */
+  readonly outbox?: readonly DiffPayload[];
 }
 
 /** The server answered a push but did not keep these rows (stale `changed`, a reused deleted id, ...). */
@@ -140,7 +148,8 @@ export interface Replica {
    * Stamps `changed` with now (or the shown copy's + 1 if that is not older) and deletion `stamp` with now, shows the
    * change at once, then pushes (after any running sync) and applies the server's answer. Rows are whole objects; DB's
    * virtual `$` fields on rows read from a live query are dropped. On failure the change stops showing and the error
-   * is rethrown. Rejects with ServiceDataWriteError, before anything shows, when the change touches another client's
+   * is rethrown, except when the server could not be reached: the change then waits in the outbox, shown, and this
+   * resolves (see the top of this file). Rejects with ServiceDataWriteError, before anything shows, when the change touches another client's
    * service data.
    */
   save(changes: DiffPayload): Promise<void>;
@@ -184,7 +193,13 @@ class Table<T extends Row> {
   private visibleCache: {
     rows: object;
     ids: ServiceIds | null;
+    queued: object | null;
     value: ReadonlyMap<string, T>;
+  } | null = null;
+  /** Rows saved while offline and not yet pushed: shown over the confirmed ones, until the server answers. */
+  private queued: {
+    readonly put: ReadonlyMap<string, T>;
+    readonly drop: ReadonlySet<string>;
   } | null = null;
   readonly collection: Collection<T, string>;
   /** The visible rows last shown; null until the replica first has data. */
@@ -234,10 +249,31 @@ class Table<T extends Row> {
     const hide = this.hide && ids.reminders.size > 0 ? this.hide : undefined;
     const depends = hide ? ids : null;
     const cached = this.visibleCache;
-    if (cached?.rows === this.rows && cached.ids === depends) return cached.value;
-    const value = hide ? new Map([...this.rows].filter(([, row]) => !hide(row, ids))) : this.rows;
-    this.visibleCache = { rows: this.rows, ids: depends, value };
+    if (cached?.rows === this.rows && cached.ids === depends && cached.queued === this.queued) {
+      return cached.value;
+    }
+    let value = hide ? new Map([...this.rows].filter(([, row]) => !hide(row, ids))) : this.rows;
+    const queued = this.queued;
+    if (queued) {
+      const merged = new Map(value);
+      for (const [key, row] of queued.put) {
+        // a newer copy pulled meanwhile wins, as it will on the server when the save is pushed
+        const confirmed = this.rows.get(key)?.changed;
+        const stamp = row.changed;
+        if (typeof confirmed === "number" && typeof stamp === "number" && confirmed > stamp)
+          continue;
+        merged.set(key, row);
+      }
+      for (const key of queued.drop) merged.delete(key);
+      value = merged;
+    }
+    this.visibleCache = { rows: this.rows, ids: depends, queued, value };
     return value;
+  }
+
+  /** Sets the rows saved offline that show over the confirmed ones; `show` then publishes them. */
+  setQueued(put: ReadonlyMap<string, T>, drop: ReadonlySet<string>): void {
+    this.queued = put.size > 0 || drop.size > 0 ? { put, drop } : null;
   }
 
   /** Hands the visible rows to the DB collection, which is ready from the first call. */
@@ -361,6 +397,11 @@ interface RowRef {
   readonly key: string;
 }
 
+/** A push the server could not be reached for (offline, a timeout): the save waits in the outbox. */
+class Unreachable {
+  constructor(readonly cause: unknown) {}
+}
+
 /** Across tabs too: one tab pulls or pushes at a time, the others wait their turn (no Web Locks: this tab only). */
 const exclusive = <T>(job: () => Promise<T>): Promise<T> =>
   typeof navigator !== "undefined" && navigator.locks
@@ -405,10 +446,13 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   let filled = false;
   /** Changed since the last successful persist. */
   const unpersisted = new Set<EntityName>();
+  /** Saves made while the server could not be reached, oldest first, and whether the cache lacks the latest list. */
+  let outbox: DiffPayload[] = [];
+  let outboxUnpersisted = false;
   let hidden: { reminders: object; accounts: object; ids: ServiceIds } | null = null;
 
-  const setStatus = (patch: Partial<SyncStatus>) => {
-    status = { ...status, ...patch };
+  const setStatus = (patch: Partial<Omit<SyncStatus, "queued">>) => {
+    status = { ...status, ...patch, queued: outbox.length };
     if (!disposed) options.onStatus?.(status);
   };
 
@@ -471,7 +515,7 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   function snapshotOf(names: Iterable<EntityName>): Snapshot {
     const out: ListSlice<EntityName> = {};
     for (const name of names) listInto(out, name);
-    return { cursor, collections: out };
+    return { cursor, collections: out, outbox: [...outbox] };
   }
 
   function listInto<K extends EntityName>(out: ListSlice<K>, name: K): void {
@@ -481,13 +525,16 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   // The tables hold only what the server confirmed, so they can be written at any time: an unanswered save is never
   // in the cache.
   async function persistChanges(): Promise<void> {
-    if (!persist || disposed || unpersisted.size === 0) return;
+    if (!persist || disposed || (unpersisted.size === 0 && !outboxUnpersisted)) return;
     const names = [...unpersisted];
+    const withOutbox = outboxUnpersisted;
     unpersisted.clear();
+    outboxUnpersisted = false;
     try {
       await persist(snapshotOf(names));
     } catch (error) {
       for (const name of names) unpersisted.add(name);
+      outboxUnpersisted ||= withOutbox;
       // the data is still in memory and on the server; the next change retries the write
       console.error("cache write failed", error);
     }
@@ -537,38 +584,162 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     }
   }
 
-  /** Pushes a stamped save in its turn and applies the answer. Throws when any of it did not land. */
-  function push(stamped: DiffPayload): Promise<void> {
-    return enqueue(async () => {
-      setStatus({ syncing: true });
-      let res: DiffResponse;
-      let partial: PartialPushError | undefined;
+  /** Makes the tables show the outbox's saves over the confirmed rows, and publishes the collections they touch. */
+  function showOutbox(touched: Iterable<EntityName>): void {
+    const deletedTags = new Set<string>();
+    for (const payload of outbox) {
+      for (const d of payload.deletion ?? []) if (d.object === "tag") deletedTags.add(d.id);
+    }
+    for (const name of ENTITY_NAMES) queueOf(name, deletedTags);
+    publish(new Set(touched));
+  }
+
+  /** What the outbox does to one table: rows put, and rows gone. */
+  function queueOf<K extends EntityName>(name: K, deletedTags: ReadonlySet<string>): void {
+    const table: Table<Entities[K]> = tables[name];
+    const put = new Map<string, Entities[K]>();
+    const drop = new Set<string>();
+    for (const payload of outbox) {
+      const rows: Slice<K> = payload;
+      for (const row of rows[name] ?? []) {
+        const key = table.key(row);
+        put.set(key, row);
+        drop.delete(key);
+      }
+      for (const d of payload.deletion ?? []) {
+        if (d.object !== name) continue;
+        put.delete(d.id);
+        drop.add(d.id);
+      }
+    }
+    // a deleted category takes its budgets with it (see showSave)
+    if (name === "budget" && deletedTags.size > 0) {
+      const gone = (row: Row) => deletedTags.has(String(row.tag));
+      for (const [key, row] of table.rows) if (gone(row)) drop.add(key);
+      for (const [key, row] of put) if (gone(row)) put.delete(key);
+    }
+    table.setQueued(put, drop);
+  }
+
+  const namesOf = (payload: DiffPayload): EntityName[] => {
+    const names = ENTITY_NAMES.filter((name) => (payload[name]?.length ?? 0) > 0);
+    // a deleted category takes its budgets with it
+    if (payload.deletion?.some((d) => d.object === "tag")) names.push("budget");
+    for (const d of payload.deletion ?? []) if (isEntityName(d.object)) names.push(d.object);
+    return names;
+  };
+
+  /** Saves of this session whose `save` still waits for the answer, and the errors the server's refusals gave them. */
+  const waiting = new WeakSet<DiffPayload>();
+  const refused = new Map<DiffPayload, unknown>();
+
+  /** The last refusal while the outbox was pushed, which a pull right after must not wipe from the status. */
+  let refusal: SyncError | null = null;
+
+  /** The server answered (or refused) this save: it no longer waits. */
+  function settle(stamped: DiffPayload): void {
+    if (!outbox.includes(stamped)) return;
+    outbox = outbox.filter((p) => p !== stamped);
+    outboxUnpersisted = true;
+  }
+
+  /**
+   * Pushes the saves in the outbox, oldest first. Stops, false, at the first one the server cannot be reached for; it
+   * and the ones behind it stay shown and waiting. One the server answers and refuses is dropped, as an online save
+   * is: the reader is told (`refusal`), and the save waiting for it gets the error. With `until`, stops after that save.
+   */
+  async function flushOutbox(until?: DiffPayload): Promise<boolean> {
+    refusal = null;
+    while (outbox.length > 0 && !disposed) {
+      // already answered, by a sync that ran while it waited
+      if (until && !outbox.includes(until)) return true;
+      const next = outbox[0];
+      if (!next) break;
       try {
-        res = await source.push(stamped, readFrom());
+        await pushNow(next);
       } catch (error) {
-        if (!(error instanceof PartialPushError)) {
-          setStatus({ syncing: false, error: toSyncError(error) });
-          throw error;
-        }
-        // a split push failed midway: the chunks already accepted are applied, the rest stops showing
-        partial = error;
-        res = error.response;
+        if (error instanceof Unreachable) return false;
+        // whichever flush ran it, the save that is waiting for this answer gets its error
+        if (waiting.has(next)) refused.set(next, error);
+        refusal = toSyncError(error);
       }
-      // The server echoes rows it accepted (verified on a test account); a row it dropped silently (stale `changed`,
-      // reused deleted id) is missing from the echo.
-      const dropped: RowRef[] = [];
-      for (const name of ENTITY_NAMES) dropped.push(...missingFromEcho(stamped, res, name));
-      await received(res, true);
-      if (partial) {
-        setStatus({ error: toSyncError(partial) });
-        throw partial;
+      settle(next);
+      showOutbox(namesOf(next));
+      setStatus({});
+      await persistChanges();
+      // a save's own turn ends at that save: the ones saved after it have turns of their own
+      if (next === until) return true;
+    }
+    return outbox.length === 0;
+  }
+
+  /**
+   * Pushes a stamped save in its turn and applies the answer. Throws when any of it did not land, unless the server
+   * could not be reached: then it waits in the outbox and this resolves.
+   */
+  function push(stamped: DiffPayload): Promise<void> {
+    // written down at once, not when its turn comes (a pull that cannot be answered may hold the queue for a while),
+    // so a reload while it waits or is in flight does not lose it
+    outbox.push(stamped);
+    waiting.add(stamped);
+    outboxUnpersisted = true;
+    const written = persistChanges();
+    return enqueue(async () => {
+      await written;
+      // saves from before go first; while the server is out of reach this one waits behind them
+      if (!(await flushOutbox(stamped))) {
+        showOutbox(namesOf(stamped));
+        setStatus({});
       }
-      if (dropped.length > 0) {
-        const error = new NotAcceptedError(dropped);
-        setStatus({ error: toSyncError(error) });
+      waiting.delete(stamped);
+      if (refused.has(stamped)) {
+        const error = refused.get(stamped);
+        refused.delete(stamped);
         throw error;
       }
     });
+  }
+
+  /** The browser knows it is offline: no attempt is made, and none of the client's retry delays are waited. */
+  const offline = () =>
+    !source.local && typeof navigator !== "undefined" && navigator.onLine === false;
+
+  async function pushNow(stamped: DiffPayload): Promise<void> {
+    if (offline()) {
+      setStatus({ syncing: false, error: toSyncError(new TypeError("offline")) });
+      throw new Unreachable(null);
+    }
+    setStatus({ syncing: true });
+    let res: DiffResponse;
+    let partial: PartialPushError | undefined;
+    try {
+      res = await source.push(stamped, readFrom());
+    } catch (error) {
+      if (!(error instanceof PartialPushError)) {
+        const failure = toSyncError(error);
+        setStatus({ syncing: false, error: failure });
+        throw failure.code === "network" ? new Unreachable(error) : error;
+      }
+      // a split push failed midway: the chunks already accepted are applied, the rest stops showing
+      partial = error;
+      res = error.response;
+    }
+    // The server echoes rows it accepted (verified on a test account); a row it dropped silently (stale `changed`,
+    // reused deleted id) is missing from the echo.
+    const dropped: RowRef[] = [];
+    for (const name of ENTITY_NAMES) dropped.push(...missingFromEcho(stamped, res, name));
+    // answered: it leaves the outbox in the same cache write as the rows the answer brings
+    settle(stamped);
+    await received(res, true);
+    if (partial) {
+      setStatus({ error: toSyncError(partial) });
+      throw partial;
+    }
+    if (dropped.length > 0) {
+      const error = new NotAcceptedError(dropped);
+      setStatus({ error: toSyncError(error) });
+      throw error;
+    }
   }
 
   const replica: Replica = {
@@ -580,7 +751,12 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       running ??= enqueue(async () => {
         setStatus({ syncing: true });
         try {
+          // the saves made offline go first, so the pull brings back what the server made of them
+          await flushOutbox();
+          if (offline()) throw new TypeError("offline");
+          setStatus({ syncing: true });
           await received(await source.pull(readFrom()), false);
+          if (refusal) setStatus({ error: refusal });
         } catch (error) {
           setStatus({ syncing: false, error: toSyncError(error) });
           throw error;
@@ -612,7 +788,12 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       apply(snapshot.collections);
       unpersisted.clear();
       cursor = snapshot.cursor;
-      publish(new Set(ENTITY_NAMES));
+      outbox = [...(snapshot.outbox ?? [])];
+      for (const name of ENTITY_NAMES) tables[name].setQueued(new Map(), new Set());
+      if (outbox.length > 0) {
+        showOutbox(ENTITY_NAMES);
+        setStatus({});
+      } else publish(new Set(ENTITY_NAMES));
     },
     restore(pending) {
       const run = queue.then(async () => {
@@ -672,7 +853,7 @@ export const deletionRow = (
 /** What auto-sync needs from the page; injected in tests. */
 export interface AutoSyncEnv {
   visible(): boolean;
-  /** Calls `wake` when the window gains focus or the page becomes visible. Returns the unsubscribe. */
+  /** Calls `wake` when the window gains focus, the page becomes visible or the network returns. Returns the unsubscribe. */
   onWake(wake: () => void): () => void;
   /** Calls `tick` every `ms`. Returns the stop. */
   every(ms: number, tick: () => void): () => void;
@@ -683,9 +864,11 @@ export function browserAutoSyncEnv(): AutoSyncEnv {
     visible: () => document.visibilityState === "visible",
     onWake(wake) {
       window.addEventListener("focus", wake);
+      window.addEventListener("online", wake);
       document.addEventListener("visibilitychange", wake);
       return () => {
         window.removeEventListener("focus", wake);
+        window.removeEventListener("online", wake);
         document.removeEventListener("visibilitychange", wake);
       };
     },
