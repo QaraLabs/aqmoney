@@ -24,9 +24,9 @@ export function SessionBanner() {
   const session = useSession();
   const update = useUpdateReady();
   const online = useOnline();
+  if (update) return <UpdateBanner />;
   if (session === "demo") return <DemoBanner />;
   if (session === "expired") return <ExpiredBanner />;
-  if (update) return <UpdateBanner />;
   if (!online) {
     return (
       <Row

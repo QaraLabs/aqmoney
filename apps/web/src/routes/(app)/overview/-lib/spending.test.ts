@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
+import { money } from "#/lib/money.ts";
 import { monthSchema } from "#/lib/month.ts";
+import { transactionOf } from "#/lib/schedule.ts";
 import { buildRateTable } from "#/lib/rates.ts";
+import { buildBudget } from "#/shared/api/zenmoney/budgets.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 
 import { averageSpending, plannedByDay, spendingByDay } from "./spending.ts";
@@ -65,20 +68,77 @@ describe("planned by day", () => {
   if (!spent) throw new Error("no spending");
 
   it("runs from today to the month's end on top of what was spent", () => {
-    const days = plannedByDay(markers, NOV, ctx, "2026-11-18", spent);
+    const days = plannedByDay([], NOV, ctx, "2026-11-18", spent, []);
     expect(days.map((p) => p.day)).toEqual([18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
     for (const p of days) expect(p.total.units).toBe(spent.units);
   });
 
   it("adds a coming month's planned payments on their days, and not a processed one", () => {
     const zero = { units: 0, instrument: ctx.rates.base };
-    const days = plannedByDay(markers, DEC, ctx, "2026-11-18", zero);
+    const days = plannedByDay(markers, DEC, ctx, "2026-11-18", zero, []);
     expect(days).toHaveLength(31);
     // the gym on the 2nd, iCloud on the 15th, the rent on the 16th
     const planned = days.filter((p) => p.expenses.units > 0);
     expect(planned.map((p) => p.date)).toEqual(["2026-12-02", "2026-12-15", "2026-12-16"]);
     const sum = planned.reduce((units, p) => units + p.expenses.units, 0);
     expect(days.at(-1)?.total.units).toBe(sum);
+  });
+
+  it("counts future transactions alongside overdue and upcoming plans without doubling a linked payment", () => {
+    const [gym, cloud, rent] = ["2026-12-02", "2026-12-15", "2026-12-16"].map((date) =>
+      markers.find(
+        (marker) =>
+          marker.state === "planned" &&
+          marker.date === date &&
+          marker.outcome > 0 &&
+          marker.income === 0,
+      ),
+    );
+    if (!gym || !cloud || !rent) throw new Error("missing expense plans");
+    const days = plannedByDay([gym, cloud], DEC, ctx, "2026-12-10", spent, [
+      transactionOf(cloud, "2026-12-15"),
+      transactionOf(rent, "2026-12-16"),
+      transactionOf(gym, "2026-12-10", "actual-today"),
+    ]);
+    expect(days.filter((p) => p.expenses.units !== 0).map((p) => p.date)).toEqual([
+      "2026-12-15",
+      "2026-12-16",
+    ]);
+    const overdue = plannedByDay([gym], DEC, ctx, "2026-12-10", spent, []);
+    expect(overdue[0]?.expenses.units).toBeGreaterThan(0);
+    const withoutMarker = plannedByDay([], DEC, ctx, "2026-12-10", spent, [
+      transactionOf(cloud, "2026-12-15"),
+      transactionOf(rent, "2026-12-16"),
+    ]);
+    expect(days.at(-1)?.total).toEqual(withoutMarker.at(-1)?.total);
+  });
+
+  it("spreads the budget left after recorded and future expenses in the same category", () => {
+    const marker = markers.find((m) => m.date === "2026-12-02" && m.tag?.[0] && m.outcome > 0);
+    const tag = marker?.tag?.[0];
+    if (!marker || !tag) throw new Error("missing expense plan");
+    const zero = money(0, ctx.rates.base);
+    const actual = { ...transactionOf(marker, "2026-12-08"), reminderMarker: null };
+    const future = { ...transactionOf(marker, "2026-12-20"), reminderMarker: null };
+    const actualTotal = spendingByDay([actual], DEC, ctx, "2026-12-10").at(-1)?.total ?? zero;
+    const known = plannedByDay([marker], DEC, ctx, "2026-12-10", actualTotal, [actual, future]);
+    const limit = {
+      ...zero,
+      units: (known.at(-1)?.total.units ?? 0) + money(10000, ctx.rates.base).units,
+    };
+    const budget = buildBudget({ month: DEC, tag, outcome: limit }, { user: actual.user });
+    const forecast = plannedByDay(
+      [marker],
+      DEC,
+      ctx,
+      "2026-12-10",
+      actualTotal,
+      [actual, future],
+      [budget],
+    );
+    expect(forecast[0]?.budget).toEqual(zero);
+    expect(forecast[1]?.budget.units).toBeGreaterThan(0);
+    expect(forecast.at(-1)?.total).toEqual(limit);
   });
 
   it("counts days from the user's month start day", () => {
@@ -88,12 +148,12 @@ describe("planned by day", () => {
     expect(days).toHaveLength(31);
     expect(days[0]?.date).toBe("2026-10-25");
     expect(days.at(-1)?.date).toBe("2026-11-24");
-    const ahead = plannedByDay(markers, OCT, from25, "2026-11-18", spent);
+    const ahead = plannedByDay(markers, OCT, from25, "2026-11-18", spent, []);
     expect(ahead[0]).toMatchObject({ day: 25, date: "2026-11-18" });
     expect(ahead.at(-1)).toMatchObject({ day: 31, date: "2026-11-24" });
   });
 
   it("has nothing ahead in a month that has ended", () => {
-    expect(plannedByDay(markers, OCT, ctx, "2026-11-18", spent)).toEqual([]);
+    expect(plannedByDay(markers, OCT, ctx, "2026-11-18", spent, [])).toEqual([]);
   });
 });

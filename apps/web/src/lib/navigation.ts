@@ -1,5 +1,5 @@
-import { createBrowserHistory, useLocation, useRouter } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { createBrowserHistory, useRouter } from "@tanstack/react-router";
+import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod/mini";
 
 // How the app moves through the browser's history (DESIGN.md, Navigation and history). The policy
@@ -213,7 +213,13 @@ export function useOverlay(
   name: Overlay,
 ): [boolean, (next: boolean | ((open: boolean) => boolean)) => void] {
   const router = useRouter();
-  const open = useLocation({ select: (location) => readEntry(location.state).overlay === name });
+  const { history } = router;
+  // History owns overlays independently of the route's asynchronous render.
+  const open = useSyncExternalStore(
+    history.subscribe,
+    () => readEntry(history.location.state).overlay === name,
+    () => false,
+  );
   const setOpen = useCallback(
     (next: boolean | ((open: boolean) => boolean)) => {
       const { history } = router;

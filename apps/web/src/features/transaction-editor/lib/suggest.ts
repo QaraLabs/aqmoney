@@ -1,5 +1,7 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { movementOf, shownAmount } from "#/lib/ledger.ts";
+import { foldPayee } from "#/lib/merchant-usage.ts";
+import { isoDate } from "#/lib/month.ts";
 import { convert, type Money } from "#/lib/money.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -16,16 +18,22 @@ const AMOUNT_SPREAD = 0.4;
 const AMOUNT_FLOOR = 0.15;
 /** A row paid to the chosen payee outweighs this many rows that were not. */
 const PAYEE_WEIGHT = 12;
+const ACCOUNT_WEIGHT = 2;
+const CATEGORY_WEIGHT = 8;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export interface SuggestionContext {
-  readonly kind: "expense" | "income";
+interface HistoryContext {
+  readonly kind: "expense" | "income" | "debt";
+  readonly account?: string;
   /** What has been typed, once it reads as a positive amount. */
   readonly amount: Money | null;
+  readonly today: Date;
+}
+
+export interface SuggestionContext extends HistoryContext {
   /** The editor's payee value: `merchant:<id>`, `payee:<text>` or ''. */
   readonly payee: string;
-  readonly today: Date;
 }
 
 /**
@@ -36,29 +44,32 @@ export interface SuggestionContext {
 export function suggestCategories(
   history: readonly Transaction[],
   ledger: Ledger,
-  { kind, amount, payee, today }: SuggestionContext,
+  context: SuggestionContext,
   limit: number,
 ): string[] {
-  const merchant = payee.startsWith("merchant:") ? payee.slice("merchant:".length) : null;
-  const payeeText = payee.startsWith("payee:")
-    ? payee.slice("payee:".length).trim().toLowerCase()
-    : null;
+  const { kind, payee, today } = context;
+  const merchant = payee.startsWith("merchant:")
+    ? ledger.merchantsById.get(payee.slice("merchant:".length))
+    : undefined;
+  const payeeText = foldPayee(
+    merchant?.title ?? (payee.startsWith("payee:") ? payee.slice("payee:".length) : ""),
+  );
+  const through = isoDate(today);
   const scores = new Map<string, number>();
 
   for (const t of history) {
-    if (t.deleted) continue;
     const category = t.tag?.[0];
-    if (!category) continue;
+    if (!category || t.deleted || t.date > through) continue;
     const tag = ledger.tagsById.get(category);
     if (!tag || tag.archive || !(kind === "income" ? tag.showIncome : tag.showOutcome)) continue;
     if (movementOf(t, ledger.accountsById) !== kind) continue;
 
-    const age = Math.max(0, today.getTime() - Date.parse(t.date)) / DAY_MS;
-    let score = 0.5 ** (age / HALF_LIFE_DAYS);
-    if (amount) score *= AMOUNT_FLOOR + (1 - AMOUNT_FLOOR) * likeness(amount, t, ledger);
+    let score = historyWeight(t, ledger, context);
+    const historicalName = t.merchant ? ledger.merchantsById.get(t.merchant)?.title : undefined;
     if (
-      (merchant !== null && t.merchant === merchant) ||
-      (payeeText && t.payee?.trim().toLowerCase() === payeeText)
+      (merchant && t.merchant === merchant.id) ||
+      (payeeText &&
+        [historicalName, t.payee, t.originalPayee].some((text) => foldPayee(text) === payeeText))
     ) {
       score *= PAYEE_WEIGHT;
     }
@@ -69,6 +80,35 @@ export function suggestCategories(
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([id]) => id);
+}
+
+/** Rank known payees by what the reader has recently used for this kind of transaction. */
+export function payeeScores(
+  history: readonly Transaction[],
+  ledger: Ledger,
+  context: HistoryContext,
+  category: string | undefined,
+): ReadonlyMap<string, number> {
+  const through = isoDate(context.today);
+  const scores = new Map<string, number>();
+  for (const t of history) {
+    if (!t.merchant || t.deleted || t.date > through) continue;
+    if (movementOf(t, ledger.accountsById) !== context.kind) continue;
+    const score =
+      historyWeight(t, ledger, context) *
+      (category && t.tag?.includes(category) ? CATEGORY_WEIGHT : 1);
+    scores.set(t.merchant, (scores.get(t.merchant) ?? 0) + score);
+  }
+  return scores;
+}
+
+function historyWeight(t: Transaction, ledger: Ledger, { amount, account, today }: HistoryContext) {
+  const age = Math.max(0, today.getTime() - Date.parse(t.date)) / DAY_MS;
+  let score = 0.5 ** (age / HALF_LIFE_DAYS);
+  if (amount) score *= AMOUNT_FLOOR + (1 - AMOUNT_FLOOR) * likeness(amount, t, ledger);
+  if (account && (t.outcomeAccount === account || t.incomeAccount === account))
+    score *= ACCOUNT_WEIGHT;
+  return score;
 }
 
 /**

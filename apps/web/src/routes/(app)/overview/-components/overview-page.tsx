@@ -46,7 +46,7 @@ import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import {
-  LazyTransactionEditor,
+  TransactionEditor,
   TransactionEditorSheet,
   useNewTransaction,
 } from "#/features/transaction-editor/index.ts";
@@ -68,6 +68,7 @@ import { eachDay, shiftDate } from "#/lib/rates.ts";
 import { monthToSearch } from "#/lib/period.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
 import { matchesSearch } from "#/lib/transaction-query.ts";
+import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { useRateTable } from "#/shared/api/rates/queries.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
@@ -239,6 +240,7 @@ function Month({
     from: monthRange(earliest, startDay).from,
     to: monthRange(month, startDay).from,
   }).data;
+  const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers(monthRange(month, startDay)).data;
   // Each amount at the rate of its own date, as Breakdown and Trends convert it, so this month reads
   // the same there. Until the rates arrive its dates convert at ZenMoney's current rate.
@@ -263,16 +265,17 @@ function Month({
     }),
     [ledger, rates, startDay],
   );
+  const actual = useMemo(() => current?.filter((t) => t.date <= today), [current, today]);
   const summary = useMemo(
     () =>
-      current && earlier
+      actual && earlier
         ? monthSummary(
-            current,
+            actual,
             compared.ranges.map((r) => earlier.filter((t) => t.date >= r.from && t.date < r.to)),
             analytics,
           )
         : null,
-    [current, earlier, compared, analytics],
+    [actual, earlier, compared, analytics],
   );
   // Will the money last: only the month running now has an end still ahead. It is about the whole
   // balance, so a screen narrowed to one account leaves it out rather than mix the two.
@@ -290,15 +293,15 @@ function Month({
     [markers, account, month, startDay, ledger],
   );
   const charts = useMemo(() => {
-    if (!current || !earlier) return null;
-    const spending = spendingByDay(current, month, analytics, today);
+    if (!current || !actual || !earlier) return null;
+    const spending = spendingByDay(actual, month, analytics, today);
     // the plan of the account the screen is filtered by, as its transactions are
     const plans = (markers ?? []).filter(
       (p) => account === undefined || p.incomeAccount === account || p.outcomeAccount === account,
     );
     return {
-      income: monthBreakdown(current, month, "income", "category", analytics),
-      expenses: monthBreakdown(current, month, "expense", "category", analytics),
+      income: monthBreakdown(actual, month, "income", "category", analytics),
+      expenses: monthBreakdown(actual, month, "expense", "category", analytics),
       spending,
       planned: plannedByDay(
         plans,
@@ -306,6 +309,8 @@ function Month({
         analytics,
         today,
         spending.at(-1)?.total ?? { units: 0, instrument: analytics.rates.base },
+        current,
+        account === undefined ? budgets : undefined,
       ),
       // the base's line runs its whole months; a typical month's is their average, day by day
       before: averageSpending(
@@ -316,7 +321,7 @@ function Month({
         monthBreakdown(earlier, b, "expense", "category", analytics),
       ),
     };
-  }, [current, earlier, compared, markers, account, month, analytics, today]);
+  }, [current, actual, earlier, compared, markers, budgets, account, month, analytics, today]);
   // The categories to draw beside the month's line: every one the month or its base spent on,
   // this month's largest first, and the lines of those picked. Uncategorised spending is not one.
   const categoryLines = useMemo(() => {
@@ -709,7 +714,7 @@ function Month({
           Transactions; `open` is a detail in history, so Back closes it too. */}
       {open && (
         <TransactionEditorSheet onClose={closeEditor}>
-          <LazyTransactionEditor
+          <TransactionEditor
             key={open}
             ledger={ledger}
             open={open}

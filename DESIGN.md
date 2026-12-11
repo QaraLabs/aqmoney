@@ -228,11 +228,12 @@ Three zones, left to right:
   pane, 420px, without leaving the list. Over any other screen the editor is a 520px sheet from the
   right, wider than the pane since it covers the screen rather than sharing it. On narrow screens
   the panel becomes a sheet; on phones the editor rises as a bottom sheet, at most 94% of the
-  screen, in thumb reach.
+  screen, in thumb reach. On phones Accounts and the transaction's account picker also open
+  from the bottom, with a scrollable list and a close button.
 - **Phones (below 640px).** The rail becomes a bar along the bottom of the screen, in thumb reach,
   of at most five 48px targets, so it fits a 320px screen with room between them: Overview,
   Transactions, Breakdown, Savings, then More. More opens a sheet from the bottom with Plan,
-  Trends, Accounts (the accounts sheet) and Settings, 48px rows above the home indicator; it sits
+  Trends, Accounts and Settings, 48px rows above the home indicator; it sits
   on `selected` with its icon filled while Plan, Trends or Settings is open, and that row is on
   `selected` inside it. The four screens on the bar are the ones a phone is opened for; Plan and
   Trends are read at length and Settings rarely, so they wait one tap further. The active item is on `selected`.
@@ -1001,10 +1002,11 @@ balance takes its amount away. It is a balance, not spending, so the spending ch
 for it. It is about the whole balance, so with an account picked it is left out. Plans has no chart
 to hold it, so it is on the Overview only.
 
-The current month adds a forecast. The actual line stops at today; a dashed line continues to the
-end of the month with a shaded range around it. The forecast is planned operations still to come
-plus the average daily spend of recent months. The Expenses stat states the forecast total, and the
-last stat becomes "Left to spend" with a per-day figure.
+The actual line stops at today. The dashed line adds dated future transactions and unrecorded
+planned operations, with overdue operations in the period due today. A recorded transaction linked
+to a plan counts once. The line also spreads the part of each entered expense budget that actual
+expenses and known upcoming payments have yet to cover over the remaining days. Budgets apply to
+the whole ledger, so the account-filtered forecast includes only known operations.
 
 ### Breakdown
 

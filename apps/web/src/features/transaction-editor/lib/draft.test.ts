@@ -33,6 +33,12 @@ describe("editor draft", () => {
     expect(newValues(ledger, A.debt, today).account).not.toBe(A.debt);
   });
 
+  it("uses the configured open account unless the screen filters a usable account", () => {
+    expect(newValues(ledger, undefined, today, A.usdCard).account).toBe(A.usdCard);
+    expect(newValues(ledger, A.card, today, A.usdCard).account).toBe(A.card);
+    expect(newValues(ledger, undefined, today, A.debt).account).toBe(A.card);
+  });
+
   it("evaluates math and builds an expense with its category", () => {
     const result = toDraft(
       { ...newValues(ledger, A.card, today), amount: "1200+350*2", categories: [demoIds.tag.cafe] },

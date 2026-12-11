@@ -39,6 +39,7 @@ import { hideGroupShortcut, shortcuts, useShortcutCaps } from "#/lib/shortcuts.t
 import { useBackend, useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { TransactionAccountField } from "./transaction-account-field.tsx";
 import { CurrencyFormatField } from "./currency-format-field.tsx";
 import { ExchangeRates } from "./exchange-rates.tsx";
 import { Experiments } from "./experiments.tsx";
@@ -97,6 +98,8 @@ export function SettingsPage() {
             </FieldGroup>
           </CardContent>
         </Card>
+
+        <TransactionAccountField />
 
         <ZenMoneySettings />
 

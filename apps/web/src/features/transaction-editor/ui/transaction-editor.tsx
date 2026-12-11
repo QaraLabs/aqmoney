@@ -92,7 +92,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
 import { categorySide, isUndated } from "#/lib/ledger.ts";
-import { currencyFormat, hiddenGroups } from "#/lib/device-preferences.ts";
+import { currencyFormat, hiddenGroups, transactionAccount } from "#/lib/device-preferences.ts";
 import { formatDate, formatDateTime, formatTime } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { foldPayee, payeeMatch, websiteDomain } from "#/lib/merchant-usage.ts";
@@ -143,7 +143,7 @@ import { canSplit } from "../lib/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
 import { EditorCategories } from "./editor-categories.tsx";
 import { EditorDebtSide, EditorKind } from "./editor-kind.tsx";
-import { suggestCategories } from "../lib/suggest.ts";
+import { payeeScores, suggestCategories } from "../lib/suggest.ts";
 import { ReceiptScanner } from "./receipt-scanner.tsx";
 import { ReceiptDialog, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
 import { SplitDialog } from "./split-dialog.tsx";
@@ -336,12 +336,13 @@ function EditorForm({
   const deleteWithUndo = useDeleteWithUndo();
   const [dialog, setDialog] = useState<"delete" | "split" | "receipt" | "scan" | null>(null);
 
+  const configured = useSelector(transactionAccount.atom);
   const initial = useMemo((): EditorValues => {
     if (original) return valuesOf(original, ledger, locale);
     // a plan keeps its own date; a duplicate starts as a copy dated today
     if (source && planned) return valuesOf(source, ledger, locale);
     if (source) return { ...valuesOf(source, ledger, locale), date: isoDate(new Date()) };
-    return { ...newValues(ledger, account), ...start };
+    return { ...newValues(ledger, account, undefined, configured), ...start };
     // the editor is keyed by what it opened; later data changes must not reset the form
   }, []);
 
@@ -428,23 +429,32 @@ function EditorForm({
   const now = useMemo(() => new Date(), []);
   const history = useTransactions({ from: isoDate(suggestionsSince(now)) }).data;
   const typed = evaluateAmount(values.amount);
+  const [payeeQuery, setPayeeQuery] = useState("");
+  const query = payeeQuery.trim();
+  const payeeLabel = values.payee.startsWith("merchant:")
+    ? ledger.merchantsById.get(values.payee.slice("merchant:".length))?.title
+    : values.payee.slice("payee:".length);
+  const context = useMemo(
+    () => ({
+      kind: side === "income" || side === "expense" ? side : ("debt" as const),
+      amount: typed !== null && typed > 0 ? { units: typed, instrument: amountInstrument } : null,
+      account: values.account,
+      today: now,
+    }),
+    [side, typed, amountInstrument, values.account, now],
+  );
+  const suggestionPayee = query && query !== payeeLabel ? payeeValue.text(query) : values.payee;
   const likely = useMemo(
     () =>
       history && (side === "expense" || side === "income")
-        ? suggestCategories(
-            history,
-            ledger,
-            {
-              kind: side,
-              amount:
-                typed !== null && typed > 0 ? { units: typed, instrument: amountInstrument } : null,
-              payee: values.payee,
-              today: now,
-            },
-            SUGGESTIONS,
-          )
+        ? suggestCategories(history, ledger, { ...context, payee: suggestionPayee }, SUGGESTIONS)
         : [],
-    [history, ledger, side, typed, amountInstrument, values.payee, now],
+    [history, ledger, side, context, suggestionPayee],
+  );
+  const category = values.categories[0];
+  const scores = useMemo(
+    () => payeeScores(history ?? [], ledger, context, category),
+    [history, ledger, context, category],
   );
   const yesterday = isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
 
@@ -470,27 +480,38 @@ function EditorForm({
     const used = usageOf(value);
     return used ? used.person && !used.place : debt;
   };
-  const [payeeQuery, setPayeeQuery] = useState("");
   const payeeItems = useMemo(() => {
-    const typed = payeeQuery.trim();
-    // the field shows the chosen payee's name until the reader types over it: not a search
-    const words =
-      typed === labelOf(payees, values.payee) ? [] : foldPayee(typed).split(" ").filter(Boolean);
+    // The field displays the selected name until the reader types over it.
+    const folded = foldPayee(query);
+    const words = query === payeeLabel ? [] : folded.split(" ").filter(Boolean);
+    const score = (value: string) => scores.get(value.slice("merchant:".length)) ?? 0;
+    const byScore = (a: string, b: string) => score(b) - score(a);
     if (words.length === 0) {
-      // a text the row holds without a record stays first, whatever the kind
+      // Keep the current payee first, then favor the payees that fit this transaction.
       const fits = (value: string) =>
         !value.startsWith("merchant:") ||
         (debt ? usageOf(value)?.person === true : !isPerson(value));
-      return payees.map((p) => p.value).sort((a, b) => Number(fits(b)) - Number(fits(a)));
+      return payees
+        .map((p) => p.value)
+        .sort(
+          (a, b) =>
+            Number(b === values.payee) - Number(a === values.payee) ||
+            Number(fits(b)) - Number(fits(a)) ||
+            byScore(a, b),
+        );
     }
     const matches = payees
-      .map((p) => ({ value: p.value, rank: payeeMatch(p.label, usageOf(p.value), words) }))
-      .filter((match) => match.rank !== null)
-      .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
-      .map((match) => match.value);
-    const known = payees.some((p) => foldPayee(p.label) === foldPayee(typed));
-    return known ? matches : [...matches, payeeValue.text(typed)];
-  }, [payees, payeeQuery, values.payee, usage, debt]);
+      .flatMap((p) => {
+        const rank = payeeMatch(p.label, usageOf(p.value), words);
+        if (rank === null) return [];
+        return [{ value: p.value, rank, exact: foldPayee(p.label) === folded }];
+      })
+      .sort(
+        (a, b) => Number(b.exact) - Number(a.exact) || a.rank - b.rank || byScore(a.value, b.value),
+      );
+    const matched = matches.map((match) => match.value);
+    return matches[0]?.exact ? matched : [...matched, payeeValue.text(query)];
+  }, [payees, query, payeeLabel, values.payee, usage, debt, scores]);
   /** The website a payee option's logo comes from: the record's, or one a typed text names. */
   const payeeDomain = (value: string) =>
     value.startsWith("merchant:") ? usageOf(value)?.domain : websiteDomain(labelOf(payees, value));
