@@ -5,7 +5,8 @@
 // Records: 'sign-in' (the token, an id that changes with every sign-in, and for an AqMoney server its address and
 // refresh token; without them the token is ZenMoney's), 'mirror' (only while "Also write to ZenMoney" is on: the
 // ZenMoney token and what is needed to map rows to it, see mirror.ts), 'cursor' (the server timestamp the rows are
-// current to), and one 'collection:<name>' per synced collection, each holding the collection's rows whole.
+// current to), 'outbox' (the saves made while the server could not be reached and not yet pushed, as the payloads
+// they will be pushed as), and one 'collection:<name>' per synced collection, each holding the collection's rows whole.
 //
 // Why not a TanStack DB persistence adapter: its IndexedDB collections persist a collection's own local mutations (an
 // unanswered save would be stored as if confirmed), and its synced persistence keeps a stream position per collection
@@ -17,7 +18,14 @@
 import { z } from "zod/mini";
 
 import type { Snapshot } from "./replica";
-import { ENTITY_NAMES, rowParsers, type Entities, type EntityName } from "./schema";
+import {
+  deletionSchema,
+  ENTITY_NAMES,
+  rowParsers,
+  type DiffPayload,
+  type Entities,
+  type EntityName,
+} from "./schema";
 
 /** Collections seen through one generic name, so `out[name]` keeps the row type of `K`. */
 type Collections<K extends EntityName> = { [P in K]?: readonly Entities[P][] };
@@ -52,6 +60,7 @@ export class SignedOutError extends Error {
 const SIGN_IN = "sign-in";
 const MIRROR = "mirror";
 const CURSOR = "cursor";
+const OUTBOX = "outbox";
 const collectionKey = (name: EntityName) => `collection:${name}`;
 
 const aqmoneySchema = z.object({
@@ -203,7 +212,7 @@ export class LocalData {
         const record = records.get(collectionKey(name));
         if (record !== undefined) await readCollection(collections, name, record);
       }
-      return { cursor, collections };
+      return { cursor, collections, outbox: readOutbox(records.get(OUTBOX)) };
     } catch {
       return undefined;
     }
@@ -213,6 +222,7 @@ export class LocalData {
   writeCache(changes: Snapshot): Promise<void> {
     return this.serial(async () => {
       const records = new Map<string, unknown>([[CURSOR, changes.cursor]]);
+      if (changes.outbox) records.set(OUTBOX, changes.outbox);
       for (const name of ENTITY_NAMES) {
         const rows = changes.collections[name];
         if (rows) records.set(collectionKey(name), rows);
@@ -221,6 +231,33 @@ export class LocalData {
         throw new SignedOutError();
     });
   }
+}
+
+/** The saved outbox; one that no longer matches the schemas (an older version wrote it) is dropped, not the cache. */
+function readOutbox(record: unknown): DiffPayload[] {
+  try {
+    return z
+      .array(z.record(z.string(), z.unknown()))
+      .parse(record ?? [])
+      .map((raw) => {
+        const payload: DiffPayload = {};
+        for (const name of ENTITY_NAMES) readPayloadRows(payload, name, raw);
+        if (raw.deletion !== undefined)
+          payload.deletion = z.array(deletionSchema).parse(raw.deletion);
+        return payload;
+      });
+  } catch {
+    return [];
+  }
+}
+
+function readPayloadRows<K extends EntityName>(
+  out: { [P in K]?: Entities[P][] },
+  name: K,
+  raw: Readonly<Record<string, unknown>>,
+): void {
+  const rows = raw[name];
+  if (rows !== undefined) out[name] = z.array(z.unknown()).parse(rows).map(rowParsers[name]);
 }
 
 async function readCollection<K extends EntityName>(

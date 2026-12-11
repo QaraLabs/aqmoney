@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { ScrollArea } from "#/components/ui/scroll-area.tsx";
-import { TransactionRow } from "#/features/transaction-row/index.ts";
+import { RowMenu, TransactionRow } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { LargestTransaction } from "#/lib/breakdown.ts";
 import type { Month } from "#/lib/month.ts";
@@ -59,11 +59,13 @@ export function Largest({
                   return (
                     t && (
                       <li key={l.id}>
-                        <TransactionRow
-                          transaction={t}
-                          ledger={ledger}
-                          render={<Link to="/transactions" search={{ ...period, open: l.id }} />}
-                        />
+                        <RowMenu transaction={t} ledger={ledger}>
+                          <TransactionRow
+                            transaction={t}
+                            ledger={ledger}
+                            render={<Link to="/transactions" search={{ ...period, open: l.id }} />}
+                          />
+                        </RowMenu>
                       </li>
                     )
                   );

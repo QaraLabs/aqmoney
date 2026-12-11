@@ -88,6 +88,9 @@ export const homePage = persistedAtom("home-page", z.enum(HOME_PAGES), HOME_PAGE
 /** How amounts are written (Settings, Currency format): automatic by language, or a fixed format. */
 export const currencyFormat = persistedAtom("currency-format", z.enum(CURRENCY_FORMATS), "auto");
 
+/** Account selected for a new transaction when the screen has no account filter. */
+export const transactionAccount = persistedAtom("transaction-account", z.string(), "");
+
 /**
  * Experiments (Settings, Experiments): which Transactions screen this device shows. The advanced
  * view is a full-width table with the new-transaction form always beside it, for entering many

@@ -5,7 +5,7 @@ import { toUnits } from "#/lib/money.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import { buildTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { suggestCategories, type SuggestionContext } from "./suggest";
+import { payeeScores, suggestCategories, type SuggestionContext } from "./suggest";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
@@ -113,5 +113,20 @@ describe("suggestCategories", () => {
       row(T.gifts, 100, "2026-11-17"),
     ];
     expect(suggestCategories(rows, ledger, expense(), 3)).toEqual([]);
+  });
+});
+
+describe("payee suggestions", () => {
+  it("favors payees recently used with the selected category and ignores future transactions", () => {
+    const coffee = demoIds.merchant.yandexGo;
+    const grocery = "grocery";
+    const rows = [
+      row(T.groceries, 1000, "2026-11-17", { merchant: grocery }),
+      row(T.coffee, 1000, "2026-11-17", { merchant: coffee }),
+      row(T.coffee, 1000, "2026-12-17", { merchant: "future" }),
+    ];
+    const scores = payeeScores(rows, ledger, expense({ account: card.id }), T.coffee);
+    expect(scores.get(coffee)).toBeGreaterThan(scores.get(grocery) ?? 0);
+    expect(scores.has("future")).toBe(false);
   });
 });

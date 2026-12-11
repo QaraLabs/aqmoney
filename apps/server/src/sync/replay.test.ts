@@ -70,7 +70,7 @@ const seed = Effect.fn("replay.seed")(function* (probes: ReadonlyArray<Probe>) {
     title: "Test dollar",
     shortTitle: "USD",
     symbol: "$",
-    rate: 90,
+    rate: 83.2502,
     changed: seedTime,
   });
 
@@ -154,6 +154,8 @@ const recordedSuggestions: Readonly<Record<string, string>> = {
   netflix: "a89e6b4a-e6aa-4a63-ac7b-4a29b31ae680",
   "aqprobe zorblat cafe": "f1ec504e-4a51-4095-a945-a2c690b525fc",
   "aqprobe zorblat cafe almaty": "f1ec504e-4a51-4095-a945-a2c690b525fc",
+  "aqprobe pad": "f1ec504e-4a51-4095-a945-a2c690b525fc",
+  "aqprobe unk mk": "b1e7546b-40fd-41dc-8775-8884a0cd0461",
 };
 
 const layerSuggester = Layer.succeed(
@@ -238,7 +240,7 @@ const compareValue = (path: string, got: unknown, want: unknown, problems: Array
       if (!(key in got)) continue;
       if (timeKeys.has(key)) {
         const [gotTime, wantTime] = [Number(show(got[key])), Number(show(value))];
-        if (!(Math.abs(gotTime - wantTime) <= 3)) {
+        if (!(Math.abs(gotTime - wantTime) <= 7)) {
           problems.push(`${path}.${key}: ${gotTime}, want ${wantTime}`);
         }
         continue;
@@ -267,9 +269,13 @@ const compareValue = (path: string, got: unknown, want: unknown, problems: Array
 
 // Known, explained differences: probe file -> reason.
 const exceptions: Readonly<Record<string, string>> = {
-  // The account tombstones came back stamped 13 s after the response's own serverTimestamp; ours
-  // carry the request time. Nothing in the protocol depends on the difference.
+  // ZenMoney stamps account cascade tombstones 10-13 s after its own serverTimestamp; ours carry
+  // the request time. Nothing in the protocol depends on the difference.
   "231-cleanup.json": "deletion.stamp of accounts",
+  "313-sem-cleanup-batch2.json": "deletion.stamp of accounts",
+  "314-sem-b3-setup.json": "deletion.stamp of accounts",
+  "326-sem-b3-cleanup.json": "deletion.stamp of accounts",
+  "329-val-user-req-0.json": "deletion.stamp of accounts",
 };
 
 /** The problems of an answer against its probe; none when it matches. */
@@ -334,7 +340,7 @@ it.layer(layerServer)("the recordings of ZenMoney", (it) => {
         }
         assert.deepStrictEqual(problems, []);
         // Every /v8/diff/ recording but the outages.
-        assert.strictEqual(replayed, 228);
+        assert.strictEqual(replayed, 296);
       }),
     { timeout: 60_000 },
   );

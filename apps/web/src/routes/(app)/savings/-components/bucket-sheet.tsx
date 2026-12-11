@@ -6,7 +6,7 @@ import { Amount } from "#/components/money/amount.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
 import { SheetDescription, SheetHeader, SheetTitle } from "#/components/ui/sheet.tsx";
-import { GroupHeader, TransactionRow } from "#/features/transaction-row/index.ts";
+import { GroupHeader, RowMenu, TransactionRow } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { formatDate, formatMonth, formatShortDate } from "#/lib/format-date.ts";
 import { formatChange } from "#/lib/format-percent.ts";
@@ -192,12 +192,13 @@ function MonthList({
         const t = byId.get(id);
         return (
           t && (
-            <TransactionRow
-              key={id}
-              transaction={t}
-              ledger={ledger}
-              render={<Link to="/transactions" search={{ open: t.id, ...filters }} />}
-            />
+            <RowMenu key={id} transaction={t} ledger={ledger}>
+              <TransactionRow
+                transaction={t}
+                ledger={ledger}
+                render={<Link to="/transactions" search={{ open: t.id, ...filters }} />}
+              />
+            </RowMenu>
           )
         );
       })}

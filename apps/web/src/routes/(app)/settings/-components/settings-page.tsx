@@ -1,6 +1,7 @@
 import {
   ArrowSquareOutIcon,
   CaretRightIcon,
+  DownloadSimpleIcon,
   KeyIcon,
   SignOutIcon,
   StorefrontIcon,
@@ -29,17 +30,20 @@ import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { SignOutDialog } from "#/features/sign-out/index.ts";
 import { SyncSummary } from "#/features/sync-status/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
+import { RestoreBackupCard } from "#/features/restore-backup/index.ts";
 import { ZenMoneyLink } from "#/features/zenmoney-link/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
+import { install, useInstallPrompt } from "#/lib/pwa.ts";
 import { hideGroupShortcut, shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { useBackend, useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { TransactionAccountField } from "./transaction-account-field.tsx";
 import { CurrencyFormatField } from "./currency-format-field.tsx";
 import { ExchangeRates } from "./exchange-rates.tsx";
 import { Experiments } from "./experiments.tsx";
-import { ExportTransactions } from "./export-transactions.tsx";
+import { ExportData } from "./export-data.tsx";
 import { HomePageField } from "./home-page-field.tsx";
 import { ZenMoneySettings } from "./zenmoney-settings.tsx";
 
@@ -52,6 +56,7 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const characterKeys = useSelector(characterKeyShortcuts.atom);
   const caps = useShortcutCaps();
+  const installPrompt = useInstallPrompt();
   const demo = session === "demo";
   // an AqMoney sign-in keeps no ZenMoney token to show
   const aqmoney = useBackend() === "aqmoney";
@@ -93,6 +98,8 @@ export function SettingsPage() {
             </FieldGroup>
           </CardContent>
         </Card>
+
+        <TransactionAccountField />
 
         <ZenMoneySettings />
 
@@ -143,9 +150,11 @@ export function SettingsPage() {
 
         {aqmoney && <ZenMoneyLink />}
 
+        {aqmoney && <RestoreBackupCard />}
+
         <ExchangeRates />
 
-        <ExportTransactions />
+        <ExportData />
 
         <Card>
           <CardHeader>
@@ -204,6 +213,12 @@ export function SettingsPage() {
             <span className="mr-auto text-muted-foreground">
               {m.settings_version({ version: import.meta.env.APP_VERSION })}
             </span>
+            {installPrompt && (
+              <Button variant="ghost" onClick={() => void install(installPrompt)}>
+                <DownloadSimpleIcon data-icon="inline-start" />
+                {m.settings_install()}
+              </Button>
+            )}
             <Button
               variant="ghost"
               render={<a href={REPOSITORY} target="_blank" rel="noreferrer" />}

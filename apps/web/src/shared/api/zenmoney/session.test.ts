@@ -112,6 +112,8 @@ function setup(shared?: {
   const zenmoney = shared?.zenmoney ?? fakeZenMoney();
   /** What the AqMoney server was asked to sync with ZenMoney. */
   const syncs: { token: string; dryRun: boolean }[] = [];
+  /** The backup files the AqMoney server was asked to restore. */
+  const restores: unknown[] = [];
   const queryClient = new QueryClient();
   /** Every AqMoney source the session opened: what it was given, and the store it rotates tokens through. */
   const aqmoney: { token: string; aqmoney: AqMoneySignIn; store: SignInStore }[] = [];
@@ -133,6 +135,18 @@ function setup(shared?: {
       aqmoney.push({ token, aqmoney: signIn, store });
       return {
         ...server.source,
+        restoreBackup: async (file) => {
+          restores.push(file);
+          return {
+            account: 1,
+            tag: 0,
+            merchant: 0,
+            reminder: 0,
+            reminderMarker: 0,
+            transaction: 0,
+            budget: 0,
+          };
+        },
         syncZenMoney: async (zenmoneyToken, dryRun) => {
           syncs.push({ token: zenmoneyToken, dryRun });
           const none = { account: 0, tag: 0, merchant: 0, reminder: 0, reminderMarker: 0 };
@@ -171,6 +185,7 @@ function setup(shared?: {
     aqmoney,
     zenmoney,
     syncs,
+    restores,
   };
 }
 
@@ -663,5 +678,24 @@ describe("sync with ZenMoney", () => {
       { token: "zm-token", dryRun: false },
     ]);
     expect(tab.server.pulls()).toBe(pulls + 2);
+  });
+
+  it("restores a backup into an AqMoney account, then pulls what the server wrote", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    const pulls = tab.server.pulls();
+    const file = { format: "aqmoney-backup", version: 1, entities: {} };
+    expect((await tab.session.restoreBackup(file)).account).toBe(1);
+    expect(tab.restores).toEqual([file]);
+    expect(tab.server.pulls()).toBe(pulls + 1);
+  });
+
+  it("restores nothing without an AqMoney session", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" });
+    await expect(tab.session.restoreBackup({})).rejects.toThrow();
+    expect(tab.restores).toEqual([]);
   });
 });

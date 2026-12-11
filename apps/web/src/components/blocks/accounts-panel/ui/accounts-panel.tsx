@@ -8,7 +8,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 import { cn } from "cn";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { Amount } from "#/components/money/amount.tsx";
@@ -49,6 +49,7 @@ import {
   type PanelGroup,
 } from "../lib/panel.ts";
 import { PanelToggle } from "./accounts-strip.tsx";
+import { BalanceDialog } from "./balance-dialog.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
 // The accounts panel (DESIGN.md, Layout): "Balance" on top, then the groups as ZenMoney names
@@ -249,7 +250,18 @@ function AccountRow({
   const { account: selected } = useSearch({ strict: false });
   const value = balanceOf(account);
   const isSelected = selected === account.id;
-  return (
+  const [editing, setEditing] = useState(false);
+  // hidden dots stay private, and an archived account is closed
+  const editable = !hidden && !archived;
+  const amount = (
+    <Amount
+      value={value}
+      currency={ledger.currencyOf(account.instrument)}
+      tone={value.units < 0 && !hidden ? "negative" : "plain"}
+      hidden={hidden}
+    />
+  );
+  const row = (
     <Row
       density="compact"
       dimmed={archived}
@@ -275,15 +287,28 @@ function AccountRow({
         </div>
         {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
       </RowContent>
-      <RowTrailing>
-        <Amount
-          value={value}
-          currency={ledger.currencyOf(account.instrument)}
-          tone={value.units < 0 && !hidden ? "negative" : "plain"}
-          hidden={hidden}
-        />
-      </RowTrailing>
+      {/* under the button below it only keeps the amount's room */}
+      <RowTrailing className={editable ? "invisible" : undefined}>{amount}</RowTrailing>
     </Row>
+  );
+  if (!editable) return row;
+  // The amount is a button of its own, laid over the row: a button cannot sit inside the row's link.
+  return (
+    <div className="relative flex">
+      {row}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="absolute inset-y-0 -right-0.5 my-auto max-sm:right-0"
+        onClick={() => setEditing(true)}
+      >
+        <span className="sr-only">{m.balance_update({ account: account.title })}</span>
+        <span className="type-body">{amount}</span>
+      </Button>
+      {editing && (
+        <BalanceDialog account={account} ledger={ledger} onClose={() => setEditing(false)} />
+      )}
+    </div>
   );
 }
 

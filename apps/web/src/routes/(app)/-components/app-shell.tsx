@@ -1,9 +1,10 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
 
 import { AccountsPanel, AccountsStrip } from "#/components/blocks/accounts-panel/index.ts";
 import { AppRail } from "#/components/blocks/app-rail/index.ts";
@@ -12,12 +13,8 @@ import {
   preloadCommandPalette,
 } from "#/components/blocks/command-palette/index.ts";
 import { Button } from "#/components/ui/button.tsx";
-import { Sheet, SheetContent, SheetTitle } from "#/components/ui/sheet.tsx";
-import {
-  NewTransactionSheet,
-  preloadTransactionEditor,
-  useNewTransaction,
-} from "#/features/transaction-editor/index.ts";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "#/components/ui/sheet.tsx";
+import { NewTransactionSheet, useNewTransaction } from "#/features/transaction-editor/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { hiddenGroups, setGroupHidden, panelCollapsed } from "#/lib/device-preferences.ts";
@@ -41,6 +38,7 @@ export function AppShell() {
   const matchRoute = useMatchRoute();
   // Settings, its Categories and Payees, and the token hold no transactions to add to.
   const floatNew = !matchRoute({ to: "/settings", fuzzy: true }) && !matchRoute({ to: "/token" });
+  const phone = useMediaQuery("(max-width: 639px)");
   const wide = useMediaQuery("(min-width: 1024px)");
   const collapsed = useSelector(panelCollapsed.atom);
   const hidden = useSelector(hiddenGroups.atom);
@@ -67,18 +65,13 @@ export function AppShell() {
     );
   };
 
-  // The palette's commands and the new-transaction editor load on their own: fetch them once the
-  // browser is idle after the first screen, so the first ⌘K or N has them.
+  // Fetch the palette commands once the browser is idle after the first screen.
   useEffect(() => {
-    const preload = () => {
-      preloadCommandPalette();
-      preloadTransactionEditor();
-    };
     if ("requestIdleCallback" in window) {
-      const id = requestIdleCallback(preload, { timeout: 4000 });
+      const id = requestIdleCallback(preloadCommandPalette, { timeout: 4000 });
       return () => cancelIdleCallback(id);
     }
-    const id = setTimeout(preload, 2000);
+    const id = setTimeout(preloadCommandPalette, 2000);
     return () => clearTimeout(id);
   }, []);
 
@@ -151,7 +144,10 @@ export function AppShell() {
           size="icon-lg"
           aria-label={m.transactions_new()}
           className="absolute right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+--spacing(3))] z-10 sm:hidden"
-          onClick={newTransaction}
+          onClick={() => {
+            // Mobile browsers need the amount to mount and take focus within this tap.
+            flushSync(newTransaction);
+          }}
         >
           <PlusIcon />
         </Button>
@@ -161,11 +157,25 @@ export function AppShell() {
           <SheetContent
             ref={sheetRef}
             initialFocus={sheetRef}
-            side="left"
-            className="max-w-[calc(100vw-2rem)] overflow-y-auto py-5 data-[side=left]:w-panel"
+            side={phone ? "bottom" : "left"}
+            className="data-[side=bottom]:max-h-[94dvh] data-[side=bottom]:rounded-t-4xl data-[side=left]:w-panel data-[side=left]:max-w-[calc(100vw-2rem)]"
+            showCloseButton={!phone}
           >
-            <SheetTitle className="sr-only">{m.accounts_title()}</SheetTitle>
-            <AccountsPanel onSelect={() => setSheetOpen(false)} />
+            {phone ? (
+              <div className="flex items-center justify-between px-4 pt-3">
+                <SheetTitle>{m.accounts_title()}</SheetTitle>
+                <SheetClose
+                  render={<Button variant="quiet" size="icon-sm" aria-label={m.close()} />}
+                >
+                  <XIcon />
+                </SheetClose>
+              </div>
+            ) : (
+              <SheetTitle className="sr-only">{m.accounts_title()}</SheetTitle>
+            )}
+            <div className="min-h-0 overflow-y-auto overscroll-contain py-5 max-sm:pt-0 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <AccountsPanel onSelect={() => setSheetOpen(false)} />
+            </div>
           </SheetContent>
         </Sheet>
       )}

@@ -1,14 +1,39 @@
 {
+  "id": "/",
   "name": "AqMoney",
   "short_name": "AqMoney",
+  "description": "A web client for ZenMoney: accounts, transactions, budgets and analytics.",
+  "lang": "en",
   "icons": [
-    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
-    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512" },
-    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    {
+      "src": "/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
   ],
   "theme_color": "#0B0B0C",
   "background_color": "#0B0B0C",
-  "start_url": ".",
-  "scope": ".",
-  "display": "standalone"
+  "start_url": "/overview",
+  "scope": "/",
+  "display": "standalone",
+  "shortcuts": [
+    {
+      "name": "Add expense",
+      "url": "/transactions?open=new&kind=expense",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Add income",
+      "url": "/transactions?open=new&kind=income",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Transactions",
+      "url": "/transactions",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
 }

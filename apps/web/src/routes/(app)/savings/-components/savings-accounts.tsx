@@ -1,5 +1,6 @@
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useSelector } from "@tanstack/react-store";
+import { useState } from "react";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { money as paint } from "#/components/charts/chart-theme.ts";
@@ -30,7 +31,7 @@ import type { SavingsAccountRow } from "../-lib/savings.ts";
 // Accounts (DESIGN.md, Savings 5): one row per savings account with its native balance, its value
 // in the display currency, its share of the total, its change over the period in the header and its trend. A
 // card too narrow for the table (a phone, a narrow window) shows a two-line row per account
-// instead of squeezing the figures.
+// instead of squeezing the figures. Archived accounts are hidden until asked for.
 
 export function SavingsAccounts({
   rows,
@@ -46,14 +47,17 @@ export function SavingsAccounts({
   onEdit: () => void;
 }) {
   const locale = useSelector(localeAtom);
-  const currencies = new Set(rows.map((r) => r.account.instrument)).size;
+  const [showArchived, setShowArchived] = useState(false);
+  const hasArchived = rows.some((r) => r.account.archive);
+  const shown = showArchived ? rows : rows.filter((r) => !r.account.archive);
+  const currencies = new Set(shown.map((r) => r.account.instrument)).size;
   return (
     <Card>
       <CardHeader>
         <CardTitle>{m.savings_accounts()}</CardTitle>
         <CardAction className="flex items-center gap-3">
           <span className="type-label font-normal text-muted-foreground max-sm:hidden">
-            {m.savings_accounts_count({ accounts: rows.length, currencies })}
+            {m.savings_accounts_count({ accounts: shown.length, currencies })}
           </span>
           <Button variant="ghost" size="sm" className="-my-1.5 -mr-3.5" onClick={onEdit}>
             <PencilSimpleIcon data-icon="inline-start" />
@@ -64,8 +68,8 @@ export function SavingsAccounts({
       <CardContent className="@container px-3">
         {/* A narrow card gets one two-line row per account instead of a squeezed table. */}
         <div className="flex flex-col @3xl:hidden">
-          {rows.map((row) => (
-            <Row key={row.account.id} density="compact">
+          {shown.map((row) => (
+            <Row key={row.account.id} density="compact" dimmed={row.account.archive}>
               <AccountGlyph type={row.account.type} company={row.account.company} savings />
               <RowContent>
                 <RowTitle>{row.account.title}</RowTitle>
@@ -79,6 +83,7 @@ export function SavingsAccounts({
                     hidden={hidden}
                   />
                   {row.share === null ? "" : ` · ${formatPercent(row.share, locale)}`}
+                  {row.account.archive ? ` · ${m.accounts_archived()}` : ""}
                 </RowDescription>
               </RowContent>
               <RowTrailing>
@@ -124,7 +129,7 @@ export function SavingsAccounts({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
+              {shown.map((row) => {
                 const share = row.share ?? 0;
                 return (
                   <tr
@@ -146,6 +151,7 @@ export function SavingsAccounts({
                               row.account.percent
                                 ? formatPercent(row.account.percent / 100, locale)
                                 : null,
+                              row.account.archive ? m.accounts_archived() : null,
                             ]
                               .filter(Boolean)
                               .join(" · ")}
@@ -207,6 +213,17 @@ export function SavingsAccounts({
             </tbody>
           </table>
         </div>
+        {hasArchived && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2 self-start"
+            aria-expanded={showArchived}
+            onClick={() => setShowArchived(!showArchived)}
+          >
+            {showArchived ? m.savings_archived_hide() : m.savings_archived_show()}
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

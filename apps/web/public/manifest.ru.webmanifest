@@ -1,0 +1,64 @@
+{
+  "id": "/",
+  "name": "AqMoney",
+  "short_name": "AqMoney",
+  "description": "Веб-клиент ZenMoney: счета, операции, бюджеты и аналитика.",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "theme_color": "#0B0B0C",
+  "background_color": "#0B0B0C",
+  "start_url": "/overview",
+  "scope": "/",
+  "display": "standalone",
+  "shortcuts": [
+    {
+      "name": "Добавить расход",
+      "url": "/transactions?open=new&kind=expense",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Добавить доход",
+      "url": "/transactions?open=new&kind=income",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Операции",
+      "url": "/transactions",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

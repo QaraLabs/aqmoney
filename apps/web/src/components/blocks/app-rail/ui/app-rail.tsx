@@ -23,7 +23,6 @@ import { Separator } from "#/components/ui/separator.tsx";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "#/components/ui/sheet.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { SyncButton } from "#/features/sync-status/index.ts";
-import { preloadTransactionEditor } from "#/features/transaction-editor/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { homePage } from "#/lib/device-preferences.ts";
@@ -169,8 +168,6 @@ export function AppRail({
           size="icon-lg"
           className="max-sm:hidden"
           onClick={onNewTransaction}
-          onPointerEnter={preloadTransactionEditor}
-          onFocus={preloadTransactionEditor}
         >
           <PlusIcon />
         </Button>

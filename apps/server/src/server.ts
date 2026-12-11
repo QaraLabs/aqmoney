@@ -36,7 +36,9 @@ import * as Documents from "./sync/Documents.ts";
 import * as SyncHttp from "./sync/http.ts";
 import * as Sync from "./sync/Sync.ts";
 import * as Users from "./users/Users.ts";
+import * as BackupHttp from "./backup/http.ts";
 import * as ZenMoneyHttp from "./zenmoney/http.ts";
+import * as Backup from "./backup/Backup.ts";
 import * as Importer from "./zenmoney/Importer.ts";
 import * as Links from "./zenmoney/Links.ts";
 import * as Synchronizer from "./zenmoney/Synchronizer.ts";
@@ -44,9 +46,12 @@ import * as ZenMoneyClient from "./zenmoney/ZenMoneyClient.ts";
 
 const layerRoutes = Layer.mergeAll(
   // Our own routes, for the web app.
-  Layer.mergeAll(Http.layerHealthRoute, ZenMoneyHttp.layerRoutes, BanksHttp.layerRoutes).pipe(
-    Layer.provide(Http.layerCors),
-  ),
+  Layer.mergeAll(
+    Http.layerHealthRoute,
+    ZenMoneyHttp.layerRoutes,
+    BackupHttp.layerRoutes,
+    BanksHttp.layerRoutes,
+  ).pipe(Layer.provide(Http.layerCors)),
   // ZenMoney's, with ZenMoney's own CORS and its 404 for everything else.
   SyncHttp.layerRoutes,
   SuggestHttp.layerRoutes,
@@ -99,10 +104,10 @@ export const layerApi = Layer.mergeAll(
  * The import from ZenMoney and the two-way sync with it, over the API's services and an
  * `HttpClient` that reaches ZenMoney; tests bring a canned one.
  */
-export const layerZenMoney = Layer.mergeAll(Importer.layer, Synchronizer.layer).pipe(
-  Layer.provideMerge(Links.layer),
-  Layer.provide(ZenMoneyClient.layer),
-);
+export const layerZenMoney = Layer.mergeAll(
+  Backup.layer.pipe(Layer.provideMerge(Importer.layer)),
+  Synchronizer.layer,
+).pipe(Layer.provideMerge(Links.layer), Layer.provide(ZenMoneyClient.layer));
 
 /** The whole server. Tests serve this in-process; `runServer` adds the listener. */
 export const layerApp = layerHttp.pipe(

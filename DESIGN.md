@@ -197,6 +197,10 @@ Three zones, left to right:
   filtered to it over all time instead (an Account filter, a chip like any other), as
   a person in Debts opens their rows: a loan moves a few
   times a month at most, so one month of another screen would be nearly empty.
+  The balance itself is a button of its own: it opens a dialog that sets the account to what it
+  actually holds, either with an adjustment (an income or expense for the difference, dated
+  today, with a category) or without one (the opening balance takes the difference; loans and
+  deposits have no such choice). A hidden or archived account's balance is not a button.
 - **Hiding balances.** Every group header has a compact eye toggle (28px) after the group name,
   shown while the header is hovered or holds focus, always while the group is hidden and always on
   a touch screen; unseen it keeps its place, so nothing moves when it appears. It is remembered on
@@ -224,11 +228,12 @@ Three zones, left to right:
   pane, 420px, without leaving the list. Over any other screen the editor is a 520px sheet from the
   right, wider than the pane since it covers the screen rather than sharing it. On narrow screens
   the panel becomes a sheet; on phones the editor rises as a bottom sheet, at most 94% of the
-  screen, in thumb reach.
+  screen, in thumb reach. On phones Accounts and the transaction's account picker also open
+  from the bottom, with a scrollable list and a close button.
 - **Phones (below 640px).** The rail becomes a bar along the bottom of the screen, in thumb reach,
   of at most five 48px targets, so it fits a 320px screen with room between them: Overview,
   Transactions, Breakdown, Savings, then More. More opens a sheet from the bottom with Plan,
-  Trends, Accounts (the accounts sheet) and Settings, 48px rows above the home indicator; it sits
+  Trends, Accounts and Settings, 48px rows above the home indicator; it sits
   on `selected` with its icon filled while Plan, Trends or Settings is open, and that row is on
   `selected` inside it. The four screens on the bar are the ones a phone is opened for; Plan and
   Trends are read at length and Settings rarely, so they wait one tap further. The active item is on `selected`.
@@ -560,9 +565,11 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   an empty field, Backspace reopens the last token on its field, to pick another value, and once
   more drops the started token. A clear button at the field's end takes every token and the text, and leaves the period.
   `/` focuses it; Esc closes the list, then drops a started token, then clears the text, then
-  leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a row in
-  Transactions opens its menu: Duplicate, then the list narrowed to its payee, its category and
-  each of its accounts, each of which replaces the filters and the search and keeps the period.
+  leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a transaction
+  row in any list (Transactions, Overview, Breakdown's largest, a Savings sheet) opens its menu:
+  Duplicate, then Transactions narrowed to its payee, its category and each of its accounts, each
+  of which replaces the filters and the search and keeps the period, then Delete, which ends in a
+  toast with Undo and asks nothing first.
 - **Filter menu.** Filter, an outline button after the search with a funnel and its key (`F`),
   opens every filter of Transactions as one menu, 264px wide (on a phone the button shows only
   its icon). While filters are on, their count stands where the funnel was, so the button keeps
@@ -757,7 +764,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   row, `Esc` clears). Shift with a click on a row or its box, or `⇧X`, ticks every row from
   the one last clicked, as a file list does; ⌘ or Ctrl and a click still open a new tab. A ticked
   row is on `selected`. While rows are ticked, the search's row turns
-  into the selection's: clear ×, the count, Change, and Merge from two rows (Restore alone when a
+  into the selection's: clear ×, the count, Delete (a trash button; it deletes every ticked row
+  at once, with one Undo for all of them), Change, and Merge from two rows (Restore alone when a
   ticked row is deleted). The dialog shows the rows, an
   arrow, and the one row they become as the list will show it, titled by its kind ("Merge into an
   expense"). Expenses and income on one account net out (a 3 000 ₸ purchase and 120 ₸ change make
@@ -994,10 +1002,11 @@ balance takes its amount away. It is a balance, not spending, so the spending ch
 for it. It is about the whole balance, so with an account picked it is left out. Plans has no chart
 to hold it, so it is on the Overview only.
 
-The current month adds a forecast. The actual line stops at today; a dashed line continues to the
-end of the month with a shaded range around it. The forecast is planned operations still to come
-plus the average daily spend of recent months. The Expenses stat states the forecast total, and the
-last stat becomes "Left to spend" with a per-day figure.
+The actual line stops at today. The dashed line adds dated future transactions and unrecorded
+planned operations, with overdue operations in the period due today. A recorded transaction linked
+to a plan counts once. The line also spreads the part of each entered expense budget that actual
+expenses and known upcoming payments have yet to cover over the remaining days. Budgets apply to
+the whole ledger, so the account-filtered forecast includes only known operations.
 
 ### Breakdown
 
@@ -1111,7 +1120,8 @@ Everything is shown in one display currency with daily historical rates.
    income it came from, a withdrawal naming the expenses it paid for, and repayment chains need
    an attribution ZenMoney does not record; they are designed but not built.
 5. **Accounts.** One row per savings account: native balance, converted balance, share of the
-   total, change over the period, and a sparkline.
+   total, change over the period, and a sparkline. Archived accounts are hidden behind a "Show
+   archived" / "Hide archived" button under the list; shown, each is marked Archived.
 
 ### Plans
 
@@ -1260,9 +1270,10 @@ While Also write to ZenMoney is on, the app's sync also brings ZenMoney's change
 dialog. When ZenMoney deleted something that is still here nothing is applied: the card opens with a
 default Alert (warning icon, the line that ZenMoney deleted something, a `secondary` small Review
 button that opens Sync with ZenMoney), and the sync status (Settings' Sync card, the rail button's
-tooltip) carries the same line. When ZenMoney missed a change the status adds a quiet muted line:
-ZenMoney is behind, use Sync with ZenMoney. If ZenMoney refuses the token the line says writing
-stopped and the checkbox is off.
+tooltip) carries the same line. The rail's sync button also takes a `caution` dot, and pressing it
+opens Sync with ZenMoney instead of syncing (a failed sync keeps Retry). When ZenMoney missed a
+change the status adds a quiet muted line: ZenMoney is behind, use Sync with ZenMoney. If ZenMoney
+refuses the token the line says writing stopped and the checkbox is off.
 
 ### Landing
 

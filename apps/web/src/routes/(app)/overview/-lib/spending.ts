@@ -1,7 +1,10 @@
 import type { AnalyticsContext } from "#/lib/breakdown.ts";
-import { flowOf, movementOf } from "#/lib/ledger.ts";
+import { categoryOf, flowOf, movementOf } from "#/lib/ledger.ts";
 import {
   averageMoney,
+  money,
+  shareOf,
+  subtractMoney,
   negate,
   sumMoney,
   transactionLegs,
@@ -10,6 +13,7 @@ import {
 } from "#/lib/money.ts";
 import { monthRange, type Month } from "#/lib/month.ts";
 import { convertAt, eachDay, shiftDate } from "#/lib/rates.ts";
+import { GLOBAL_BUDGET_TAG, type Budget } from "#/shared/api/zenmoney/budgets.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -87,7 +91,9 @@ export interface PlannedDay {
   readonly date: string;
   /** Expenses planned on this day. */
   readonly expenses: Money;
-  /** Spent through `from`, plus every expense planned from `from` through this day: where the line is headed. */
+  /** Unallocated budget spread over the remaining days. */
+  readonly budget: Money;
+  /** Spending to date, upcoming expenses, and the allocated budget through this day. */
   readonly total: Money;
   /** Income planned from `from` through this day. */
   readonly income: Money;
@@ -98,7 +104,8 @@ export interface PlannedDay {
 /**
  * The rest of `month` by ZenMoney's planned operations: every day from `from` (today, inclusive: a plan for today
  * that has not happened yet is still ahead) to the month's end, on top of `spent`, what was spent through `from`.
- * Only markers still `planned` count; a processed one is already a transaction. Empty for a month that has ended.
+ * Unrecorded plans overdue in this period are due today. Future-dated transactions count on their date.
+ * A transaction linked to a marker replaces it, even when the marker still says planned.
  * As everywhere, transfers are not spending, and savings moves count only as saved.
  */
 export function plannedByDay(
@@ -107,6 +114,8 @@ export function plannedByDay(
   ctx: AnalyticsContext,
   from: string,
   spent: Money,
+  transactions: readonly Transaction[],
+  budgets: readonly Budget[] = [],
 ): PlannedDay[] {
   const range = monthRange(month, ctx.monthStartDay);
   const first = from > range.from ? from : range.from;
@@ -115,18 +124,37 @@ export function plannedByDay(
   const base = ctx.rates.base;
   const zero: Money = { units: 0, instrument: base };
   const byDate = new Map<string, { expenses: Money[]; income: Money[]; saved: Money[] }>();
-  for (const marker of markers) {
-    if (marker.state !== "planned" || marker.date < first || marker.date > last) continue;
-    const day = byDate.get(marker.date) ?? { expenses: [], income: [], saved: [] };
-    byDate.set(marker.date, day);
-    const convert = (amount: Money) => convertAt(amount, marker.date, ctx.rates).money;
-    const flow = flowOf(marker, ctx.accountsById, ctx.tagsById);
+  const recorded = new Set(transactions.filter((t) => !t.deleted).map((t) => t.reminderMarker));
+  const upcoming = [
+    ...markers.filter((m) => m.state === "planned" && m.date >= range.from && !recorded.has(m.id)),
+    ...transactions.filter((t) => !t.deleted && t.date > from && t.date >= first),
+  ]
+    .filter((operation) => operation.date <= last)
+    .map((operation) => (operation.date < first ? { ...operation, date: first } : operation));
+  const budgetLeft = remainingBudget(
+    budgets,
+    [...transactions.filter((t) => t.date <= from), ...upcoming],
+    range,
+    ctx,
+  );
+  // Today's actual point stays fixed. A budget with just today left is due today.
+  const budgetStart = first === from && first < last ? shiftDate(first, 1) : first;
+  const days = eachDay(first, last);
+  const startsTomorrow = first < budgetStart;
+  const budgetDays = days.length - Number(startsTomorrow);
+  let budgetThrough = zero;
+  for (const operation of upcoming) {
+    const { date } = operation;
+    const day = byDate.get(date) ?? { expenses: [], income: [], saved: [] };
+    byDate.set(date, day);
+    const convert = (amount: Money) => convertAt(amount, date, ctx.rates).money;
+    const flow = flowOf(operation, ctx.accountsById, ctx.tagsById);
     if (flow !== null) {
       day[flow.side === "expense" ? "expenses" : "income"].push(convert(flow.amount));
       continue;
     }
-    const movement = movementOf(marker, ctx.accountsById);
-    const legs = transactionLegs(marker);
+    const movement = movementOf(operation, ctx.accountsById);
+    const legs = transactionLegs(operation);
     if (movement === "to-savings") day.saved.push(convert(legs.income));
     if (movement === "from-savings") day.saved.push(convert(negate(legs.outcome)));
   }
@@ -135,12 +163,57 @@ export function plannedByDay(
   let saved = zero;
   // days count from the month's first day, as `spendingByDay` counts them
   const offset = eachDay(range.from, first).length;
-  return eachDay(first, last).map((date, i) => {
+  return days.map((date, i) => {
     const planned = byDate.get(date);
     const expenses = sumMoney(base, planned?.expenses ?? []);
-    total = sumMoney(base, [total, expenses]);
+    const budgetSoFar = {
+      units: shareOf(budgetLeft.units, Math.max(0, i + 1 - Number(startsTomorrow)), budgetDays),
+      instrument: base,
+    };
+    const budget = subtractMoney(budgetSoFar, budgetThrough);
+    budgetThrough = budgetSoFar;
+    total = sumMoney(base, [total, expenses, budget]);
     income = sumMoney(base, [income, ...(planned?.income ?? [])]);
     saved = sumMoney(base, [saved, ...(planned?.saved ?? [])]);
-    return { day: offset + i, date, expenses, total, income, saved };
+    return { day: offset + i, date, expenses, budget, total, income, saved };
   });
+}
+
+/** A typed expense budget covers already recorded and known upcoming expenses in its category. */
+function remainingBudget(
+  budgets: readonly Budget[],
+  operations: readonly (Transaction | ReminderMarker)[],
+  range: { from: string; to: string },
+  ctx: AnalyticsContext,
+): Money {
+  const base = ctx.rates.base;
+  const zero = money(0, base);
+  const entered = budgets.filter((b) => b.outcomeLock && b.outcome > 0);
+  if (entered.length === 0) return zero;
+
+  const byCategory = new Map<string | null, Money>();
+  for (const operation of operations) {
+    if (operation.date < range.from || operation.date >= range.to) continue;
+    const flow = flowOf(operation, ctx.accountsById, ctx.tagsById);
+    if (flow?.side !== "expense") continue;
+    const category = categoryOf(operation, ctx.tagsById)?.id ?? null;
+    const amount = convertAt(flow.amount, operation.date, ctx.rates).money;
+    byCategory.set(category, sumMoney(base, [byCategory.get(category) ?? zero, amount]));
+  }
+
+  const limit = (b: Budget) => money(b.outcome, base);
+  const positiveDifference = (budget: Money, covered: Money) => {
+    const difference = subtractMoney(budget, covered);
+    return difference.units > 0 ? difference : zero;
+  };
+  const categoryLeft = sumMoney(
+    base,
+    entered
+      .filter((b) => b.tag !== GLOBAL_BUDGET_TAG)
+      .map((b) => positiveDifference(limit(b), byCategory.get(b.tag) ?? zero)),
+  );
+  const global = entered.find((b) => b.tag === GLOBAL_BUDGET_TAG);
+  if (!global) return categoryLeft;
+  const covered = sumMoney(base, [sumMoney(base, byCategory.values()), categoryLeft]);
+  return sumMoney(base, [categoryLeft, positiveDifference(limit(global), covered)]);
 }
