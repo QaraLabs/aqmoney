@@ -1,23 +1,24 @@
 import { useMatch, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 
+import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 
-// A new transaction starts from any screen. On Transactions it opens in the editor pane, as the
-// list's `open=new`; elsewhere it opens over the screen as a sheet (`NewTransactionSheet`), an
-// overlay in history, so Back closes it and the screen underneath stays as it was.
+// On phones the global action opens the same sheet on every screen so it can focus the amount
+// within the tap. The desktop Transactions screen opens its own URL-addressable editor.
 
 /** Whether the current screen is Transactions, which has its own editor. */
-export const useOnTransactions = () =>
+const useOnTransactions = () =>
   useMatch({ from: "/(app)/transactions/", shouldThrow: false }) !== undefined;
 
 /** Opens a new transaction where the current screen keeps one. */
 export function useNewTransaction(): () => void {
   const navigate = useNavigate();
   const onTransactions = useOnTransactions();
+  const phone = useMediaQuery("(max-width: 639px)");
   const [, setOpen] = useOverlay("new-transaction");
   return useCallback(() => {
-    if (onTransactions) {
+    if (onTransactions && !phone) {
       void navigate({
         to: "/transactions",
         search: (prev) => ({
@@ -29,5 +30,5 @@ export function useNewTransaction(): () => void {
         }),
       });
     } else setOpen(true);
-  }, [navigate, onTransactions, setOpen]);
+  }, [navigate, onTransactions, phone, setOpen]);
 }

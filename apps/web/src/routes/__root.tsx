@@ -22,6 +22,7 @@ import { bootScript } from "#/lib/boot.ts";
 import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
 import { focusModalityScript } from "#/lib/focus-modality.ts";
 import { localeAtom } from "#/lib/locale.ts";
+import { watchServiceWorker } from "#/lib/pwa.ts";
 import { themeScript } from "#/lib/theme.ts";
 import { m } from "#/shared/i18n/messages.js";
 import { getLocale } from "#/shared/i18n/runtime.js";
@@ -88,6 +89,10 @@ function RootComponent() {
   const characterKeys = useSelector(characterKeyShortcuts.atom);
   const landing = useMatch({ from: "/", shouldThrow: false });
   const outlet = <Outlet key={locale} />;
+
+  useEffect(() => {
+    if (!landing) watchServiceWorker();
+  }, [landing]);
 
   useEffect(() => {
     document.documentElement.lang = locale;

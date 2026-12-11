@@ -186,7 +186,10 @@ export function SpendingChart({
       : selectedPlan
         ? {
             date: formatShortDate(selectedPlan.date, locale),
-            amount: selectedPlan.expenses,
+            amount: sumMoney(selectedPlan.expenses.instrument, [
+              selectedPlan.expenses,
+              selectedPlan.budget,
+            ]),
             label: m.overview_pin_planned(),
           }
         : undefined;
@@ -206,7 +209,7 @@ export function SpendingChart({
       total: fromUnits(c.total.units),
       date: c.date,
       current: c,
-      planned: undefined,
+      planned: planned.find((p) => p.date === c.date),
       previous: previous[c.day - 1],
     }));
     // the last day that happened is the first one of the plan; its plan is the line's first step
@@ -542,9 +545,15 @@ export function SpendingChart({
                   {formatDay(p.date, locale)} · {m.overview_planned()}
                 </ChartTooltipTitle>
                 <ChartTooltipRow>
-                  <ChartTooltipLabel>{m.overview_spent_that_day()}</ChartTooltipLabel>
+                  <ChartTooltipLabel>{m.overview_planned_payments()}</ChartTooltipLabel>
                   <Amount value={p.planned.expenses} currency={currency} size="label" />
                 </ChartTooltipRow>
+                {p.planned.budget.units !== 0 && (
+                  <ChartTooltipRow>
+                    <ChartTooltipLabel>{m.overview_budget_allocation()}</ChartTooltipLabel>
+                    <Amount value={p.planned.budget} currency={currency} size="label" />
+                  </ChartTooltipRow>
+                )}
                 <ChartTooltipRow total>
                   <ChartSwatch color={money.ink} shape="dashed" />
                   <ChartTooltipLabel>{m.overview_planned_spending()}</ChartTooltipLabel>
@@ -593,6 +602,13 @@ export function SpendingChart({
                 <ChartTooltipLabel>{m.overview_spent_so_far()}</ChartTooltipLabel>
                 <Amount value={p.current.total} currency={currency} size="label" />
               </ChartTooltipRow>
+              {p.planned && (p.planned.expenses.units !== 0 || p.planned.budget.units !== 0) && (
+                <ChartTooltipRow>
+                  <ChartSwatch color={money.ink} shape="dashed" />
+                  <ChartTooltipLabel>{m.overview_planned_spending()}</ChartTooltipLabel>
+                  <Amount value={p.planned.total} currency={currency} size="label" />
+                </ChartTooltipRow>
+              )}
               {p.previous && (
                 <ChartTooltipRow>
                   <ChartSwatch color={money.muted} shape="dashed" />

@@ -105,6 +105,7 @@ const precachedPublic = [
   "/apple-touch-icon.png",
   "/favicon.ico",
 ];
+let buildHash = "";
 function serviceWorker(): Plugin {
   return {
     name: "aqmoney:service-worker",
@@ -116,12 +117,19 @@ function serviceWorker(): Plugin {
         .sort()
         .map((file) => `/${file}`);
       const precache = ["/app-shell", ...precachedPublic, ...assets];
-      const hash = createHash("sha256").update(precache.join("\n")).digest("hex").slice(0, 12);
+      const source = readFileSync(new URL("src/sw.js", import.meta.url), "utf8");
+      const hash = createHash("sha256")
+        .update(source)
+        .update("\n")
+        .update(precache.join("\n"))
+        .digest("hex")
+        .slice(0, 12);
+      buildHash = hash;
       this.emitFile({
         type: "asset",
         fileName: "sw.js",
-        source: readFileSync(new URL("src/sw.js", import.meta.url), "utf8")
-          .replace("__VERSION__", hash)
+        source: source
+          .replaceAll("__VERSION__", hash)
           .replace("const PRECACHE = [];", `const PRECACHE = ${JSON.stringify(precache)};`),
       });
     },
@@ -217,11 +225,12 @@ const config = defineConfig(({ isPreview }) => ({
         prerender: {
           outputPath: "/index",
           onSuccess: async ({ html }) => {
+            const buildMeta = buildHash ? `<meta name="app-build" content="${buildHash}" />` : "";
             const shell = html
               .replace(/<link rel="modulepreload" href="\/([^"]+)"[^>]*>/g, (link, file: string) =>
                 entryChunks.has(file) ? link : "",
               )
-              .replace("</head>", `${screenPreloadScript()}</head>`);
+              .replace("</head>", `${buildMeta}${screenPreloadScript()}</head>`);
             await writeFile(`${clientOutDir}index.html`, shell);
             // The same shell under a name of its own, for the service worker to cache: Cloudflare
             // redirects /index.html to `/`, which is the landing page, not the shell.

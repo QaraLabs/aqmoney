@@ -85,11 +85,21 @@ export function debtAccountOf(ledger: Ledger): Account | undefined {
   return debts.find((a) => !a.archive) ?? debts[0];
 }
 
-/** The account a new transaction starts on: the filtered one when it can hold one, else the first in balance. */
-export function defaultAccount(ledger: Ledger, preferred: string | undefined): string {
+/** A filtered account takes precedence over the device's default. Both must be open. */
+export function defaultAccount(
+  ledger: Ledger,
+  preferred: string | undefined,
+  configured?: string,
+): string {
   const usable = ledger.accounts.filter((a) => a.type !== "debt");
   const chosen =
-    usable.find((a) => a.id === preferred) ?? usable.find((a) => a.inBalance) ?? usable[0];
+    usable.find((a) => a.id === preferred) ??
+    usable.find((a) => a.id === configured) ??
+    usable.find(
+      (a) => a.type === "ccard" && a.inBalance && !a.savings && a.instrument === ledger.currency,
+    ) ??
+    usable.find((a) => a.inBalance) ??
+    usable[0];
   return chosen?.id ?? "";
 }
 
@@ -97,8 +107,9 @@ export function newValues(
   ledger: Ledger,
   account: string | undefined,
   today: Date = new Date(),
+  configured?: string,
 ): EditorValues {
-  const first = defaultAccount(ledger, account);
+  const first = defaultAccount(ledger, account, configured);
   const second = ledger.accounts.find((a) => a.id !== first && a.type !== "debt")?.id ?? "";
   return {
     kind: "expense",
