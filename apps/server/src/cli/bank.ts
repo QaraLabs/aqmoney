@@ -42,7 +42,8 @@ const connection = Flag.String("id").pipe(
 const userOf = Effect.fnUntraced(function* (email: string) {
   const auth = yield* Auth.Auth;
   const users = yield* Users.Users;
-  return yield* users.ensure(yield* auth.userByEmail(email));
+  // A member's bank connections are their main user's (sync/access.ts).
+  return (yield* users.ensure(yield* auth.userByEmail(email))).space;
 });
 
 /**

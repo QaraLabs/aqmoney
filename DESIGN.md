@@ -200,7 +200,11 @@ Three zones, left to right:
   The balance itself is a button of its own: it opens a dialog that sets the account to what it
   actually holds, either with an adjustment (an income or expense for the difference, dated
   today, with a category) or without one (the opening balance takes the difference; loans and
-  deposits have no such choice). A hidden or archived account's balance is not a button.
+  deposits have no such choice). A hidden or archived account's balance is not a button. When the
+  account is shared, the dialog also has a General / Personal switch, saved at once; another
+  member's personal account shows by name with "Personal account of …" under it, and opens
+  nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
+  row each with Main and You badges and, for the main user, reset-password and remove buttons.
 - **Hiding balances.** Every group header has a compact eye toggle (28px) after the group name,
   shown while the header is hovered or holds focus, always while the group is hidden and always on
   a touch screen; unseen it keeps its place, so nothing moves when it appears. It is remembered on

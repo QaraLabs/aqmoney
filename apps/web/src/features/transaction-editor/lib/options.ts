@@ -1,6 +1,6 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { topCategoryOf } from "#/lib/ledger.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import { otherHolder, type Account } from "#/shared/api/zenmoney/accounts.ts";
 
 import type { EditorKind } from "./draft.ts";
 
@@ -19,10 +19,19 @@ export interface AccountOption {
  * The accounts an account field offers: the open ones, less the debt account (Lent and Borrowed
  * write to it themselves; it is never picked), then `current` when it is not
  * one of them: an archived account, the debt account an old row was entered on, or an account that
- * is gone, named "Deleted account" (`unknown`) rather than by its id.
+ * is gone, named "Deleted account" (`unknown`) rather than by its id. Another user's personal
+ * account is offered only where money arrives (`receiving`): the server refuses anything else on it.
  */
-export function accountOptions(ledger: Ledger, current: string, unknown: string): AccountOption[] {
-  const offered = ledger.accounts.filter((a) => a.type !== "debt");
+export function accountOptions(
+  ledger: Ledger,
+  current: string,
+  unknown: string,
+  receiving = false,
+): AccountOption[] {
+  const mine = (a: Account) => otherHolder(a, ledger.users, ledger.user.id) === undefined;
+  const offered = ledger.accounts.filter(
+    (a) => !a.archive && a.type !== "debt" && (receiving || mine(a)),
+  );
   const options: AccountOption[] = offered.map((a) => ({
     value: a.id,
     label: a.title,

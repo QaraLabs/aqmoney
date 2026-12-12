@@ -9,6 +9,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import * as Authentication from "../auth/Authentication.ts";
 import * as ZenMoney from "../http/zenmoney.ts";
+import * as Access from "../sync/access.ts";
 import * as Backup from "./Backup.ts";
 
 const refusal = (status: number, error: string, extra?: object) =>
@@ -29,11 +30,11 @@ const route = (
   path: HttpRouter.PathInput,
   method: "GET" | "POST",
   run: (
-    user: number,
+    caller: Access.Caller,
     request: HttpServerRequest.HttpServerRequest,
   ) => Effect.Effect<
     HttpServerResponse.HttpServerResponse,
-    Backup.Failure | ZenMoney.BodyTooLarge | ZenMoney.InvalidBody,
+    Backup.Failure | Access.MainUserOnly | ZenMoney.BodyTooLarge | ZenMoney.InvalidBody,
     Backup.Backup
   >,
 ) =>
@@ -49,6 +50,7 @@ const route = (
       Effect.catchTags({
         Unauthorized: () => Effect.succeed(refusal(401, "unauthorized")),
         TooManyRequests: () => Effect.succeed(refusal(429, "too_many_requests")),
+        MainUserOnly: () => Effect.succeed(refusal(403, "main_user_only")),
         BodyTooLarge: () => Effect.succeed(refusal(413, "invalid_request")),
         InvalidBody: () => Effect.succeed(refusal(400, "invalid_request")),
         InvalidBackup: () => Effect.succeed(refusal(400, "invalid_backup")),
@@ -73,22 +75,23 @@ export const layerRoutes = Layer.mergeAll(
   route(
     "/v1/export",
     "GET",
-    Effect.fnUntraced(function* (user) {
+    Effect.fnUntraced(function* (caller) {
       const backup = yield* Backup.Backup;
-      return HttpServerResponse.text(yield* backup.export(user), {
+      return HttpServerResponse.text(yield* backup.export(caller), {
         contentType: "application/json",
         headers: { "Content-Disposition": 'attachment; filename="aqmoney-backup.json"' },
       });
     }),
   ),
-  // A backup file into the caller's new account.
+  // A backup file into the caller's new account; a member has none of their own.
   route(
     "/v1/import/backup",
     "POST",
-    Effect.fnUntraced(function* (user, request) {
+    Effect.fnUntraced(function* (caller, request) {
       const backup = yield* Backup.Backup;
+      const space = yield* Access.mainSpace(caller);
       const file = yield* ZenMoney.readJson(request, ZenMoney.maxBody);
-      return HttpServerResponse.jsonUnsafe({ imported: yield* backup.restore(user, file) });
+      return HttpServerResponse.jsonUnsafe({ imported: yield* backup.restore(space, file) });
     }),
   ),
 );

@@ -8,6 +8,7 @@ import type { SyncStatus } from "./replica";
 export const zenmoneyKeys = {
   all: ["zenmoney"] as const,
   syncStatus: () => ["zenmoney", "sync-status"] as const,
+  members: () => ["zenmoney", "members"] as const,
 };
 
 export const sessionKeys = {

@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
 import type * as Headers from "effect/http/Headers";
 
 import type { DatabaseError } from "../persistence/Database.ts";
+import type { Caller } from "../sync/access.ts";
 import * as Users from "../users/Users.ts";
 import * as Auth from "./Auth.ts";
 import * as RateLimiter from "./RateLimiter.ts";
@@ -31,13 +32,14 @@ export class Authentication extends Context.Service<
   Authentication,
   {
     /**
-     * The ZenMoney user id of the request's `Authorization: Bearer` token, within the user's
-     * request limit. The ZenMoney user is created the first time its better-auth user shows up.
+     * The ZenMoney user of the request's `Authorization: Bearer` token and the space they work
+     * in, within the user's request limit. The ZenMoney user is created the first time its
+     * better-auth user shows up.
      */
     readonly authenticate: (
       headers: Headers.Headers,
     ) => Effect.Effect<
-      number,
+      Caller,
       Unauthorized | TooManyRequests | Users.CurrencyUnavailable | DatabaseError
     >;
   }
@@ -66,9 +68,9 @@ const make = Effect.gen(function* () {
       if (token === undefined) return yield* new Unauthorized({ invalidToken: false });
       const authUser = token === "" ? undefined : yield* auth.tokenUser(token);
       if (authUser === undefined) return yield* new Unauthorized({ invalidToken: true });
-      const user = yield* users.ensure(authUser);
-      if (!(yield* limiter.allow(user))) return yield* new TooManyRequests();
-      return user;
+      const caller = yield* users.ensure(authUser);
+      if (!(yield* limiter.allow(caller.user))) return yield* new TooManyRequests();
+      return caller;
     }),
   });
 });

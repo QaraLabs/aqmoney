@@ -27,6 +27,7 @@ import {
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
+import { MembersCard } from "#/features/members/index.ts";
 import { SignOutDialog } from "#/features/sign-out/index.ts";
 import { SyncSummary } from "#/features/sync-status/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
@@ -36,7 +37,12 @@ import { useLedger } from "#/hooks/use-ledger.ts";
 import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
 import { install, useInstallPrompt } from "#/lib/pwa.ts";
 import { hideGroupShortcut, shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { useBackend, useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
+import {
+  useBackend,
+  useIsMainUser,
+  useSession,
+  useSignOut,
+} from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { TransactionAccountField } from "./transaction-account-field.tsx";
@@ -60,6 +66,7 @@ export function SettingsPage() {
   const demo = session === "demo";
   // an AqMoney sign-in keeps no ZenMoney token to show
   const aqmoney = useBackend() === "aqmoney";
+  const main = useIsMainUser();
   // the screens' shortcuts, in the rail's order; none on a touch-first device, like every cap
   const screens = [
     [m.nav_overview(), caps(shortcuts.overview)],
@@ -148,9 +155,12 @@ export function SettingsPage() {
           </CardContent>
         </Card>
 
-        {aqmoney && <ZenMoneyLink />}
+        {aqmoney && <MembersCard />}
 
-        {aqmoney && <RestoreBackupCard />}
+        {/* a copy of a whole ZenMoney account and a backup are the main user's to bring in */}
+        {aqmoney && main && <ZenMoneyLink />}
+
+        {aqmoney && main && <RestoreBackupCard />}
 
         <ExchangeRates />
 

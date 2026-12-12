@@ -8,8 +8,12 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { eq, or } from "drizzle-orm";
+
 import * as Money from "../money/Money.ts";
-import type { DatabaseError } from "../persistence/Database.ts";
+import * as Database from "../persistence/Database.ts";
+import { zenUsers } from "../persistence/schema/users.ts";
+import * as Access from "./access.ts";
 import * as Documents from "./Documents.ts";
 import * as Entities from "./entities.ts";
 import * as Json from "../json/Json.ts";
@@ -51,13 +55,13 @@ export class Sync extends Context.Service<
   Sync,
   {
     /**
-     * Answers one diff request of the user who owns `space`. `body` is the request's JSON object,
-     * read with `Json.parse`.
+     * Answers one diff request of a user of a space, under the rules of shared access
+     * (sync/access.ts). `body` is the request's JSON object, read with `Json.parse`.
      */
     readonly diff: (
-      space: number,
+      caller: Access.Caller,
       body: Json.Members,
-    ) => Effect.Effect<Result, ValidationError | ServerError | DatabaseError>;
+    ) => Effect.Effect<Result, ValidationError | ServerError | Database.DatabaseError>;
     /**
      * Applies objects as a client with a correct clock would send them, and reports nothing back,
      * so a server-side write goes through the same rules and side effects. `payload` is plain
@@ -66,19 +70,31 @@ export class Sync extends Context.Service<
      * `mirror` is for a copy of a ZenMoney account (zenmoney/): its objects are old, so the rules
      * for what a client may create or delete, and what a new object is given, do not apply.
      * ZenMoney's own data can hold several debt accounts, for one; only creating a second one
-     * through a diff is refused (probe 200).
+     * through a diff is refused (probe 200). `user` makes it a write of that user of the space,
+     * under the rules of shared access, where an object they may not change fails the push; without
+     * it the write is the server's own and every account is open to it.
      */
     readonly push: (
       space: number,
       payload: { readonly [kind: string]: ReadonlyArray<unknown> },
-      options?: { readonly mirror?: boolean },
-    ) => Effect.Effect<void, ValidationError | ServerError | Conflict | DatabaseError>;
+      options?: { readonly mirror?: boolean; readonly user?: number },
+    ) => Effect.Effect<void, ValidationError | ServerError | Conflict | Database.DatabaseError>;
+    /** The accounts personal to someone other than the caller (sync/access.ts). */
+    readonly hidden: (
+      caller: Access.Caller,
+    ) => Effect.Effect<ReadonlySet<string>, Database.DatabaseError>;
   }
 >()("aqmoney/server/sync/Sync") {}
 
 /** The state of one request. */
 interface Run {
   readonly space: number;
+  /** The user who writes, undefined for the server's own writes, which no access rule limits. */
+  readonly viewer: number | undefined;
+  /** The current users of the space: the main user and the members. */
+  readonly users: ReadonlySet<number>;
+  /** The accounts personal to someone other than the viewer, as they were when the request began. */
+  readonly hidden: ReadonlySet<string>;
   /** Server time, unix seconds: the `changed` of everything the request writes. */
   readonly now: number;
   /** Server time minus the client's. */
@@ -102,6 +118,8 @@ interface Run {
   readonly redenominated: Set<string>;
   /** Reminders whose markers were set to `deleted` and may now have no live markers left. */
   readonly checkedReminders: Set<string>;
+  /** Accounts whose holder (`role`) changed, so who may see their transactions did too. */
+  readonly reassigned: Set<string>;
 }
 
 /** The tag AqMoney uses for a month's total budget. */
@@ -187,7 +205,25 @@ const shiftChanged = (data: string, offset: number): string => {
   return Json.stringify({ ...document, changed: new Json.Num(String(changed - offset)) });
 };
 
+/**
+ * An object the writer may not change: it is on another user's personal account. A diff ignores
+ * it, as ZenMoney ignores writes to another user; a server-side write for a user fails.
+ */
+const refused = (run: Run, label: string) =>
+  run.strict
+    ? Effect.fail(
+        new ValidationError({
+          message: `Invalid object ${label}. It is on another user's personal account`,
+        }),
+      )
+    : Effect.void;
+
+/** Whether the writer may not touch an object with these money sides (see `refused`). */
+const closedTo = (run: Run, sides: Parameters<typeof Access.exposure>[1]) =>
+  run.viewer !== undefined && Access.exposure(run.hidden, sides) !== "open";
+
 const make = Effect.gen(function* () {
+  const db = yield* Database.Database;
   const documents = yield* Documents.Documents;
   const suggester = yield* TagSuggester.TagSuggester;
 
@@ -273,9 +309,10 @@ const make = Effect.gen(function* () {
       : Effect.map(newer(run, object, stored), (wins) => !wins);
 
   const putUser = Effect.fn("Sync.putUser")(function* (run: Run, object: Json.Members) {
-    // Writes to another user (a family member) are ignored: family accounting is not implemented.
-    if (Json.integer(object["id"]) !== run.space) return;
-    const id = String(run.space);
+    // A user writes their own settings only; writes to another user are ignored.
+    const self = run.viewer ?? run.space;
+    if (Json.integer(object["id"]) !== self) return;
+    const id = String(self);
     const user = yield* users.load(run, id);
     if (user === undefined || !(yield* newer(run, object, user.changed))) return;
     // Only the settings a user edits in the app (inferred); identity, login and subscription
@@ -289,7 +326,10 @@ const make = Effect.gen(function* () {
         "planSettings",
         "countryCode",
         "country",
-      ].flatMap((name) => (object[name] === undefined ? [] : [[name, object[name]]])),
+      ]
+        // A member's currency follows the main user's: budgets are shared and kept in it.
+        .filter((name) => name !== "currency" || self === run.space)
+        .flatMap((name) => (object[name] === undefined ? [] : [[name, object[name]]])),
     );
     const next = yield* users.overlay(user, settings);
     yield* users.save(run, id, { ...next, changed: run.now });
@@ -350,6 +390,7 @@ const make = Effect.gen(function* () {
       const debts = yield* documents.byField(run.space, "account", "type", ["debt"]);
       if (debts.length > 0) return yield* debtRule;
     }
+    if (run.viewer !== undefined && run.hidden.has(id)) return yield* refused(run, label);
     if (yield* skip(run, "account", id, object, stored?.changed)) return;
     // probe 266
     if (
@@ -402,19 +443,31 @@ const make = Effect.gen(function* () {
     // Null items in syncID are dropped; an empty list becomes null (probe 334).
     const keptSyncId = normalized.syncID?.filter((item) => item !== "");
     const syncID = keptSyncId !== undefined && keptSyncId.length > 0 ? keptSyncId : null;
+    // A holder is a user of the space, or none; anything else keeps the stored one. The server's
+    // own writes (an import) keep what they bring.
+    const role =
+      run.viewer === undefined || normalized.role === null || run.users.has(normalized.role)
+        ? normalized.role
+        : (stored?.role ?? null);
     run.touched.add(id);
     run.pushed.add(id);
     if (stored !== undefined && stored.instrument !== normalized.instrument) {
       run.redenominated.add(id);
     }
+    if (stored !== undefined && stored.role !== role) run.reassigned.add(id);
     yield* accounts.save(run, id, {
       ...normalized,
+      role,
       syncID,
       enableCorrection,
-      user: run.space,
+      user: author(run, stored),
       changed: run.now,
     });
   });
+
+  /** Who an object is credited to: its creator, kept on updates. */
+  const author = (run: Run, stored: { readonly user: number } | undefined) =>
+    stored?.user ?? run.viewer ?? run.space;
 
   const putTag = Effect.fn("Sync.putTag")(function* (run: Run, object: Json.Members) {
     const id = text(object["id"]);
@@ -560,6 +613,10 @@ const make = Effect.gen(function* () {
     if (yield* skip(run, "reminder", id, object, stored?.changed)) return;
     const income = yield* referencedAccount(run, "reminder", object, "incomeAccount");
     const outcome = yield* referencedAccount(run, "reminder", object, "outcomeAccount");
+    const sides = { incomeAccount: income.id, outcomeAccount: outcome.id };
+    if ((stored !== undefined && closedTo(run, stored)) || closedTo(run, sides)) {
+      return yield* refused(run, label);
+    }
     const reminder = yield* reminders.overlay(stored ?? Entities.newReminder, object);
     const legs = yield* fixLegs(run, reminder, income, outcome);
     let { points, step } = reminder;
@@ -594,7 +651,7 @@ const make = Effect.gen(function* () {
       ...legs,
       step,
       points,
-      user: run.space,
+      user: author(run, stored),
       changed: run.now,
     });
   });
@@ -606,6 +663,10 @@ const make = Effect.gen(function* () {
     if (yield* skip(run, "reminderMarker", id, object, stored?.changed)) return; // see putReminder
     const income = yield* referencedAccount(run, "reminderMarker", object, "incomeAccount");
     const outcome = yield* referencedAccount(run, "reminderMarker", object, "outcomeAccount");
+    const sides = { incomeAccount: income.id, outcomeAccount: outcome.id };
+    if ((stored !== undefined && closedTo(run, stored)) || closedTo(run, sides)) {
+      return yield* refused(run, label);
+    }
     const reminder = text(object["reminder"]);
     if (!(yield* documents.exists(run.space, "reminder", reminder))) {
       // A marker for an already-deleted reminder is silently dropped (probe 310); an unknown
@@ -627,7 +688,12 @@ const make = Effect.gen(function* () {
     if (!isCalendarDate(date)) return yield* wrongValue("date", label);
     const marker = yield* markers.overlay(stored ?? Entities.newReminderMarker, object);
     const legs = yield* fixLegs(run, marker, income, outcome);
-    yield* markers.save(run, id, { ...marker, ...legs, user: run.space, changed: run.now });
+    yield* markers.save(run, id, {
+      ...marker,
+      ...legs,
+      user: author(run, stored),
+      changed: run.now,
+    });
     if (!run.mirror && marker.state === "deleted") run.checkedReminders.add(reminder);
   });
 
@@ -657,6 +723,24 @@ const make = Effect.gen(function* () {
     if (yield* skip(run, "transaction", id, object, stored?.changed)) return; // see putReminder
     const income = yield* referencedAccount(run, "transaction", object, "incomeAccount");
     const outcome = yield* referencedAccount(run, "transaction", object, "outcomeAccount");
+    if (run.viewer !== undefined) {
+      // A new transfer may go to any account, another user's personal one included (ZenMoney's
+      // help); nothing else may touch one, and such a transfer is read-only once made.
+      const seen = Access.exposure(run.hidden, {
+        incomeAccount: income.id,
+        outcomeAccount: outcome.id,
+      });
+      // Into the hidden account only: money never leaves one through another user.
+      const transferOut =
+        stored === undefined &&
+        seen === "partial" &&
+        run.hidden.has(income.id) &&
+        income.type !== "debt" &&
+        outcome.type !== "debt";
+      if ((stored !== undefined && closedTo(run, stored)) || (seen !== "open" && !transferOut)) {
+        return yield* refused(run, label);
+      }
+    }
     const sent = yield* transactions.overlay(stored ?? Entities.newTransaction, object);
     const legs = yield* fixLegs(run, sent, income, outcome);
     if (legs.income === 0n && legs.outcome === 0n) {
@@ -706,7 +790,7 @@ const make = Effect.gen(function* () {
       reminderMarker,
       // A transfer between own accounts loses its payee (probe 217).
       payee: transfer ? null : legs.payee,
-      user: run.space,
+      user: author(run, stored),
       changed: run.now,
     };
     if (run.mirror) {
@@ -795,7 +879,7 @@ const make = Effect.gen(function* () {
     (
       run: Run,
       object: Json.Members,
-    ) => Effect.Effect<void, ValidationError | ServerError | Conflict | DatabaseError>
+    ) => Effect.Effect<void, ValidationError | ServerError | Conflict | Database.DatabaseError>
   > = {
     user: putUser,
     account: putAccount,
@@ -925,6 +1009,20 @@ const make = Effect.gen(function* () {
       for (const row of yield* markers.readAll(yield* on("reminderMarker"))) {
         const moved = { ...row, ...(yield* currencies(row)), changed: run.now };
         yield* markers.save(run, row.id, moved);
+      }
+    }
+    // Who may see what is on an account follows its holder: everything on a reassigned account is
+    // stamped anew, so every client reads it again under the new rule (sync/access.ts).
+    for (const id of run.reassigned) {
+      const on = (kind: Entities.Kind) => documents.onAccount(run.space, kind, id);
+      for (const row of yield* transactions.readAll(yield* on("transaction"))) {
+        yield* transactions.save(run, row.id, { ...row, changed: run.now });
+      }
+      for (const row of yield* reminders.readAll(yield* on("reminder"))) {
+        yield* reminders.save(run, row.id, { ...row, changed: run.now });
+      }
+      for (const row of yield* markers.readAll(yield* on("reminderMarker"))) {
+        yield* markers.save(run, row.id, { ...row, changed: run.now });
       }
     }
     // A reminder whose markers are all `deleted` is deleted with a reminder tombstone (probes 290, 315).
@@ -1136,21 +1234,30 @@ const make = Effect.gen(function* () {
     object: string,
     id: string,
   ) {
+    const label = `${object} ${id}`;
     switch (object) {
       case "transaction": {
         const transaction = yield* transactions.load(run, id);
         if (transaction === undefined || transaction.deleted) return;
+        if (closedTo(run, transaction)) return yield* refused(run, label);
         return yield* deleteTransaction(run, transaction);
       }
       case "tag":
         return yield* deleteTag(run, id);
       case "merchant":
         return yield* deleteMerchant(run, id);
-      case "reminder":
+      case "reminder": {
+        const reminder = yield* reminders.load(run, id);
+        if (reminder !== undefined && closedTo(run, reminder)) return yield* refused(run, label);
         return yield* deleteReminder(run, id);
-      case "reminderMarker":
+      }
+      case "reminderMarker": {
+        const marker = yield* markers.load(run, id);
+        if (marker !== undefined && closedTo(run, marker)) return yield* refused(run, label);
         return yield* deleteMarker(run, id);
+      }
       case "account":
+        if (run.viewer !== undefined && run.hidden.has(id)) return yield* refused(run, label);
         return yield* deleteAccount(run, id);
       // A budget is not deleted: a deletion of an existing one by "<tag>#<date>" left it in place
       // (probes 262, 263). Clients clear a budget by writing zero amounts without locks, which is
@@ -1195,11 +1302,36 @@ const make = Effect.gen(function* () {
    * in full, and the tombstones since the cursor. Times are moved to the client's clock.
    */
   const collect = Effect.fn("Sync.collect")(function* (run: Run, envelope: Envelope) {
-    const rows = yield* documents.changedSince(run.space, envelope.cursor, envelope.force);
+    // The request may have moved accounts between holders, so who sees what is settled anew.
+    const hidden = yield* hiddenTo(run.space, run.viewer ?? run.space, run.users);
+    const rows: Array<{ readonly kind: string; readonly data: string }> = [];
+    // What the viewer may no longer see goes out as a deletion, so it leaves their device (ours:
+    // what ZenMoney sends is not known).
+    const withdrawn: Array<Documents.Tombstone> = [];
+    for (const row of yield* documents.changedSince(run.space, envelope.cursor, envelope.force)) {
+      const data = Access.view(hidden, row.kind, row.data);
+      if (data !== undefined) {
+        rows.push({ kind: row.kind, data });
+      } else if (envelope.cursor > 0) {
+        const document = Json.parse(row.data);
+        const id = Json.isMembers(document) ? Json.label(document["id"]) : "";
+        withdrawn.push({ object: row.kind, id, stamp: run.now });
+      }
+    }
     const byKind = Map.groupBy(rows, (row) => row.kind);
+    // ZenMoney's clients read the first user as the signed-in one (ZenMoney's order, the web app's
+    // useUser), so the caller's own comes first and the other users of the space after.
+    const isSelf = (row: { readonly data: string }) => {
+      const user = Json.parse(row.data);
+      return Json.isMembers(user) && Json.integer(user["id"]) === (run.viewer ?? run.space);
+    };
+    const users = byKind.get("user") ?? [];
+    byKind.set("user", [...users.filter(isSelf), ...users.filter((row) => !isSelf(row))]);
     // Inferred: a full sync (cursor 0) carries no tombstones.
     const tombstones =
-      envelope.cursor > 0 ? yield* documents.tombstonesSince(run.space, envelope.cursor) : [];
+      envelope.cursor > 0
+        ? [...(yield* documents.tombstonesSince(run.space, envelope.cursor)), ...withdrawn]
+        : [];
     // The documents are spliced in as stored: they are already ZenMoney's bytes.
     const lists = [
       ...Entities.kinds.map(
@@ -1226,13 +1358,51 @@ const make = Effect.gen(function* () {
     return result;
   });
 
-  const start = (space: number, clientTime: number | undefined, strict: boolean, mirror = false) =>
+  /** The current users of a space: the main user and the members (users/Members.ts). */
+  const usersOf = (space: number) =>
+    db
+      .select({ id: zenUsers.id })
+      .from(zenUsers)
+      .where(or(eq(zenUsers.id, space), eq(zenUsers.parent, space)))
+      .pipe(
+        Effect.map((rows) => new Set(rows.map((row) => row.id))),
+        Database.failed("read the users of a space"),
+      );
+
+  /** The accounts personal to someone other than `viewer` (sync/access.ts). */
+  const hiddenTo = Effect.fn("Sync.hiddenTo")(function* (
+    space: number,
+    viewer: number,
+    users: ReadonlySet<number>,
+  ) {
+    // One user has nobody to hide anything from.
+    if (users.size < 2) return new Set<string>();
+    const rows = yield* documents.ofKinds(space, ["account"]);
+    return Access.hiddenAccounts(
+      viewer,
+      users,
+      yield* accounts.readAll(rows.map((row) => row.data)),
+    );
+  });
+
+  const start = Effect.fnUntraced(function* (
+    space: number,
+    viewer: number | undefined,
+    clientTime: number | undefined,
+    strict: boolean,
+    mirror = false,
+  ) {
+    const users = yield* usersOf(space);
+    const hidden = viewer === undefined ? new Set<string>() : yield* hiddenTo(space, viewer, users);
     // The clock is read inside the transaction: the database runs one at a time, so a write
     // committed after this moment carries a time >= now and the inclusive cursor still finds it.
-    Effect.map(Clock.currentTimeMillis, (millis): Run => {
+    return yield* Effect.map(Clock.currentTimeMillis, (millis): Run => {
       const now = Math.floor(millis / 1000);
       return {
         space,
+        viewer,
+        users,
+        hidden,
         now,
         offset: clientTime === undefined ? 0 : now - clientTime,
         strict,
@@ -1244,16 +1414,21 @@ const make = Effect.gen(function* () {
         renamed: new Set(),
         redenominated: new Set(),
         checkedReminders: new Set(),
+        reassigned: new Set(),
       };
     });
+  });
 
   return Sync.of({
-    diff: Effect.fn("Sync.diff")(function* (space: number, body: Json.Members) {
+    hidden: Effect.fn("Sync.hidden")(function* (caller: Access.Caller) {
+      return yield* hiddenTo(caller.space, caller.user, yield* usersOf(caller.space));
+    }),
+    diff: Effect.fn("Sync.diff")(function* (caller: Access.Caller, body: Json.Members) {
       const envelope = yield* parseEnvelope(body);
       return yield* documents
         .transaction(
           Effect.gen(function* () {
-            const run = yield* start(space, envelope.client, false);
+            const run = yield* start(caller.space, caller.user, envelope.client, false);
             yield* apply(run, body);
             return yield* collect(run, envelope);
           }),
@@ -1266,14 +1441,14 @@ const make = Effect.gen(function* () {
     push: Effect.fn("Sync.push")(function* (
       space: number,
       payload: unknown,
-      options?: { readonly mirror?: boolean },
+      options?: { readonly mirror?: boolean; readonly user?: number },
     ) {
       // Through JSON text, so numbers are read the way a request's are.
       const body = Json.parse(Json.stringify(payload));
       if (!Json.isMembers(body)) return;
       yield* documents.transaction(
         Effect.gen(function* () {
-          const run = yield* start(space, undefined, true, options?.mirror);
+          const run = yield* start(space, options?.user, undefined, true, options?.mirror);
           yield* apply(run, body);
         }),
       );

@@ -11,6 +11,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import * as Authentication from "../auth/Authentication.ts";
 import * as ZenMoney from "../http/zenmoney.ts";
+import * as Access from "../sync/access.ts";
 import * as Json from "../json/Json.ts";
 import * as Banks from "./Banks.ts";
 import type { Plugin } from "./Catalog.ts";
@@ -102,13 +103,15 @@ const route = (path: HttpRouter.PathInput, handlers: { readonly [method: string]
         const handler = handlers[request.method];
         if (handler === undefined) return refusal(405, "method_not_allowed");
         const authentication = yield* Authentication.Authentication;
-        const user = yield* authentication.authenticate(request.headers);
+        // Bank connections write into any account, so they are the main user's (sync/access.ts).
+        const user = yield* Access.mainSpace(yield* authentication.authenticate(request.headers));
         const { id = "" } = yield* HttpRouter.params;
         return yield* handler({ user, id, body: ZenMoney.readJson(request, ZenMoney.smallBody) });
       },
       Effect.catchTags({
         Unauthorized: () => Effect.succeed(refusal(401, "unauthorized")),
         TooManyRequests: () => Effect.succeed(refusal(429, "too_many_requests")),
+        MainUserOnly: () => Effect.succeed(refusal(403, "main_user_only")),
         BodyTooLarge: () => Effect.succeed(refusal(413, "invalid_request")),
         InvalidBody: () => Effect.succeed(refusal(400, "invalid_request")),
         SchemaError: () => Effect.succeed(refusal(400, "invalid_request")),

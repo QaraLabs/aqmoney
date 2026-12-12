@@ -51,6 +51,8 @@ export function TransactionRow({ transaction: t, ledger, planned, ...props }: Tr
       detail = [label];
   }
   if (t.comment) detail.push(t.comment);
+  // on a shared account, who entered it
+  detail.push(ledger.enteredBy(t.user) ?? null);
   if (t.deleted) detail.unshift(m.tx_deleted());
 
   const description = detail.filter(Boolean).join(" · ");

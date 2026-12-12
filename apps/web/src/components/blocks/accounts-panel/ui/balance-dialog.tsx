@@ -32,6 +32,7 @@ import {
 } from "../lib/set-balance.ts";
 
 const MODES = ["adjust", "silent"] as const;
+const VISIBILITY = ["general", "personal"] as const;
 
 /** Asks what the account actually holds, and whether the difference is recorded as a transaction. */
 export function BalanceDialog({
@@ -53,6 +54,22 @@ export function BalanceDialog({
   const currency = ledger.currencyOf(account.instrument);
   const target = parseBalance(text);
   const difference = target === null ? 0 : target - toUnits(account.balance);
+
+  // an account nobody shares has no one to hide from; the server keeps a personal one's name only for the others
+  const shared = ledger.users.length > 1;
+  const visibility = account.role === ledger.user.id ? "personal" : "general";
+  const setVisibility = (next: (typeof VISIBILITY)[number]) =>
+    saveAccount.mutate(
+      { ...account, role: next === "personal" ? ledger.user.id : null },
+      {
+        onError: () =>
+          toast.add({
+            title: m.editor_save_failed(),
+            description: m.editor_undone(),
+            type: "error",
+          }),
+      },
+    );
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -114,6 +131,24 @@ export function BalanceDialog({
               <ToggleGroupItem value="adjust">{m.balance_mode_adjust()}</ToggleGroupItem>
               <ToggleGroupItem value="silent">{m.balance_mode_silent()}</ToggleGroupItem>
             </SegmentedControl>
+          )}
+          {shared && (
+            <Field>
+              <FieldLabel>{m.account_visibility()}</FieldLabel>
+              <SegmentedControl
+                aria-label={m.account_visibility()}
+                value={visibility}
+                values={VISIBILITY}
+                onValueChange={setVisibility}
+                className="self-start"
+              >
+                <ToggleGroupItem value="general">{m.account_visibility_general()}</ToggleGroupItem>
+                <ToggleGroupItem value="personal">
+                  {m.account_visibility_personal()}
+                </ToggleGroupItem>
+              </SegmentedControl>
+              <FieldDescription>{m.account_visibility_description()}</FieldDescription>
+            </Field>
           )}
           {mode === "adjust" ? (
             <Field>

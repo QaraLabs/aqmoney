@@ -33,8 +33,8 @@ const suggest = Effect.fnUntraced(
     const body = yield* ZenMoney.readJsonValue(request, ZenMoney.smallBody);
     // Recorded in probe 336: scalar JSON values are refused as invalid_request.
     if (!Array.isArray(body) && !Json.isMembers(body)) return ZenMoney.invalidRequest(400);
-    const user = yield* authentication.authenticate(request.headers);
-    const answer = yield* suggest.answer(user, body);
+    const { space } = yield* authentication.authenticate(request.headers);
+    const answer = yield* suggest.answer(space, body);
     return ZenMoney.json(200, Json.stringify(answer), ZenMoney.allowOrigin);
   },
   Effect.catchTags({

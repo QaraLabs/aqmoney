@@ -99,6 +99,11 @@ export class Auth extends Context.Service<
       password: Redacted.Redacted<string>,
     ) => Effect.Effect<void, UserNotFound | PasswordRefused>;
     /**
+     * Deletes a login with its sessions and OAuth tokens. Its ZenMoney user must be gone first
+     * (users/Members.ts): nothing else refers to a login.
+     */
+    readonly deleteUser: (id: string) => Effect.Effect<void>;
+    /**
      * A new session of the user with this email, for a client that cannot sign in: its token is
      * a bearer token of the ZenMoney-compatible API. It lives as a signed-in session does: until
      * `expiresAt`, moved forward while the token is in use.
@@ -324,6 +329,13 @@ const make = Effect.gen(function* () {
       });
       if (!found) return yield* new UserNotFound();
     }),
+    deleteUser: (id) =>
+      Effect.promise(async () => {
+        const { internalAdapter } = await auth.$context;
+        await internalAdapter.deleteUserSessions(id);
+        // The OAuth tokens and the password go with the row (persistence/schema/auth.ts cascades).
+        await db.delete(authSchema.user).where(eq(authSchema.user.id, id));
+      }),
     createToken: Effect.fn("Auth.createToken")(function* (email: string) {
       const session = yield* Effect.promise(async () => {
         const { internalAdapter } = await auth.$context;

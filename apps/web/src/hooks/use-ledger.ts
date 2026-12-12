@@ -6,13 +6,16 @@ import { useInstruments, type Instrument } from "#/shared/api/zenmoney/instrumen
 import { useMerchants, type Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import { useSyncStatus, type SyncError } from "#/shared/api/zenmoney/sync.ts";
 import { useTags, type Tag } from "#/shared/api/zenmoney/tags.ts";
-import { useUser, type User } from "#/shared/api/zenmoney/user.ts";
+import { useUsers, userName, type User } from "#/shared/api/zenmoney/user.ts";
 
 // The reference data every screen reads together: the user's main currency, the instruments (rates and symbols),
 // accounts, categories and payees, with lookups by id. One hook so each region has one loading and one error state.
 
 export interface Ledger {
+  /** The signed-in user. */
   readonly user: User;
+  /** Everyone who shares the account, the signed-in user first; one user for an account nobody shares. */
+  readonly users: readonly User[];
   /** The main currency: totals are converted into it. */
   readonly currency: InstrumentId;
   readonly instruments: ReadonlyMap<InstrumentId, Instrument>;
@@ -24,6 +27,8 @@ export interface Ledger {
   readonly tagsById: ReadonlyMap<string, Tag>;
   readonly merchants: readonly Merchant[];
   readonly merchantsById: ReadonlyMap<string, Merchant>;
+  /** Who entered a transaction, when the account is shared; undefined for an account nobody shares. */
+  readonly enteredBy: (id: number) => string | undefined;
   /** Symbol and code of an instrument, for `Amount`. */
   readonly currencyOf: (instrument: InstrumentId) => CurrencyInfo;
 }
@@ -37,7 +42,8 @@ export type LedgerState =
 const UNKNOWN_CURRENCY: CurrencyInfo = { shortTitle: "¤" };
 
 export function useLedger(): LedgerState {
-  const user = useUser().data;
+  const users = useUsers().data;
+  const user = users?.[0];
   const instruments = useInstruments().data;
   const allAccounts = useAccounts({ archived: true }).data;
   const tags = useTags().data;
@@ -45,9 +51,10 @@ export function useLedger(): LedgerState {
   const { error } = useSyncStatus();
 
   const ledger = useMemo((): Ledger | undefined => {
-    if (!user || !instruments || !allAccounts || !tags || !merchants) return undefined;
+    if (!users || !user || !instruments || !allAccounts || !tags || !merchants) return undefined;
     return {
       user,
+      users,
       currency: user.currency,
       instruments,
       accounts: allAccounts.filter((a) => !a.archive),
@@ -56,9 +63,13 @@ export function useLedger(): LedgerState {
       tagsById: new Map(tags.map((t) => [t.id, t])),
       merchants,
       merchantsById: new Map(merchants.map((m) => [m.id, m])),
+      enteredBy: (id) => {
+        const by = users.length > 1 ? users.find((u) => u.id === id) : undefined;
+        return by && userName(by);
+      },
       currencyOf: (id) => instruments.get(id) ?? UNKNOWN_CURRENCY,
     };
-  }, [user, instruments, allAccounts, tags, merchants]);
+  }, [users, user, instruments, allAccounts, tags, merchants]);
 
   if (ledger) return { status: "ready", ledger };
   if (error) return { status: "error", error };

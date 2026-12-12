@@ -49,6 +49,22 @@ export function groupAccounts(accounts: Iterable<Account>): AccountGroupRows[] {
 }
 
 /**
+ * The other user an account is personal to, as the server decides it (docs/internals/shared-access.md): `role` names
+ * a user of this account who is not `self`. Undefined for a general account, one's own, or a `role` naming nobody
+ * here. The server sends such an account as its name only and refuses changes to it and to what is on it.
+ */
+export function otherHolder(
+  account: Pick<Account, "role">,
+  users: readonly { readonly id: number }[],
+  self: number,
+): number | undefined {
+  const { role } = account;
+  return role !== null && role !== self && users.some((user) => user.id === role)
+    ? role
+    : undefined;
+}
+
+/**
  * Accounts with their server-computed `balance` (native currency). Archived ones only with `archived: true`.
  * `balance` updates when the server answers a save, not optimistically.
  */
