@@ -5,18 +5,22 @@ now, and the list differs: compatibility with ZenMoney's names is not a goal, th
 models. A model has to be able to make any change a person can make in the app, and every
 definition and result costs it context, so both are kept short. No tool was ever called on
 ZenMoney's server, so what a tool does and returns is our own; [unknowns.md](unknowns.md) lists
-the open points.
+the open points. Financial context keeps separate tools for reading records, saving them, and
+calculating goal progress, so each call has one intended effect and its own tool annotations.
 
 ## Transport
 
-- `/mcp` is Effect's MCP server (`effect/ai/McpServer`) over streamable HTTP: `initialize`
-  (versions 2025-11-25, 2025-06-18, 2025-03-26; an unknown one gets 2025-11-25), `ping`,
-  `tools/list`, `tools/call`. A notification is 202 without a body, `GET` is 405.
-- It keeps sessions, in memory: `initialize` answers an `Mcp-Session-Id` header, and a later
-  request without it is 400. A restart ends every session, and a client starts over with
-  `initialize`.
-- `Origin`, when sent, must be the public URL (403 otherwise). An unsupported
-  `MCP-Protocol-Version` header is 400. A body over 4 MiB is refused.
+- `/mcp` uses Effect's MCP server (`effect/ai/McpServer`) over Streamable HTTP.
+  The [2026-07-28 revision](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
+  supports `server/discover`, `tools/list`, `tools/call` and `ping` without a session.
+  Effect verifies the protocol version and routing headers against the request body.
+- The 2025-11-25, 2025-06-18 and 2025-03-26 revisions use `initialize` and an in-memory
+  `Mcp-Session-Id`. An unknown version in `initialize` gets 2025-11-25. Clients using these
+  revisions initialise again after a restart. An accepted notification is 202 without a body.
+- The catalog follows its checked-in order across revisions. The 2026 revision lets clients
+  cache the tool list privately for one minute. Tool calls carry no cache hint.
+- `GET` is 405. `Origin`, when sent, must be the public URL (403 otherwise). A body over
+  4 MiB is refused.
 - Auth comes first: any bearer token `/v8/diff/` takes, a session's or an OAuth access token.
   Without one the answer is ZenMoney's 401 (probes 229, 230), with our public URL in
   `resource_metadata`; the document it names is served by `oauth/`. ZenMoney refused its diff
@@ -67,7 +71,9 @@ the open points.
 - `list_*`: offset cursors. Transactions sort by date, then creation, then id. `isReviewed:
   false` means unreviewed and changed since midnight seven days ago at UTC-12.
 - `list_transactions`: `fields` returns only the named ones and `id`. `originalPayee` is left out
-  when it equals `payee`.
+  when it equals `payee`. On 2026-07-28, the default limit is 20 and the lookup tables
+  are included when `includeReferences` is true. Earlier revisions default to 30 and include
+  the lookup tables unless `includeReferences` is false.
 - `list_categories`: roots by name, then children by name.
 - `delete`: transactions, schedules, planned payments, categories, merchants, goals and records in
   one atomic call. Accounts are not deleted, which would take their history: they are archived. A

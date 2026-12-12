@@ -40,6 +40,7 @@ import { getTransactionReceipts, listTransactions, upsertTransactions } from "./
 export type Run = (
   call: Call,
   args: unknown,
+  compact: boolean,
 ) => Effect.Effect<
   object,
   ToolError | ValidationError | Sync.ServerError | Sync.Conflict | DatabaseError
