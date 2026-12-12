@@ -183,16 +183,15 @@ export const client = Effect.gen(function* () {
     return members(JSON.parse(response.text));
   });
 
-  /** Runs a tool: its structuredContent, or the text of its refusal. */
+  /** Runs a tool: its result, or the text of its refusal. */
   const call = Effect.fnUntraced(function* (name: string, args: unknown) {
     const response = yield* rpc("tools/call", { name, arguments: args });
     assert.isUndefined(response["error"], `${name}: protocol error`);
     const result = members(response["result"]);
     const content = text(members(list(result["content"])[0])["text"]);
     if (result["isError"] === true) return { result: undefined, error: content };
-    const structured = members(result["structuredContent"]);
-    assert.deepStrictEqual(members(JSON.parse(content)), structured, `${name}: text content`);
-    return { result: structured, error: "" };
+    assert.isUndefined(result["structuredContent"], `${name}: the result is sent once`);
+    return { result: members(JSON.parse(content)), error: "" };
   });
 
   /** Runs a tool that must succeed. */

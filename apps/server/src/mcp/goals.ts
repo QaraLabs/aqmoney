@@ -284,28 +284,21 @@ export const upsertFinancialContextItems = Effect.fnUntraced(function* (call: Ca
   };
 });
 
-// ---- delete_financial_context_items ----
+// ---- delete ----
 
-const deleteArguments = decode(
-  Schema.Struct({ items: absent(Schema.Array(Schema.Struct({ id: Text, type: Text }))) }),
-);
-
-export const deleteFinancialContextItems = Effect.fnUntraced(function* (call: Call, args: unknown) {
-  const input = yield* deleteArguments(args);
-  const items = yield* count("items", input.items ?? [], 1, 200);
+export const deleteContext = Effect.fnUntraced(function* (call: Call, ids: ReadonlyArray<string>) {
   const known = new Map((yield* call.contextItems).map((item) => [item.id, item]));
   const results = [];
-  for (const [i, { id, type }] of items.entries()) {
+  for (const [i, id] of ids.entries()) {
     const item = known.get(id);
-    if (item === undefined) return yield* fail(`items[${i}]: unknown item ${id}`);
-    if (item.type !== type) return yield* fail(`items[${i}].type: item ${id} is a ${item.type}`);
+    if (item === undefined) return yield* fail(`contextIds[${i}]: unknown item ${id}`);
     results.push({ id, status: item.deleted ? "already_deleted" : "deleted" });
   }
   // Records that mention a deleted goal stay.
   yield* call.deleteContextItems(
     results.filter((result) => result.status === "deleted").map((result) => result.id),
   );
-  return { results };
+  return results;
 });
 
 // ---- get_goal_progress ----

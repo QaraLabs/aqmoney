@@ -51,6 +51,28 @@ export const getUser = Effect.fnUntraced(function* (call: Call, args: unknown) {
   return yield* userOut(call);
 });
 
+// ---- update_user ----
+
+const settingsArguments = decode(
+  Schema.Struct({ currency: absent(Text), monthStartDay: absent(Schema.Int) }),
+);
+
+/** The two settings a client may change on its own user. */
+export const updateUser = Effect.fnUntraced(function* (call: Call, args: unknown) {
+  const input = yield* settingsArguments(args);
+  const monthStartDay = input.monthStartDay ?? call.user.monthStartDay;
+  const currency =
+    input.currency === undefined || input.currency === null
+      ? call.user.currency
+      : yield* call.instrument(input.currency, "currency");
+  if (input.monthStartDay !== undefined && (monthStartDay < 1 || monthStartDay > 31)) {
+    return yield* fail("monthStartDay: must be 1-31");
+  }
+  const user = { ...call.user, currency, monthStartDay, changed: call.now };
+  yield* call.push({ user: [user] });
+  return yield* userOut({ ...call, user });
+});
+
 // ---- accounts ----
 
 /** The tools call the protocol's "ccard" a card; the other types keep their names. */

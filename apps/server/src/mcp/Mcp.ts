@@ -28,7 +28,7 @@ export interface Result {
   readonly isError: boolean;
 }
 
-/** ZenMoney's MCP tools over a user's data (docs/protocol/mcp-implementation.md). */
+/** The MCP tools over a user's data (docs/protocol/mcp-implementation.md). */
 export class Mcp extends Context.Service<
   Mcp,
   {
@@ -48,11 +48,16 @@ export class Mcp extends Context.Service<
 
 const refused = (text: string): Result => ({ text, isError: true });
 
-/** JSON with every bigint, an amount, as the exact decimal number. */
+/**
+ * JSON with every bigint, an amount, as the exact decimal number. What says nothing is left
+ * out, for it is most of a row: null, no extra tags, no receipt.
+ */
 const stringify = (value: unknown): string =>
-  JSON.stringify(value, (_key, member: unknown) =>
-    typeof member === "bigint" ? JSON.rawJSON(Money.format(member)) : member,
-  );
+  JSON.stringify(value, (key, member: unknown) => {
+    if (typeof member === "bigint") return JSON.rawJSON(Money.format(member));
+    if (member === null || (key === "hasReceipt" && member === false)) return undefined;
+    return key === "tagIds" && Array.isArray(member) && member.length === 0 ? undefined : member;
+  });
 
 const make = Effect.gen(function* () {
   const documents = yield* Documents.Documents;

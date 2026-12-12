@@ -1,9 +1,11 @@
 # Our MCP server (`src/mcp`)
 
-How this server answers ZenMoney's MCP tools. ZenMoney publishes the tools' names, descriptions
-and input schemas (`src/mcp/catalog.json`), and the recordings show its 401 and nothing else: no
-tool was ever called there. What a tool does and what it returns is therefore our reading of the
-contract, not ZenMoney's behaviour; [unknowns.md](unknowns.md) lists the open points.
+The tools started as ZenMoney's: `src/mcp/catalog.json` was its published list. They are ours
+now, and the list differs: compatibility with ZenMoney's names is not a goal, the clients are
+models. A model has to be able to make any change a person can make in the app, and every
+definition and result costs it context, so both are kept short. No tool was ever called on
+ZenMoney's server, so what a tool does and returns is our own; [unknowns.md](unknowns.md) lists
+the open points.
 
 ## Transport
 
@@ -22,10 +24,11 @@ contract, not ZenMoney's behaviour; [unknowns.md](unknowns.md) lists the open po
 - A tool that refuses answers a result with `isError: true` and one line of text. An unknown tool
   is JSON-RPC -32602. A failure of ours is the JSON-RPC internal error, and the log names the
   tool and nothing of the call.
-- A result is the JSON as text and the same as `structuredContent`. In the text an amount is
-  printed exactly; `structuredContent` holds it as a JSON number.
-- The tool list is ZenMoney's, in its order, with its schemas. Arguments are checked by our own
-  schemas, which refuse an unknown property; the message starts with `invalid arguments:`.
+- A result is the JSON as text, once: no `structuredContent` and no `outputSchema`. Amounts are
+  printed exactly. A member that is null is left out, as are an empty `tagIds` and a false
+  `hasReceipt`.
+- Arguments are checked by our own schemas, which refuse an unknown property; the message starts
+  with `invalid arguments:`.
 
 ## Writes
 
@@ -63,8 +66,16 @@ contract, not ZenMoney's behaviour; [unknowns.md](unknowns.md) lists the open po
 
 - `list_*`: offset cursors. Transactions sort by date, then creation, then id. `isReviewed:
   false` means unreviewed and changed since midnight seven days ago at UTC-12.
-- `list_categories`: roots by name, then children by name. `balanceAdjustmentCategoryId` is null:
-  we have no correction category.
+- `list_transactions`: `fields` returns only the named ones and `id`. `originalPayee` is left out
+  when it equals `payee`.
+- `list_categories`: roots by name, then children by name.
+- `delete`: transactions, schedules, planned payments, categories, merchants, goals and records in
+  one atomic call. Accounts are not deleted, which would take their history: they are archived. A
+  category takes its subcategories and budgets and leaves its operations untagged. A merchant's
+  operations are unlinked first, so its name stays as their payee. There is no merge: a client
+  re-tags, then deletes.
+- `update_user`: the main currency and `monthStartDay`, the two fields ZenMoney lets a client
+  change. Budgets are not converted.
 - `upsert_categories`: the two-level rule is checked on the state after the batch.
 - `search_merchants`: saved merchants and past payees only, for there is no public brand base;
   `countryCode` is taken and ignored. A name is matched as written and in Latin letters: exact,
@@ -91,13 +102,13 @@ contract, not ZenMoney's behaviour; [unknowns.md](unknowns.md) lists the open po
   `budget` is the category's budget, else the sum of its children's; a section's is the total
   budget's row, else the sum of the roots'. Every amount is converted at its own date's rate.
   `planSettings` is not applied.
-- `upsert_monthly_report_budgets`: sets one side and unlocks it. 0 clears it; the row stays,
-  with a zero amount, because the diff cannot delete a budget.
+- `upsert_monthly_report_budgets`: sets one side and locks it, an exact limit as the app writes
+  one. 0 clears it; the row stays, unlocked with a zero amount, because the diff cannot delete a
+  budget.
 - `get_instrument_rates`: the last rate on or before the date, else the first later one, else
   the dictionary's; `null` when a currency has none.
-- `search_help`: always empty, with a note. We have no articles and invent none.
 - `get_transaction_receipts`: there is no receipt store. A transaction with a saved `qrCode`
-  answers that and `items: null`; the others are in `notFound`.
+  answers that alone; the others are in `notFound`.
 - Financial context: table `mcp_context_items`, deleted softly. An item is `{type: "record",
   description, relatedGoals}` or `{type: "goal", goalType, title, amount, instrument, startDate,
   targetDate, accountIds | accountPresetType, completionDate}`. A new goal is in the user's

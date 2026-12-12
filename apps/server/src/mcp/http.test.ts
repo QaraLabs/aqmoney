@@ -77,7 +77,7 @@ it.effect("shakes hands and answers the protocol's own requests", () =>
   }).pipe(Effect.provide(layerServer)),
 );
 
-it.effect("publishes ZenMoney's 24 tools", () =>
+it.effect("publishes its tools", () =>
   Effect.gen(function* () {
     const mcp = yield* client;
     const tools = list(members((yield* mcp.rpc("tools/list"))["result"])["tools"]).map(members);
@@ -85,34 +85,33 @@ it.effect("publishes ZenMoney's 24 tools", () =>
       tools.map((tool) => tool["name"]),
       [
         "get_user",
+        "update_user",
         "list_accounts",
         "get_account_balances",
         "list_categories",
         "list_transactions",
         "upsert_transactions",
-        "delete_transactions",
         "upsert_accounts",
         "upsert_categories",
-        "create_merchant",
+        "upsert_merchant",
         "search_merchants",
         "search_financial_institutions",
         "list_scheduled_transactions",
         "upsert_scheduled_transactions",
-        "delete_scheduled_transactions",
         "get_monthly_report",
         "upsert_monthly_report_budgets",
         "get_instrument_rates",
-        "search_help",
         "get_transaction_receipts",
         "list_financial_context_items",
         "upsert_financial_context_items",
-        "delete_financial_context_items",
         "get_goal_progress",
+        "delete",
       ],
     );
     const properties = (schema: unknown) => members(members(schema)["properties"]);
     for (const tool of tools) {
       const name = text(tool["name"]);
+      assert.notStrictEqual(text(tool["title"]), "", name);
       assert.notStrictEqual(text(tool["description"]), "", name);
       const schema = members(tool["inputSchema"]);
       assert.strictEqual(schema["type"], "object", name);
@@ -126,18 +125,13 @@ it.effect("publishes ZenMoney's 24 tools", () =>
     const hints = (name: string) => members(tool(name)["annotations"]);
     assert.strictEqual(hints("list_transactions")["readOnlyHint"], true);
     assert.strictEqual(hints("upsert_transactions")["readOnlyHint"], false);
-    assert.strictEqual(hints("delete_transactions")["destructiveHint"], true);
-    // The schema is ZenMoney's as it is, not one derived from ours.
+    assert.strictEqual(hints("delete")["destructiveHint"], true);
+    // The schema is the catalog's as it is, not one derived from ours.
     const transaction = members(
       properties(tool("upsert_transactions")["inputSchema"])["transactions"],
     );
     const side = members(properties(transaction["items"])["income"]);
     assert.deepStrictEqual(side["required"], ["amount"]);
-    assert.deepStrictEqual(properties(side)["amount"], {
-      type: "number",
-      minimum: 0.01,
-      maximum: 999999999999999,
-      description: "Rounded to 4 decimals, ties away from zero",
-    });
+    assert.deepStrictEqual(properties(side)["amount"], { type: "number", minimum: 0.01 });
   }).pipe(Effect.provide(layerServer)),
 );

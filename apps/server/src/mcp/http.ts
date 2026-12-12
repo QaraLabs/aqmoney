@@ -1,6 +1,6 @@
 // `/mcp`: the tools over MCP's streamable HTTP, on Effect's own MCP server. It speaks JSON-RPC,
 // negotiates the protocol version and keeps the sessions; the tools come from the `Mcp` service
-// as a tool source, so they publish ZenMoney's input schemas as they are and answer a refused
+// as a tool source, so they publish the catalog's input schemas as they are and answer a refused
 // call as a tool result the model can read.
 import * as ByteSize from "effect/ByteSize";
 import * as Cause from "effect/Cause";
@@ -46,7 +46,7 @@ const unauthorized = (publicUrl: string, invalidToken: boolean) =>
   });
 
 const instructions =
-  "Tools for the authenticated user's personal finance records (accounts, transactions, categories, scheduled payments, monthly budgets, goals). Amounts are decimals with up to four places; currencies are ISO codes; dates are YYYY-MM-DD. Lists return {data, references, nextCursor}: pass nextCursor back to get the next page. Writes are atomic per call; creations need a requestId (UUID) so a retry does not create duplicates. Before answering questions about goals, plans or the user's financial situation, read list_financial_context_items; use get_goal_progress for numbers. Nothing here synchronises banks.";
+  "Tools for the user's personal finance records. Amounts are decimals with up to four places, currencies ISO codes, dates YYYY-MM-DD. A field left out of a result is null or empty; no nextCursor means the last page. Writes are atomic per call; creating needs a requestId (UUID) so a retry does not duplicate. Before discussing goals, plans or the user's financial situation, read list_financial_context_items; use get_goal_progress for numbers. Nothing here synchronises banks.";
 
 /** A request carries one message or a small batch of them, never a file. */
 const maxBody = ByteSize.mebibytes(4);
@@ -101,8 +101,6 @@ const layerTools = Layer.unwrap(
           const { text, isError } = yield* mcp.call(user, name, args);
           return new McpSchema.CallToolResult({
             content: [{ type: "text", text }],
-            // The same result as plain JSON: its numbers are doubles, the text's are exact.
-            ...(!isError && { structuredContent: JSON.parse(text) }),
             isError,
           });
         }).pipe(

@@ -1,5 +1,5 @@
 // Categories, merchants, institutions and help: list_categories, upsert_categories,
-// create_merchant, search_merchants, search_financial_institutions and search_help.
+// upsert_merchant, search_merchants and search_financial_institutions, and deleting both.
 import { randomUUID } from "node:crypto";
 
 import * as Effect from "effect/Effect";
@@ -31,8 +31,6 @@ const categoryOut = (tag: Entities.Tag) => ({
   isIncome: tag.showIncome,
   isExpense: tag.showOutcome,
   isArchived: tag.archive,
-  budgetIncome: tag.budgetIncome,
-  budgetExpense: tag.budgetOutcome,
   icon: tag.icon ?? undefined,
   color: tag.color ?? undefined,
 });
@@ -160,22 +158,81 @@ export const upsertCategories = Effect.fnUntraced(function* (call: Call, args: u
   };
 });
 
-// ---- create_merchant ----
+// ---- upsert_merchant ----
 
-const merchantArguments = decode(Schema.Struct({ name: absent(Text) }));
+const merchantArguments = decode(Schema.Struct({ id: absent(Text), name: absent(Text) }));
 
-export const createMerchant = Effect.fnUntraced(function* (call: Call, args: unknown) {
-  const name = words((yield* merchantArguments(args)).name ?? "").join(" ");
+export const upsertMerchant = Effect.fnUntraced(function* (call: Call, args: unknown) {
+  const input = yield* merchantArguments(args);
+  const name = words(input.name ?? "").join(" ");
   if (name === "") return yield* fail("name: must not be empty");
+  const stored = input.id ? (yield* call.merchants).get(input.id) : undefined;
+  if (input.id && stored === undefined) return yield* fail(`id: unknown merchant ${input.id}`);
   const existing = yield* merchantByName(call, name);
-  if (existing !== undefined) {
+  if (existing !== undefined && existing.id !== stored?.id) {
+    if (stored !== undefined) return yield* fail(`name: merchant ${existing.id} already has it`);
     return { status: "already_exists", merchant: { id: existing.id, name: existing.title } };
   }
-  const id = randomUUID();
+  const base = stored ?? { ...Entities.newMerchant, id: randomUUID(), user: call.space };
+  yield* call.push({ merchant: [{ ...base, title: name, changed: call.now }] });
+  return { status: stored ? "updated" : "created", merchant: { id: base.id, name } };
+});
+
+// ---- delete ----
+
+export const deleteCategories = Effect.fnUntraced(function* (
+  call: Call,
+  ids: ReadonlyArray<string>,
+) {
+  const tags = yield* call.tags;
+  const results = [];
+  for (const [i, id] of ids.entries()) {
+    const live = tags.has(id);
+    if (!live && !(yield* call.tombstoned("tag", id))) {
+      return yield* fail(`categoryIds[${i}]: unknown category ${id}`);
+    }
+    results.push({ id, status: live ? "deleted" : "already_deleted" });
+  }
   yield* call.push({
-    merchant: [{ ...Entities.newMerchant, id, user: call.space, title: name, changed: call.now }],
+    deletion: results
+      .filter((result) => result.status === "deleted")
+      .map(({ id }) => ({ object: "tag", id })),
   });
-  return { status: "created", merchant: { id, name } };
+  return results;
+});
+
+export const deleteMerchants = Effect.fnUntraced(function* (
+  call: Call,
+  ids: ReadonlyArray<string>,
+) {
+  const results = [];
+  for (const [i, id] of ids.entries()) {
+    const merchant = (yield* call.merchants).get(id);
+    if (merchant === undefined) {
+      if (!(yield* call.tombstoned("merchant", id))) {
+        return yield* fail(`merchantIds[${i}]: unknown merchant ${id}`);
+      }
+      results.push({ id, status: "already_deleted" });
+      continue;
+    }
+    // Deleting clears the payee of what names the merchant, so it is unlinked first and keeps the
+    // name as its payee text, as the app does.
+    const unlinked = <T extends { readonly payee: string | null }>(row: T) => ({
+      ...row,
+      merchant: null,
+      payee: row.payee ?? merchant.title,
+      changed: call.now,
+    });
+    const linked = yield* call.where(kinds.transaction, "merchant", [id]);
+    yield* call.push({
+      transaction: linked.filter((row) => !row.deleted).map(unlinked),
+      reminder: (yield* call.where(kinds.reminder, "merchant", [id])).map(unlinked),
+      reminderMarker: (yield* call.where(kinds.reminderMarker, "merchant", [id])).map(unlinked),
+    });
+    yield* call.push({ deletion: [{ object: "merchant", id }] });
+    results.push({ id, status: "deleted" });
+  }
+  return results;
 });
 
 // ---- search_merchants ----
@@ -298,22 +355,4 @@ export const searchFinancialInstitutions = Effect.fnUntraced(function* (call: Ca
     .map(({ out }) => out);
   const { rows, nextCursor } = pageOf(hits, page);
   return { data: rows, references: {}, nextCursor };
-});
-
-// ---- search_help ----
-
-const helpArguments = decode(
-  Schema.Struct({ query: absent(Text), limit: absent(Schema.Int), topic: absent(Text) }),
-);
-
-export const searchHelp = Effect.fnUntraced(function* (_call: Call, args: unknown) {
-  const input = yield* helpArguments(args);
-  const limit = input.limit ?? 1;
-  if (limit < 1 || limit > 20) return yield* fail("limit: 1-20");
-  if ((input.topic ?? "refunds") !== "refunds") return yield* fail("topic: refunds");
-  return {
-    data: [],
-    nextCursor: null,
-    note: "This server has no support articles yet. Answer from the tool descriptions or say that help is unavailable.",
-  };
 });

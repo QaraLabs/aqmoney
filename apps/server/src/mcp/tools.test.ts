@@ -171,7 +171,8 @@ scenario("transactions", (mcp) =>
     assert.strictEqual(yield* mcp.balance(wallet), 50.4);
     const transfer = members(created[2]?.["transaction"]);
     // A transfer carries no category.
-    assert.deepInclude(transfer, { type: "transfer", categoryId: null, isReviewed: false });
+    assert.isUndefined(transfer["categoryId"]);
+    assert.deepInclude(transfer, { type: "transfer", isReviewed: false });
     assert.strictEqual(members(transfer["income"])["instrument"], "USD");
     const expense = text(created[0]?.["id"]);
     const retry = results(
@@ -226,7 +227,7 @@ scenario("transactions", (mcp) =>
     const all = yield* mcp.ok("list_transactions", { from: "2026-03-01", to: "2026-03-31" });
     assert.lengthOf(data(all), 3);
     assert.strictEqual(members(data(all)[0])["date"], "2026-03-11");
-    assert.isNull(all["nextCursor"]);
+    assert.isUndefined(all["nextCursor"]);
     const references = members(all["references"]);
     assert.strictEqual(members(members(references["accounts"])[card])["name"], "Card");
     assert.strictEqual(members(members(references["categories"])[food])["name"], "Продукты");
@@ -238,7 +239,10 @@ scenario("transactions", (mcp) =>
       cursor: first["nextCursor"],
     });
     assert.lengthOf(data(second), 1);
-    assert.isNull(second["nextCursor"]);
+    assert.isUndefined(second["nextCursor"]);
+    const cut = data(yield* mcp.ok("list_transactions", { fields: ["date", "type"], limit: 1 }));
+    assert.hasAllKeys(members(cut[0]), ["id", "date", "type"]);
+    yield* mcp.bad("list_transactions", { fields: ["nope"] }, "invalid arguments");
     assert.strictEqual(members(data(second)[0])["type"], "transfer");
     yield* mcp.bad("list_transactions", { cursor: "garbage!" }, "cursor");
     yield* mcp.bad("list_transactions", { limit: 201 }, "limit");
@@ -286,11 +290,8 @@ scenario("transactions", (mcp) =>
     const cleared = results(
       yield* mcp.ok("upsert_transactions", { transactions: [{ id: expense, categoryId: null }] }),
     );
-    assert.deepInclude(members(cleared[0]?.["transaction"]), {
-      categoryId: null,
-      tagIds: [],
-      comment: "Weekly Groceries",
-    });
+    assert.deepInclude(members(cleared[0]?.["transaction"]), { comment: "Weekly Groceries" });
+    assert.doesNotHaveAnyKeys(members(cleared[0]?.["transaction"]), ["categoryId", "tagIds"]);
     yield* mcp.bad(
       "upsert_transactions",
       { transactions: [{ id: expense, originalPayee: "x" }] },
@@ -299,12 +300,12 @@ scenario("transactions", (mcp) =>
 
     // A deletion gives the money back; a second one is told so; an unknown id fails the call.
     const removal = { transactionIds: [expense] };
-    const deleted = results(yield* mcp.ok("delete_transactions", removal));
+    const deleted = list((yield* mcp.ok("delete", removal))["transactions"]).map(members);
     assert.strictEqual(deleted[0]?.["status"], "deleted");
     assert.strictEqual(yield* mcp.balance(card), 1300);
-    const twice = results(yield* mcp.ok("delete_transactions", removal));
+    const twice = list((yield* mcp.ok("delete", removal))["transactions"]).map(members);
     assert.strictEqual(twice[0]?.["status"], "already_deleted");
-    yield* mcp.bad("delete_transactions", { transactionIds: [missing] }, "unknown transaction");
+    yield* mcp.bad("delete", { transactionIds: [missing] }, "unknown transaction");
     assert.lengthOf(data(yield* mcp.ok("list_transactions", {})), 2);
     const recreated = results(
       yield* mcp.ok("upsert_transactions", { requestId: request1, transactions: batch }),
@@ -317,7 +318,7 @@ scenario("transactions", (mcp) =>
     );
 
     // originalPayee links a saved merchant of the same name, and never creates one.
-    const magnum = members((yield* mcp.ok("create_merchant", { name: "Magnum" }))["merchant"]);
+    const magnum = members((yield* mcp.ok("upsert_merchant", { name: "Magnum" }))["merchant"]);
     const paid = (originalPayee: string) => ({
       date: "2026-03-12",
       expense: { amount: 10, accountId: card },
@@ -333,7 +334,7 @@ scenario("transactions", (mcp) =>
       merchantId: magnum["id"],
       originalPayee: " MAGNUM ",
     });
-    assert.isNull(members(linked[1]?.["transaction"])["merchantId"]);
+    assert.isUndefined(members(linked[1]?.["transaction"])["merchantId"]);
     assert.strictEqual(yield* count(mcp, "merchant"), 1);
 
     // Receipts: only a QR code saved on the transaction, here by a diff client.
@@ -346,7 +347,7 @@ scenario("transactions", (mcp) =>
       transactionIds: [receipted?.["id"], expense],
     });
     assert.deepStrictEqual(receipts, {
-      receipts: [{ transactionId: receipted?.["id"], qrCode, items: null }],
+      receipts: [{ transactionId: receipted?.["id"], qrCode }],
       notFound: [expense],
     });
     assert.lengthOf(data(yield* mcp.ok("list_transactions", { hasReceipt: true })), 1);
@@ -358,7 +359,7 @@ scenario("debts and balances", (mcp) =>
   Effect.gen(function* () {
     const { card, wallet } = yield* mcp.fixture;
     const bob = text(
-      members((yield* mcp.ok("create_merchant", { name: "Bob" }))["merchant"])["id"],
+      members((yield* mcp.ok("upsert_merchant", { name: "Bob" }))["merchant"])["id"],
     );
     const debt = { type: "debt", merchantId: bob };
     const refused = (transaction: Members, wanted: string) =>
@@ -417,7 +418,7 @@ scenario("debts and balances", (mcp) =>
     const bobDebt = members(accounts.find((account) => account["name"] === "Bob"));
     const aliceDebt = members(accounts.find((account) => account["name"] === "Alice"));
     assert.deepInclude(bobDebt, { type: "debt", balance: 200, instrument: "KZT" });
-    assert.deepStrictEqual(bobDebt["counterparty"], { merchantId: bob, payee: null });
+    assert.deepStrictEqual(bobDebt["counterparty"], { merchantId: bob });
     assert.deepInclude(aliceDebt, { type: "debt", balance: -5, instrument: "USD" });
     assert.lengthOf(data(yield* mcp.ok("list_transactions", { accountIds: [bobDebt["id"]] })), 2);
     assert.lengthOf(data(yield* mcp.ok("list_transactions", { merchantIds: [bob] })), 2);
@@ -484,8 +485,8 @@ scenario("categories, merchants and institutions", (mcp) =>
     const pets = text(created[1]?.["id"]);
     assert.deepInclude(members(created[0]?.["category"]), {
       name: "Hobby",
-      budgetExpense: true,
-      budgetIncome: false,
+      isExpense: true,
+      isIncome: false,
     });
     const fishing = text(
       results(
@@ -534,14 +535,14 @@ scenario("categories, merchants and institutions", (mcp) =>
         isArchived: true,
       },
     );
-    assert.isNull(listed["balanceAdjustmentCategoryId"]);
+    assert.isUndefined(listed["balanceAdjustmentCategoryId"]);
 
-    const magnum = yield* mcp.ok("create_merchant", { name: "Magnum" });
+    const magnum = yield* mcp.ok("upsert_merchant", { name: "Magnum" });
     assert.strictEqual(magnum["status"], "created");
-    const again = yield* mcp.ok("create_merchant", { name: "  MAGNUM " });
+    const again = yield* mcp.ok("upsert_merchant", { name: "  MAGNUM " });
     assert.strictEqual(again["status"], "already_exists");
     assert.deepStrictEqual(again["merchant"], magnum["merchant"]);
-    yield* mcp.bad("create_merchant", { name: "  " }, "empty");
+    yield* mcp.bad("upsert_merchant", { name: "  " }, "empty");
     const { card } = yield* mcp.fixture;
     yield* mcp.ok("upsert_transactions", {
       requestId: request4,
@@ -610,11 +611,6 @@ scenario("categories, merchants and institutions", (mcp) =>
       { dates: ["2026-03-02"], instruments: ["XXX"] },
       "unknown currency",
     );
-
-    const help = yield* mcp.ok("search_help", { query: "refund" });
-    assert.lengthOf(data(help), 0);
-    assert.isString(help["note"]);
-    yield* mcp.bad("search_help", { query: "x", limit: 21 }, "limit");
   }),
 );
 
@@ -712,7 +708,7 @@ scenario("scheduled payments", (mcp) =>
     assert.strictEqual(members(restored["scheduledTransaction"])["comment"], "flat rent");
     // A category of its own detaches the payment, and its slot stays taken.
     const detached = yield* payment({ id: third["id"], categoryId: yield* mcp.category("Дом") });
-    assert.isNull(members(detached["scheduledTransaction"])["scheduleId"]);
+    assert.isUndefined(members(detached["scheduledTransaction"])["scheduleId"]);
     assert.lengthOf(data(yield* mcp.ok("list_scheduled_transactions", { limit: 200 })), 11);
 
     // Time passes, and a listing extends the schedule, once.
@@ -731,24 +727,24 @@ scenario("scheduled payments", (mcp) =>
       list((yield* mcp.ok("upsert_scheduled_transactions", oneOff))["scheduledTransactions"])[0],
     );
     assert.deepInclude(members(single["scheduledTransaction"]), {
-      scheduleId: null,
       type: "income",
     });
+    assert.isUndefined(members(single["scheduledTransaction"])["scheduleId"]);
     const sameAgain = yield* mcp.ok("upsert_scheduled_transactions", oneOff);
     assert.strictEqual(
       members(list(sameAgain["scheduledTransactions"])[0])["status"],
       "already_exists",
     );
     const reminders = yield* count(mcp, "reminder");
-    const removed = yield* mcp.ok("delete_scheduled_transactions", {
-      scheduledTransactions: [single["id"]],
+    const removed = yield* mcp.ok("delete", {
+      scheduledTransactionIds: [single["id"]],
     });
     assert.strictEqual(members(list(removed["scheduledTransactions"])[0])["status"], "deleted");
     assert.strictEqual(yield* count(mcp, "reminder"), reminders - 1);
-    yield* mcp.bad("delete_scheduled_transactions", { schedules: [missing] }, "unknown schedule");
+    yield* mcp.bad("delete", { scheduleIds: [missing] }, "unknown schedule");
 
     // Stopping a schedule deletes its planned payments and keeps the processed one.
-    const stopped = yield* mcp.ok("delete_scheduled_transactions", { schedules: [id] });
+    const stopped = yield* mcp.ok("delete", { scheduleIds: [id] });
     assert.deepStrictEqual(list(stopped["schedules"])[0], {
       id,
       status: "stopped",
@@ -851,7 +847,7 @@ scenario("monthly report", (mcp) =>
       factWithRefund: 250,
       planned: 200,
       budget: 500,
-      budgetLocked: false,
+      budgetLocked: true,
       parentRowId: "expense",
       categoryId: food,
     });
@@ -868,7 +864,7 @@ scenario("monthly report", (mcp) =>
       to: "2026-03-31",
     });
     assert.deepInclude(rowsOf(both, 1).get("expense"), { fact: 999 });
-    assert.deepInclude(rowsOf(both, 1).get(`expense:${food}`), { budget: null });
+    assert.isUndefined(rowsOf(both, 1).get(`expense:${food}`)?.["budget"]);
     assert.deepStrictEqual(both["inBalanceAccountIds"], [card, wallet].sort(compare));
     yield* mcp.bad("get_monthly_report", { from: "2024-01", to: "2026-03" }, "24 months");
     yield* mcp.bad("get_monthly_report", { from: "2026-13", to: "2026-03" }, "YYYY-MM");
@@ -888,7 +884,7 @@ scenario("monthly report", (mcp) =>
     // 0 clears a budget: it is stored with a zero amount and no lock, for a budget cannot be
     // deleted.
     const cleared = yield* mcp.ok("upsert_monthly_report_budgets", budget(0));
-    assert.deepInclude(rowsOf(cleared, 0).get(`expense:${food}`), { budget: null });
+    assert.isUndefined(rowsOf(cleared, 0).get(`expense:${food}`)?.["budget"]);
     assert.deepInclude((yield* mcp.stored("budget"))[0], { outcome: 0, outcomeLock: false });
     assert.strictEqual(yield* count(mcp, "budget"), 1);
     yield* mcp.bad(
@@ -981,7 +977,7 @@ scenario("financial context and goals", (mcp) =>
 
     // A DEBT goal with a target of 0 measures how far the debt came since the goal started.
     const bob = text(
-      members((yield* mcp.ok("create_merchant", { name: "Bob" }))["merchant"])["id"],
+      members((yield* mcp.ok("upsert_merchant", { name: "Bob" }))["merchant"])["id"],
     );
     const owed = { type: "debt", merchantId: bob };
     yield* mcp.ok("upsert_transactions", {
@@ -1034,18 +1030,14 @@ scenario("financial context and goals", (mcp) =>
     const page = yield* mcp.ok("list_financial_context_items", { limit: 4 });
     assert.lengthOf(data(page), 4);
     assert.isNotNull(page["nextCursor"]);
-    const remove = (id: unknown, type: string) =>
+    const remove = (id: unknown) =>
       Effect.map(
-        mcp.ok("delete_financial_context_items", { items: [{ id, type }] }),
-        (answer) => results(answer)[0]?.["status"],
+        mcp.ok("delete", { contextIds: [id] }),
+        (answer) => members(list(answer["context"])[0])["status"],
       );
-    assert.strictEqual(yield* remove(ids.get("B"), "goal"), "deleted");
-    assert.strictEqual(yield* remove(ids.get("B"), "goal"), "already_deleted");
-    yield* mcp.bad(
-      "delete_financial_context_items",
-      { items: [{ id: ids.get("C"), type: "record" }] },
-      "is a goal",
-    );
+    assert.strictEqual(yield* remove(ids.get("B")), "deleted");
+    assert.strictEqual(yield* remove(ids.get("B")), "already_deleted");
+    yield* mcp.bad("delete", { contextIds: ["nope"] }, "unknown item");
     const left = data(yield* mcp.ok("list_financial_context_items", {})).map(members);
     assert.lengthOf(left, 5);
     assert.deepStrictEqual(left.find((item) => item["type"] === "record")?.["relatedGoals"], []);
@@ -1053,5 +1045,50 @@ scenario("financial context and goals", (mcp) =>
       yield* mcp.ok("upsert_financial_context_items", { requestId: request1, items }),
     );
     assert.strictEqual(again[1]?.["status"], "already_deleted");
+  }),
+);
+
+scenario("renaming, deleting and settings", (mcp) =>
+  Effect.gen(function* () {
+    const { card } = yield* mcp.fixture;
+    const created = results(
+      yield* mcp.ok("upsert_categories", {
+        requestId: request2,
+        categories: [{ name: "Food", isIncome: false, isExpense: true }],
+      }),
+    );
+    const food = text(created[0]?.["id"]);
+    const merchant = members((yield* mcp.ok("upsert_merchant", { name: "Shop" }))["merchant"]);
+    yield* mcp.ok("upsert_transactions", {
+      requestId: request3,
+      transactions: [
+        {
+          date: "2026-03-10",
+          expense: { amount: 5, accountId: card },
+          categoryId: food,
+          merchantId: merchant["id"],
+        },
+      ],
+    });
+    const only = () =>
+      Effect.map(mcp.ok("list_transactions", {}), (answer) => members(data(answer)[0]));
+
+    yield* mcp.ok("upsert_merchant", { id: merchant["id"], name: "Corner shop" });
+    assert.strictEqual((yield* only())["payee"], "Corner shop");
+    yield* mcp.bad("upsert_merchant", { id: "nope", name: "x" }, "unknown merchant");
+
+    // Deleting a payee and a category keeps the operation, and the payee's name on it.
+    yield* mcp.ok("delete", { categoryIds: [food], merchantIds: [merchant["id"]] });
+    const left = yield* only();
+    assert.strictEqual(left["payee"], "Corner shop");
+    assert.isUndefined(left["merchantId"]);
+    assert.isUndefined(left["categoryId"]);
+    yield* mcp.ok("delete", { categoryIds: [food], merchantIds: [merchant["id"]] });
+    yield* mcp.bad("delete", {}, "at least one");
+
+    const settings = yield* mcp.ok("update_user", { monthStartDay: 25, currency: "USD" });
+    assert.deepInclude(settings, { monthStartDay: 25, currency: "USD" });
+    assert.deepInclude(yield* mcp.ok("get_user", {}), { monthStartDay: 25, currency: "USD" });
+    yield* mcp.bad("update_user", { monthStartDay: 32 }, "1-31");
   }),
 );
