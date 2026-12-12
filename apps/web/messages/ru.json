@@ -1137,5 +1137,6 @@
   "plan_trajectory_planned": "По плану",
   "plan_trajectory_title": "Динамика месяца",
   "tx_filter_in_balance": "Только в балансе",
-  "tx_filter_menu_in_balance": "Счета в балансе"
+  "tx_filter_menu_in_balance": "Счета в балансе",
+  "editor_refund_short": "Возврат"
 }

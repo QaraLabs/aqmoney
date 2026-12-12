@@ -272,7 +272,7 @@ function CategoryBrowser({
           <ToggleGroupItem value={refundSegments[0]}>
             {refundSegments[0] === "income" ? m.editor_income() : m.editor_expense()}
           </ToggleGroupItem>
-          <ToggleGroupItem value="refund">{m.editor_refund()}</ToggleGroupItem>
+          <ToggleGroupItem value="refund">{m.editor_refund_short()}</ToggleGroupItem>
         </SegmentedControl>
       )}
 

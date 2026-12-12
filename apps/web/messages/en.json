@@ -1119,5 +1119,6 @@
   "plan_trajectory_planned": "Planned",
   "plan_trajectory_title": "Month trajectory",
   "tx_filter_in_balance": "In balance only",
-  "tx_filter_menu_in_balance": "Accounts in balance"
+  "tx_filter_menu_in_balance": "Accounts in balance",
+  "editor_refund_short": "Refund"
 }

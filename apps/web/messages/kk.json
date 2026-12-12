@@ -1119,5 +1119,6 @@
   "plan_trajectory_planned": "Жоспар бойынша",
   "plan_trajectory_title": "Ай динамикасы",
   "tx_filter_in_balance": "Тек баланстағылар",
-  "tx_filter_menu_in_balance": "Баланстағы шоттар"
+  "tx_filter_menu_in_balance": "Баланстағы шоттар",
+  "editor_refund_short": "Қайтарым"
 }
