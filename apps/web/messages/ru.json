@@ -91,6 +91,8 @@
   "restore_heading": "Восстановить из копии",
   "restore_description": "Выберите файл копии, сделанный в Настройки → Экспорт. Он отправится на ваш сервер AqMoney и будет записан в этот аккаунт, который должен быть новым.",
   "restore_choose": "Файл копии",
+  "restore_pick_file": "Выбрать файл",
+  "restore_no_file": "Файл не выбран",
   "restore_summary": "Счета {accounts} · Категории {categories} · Получатели {payees} · Операции {transactions}",
   "restore_submit": "Восстановить",
   "restore_submitting": "Восстанавливаем, это может занять минуту",

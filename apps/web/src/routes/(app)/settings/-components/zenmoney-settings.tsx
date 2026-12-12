@@ -32,8 +32,10 @@ import {
 import { toast } from "#/components/ui/toast.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
+import { currencyName } from "#/lib/currency-name.ts";
 import { useSaveUser, type User } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
+import { getLocale } from "#/shared/i18n/runtime.js";
 
 // The main currency and the day months start on: ZenMoney's own settings, kept on the user row, so a
 // change here reaches the user's other ZenMoney apps. Each saves as soon as it is picked; every
@@ -87,12 +89,13 @@ function MainCurrencyField({
   ledger: Ledger;
   onPick: (currency: number) => void;
 }) {
+  const locale = getLocale();
   const ids = [...ledger.instruments.values()]
     .sort((a, b) => a.shortTitle.localeCompare(b.shortTitle))
     .map((i) => i.id);
   const label = (id: number) => {
     const instrument = ledger.instruments.get(id);
-    return instrument ? `${instrument.shortTitle} · ${instrument.title}` : "";
+    return instrument ? `${instrument.shortTitle} · ${currencyName(instrument, locale)}` : "";
   };
 
   return (

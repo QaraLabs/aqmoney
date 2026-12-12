@@ -91,6 +91,8 @@
   "restore_heading": "Restore from a backup",
   "restore_description": "Choose a backup file made in Settings → Export. It is sent to your AqMoney server and written into this account, which must be new.",
   "restore_choose": "Backup file",
+  "restore_pick_file": "Choose file",
+  "restore_no_file": "No file selected",
   "restore_summary": "Accounts {accounts} · Categories {categories} · Payees {payees} · Transactions {transactions}",
   "restore_submit": "Restore",
   "restore_submitting": "Restoring, this can take a minute",
