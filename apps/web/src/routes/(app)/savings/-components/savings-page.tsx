@@ -349,9 +349,11 @@ function SavingsBody({
   }, [data, savingsIds, ledger]);
 
   const [showArchived, setShowArchived] = useState(false);
+  const archivedLabel = m.accounts_archived();
   const parts = useMemo(
-    () => (data ? growthParts(data.series, view, ledger.currencyOf, showArchived) : []),
-    [data, view, ledger, showArchived],
+    () =>
+      data ? growthParts(data.series, view, ledger.currencyOf, showArchived, archivedLabel) : [],
+    [data, view, ledger, showArchived, archivedLabel],
   );
   // every series starts shown; the legend hides them by key
   const [off, setOff] = useState<ReadonlySet<GrowthSeries>>(new Set());

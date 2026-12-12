@@ -88,10 +88,13 @@ export function growthParts(
   view: GrowthView,
   currencyOf: (id: number) => CurrencyInfo,
   showArchived: boolean,
+  archivedLabel: string,
 ): GrowthPart[] {
   if (view === "account")
     return series.accounts.flatMap((a, i) =>
-      showArchived || !a.archive ? [{ id: a.id, label: accountTitle(a), color: neutral(i) }] : [],
+      showArchived || !a.archive
+        ? [{ id: a.id, label: accountTitle(a, archivedLabel), color: neutral(i) }]
+        : [],
     );
   if (view === "currency")
     return series.currencies.map((c, i) => ({
@@ -102,8 +105,8 @@ export function growthParts(
   return [];
 }
 
-const accountTitle = (account: SavingsSeries["accounts"][number]) =>
-  account.archive ? `${account.title} · ${m.accounts_archived()}` : account.title;
+const accountTitle = (account: SavingsSeries["accounts"][number], archivedLabel: string) =>
+  account.archive ? `${account.title} · ${archivedLabel}` : account.title;
 
 const partValue = (point: SavingsPoint, view: GrowthView, id: string): Money | undefined =>
   view === "account" ? point.byAccount.get(id) : point.byCurrency.get(Number(id));
@@ -141,7 +144,9 @@ export function GrowthChart({
   );
 
   const names = new Map(
-    series.accounts.filter((a) => showArchived || !a.archive).map((a) => [a.id, accountTitle(a)]),
+    series.accounts
+      .filter((a) => showArchived || !a.archive)
+      .map((a) => [a.id, accountTitle(a, m.accounts_archived())]),
   );
   const definition = useMemo(() => {
     const first = series.points[0]?.date;
