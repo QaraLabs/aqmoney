@@ -1,3 +1,4 @@
+import { numberLocale } from "#/lib/intl.ts";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -59,7 +60,7 @@ export function ReceiptItems({
   const locale = useSelector(localeAtom);
   const details = useReceiptDetails(code);
   const currency = ledger.currencyOf(instrument);
-  const quantity = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+  const quantity = new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 3 });
 
   if (details.isPending) {
     return (

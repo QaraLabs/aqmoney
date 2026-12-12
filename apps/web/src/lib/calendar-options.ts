@@ -1,23 +1,25 @@
 import { enGB } from "react-day-picker/locale/en-GB";
+import { kk } from "react-day-picker/locale/kk";
 import { ru } from "react-day-picker/locale/ru";
 import type { Labels } from "react-day-picker";
 
 import { m } from "#/shared/i18n/messages.js";
 import type { Locale } from "#/shared/i18n/runtime.js";
 
-import { dateLocale, formatMonthOfDate } from "./format-date";
+import { formatMonthOfDate } from "./format-date";
+import { dateFormat } from "./intl";
 
 // Apart from format-date: the calendar's locale data (date-fns) loads only with a date picker.
 
 /**
  * What the date picker's calendar needs for the reader's language: its own locale data (month
- * and weekday names, and the week starting on Monday, as it does in both languages) and the
+ * and weekday names, and the week starting on Monday, as it does in every language) and the
  * month heading written as `formatMonth` writes it. DayPicker's default ARIA phrases are
  * English even when its calendar uses Russian dates.
  */
 export function calendarOptions(locale: Locale) {
   const options = { locale };
-  const fullDate = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "full" });
+  const fullDate = dateFormat(locale, { dateStyle: "full" });
   const dayLabel = (date: Date, today = false) => {
     const formatted = fullDate.format(date);
     return today ? m.calendar_today({ date: formatted }, options) : formatted;
@@ -36,7 +38,7 @@ export function calendarOptions(locale: Locale) {
     },
   } satisfies Partial<Labels>;
   return {
-    locale: locale === "ru" ? ru : enGB,
+    locale: { en: enGB, ru, kk }[locale],
     formatters: { formatCaption: (date: Date) => formatMonthOfDate(date, locale) },
     labels,
   };
