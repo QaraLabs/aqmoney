@@ -916,7 +916,7 @@
       "declarations": ["input unit"],
       "selectors": ["unit"],
       "match": {
-        "unit=quarter": "Same quarter last year",
+        "unit=quarter": "A year earlier",
         "unit=year": "Previous year",
         "unit=*": "Same month last year"
       }

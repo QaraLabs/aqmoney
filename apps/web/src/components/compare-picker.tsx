@@ -134,7 +134,7 @@ export function CompareOptions({
         {bases.map((value) => (
           <ToggleGroupItem key={value} value={value} className="justify-between gap-3">
             <span className="text-foreground">{titles[value]({ unit })}</span>
-            <span className="truncate type-label font-normal text-muted-foreground">
+            <span className="min-w-0 text-right type-label font-normal whitespace-normal text-muted-foreground">
               {detail(comparisons[value], locale)}
             </span>
           </ToggleGroupItem>

@@ -932,7 +932,7 @@
       "declarations": ["input unit"],
       "selectors": ["unit"],
       "match": {
-        "unit=quarter": "Тот же квартал год назад",
+        "unit=quarter": "Год назад",
         "unit=year": "Прошлый год",
         "unit=*": "Тот же месяц год назад"
       }
