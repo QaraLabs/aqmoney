@@ -130,7 +130,7 @@ everything past that is better-auth's OAuth provider behind ZenMoney's paths, an
   `token_type` is `bearer` in lower case.
 - Scope: `all`, as the discovery document says, and the same when none is asked for.
 - Methods other than the recorded ones on these paths answer the nginx 404.
-- The login, sign-up and consent pages are ours, in English and Russian. A signed-in browser is
+- The login, sign-up and consent pages are ours, in English, Russian and Kazakh. A signed-in browser is
   not asked for its password again, and a client that was allowed once is not asked about again.
   The web app (a metadata document on one of `AQMONEY_WEB_ORIGINS`) is never asked about, and its
   browser keeps no session here. A wrong password is counted per account: 5 in 15 minutes, in

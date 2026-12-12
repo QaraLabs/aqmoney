@@ -14,5 +14,7 @@ export function currencyName(
     names = new Intl.DisplayNames(locale, { type: "currency", fallback: "none" });
     currencyNames.set(locale, names);
   }
+  // CLDR writes "казахский тенге"; in Russian it is "казахстанский теңге".
+  if (locale === "ru" && shortTitle.toUpperCase() === "KZT") return "казахстанский теңге";
   return names.of(shortTitle) ?? title;
 }

@@ -233,6 +233,7 @@ export function PaletteCommands({
           keywords: [
             "language",
             "язык",
+            "тіл",
             new Intl.DisplayNames(["en"], { type: "language" }).of(locale) ?? locale,
           ],
           icon: TranslateIcon,
