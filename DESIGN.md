@@ -200,7 +200,11 @@ Three zones, left to right:
   The balance itself is a button of its own: it opens a dialog that sets the account to what it
   actually holds, either with an adjustment (an income or expense for the difference, dated
   today, with a category) or without one (the opening balance takes the difference; loans and
-  deposits have no such choice). A hidden or archived account's balance is not a button.
+  deposits have no such choice). A hidden or archived account's balance is not a button. When the
+  account is shared, the dialog also has a General / Personal switch, saved at once; another
+  member's personal account shows by name with "Personal account of …" under it, and opens
+  nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
+  row each with Main and You badges and, for the main user, reset-password and remove buttons.
 - **Hiding balances.** Every group header has a compact eye toggle (28px) after the group name,
   shown while the header is hovered or holds focus, always while the group is hidden and always on
   a touch screen; unseen it keeps its place, so nothing moves when it appears. It is remembered on
@@ -736,8 +740,11 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     icon in a 40px chip over its name on one line, then More. The chosen ones come first
     (ZenMoney keeps several; the first is the category), then the likeliest for this entry: every
     expense or income of the last year votes for its category, less the older it is, more the
-    closer its amount is to the one typed, and far more when it went to the payee chosen. So the
-    tiles reorder as the amount and the payee are entered; nothing is picked for the reader. A
+    closer its amount is to the one typed, and far more when it went to the payee chosen, or to
+    one that reads like what is being typed ("mag" or "Magnum" for "Magnum Cash&Carry", a little
+    less than the same name). So the tiles reorder as the amount and the payee are entered, key by
+    key; nothing is picked for the reader. The other way round, with a category chosen the payee
+    list opens with the places used in it, the most used and the most recent first, then the rest. A
     tile is a toggle on the `selected` fill when chosen. More unfolds the whole list in place under
     the tiles, outlined, to find another or pick several: a search field, then two columns, the
     categories by name on the left (a caret marks one with subcategories) and, on the right, the

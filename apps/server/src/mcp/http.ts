@@ -21,10 +21,11 @@ import * as Authentication from "../auth/Authentication.ts";
 import { oauthScope } from "../auth/options.ts";
 import * as ServerConfig from "../config.ts";
 import * as ZenMoney from "../http/zenmoney.ts";
+import type * as Access from "../sync/access.ts";
 import * as Mcp from "./Mcp.ts";
 
 /** The user a request's token belongs to. */
-export class CurrentUser extends Context.Service<CurrentUser, number>()(
+export class CurrentUser extends Context.Service<CurrentUser, Access.Caller>()(
   "aqmoney/server/mcp/CurrentUser",
 ) {}
 
@@ -98,7 +99,9 @@ const layerTools = Layer.unwrap(
       call: (name, args) =>
         Effect.gen(function* () {
           const user = yield* CurrentUser;
-          const { text, isError } = yield* mcp.call(user, name, args);
+          const { protocolVersion } = yield* McpSchema.McpRequestContext;
+          const compact = protocolVersion === McpProtocol.v2026_07_28.protocolVersion;
+          const { text, isError } = yield* mcp.call(user, name, args, compact);
           return new McpSchema.CallToolResult({
             content: [{ type: "text", text }],
             isError,
@@ -137,7 +140,14 @@ export const layerRoutes = Layer.unwrap(
       version: "0.1.0",
       instructions,
       path: "/mcp",
-      protocols: [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18, McpProtocol.v2025_03_26],
+      protocols: [
+        McpProtocol.v2025_11_25,
+        McpProtocol.v2025_06_18,
+        McpProtocol.v2025_03_26,
+        McpProtocol.v2026_07_28,
+      ],
+      cacheHints: { tools: { ttl: "1 minute", cacheScope: "private" } },
+      allowSubscriptions: false,
       allowedOrigins: [publicUrl],
       registrations: layerTools,
     });

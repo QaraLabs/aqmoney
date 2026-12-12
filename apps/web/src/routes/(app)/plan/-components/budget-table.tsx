@@ -36,7 +36,8 @@ import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
 import { categoryColor } from "#/lib/category.ts";
-import { dateLocale, formatMonth } from "#/lib/format-date.ts";
+import { formatMonth } from "#/lib/format-date.ts";
+import { dateFormat } from "#/lib/intl.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { currencyFormat } from "#/lib/device-preferences.ts";
 import { amountInputText, formatMoneyParts, type Money } from "#/lib/money.ts";
@@ -386,7 +387,7 @@ function rowsOf(
 
 function MonthName({ month }: { month: Month }) {
   const locale = useSelector(localeAtom);
-  const text = new Intl.DateTimeFormat(dateLocale(locale), {
+  const text = dateFormat(locale, {
     month: "long",
     timeZone: "UTC",
   }).format(new Date(`${month}-01T00:00:00Z`));

@@ -8,7 +8,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover.tsx";
 import { Separator } from "#/components/ui/separator.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { dateLocale } from "#/lib/format-date.ts";
+import { dateFormat } from "#/lib/intl.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import {
   currentMonth,
@@ -281,7 +281,7 @@ function MonthGrid({
   const current = unitStart(today, unit);
   // the current quarter is today's month, so the screen reads as "now"
   const pick = (value: Month) => onPick(value === current ? today : value);
-  const short = new Intl.DateTimeFormat(dateLocale(locale), { month: "short" });
+  const short = dateFormat(locale, { month: "short" });
   const name = (value: Month) => {
     if (quarterly) return unitTick(value, unit, locale);
     const text = short.format(new Date(year, Number(value.slice(5, 7)) - 1, 1, 12));

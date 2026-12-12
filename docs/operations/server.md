@@ -131,6 +131,12 @@ curl -X POST https://api.example.com/v8/diff/ \
 
 The token is printed once, alone on standard output; the note about its lifetime goes to standard error. It is a session of that user, like the one a sign-in makes. It expires 7 days after it was made. Using it moves that forward to 7 days from the use, at most once a day, so a client that syncs every week keeps its token and an idle one loses it. Each run makes a new token and leaves the earlier ones valid. There is no command to revoke one yet.
 
+## Share an account
+
+Several people can keep one account, each with their own login, as ZenMoney's family users do ([rules](../internals/shared-access.md)). The account's main user adds, re-passwords and removes the others in the app's Settings, under Members, or through `/v1/members` (in the API reference at `/docs`). A member signs in on the server's pages like anyone else. `user password` resets a member's password too. Removing a member deletes their login and asks what becomes of their personal accounts; what they entered stays.
+
+Bank connections, restoring a backup and importing from or syncing with ZenMoney are the main user's: a member's request gets `403 main_user_only`. A member's `/v1/export` holds what they see, without other users' personal accounts.
+
 ## Let a third-party app sign in
 
 An app that signs in with ZenMoney's OAuth can do the same here: the authorization code flow with PKCE (S256) at `/oauth2/authorize/` and `/oauth2/token/`, described at `/.well-known/oauth-authorization-server`. The user signs in and agrees on a page of this server, and the app gets an access token for the ZenMoney-compatible API, good for 24 hours, and a refresh token.
@@ -150,9 +156,23 @@ The pages are served at `AQMONEY_PUBLIC_URL`, and their forms are accepted from 
 
 ## Connect an assistant
 
-`/mcp` is an MCP server for accounts, transactions, categories, merchants, scheduled payments, budgets and goals. Give a client the address `https://api.example.com/mcp`. A client that signs in with OAuth finds the rest by itself; register it as above, or let it name itself with a metadata document. A client that takes a header instead can send `Authorization: Bearer` with a token made by `token create`.
+`/mcp` serves accounts, transactions, categories, merchants, scheduled payments, budgets and
+goals. Add `https://api.example.com/mcp` as a remote MCP server in your assistant.
 
-What a tool writes goes through the same rules as a sync, so the user's other apps see it at their next one. `AQMONEY_PUBLIC_URL` must be the address clients use: a browser client from another origin is refused. Sessions are kept in memory, so after a restart a client connects again.
+For an OAuth client that supports [Client ID Metadata Documents][mcp-auth], the client uses
+the public HTTPS URL of its own JSON document as its `client_id`. The document names the
+client, lists its callback URLs in `redirect_uris`, and sets `token_endpoint_auth_method` to
+`none`. The client follows the endpoint's OAuth discovery, requests the `/mcp` resource, and
+signs in with the authorization code flow and S256 PKCE. The server fetches the metadata from
+public addresses only. If the client needs a pre-registered ID, the self-hosted server's
+administrator can run `client create` as described above. A client that takes a header can
+send `Authorization: Bearer` with a token made by `token create`.
+
+Tool writes appear in the user's other apps on their next sync. Set `AQMONEY_PUBLIC_URL` to
+the address clients use. Browser requests must come from that origin. Clients using the
+2025 protocol revisions open an in-memory session and reconnect after a restart.
+
+[mcp-auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
 
 ## Connect a bank
 

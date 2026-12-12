@@ -163,6 +163,7 @@ export const layerProbeAuth = Layer.succeed(
       ),
     createUser: () => Effect.die("The recordings sign nobody up"),
     setPassword: () => Effect.die("The recordings change no password"),
+    deleteUser: () => Effect.die("The recordings delete no login"),
     createToken: () => Effect.die("The recordings issue no token"),
     userByEmail: () => Effect.die("The recordings look nobody up"),
   }),

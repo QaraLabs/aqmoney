@@ -98,6 +98,7 @@ function screenPreloadScript(): string {
 const precachedPublic = [
   "/manifest.webmanifest",
   "/manifest.ru.webmanifest",
+  "/manifest.kk.webmanifest",
   "/icon.svg",
   "/icon-192.png",
   "/icon-512.png",

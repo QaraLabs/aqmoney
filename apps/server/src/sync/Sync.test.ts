@@ -174,7 +174,7 @@ const sync = Effect.fn("test.sync")(function* (cursor: number, extra: Sent = {},
     }),
   );
   assert.isTrue(Json.isMembers(body));
-  const result = yield* engine.diff(space, Json.isMembers(body) ? body : {});
+  const result = yield* engine.diff({ user: space, space }, Json.isMembers(body) ? body : {});
   return yield* Schema.decodeUnknownEffect(Response)(result.body);
 });
 

@@ -6,6 +6,7 @@ import * as Schema from "effect/Schema";
 
 import * as Json from "../json/Json.ts";
 import type { DatabaseError } from "../persistence/Database.ts";
+import type { Caller } from "../sync/access.ts";
 import * as Sync from "../sync/Sync.ts";
 import * as Importer from "../zenmoney/Importer.ts";
 import { copied, type InvalidZenMoneyData } from "../zenmoney/mirror.ts";
@@ -44,8 +45,11 @@ const decodeDiff = Schema.decodeUnknownEffect(Diff);
 export class Backup extends Context.Service<
   Backup,
   {
-    /** The backup file's JSON text for the user who owns `space`; amounts are written exactly. */
-    readonly export: (space: number) => Effect.Effect<string, DatabaseError>;
+    /**
+     * The backup file's JSON text of what the caller sees of their space (sync/access.ts); amounts
+     * are written exactly.
+     */
+    readonly export: (caller: Caller) => Effect.Effect<string, DatabaseError>;
     /**
      * Writes a backup file, read with `Json.parse`, into a new account (see `Importer.importDiff`).
      * Currencies are matched by code, so a backup of any AqMoney or ZenMoney account fits.
@@ -62,11 +66,11 @@ const make = Effect.gen(function* () {
   const sync = yield* Sync.Sync;
 
   return Backup.of({
-    export: Effect.fn("Backup.export")(function* (space) {
+    export: Effect.fn("Backup.export")(function* (caller) {
       const now = yield* Clock.currentTimeMillis;
       // A full sync is the account as every client reads it.
       const answer = yield* sync
-        .diff(space, {
+        .diff(caller, {
           currentClientTimestamp: new Json.Num(String(Math.floor(now / 1000))),
           serverTimestamp: new Json.Num("0"),
         })

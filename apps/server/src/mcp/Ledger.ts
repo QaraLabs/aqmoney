@@ -13,6 +13,7 @@ import * as Json from "../json/Json.ts";
 import * as Money from "../money/Money.ts";
 import * as Database from "../persistence/Database.ts";
 import { mcpContextItems, mcpSchedules } from "../persistence/schema/mcp.ts";
+import * as Access from "../sync/access.ts";
 import * as Documents from "../sync/Documents.ts";
 import * as Entities from "../sync/entities.ts";
 import * as Sync from "../sync/Sync.ts";
@@ -89,7 +90,7 @@ export interface ContextItem {
 
 type Read<A> = Effect.Effect<A, Database.DatabaseError>;
 
-/** One user's data as one tool call sees it. */
+/** One user's data as one tool call sees it: what shared access lets them (sync/access.ts). */
 export interface Call {
   readonly space: number;
   /** Server time, unix seconds. */
@@ -99,6 +100,7 @@ export interface Call {
    * (docs/protocol/unknowns.md).
    */
   readonly today: string;
+  /** The caller's own user object. */
   readonly user: Entities.User;
   /** The user's one debt account; the tools show it split by counterparty. */
   readonly debt: Entities.Account | undefined;
@@ -166,7 +168,7 @@ export interface Call {
 export class Ledger extends Context.Service<
   Ledger,
   {
-    readonly open: (space: number) => Effect.Effect<Call, Database.DatabaseError>;
+    readonly open: (caller: Access.Caller) => Effect.Effect<Call, Database.DatabaseError>;
   }
 >()("aqmoney/server/mcp/Ledger") {}
 
@@ -176,16 +178,39 @@ const make = Effect.gen(function* () {
   const dictionary = yield* Dictionary.Dictionary;
   const sync = yield* Sync.Sync;
 
-  const readAll = <T>(kind: Kind<T>, texts: Read<ReadonlyArray<string>>) =>
-    Effect.flatMap(texts, (rows) => Effect.forEach(rows, kind.read));
-
   const allOf = <T>(space: number, kind: Kind<T>) =>
-    readAll(
-      kind,
-      Effect.map(documents.ofKinds(space, [kind.name]), (rows) => rows.map((row) => row.data)),
+    Effect.flatMap(documents.ofKinds(space, [kind.name]), (rows) =>
+      Effect.forEach(rows, (row) => kind.read(row.data)),
     );
 
-  const open = Effect.fn("Ledger.open")(function* (space: number) {
+  const open = Effect.fn("Ledger.open")(function* (caller: Access.Caller) {
+    const { space } = caller;
+    // Who sees what changes only with a write, which resets it.
+    let hidden: ReadonlySet<string> | undefined;
+    const hiddenNow = Effect.suspend(() =>
+      hidden !== undefined
+        ? Effect.succeed(hidden)
+        : Effect.map(sync.hidden(caller), (found) => {
+            hidden = found;
+            return found;
+          }),
+    );
+    /** The documents as the caller may see them. */
+    const readAll = <T>(kind: Kind<T>, texts: Read<ReadonlyArray<string>>) =>
+      Effect.flatMap(Effect.zip(texts, hiddenNow), ([rows, hiddenSet]) =>
+        Effect.forEach(
+          rows.flatMap((text) => {
+            const seen = Access.view(hiddenSet, kind.name, text);
+            return seen === undefined ? [] : [seen];
+          }),
+          kind.read,
+        ),
+      );
+    const visibleOf = <T>(kind: Kind<T>) =>
+      readAll(
+        kind,
+        Effect.map(documents.ofKinds(space, [kind.name]), (rows) => rows.map((row) => row.data)),
+      );
     const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
     const instruments = new Map(
       (yield* allOf(Documents.shared, instrumentKind)).map((instrument) => [
@@ -199,7 +224,7 @@ const make = Effect.gen(function* () {
         instrument.id,
       ]),
     );
-    const stored = yield* documents.get(space, "user", String(space));
+    const stored = yield* documents.get(space, "user", String(caller.user));
     // Authentication creates the user before any tool runs.
     if (stored === undefined) return yield* Effect.die(new Error("The user has no user object"));
     const user = yield* userKind.read(stored);
@@ -216,7 +241,7 @@ const make = Effect.gen(function* () {
       return Effect.suspend(() =>
         known !== undefined
           ? Effect.succeed(known)
-          : Effect.map(allOf(space, kind), (items) => {
+          : Effect.map(visibleOf(kind), (items) => {
               known = new Map(items.map((item) => [item.id, item]));
               return known;
             }),
@@ -261,10 +286,16 @@ const make = Effect.gen(function* () {
       merchants,
       companies: allOf(Documents.shared, companyKind),
       get: (kind, id) =>
-        Effect.flatMap(documents.get(space, kind.name, id), (text) =>
-          text === undefined ? Effect.succeed(undefined) : kind.read(text),
+        Effect.map(
+          readAll(
+            kind,
+            Effect.map(documents.get(space, kind.name, id), (text) =>
+              text === undefined ? [] : [text],
+            ),
+          ),
+          (found) => found[0],
         ),
-      all: (kind) => allOf(space, kind),
+      all: visibleOf,
       where: (kind, field, values) =>
         readAll(kind, documents.byField(space, kind.name, field, values)),
       dated: (kind, from, to) => readAll(kind, documents.dated(space, kind.name, from, to)),
@@ -283,7 +314,8 @@ const make = Effect.gen(function* () {
       push: Effect.fnUntraced(function* (writes) {
         if (Object.values(writes).every((items) => items.length === 0)) return;
         for (const reset of forget) reset();
-        yield* sync.push(space, yield* Effect.orDie(encodeWrites(writes)));
+        hidden = undefined;
+        yield* sync.push(space, yield* Effect.orDie(encodeWrites(writes)), { user: caller.user });
       }),
       requestId: (requestId, kind, n) => {
         const hash = createHash("sha256")

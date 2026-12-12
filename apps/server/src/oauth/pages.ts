@@ -68,6 +68,37 @@ const messages = {
     currencyUnavailable: "Эта валюта пока недоступна. Выберите другую.",
     signUpRefused: "Не удалось создать аккаунт. Проверьте поля и попробуйте снова.",
   },
+  kk: {
+    signInTitle: "Кіру",
+    signInLead: (to: string) => `Жалғастыру үшін кіріңіз: ${to}`,
+    email: "Пошта",
+    password: "Құпиясөз",
+    signIn: "Кіру",
+    noAccount: "Әлі аккаунтыңыз жоқ па?",
+    create: "Аккаунт жасау",
+    signUpTitle: "Жаңа AqMoney аккаунты",
+    signUpLead: "Деректеріңіз осы AqMoney серверінде сақталады.",
+    passwordHelp: `Кемінде ${minPasswordLength} таңба. Оны құпиясөз менеджерінде сақтаңыз: пошта арқылы қалпына келтіру әзірге мүмкін емес.`,
+    currency: "Негізгі валюта",
+    haveAccount: "Аккаунтыңыз бар ма?",
+    closedTitle: "Тіркелу жабық",
+    closedLead: "Бұл сервер қазір жаңа аккаунт қабылдамайды.",
+    allowTitle: "Қолжетімділікке рұқсат беру керек пе?",
+    asks: (who: string) => `${who} AqMoney деректеріңізге толық қолжетімділік сұрайды.`,
+    from: (host: string) => `(${host})`,
+    returns: (to: string) => `Содан кейін мына жерге ораласыз: ${to}.`,
+    allow: "Рұқсат беру",
+    deny: "Бас тарту",
+    expiredTitle: "Сұраудың мерзімі өтті",
+    expiredLead: "Сізді осында жіберген қолданбаға оралып, қайталап көріңіз.",
+    wrongCredentials: "Пошта не құпиясөз қате.",
+    tooManyAttempts: "Әрекет тым көп. Кейінірек қайталаңыз.",
+    emailTaken: "Бұл поштамен аккаунт бар. Оған кіріңіз.",
+    invalidEmail: "Пошта мекенжайын тексеріңіз.",
+    invalidPassword: `Құпиясөз ${minPasswordLength} мен 128 таңба аралығында болуы керек.`,
+    currencyUnavailable: "Бұл валюта әзірге қолжетімсіз. Басқасын таңдаңыз.",
+    signUpRefused: "Аккаунт жасау мүмкін болмады. Өрістерді тексеріп, қайталап көріңіз.",
+  },
 };
 
 export type Locale = keyof typeof messages;
@@ -84,6 +115,7 @@ export type Problem =
 export const localeOf = (uiLocales: string | null, acceptLanguage: string | undefined): Locale => {
   for (const tag of `${uiLocales ?? ""} ${acceptLanguage ?? ""}`.toLowerCase().split(/[\s,]+/)) {
     if (/^ru\b/.test(tag)) return "ru";
+    if (/^kk\b/.test(tag)) return "kk";
     if (/^en\b/.test(tag)) return "en";
   }
   return "en";
@@ -231,7 +263,9 @@ export const signUp = (
   const chosen = options.currency ?? "KZT";
   const currencies = signUpCurrencies.map(
     (code) =>
-      `<option value="${code}"${code === chosen ? " selected" : ""}>${code} · ${escapeHtml(names.of(code) ?? code)}</option>`,
+      `<option value="${code}"${code === chosen ? " selected" : ""}>${code} · ${escapeHtml(
+        locale === "ru" && code === "KZT" ? "казахстанский теңге" : (names.of(code) ?? code),
+      )}</option>`,
   );
   return page(
     locale,

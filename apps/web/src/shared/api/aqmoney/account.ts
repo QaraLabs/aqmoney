@@ -1,5 +1,5 @@
 // The AqMoney calls that are not ZenMoney's protocol: copying a ZenMoney account or a backup file into a new
-// one, and syncing both ways with that account afterwards. All answer errors as `{"error": code}`, and browsers may call
+// one, syncing both ways with that account afterwards, and the members who share the account. All answer errors as `{"error": code}`, and browsers may call
 // them from the origins the server was told of (AQMONEY_WEB_ORIGINS).
 import { z } from "zod/mini";
 
@@ -11,6 +11,8 @@ export class AqMoneyError extends Error {
   readonly codes: readonly string[];
   /** invalid_zenmoney_data: which object and property the server refused (never an amount). */
   readonly detail: string | undefined;
+  /** sign_up_refused: why, as better-auth's code, such as USER_ALREADY_EXISTS. */
+  readonly reason: string | undefined;
   constructor(status: number, body: unknown) {
     const parsed = errorSchema.safeParse(body).data;
     super(`AqMoney answered HTTP ${status}${parsed ? `: ${parsed.error}` : ""}`);
@@ -19,16 +21,20 @@ export class AqMoneyError extends Error {
     this.code = parsed?.error ?? "unknown";
     this.codes = parsed?.codes ?? [];
     this.detail = parsed?.message;
+    this.reason = parsed?.code;
   }
 }
 
 const errorSchema = z.object({
   error: z.string(),
+  /** sign_up_refused: better-auth's code. */
+  code: z.optional(z.string()),
   codes: z.optional(z.array(z.string())),
   message: z.optional(z.string()),
 });
 
-async function post(
+async function call(
+  method: "GET" | "POST" | "DELETE",
   url: string,
   body: unknown,
   {
@@ -37,18 +43,23 @@ async function post(
     timeoutMs = 30_000,
   }: CallOptions,
 ): Promise<unknown> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
   const response = await fetchFn(url, {
-    method: "POST",
+    method,
     headers,
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
+  // 204: done, with nothing to say
+  if (response.ok && response.status === 204) return null;
   const answer: unknown = await response.json().catch(() => null);
   if (!response.ok) throw new AqMoneyError(response.status, answer);
   return answer;
 }
+
+const post = (url: string, body: unknown, options: CallOptions) => call("POST", url, body, options);
 
 interface CallOptions {
   fetch?: typeof fetch;
@@ -153,3 +164,49 @@ export async function syncZenMoney(
   if (!parsed.success) throw new AqMoneyError(502, null);
   return parsed.data;
 }
+
+const memberSchema = z.object({
+  id: z.int(),
+  name: z.string(),
+  email: z.string(),
+  /** The main user, who adds and removes the others. */
+  main: z.boolean(),
+});
+export type Member = z.infer<typeof memberSchema>;
+const membersSchema = z.object({
+  /** The signed-in user's id. */
+  user: z.int(),
+  /** The main user first. */
+  members: z.array(memberSchema),
+});
+export type Members = z.infer<typeof membersSchema>;
+
+/** What becomes of a removed member's personal accounts: made general, given to the main user, or archived. */
+export type MemberAccounts = "general" | "main" | "archive";
+
+/**
+ * The members who share one AqMoney account (docs/internals/shared-access.md). Every call goes through `options.fetch`,
+ * which signs it. Only the main user may add, re-password or remove: a member gets 403 main_user_only. Errors: 400
+ * sign_up_refused (with better-auth's `code`, such as PASSWORD_TOO_SHORT), 400 password_refused, 404 not_found.
+ */
+export function membersApi(server: string, options: Pick<CallOptions, "fetch">) {
+  return {
+    list: async (): Promise<Members> => {
+      const parsed = membersSchema.safeParse(
+        await call("GET", `${server}/v1/members`, undefined, options),
+      );
+      if (!parsed.success) throw new AqMoneyError(502, null);
+      return parsed.data;
+    },
+    add: async (member: { email: string; name: string; password: string }): Promise<void> => {
+      await post(`${server}/v1/members`, member, options);
+    },
+    setPassword: async (id: number, password: string): Promise<void> => {
+      await post(`${server}/v1/members/${id}/password`, { password }, options);
+    },
+    remove: async (id: number, accounts: MemberAccounts): Promise<void> => {
+      await call("DELETE", `${server}/v1/members/${id}`, { accounts }, options);
+    },
+  };
+}
+export type MembersApi = ReturnType<typeof membersApi>;

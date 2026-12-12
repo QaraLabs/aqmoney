@@ -1,12 +1,19 @@
+import { missingKazakh, numberLocale } from "./intl.ts";
+
 /**
  * A ratio as a whole percent in the reader's language: 0.25 → "25%", "25 %". A negative ratio
  * takes the typographic minus (U+2212) that every other negative number in the app uses, where
  * `Intl` writes a hyphen.
  */
 export function formatPercent(ratio: number, locale: string, digits = 0): string {
-  return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: digits })
+  const text = new Intl.NumberFormat(numberLocale(locale), {
+    style: "percent",
+    maximumFractionDigits: digits,
+  })
     .format(ratio)
     .replace("-", "−");
+  // Russian sets the sign apart, Kazakh does not
+  return missingKazakh(locale) ? text.replace(/\s%/, "%") : text;
 }
 
 /**

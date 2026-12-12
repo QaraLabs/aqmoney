@@ -162,6 +162,8 @@ export function problemMessage(problem: EditorProblem): string {
       return m.editor_problem_charged_missing();
     case "account-missing":
       return m.editor_problem_account_missing();
+    case "account-not-yours":
+      return m.editor_problem_account_not_yours();
     case "person-missing":
       return m.editor_problem_person_missing();
     case "same-account":
@@ -412,7 +414,8 @@ function EditorForm({
   useHotkey(shortcuts.save, () => void form.handleSubmit());
   useHotkey(shortcuts.close, onClose, { enabled: !onSaved });
 
-  const optionsFor = (current: string) => accountOptions(ledger, current, m.tx_unknown_account());
+  const optionsFor = (current: string, receiving = false) =>
+    accountOptions(ledger, current, m.tx_unknown_account(), receiving);
   // A refund is income in an expense category (`flowOf` nets it against that category), so a
   // refund offers expense categories. It starts on when the saved income already has one.
   const [refund, setRefund] = useState(
@@ -762,7 +765,7 @@ function EditorForm({
                   <EditorAccount
                     id="editor-to"
                     label={m.editor_to()}
-                    options={optionsFor(field.state.value)}
+                    options={optionsFor(field.state.value, true)}
                     value={field.state.value}
                     onValueChange={field.handleChange}
                     error={errorOf(field.state.meta.errors)}

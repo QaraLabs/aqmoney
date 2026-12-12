@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
 
 import * as Money from "../money/Money.ts";
 import type { DatabaseError } from "../persistence/Database.ts";
+import type { Caller } from "../sync/access.ts";
 import * as Documents from "../sync/Documents.ts";
 import * as Ledger from "./Ledger.ts";
 import { published, type Published, runs } from "./tools.ts";
@@ -35,13 +36,14 @@ export class Mcp extends Context.Service<
     /** The tools, in the order clients list them. */
     readonly tools: ReadonlyArray<Published>;
     /**
-     * Runs one tool for the user who owns `space`. A call is atomic: one that is refused, or
-     * fails, wrote nothing.
+     * Runs one tool for a user of a space, who sees and changes what shared access lets them
+     * (sync/access.ts). A call is atomic: one that is refused, or fails, wrote nothing.
      */
     readonly call: (
-      space: number,
+      caller: Caller,
       name: string,
       args: unknown,
+      compact?: boolean,
     ) => Effect.Effect<Result, UnknownTool | DatabaseError>;
   }
 >()("aqmoney/server/mcp/Mcp") {}
@@ -65,11 +67,16 @@ const make = Effect.gen(function* () {
 
   return Mcp.of({
     tools: published,
-    call: Effect.fn("Mcp.call")(function* (space: number, name: string, args: unknown) {
+    call: Effect.fn("Mcp.call")(function* (
+      caller: Caller,
+      name: string,
+      args: unknown,
+      compact = false,
+    ) {
       const run = runs[name];
       if (run === undefined) return yield* new UnknownTool({ name });
       return yield* documents
-        .transaction(Effect.flatMap(ledger.open(space), (call) => run(call, args)))
+        .transaction(Effect.flatMap(ledger.open(caller), (call) => run(call, args, compact)))
         .pipe(
           Effect.map((result): Result => ({ text: stringify(result), isError: false })),
           // The messages are for the caller, who sent what they quote; they are never logged.

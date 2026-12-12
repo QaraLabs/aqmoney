@@ -11,6 +11,7 @@ import type { AuthUser } from "../auth/Auth.ts";
 import * as Dictionary from "../dictionary/Dictionary.ts";
 import * as Database from "../persistence/Database.ts";
 import { zenUsers } from "../persistence/schema/users.ts";
+import type { Caller } from "../sync/access.ts";
 import * as Documents from "../sync/Documents.ts";
 import { User } from "../sync/entities.ts";
 import * as Json from "../json/Json.ts";
@@ -32,18 +33,22 @@ export class CurrencyUnavailable extends Schema.TaggedError<CurrencyUnavailable>
 /** The first user id handed out; ZenMoney's ids are of this size. */
 const firstId = 1000001;
 
+/** The id a new ZenMoney user gets: the next after the largest, and at least `firstId`. */
+export const nextUserId = sql`(SELECT max(coalesce(max(${zenUsers.id}), 0) + 1, ${firstId}) FROM ${zenUsers})`;
+
 /** The ZenMoney users of the people who sign in. */
 export class Users extends Context.Service<
   Users,
   {
     /**
-     * The ZenMoney user id of a better-auth user. The first call creates the ZenMoney user in the
-     * person's main currency, with what a new ZenMoney account starts with: the debt account and
-     * a starter set of categories.
+     * The ZenMoney user of a better-auth user and the space they work in: their own, or their main
+     * user's for a member (users/Members.ts). The first call for someone who is no member creates
+     * the ZenMoney user in the person's main currency, with what a new ZenMoney account starts
+     * with: the debt account and a starter set of categories.
      */
     readonly ensure: (
       authUser: AuthUser,
-    ) => Effect.Effect<number, CurrencyUnavailable | Database.DatabaseError>;
+    ) => Effect.Effect<Caller, CurrencyUnavailable | Database.DatabaseError>;
   }
 >()("aqmoney/server/users/Users") {}
 
@@ -141,11 +146,14 @@ const make = Effect.gen(function* () {
 
   const find = (authUserId: string) =>
     db
-      .select({ id: zenUsers.id })
+      .select({ id: zenUsers.id, parent: zenUsers.parent })
       .from(zenUsers)
       .where(eq(zenUsers.authUserId, authUserId))
       .pipe(
-        Effect.map((rows) => rows[0]?.id),
+        Effect.map((rows): Caller | undefined => {
+          const row = rows[0];
+          return row === undefined ? undefined : { user: row.id, space: row.parent ?? row.id };
+        }),
         Database.failed("look a user up"),
       );
 
@@ -160,7 +168,7 @@ const make = Effect.gen(function* () {
     const [row] = yield* db
       .insert(zenUsers)
       .values({
-        id: sql`(SELECT max(coalesce(max(${zenUsers.id}), 0) + 1, ${firstId}) FROM ${zenUsers})`,
+        id: nextUserId,
         authUserId: authUser.id,
       })
       .returning({ id: zenUsers.id })
@@ -195,7 +203,8 @@ const make = Effect.gen(function* () {
         Conflict: (error) => Effect.die(error),
       }),
     );
-    return id;
+    const caller: Caller = { user: id, space: id };
+    return caller;
   });
 
   return Users.of({

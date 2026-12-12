@@ -70,9 +70,13 @@ Open questions that remain unrecorded. Until then the server does what is said h
   object fails the call instead of being skipped.
 - Family accounting: `parent`, `role`, `private`, invitations, shared accounts. Not probed.
   Support: categories and budgets are shared and everyone has equal rights; the transactions of a
-  `private` account are visible to its owner only; only the main user adds and removes others. Each
-  user is a separate space; `role` and `private` are stored as sent and do nothing; `user.parent`
-  is always null.
+  personal account are visible to its holder only; only the main user adds and removes others.
+  Ours ([`docs/internals/shared-access.md`](../../../../docs/internals/shared-access.md)): members
+  share the main user's space, `user.parent` is the main user's id, an account is personal when
+  `role` names a user of the space, and `private` is stored as sent. What another user receives
+  of a personal account (a stub, and transfers blanked) and the `deletion` entries for what stops
+  being visible are our choices. `user` writes go to the caller's own user only; a member's
+  `currency` follows the main user's.
 
 ## Suggest (`src/suggest`)
 
@@ -130,7 +134,7 @@ everything past that is better-auth's OAuth provider behind ZenMoney's paths, an
   `token_type` is `bearer` in lower case.
 - Scope: `all`, as the discovery document says, and the same when none is asked for.
 - Methods other than the recorded ones on these paths answer the nginx 404.
-- The login, sign-up and consent pages are ours, in English and Russian. A signed-in browser is
+- The login, sign-up and consent pages are ours, in English, Russian and Kazakh. A signed-in browser is
   not asked for its password again, and a client that was allowed once is not asked about again.
   The web app (a metadata document on one of `AQMONEY_WEB_ORIGINS`) is never asked about, and its
   browser keeps no session here. A wrong password is counted per account: 5 in 15 minutes, in

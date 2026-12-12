@@ -1,0 +1,1 @@
+ALTER TABLE `zen_users` ADD `parent` integer REFERENCES zen_users(id);

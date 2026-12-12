@@ -12,6 +12,8 @@ const all = (d.account ?? []).filter((a) => a.id !== demoIds.account.service);
 const tags = (d.tag ?? []).map((t) => (t.id === demoIds.tag.gifts ? { ...t, archive: true } : t));
 const ledger: Ledger = {
   user: (d.user ?? [])[0]!,
+  users: d.user ?? [],
+  enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,
   instruments,
   accounts: all.filter((a) => !a.archive),
@@ -24,6 +26,25 @@ const ledger: Ledger = {
 };
 const A = demoIds.account;
 const values = (options: readonly { value: string }[]) => options.map((o) => o.value);
+
+describe("accountOptions of a shared account", () => {
+  // the demo user shares the account with someone whose id is 2, and one of the cards is theirs alone
+  const shared: Ledger = {
+    ...ledger,
+    users: [...ledger.users, { ...ledger.user, id: 2, email: "anna@example.com" }],
+    accounts: ledger.accounts.map((a) => (a.id === A.card ? { ...a, role: 2 } : a)),
+  };
+
+  it("offers another member's personal account only where money arrives", () => {
+    expect(values(accountOptions(shared, "", "Deleted account"))).not.toContain(A.card);
+    expect(values(accountOptions(shared, "", "Deleted account", true))).toContain(A.card);
+  });
+
+  it("offers an account whose holder is nobody here, as ZenMoney's role may name another service's user", () => {
+    const stranger: Ledger = { ...shared, users: ledger.users };
+    expect(values(accountOptions(stranger, "", "Deleted account"))).toContain(A.card);
+  });
+});
 
 describe("accountOptions", () => {
   it("offers the open accounts, never the debt account", () => {
