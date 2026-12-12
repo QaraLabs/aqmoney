@@ -32,7 +32,9 @@ interface LandingShotProps extends Omit<React.ComponentProps<"img">, "src" | "wi
 // never fetched.
 function LandingShot({ name, alt = "", className, ...props }: LandingShotProps) {
   const [width, height] = shots[name];
-  const base = `/landing/${getLocale()}/${name}`;
+  const locale = getLocale();
+  // shortcut: there are no Kazakh screenshots, so Kazakh shows the Russian ones; take them from the demo.
+  const base = `/landing/${locale === "kk" ? "ru" : locale}/${name}`;
   const themes = [
     { theme: "dark", shown: "not-dark:hidden" },
     { theme: "light", shown: "dark:hidden" },

@@ -227,7 +227,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 200,
-          "default": 30
+          "description": "Defaults to 20 on 2026-07-28, otherwise 30"
         },
         "cursor": {
           "type": "string"
@@ -238,6 +238,10 @@
         },
         "hasReceipt": {
           "type": "boolean"
+        },
+        "includeReferences": {
+          "type": "boolean",
+          "description": "Include lookup tables. Defaults to false on 2026-07-28, otherwise true."
         },
         "fields": {
           "type": "array",

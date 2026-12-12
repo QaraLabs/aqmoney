@@ -1,6 +1,6 @@
 import { z } from "zod/mini";
 
-import { dateLocale } from "./format-date.ts";
+import { dateFormat } from "./intl.ts";
 import { dateOf, monthOf, monthRange, shiftMonth, type Month } from "./month.ts";
 import { shiftDate } from "./rates.ts";
 
@@ -278,7 +278,7 @@ export const rangeDays = (range: DateRange): CustomPeriod => ({
  */
 export function formatDateRange(range: DateRange, locale: string): string {
   const { first, last } = rangeDays(range);
-  return new Intl.DateTimeFormat(dateLocale(locale), {
+  return dateFormat(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",

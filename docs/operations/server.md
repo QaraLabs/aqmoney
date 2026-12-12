@@ -156,9 +156,23 @@ The pages are served at `AQMONEY_PUBLIC_URL`, and their forms are accepted from 
 
 ## Connect an assistant
 
-`/mcp` is an MCP server for accounts, transactions, categories, merchants, scheduled payments, budgets and goals. Give a client the address `https://api.example.com/mcp`. A client that signs in with OAuth finds the rest by itself; register it as above, or let it name itself with a metadata document. A client that takes a header instead can send `Authorization: Bearer` with a token made by `token create`.
+`/mcp` serves accounts, transactions, categories, merchants, scheduled payments, budgets and
+goals. Add `https://api.example.com/mcp` as a remote MCP server in your assistant.
 
-What a tool writes goes through the same rules as a sync, so the user's other apps see it at their next one. `AQMONEY_PUBLIC_URL` must be the address clients use: a browser client from another origin is refused. Sessions are kept in memory, so after a restart a client connects again.
+For an OAuth client that supports [Client ID Metadata Documents][mcp-auth], the client uses
+the public HTTPS URL of its own JSON document as its `client_id`. The document names the
+client, lists its callback URLs in `redirect_uris`, and sets `token_endpoint_auth_method` to
+`none`. The client follows the endpoint's OAuth discovery, requests the `/mcp` resource, and
+signs in with the authorization code flow and S256 PKCE. The server fetches the metadata from
+public addresses only. If the client needs a pre-registered ID, the self-hosted server's
+administrator can run `client create` as described above. A client that takes a header can
+send `Authorization: Bearer` with a token made by `token create`.
+
+Tool writes appear in the user's other apps on their next sync. Set `AQMONEY_PUBLIC_URL` to
+the address clients use. Browser requests must come from that origin. Clients using the
+2025 protocol revisions open an in-memory session and reconnect after a restart.
+
+[mcp-auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
 
 ## Connect a bank
 

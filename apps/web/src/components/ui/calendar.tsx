@@ -1,3 +1,4 @@
+import { dateFormat } from "#/lib/intl.ts";
 import * as React from "react";
 import { cn } from "cn";
 import { DayPicker, getDefaultClassNames, type DayButton, type Locale } from "react-day-picker";
@@ -32,7 +33,8 @@ function Calendar({
       captionLayout={captionLayout}
       locale={locale}
       formatters={{
-        formatMonthDropdown: (date) => date.toLocaleString(locale?.code, { month: "short" }),
+        formatMonthDropdown: (date) =>
+          dateFormat(locale?.code ?? "en", { month: "short" }).format(date),
         ...formatters,
       }}
       classNames={{

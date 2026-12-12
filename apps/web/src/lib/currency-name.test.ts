@@ -4,7 +4,8 @@ import { currencyName } from "./currency-name.ts";
 
 it("names a standard currency in the UI language", () => {
   const tenge = { shortTitle: "KZT", title: "Tenge" };
-  expect(currencyName(tenge, "ru")).toMatch(/тенге/i);
+  expect(currencyName(tenge, "ru")).toBe("казахстанский теңге");
+  expect(currencyName(tenge, "kk")).toMatch(/теңге/i);
   expect(currencyName(tenge, "en")).toMatch(/tenge/i);
 });
 

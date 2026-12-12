@@ -1,3 +1,5 @@
+import { numberLocale } from "./intl.ts";
+
 // The one money module. Every amount is an integer count of 1/10000 of the major unit (ZenMoney amounts have at most
 // 4 decimals), so sums are exact integer additions and never touch float rounding (safe up to ~9e11 major units).
 // An amount always travels with its instrument; amounts of different instruments are never added, and converting is
@@ -102,8 +104,8 @@ export function parseAmount(input: string): Units | null {
 export function amountInputText(units: Units, locale: string): string {
   const [integer = "0", fraction] = toDecimalString(units).split(".");
   const decimal =
-    new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === "decimal")?.value ??
-    ".";
+    new Intl.NumberFormat(numberLocale(locale)).formatToParts(1.5).find((p) => p.type === "decimal")
+      ?.value ?? ".";
   const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   return fraction ? `${grouped}${decimal}${fraction}` : grouped;
 }
@@ -479,14 +481,14 @@ function formatterFor(locale: string, code: string): Intl.NumberFormat {
   if (cached) return cached;
   let format: Intl.NumberFormat;
   try {
-    format = new Intl.NumberFormat(locale, {
+    format = new Intl.NumberFormat(numberLocale(locale), {
       style: "currency",
       currency: code,
       currencyDisplay: "narrowSymbol",
       signDisplay: "never",
     });
   } catch {
-    format = new Intl.NumberFormat(locale, {
+    format = new Intl.NumberFormat(numberLocale(locale), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
       signDisplay: "never",

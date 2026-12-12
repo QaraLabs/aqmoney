@@ -43,6 +43,7 @@ export class Mcp extends Context.Service<
       caller: Caller,
       name: string,
       args: unknown,
+      compact?: boolean,
     ) => Effect.Effect<Result, UnknownTool | DatabaseError>;
   }
 >()("aqmoney/server/mcp/Mcp") {}
@@ -66,11 +67,16 @@ const make = Effect.gen(function* () {
 
   return Mcp.of({
     tools: published,
-    call: Effect.fn("Mcp.call")(function* (caller: Caller, name: string, args: unknown) {
+    call: Effect.fn("Mcp.call")(function* (
+      caller: Caller,
+      name: string,
+      args: unknown,
+      compact = false,
+    ) {
       const run = runs[name];
       if (run === undefined) return yield* new UnknownTool({ name });
       return yield* documents
-        .transaction(Effect.flatMap(ledger.open(caller), (call) => run(call, args)))
+        .transaction(Effect.flatMap(ledger.open(caller), (call) => run(call, args, compact)))
         .pipe(
           Effect.map((result): Result => ({ text: stringify(result), isError: false })),
           // The messages are for the caller, who sent what they quote; they are never logged.

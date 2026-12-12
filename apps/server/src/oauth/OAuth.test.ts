@@ -680,11 +680,16 @@ it.layer(
     );
   }),
 )("OAuth with a client ID metadata document", (it) => {
-  it.effect("takes the document at an https client_id as a public client", () =>
+  it.effect("connects an MCP public client using its client ID metadata document", () =>
     Effect.gen(function* () {
       yield* signUp("farida@example.com");
       const { verifier, challenge } = pkce();
+      const resource = `${issuer}/mcp`;
       const query = authorizeQuery(documentUrl, challenge);
+      query.set("resource", resource);
+      const metadata = yield* get("/.well-known/oauth-authorization-server");
+      assert.strictEqual(metadata.status, 200);
+      assert.include(metadata.text, '"client_id_metadata_document_supported":true');
 
       const started = yield* authorize(query);
       const page = yield* get(started.location);
@@ -702,11 +707,35 @@ it.layer(
         redirect_uri: redirectUri,
         code_verifier: verifier,
         client_id: documentUrl,
+        resource,
       };
       const issued = yield* token(exchange);
       assert.strictEqual(issued.status, 200);
       const { access_token, refresh_token } = yield* granted(issued.text);
-      assert.strictEqual(yield* diffStatus(access_token), 200);
+      const discovery = yield* send(
+        HttpClientRequest.post("/mcp", {
+          headers: {
+            authorization: `Bearer ${access_token}`,
+            accept: "application/json, text/event-stream",
+            "mcp-protocol-version": "2026-07-28",
+            "mcp-method": "server/discover",
+          },
+        }).pipe(
+          HttpClientRequest.bodyJsonUnsafe({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "server/discover",
+            params: {
+              _meta: {
+                "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                "io.modelcontextprotocol/clientCapabilities": {},
+              },
+            },
+          }),
+        ),
+      );
+      assert.strictEqual(discovery.status, 200);
+      assert.include(discovery.text, '"resultType":"complete"');
       const rotated = yield* token({
         grant_type: "refresh_token",
         refresh_token,
