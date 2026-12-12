@@ -4,6 +4,7 @@ import { useSelector } from "@tanstack/react-store";
 import { MagnifyingGlassIcon, PlusIcon, TrayIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useMemo } from "react";
 
+import { AnalyticsScopeButton } from "#/components/analytics-scope-dialog.tsx";
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
 import { lineOf } from "#/components/breakdown/items.ts";
 import { ChartLegend } from "#/components/charts/chart-legend.tsx";
@@ -52,6 +53,8 @@ import {
 } from "#/features/transaction-editor/index.ts";
 import { TransactionSearch } from "#/features/transaction-search/index.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
+import { filterAnalyticsTransactions } from "#/lib/analytics-exclusions.ts";
+import { analyticsExclusions } from "#/lib/device-preferences.ts";
 import { groupByDay } from "#/lib/day-groups.ts";
 import { analyticsRange, monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
 import { comparisons } from "#/lib/compare.ts";
@@ -155,6 +158,7 @@ function OverviewHeader({
     <PageHeader>
       <PageHeaderTitle>{m.nav_overview()}</PageHeaderTitle>
       <PageHeaderControls>
+        {ledger && <AnalyticsScopeButton ledger={ledger} />}
         <MonthPicker
           month={month}
           first={first}
@@ -224,8 +228,18 @@ function Month({
     [navigate],
   );
   const locale = useSelector(localeAtom);
+  const exclusions = useSelector(analyticsExclusions.atom);
   const startDay = ledger.user.monthStartDay;
-  const current = useTransactions({ account, ...monthRange(month, startDay) }).data;
+  const rawCurrent = useTransactions({ account, ...monthRange(month, startDay) }).data;
+  const current = useMemo(
+    () =>
+      rawCurrent === undefined
+        ? undefined
+        : account === undefined
+          ? filterAnalyticsTransactions(rawCurrent, exclusions, ledger.tagsById)
+          : rawCurrent,
+    [rawCurrent, account, exclusions, ledger.tagsById],
+  );
   const today = isoDate(new Date());
   // what the month is compared with under each base; the page compares with the picked one
   const options = useMemo(
@@ -235,11 +249,20 @@ function Month({
   const compared = options[compare];
   // the year before the month, which every base falls in, so switching bases loads nothing new
   const earliest = shiftMonth(month, -12);
-  const earlier = useTransactions({
+  const rawEarlier = useTransactions({
     account,
     from: monthRange(earliest, startDay).from,
     to: monthRange(month, startDay).from,
   }).data;
+  const earlier = useMemo(
+    () =>
+      rawEarlier === undefined
+        ? undefined
+        : account === undefined
+          ? filterAnalyticsTransactions(rawEarlier, exclusions, ledger.tagsById)
+          : rawEarlier,
+    [rawEarlier, account, exclusions, ledger.tagsById],
+  );
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers(monthRange(month, startDay)).data;
   // Each amount at the rate of its own date, as Breakdown and Trends convert it, so this month reads
@@ -468,6 +491,15 @@ function Month({
           <StatValue>{spent === null ? "—" : formatPercent(spent, locale)}</StatValue>
           <StatDetail className="mb-1">
             {spent === null ? m.overview_spent_no_income() : spentLevels[spendLevel(spent)]()}
+            {spent !== null && summary.expenses.previousOfIncome !== null && (
+              <>
+                {" · "}
+                {m.overview_spent_compared({
+                  share: formatPercent(summary.expenses.previousOfIncome, locale),
+                  month: before,
+                })}
+              </>
+            )}
           </StatDetail>
           <SpendMeter value={spent} aria-label={m.overview_spent()} className="mt-auto" />
         </StatCard>
@@ -517,7 +549,18 @@ function Month({
       <Card>
         <CardHeader>
           <CardTitle>{m.overview_spending()}</CardTitle>
-          <CardAction className="flex items-center gap-4 type-label font-normal text-muted-foreground">
+          <CardAction className="flex flex-wrap items-center gap-4 type-label font-normal text-muted-foreground">
+            {end && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-foreground">
+                <span className="text-muted-foreground">{m.plan_safe_to_spend()}</span>
+                <Amount
+                  value={end.free}
+                  currency={main}
+                  tone={end.free.units < 0 ? "negative" : "income"}
+                  size="label"
+                />
+              </span>
+            )}
             <span className="flex items-center gap-2">
               <ChartSwatch color="var(--on-surface)" />
               {formatMonth(month, locale)}

@@ -67,6 +67,7 @@ export function TransactionRow({ transaction: t, ledger, planned, ...props }: Tr
         category={category}
         tagsById={ledger.tagsById}
         planned={planned !== undefined}
+        receipt={Boolean(t.qrCode)}
       />
       <RowContent>
         {/* both truncate in a narrow card; a pointer reads the rest on hover, a tap opens it all */}

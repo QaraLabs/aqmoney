@@ -48,6 +48,8 @@ export function MonthChanges({
   compared,
   comparedName,
   sameDays,
+  selectedGroup,
+  onSelectGroup,
   ledger,
 }: {
   /** Consecutive periods, oldest first, with `selected` among them. */
@@ -61,6 +63,9 @@ export function MonthChanges({
   comparedName: string;
   /** The months are cut to the days the running month has had (`sameDays`), as the caption says. */
   sameDays: boolean;
+  /** Currently highlighted group key in the trend chart, if any. */
+  selectedGroup?: string | null;
+  onSelectGroup?: (key: string) => void;
   ledger: Ledger;
 }) {
   const locale = useSelector(localeAtom);
@@ -69,6 +74,11 @@ export function MonthChanges({
     pattern,
     lines: trends.filter((t) => t.pattern === pattern),
   })).filter((s) => s.lines.length > 0);
+  // Highlight the biggest absolute shift with a percentage change as a quick narrative callout.
+  const highlight = trends
+    .filter((t) => t.change !== null && t.delta.units !== 0)
+    .sort((a, b) => Math.abs(b.delta.units) - Math.abs(a.delta.units))[0];
+  const highlightLine = highlight ? lineOf(b, highlight.group, ledger) : null;
 
   return (
     <Card>
@@ -81,6 +91,22 @@ export function MonthChanges({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {highlight && highlightLine && highlight.change !== null && (
+          <button
+            type="button"
+            onClick={() => onSelectGroup?.(highlight.group.key)}
+            className="flex items-center gap-3 rounded-2xl bg-muted px-3.5 py-2.5 text-left type-label transition-colors hover:bg-accent"
+          >
+            <LineChip slice={highlightLine} color={highlightLine.color} ledger={ledger} />
+            <span className="min-w-0 flex-1 text-foreground">
+              {m.analytics_highlight_shift({
+                name: highlightLine.label,
+                change: formatChange(highlight.change, locale),
+                month: comparedName,
+              })}
+            </span>
+          </button>
+        )}
         {sections.length === 0 ? (
           <p className="type-body text-faint">{m.analytics_nothing_changed()}</p>
         ) : (
@@ -92,7 +118,14 @@ export function MonthChanges({
               <ul className="-mx-3 flex flex-col">
                 {section.lines.map((t) => (
                   <li key={t.group.key} className="min-w-0">
-                    <Change trend={t} breakdown={b} ledger={ledger} locale={locale} />
+                    <Change
+                      trend={t}
+                      breakdown={b}
+                      ledger={ledger}
+                      locale={locale}
+                      selected={selectedGroup === t.group.key}
+                      onSelect={onSelectGroup ? () => onSelectGroup(t.group.key) : undefined}
+                    />
                   </li>
                 ))}
               </ul>
@@ -109,17 +142,25 @@ function Change({
   breakdown: b,
   ledger,
   locale,
+  selected,
+  onSelect,
 }: {
   trend: LineTrend<BreakdownGroup>;
   breakdown: MonthBreakdown;
   ledger: Ledger;
   locale: string;
+  selected?: boolean;
+  onSelect?: (() => void) | undefined;
 }) {
   const line = lineOf(b, t.group, ledger);
   // more spending is not good news; more income is
   const good = b.kind === "income" ? t.delta.units > 0 : t.delta.units < 0;
   return (
-    <Row density="compact">
+    <Row
+      density="compact"
+      selected={selected}
+      render={onSelect ? <button type="button" onClick={onSelect} /> : undefined}
+    >
       <LineChip slice={line} color={line.color} ledger={ledger} />
       <RowContent>
         <RowTitle>{line.label}</RowTitle>

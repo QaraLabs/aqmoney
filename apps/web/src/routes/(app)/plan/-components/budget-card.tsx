@@ -13,7 +13,8 @@ import { monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
 import { categoryColor } from "#/lib/category.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { amountInputText } from "#/lib/money.ts";
-import { isoDate, type Month } from "#/lib/month.ts";
+import { currentMonth, isoDate, monthRange, type Month } from "#/lib/month.ts";
+import { eachDay, shiftDate } from "#/lib/rates.ts";
 import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
@@ -39,7 +40,19 @@ export function BudgetCard({
   kind: BreakdownKind;
 }) {
   const today = isoDate(new Date());
-  const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today);
+  const startDay = ledger.user.monthStartDay;
+  const pace = useMemo(() => {
+    if (month !== currentMonth(startDay)) return undefined;
+    const range = monthRange(month, startDay);
+    const days = eachDay(range.from, shiftDate(range.to, -1));
+    if (days.length === 0) return undefined;
+    const index = days.indexOf(today);
+    if (index < 0) return undefined;
+    return ((index + 1) / days.length) * 100;
+  }, [month, startDay, today]);
+  const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today, {
+    applyExclusions: false,
+  });
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers().data;
   const locale = useSelector(localeAtom);
@@ -138,6 +151,7 @@ export function BudgetCard({
                     kind={kind}
                     editable={group.lines.length === 0}
                     chars={chars}
+                    pace={pace}
                   />
                 )}
                 {lines.length > 0 && (
@@ -155,6 +169,7 @@ export function BudgetCard({
                         kind={kind}
                         editable
                         chars={chars}
+                        pace={pace}
                         own={line.tag.id === group.tag.id}
                       />
                     ))}
@@ -177,6 +192,7 @@ function BudgetRow({
   kind,
   editable,
   chars,
+  pace,
   own = false,
 }: {
   line: BudgetLine;
@@ -187,6 +203,8 @@ function BudgetRow({
   editable: boolean;
   /** The width every plan field in the card makes room for (`PlanField`). */
   chars: number;
+  /** Today's position in the current month (0–100), or undefined for other months. */
+  pace: number | undefined;
   /** The category's own part, beside its subcategories. */
   own?: boolean;
 }) {
@@ -228,6 +246,9 @@ function BudgetRow({
         </div>
         <Progress
           value={share === null ? 0 : Math.min(share, 1) * 100}
+          marker={line.plan.units > 0 ? pace : undefined}
+          markerLabel={m.plan_pace_today()}
+          tone={over ? "negative" : "default"}
           aria-label={m.plan_budget_progress({ name })}
         />
       </div>

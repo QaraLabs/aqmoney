@@ -18,7 +18,7 @@ import { PlanPage } from "./-components/plan-page.tsx";
 // shows them; plain `/plan` is the budget.
 export const Route = createFileRoute("/(app)/plan/")({
   validateSearch: z.object({
-    view: z.catch(z.optional(z.enum(["budget", "year", "planned"])), undefined),
+    view: z.catch(z.optional(z.enum(["budget", "calendar", "year", "planned"])), undefined),
     month: z.catch(z.optional(monthSchema), undefined),
     kind: z.catch(z.optional(z.enum(["income"])), undefined),
     year: z.catch(z.optional(z.int().check(z.minimum(1970), z.maximum(2100))), undefined),
@@ -40,12 +40,18 @@ export const Route = createFileRoute("/(app)/plan/")({
         title:
           search.view === "year"
             ? documentTitle(m.nav_plan(), m.plan_year(), String(search.year ?? currentYear()))
-            : documentTitle(
-                m.nav_plan(),
-                m.plan_budget(),
-                search.kind === "income" ? m.overview_income() : m.overview_expenses(),
-                formatMonth(search.month ?? currentMonth(), getLocale()),
-              ),
+            : search.view === "calendar"
+              ? documentTitle(
+                  m.nav_plan(),
+                  m.plan_calendar_title(),
+                  formatMonth(search.month ?? currentMonth(), getLocale()),
+                )
+              : documentTitle(
+                  m.nav_plan(),
+                  m.plan_budget(),
+                  search.kind === "income" ? m.overview_income() : m.overview_expenses(),
+                  formatMonth(search.month ?? currentMonth(), getLocale()),
+                ),
       },
     ],
   }),

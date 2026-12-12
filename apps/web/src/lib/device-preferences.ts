@@ -112,3 +112,13 @@ export const transactionColumns = persistedAtom(
   }),
   { order: [], sizes: {}, hidden: [] },
 );
+
+/** Accounts and top-level categories excluded from analytics views on this device. */
+export const analyticsExclusions = persistedAtom(
+  "analytics-exclusions",
+  z.object({
+    accounts: z.array(z.string()),
+    categories: z.array(z.string()),
+  }),
+  { accounts: [], categories: [] },
+);
