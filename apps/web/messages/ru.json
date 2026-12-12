@@ -386,7 +386,17 @@
   "overview_empty_search_description": "Попробуйте другое слово или фильтр либо очистите поиск.",
   "overview_came_from": "Откуда пришло",
   "overview_went": "Куда ушло",
-  "overview_nothing": "В этом месяце ничего нет",
+  "overview_nothing": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "В этом квартале ничего нет",
+        "unit=year": "В этом году ничего нет",
+        "unit=*": "В этом месяце ничего нет"
+      }
+    }
+  ],
   "overview_more_rows": "Ещё {count}",
   "connect_token_help": "Токен можно получить на",
   "editor_payee_new": "Добавить «{name}»",
@@ -533,7 +543,17 @@
   "analytics_by_payee": "Получатели",
   "analytics_chart": "График",
   "analytics_chart_donut": "Кольцо",
-  "analytics_chart_trend": "По месяцам",
+  "analytics_chart_trend": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "По кварталам",
+        "unit=year": "По годам",
+        "unit=*": "По месяцам"
+      }
+    }
+  ],
   "analytics_chart_tiles": "Плитки",
   "analytics_chart_bubbles": "Пузыри",
   "analytics_view_current": "Вид: {view}",
@@ -541,8 +561,28 @@
   "analytics_in_month": "за {month}",
   "analytics_in_days": "за {days}",
   "analytics_changed_vs": "Что изменилось относительно {month}",
-  "analytics_trend_caption": "Сгруппировано по тому, как всё менялось за полгода",
-  "analytics_trend_caption_days": "Сгруппировано по тому, как всё менялось за полгода, по тем же дням каждого месяца",
+  "analytics_trend_caption": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Сгруппировано по тому, как всё менялось за шесть кварталов",
+        "unit=year": "Сгруппировано по тому, как всё менялось по годам",
+        "unit=*": "Сгруппировано по тому, как всё менялось за полгода"
+      }
+    }
+  ],
+  "analytics_trend_caption_days": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Сгруппировано по тому, как всё менялось за шесть кварталов, по тем же дням каждого квартала",
+        "unit=year": "Сгруппировано по тому, как всё менялось по годам, по тем же дням каждого года",
+        "unit=*": "Сгруппировано по тому, как всё менялось за полгода, по тем же дням каждого месяца"
+      }
+    }
+  ],
   "analytics_trend_growing": "Стабильно растут",
   "analytics_trend_falling": "Стабильно снижаются",
   "analytics_trend_volatile": "То больше, то меньше",
@@ -551,8 +591,28 @@
   "analytics_by_category_title": "{kind} по категориям",
   "analytics_by_payee_title": "{kind} по получателям",
   "analytics_other": "Прочее",
-  "analytics_strip_label": "Суммы по месяцам вокруг выбранного; выберите столбец, чтобы открыть месяц",
-  "analytics_trend_label": "Суммы по месяцам за двенадцать месяцев со средним",
+  "analytics_strip_label": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Суммы по кварталам вокруг выбранного; выберите столбец, чтобы открыть квартал",
+        "unit=year": "Суммы по годам вокруг выбранного; выберите столбец, чтобы открыть год",
+        "unit=*": "Суммы по месяцам вокруг выбранного; выберите столбец, чтобы открыть месяц"
+      }
+    }
+  ],
+  "analytics_trend_label": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Суммы по кварталам за двенадцать кварталов со средним",
+        "unit=year": "Суммы по годам за шесть лет со средним",
+        "unit=*": "Суммы по месяцам за двенадцать месяцев со средним"
+      }
+    }
+  ],
   "analytics_group_debts": "Мне должны",
   "analytics_net_worth_on": "Капитал · {date}",
   "trends_runway_label": "Без доходов хватит на",
@@ -583,7 +643,7 @@
   "analytics_history_row": "Остаток «{name}» с {from} по {to}",
   "breakdown_no_payee": "Без получателя",
   "breakdown_amount": "Сумма",
-  "breakdown_share": "{share} за месяц",
+  "breakdown_share": "{share} от итога",
   "breakdown_chart_label": "{title} по статьям, {month}",
   "breakdown_on_category": "{category}: прочее",
   "breakdown_share_of_parent": "{share} от «{category}»",
@@ -856,10 +916,50 @@
   "analytics_optional_only": "Только необязательные",
   "analytics_optional_expenses": "Необязательные расходы",
   "compare_label": "С чем сравнивать",
-  "compare_previous": "Прошлый месяц",
-  "compare_year": "Тот же месяц год назад",
-  "compare_typical": "Обычный месяц",
-  "compare_typical_vs": "обычного месяца",
+  "compare_previous": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Прошлый квартал",
+        "unit=year": "Прошлый год",
+        "unit=*": "Прошлый месяц"
+      }
+    }
+  ],
+  "compare_year": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Тот же квартал год назад",
+        "unit=year": "Прошлый год",
+        "unit=*": "Тот же месяц год назад"
+      }
+    }
+  ],
+  "compare_typical": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Обычный квартал",
+        "unit=year": "Обычный год",
+        "unit=*": "Обычный месяц"
+      }
+    }
+  ],
+  "compare_typical_vs": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "обычного квартала",
+        "unit=year": "обычного года",
+        "unit=*": "обычного месяца"
+      }
+    }
+  ],
   "compare_nothing_earlier": "Раньше пока ничего нет",
   "analytics_on_average": "в среднем за {months}",
   "tx_deleted": "Удалена",
@@ -926,5 +1026,14 @@
   "balance_mode_adjust": "С корректировкой",
   "balance_mode_silent": "Без корректировки",
   "balance_silent_description": "Изменится начальный остаток счёта. Новой операции не появится, а прошлые остатки сдвинутся на разницу.",
-  "balance_comment": "Корректировка остатка"
+  "balance_comment": "Корректировка остатка",
+  "period_unit_quarter": "Квартал",
+  "period_quarter_name": "{quarter} кв. {year}",
+  "period_quarter_short": "{quarter} кв.",
+  "period_quarter_vs": "{quarter} квартала",
+  "period_year_vs": "{year} года",
+  "period_previous_quarter": "Предыдущий квартал",
+  "period_next_quarter": "Следующий квартал",
+  "quarter_picker_open": "{quarter}, выбрать квартал",
+  "quarter_picker_this_quarter": "Этот квартал"
 }

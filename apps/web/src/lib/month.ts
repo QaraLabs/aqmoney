@@ -60,6 +60,30 @@ export function shiftMonth(month: Month, count: number): Month {
   return monthSchema.parse(`${Math.floor(index / 12)}-${pad((index % 12) + 1)}`);
 }
 
+/** What a screen's period can be: a month, or three or twelve of them by the calendar's names. */
+export const PERIOD_UNITS = ["month", "quarter", "year"] as const;
+export type PeriodUnit = (typeof PERIOD_UNITS)[number];
+export const UNIT_MONTHS: Record<PeriodUnit, number> = { month: 1, quarter: 3, year: 12 };
+
+/** The first month of the period `month` falls in; a period is named by it. */
+export function unitStart(month: Month, unit: PeriodUnit): Month {
+  const [, m] = parts(month);
+  return shiftMonth(month, -((m - 1) % UNIT_MONTHS[unit]));
+}
+
+/** `shiftMonth` by whole periods. */
+export const shiftUnit = (month: Month, count: number, unit: PeriodUnit): Month =>
+  shiftMonth(month, count * UNIT_MONTHS[unit]);
+
+/** `monthRange` of the whole period `month` falls in. */
+export function unitRange(month: Month, unit: PeriodUnit, startDay = 1) {
+  const start = unitStart(month, unit);
+  return {
+    from: monthRange(start, startDay).from,
+    to: monthRange(shiftMonth(start, UNIT_MONTHS[unit] - 1), startDay).to,
+  };
+}
+
 /** The day a month opens on: `startDay`, or the month's last day when it is shorter. */
 function firstDay(month: Month, startDay: number): string {
   const [year, m] = parts(month);

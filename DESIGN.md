@@ -647,7 +647,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   outlined pill at the end of the page header (in the toolbar on Transactions, after Filter),
   the step back and the step on at its ends and the period's name between them (`PeriodStepper`).
   `←` and `→` make the same steps on every screen, and the name opens the period's picker. It
-  names a month (Overview, Breakdown, Plans), a year (Plans' year table) or a span of days
+  names a month (Overview, Breakdown, Plans), a quarter (Breakdown), a year (Breakdown, Plans' year table) or a span of days
   (Savings, Trends, Transactions). Nothing else sits at the header's end: what a screen is about
   (Expenses or Income, History or Upcoming) follows the title, and what changes one card (a chart
   type, the currency a total is shown in) sits in that card.
@@ -664,7 +664,11 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   months before it and `←` are disabled there. It writes the same `month` search param as the
   arrows and `←` `→`. On Plans the picker opens with a Month | Year switch: Year shows the year's
   table, and the control then names the year, steps by years and opens a grid of years, from the
-  first one with a transaction to the one after this one.
+  first one with a transaction to the one after this one. On Breakdown the picker opens with a
+  Month | Quarter | Year switch (`unit` in the URL, months left out): Quarter steps by quarters and
+  picks from the year's four, Year is the year's stepper. `month` stays the anchor, so a quarter or
+  a year is the one that month is in, and going back to months lands on it. `unit` is Breakdown's
+  own and is not carried to other screens.
 - **Compare with.** What a month is compared with on Overview and Breakdown: a list at the foot of
   the month picker, under a rule, as it belongs to the month. It is in the URL as `compare` and
   kept when moving between the two: the previous month (the default, left out of the URL), the
@@ -677,7 +681,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   header. While a month runs, each base month is cut to as
   many days as have gone by, so its first days are not set against a whole month; the chart's
   dashed line still runs the base's whole month. A base the ledger does not reach back to has
-  nothing to compare with, and the captions say so.
+  nothing to compare with, and the captions say so. On Breakdown's quarters and years the bases
+  are the same, a period at a time: the previous quarter or year, the same quarter a year earlier
+  (not offered for a year, where it is the previous one), or a typical quarter or year, the average
+  of the three before. A running quarter or year cuts its bases to as many days.
 - **Period picker.** The span Savings, Trends and Transactions cover, in the period control,
   naming it ("Past 12 months", "1 Jan – 30 Jun 2026"); the name keeps a width, so switching
   presets moves nothing. The ends step to the span of the same length before and after: a span
@@ -875,7 +882,7 @@ TanStack Charts. Load its Intent skills before building one.
 | Overview     | How is this month going?                                            |
 | Transactions | What happened, and is it recorded right?                            |
 | Savings      | How much have I saved, where did it come from, and where did it go? |
-| Breakdown    | Where did the money go this month, by category or payee?            |
+| Breakdown    | Where did the money go this period, by category or payee?           |
 | Trends       | How are my net worth, income and expenses moving over months?       |
 | Plans        | Am I within this month's plan?                                      |
 | Account      | What happened on this account?                                      |
@@ -1010,8 +1017,9 @@ the whole ledger, so the account-filtered forecast includes only known operation
 
 ### Breakdown
 
-One month of expenses or income, by category or payee, as a donut, trend, tiles or bubbles, with
-a month strip, the change against what the month is compared with (Compare with), what grew and fell, and the largest
+One month, quarter or year of expenses or income, by category or payee, as a donut, trend, tiles
+or bubbles, with a strip of the periods around it, the change against what it is compared with
+(Compare with), what grew and fell, and the largest
 transactions. Its URL is `/analytics`, so old links keep working; `?tab=trends`, from when
 Breakdown and Trends were tabs of one Analytics page, opens Trends with its range.
 
@@ -1054,6 +1062,11 @@ not link anywhere.
 While the month is running, What changed reads each of its six months cut to as many days, from
 its own start day, as the running month has had, so the shapes set like against like, and its
 caption says so. The strip and the trend chart show whole months.
+
+With Quarter or Year chosen, everything above reads the same a period at a time: the strip and the
+trend chart show twelve quarters or six years, What changed reads the last six quarters or years,
+and Largest and "All transactions" cover the whole period. Periods before the ledger's first
+transaction are not zeros: the trend's average and What changed's shapes leave them out.
 
 ### Trends
 

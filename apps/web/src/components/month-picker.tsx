@@ -8,9 +8,17 @@ import { Button } from "#/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover.tsx";
 import { Separator } from "#/components/ui/separator.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { dateLocale, formatMonth } from "#/lib/format-date.ts";
+import { dateLocale } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { currentMonth, currentYear, monthSchema, shiftMonth, type Month } from "#/lib/month.ts";
+import {
+  currentMonth,
+  currentYear,
+  monthSchema,
+  shiftUnit,
+  unitStart,
+  type Month,
+} from "#/lib/month.ts";
+import { unitName, unitTick } from "#/lib/period-label.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -23,7 +31,8 @@ import { m } from "#/shared/i18n/messages.js";
 // month" at the foot. Every month from `first` on can be picked, with data or without: `first` is
 // the month of the oldest transaction, and the step back and the months before it are disabled, as
 // nothing is there. The screen owns the month (a URL search param) and the `←` `→` shortcuts,
-// which it stops at `first` too.
+// which it stops at `first` too. With `unit="quarter"` (Breakdown) it is the same control for the
+// quarter `month` falls in: it steps three months and picks from the year's four quarters.
 //
 // A screen adds to the picker what belongs to its time: `header` over the months (Plans' switch
 // between a month and a year), `footer` under them (what the month is compared with).
@@ -32,10 +41,12 @@ import { m } from "#/shared/i18n/messages.js";
 
 const COLUMNS = 3;
 
-/** The twelve months of `month`'s year, `month` among them. */
-const sameYear = (month: Month): Month[] =>
-  Array.from({ length: 12 }, (_, index) =>
-    monthSchema.parse(`${month.slice(0, 4)}-${String(index + 1).padStart(2, "0")}`),
+type GridUnit = "month" | "quarter";
+
+/** The months, or the quarters by their first months, of a year. */
+const periodsOf = (year: number | string, unit: GridUnit): Month[] =>
+  Array.from({ length: unit === "month" ? 12 : 4 }, (_, index) =>
+    shiftUnit(monthSchema.parse(`${year}-01`), index, unit),
   );
 
 function MonthPicker({
@@ -45,7 +56,9 @@ function MonthPicker({
   header,
   footer,
   className,
+  unit = "month",
 }: {
+  unit?: GridUnit;
   month: Month;
   onMonthChange: (month: Month) => void;
   /** The earliest month to step or jump to; none while unknown. */
@@ -60,19 +73,22 @@ function MonthPicker({
   const [open, setOpen] = useState(false);
   // Opening the picker puts focus on the chosen month, so arrows start from there.
   const chosen = useRef<HTMLButtonElement>(null);
+  const shown = unitStart(month, unit);
+  const quarterly = unit === "quarter";
+  const name = unitName(shown, unit, locale);
 
   return (
     <PeriodStepper
-      label={m.month_picker_label()}
+      label={quarterly ? m.period_unit_quarter() : m.month_picker_label()}
       previous={{
-        label: m.ui_previous_month(),
-        disabled: first !== undefined && month <= first,
-        onClick: () => onMonthChange(shiftMonth(month, -1)),
+        label: quarterly ? m.period_previous_quarter() : m.ui_previous_month(),
+        disabled: first !== undefined && shown <= unitStart(first, unit),
+        onClick: () => onMonthChange(shiftUnit(month, -1, unit)),
         shortcut: shortcuts.previousMonth,
       }}
       next={{
-        label: m.ui_next_month(),
-        onClick: () => onMonthChange(shiftMonth(month, 1)),
+        label: quarterly ? m.period_next_quarter() : m.ui_next_month(),
+        onClick: () => onMonthChange(shiftUnit(month, 1, unit)),
         shortcut: shortcuts.nextMonth,
       }}
       className={className}
@@ -83,22 +99,26 @@ function MonthPicker({
             <Button
               variant="ghost"
               size="sm"
-              aria-label={m.month_picker_open({ month: formatMonth(month, locale) })}
+              aria-label={
+                quarterly
+                  ? m.quarter_picker_open({ quarter: name })
+                  : m.month_picker_open({ month: name })
+              }
             />
           }
           className="grow max-sm:px-2"
         >
-          {/* Every month of the year sits in the same cell, all but the shown one invisible, so
+          {/* Every period of the year sits in the same cell, all but the shown one invisible, so
               the label is as wide as the locale's longest month and the arrows never move. */}
           <span className="grid justify-items-center">
-            {sameYear(month).map((other) => (
+            {periodsOf(shown.slice(0, 4), unit).map((other) => (
               <span
                 key={other}
-                aria-hidden={other !== month || undefined}
-                aria-live={other === month ? "polite" : undefined}
-                className={cn("[grid-area:1/1]", other !== month && "invisible")}
+                aria-hidden={other !== shown || undefined}
+                aria-live={other === shown ? "polite" : undefined}
+                className={cn("[grid-area:1/1]", other !== shown && "invisible")}
               >
-                {formatMonth(other, locale)}
+                {unitName(other, unit, locale)}
               </span>
             ))}
           </span>
@@ -107,7 +127,8 @@ function MonthPicker({
         <PopoverContent align="end" initialFocus={chosen} className="w-80 gap-3 p-3">
           {header}
           <MonthGrid
-            month={month}
+            unit={unit}
+            month={shown}
             first={first}
             chosenRef={chosen}
             onPick={(picked) => {
@@ -115,12 +136,7 @@ function MonthPicker({
               setOpen(false);
             }}
           />
-          {footer && (
-            <>
-              <Separator className="-mx-3 w-[calc(100%+--spacing(6))]" />
-              {footer}
-            </>
-          )}
+          {footer && <PickerFooter>{footer}</PickerFooter>}
         </PopoverContent>
       </Popover>
     </PeriodStepper>
@@ -134,6 +150,7 @@ function YearPicker({
   onYearChange,
   first,
   header,
+  footer,
   className,
 }: {
   year: number;
@@ -142,6 +159,8 @@ function YearPicker({
   first?: number | undefined;
   /** Over the years in the picker. */
   header?: React.ReactNode;
+  /** Under the years in the picker, after a rule. */
+  footer?: React.ReactNode;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -208,9 +227,19 @@ function YearPicker({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
+          {footer && <PickerFooter>{footer}</PickerFooter>}
         </PopoverContent>
       </Popover>
     </PeriodStepper>
+  );
+}
+
+function PickerFooter({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <Separator className="-mx-3 w-[calc(100%+--spacing(6))]" />
+      {children}
+    </>
   );
 }
 
@@ -232,11 +261,13 @@ function rowKeys(event: React.KeyboardEvent<HTMLDivElement>) {
 // The picker's body: the year it browses starts at the chosen month's year. Arrow keys move
 // through the grid (left and right by one, up and down by a row), Enter or Space picks.
 function MonthGrid({
+  unit,
   month,
   first,
   chosenRef,
   onPick,
 }: {
+  unit: GridUnit;
   month: Month;
   first: Month | undefined;
   chosenRef: React.Ref<HTMLButtonElement>;
@@ -245,11 +276,14 @@ function MonthGrid({
   const locale = useSelector(localeAtom);
   const today = currentMonth(useMonthStartDay());
   const [year, setYear] = useState(() => Number(month.slice(0, 4)));
-  const months = Array.from({ length: 12 }, (_, index) =>
-    monthSchema.parse(`${year}-${String(index + 1).padStart(2, "0")}`),
-  );
+  const months = periodsOf(year, unit);
+  const quarterly = unit === "quarter";
+  const current = unitStart(today, unit);
+  // the current quarter is today's month, so the screen reads as "now"
+  const pick = (value: Month) => onPick(value === current ? today : value);
   const short = new Intl.DateTimeFormat(dateLocale(locale), { month: "short" });
   const name = (value: Month) => {
+    if (quarterly) return unitTick(value, unit, locale);
     const text = short.format(new Date(year, Number(value.slice(5, 7)) - 1, 1, 12));
     return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
   };
@@ -285,19 +319,20 @@ function MonthGrid({
         onValueChange={(next) => {
           const picked = months.find((value) => next.includes(value));
           // Pressing the chosen month again keeps it and closes the picker.
-          onPick(picked ?? month);
+          pick(picked ?? month);
         }}
-        onKeyDown={rowKeys}
-        className="grid w-full grid-cols-3"
+        // the quarters are one row, which the group's own left and right cover
+        onKeyDown={quarterly ? undefined : rowKeys}
+        className={cn("grid w-full", quarterly ? "grid-cols-4" : "grid-cols-3")}
       >
         {months.map((value) => (
           <ToggleGroupItem
             key={value}
             value={value}
-            disabled={first !== undefined && value < first}
+            disabled={first !== undefined && value < unitStart(first, unit)}
             ref={value === month ? chosenRef : undefined}
-            aria-current={value === today ? "date" : undefined}
-            aria-label={formatMonth(value, locale)}
+            aria-current={value === current ? "date" : undefined}
+            aria-label={unitName(value, unit, locale)}
             className={CELL}
           >
             {name(value)}
@@ -305,7 +340,7 @@ function MonthGrid({
         ))}
       </ToggleGroup>
       <Button variant="secondary" onClick={() => onPick(today)}>
-        {m.month_picker_this_month()}
+        {quarterly ? m.quarter_picker_this_quarter() : m.month_picker_this_month()}
       </Button>
     </>
   );

@@ -17,25 +17,26 @@ import {
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import type { StripMonth } from "#/lib/breakdown.ts";
-import { formatMonth } from "#/lib/format-date.ts";
-import { formatAxisDate } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { fromUnits, type CurrencyInfo } from "#/lib/money.ts";
-import type { Month } from "#/lib/month.ts";
+import { monthSchema, type Month, type PeriodUnit } from "#/lib/month.ts";
+import { unitName, unitTick } from "#/lib/period-label.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// The months around the one on show as small bars (DESIGN.md, Breakdown): the chosen month in full
-// ink, the rest quieter. A bar is a way to that month: click it, or move to it with the arrow keys
+// The periods around the one on show as small bars (DESIGN.md, Breakdown): the chosen one in full
+// ink, the rest quieter. A bar is a way to that period: click it, or move to it with the arrow keys
 // and press Enter.
 
 export function MonthStrip({
   strip,
+  unit,
   selected,
   tone,
   currency,
   onPick,
 }: {
   strip: readonly StripMonth[];
+  unit: PeriodUnit;
   selected: Month;
   tone: "income" | "plain";
   currency: CurrencyInfo;
@@ -44,8 +45,7 @@ export function MonthStrip({
   const locale = useSelector(localeAtom);
   const definition = useMemo(() => {
     const rows = strip.map((s) => ({ ...s, value: Math.max(0, fromUnits(s.total.units)) }));
-    const label = (month: string) =>
-      formatAxisDate(new Date(`${month}-01T00:00:00Z`), locale, "month");
+    const label = (month: string) => unitTick(monthSchema.parse(month), unit, locale);
     return defineChart({
       marks: [
         barY(rows, {
@@ -77,7 +77,7 @@ export function MonthStrip({
       focusRing: false,
       tooltip: { use: tooltip, portal, anchor: "point", placement: ["top", "bottom"] },
     });
-  }, [strip, selected, locale]);
+  }, [strip, unit, selected, locale]);
 
   return (
     <ChartFrame>
@@ -85,13 +85,13 @@ export function MonthStrip({
         definition={definition}
         height={112}
         initialWidth={720}
-        ariaLabel={m.analytics_strip_label()}
+        ariaLabel={m.analytics_strip_label({ unit })}
         onSelect={(point) => point && onPick(point.datum.month)}
         renderTooltipBody={({ points }) => {
           const s = points[0]?.datum;
           return s ? (
             <ChartTooltip>
-              <ChartTooltipTitle>{formatMonth(s.month, locale)}</ChartTooltipTitle>
+              <ChartTooltipTitle>{unitName(s.month, unit, locale)}</ChartTooltipTitle>
               <ChartTooltipRow>
                 <ChartTooltipLabel>{m.savings_total()}</ChartTooltipLabel>
                 <Amount value={s.total} currency={currency} tone={tone} size="label" />

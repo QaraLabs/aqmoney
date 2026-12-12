@@ -103,6 +103,7 @@ export function BreakdownBlock({
       tone={tone}
       ledger={ledger}
       showChange={showChange}
+      unit={breakdown.unit}
     />
   );
   return (
@@ -208,7 +209,9 @@ function RankedList({
   tone,
   ledger,
   showChange,
+  unit,
 }: {
+  unit: MonthBreakdown["unit"];
   items: readonly BreakdownItem[];
   active: BreakdownSlice | undefined;
   onPoint?: (key: string | null) => void;
@@ -217,7 +220,7 @@ function RankedList({
   showChange: boolean;
 }) {
   if (items.length === 0)
-    return <p className="px-3 py-2 text-muted-foreground">{m.overview_nothing()}</p>;
+    return <p className="px-3 py-2 text-muted-foreground">{m.overview_nothing({ unit })}</p>;
   return (
     // One grid for the whole list, each row a subgrid of it: the name takes what is left and
     // truncates only when nothing is, and each figure column is as wide as its widest figure.

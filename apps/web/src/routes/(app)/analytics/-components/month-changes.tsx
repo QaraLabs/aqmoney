@@ -50,7 +50,7 @@ export function MonthChanges({
   sameDays,
   ledger,
 }: {
-  /** Consecutive months, oldest first, with `selected` among them. */
+  /** Consecutive periods, oldest first, with `selected` among them. */
   months: readonly MonthBreakdown[];
   selected: Month;
   /** The chosen month's breakdown, which names and colours the lines. */
@@ -75,7 +75,9 @@ export function MonthChanges({
       <CardHeader>
         <CardTitle>{m.analytics_changed_vs({ month: comparedName })}</CardTitle>
         <CardDescription>
-          {sameDays ? m.analytics_trend_caption_days() : m.analytics_trend_caption()}
+          {sameDays
+            ? m.analytics_trend_caption_days({ unit: b.unit })
+            : m.analytics_trend_caption({ unit: b.unit })}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

@@ -589,7 +589,7 @@ function Controls() {
         </Example>
         <Example
           title="Month picker"
-          caption="Arrows step a month; the name opens a year of months, and under them what a screen adds, as what the month is compared with. It stops at the first month with data."
+          caption="Arrows step a month, or a quarter (Breakdown); the name opens a year of months, and under them what a screen adds, as what the month is compared with. It stops at the first month with data."
         >
           <MonthPicker
             month={month}
@@ -599,6 +599,7 @@ function Controls() {
             }
           />
           <MonthPicker month={month} first={month} onMonthChange={setMonth} />
+          <MonthPicker unit="quarter" month={month} onMonthChange={setMonth} />
         </Example>
         <Example
           title="Year picker"

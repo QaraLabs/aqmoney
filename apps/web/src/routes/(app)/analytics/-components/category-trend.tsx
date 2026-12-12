@@ -20,16 +20,16 @@ import {
 import { Amount } from "#/components/money/amount.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { MonthBreakdown } from "#/lib/breakdown.ts";
-import { formatMonth } from "#/lib/format-date.ts";
-import { formatAxisDate, formatCompact } from "#/lib/format-number.ts";
+import { formatCompact } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { fromUnits, sumMoney, type Money } from "#/lib/money.ts";
-import type { Month } from "#/lib/month.ts";
+import { monthSchema, type Month } from "#/lib/month.ts";
+import { unitName, unitTick } from "#/lib/period-label.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// Trend (DESIGN.md, Charts): the same breakdown month by month, bars stacked by the lines of the
-// chosen month (the rest folded into one), with a dashed line at the twelve months' average. The
-// chosen month is in full colour, the others quieter. Hover lists every line of that month and
+// Trend (DESIGN.md, Charts): the same breakdown period by period, bars stacked by the lines of the
+// chosen one (the rest folded into one), with a dashed line at their average. The
+// chosen one is in full colour, the others quieter. Hover lists every line of that period and
 // its total.
 
 interface Segment {
@@ -45,14 +45,18 @@ interface Segment {
 
 export function CategoryTrend({
   months,
+  since,
   selected,
   ledger,
 }: {
   months: readonly MonthBreakdown[];
+  /** The ledger's first period; earlier ones are left out of the average. */
+  since: Month | undefined;
   selected: Month;
   ledger: Ledger;
 }) {
   const locale = useSelector(localeAtom);
+  const unit = months[0]?.unit ?? "month";
   const current = months.find((b) => b.month === selected) ?? months.at(-1);
   const definition = useMemo(() => {
     const chosen = current ? breakdownItems(current, ledger) : [];
@@ -86,12 +90,13 @@ export function CategoryTrend({
         ];
       });
     });
-    const totals = months.map((b) => b.total);
-    const average = months.length
-      ? fromUnits(sumMoney(totals[0]?.instrument ?? 0, totals).units) / months.length
+    const totals = months
+      .filter((b) => since === undefined || b.month >= since)
+      .map((b) => b.total);
+    const average = totals.length
+      ? fromUnits(sumMoney(totals[0]?.instrument ?? 0, totals).units) / totals.length
       : 0;
-    const label = (month: string) =>
-      formatAxisDate(new Date(`${month}-01T00:00:00Z`), locale, "month");
+    const label = (month: string) => unitTick(monthSchema.parse(month), unit, locale);
     return defineChart({
       marks: [
         crosshair({
@@ -148,7 +153,7 @@ export function CategoryTrend({
         offset: 12,
       },
     });
-  }, [months, current, selected, ledger, locale]);
+  }, [months, since, unit, current, selected, ledger, locale]);
 
   return (
     <ChartFrame>
@@ -156,14 +161,14 @@ export function CategoryTrend({
         definition={definition}
         height={300}
         initialWidth={640}
-        ariaLabel={m.analytics_trend_label()}
+        ariaLabel={m.analytics_trend_label({ unit })}
         renderTooltipBody={({ points }) => {
           const b = points[0]?.datum.breakdown;
           if (!b) return null;
           const currency = ledger.currencyOf(b.total.instrument);
           return (
             <ChartTooltip>
-              <ChartTooltipTitle>{formatMonth(b.month, locale)}</ChartTooltipTitle>
+              <ChartTooltipTitle>{unitName(b.month, unit, locale)}</ChartTooltipTitle>
               {[...points].reverse().map((p) => (
                 <ChartTooltipRow key={p.datum.key}>
                   <ChartSwatch color={p.datum.color} shape="block" />

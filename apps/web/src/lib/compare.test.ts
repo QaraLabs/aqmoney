@@ -91,3 +91,25 @@ describe("same days", () => {
     expect(kept.map((t) => t.id)).toEqual(["a", "c"]);
   });
 });
+
+describe("quarter and year", () => {
+  it("compares a running quarter with the same days of the ones before", () => {
+    const running = comparison(MAR, "typical", {
+      today: "2026-01-10",
+      startDay: 1,
+      first: month("2025-05"),
+      unit: "quarter",
+    });
+    // Q2 2025 holds the ledger's first month, so all three quarters before Q1 2026 count
+    expect(running.months).toEqual(["2025-04", "2025-07", "2025-10"]);
+    expect(running.days).toBe(10);
+    expect(running.ranges[0]).toEqual({ from: "2025-04-01", to: "2025-04-11" });
+  });
+
+  it("takes whole years from the user's month start", () => {
+    expect(
+      comparison(MAR, "previous", { ...finished, today: "2027-05-10", startDay: 25, unit: "year" })
+        .ranges,
+    ).toEqual([{ from: "2025-01-25", to: "2026-01-25" }]);
+  });
+});

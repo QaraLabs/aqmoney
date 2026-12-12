@@ -382,7 +382,17 @@
   "overview_empty_search_description": "Try another word or filter, or clear the search.",
   "overview_came_from": "Where it came from",
   "overview_went": "Where it went",
-  "overview_nothing": "Nothing this month",
+  "overview_nothing": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Nothing this quarter",
+        "unit=year": "Nothing this year",
+        "unit=*": "Nothing this month"
+      }
+    }
+  ],
   "overview_more_rows": "{count} more",
   "connect_token_help": "Get a token at",
   "editor_payee_new": "Add “{name}”",
@@ -527,7 +537,17 @@
   "analytics_by_payee": "Payees",
   "analytics_chart": "Chart",
   "analytics_chart_donut": "Donut",
-  "analytics_chart_trend": "By month",
+  "analytics_chart_trend": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "By quarter",
+        "unit=year": "By year",
+        "unit=*": "By month"
+      }
+    }
+  ],
   "analytics_chart_tiles": "Tiles",
   "analytics_chart_bubbles": "Bubbles",
   "analytics_view_current": "View: {view}",
@@ -535,8 +555,28 @@
   "analytics_in_month": "in {month}",
   "analytics_in_days": "on {days}",
   "analytics_changed_vs": "What changed vs {month}",
-  "analytics_trend_caption": "Grouped by how each moved over six months",
-  "analytics_trend_caption_days": "Grouped by how each moved over six months, comparing the same days of each month",
+  "analytics_trend_caption": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Grouped by how each moved over six quarters",
+        "unit=year": "Grouped by how each moved over the years",
+        "unit=*": "Grouped by how each moved over six months"
+      }
+    }
+  ],
+  "analytics_trend_caption_days": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Grouped by how each moved over six quarters, comparing the same days of each quarter",
+        "unit=year": "Grouped by how each moved over the years, comparing the same days of each year",
+        "unit=*": "Grouped by how each moved over six months, comparing the same days of each month"
+      }
+    }
+  ],
   "analytics_trend_growing": "Steadily growing",
   "analytics_trend_falling": "Steadily falling",
   "analytics_trend_volatile": "Up and down",
@@ -545,8 +585,28 @@
   "analytics_by_category_title": "{kind} by category",
   "analytics_by_payee_title": "{kind} by payee",
   "analytics_other": "Other",
-  "analytics_strip_label": "Monthly totals around the chosen month; pick a bar to show that month",
-  "analytics_trend_label": "Monthly totals by line over twelve months, with the average",
+  "analytics_strip_label": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Quarterly totals around the chosen quarter; pick a bar to show that quarter",
+        "unit=year": "Yearly totals around the chosen year; pick a bar to show that year",
+        "unit=*": "Monthly totals around the chosen month; pick a bar to show that month"
+      }
+    }
+  ],
+  "analytics_trend_label": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Quarterly totals by line over twelve quarters, with the average",
+        "unit=year": "Yearly totals by line over six years, with the average",
+        "unit=*": "Monthly totals by line over twelve months, with the average"
+      }
+    }
+  ],
   "analytics_group_debts": "Owed to me",
   "analytics_net_worth_on": "Net worth · {date}",
   "trends_runway_label": "Lasts without income",
@@ -575,7 +635,7 @@
   "analytics_history_row": "{name} balance from {from} to {to}",
   "breakdown_no_payee": "No payee",
   "breakdown_amount": "Amount",
-  "breakdown_share": "{share} of the month",
+  "breakdown_share": "{share} of the total",
   "breakdown_chart_label": "{title} by line, {month}",
   "breakdown_on_category": "{category}: other",
   "breakdown_share_of_parent": "{share} of {category}",
@@ -840,10 +900,50 @@
   "analytics_optional_only": "Optional only",
   "analytics_optional_expenses": "Optional expenses",
   "compare_label": "Compare with",
-  "compare_previous": "Previous month",
-  "compare_year": "Same month last year",
-  "compare_typical": "Typical month",
-  "compare_typical_vs": "a typical month",
+  "compare_previous": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Previous quarter",
+        "unit=year": "Previous year",
+        "unit=*": "Previous month"
+      }
+    }
+  ],
+  "compare_year": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Same quarter last year",
+        "unit=year": "Previous year",
+        "unit=*": "Same month last year"
+      }
+    }
+  ],
+  "compare_typical": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "Typical quarter",
+        "unit=year": "Typical year",
+        "unit=*": "Typical month"
+      }
+    }
+  ],
+  "compare_typical_vs": [
+    {
+      "declarations": ["input unit"],
+      "selectors": ["unit"],
+      "match": {
+        "unit=quarter": "a typical quarter",
+        "unit=year": "a typical year",
+        "unit=*": "a typical month"
+      }
+    }
+  ],
   "compare_nothing_earlier": "Nothing earlier yet",
   "analytics_on_average": "on average in {months}",
   "tx_deleted": "Deleted",
@@ -908,5 +1008,14 @@
   "balance_mode_adjust": "With adjustment",
   "balance_mode_silent": "Without adjustment",
   "balance_silent_description": "Changes the account’s opening balance. No transaction is added, and past balances shift by the difference.",
-  "balance_comment": "Balance adjustment"
+  "balance_comment": "Balance adjustment",
+  "period_unit_quarter": "Quarter",
+  "period_quarter_name": "Q{quarter} {year}",
+  "period_quarter_short": "Q{quarter}",
+  "period_quarter_vs": "Q{quarter}",
+  "period_year_vs": "{year}",
+  "period_previous_quarter": "Previous quarter",
+  "period_next_quarter": "Next quarter",
+  "quarter_picker_open": "{quarter}, choose a quarter",
+  "quarter_picker_this_quarter": "This quarter"
 }
