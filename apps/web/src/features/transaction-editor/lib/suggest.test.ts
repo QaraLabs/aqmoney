@@ -5,7 +5,7 @@ import { toUnits } from "#/lib/money.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import { buildTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { payeeScores, suggestCategories, type SuggestionContext } from "./suggest";
+import { payeeFit, payeeScores, suggestCategories, type SuggestionContext } from "./suggest";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
@@ -97,6 +97,26 @@ describe("suggestCategories", () => {
     expect(suggestCategories(history, ledger, expense({ payee: yandex }), 1)).toEqual([T.taxi]);
   });
 
+  it("reads a payee that is half typed or worded differently as the same place", () => {
+    const rows = [
+      row(T.cafe, 3000, "2026-11-17", { payee: "Magnum Cash&Carry Almaty" }),
+      // far more rows elsewhere do not outweigh the one that reads like the typed payee
+      ...Array.from({ length: 20 }, (_, i) =>
+        row(T.groceries, 3000, `2026-11-${String(i + 1).padStart(2, "0")}`, {
+          payee: "Other Shop",
+        }),
+      ),
+    ];
+    for (const typed of ["payee:mag", "payee:Magnum", "payee:Magnum Cash Carry Astana"]) {
+      expect(suggestCategories(rows, ledger, expense({ payee: typed }), 1)).toEqual([T.cafe]);
+    }
+    // an exact name still beats a related one
+    const both = [...rows, row(T.coffee, 500, "2026-11-17", { payee: "Magnum" })];
+    expect(suggestCategories(both, ledger, expense({ payee: "payee:Magnum" }), 1)).toEqual([
+      T.coffee,
+    ]);
+  });
+
   it("lets a habit fade with age", () => {
     const old = [
       row(T.cafe, 5000, "2025-06-01"),
@@ -128,5 +148,40 @@ describe("payee suggestions", () => {
     const scores = payeeScores(rows, ledger, expense({ account: card.id }), T.coffee);
     expect(scores.get(coffee)).toBeGreaterThan(scores.get(grocery) ?? 0);
     expect(scores.has("future")).toBe(false);
+  });
+});
+
+describe("payeeFit", () => {
+  it("tells the same, a related and an unrelated payee apart", () => {
+    expect(payeeFit("magnum", "magnum")).toBe(2);
+    expect(payeeFit("mag", "magnum cash carry")).toBe(1);
+    expect(payeeFit("magnum cash carry almaty", "magnum")).toBe(1);
+    expect(payeeFit("magnum club", "magnum cash")).toBe(1);
+    expect(payeeFit("m", "magnum")).toBe(0);
+    expect(payeeFit("star", "starbucks")).toBe(1);
+    expect(payeeFit("ma", "arman")).toBe(0);
+    expect(payeeFit("", "magnum")).toBe(0);
+  });
+});
+
+describe("places for a category", () => {
+  it("puts the places used in the category first, however much the others are used elsewhere", () => {
+    const rows = [
+      ...Array.from({ length: 30 }, (_, i) =>
+        row(T.groceries, 1000, `2026-11-${String(i + 1).padStart(2, "0")}`, { merchant: "big" }),
+      ),
+      row(T.coffee, 1000, "2026-11-01", { merchant: "small" }),
+    ];
+    const scores = payeeScores(rows, ledger, expense(), T.coffee);
+    expect(scores.get("small")).toBeGreaterThan(scores.get("big") ?? 0);
+    // with no category the most used leads
+    const plain = payeeScores(rows, ledger, expense(), undefined);
+    expect(plain.get("big")).toBeGreaterThan(plain.get("small") ?? 0);
+  });
+
+  it("counts a row that only has the payee's name for the payee record of that name", () => {
+    const merchant = ledger.merchants[0]!;
+    const rows = [row(T.coffee, 1000, "2026-11-17", { payee: merchant.title })];
+    expect(payeeScores(rows, ledger, expense(), T.coffee).get(merchant.id)).toBeGreaterThan(0);
   });
 });

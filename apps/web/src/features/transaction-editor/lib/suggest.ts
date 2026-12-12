@@ -7,8 +7,10 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // The categories the editor offers before the reader looks for one, as ZenMoney's app does: the
 // ones this reader uses most, re-ranked while they type. Each past expense (or income) votes for
-// its category; a vote fades with age, counts more the closer its amount is to the one typed, and
-// far more when it was paid to the payee chosen. Ranking only: the reader still picks.
+// its category; a vote fades with age and counts more the closer its amount is to the one typed.
+// Once a payee is chosen or typed, the categories its past rows (or those of payees that read like
+// it) were filed under come first, the same payee ahead of a similar one, and the rest follow by
+// the votes above. Ranking only: the reader still picks.
 
 /** How long a vote takes to fade to half: a habit from last season still counts, a year-old one less. */
 const HALF_LIFE_DAYS = 90;
@@ -16,10 +18,11 @@ const HALF_LIFE_DAYS = 90;
 const AMOUNT_SPREAD = 0.4;
 /** A vote for an amount unlike the typed one keeps this much, so the usual categories stay in reach. */
 const AMOUNT_FLOOR = 0.15;
-/** A row paid to the chosen payee outweighs this many rows that were not. */
-const PAYEE_WEIGHT = 12;
+/** What a row paid to the same payee as the typed one counts for, against one paid to a payee that only reads like it. */
+const SAME_PAYEE_EVIDENCE = 3;
+/** With a category chosen, a row of another category keeps this much of its vote when ranking places. */
+const OTHER_CATEGORY_SHARE = 0.001;
 const ACCOUNT_WEIGHT = 2;
-const CATEGORY_WEIGHT = 8;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -56,6 +59,7 @@ export function suggestCategories(
   );
   const through = isoDate(today);
   const scores = new Map<string, number>();
+  const evidence = new Map<string, number>();
 
   for (const t of history) {
     const category = t.tag?.[0];
@@ -64,25 +68,52 @@ export function suggestCategories(
     if (!tag || tag.archive || !(kind === "income" ? tag.showIncome : tag.showOutcome)) continue;
     if (movementOf(t, ledger.accountsById) !== kind) continue;
 
-    let score = historyWeight(t, ledger, context);
+    const score = historyWeight(t, ledger, context);
     const historicalName = t.merchant ? ledger.merchantsById.get(t.merchant)?.title : undefined;
-    if (
-      (merchant && t.merchant === merchant.id) ||
-      (payeeText &&
-        [historicalName, t.payee, t.originalPayee].some((text) => foldPayee(text) === payeeText))
-    ) {
-      score *= PAYEE_WEIGHT;
+    const fit =
+      merchant && t.merchant === merchant.id
+        ? 2
+        : payeeText
+          ? Math.max(
+              ...[historicalName, t.payee, t.originalPayee].map((text) =>
+                payeeFit(payeeText, foldPayee(text)),
+              ),
+            )
+          : 0;
+    if (fit > 0) {
+      evidence.set(
+        category,
+        (evidence.get(category) ?? 0) + score * (fit === 2 ? SAME_PAYEE_EVIDENCE : 1),
+      );
     }
     scores.set(category, (scores.get(category) ?? 0) + score);
   }
 
   return [...scores]
-    .sort((a, b) => b[1] - a[1])
+    .sort((a, b) => (evidence.get(b[0]) ?? 0) - (evidence.get(a[0]) ?? 0) || b[1] - a[1])
     .slice(0, limit)
     .map(([id]) => id);
 }
 
-/** Rank known payees by what the reader has recently used for this kind of transaction. */
+/**
+ * How a typed payee reads against a past one, both folded: 2 the same, 1 related, 0 not. Related is a
+ * start the reader is still typing ("mag"), one text opening the other at a word ("magnum" and
+ * "magnum cash carry"), or the same first word of three letters or more.
+ */
+export function payeeFit(typed: string, text: string): 0 | 1 | 2 {
+  if (!typed || !text) return 0;
+  if (typed === text) return 2;
+  if (typed.length >= 2 && text.startsWith(typed)) return 1;
+  if (typed.startsWith(`${text} `) || text.startsWith(`${typed} `)) return 1;
+  const first = typed.split(" ", 1)[0] ?? "";
+  return first.length >= 3 && first === text.split(" ", 1)[0] ? 1 : 0;
+}
+
+/**
+ * Rank known payees by what the reader has recently used for this kind of transaction. With a category
+ * chosen, the places used in it come first, most used and most recent first, and the rest after them.
+ * A row that only has the payee's name, with no payee record linked, counts for the record of that name.
+ */
 export function payeeScores(
   history: readonly Transaction[],
   ledger: Ledger,
@@ -90,14 +121,15 @@ export function payeeScores(
   category: string | undefined,
 ): ReadonlyMap<string, number> {
   const through = isoDate(context.today);
+  const byName = new Map(ledger.merchants.map((m) => [foldPayee(m.title), m.id]));
   const scores = new Map<string, number>();
   for (const t of history) {
-    if (!t.merchant || t.deleted || t.date > through) continue;
+    const merchant = t.merchant ?? byName.get(foldPayee(t.payee));
+    if (!merchant || t.deleted || t.date > through) continue;
     if (movementOf(t, ledger.accountsById) !== context.kind) continue;
-    const score =
-      historyWeight(t, ledger, context) *
-      (category && t.tag?.includes(category) ? CATEGORY_WEIGHT : 1);
-    scores.set(t.merchant, (scores.get(t.merchant) ?? 0) + score);
+    const inCategory = !category || t.tag?.includes(category);
+    const score = historyWeight(t, ledger, context) * (inCategory ? 1 : OTHER_CATEGORY_SHARE);
+    scores.set(merchant, (scores.get(merchant) ?? 0) + score);
   }
   return scores;
 }
