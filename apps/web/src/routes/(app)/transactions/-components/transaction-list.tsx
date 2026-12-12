@@ -42,6 +42,7 @@ export function TransactionList({
   today,
   selection,
   onToggle,
+  onLinkPlan,
 }: {
   groups: readonly DayGroup[];
   ledger: Ledger;
@@ -52,6 +53,7 @@ export function TransactionList({
   selection: ReadonlySet<string>;
   /** `range`: from the last ticked row to this one, as Shift does. */
   onToggle: (id: string, range: boolean) => void;
+  onLinkPlan: (marker: ReminderMarker) => void;
 }) {
   const { open } = route.useSearch();
   const navigate = route.useNavigate();
@@ -120,6 +122,7 @@ export function TransactionList({
                   today={today}
                   current={current === item.key}
                   onFocus={() => setCursor(item.key)}
+                  onLink={onLinkPlan}
                 />
               ) : (
                 <RowMenu transaction={item.transaction} ledger={ledger}>

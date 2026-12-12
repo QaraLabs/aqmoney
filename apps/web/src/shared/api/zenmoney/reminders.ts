@@ -3,7 +3,10 @@
 import { gte, lt, useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
-import type { DiffPayload, Reminder, ReminderMarker } from "./schema";
+import { isUndated } from "#/lib/ledger.ts";
+
+import type { Replica } from "./replica";
+import type { DiffPayload, Reminder, ReminderMarker, Transaction } from "./schema";
 import { liveResult, useCollections, useReplica } from "./session";
 
 export type { Reminder, ReminderMarker };
@@ -46,5 +49,38 @@ export function useSavePlan() {
         "reminder" | "reminderMarker" | "transaction" | "merchant" | "deletion"
       >,
     ) => replica().save(changes),
+  });
+}
+
+export function recordedOccurrenceChanges(transaction: Transaction, marker: ReminderMarker) {
+  return {
+    transaction: [{ ...transaction, reminderMarker: marker.id }],
+    reminderMarker: [{ ...marker, state: "processed" }],
+  };
+}
+
+export function canLinkToPlan(transaction: Transaction): boolean {
+  return !transaction.deleted && !isUndated(transaction) && transaction.reminderMarker === null;
+}
+
+export async function linkPlanTransaction(
+  replica: Replica,
+  markerId: string,
+  transactionId: string,
+) {
+  // Read the visible rows at save time, including any optimistic changes or offline saves.
+  const marker = replica.collections.reminderMarker.get(markerId);
+  const transaction = replica.collections.transaction.get(transactionId);
+  if (marker?.state !== "planned" || !transaction || !canLinkToPlan(transaction)) {
+    throw new Error("The occurrence or transaction is no longer available to link");
+  }
+  await replica.save(recordedOccurrenceChanges(transaction, marker));
+}
+
+export function useLinkPlanTransaction() {
+  const replica = useReplica();
+  return useMutation({
+    mutationFn: ({ markerId, transactionId }: { markerId: string; transactionId: string }) =>
+      linkPlanTransaction(replica(), markerId, transactionId),
   });
 }

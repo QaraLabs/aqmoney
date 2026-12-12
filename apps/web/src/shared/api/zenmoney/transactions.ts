@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fromUnits, type Money } from "#/lib/money";
 
 import { zenmoneyKeys } from "./keys";
+import { recordedOccurrenceChanges } from "./reminders";
 import type { Account, Merchant, ReminderMarker, Transaction } from "./schema";
 import { liveResult, sessionFor, toRows, useCollections, useReplica } from "./session";
 
@@ -119,8 +120,9 @@ export function useSaveTransactionWithPayee() {
     }) =>
       replica().save({
         ...(merchant && { merchant: [merchant] }),
-        transaction: [planned ? { ...transaction, reminderMarker: planned.id } : transaction],
-        ...(planned && { reminderMarker: [{ ...planned, state: "processed" }] }),
+        ...(planned
+          ? recordedOccurrenceChanges(transaction, planned)
+          : { transaction: [transaction] }),
       }),
   });
 }

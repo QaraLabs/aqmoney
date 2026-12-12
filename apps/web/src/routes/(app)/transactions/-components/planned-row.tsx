@@ -1,4 +1,4 @@
-import { CheckIcon, SkipForwardIcon } from "@phosphor-icons/react";
+import { CheckIcon, LinkSimpleIcon, SkipForwardIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
 import { Button } from "#/components/ui/button.tsx";
@@ -15,9 +15,7 @@ import { skipMarkerChanges } from "#/lib/schedule.ts";
 
 // A planned operation in the list (DESIGN.md, Planned operations): the transaction it plans, a
 // link to its plan in the plan editor, drawn as planned (a dashed chip, faded, "Missed" under the
-// amount once its day went by), then two quiet actions, Save as transaction (the editor on the plan's values) and Skip this
-// time. The actions
-// take a column of their own beside the row, as buttons cannot sit inside its link.
+// amount once its day went by). Its actions sit beside the row's link.
 export function PlannedRow({
   marker,
   transaction,
@@ -25,6 +23,7 @@ export function PlannedRow({
   today,
   current,
   onFocus,
+  onLink,
 }: {
   marker: ReminderMarker;
   /** The marker as the transaction it plans. */
@@ -34,6 +33,7 @@ export function PlannedRow({
   /** The list's tab stop is on this row. */
   current: boolean;
   onFocus: () => void;
+  onLink: (marker: ReminderMarker) => void;
 }) {
   const save = useSavePlan();
   const missed = marker.date < today;
@@ -86,6 +86,9 @@ export function PlannedRow({
         }
       >
         <CheckIcon />
+      </PlannedAction>
+      <PlannedAction label={m.plan_link_title()} tabIndex={tabIndex} onClick={() => onLink(marker)}>
+        <LinkSimpleIcon />
       </PlannedAction>
       <PlannedAction
         label={m.plan_skip()}
