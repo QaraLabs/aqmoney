@@ -12,7 +12,7 @@ calculating goal progress, so each call has one intended effect and its own tool
 
 - `/mcp` uses Effect's MCP server (`effect/ai/McpServer`) over Streamable HTTP.
   The [2026-07-28 revision](https://modelcontextprotocol.io/specification/2026-07-28/changelog)
-  supports `server/discover`, `tools/list`, `tools/call` and `ping` without a session.
+  supports `server/discover`, `tools/list` and `tools/call` without a session, and drops `ping`.
   Effect verifies the protocol version and routing headers against the request body.
 - The 2025-11-25, 2025-06-18 and 2025-03-26 revisions use `initialize` and an in-memory
   `Mcp-Session-Id`. An unknown version in `initialize` gets 2025-11-25. Clients using these
