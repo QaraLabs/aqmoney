@@ -607,12 +607,17 @@ const listArguments = decode(
     isReviewed: absent(Flag),
     hasReceipt: absent(Flag),
     fields: absent(Schema.Array(listedFields)),
+    includeReferences: absent(Flag),
   }),
 );
 
-export const listTransactions = Effect.fnUntraced(function* (call: Call, args: unknown) {
+export const listTransactions = Effect.fnUntraced(function* (
+  call: Call,
+  args: unknown,
+  compact: boolean,
+) {
   const input = yield* listArguments(args);
-  const filter = yield* parseFilter(input);
+  const filter = yield* parseFilter(compact ? { ...input, limit: input.limit ?? 20 } : input);
   const reviewed = input.isReviewed ?? undefined;
   const receipt = input.hasReceipt ?? undefined;
   // isReviewed false: unreviewed and changed since midnight seven days ago at UTC-12, as
@@ -643,7 +648,11 @@ export const listTransactions = Effect.fnUntraced(function* (call: Call, args: u
   const data = kept
     ? rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => kept.has(key))))
     : rows;
-  return { data, references: yield* references(call, rows), nextCursor };
+  return {
+    data,
+    references: (input.includeReferences ?? !compact) ? yield* references(call, rows) : undefined,
+    nextCursor,
+  };
 });
 
 // ---- upsert_transactions ----

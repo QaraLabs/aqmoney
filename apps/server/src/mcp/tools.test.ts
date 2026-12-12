@@ -242,6 +242,10 @@ scenario("transactions", (mcp) =>
     assert.isUndefined(second["nextCursor"]);
     const cut = data(yield* mcp.ok("list_transactions", { fields: ["date", "type"], limit: 1 }));
     assert.hasAllKeys(members(cut[0]), ["id", "date", "type"]);
+    const compact = yield* mcp.ok("list_transactions", { includeReferences: false, limit: 1 });
+    assert.isUndefined(compact["references"]);
+    assert.isDefined(compact["nextCursor"]);
+    yield* mcp.bad("list_transactions", { includeReferences: "yes" }, "invalid arguments");
     yield* mcp.bad("list_transactions", { fields: ["nope"] }, "invalid arguments");
     assert.strictEqual(members(data(second)[0])["type"], "transfer");
     yield* mcp.bad("list_transactions", { cursor: "garbage!" }, "cursor");
