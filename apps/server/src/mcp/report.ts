@@ -37,9 +37,11 @@ interface Row {
   readonly categoryId?: string;
   readonly budget: Money.Money | null;
   readonly budgetLocked?: boolean;
-  readonly planned: Money.Money;
+  /** Left out when 0. */
+  readonly planned?: Money.Money;
   readonly fact: Money.Money;
-  readonly factWithRefund: Money.Money;
+  /** Left out when it equals `fact`. */
+  readonly factWithRefund?: Money.Money;
 }
 
 /** What a row adds up: the plan, the fact, and the refunds the fact is shown without. */
@@ -94,17 +96,17 @@ const monthRows = (
     name,
     budget: null,
     ...more,
-    planned: sums.planned,
+    ...(sums.planned !== 0n && { planned: sums.planned }),
     fact: sums.fact,
-    factWithRefund: sums.fact - sums.refund,
+    ...(sums.refund !== 0n && { factWithRefund: sums.fact - sums.refund }),
   });
   const total = (rows: ReadonlyArray<Row>): Sums =>
     rows.reduce(
       (sum, each) =>
         plus(sum, {
-          planned: each.planned,
+          planned: each.planned ?? 0n,
           fact: each.fact,
-          refund: each.fact - each.factWithRefund,
+          refund: each.fact - (each.factWithRefund ?? each.fact),
         }),
       nothing,
     );
@@ -370,13 +372,14 @@ export const upsertMonthlyReportBudgets = Effect.fnUntraced(function* (call: Cal
     const key = `${tag}#${date}`;
     const budget = written.get(key) ??
       stored.get(key) ?? { ...Entities.newBudget, user: call.space, date, tag };
-    // An edited budget is unlocked. 0 clears one the way ZenMoney's clients do, by writing it
-    // with zero amounts: the server ignores a budget's deletion (probes 262, 263).
+    // An amount is an exact limit (locked), as the app writes it: unlocked would be read as the
+    // amount plus the month's planned payments. 0 clears one the way ZenMoney's clients do, by
+    // writing it unlocked with zero: the server ignores a budget's deletion (probes 262, 263).
     written.set(key, {
       ...budget,
       ...(item.isIncome === true
-        ? { income: amount, incomeLock: false }
-        : { outcome: amount, outcomeLock: false }),
+        ? { income: amount, incomeLock: amount > 0n }
+        : { outcome: amount, outcomeLock: amount > 0n }),
       changed: call.now,
     });
   }

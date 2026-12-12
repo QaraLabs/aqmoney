@@ -1,7 +1,8 @@
 [
   {
     "name": "get_user",
-    "description": "The user's settings: id, main currency, monthStartDay (first day of a financial month), planBalanceMode and planSettings.",
+    "title": "User settings",
+    "description": "Main currency, monthStartDay (first day of a financial month) and plan settings.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -14,8 +15,33 @@
     }
   },
   {
+    "name": "update_user",
+    "title": "Change settings",
+    "description": "Change the main currency or monthStartDay. Budget amounts are in the main currency and are not converted.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "currency": {
+          "type": "string"
+        },
+        "monthStartDay": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 31
+        }
+      }
+    }
+  },
+  {
     "name": "list_accounts",
-    "description": "All accounts, archived included, ordered by name then currency; no pagination. Debts are shown as virtual accounts per counterparty and currency (type debt, positive balance = owed to the user). references.user holds the user settings, references.instrumentRates the current RUB price of each currency used.",
+    "title": "Accounts",
+    "description": "All accounts, archived included. Debts are virtual accounts per counterparty and currency (type debt, positive = owed to the user).",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -29,7 +55,8 @@
   },
   {
     "name": "get_account_balances",
-    "description": "Balances of accounts at the start or end of dates, reconstructed from recorded transactions, with the value in the user's main currency at that date's rate. An unknown account fails the whole call.",
+    "title": "Balances on dates",
+    "description": "Balances at the start or end of dates, with the value in the main currency at that date's rate.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -57,8 +84,7 @@
             "properties": {
               "date": {
                 "type": "string",
-                "format": "date",
-                "description": "YYYY-MM-DD"
+                "format": "date"
               },
               "boundary": {
                 "enum": ["start", "end"]
@@ -73,7 +99,8 @@
   },
   {
     "name": "list_categories",
-    "description": "All categories, flat: top-level ones first, then subcategories, each group by name. Only two levels exist. balanceAdjustmentCategoryId is the category of balance corrections, or null.",
+    "title": "Categories",
+    "description": "All categories, two levels, parents first.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -87,7 +114,8 @@
   },
   {
     "name": "list_transactions",
-    "description": "Transactions between from and to (inclusive), newest first. Filters combine with AND, values inside one filter with OR. Deleted transactions are excluded. type: income, expense or transfer (debt operations count as transfers); a zero-amount operation counts as an expense. Money sides are income/expense {amount, accountId or account:{type:\"debt\", merchantId}, instrument, originalAmount, originalInstrument}; categoryId is the category, tagIds the extra tags.",
+    "title": "Transactions",
+    "description": "Transactions from..to (inclusive), newest first. Filters AND, values within one OR. Debt operations count as transfers.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -99,13 +127,11 @@
       "properties": {
         "from": {
           "type": "string",
-          "format": "date",
-          "description": "YYYY-MM-DD"
+          "format": "date"
         },
         "to": {
           "type": "string",
-          "format": "date",
-          "description": "YYYY-MM-DD"
+          "format": "date"
         },
         "accountIds": {
           "type": "array",
@@ -163,21 +189,15 @@
           "properties": {
             "from": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             },
             "toExclusive": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             },
             "equalTo": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             }
           }
         },
@@ -187,21 +207,15 @@
           "properties": {
             "from": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             },
             "toExclusive": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             },
             "equalTo": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             }
           }
         },
@@ -216,8 +230,7 @@
           "default": 30
         },
         "cursor": {
-          "type": "string",
-          "description": "nextCursor of the previous page"
+          "type": "string"
         },
         "isReviewed": {
           "type": "boolean",
@@ -225,13 +238,36 @@
         },
         "hasReceipt": {
           "type": "boolean"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "date",
+              "type",
+              "income",
+              "expense",
+              "categoryId",
+              "tagIds",
+              "merchantId",
+              "payee",
+              "originalPayee",
+              "comment",
+              "isReviewed",
+              "hasReceipt",
+              "hold",
+              "scheduledTransactionId"
+            ]
+          },
+          "description": "Return only these (and id)"
         }
       }
     }
   },
   {
     "name": "upsert_transactions",
-    "description": "Create or update transactions atomically (1-200). Create needs date and at least one money side; income only = income, expense only = expense, both = transfer (or a debt operation when one side is account:{type:\"debt\", merchantId}; debt sides need an own account on the other side and equal amounts). Omitted fields keep their value, null clears; giving either money side replaces both. categoryId null clears all tags. Transfers carry no merchant, category or tags. originalPayee can only be set on create; without merchantId it links an existing merchant whose name matches exactly (no merchant is created). Updates mark the transaction reviewed unless isReviewed is given. An unknown id fails the batch. Results are in input order.",
+    "title": "Save transactions",
+    "description": "Create or update 1-200 transactions. Create needs date and income, expense or both (a transfer, or a debt operation when one side is account:{type:\"debt\",merchantId} with an equal amount on an own account). Omitted fields are kept, null clears; giving a side replaces both. categoryId null clears all tags. Transfers carry no merchant or category. Updates mark reviewed unless isReviewed is given.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -244,7 +280,7 @@
         "requestId": {
           "type": "string",
           "format": "uuid",
-          "description": "Required when the batch creates objects. Retrying with the same requestId and the same items does not create duplicates (results already_exists / already_deleted)."
+          "description": "For creations; repeat it to retry safely"
         },
         "transactions": {
           "type": "array",
@@ -260,8 +296,7 @@
               },
               "date": {
                 "type": "string",
-                "format": "date",
-                "description": "YYYY-MM-DD"
+                "format": "date"
               },
               "income": {
                 "type": ["object", "null"],
@@ -270,19 +305,16 @@
                 "properties": {
                   "amount": {
                     "type": "number",
-                    "minimum": 0.01,
-                    "maximum": 999999999999999,
-                    "description": "Rounded to 4 decimals, ties away from zero"
+                    "minimum": 0.01
                   },
                   "accountId": {
-                    "type": "string",
-                    "description": "An own account. Give either accountId or account."
+                    "type": "string"
                   },
                   "account": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["type", "merchantId"],
-                    "description": "A debt counterparty instead of an own account",
+                    "description": "Debt counterparty, instead of accountId",
                     "properties": {
                       "type": {
                         "const": "debt"
@@ -294,12 +326,10 @@
                   },
                   "originalAmount": {
                     "type": ["number", "null"],
-                    "minimum": 0.01,
-                    "description": "Amount in the original currency, e.g. a card payment abroad"
+                    "minimum": 0.01
                   },
                   "originalInstrument": {
-                    "type": ["string", "null"],
-                    "description": "Currency code of originalAmount"
+                    "type": ["string", "null"]
                   }
                 }
               },
@@ -310,19 +340,16 @@
                 "properties": {
                   "amount": {
                     "type": "number",
-                    "minimum": 0.01,
-                    "maximum": 999999999999999,
-                    "description": "Rounded to 4 decimals, ties away from zero"
+                    "minimum": 0.01
                   },
                   "accountId": {
-                    "type": "string",
-                    "description": "An own account. Give either accountId or account."
+                    "type": "string"
                   },
                   "account": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["type", "merchantId"],
-                    "description": "A debt counterparty instead of an own account",
+                    "description": "Debt counterparty, instead of accountId",
                     "properties": {
                       "type": {
                         "const": "debt"
@@ -334,12 +361,10 @@
                   },
                   "originalAmount": {
                     "type": ["number", "null"],
-                    "minimum": 0.01,
-                    "description": "Amount in the original currency, e.g. a card payment abroad"
+                    "minimum": 0.01
                   },
                   "originalInstrument": {
-                    "type": ["string", "null"],
-                    "description": "Currency code of originalAmount"
+                    "type": ["string", "null"]
                   }
                 }
               },
@@ -383,32 +408,9 @@
     }
   },
   {
-    "name": "delete_transactions",
-    "description": "Delete transactions (soft delete; account balances are reversed). An unknown id fails the batch; an already deleted one succeeds as already_deleted.",
-    "annotations": {
-      "readOnlyHint": false,
-      "destructiveHint": true,
-      "openWorldHint": false
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "transactionIds": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 200,
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": ["transactionIds"]
-    }
-  },
-  {
     "name": "upsert_accounts",
-    "description": "Create or update accounts atomically (1-200). Types cash, card, checking, deposit, loan, emoney; debt accounts cannot be created or converted. The balance is read-only (derived from openingAmount and transactions). Changing the currency relabels the amounts without conversion. A loan needs openingAmount, openingDate, term, interestRate and repaymentType; a deposit openingAmount, openingDate, term, interestRate and capitalization. Omitted fields keep their value.",
+    "title": "Save accounts",
+    "description": "Create or update 1-200 accounts. Balance is openingAmount plus transactions. Changing currency does not convert. A loan needs openingAmount, openingDate, term, interestRate, repaymentType; a deposit the same with capitalization. Archive instead of deleting.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -421,7 +423,7 @@
         "requestId": {
           "type": "string",
           "format": "uuid",
-          "description": "Required when the batch creates objects. Retrying with the same requestId and the same items does not create duplicates (results already_exists / already_deleted)."
+          "description": "For creations; repeat it to retry safely"
         },
         "accounts": {
           "type": "array",
@@ -442,8 +444,7 @@
                 "enum": ["cash", "card", "checking", "deposit", "loan", "emoney"]
               },
               "instrument": {
-                "type": "string",
-                "description": "ISO 4217 currency code, e.g. RUB, KZT, USD"
+                "type": "string"
               },
               "openingAmount": {
                 "type": "number",
@@ -515,7 +516,8 @@
   },
   {
     "name": "upsert_categories",
-    "description": "Create or update categories atomically (1-200). Create needs name, isIncome and isExpense. Two levels only: a parent must be a top-level category, and a category with subcategories can move under another only if its subcategories move away in the same batch. Names are trimmed and need not be unique. Archiving hides a category but keeps it on transactions.",
+    "title": "Save categories",
+    "description": "Create (name, isIncome, isExpense) or update 1-200 categories. Two levels only. Archiving hides a category and keeps it on transactions.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -528,7 +530,7 @@
         "requestId": {
           "type": "string",
           "format": "uuid",
-          "description": "Required when the batch creates objects. Retrying with the same requestId and the same items does not create duplicates (results already_exists / already_deleted)."
+          "description": "For creations; repeat it to retry safely"
         },
         "categories": {
           "type": "array",
@@ -565,8 +567,9 @@
     }
   },
   {
-    "name": "create_merchant",
-    "description": "Create a merchant (counterparty). If a merchant with the same normalised name exists, it is returned as already_exists. Merchants cannot be renamed or deleted here.",
+    "name": "upsert_merchant",
+    "title": "Save merchant",
+    "description": "Create a merchant, or rename one by id. A taken name returns already_exists on create.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -576,6 +579,9 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "id": {
+          "type": "string"
+        },
         "name": {
           "type": "string",
           "minLength": 1
@@ -586,7 +592,8 @@
   },
   {
     "name": "search_merchants",
-    "description": "Find merchants among the user's saved merchants and past payees: fragments, typos and Cyrillic/Latin transliteration match. Ranked exact, prefix, substring, fuzzy; saved merchants before payees from history. This server has no public brand base.",
+    "title": "Find merchants",
+    "description": "Merchants among saved ones and past payees; tolerates typos and transliteration.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -601,8 +608,7 @@
           "minLength": 1
         },
         "countryCode": {
-          "type": "string",
-          "description": "ISO 3166 alpha-2"
+          "type": "string"
         },
         "limit": {
           "type": "integer",
@@ -611,8 +617,7 @@
           "default": 30
         },
         "cursor": {
-          "type": "string",
-          "description": "nextCursor of the previous page"
+          "type": "string"
         }
       },
       "required": ["query"]
@@ -620,7 +625,8 @@
   },
   {
     "name": "search_financial_institutions",
-    "description": "Find banks and other institutions for upsert_accounts: any word of the query may match anywhere in the name. Institutions already used by the user's accounts come first.",
+    "title": "Find banks",
+    "description": "Banks for upsert_accounts institution.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -645,8 +651,7 @@
           "default": 30
         },
         "cursor": {
-          "type": "string",
-          "description": "nextCursor of the previous page"
+          "type": "string"
         }
       },
       "required": ["query"]
@@ -654,7 +659,8 @@
   },
   {
     "name": "list_scheduled_transactions",
-    "description": "Scheduled (planned) transactions between from and to, with the same filters as list_transactions plus state: planned (default, overdue included), processed or all. A standalone payment has scheduleId null; references.schedules holds the recurring templates. Recurring schedules are extended one year ahead when listed.",
+    "title": "Planned payments",
+    "description": "Planned payments from..to, filtered as list_transactions; state planned (default, overdue included), processed or all. scheduleId null is a one-off; references.schedules holds the recurring ones.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -666,13 +672,11 @@
       "properties": {
         "from": {
           "type": "string",
-          "format": "date",
-          "description": "YYYY-MM-DD"
+          "format": "date"
         },
         "to": {
           "type": "string",
-          "format": "date",
-          "description": "YYYY-MM-DD"
+          "format": "date"
         },
         "accountIds": {
           "type": "array",
@@ -730,21 +734,15 @@
           "properties": {
             "from": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             },
             "toExclusive": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             },
             "equalTo": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             }
           }
         },
@@ -754,21 +752,15 @@
           "properties": {
             "from": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             },
             "toExclusive": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             },
             "equalTo": {
               "type": "number",
-              "minimum": 0.01,
-              "maximum": 999999999999999,
-              "description": "Rounded to 4 decimals, ties away from zero"
+              "minimum": 0.01
             }
           }
         },
@@ -783,8 +775,7 @@
           "default": 30
         },
         "cursor": {
-          "type": "string",
-          "description": "nextCursor of the previous page"
+          "type": "string"
         },
         "state": {
           "enum": ["planned", "processed", "all"],
@@ -795,7 +786,8 @@
   },
   {
     "name": "upsert_scheduled_transactions",
-    "description": "Create or update recurring schedules and individual scheduled payments, schedules first, atomically. A schedule generates payments from today for one year (up to endDate) and keeps extending; month and year recurrences stay anchored to startDate's day. Changing a payment's category or payee detaches it from its schedule; its own comment overrides the schedule's, null restores inheritance, \"\" clears. Processed and deleted payments cannot be changed. The response says when the monthly report should be reread.",
+    "title": "Save planned payments",
+    "description": "Create or change recurring schedules and single planned payments. A schedule writes payments a year ahead (to endDate) and they follow its changes; set endDate null to resume a stopped one. Changing one payment's category or payee detaches it. Processed payments cannot change. Mark one paid with upsert_transactions scheduledTransactionId.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -808,7 +800,7 @@
         "requestId": {
           "type": "string",
           "format": "uuid",
-          "description": "Required when the batch creates objects. Retrying with the same requestId and the same items does not create duplicates (results already_exists / already_deleted)."
+          "description": "For creations; repeat it to retry safely"
         },
         "schedules": {
           "type": "array",
@@ -824,8 +816,7 @@
               },
               "startDate": {
                 "type": "string",
-                "format": "date",
-                "description": "YYYY-MM-DD"
+                "format": "date"
               },
               "endDate": {
                 "type": ["string", "null"],
@@ -850,7 +841,7 @@
                       "type": "integer",
                       "minimum": 0
                     },
-                    "description": "Days after each period start; nonzero only for unit day with length divisible by 7 (e.g. Mon and Thu: day/7/[0,3])"
+                    "description": "Days after each period start, only for unit day with length divisible by 7 (Mon and Thu: 7,[0,3])"
                   }
                 }
               },
@@ -861,19 +852,16 @@
                 "properties": {
                   "amount": {
                     "type": "number",
-                    "minimum": 0.01,
-                    "maximum": 999999999999999,
-                    "description": "Rounded to 4 decimals, ties away from zero"
+                    "minimum": 0.01
                   },
                   "accountId": {
-                    "type": "string",
-                    "description": "An own account. Give either accountId or account."
+                    "type": "string"
                   },
                   "account": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["type", "merchantId"],
-                    "description": "A debt counterparty instead of an own account",
+                    "description": "Debt counterparty, instead of accountId",
                     "properties": {
                       "type": {
                         "const": "debt"
@@ -885,12 +873,10 @@
                   },
                   "originalAmount": {
                     "type": ["number", "null"],
-                    "minimum": 0.01,
-                    "description": "Amount in the original currency, e.g. a card payment abroad"
+                    "minimum": 0.01
                   },
                   "originalInstrument": {
-                    "type": ["string", "null"],
-                    "description": "Currency code of originalAmount"
+                    "type": ["string", "null"]
                   }
                 }
               },
@@ -901,19 +887,16 @@
                 "properties": {
                   "amount": {
                     "type": "number",
-                    "minimum": 0.01,
-                    "maximum": 999999999999999,
-                    "description": "Rounded to 4 decimals, ties away from zero"
+                    "minimum": 0.01
                   },
                   "accountId": {
-                    "type": "string",
-                    "description": "An own account. Give either accountId or account."
+                    "type": "string"
                   },
                   "account": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["type", "merchantId"],
-                    "description": "A debt counterparty instead of an own account",
+                    "description": "Debt counterparty, instead of accountId",
                     "properties": {
                       "type": {
                         "const": "debt"
@@ -925,12 +908,10 @@
                   },
                   "originalAmount": {
                     "type": ["number", "null"],
-                    "minimum": 0.01,
-                    "description": "Amount in the original currency, e.g. a card payment abroad"
+                    "minimum": 0.01
                   },
                   "originalInstrument": {
-                    "type": ["string", "null"],
-                    "description": "Currency code of originalAmount"
+                    "type": ["string", "null"]
                   }
                 }
               },
@@ -978,8 +959,7 @@
               },
               "date": {
                 "type": "string",
-                "format": "date",
-                "description": "YYYY-MM-DD"
+                "format": "date"
               },
               "income": {
                 "type": ["object", "null"],
@@ -988,19 +968,16 @@
                 "properties": {
                   "amount": {
                     "type": "number",
-                    "minimum": 0.01,
-                    "maximum": 999999999999999,
-                    "description": "Rounded to 4 decimals, ties away from zero"
+                    "minimum": 0.01
                   },
                   "accountId": {
-                    "type": "string",
-                    "description": "An own account. Give either accountId or account."
+                    "type": "string"
                   },
                   "account": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["type", "merchantId"],
-                    "description": "A debt counterparty instead of an own account",
+                    "description": "Debt counterparty, instead of accountId",
                     "properties": {
                       "type": {
                         "const": "debt"
@@ -1012,12 +989,10 @@
                   },
                   "originalAmount": {
                     "type": ["number", "null"],
-                    "minimum": 0.01,
-                    "description": "Amount in the original currency, e.g. a card payment abroad"
+                    "minimum": 0.01
                   },
                   "originalInstrument": {
-                    "type": ["string", "null"],
-                    "description": "Currency code of originalAmount"
+                    "type": ["string", "null"]
                   }
                 }
               },
@@ -1028,19 +1003,16 @@
                 "properties": {
                   "amount": {
                     "type": "number",
-                    "minimum": 0.01,
-                    "maximum": 999999999999999,
-                    "description": "Rounded to 4 decimals, ties away from zero"
+                    "minimum": 0.01
                   },
                   "accountId": {
-                    "type": "string",
-                    "description": "An own account. Give either accountId or account."
+                    "type": "string"
                   },
                   "account": {
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["type", "merchantId"],
-                    "description": "A debt counterparty instead of an own account",
+                    "description": "Debt counterparty, instead of accountId",
                     "properties": {
                       "type": {
                         "const": "debt"
@@ -1052,12 +1024,10 @@
                   },
                   "originalAmount": {
                     "type": ["number", "null"],
-                    "minimum": 0.01,
-                    "description": "Amount in the original currency, e.g. a card payment abroad"
+                    "minimum": 0.01
                   },
                   "originalInstrument": {
-                    "type": ["string", "null"],
-                    "description": "Currency code of originalAmount"
+                    "type": ["string", "null"]
                   }
                 }
               },
@@ -1088,39 +1058,9 @@
     }
   },
   {
-    "name": "delete_scheduled_transactions",
-    "description": "Stop schedules (their planned payments are deleted, processed ones kept) and delete individual planned payments. Deleting a one-off payment removes its schedule. Unknown ids fail the batch.",
-    "annotations": {
-      "readOnlyHint": false,
-      "destructiveHint": true,
-      "openWorldHint": false
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "schedules": {
-          "type": "array",
-          "minItems": 0,
-          "maxItems": 200,
-          "items": {
-            "type": "string"
-          }
-        },
-        "scheduledTransactions": {
-          "type": "array",
-          "minItems": 0,
-          "maxItems": 200,
-          "items": {
-            "type": "string"
-          }
-        }
-      }
-    }
-  },
-  {
     "name": "get_monthly_report",
-    "description": "Income and expense by category, transfers by account group, with budget, planned, fact and factWithRefund per row, for financial months from..to (at most 24; a month starts on the user's monthStartDay). Rows have rowId and parentRowId. Uses in-balance accounts; amounts are in the user's currency at each date's rate.",
+    "title": "Monthly report",
+    "description": "Income, expense and transfers by category per financial month (at most 24): budget, planned, fact, in the main currency. A missing planned is 0, a missing factWithRefund equals fact.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1146,7 +1086,8 @@
   },
   {
     "name": "upsert_monthly_report_budgets",
-    "description": "Set monthly budgets per category (income or expense side). 0 removes a budget; an edited budget becomes unlocked. Returns the monthly report for the months touched.",
+    "title": "Set budgets",
+    "description": "Set budgets per category and month (categoryId null = month total); 0 removes. Returns the report for those months.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -1191,7 +1132,8 @@
   },
   {
     "name": "get_instrument_rates",
-    "description": "Exchange rates as RUB per one unit of each currency on each date (RUB = 1). Where history starts later, the earliest known rate is used; future dates get the latest known rate. An unknown currency code fails the call.",
+    "title": "Exchange rates",
+    "description": "RUB per one unit of each currency on each date.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1207,8 +1149,7 @@
           "maxItems": 31,
           "items": {
             "type": "string",
-            "format": "date",
-            "description": "YYYY-MM-DD"
+            "format": "date"
           }
         },
         "instruments": {
@@ -1216,8 +1157,7 @@
           "minItems": 1,
           "maxItems": 200,
           "items": {
-            "type": "string",
-            "description": "ISO 4217 currency code, e.g. RUB, KZT, USD"
+            "type": "string"
           }
         }
       },
@@ -1225,35 +1165,9 @@
     }
   },
   {
-    "name": "search_help",
-    "description": "Search support articles. This server has no help articles yet, so the result is always empty.",
-    "annotations": {
-      "readOnlyHint": true,
-      "destructiveHint": false,
-      "openWorldHint": false
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "query": {
-          "type": "string"
-        },
-        "limit": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 20
-        },
-        "topic": {
-          "enum": ["refunds"]
-        }
-      },
-      "required": ["query"]
-    }
-  },
-  {
     "name": "get_transaction_receipts",
-    "description": "Saved receipts of transactions. This server stores no parsed receipts yet: a transaction with a fiscal QR code returns that code only; others are listed in notFound.",
+    "title": "Receipts",
+    "description": "The fiscal QR code saved on transactions.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1277,7 +1191,8 @@
   },
   {
     "name": "list_financial_context_items",
-    "description": "The user's saved financial context: records (goals, priorities, constraints and circumstances in their words) and structured goals. Read before discussing goals, budgets, affordability or the user's financial situation.",
+    "title": "Financial context",
+    "description": "The user's goals, priorities and circumstances. Read before discussing goals, budgets or affordability.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1294,15 +1209,15 @@
           "default": 30
         },
         "cursor": {
-          "type": "string",
-          "description": "nextCursor of the previous page"
+          "type": "string"
         }
       }
     }
   },
   {
     "name": "upsert_financial_context_items",
-    "description": "Save records ({type:\"record\", description, relatedGoals}) and goals ({type:\"goal\", goalType SAVING|PURCHASE|DEBT, title, amount, instrument, startDate, targetDate, accountIds or accountPresetType savings|non_debt, completionDate}) atomically. Save only what the user stated or accepted. Omitted fields keep their value, null clears.",
+    "title": "Save financial context",
+    "description": "Save records ({type:\"record\", description, relatedGoals}) and goals ({type:\"goal\", goalType, title, amount, instrument, startDate, targetDate, accountIds or accountPresetType, completionDate}). Only what the user stated or accepted. Omitted fields are kept, null clears.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -1315,7 +1230,7 @@
         "requestId": {
           "type": "string",
           "format": "uuid",
-          "description": "Required when the batch creates objects. Retrying with the same requestId and the same items does not create duplicates (results already_exists / already_deleted)."
+          "description": "For creations; repeat it to retry safely"
         },
         "items": {
           "type": "array",
@@ -1356,13 +1271,11 @@
                 "description": "goal target; DEBT may be 0 or negative (debt left)"
               },
               "instrument": {
-                "type": "string",
-                "description": "ISO 4217 currency code, e.g. RUB, KZT, USD"
+                "type": "string"
               },
               "startDate": {
                 "type": "string",
-                "format": "date",
-                "description": "YYYY-MM-DD"
+                "format": "date"
               },
               "targetDate": {
                 "type": ["string", "null"],
@@ -1391,42 +1304,9 @@
     }
   },
   {
-    "name": "delete_financial_context_items",
-    "description": "Delete records and goals. Deleting a goal keeps the records that mention it.",
-    "annotations": {
-      "readOnlyHint": false,
-      "destructiveHint": true,
-      "openWorldHint": false
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "items": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 200,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "type": {
-                "enum": ["record", "goal"]
-              }
-            },
-            "required": ["id", "type"]
-          }
-        }
-      },
-      "required": ["items"]
-    }
-  },
-  {
     "name": "get_goal_progress",
-    "description": "Progress of goals at the end of a date (default today): balances of each goal's accounts in the goal's currency. Goals sharing accounts compete for positive funds: earlier targetDate first, then DEBT goals, then larger targets. A DEBT goal with a target of 0 or less measures the improvement since startDate. Only completionDate marks a goal completed.",
+    "title": "Goal progress",
+    "description": "Progress of goals at the end of a date (default today). Goals sharing accounts compete for funds: earlier targetDate first. Only completionDate completes a goal.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1438,13 +1318,70 @@
       "properties": {
         "date": {
           "type": "string",
-          "format": "date",
-          "description": "YYYY-MM-DD"
+          "format": "date"
         },
         "goalIds": {
           "type": "array",
           "minItems": 1,
           "maxItems": 100,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "delete",
+    "title": "Delete",
+    "description": "Delete by id, atomically. A category takes its subcategories and budgets with it and is removed from transactions, so re-tag them first to keep history. A merchant leaves its name as payee text. A schedule stops and its done payments stay. contextIds are goals and records.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "transactionIds": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string"
+          }
+        },
+        "scheduleIds": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string"
+          }
+        },
+        "scheduledTransactionIds": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categoryIds": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string"
+          }
+        },
+        "merchantIds": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string"
+          }
+        },
+        "contextIds": {
+          "type": "array",
+          "maxItems": 200,
           "items": {
             "type": "string"
           }

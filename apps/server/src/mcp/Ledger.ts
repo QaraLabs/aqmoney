@@ -68,6 +68,7 @@ const Writes = Schema.Struct({
   reminderMarker: Schema.optionalKey(Schema.Array(Entities.ReminderMarker)),
   transaction: Schema.optionalKey(Schema.Array(Entities.Transaction)),
   budget: Schema.optionalKey(Schema.Array(Entities.Budget)),
+  user: Schema.optionalKey(Schema.Array(Entities.User)),
   deletion: Schema.optionalKey(
     Schema.Array(Schema.Struct({ object: Schema.String, id: Schema.String })),
   ),

@@ -52,10 +52,10 @@ else in the root guide applies.
   what you create with `aqprobe`, delete it afterwards and compare with the backup. Never send
   another user's id, never write system entities (instrument, company, country), and do no load
   or security testing. Run `tools/probe/sanitize.py` on the logs before one becomes a recording.
-- `mcp/` answers ZenMoney's MCP tools at `/mcp`: `Mcp.ts` runs a tool, `Ledger.ts` is what a tool
-  reads and writes through, and the other modules hold the tools. Only the tool list is
-  ZenMoney's; [`docs/protocol/mcp-implementation.md`](docs/protocol/mcp-implementation.md) says
-  what ours do.
+- `mcp/` answers our MCP tools at `/mcp`: `Mcp.ts` runs a tool, `Ledger.ts` is what a tool reads
+  and writes through, `catalog.json` is what clients are told, and the other modules hold the
+  tools. [`docs/protocol/mcp-implementation.md`](docs/protocol/mcp-implementation.md) says what
+  they do.
 - `banks/` is bank sync through ZenMoney's plugins (ZenPlugins, GPL-3.0, the submodule
   `contrib/ZenPlugins`; never copy its source into `src/`). `Catalog.ts` reads the plugins of
   the checkout, `Connections.ts` keeps a user's connections with their credentials sealed

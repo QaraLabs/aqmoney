@@ -25,7 +25,6 @@ import {
   Flag,
   pageOf,
   Text,
-  Texts,
 } from "./arguments.ts";
 import { type Call, kinds } from "./Ledger.ts";
 import { compare } from "./text.ts";
@@ -544,19 +543,13 @@ export const upsertScheduledTransactions = Effect.fnUntraced(function* (call: Ca
   };
 });
 
-// ---- delete_scheduled_transactions ----
+// ---- delete ----
 
-const deleteArguments = decode(
-  Schema.Struct({ schedules: absent(Texts), scheduledTransactions: absent(Texts) }),
-);
-
-export const deleteScheduledTransactions = Effect.fnUntraced(function* (call: Call, args: unknown) {
-  const input = yield* deleteArguments(args);
-  const schedules = input.schedules ?? [];
-  const payments = input.scheduledTransactions ?? [];
-  if (schedules.length + payments.length === 0 || schedules.length > 200 || payments.length > 200) {
-    return yield* fail("give 1-200 schedules and/or 1-200 scheduledTransactions");
-  }
+export const deleteScheduled = Effect.fnUntraced(function* (
+  call: Call,
+  schedules: ReadonlyArray<string>,
+  payments: ReadonlyArray<string>,
+) {
   const reminders: Array<Entities.Reminder> = [];
   const markers: Array<Entities.ReminderMarker> = [];
   const deletion: Array<{ readonly object: string; readonly id: string }> = [];
@@ -567,7 +560,7 @@ export const deleteScheduledTransactions = Effect.fnUntraced(function* (call: Ca
     const reminder = yield* call.get(kinds.reminder, id);
     if (reminder === undefined || reminder.interval === null) {
       if (!(yield* call.tombstoned("reminder", id))) {
-        return yield* fail(`schedules[${i}]: unknown schedule ${id}`);
+        return yield* fail(`scheduleIds[${i}]: unknown schedule ${id}`);
       }
       scheduleResults.push({ id, status: "already_deleted" });
       continue;
@@ -593,7 +586,7 @@ export const deleteScheduledTransactions = Effect.fnUntraced(function* (call: Ca
   for (const [i, id] of payments.entries()) {
     const marker = yield* call.get(kinds.reminderMarker, id);
     if (marker === undefined && !(yield* call.tombstoned("reminderMarker", id))) {
-      return yield* fail(`scheduledTransactions[${i}]: unknown scheduled transaction ${id}`);
+      return yield* fail(`scheduledTransactionIds[${i}]: unknown scheduled transaction ${id}`);
     }
     if (marker === undefined || marker.state === "deleted" || gone.has(marker.reminder)) {
       paymentResults.push({ id, status: "already_deleted" });

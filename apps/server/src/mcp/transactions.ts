@@ -574,19 +574,40 @@ const transactionOut = (call: Call, transaction: Entities.Transaction) => {
     tagIds,
     merchantId,
     payee,
-    originalPayee: transaction.originalPayee,
+    originalPayee: transaction.originalPayee === payee ? null : transaction.originalPayee,
     comment,
     isReviewed: transaction.viewed,
     hasReceipt: (transaction.qrCode ?? "") !== "",
-    hold: transaction.hold ?? undefined,
+    hold: transaction.hold,
     scheduledTransactionId: transaction.reminderMarker,
-    created: transaction.created,
-    changed: transaction.changed,
   };
 };
 
+/** What a listed transaction can be cut down to; its id always stays. */
+const listedFields = Schema.Literals([
+  "date",
+  "type",
+  "income",
+  "expense",
+  "categoryId",
+  "tagIds",
+  "merchantId",
+  "payee",
+  "originalPayee",
+  "comment",
+  "isReviewed",
+  "hasReceipt",
+  "hold",
+  "scheduledTransactionId",
+]);
+
 const listArguments = decode(
-  Schema.Struct({ ...filterFields, isReviewed: absent(Flag), hasReceipt: absent(Flag) }),
+  Schema.Struct({
+    ...filterFields,
+    isReviewed: absent(Flag),
+    hasReceipt: absent(Flag),
+    fields: absent(Schema.Array(listedFields)),
+  }),
 );
 
 export const listTransactions = Effect.fnUntraced(function* (call: Call, args: unknown) {
@@ -609,11 +630,20 @@ export const listTransactions = Effect.fnUntraced(function* (call: Call, args: u
       ({ legs, out }) =>
         passes(filter, legs, out) && (receipt === undefined || receipt === out.hasReceipt),
     )
-    .map(({ out }) => out)
     // Newest first.
-    .sort((a, b) => compare(b.date, a.date) || b.created - a.created || compare(b.id, a.id));
+    .sort(
+      (a, b) =>
+        compare(b.legs.date, a.legs.date) ||
+        b.legs.created - a.legs.created ||
+        compare(b.legs.id, a.legs.id),
+    )
+    .map(({ out }) => out);
   const { rows, nextCursor } = pageOf(filter.ascending ? found.reverse() : found, filter.page);
-  return { data: rows, references: yield* references(call, rows), nextCursor };
+  const kept = input.fields && new Set<string>(["id", ...input.fields]);
+  const data = kept
+    ? rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => kept.has(key))))
+    : rows;
+  return { data, references: yield* references(call, rows), nextCursor };
 });
 
 // ---- upsert_transactions ----
@@ -732,9 +762,10 @@ export const upsertTransactions = Effect.fnUntraced(function* (call: Call, args:
 
 const idsArguments = decode(Schema.Struct({ transactionIds: absent(Texts) }));
 
-export const deleteTransactions = Effect.fnUntraced(function* (call: Call, args: unknown) {
-  const input = yield* idsArguments(args);
-  const ids = yield* count("transactionIds", input.transactionIds ?? [], 1, 200);
+export const deleteTransactions = Effect.fnUntraced(function* (
+  call: Call,
+  ids: ReadonlyArray<string>,
+) {
   const results = [];
   const deletion = [];
   for (const [i, id] of ids.entries()) {
@@ -747,7 +778,7 @@ export const deleteTransactions = Effect.fnUntraced(function* (call: Call, args:
     results.push({ id, status: live ? "deleted" : "already_deleted" });
   }
   yield* call.push({ deletion });
-  return { results };
+  return results;
 });
 
 // ---- get_transaction_receipts ----
