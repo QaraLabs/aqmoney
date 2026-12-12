@@ -617,10 +617,13 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   planned tabs a day's heading has what it plans to spend and earn. A period other than all time
   keeps each tab to its dates. Planned rows come first in their day. Each is a transaction row drawn as planned, as Budgera draws them: faded, its chip an
   empty dashed ring around the category's outline icon in muted ink, and, once missed, "Missed"
-  and a calendar icon under the amount in the caution colour. Two quiet icon buttons follow it: Save as transaction, as Budgera's "Save as fact", opens the
+  and a calendar icon under the amount in the caution colour. Quiet icon buttons follow it: Save as transaction, as Budgera's "Save as fact", opens the
   transaction editor on the plan's values (dated as planned, or today if that is later) to check
-  or change them, and saving it records the plan (`record`, the occurrence, with `open=new`); and
-  Skip this time. A planned row is not ticked or opened in
+  or change them, and saving it records the plan (`record`, the occurrence, with `open=new`);
+  Link an existing transaction opens a searchable list of unlinked transactions of the same kind
+  across the full history, with their dates and amounts. Confirming records the occurrence against
+  the chosen transaction and keeps its original date and details. Skip this time skips the
+  occurrence. A planned row is not ticked or opened in
   the editor; it opens the plan editor where a transaction's editor opens (the pane beside the
   list, a sheet below 1280px; the two take each other's place), with the transaction editor's
   fields (kind, amount, account, category, payee, comment) and Repeats and First date, Delete in

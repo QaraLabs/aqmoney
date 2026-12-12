@@ -83,6 +83,7 @@ import {
   transactionsRange,
 } from "../-lib/view.ts";
 import { BulkEditDialog } from "./bulk-edit-dialog.tsx";
+import { LinkPlanDialog } from "./link-plan-dialog.tsx";
 import { MergeDialog } from "./merge-dialog.tsx";
 import { PlanEditor } from "./plan-editor.tsx";
 import { EntryPane } from "./entry-pane.tsx";
@@ -411,6 +412,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   const [merging, setMerging] = useState<readonly Transaction[]>([]);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [linking, setLinking] = useState<ReminderMarker>();
   const restore = useRestoreTransaction();
   const deleteWithUndo = useDeleteWithUndo();
   // A selection with deleted rows offers only Restore: changing or merging a deleted row would
@@ -673,6 +675,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 today={today}
                 selection={selection}
                 onToggle={toggle}
+                onLinkPlan={setLinking}
               />
             )}
           </Card>
@@ -697,6 +700,9 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
             }
           }}
         />
+        {linking && (
+          <LinkPlanDialog marker={linking} ledger={ledger} onClose={() => setLinking(undefined)} />
+        )}
         {/* a plan opens where a transaction does, and the two take each other's place */}
         {search.plan && !advanced ? (
           <PlanEditor
