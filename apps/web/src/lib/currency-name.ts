@@ -1,3 +1,5 @@
+import { kazakhCurrencyNames } from "#/lib/currency-names-kk.ts";
+import { missingKazakh } from "#/lib/intl.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import type { Locale } from "#/shared/i18n/runtime.js";
 
@@ -15,6 +17,7 @@ export function currencyName(
     currencyNames.set(locale, names);
   }
   // CLDR writes "казахский тенге"; in Russian it is "казахстанский теңге".
+  if (missingKazakh(locale)) return kazakhCurrencyNames[shortTitle.toUpperCase()] ?? title;
   if (locale === "ru" && shortTitle.toUpperCase() === "KZT") return "казахстанский теңге";
   return names.of(shortTitle) ?? title;
 }

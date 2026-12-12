@@ -6,7 +6,8 @@ import type { Labels } from "react-day-picker";
 import { m } from "#/shared/i18n/messages.js";
 import type { Locale } from "#/shared/i18n/runtime.js";
 
-import { dateLocale, formatMonthOfDate } from "./format-date";
+import { formatMonthOfDate } from "./format-date";
+import { dateFormat } from "./intl";
 
 // Apart from format-date: the calendar's locale data (date-fns) loads only with a date picker.
 
@@ -18,7 +19,7 @@ import { dateLocale, formatMonthOfDate } from "./format-date";
  */
 export function calendarOptions(locale: Locale) {
   const options = { locale };
-  const fullDate = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: "full" });
+  const fullDate = dateFormat(locale, { dateStyle: "full" });
   const dayLabel = (date: Date, today = false) => {
     const formatted = fullDate.format(date);
     return today ? m.calendar_today({ date: formatted }, options) : formatted;

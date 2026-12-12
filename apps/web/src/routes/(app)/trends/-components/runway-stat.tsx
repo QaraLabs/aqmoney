@@ -1,3 +1,4 @@
+import { numberLocale } from "#/lib/intl.ts";
 import { useSelector } from "@tanstack/react-store";
 
 import { Amount } from "#/components/money/amount.tsx";
@@ -33,7 +34,9 @@ export function RunwayStat({
 }) {
   const locale = useSelector(localeAtom);
   const count = runwayFigure(runway.months);
-  const shown = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(count);
+  const shown = new Intl.NumberFormat(numberLocale(locale), { maximumFractionDigits: 1 }).format(
+    count,
+  );
   const span =
     runway.first === runway.last
       ? formatMonthInText(runway.first, locale)
