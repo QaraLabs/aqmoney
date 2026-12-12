@@ -4,6 +4,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useMemo, useState } from "react";
 
+import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { ChartLegend, ChartLegendItem } from "#/components/charts/chart-legend.tsx";
 import { money as paint } from "#/components/charts/chart-theme.ts";
 import { Amount } from "#/components/money/amount.tsx";
@@ -347,9 +348,10 @@ function SavingsBody({
     return savingsFilters("transfer", moved, savingsIds, ledger);
   }, [data, savingsIds, ledger]);
 
+  const [showArchived, setShowArchived] = useState(false);
   const parts = useMemo(
-    () => (data ? growthParts(data.series, view, ledger.currencyOf) : []),
-    [data, view, ledger],
+    () => (data ? growthParts(data.series, view, ledger.currencyOf, showArchived) : []),
+    [data, view, ledger, showArchived],
   );
   // every series starts shown; the legend hides them by key
   const [off, setOff] = useState<ReadonlySet<GrowthSeries>>(new Set());
@@ -536,12 +538,19 @@ function SavingsBody({
             </SegmentedControl>
           </div>
 
+          {view !== "currency" && data.series.accounts.some((account) => account.archive) && (
+            <div className="self-start">
+              <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+            </div>
+          )}
+
           {/* while rates load, a note floats over the top of the plot instead of taking a row */}
           <div className="relative">
             <GrowthChart
               series={data.series}
               view={view}
               parts={parts}
+              showArchived={showArchived}
               shown={shown}
               currency={currency}
               hidden={hidden}

@@ -348,7 +348,9 @@ function valuesOf(
       : field === "accounts"
         ? ledger.accounts.map((a) => ({ value: a.id, label: accountLabel(a.id, ledger) }))
         : field === "categories"
-          ? ledger.tags.map((t) => ({ value: t.id, label: categoryLabel(t.id, ledger) }))
+          ? ledger.tags
+              .filter((t) => !t.archive)
+              .map((t) => ({ value: t.id, label: categoryLabel(t.id, ledger) }))
           : ledger.merchants.map((p) => ({ value: p.title, label: p.title }));
   const query = fold(text.trim());
   const fits = all

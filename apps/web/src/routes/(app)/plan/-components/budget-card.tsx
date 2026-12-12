@@ -1,10 +1,11 @@
 import { useSelector } from "@tanstack/react-store";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Progress } from "#/components/ui/progress.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
@@ -62,6 +63,7 @@ export function BudgetCard({
         : undefined,
     [transactions, budgets, markers, month, kind, ledger, ctx],
   );
+  const [showArchived, setShowArchived] = useState(false);
   if (!view) return null;
   const currency = ledger.currencyOf(ledger.currency);
   const left = leftOfPlan(kind, view);
@@ -79,6 +81,13 @@ export function BudgetCard({
         <CardTitle>
           {kind === "expense" ? m.plan_budget_expenses() : m.plan_budget_income()}
         </CardTitle>
+        {view.groups.some(
+          (group) => group.tag.archive || group.lines.some((line) => line.tag.archive),
+        ) && (
+          <CardAction>
+            <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <dl className="grid grid-cols-3 gap-4">
@@ -115,34 +124,45 @@ export function BudgetCard({
           </div>
         </dl>
         <div className="flex flex-col gap-5">
-          {view.groups.map((group) => (
-            <section key={group.tag.id} className="flex flex-col gap-3">
-              <BudgetRow
-                line={group}
-                ledger={ledger}
-                month={month}
-                kind={kind}
-                editable={group.lines.length === 0}
-                chars={chars}
-              />
-              {group.lines.length > 0 && (
-                <div className="flex flex-col gap-3 pl-12 max-sm:pl-6">
-                  {group.lines.map((line) => (
-                    <BudgetRow
-                      key={line.tag.id}
-                      line={line}
-                      ledger={ledger}
-                      month={month}
-                      kind={kind}
-                      editable
-                      chars={chars}
-                      own={line.tag.id === group.tag.id}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          ))}
+          {view.groups.map((group) => {
+            const showGroup = showArchived || !group.tag.archive;
+            const lines = group.lines.filter((line) => showArchived || !line.tag.archive);
+            if (!showGroup && lines.length === 0) return null;
+            return (
+              <section key={group.tag.id} className="flex flex-col gap-3">
+                {showGroup && (
+                  <BudgetRow
+                    line={group}
+                    ledger={ledger}
+                    month={month}
+                    kind={kind}
+                    editable={group.lines.length === 0}
+                    chars={chars}
+                  />
+                )}
+                {lines.length > 0 && (
+                  <div
+                    className={
+                      showGroup ? "flex flex-col gap-3 pl-12 max-sm:pl-6" : "flex flex-col gap-3"
+                    }
+                  >
+                    {lines.map((line) => (
+                      <BudgetRow
+                        key={line.tag.id}
+                        line={line}
+                        ledger={ledger}
+                        month={month}
+                        kind={kind}
+                        editable
+                        chars={chars}
+                        own={line.tag.id === group.tag.id}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       </CardContent>
     </Card>
@@ -187,7 +207,10 @@ function BudgetRow({
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate">{name}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {name}
+            {line.tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
+          </span>
           <span className="shrink-0 type-label text-muted-foreground tabular-nums">
             <Amount
               value={line.actual}

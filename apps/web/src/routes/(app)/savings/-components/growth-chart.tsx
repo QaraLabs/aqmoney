@@ -87,9 +87,12 @@ export function growthParts(
   series: SavingsSeries,
   view: GrowthView,
   currencyOf: (id: number) => CurrencyInfo,
+  showArchived: boolean,
 ): GrowthPart[] {
   if (view === "account")
-    return series.accounts.map((a, i) => ({ id: a.id, label: a.title, color: neutral(i) }));
+    return series.accounts.flatMap((a, i) =>
+      showArchived || !a.archive ? [{ id: a.id, label: accountTitle(a), color: neutral(i) }] : [],
+    );
   if (view === "currency")
     return series.currencies.map((c, i) => ({
       id: String(c),
@@ -99,6 +102,9 @@ export function growthParts(
   return [];
 }
 
+const accountTitle = (account: SavingsSeries["accounts"][number]) =>
+  account.archive ? `${account.title} · ${m.accounts_archived()}` : account.title;
+
 const partValue = (point: SavingsPoint, view: GrowthView, id: string): Money | undefined =>
   view === "account" ? point.byAccount.get(id) : point.byCurrency.get(Number(id));
 
@@ -107,6 +113,7 @@ export function GrowthChart({
   view,
   parts,
   shown,
+  showArchived,
   currency,
   hidden,
 }: {
@@ -115,6 +122,7 @@ export function GrowthChart({
   parts: readonly GrowthPart[];
   /** The series the legend leaves on. */
   shown: ReadonlySet<GrowthSeries>;
+  showArchived: boolean;
   currency: CurrencyInfo;
   /** Savings are hidden: axis labels and every figure become dots. */
   hidden: boolean;
@@ -132,7 +140,9 @@ export function GrowthChart({
     [series],
   );
 
-  const names = useMemo(() => new Map(series.accounts.map((a) => [a.id, a.title])), [series]);
+  const names = new Map(
+    series.accounts.filter((a) => showArchived || !a.archive).map((a) => [a.id, accountTitle(a)]),
+  );
   const definition = useMemo(() => {
     const first = series.points[0]?.date;
     const last = series.points.at(-1)?.date;
@@ -340,7 +350,9 @@ function GrowthTooltip({
   // the total view still names every account, without swatches: it draws no part of its own
   const lines =
     view === "total"
-      ? [...point.byAccount].map(([id, value]) => ({ id, value, color: undefined }))
+      ? [...point.byAccount]
+          .filter(([id]) => names.has(id))
+          .map(([id, value]) => ({ id, value, color: undefined }))
       : parts.map((p) => ({ id: p.id, value: partValue(point, view, p.id), color: p.color }));
   const labelOf = new Map([...names, ...parts.map((p): [string, string] => [p.id, p.label])]);
   return (

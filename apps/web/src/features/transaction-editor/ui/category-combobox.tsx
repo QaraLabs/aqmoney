@@ -78,7 +78,10 @@ export function CategoryCombobox({
             return (
               <ComboboxItem key={id} value={id}>
                 {tag && <CategoryMark tag={tag} ledger={ledger} />}
-                {categories.get(id)}
+                <span>
+                  {categories.get(id)}
+                  {tag?.archive && ` · ${m.accounts_archived()}`}
+                </span>
               </ComboboxItem>
             );
           }}

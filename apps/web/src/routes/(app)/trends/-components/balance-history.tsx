@@ -7,8 +7,9 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { scaleUtc } from "@tanstack/charts/scales/time";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore, useState } from "react";
 
+import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import {
   AREA_OPACITY,
   chartTheme,
@@ -97,6 +98,8 @@ function BalanceBlockCard({
   hidden: boolean;
 }) {
   const locale = useSelector(localeAtom);
+  const [showArchived, setShowArchived] = useState(false);
+  const accounts = block.accounts.filter((row) => showArchived || !row.account?.archive);
   const cursor = useMemo(() => createChartCursor<Date, number>(), []);
   const state = useSyncExternalStore(cursor.subscribe, cursor.getState, () => null);
   const hovered =
@@ -125,7 +128,7 @@ function BalanceBlockCard({
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-1">
-        {[block.overall, ...block.accounts].map((row) => (
+        {[block.overall, ...accounts].map((row) => (
           <HistoryRow
             key={row.key}
             row={row}
@@ -139,6 +142,11 @@ function BalanceBlockCard({
             hidden={hidden}
           />
         ))}
+        {block.accounts.some((row) => row.account?.archive) && (
+          <div className="self-start">
+            <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

@@ -586,7 +586,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   shows its logo or glyph and a category row its icon in the category's colour. Subcategories
   sit under their category, their checkboxes in the same column and their icons under its
   name; ticking a category ticks its subcategories, and a category with only some of them
-  ticked shows a dash. Payees list the first 50 until text narrows them. There is no Clear in
+  ticked shows a dash. Account and Category offer active values by default. Show archived
+  reveals archived values, marked Archived. Already applied values remain visible and can
+  still be unticked. Search suggestions and new operation pickers offer active values, and
+  existing operations keep their assigned names. Payees list the first 50 until text narrows them. There is no Clear in
   the menu: the search's clear button takes every filter and the text. The period is not in the
   menu: it is the list's period control, after Filter in the toolbar and on its own row on a
   phone. On a phone the menu is a sheet from the bottom, and a field's values take the fields'
@@ -1080,7 +1083,8 @@ Net worth by month stacked by account group, income and expenses as diverging mo
 account group as the accounts panel groups them (cards and accounts, savings, and loans when one
 was open), each with its overall row, then a row per account, largest first, each account row
 starting with its glyph or bank logo as in the accounts panel. An account that held
-nothing all period is left out; an archived one that held something is marked Archived. An
+nothing all period is left out. Show archived under a card reveals its archived accounts, each
+marked Archived. The overall row includes their historical balances with the control folded. An
 archived account counts up to the day of its last transaction and as zero after it, here and in
 net worth, so today's figures match the accounts panel. Savings
 rows are in the savings colour, loans in the negative one. Only the overall row has a line;
@@ -1108,15 +1112,19 @@ Everything is shown in one display currency with daily historical rates.
    control.
 2. **Growth chart.** The value line in `savings` over a dashed net-contributions line. The gap
    between them is growth that the user did not deposit: interest and exchange-rate change. Hover
-   shows the date, the total, each account, and contributions to date. A switch at the end of the legend's row stacks the area by
-   account or by currency.
+   shows the date, the total, each open account, and contributions to date. A switch at the end of
+   the legend’s row stacks the area by account or by currency. Show archived reveals archived
+   account entries in the legend, stack and tooltips where accounts are broken out. The total
+   value and contributions still cover the whole savings set.
 3. **What changed.** A waterfall from opening to closing balance: contributions, withdrawals,
    interest, direct expenses, archived accounts, exchange-rate change. Contributions are transfer
    blue, as every move into savings is. Each bar opens a sheet with its total. A bar
    made of transactions lists them by month, newest first, each month with its subtotal.
    Archived accounts is the balance an archived account still showed after its last transaction:
    it counts until that day and as zero after, as on the accounts panel. Its sheet lists those
-   accounts with the day of their last transaction. It shows only when it is not zero.
+   accounts with the day of their last transaction. If the adjustment is nonzero, Show archived
+   reveals its bar and row. The opening balance, closing balance and other bars’ endpoints include
+   the adjustment with the control folded.
    Exchange-rate change has no transactions of its own, so its sheet explains it: one line on how
    it is calculated (value at the end minus value at the start, minus money moved in or out), one
    on when money counts (at the rate of the day it reached savings, not the day the currency was
@@ -1152,6 +1160,10 @@ Expenses | Income, follows the title as on Breakdown; the year's table shows bot
 none. On a phone the side is the row under the title and the period the next. A link from when planned operations
 were here opens Transactions: a plan in its editor (`open`) opens there, and `view=planned` opens
 the list; `/plan` alone is the budget.
+
+Archived categories start folded in the monthly cards and year table. Show archived reveals
+their rows, marked Archived. Budget totals include the same historical amounts with those rows
+folded.
 
 - **Budget.** Expenses or income and the month, as Breakdown has them. Planned, spent and left for
   the month, then each category with a bar of what it took of its plan, its subcategories indented
@@ -1193,11 +1205,11 @@ rarely, so they are not in the rail: two screens under Settings, `/settings/cate
 many there are) and from the command menu. Settings stays lit in the rail on both. Each title has a
 back link to Settings before it, and the column is Settings' width.
 
-- **Categories.** One card listing every category as ZenMoney nests them, one level deep: top-level
+- **Categories.** One card listing active categories as ZenMoney nests them, one level deep: top-level
   categories by name, each with its subcategories by name indented under its chip. A row is the
   category's chip, its name, and a second line with where it is offered (Expenses, Income, or Not
-  offered), how many transactions use it, and Archived (the row faded) when it is. New sits at the
-  end of the title row.
+  offered) and how many transactions use it. Show archived reveals archived categories with
+  faded rows marked Archived. New sits at the end of the title row.
 - **Payees.** ZenMoney's payee records only: a payee typed into one transaction without a record
   is not one and is not listed. A search at the end of the title row (`q`, `/` focuses it), then a
   card with the payees by name, case aside, so duplicates sit next to each other; the search

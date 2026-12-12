@@ -15,6 +15,7 @@ import { useFormatForAria, useHotkey } from "@tanstack/react-hotkeys";
 import { useSelector } from "@tanstack/react-store";
 import { useRef, useState } from "react";
 
+import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
@@ -212,8 +213,9 @@ function FieldEnd({ count }: { count: number }) {
 function ValuesSubmenu({ field, ...props }: FieldProps & { field: ValueField }) {
   const locale = useSelector(localeAtom);
   const [query, setQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const { label, icon: FieldIcon } = fieldOf(field);
-  const rows = matchingRows(valueRows(field, props, locale), query, limitOf(field));
+  const rows = matchingRows(valueRows(field, props, locale, showArchived), query, limitOf(field));
   return (
     // the rows are matched here: a subcategory stays under its category, and payees are capped
     <DropdownMenuFilter filter={null} value={query} onValueChange={setQuery}>
@@ -226,6 +228,11 @@ function ValuesSubmenu({ field, ...props }: FieldProps & { field: ValueField }) 
         <DropdownMenuSubContent className="w-66">
           <DropdownMenuInput aria-label={label()} placeholder={label()} />
           {rows.length === 0 && <DropdownMenuEmpty>{m.tx_filter_none_found()}</DropdownMenuEmpty>}
+          {hasArchived(field, props.ledger) && (
+            <DropdownMenuCheckboxItem checked={showArchived} onCheckedChange={setShowArchived}>
+              {m.archived_show()}
+            </DropdownMenuCheckboxItem>
+          )}
           <DropdownMenuList>
             {rows.map((row) => (
               <DropdownMenuCheckboxItem
@@ -260,9 +267,11 @@ function FilterSheet({
   const locale = useSelector(localeAtom);
   const [field, setField] = useState<ValueField | null>(null);
   const [query, setQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const show = (next: ValueField | null) => {
     setField(next);
+    setShowArchived(false);
     setQuery("");
   };
   const { filters, onFiltersChange } = props;
@@ -295,6 +304,11 @@ function FilterSheet({
           )}
           <SheetTitle>{field === null ? m.tx_filter() : fieldOf(field).label()}</SheetTitle>
         </SheetHeader>
+        {field !== null && hasArchived(field, props.ledger) && (
+          <div className="px-3">
+            <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+          </div>
+        )}
         {/* the rows are matched here, as the menu's are */}
         <Command shouldFilter={false} label={m.tx_filter()} className="min-h-0 px-3">
           {field !== null && (
@@ -334,7 +348,11 @@ function FilterSheet({
             ) : (
               <>
                 <CommandEmpty>{m.tx_filter_none_found()}</CommandEmpty>
-                {matchingRows(valueRows(field, props, locale), query, limitOf(field)).map((row) => (
+                {matchingRows(
+                  valueRows(field, props, locale, showArchived),
+                  query,
+                  limitOf(field),
+                ).map((row) => (
                   <CommandItem
                     key={row.value}
                     value={row.value}
@@ -355,6 +373,11 @@ function FilterSheet({
 
 const fieldOf = (field: ValueField) => FIELDS.find((f) => f.field === field) ?? FIELDS[0]!;
 
+const hasArchived = (field: ValueField, ledger: Ledger) =>
+  field === "accounts"
+    ? [...ledger.accountsById.values()].some((a) => a.archive)
+    : field === "categories" && ledger.tags.some((t) => t.archive);
+
 const limitOf = (field: ValueField) => (field === "payees" ? MAX_PAYEES : Infinity);
 
 /**
@@ -365,6 +388,7 @@ function valueRows(
   field: ValueField,
   { ledger, filters }: Pick<FieldProps, "ledger" | "filters">,
   locale: string,
+  showArchived: boolean,
 ): ValueRow[] {
   const flat = <T extends string>(
     picked: readonly T[] | undefined,
@@ -384,7 +408,7 @@ function valueRows(
     case "accounts":
       return flat(
         filters.accounts,
-        ledger.accounts.map((a) => a.id),
+        (showArchived ? [...ledger.accountsById.values()] : ledger.accounts).map((a) => a.id),
         (id) => accountLabel(id, ledger),
       );
     case "payees":
@@ -396,13 +420,17 @@ function valueRows(
     case "categories": {
       const picked = filters.categories ?? [];
       const gone = picked.filter((id) => !ledger.tagsById.has(id));
+      const offered = ledger.tags.filter(
+        (tag) => showArchived || !tag.archive || picked.includes(tag.id),
+      );
+      const ids = new Set(offered.map((tag) => tag.id));
       return [
         ...gone.map((id) => ({ value: id, label: categoryLabel(id, ledger), tick: "on" as const })),
-        ...categoryTree(ledger.tags, locale).map((tag) => ({
+        ...categoryTree(offered, locale).map((tag) => ({
           value: tag.id,
           label: tag.title,
           tick: categoryTick(tag, picked, ledger.tags),
-          parent: tag.parent !== null && ledger.tagsById.has(tag.parent) ? tag.parent : undefined,
+          parent: tag.parent !== null && ids.has(tag.parent) ? tag.parent : undefined,
         })),
       ];
     }
@@ -448,11 +476,18 @@ function ValueContent({
   row: ValueRow;
   ledger: Ledger;
 }) {
+  const archived =
+    field === "accounts"
+      ? ledger.accountsById.get(row.value)?.archive
+      : field === "categories" && ledger.tagsById.get(row.value)?.archive;
   return (
     <>
       {row.parent !== undefined && <span className="w-4.5 shrink-0" />}
       <ValueGlyph field={field} value={row.value} ledger={ledger} />
-      <span className="truncate">{row.label}</span>
+      <span className="truncate">
+        {row.label}
+        {archived && <span className="text-faint"> · {m.accounts_archived()}</span>}
+      </span>
     </>
   );
 }

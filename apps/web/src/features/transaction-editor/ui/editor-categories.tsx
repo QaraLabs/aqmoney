@@ -279,7 +279,10 @@ function CategoryItem({
   return (
     <ComboboxItem value={option.value} current={current}>
       {tag && <CategoryMark tag={tag} ledger={ledger} />}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1 truncate">
+        {label}
+        {tag?.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
+      </span>
       {opens && <CaretRightIcon className="text-muted-foreground" />}
     </ComboboxItem>
   );
