@@ -1,3 +1,4 @@
+import { m } from "#/shared/i18n/messages.js";
 import { cn } from "cn";
 import { SpinnerIcon } from "@phosphor-icons/react";
 
@@ -6,7 +7,7 @@ function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
     <SpinnerIcon
       data-slot="spinner"
       role="status"
-      aria-label="Loading"
+      aria-label={m.status_loading()}
       className={cn("size-[18px] animate-spin", className)}
       {...props}
     />

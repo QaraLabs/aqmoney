@@ -11,7 +11,7 @@ export function restoreErrorMessage(error: unknown): string {
       case "invalid_backup":
         return m.restore_error_file();
       case "invalid_backup_data":
-        return m.restore_error_data({ detail: error.detail ?? "" });
+        return m.restore_error_data();
       case "unknown_instrument":
         return m.restore_error_currency({ codes: error.codes.join(", ") });
     }
