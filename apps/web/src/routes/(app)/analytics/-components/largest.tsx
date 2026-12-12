@@ -5,12 +5,13 @@ import { ScrollArea } from "#/components/ui/scroll-area.tsx";
 import { RowMenu, TransactionRow } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { LargestTransaction } from "#/lib/breakdown.ts";
-import type { Month } from "#/lib/month.ts";
-import { monthToSearch } from "#/lib/period.ts";
+import type { DateRange } from "#/lib/compare.ts";
+import type { PeriodUnit } from "#/lib/month.ts";
+import { rangeDays } from "#/lib/period.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// Largest (DESIGN.md, Breakdown): the month's largest transactions on the side on show, each
+// Largest (DESIGN.md, Breakdown): the period's largest transactions on the side on show, each
 // opening in Transactions. Beside another card it is as tall as that card and scrolls inside it:
 // it sets no height of its own, as the grid row stretches it. Alone in its row it is seven rows
 // that scroll. On a phone an inner scroller would fight the page's, so it
@@ -21,22 +22,26 @@ export function Largest({
   transactionsById,
   count,
   monthCount,
-  month,
+  unit,
+  range,
   ledger,
   className,
 }: {
   largest: readonly LargestTransaction[];
   transactionsById: ReadonlyMap<string, Transaction>;
-  /** The month's transactions on this side. */
+  /** The period's transactions on this side. */
   count: number;
-  /** All the month's transactions, as the link under the phone's rows opens them. */
+  /** All the period's transactions, as the link under the phone's rows opens them. */
   monthCount: number;
-  month: Month;
+  unit: PeriodUnit;
+  /** The period's dates, as `unitRange` gives them. */
+  range: DateRange;
   ledger: Ledger;
   className?: string;
 }) {
-  // the month on Transactions, as its days
-  const period = monthToSearch(month, ledger.user.monthStartDay);
+  // the period on Transactions, as its days
+  const { first: from, last: to } = rangeDays(range);
+  const period = { from, to };
   return (
     <Card className={className}>
       <CardHeader>
@@ -47,7 +52,7 @@ export function Largest({
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col">
         {largest.length === 0 ? (
-          <p className="py-2 text-muted-foreground">{m.overview_nothing()}</p>
+          <p className="py-2 text-muted-foreground">{m.overview_nothing({ unit })}</p>
         ) : (
           <>
             {/* Its height comes from the card beside it or from seven rows, never from its rows:

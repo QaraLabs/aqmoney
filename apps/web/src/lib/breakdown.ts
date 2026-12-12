@@ -1,7 +1,14 @@
 import { categoryOf, flowOf, isOptional, topCategoryOf } from "#/lib/ledger.ts";
 import type { DateRange } from "#/lib/compare.ts";
 import { averageMoney, change, ratio, subtractMoney, sumMoney, type Money } from "#/lib/money.ts";
-import { monthRange, shiftMonth, type Month } from "#/lib/month.ts";
+import {
+  monthRange,
+  shiftUnit,
+  unitRange,
+  unitStart,
+  type Month,
+  type PeriodUnit,
+} from "#/lib/month.ts";
 import {
   convertAt,
   noteOf,
@@ -15,9 +22,10 @@ import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-// Breakdown (DESIGN.md, Breakdown): one month of expenses or income by category or by payee, against
-// what it is compared with (the month before unless told otherwise, `#/lib/compare.ts`), with each
-// group's change, the largest transactions and the months around it.
+// Breakdown (DESIGN.md, Breakdown): one period (a month, or on Breakdown also a quarter or a year)
+// of expenses or income by category or by payee, against what it is compared with (the period before
+// unless told otherwise, `#/lib/compare.ts`), with each group's change, the largest transactions and
+// the periods around it. The `month…` names below stand for the period; `month` is its first month.
 //
 // Amounts come from `flowOf`: transfers, savings moves and debts are never income or expenses, and a refund (income in
 // an expense-only category) lowers that category's expenses rather than counting as income. A group's total can so
@@ -179,6 +187,7 @@ export interface LargestTransaction {
 
 export interface MonthBreakdown {
   readonly month: Month;
+  readonly unit: PeriodUnit;
   readonly kind: BreakdownKind;
   readonly grouping: BreakdownGrouping;
   readonly total: Money;
@@ -259,8 +268,10 @@ export function monthBreakdown(
   {
     largestLimit = 10,
     optional = false,
-    compare = [monthRange(shiftMonth(month, -1), ctx.monthStartDay)],
+    unit = "month",
+    compare = [unitRange(shiftUnit(month, -1, unit), unit, ctx.monthStartDay)],
   }: {
+    unit?: PeriodUnit;
     largestLimit?: number;
     /** Only what is on categories ZenMoney marks as optional (`isOptional`). */
     optional?: boolean;
@@ -272,7 +283,7 @@ export function monthBreakdown(
   const zero: Money = { units: 0, instrument: base };
   const current = itemsOf(
     transactions,
-    monthRange(month, ctx.monthStartDay),
+    unitRange(month, unit, ctx.monthStartDay),
     kind,
     grouping,
     ctx,
@@ -368,7 +379,8 @@ export function monthBreakdown(
 
   const groups = [...now.keys()].map(group).sort((a, b) => b.total.units - a.total.units);
   return {
-    month,
+    month: unitStart(month, unit),
+    unit,
     kind,
     grouping,
     total,
@@ -402,19 +414,23 @@ export interface StripMonth {
   readonly rates: RateNote;
 }
 
-/** Monthly totals of one side for `count` months ending with `last`, oldest first: the month strip. */
+/** One side's totals for `count` periods ending with `last`'s, oldest first: the month strip. */
 export function monthStrip(
   transactions: readonly Transaction[],
   last: Month,
   kind: BreakdownKind,
   ctx: AnalyticsContext,
-  { count = 12, optional = false }: { count?: number; optional?: boolean } = {},
+  {
+    count = 12,
+    optional = false,
+    unit = "month",
+  }: { count?: number; optional?: boolean; unit?: PeriodUnit } = {},
 ): StripMonth[] {
   return Array.from({ length: count }, (_, i) => {
-    const month = shiftMonth(last, i - count + 1);
+    const month = shiftUnit(unitStart(last, unit), i - count + 1, unit);
     const items = itemsOf(
       transactions,
-      monthRange(month, ctx.monthStartDay),
+      unitRange(month, unit, ctx.monthStartDay),
       kind,
       "category",
       ctx,

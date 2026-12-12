@@ -12,15 +12,24 @@ import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
 import { monthBreakdown, monthStrip, periodTotals } from "#/lib/breakdown.ts";
-import { comparisons, sameDays } from "#/lib/compare.ts";
-import { formatMonth } from "#/lib/format-date.ts";
+import { comparisons, sameDays, TYPICAL_MONTHS } from "#/lib/compare.ts";
 import { formatChange } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { currentMonth, isoDate, monthRange, shiftMonth, type Month } from "#/lib/month.ts";
+import {
+  currentMonth,
+  isoDate,
+  shiftMonth,
+  shiftUnit,
+  UNIT_MONTHS,
+  unitRange,
+  unitStart,
+  type Month,
+} from "#/lib/month.ts";
+import { unitName } from "#/lib/period-label.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { stripEnd } from "../-lib/view.ts";
+import { STRIP_PERIODS, stripEnd } from "../-lib/view.ts";
 import { BreakdownLayout, BreakdownSkeleton } from "./breakdown-layout.tsx";
 import { CategoryTrend } from "./category-trend.tsx";
 import { Largest } from "./largest.tsx";
@@ -36,27 +45,37 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const locale = useSelector(localeAtom);
   const now = currentMonth(ledger.user.monthStartDay);
   const month = search.month ?? now;
+  const unit = search.unit ?? "month";
+  // the period's first month, which names it
+  const selected = unitStart(month, unit);
   const kind = search.kind ?? "expense";
   const optional = kind === "expense" && search.optional === true;
   const by = search.by ?? "category";
   const chart = search.chart ?? "donut";
-  const last = stripEnd(month, now);
-  const first = shiftMonth(last, -11);
+  const last = stripEnd(month, now, unit);
+  const count = STRIP_PERIODS[unit];
+  const first = shiftUnit(last, 1 - count, unit);
   const today = isoDate(new Date());
   const startDay = ledger.user.monthStartDay;
   const firstMonth = useFirstMonth();
-  // what the month is compared with under each base; the page compares with the picked one
+  // what the period is compared with under each base; the page compares with the picked one
   const options = useMemo(
-    () => comparisons(month, { today, startDay, first: firstMonth }),
-    [month, today, startDay, firstMonth],
+    () => comparisons(month, { today, startDay, first: firstMonth, unit }),
+    [month, today, startDay, firstMonth, unit],
   );
   const compared = options[search.compare ?? "previous"];
-  // the strip's months and the year before the chosen one, where every base falls
+  // the strip's periods and, before the chosen one, a year or the typical base's three periods,
+  // whichever reaches further back: every base falls in them
+  const [earliest = selected] = [
+    shiftMonth(selected, -12),
+    shiftUnit(selected, -TYPICAL_MONTHS, unit),
+    shiftMonth(first, -1),
+  ].sort();
   const { transactions, ctx } = useAnalyticsData(
     ledger,
     base,
-    shiftMonth(month, -12) < shiftMonth(first, -1) ? shiftMonth(month, -12) : shiftMonth(first, -1),
-    last,
+    earliest,
+    shiftMonth(last, UNIT_MONTHS[unit] - 1),
     today,
   );
 
@@ -69,27 +88,42 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const data = useMemo(() => {
     if (!transactions) return null;
     const monthsOf = (list: typeof transactions) =>
-      Array.from({ length: 12 }, (_, i) =>
-        monthBreakdown(list, shiftMonth(first, i), kind, by, ctx, { optional }),
+      Array.from({ length: count }, (_, i) =>
+        monthBreakdown(list, shiftUnit(first, i, unit), kind, by, ctx, { optional, unit }),
       );
     const months = monthsOf(transactions);
     return {
       breakdown: monthBreakdown(transactions, month, kind, by, ctx, {
         largestLimit: 20,
         optional,
+        unit,
         compare: compared.ranges,
       }),
       // every line's total in the base, for What changed: lines with nothing this month too
       compared: periodTotals(transactions, compared.ranges, kind, by, ctx, optional).byKey,
-      strip: monthStrip(transactions, last, kind, ctx, { optional }),
-      // whole months for the strip and the trend chart
+      strip: monthStrip(transactions, last, kind, ctx, { optional, count, unit }),
+      // whole periods for the strip and the trend chart
       months,
-      // What changed's six months: while the month runs, each earlier one cut to the same days, so
+      // What changed's six periods: while the period runs, each earlier one cut to the same days, so
       // its shapes set like against like
       changes:
-        days === undefined ? months : monthsOf(sameDays(transactions, month, days, startDay)),
+        days === undefined ? months : monthsOf(sameDays(transactions, month, days, startDay, unit)),
     };
-  }, [transactions, month, kind, by, ctx, last, first, optional, compared, days, startDay]);
+  }, [
+    transactions,
+    month,
+    unit,
+    count,
+    kind,
+    by,
+    ctx,
+    last,
+    first,
+    optional,
+    compared,
+    days,
+    startDay,
+  ]);
   if (!data) return <BreakdownSkeleton />;
 
   const { breakdown: b } = data;
@@ -103,7 +137,9 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
         ? m.analytics_optional_expenses()
         : m.overview_expenses();
   const byId = new Map((transactions ?? []).map((t) => [t.id, t]));
-  const range = monthRange(month, ledger.user.monthStartDay);
+  const range = unitRange(month, unit, startDay);
+  // periods before the ledger's first are not zeros: averages and shapes leave them out
+  const since = firstMonth === undefined ? undefined : unitStart(firstMonth, unit);
   // more spending is not good news; more income is
   const better = (delta: number) => (kind === "income" ? delta > 0 : delta < 0);
 
@@ -136,7 +172,8 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
           </div>
           <MonthStrip
             strip={data.strip}
-            selected={month}
+            unit={unit}
+            selected={selected}
             tone={tone}
             currency={currency}
             onPick={show}
@@ -156,6 +193,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
               <ViewMenu
                 chart={chart}
                 by={by}
+                unit={unit}
                 onChartChange={(next) => set({ chart: next === "donut" ? undefined : next })}
                 onGroupingChange={(next) => set({ by: next === "category" ? undefined : next })}
               />
@@ -166,7 +204,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
               breakdown={b}
               ledger={ledger}
               title={title}
-              detail={formatMonth(month, locale)}
+              detail={unitName(selected, unit, locale)}
               chart={chart === "trend" ? "donut" : chart}
               // as tall as the trend, tiles and bubbles (300px), so switching the chart type moves
               // nothing
@@ -175,7 +213,12 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
               steady
               replacement={
                 chart === "trend" ? (
-                  <CategoryTrend months={data.months} selected={month} ledger={ledger} />
+                  <CategoryTrend
+                    months={data.months}
+                    since={since}
+                    selected={selected}
+                    ledger={ledger}
+                  />
                 ) : undefined
               }
             />
@@ -184,8 +227,8 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
       }
       changes={
         <MonthChanges
-          months={data.changes}
-          selected={month}
+          months={data.changes.filter((b) => since === undefined || b.month >= since)}
+          selected={selected}
           breakdown={b}
           compared={data.compared}
           sameDays={days !== undefined}
@@ -201,7 +244,8 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
           monthCount={
             (transactions ?? []).filter((t) => t.date >= range.from && t.date < range.to).length
           }
-          month={month}
+          unit={unit}
+          range={range}
           ledger={ledger}
         />
       }

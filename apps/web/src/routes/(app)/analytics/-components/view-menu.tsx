@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu.tsx";
+import type { PeriodUnit } from "#/lib/month.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { BREAKDOWN_CHARTS, BREAKDOWN_GROUPINGS } from "../-lib/view.ts";
@@ -31,7 +32,7 @@ import { BREAKDOWN_CHARTS, BREAKDOWN_GROUPINGS } from "../-lib/view.ts";
 type Chart = (typeof BREAKDOWN_CHARTS)[number];
 type Grouping = (typeof BREAKDOWN_GROUPINGS)[number];
 
-const charts: Record<Chart, { icon: Icon; label: () => string }> = {
+const charts: Record<Chart, { icon: Icon; label: (inputs: { unit: PeriodUnit }) => string }> = {
   donut: { icon: ChartDonutIcon, label: m.analytics_chart_donut },
   trend: { icon: ChartBarIcon, label: m.analytics_chart_trend },
   tiles: { icon: GridFourIcon, label: m.analytics_chart_tiles },
@@ -46,17 +47,19 @@ const groupings: Record<Grouping, { icon: Icon; label: () => string }> = {
 export function ViewMenu({
   chart,
   by,
+  unit,
   onChartChange,
   onGroupingChange,
   className,
 }: {
   chart: Chart;
   by: Grouping;
+  unit: PeriodUnit;
   onChartChange: (chart: Chart) => void;
   onGroupingChange: (by: Grouping) => void;
   className?: string;
 }) {
-  const current = `${charts[chart].label()} · ${groupings[by].label()}`;
+  const current = `${charts[chart].label({ unit })} · ${groupings[by].label()}`;
   const ChartIcon = charts[chart].icon;
   return (
     <DropdownMenu>
@@ -84,7 +87,7 @@ export function ViewMenu({
             return (
               <DropdownMenuRadioItem key={value} value={value}>
                 <ItemIcon />
-                {label()}
+                {label({ unit })}
               </DropdownMenuRadioItem>
             );
           })}
