@@ -2,6 +2,7 @@ import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 
+import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { money as paint } from "#/components/charts/chart-theme.ts";
 import { Sparkline } from "#/components/charts/sparkline.tsx";
@@ -214,15 +215,9 @@ export function SavingsAccounts({
           </table>
         </div>
         {hasArchived && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mt-2 self-start"
-            aria-expanded={showArchived}
-            onClick={() => setShowArchived(!showArchived)}
-          >
-            {showArchived ? m.savings_archived_hide() : m.savings_archived_show()}
-          </Button>
+          <div className="mt-2">
+            <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+          </div>
         )}
       </CardContent>
     </Card>

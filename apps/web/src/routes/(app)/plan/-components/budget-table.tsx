@@ -4,12 +4,14 @@ import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { createContext, use, useCallback, useMemo, useState } from "react";
 
+import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -167,6 +169,7 @@ export function BudgetTable({
     from: monthRange(first, startDay).from,
     to: monthRange(december, startDay).to,
   }).data;
+  const [showArchived, setShowArchived] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<BreakdownKind>>(new Set());
 
   const view = useMemo(
@@ -188,7 +191,10 @@ export function BudgetTable({
         : undefined,
     [transactions, budgets, markers, year, startDay, now, ledger, ctx],
   );
-  const rows = useMemo(() => (view ? rowsOf(view, collapsed) : NO_ROWS), [view, collapsed]);
+  const rows = useMemo(
+    () => (view ? rowsOf(view, collapsed, showArchived) : NO_ROWS),
+    [view, collapsed, showArchived],
+  );
   const columns = useMemo(() => columnsFor(year, now), [year, now]);
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
@@ -264,6 +270,14 @@ export function BudgetTable({
           <CardDescription>
             {m.plan_year_currency({ currency: ledger.currencyOf(ledger.currency).shortTitle })}
           </CardDescription>
+          {view &&
+            (["income", "expense"] as const).some((kind) =>
+              view[kind].lines.some((line) => line.tag?.archive),
+            ) && (
+              <CardAction>
+                <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+              </CardAction>
+            )}
         </CardHeader>
         <CardContent>
           {/* the table's scroll container is the child: it snaps to a column past the category */}
@@ -346,20 +360,26 @@ export function BudgetTable({
 }
 
 // The rows in reading order: each side's total and, unless folded, its categories; then the net.
-function rowsOf(view: YearView, collapsed: ReadonlySet<BreakdownKind>): Row[] {
+function rowsOf(
+  view: YearView,
+  collapsed: ReadonlySet<BreakdownKind>,
+  showArchived: boolean,
+): Row[] {
   const side = (kind: BreakdownKind): Row[] => {
     const section = view[kind];
     return [
       { id: kind, type: "section", kind, cells: section.totals },
       ...(collapsed.has(kind)
         ? []
-        : section.lines.map((line): Row => ({
-            id: `${kind}:${line.id}`,
-            type: "line",
-            kind,
-            line,
-            cells: line.cells,
-          }))),
+        : section.lines
+            .filter((line) => showArchived || !line.tag?.archive)
+            .map((line): Row => ({
+              id: `${kind}:${line.id}`,
+              type: "line",
+              kind,
+              line,
+              cells: line.cells,
+            }))),
     ];
   };
   return [...side("income"), ...side("expense"), { id: "net", type: "net", cells: view.net }];
@@ -398,10 +418,12 @@ function CategoryCell({ row }: { row: Row }) {
   }
   const { tag, role } = row.line;
   if (!tag) return <span className="block pl-11 text-muted-foreground">{m.tx_no_category()}</span>;
+  const archived = tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>;
   if (role === "own")
     return (
       <span className="block truncate pl-11 text-muted-foreground">
         {m.plan_budget_own({ name: tag.title })}
+        {archived}
       </span>
     );
   return (
@@ -409,7 +431,10 @@ function CategoryCell({ row }: { row: Row }) {
       <IconChip size="sm" color={categoryColor(tag, ledger.tagsById)}>
         <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
       </IconChip>
-      <span className="min-w-0 truncate">{tag.title}</span>
+      <span className="min-w-0 truncate">
+        {tag.title}
+        {archived}
+      </span>
     </div>
   );
 }

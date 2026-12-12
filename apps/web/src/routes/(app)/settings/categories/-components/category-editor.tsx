@@ -222,7 +222,9 @@ function CategoryForm({
   const parents = useMemo(
     () =>
       ledger.tags
-        .filter((t) => t.parent === null && t.id !== base.id)
+        .filter(
+          (t) => t.parent === null && t.id !== base.id && (!t.archive || t.id === base.parent),
+        )
         .sort((a, b) => a.title.localeCompare(b.title, locale)),
     [ledger.tags, base.id, locale],
   );
@@ -303,6 +305,7 @@ function CategoryForm({
                             <CategoryGlyph tag={t} tagsById={ledger.tagsById} label={t.title} />
                           </IconChip>
                           {t.title}
+                          {t.archive && ` · ${m.accounts_archived()}`}
                         </SelectItem>
                       ))}
                     </SelectGroup>
@@ -433,7 +436,10 @@ function MergeCategory({ tag, ledger, onDone }: { tag: Tag; ledger: Ledger; onDo
   const count = useAffected(
     (referrers) => referrers.transaction.filter((t) => t.tag?.includes(tag.id)).length,
   );
-  const offered = useCallback((t: Tag) => canMergeInto(tag, t, ledger.tags), [tag, ledger.tags]);
+  const offered = useCallback(
+    (t: Tag) => !t.archive && canMergeInto(tag, t, ledger.tags),
+    [tag, ledger.tags],
+  );
   const target = ledger.tagsById.get(targetId);
   const hasChildren = childrenOf(tag, ledger.tags).length > 0;
   if (!ledger.tags.some(offered)) return null;

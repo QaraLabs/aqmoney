@@ -1,8 +1,9 @@
 import { PlusIcon, TagIcon, WarningIcon } from "@phosphor-icons/react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { Page, PageHeader, PageHeaderActions } from "#/components/page.tsx";
@@ -82,10 +83,18 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
   const { open } = route.useSearch();
   const locale = useSelector(localeAtom);
   const transactions = useTransactions().data;
-  const tree = useMemo(() => categoryTree(ledger.tags, locale), [ledger.tags, locale]);
+  const [showArchived, setShowArchived] = useState(false);
+  const tree = useMemo(
+    () =>
+      categoryTree(
+        ledger.tags.filter((tag) => showArchived || !tag.archive),
+        locale,
+      ),
+    [ledger.tags, locale, showArchived],
+  );
   const usage = useMemo(() => tagUsage(transactions ?? []), [transactions]);
 
-  if (tree.length === 0) {
+  if (ledger.tags.length === 0) {
     return (
       <Empty>
         <EmptyHeader>
@@ -119,21 +128,26 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
     />
   );
   return (
-    <ul aria-label={m.categories_title()} className="flex flex-col">
-      {tree.map((node) => (
-        <li key={node.tag.id}>
-          {row(node.tag)}
-          {node.children.length > 0 && (
-            // subcategories one step in, under their parent's chip
-            <ul className="flex flex-col pl-8 max-sm:pl-6">
-              {node.children.map((child) => (
-                <li key={child.id}>{row(child)}</li>
-              ))}
-            </ul>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul aria-label={m.categories_title()} className="flex flex-col">
+        {tree.map((node) => (
+          <li key={node.tag.id}>
+            {row(node.tag)}
+            {node.children.length > 0 && (
+              // subcategories one step in, under their parent's chip
+              <ul className="flex flex-col pl-8 max-sm:pl-6">
+                {node.children.map((child) => (
+                  <li key={child.id}>{row(child)}</li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+      {ledger.tags.some((tag) => tag.archive) && (
+        <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+      )}
+    </>
   );
 }
 

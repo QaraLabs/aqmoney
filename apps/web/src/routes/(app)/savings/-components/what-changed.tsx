@@ -6,8 +6,9 @@ import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
 import { waterfall } from "@tanstack/charts/transform/waterfall";
 import { useSelector } from "@tanstack/react-store";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
+import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import {
@@ -108,7 +109,11 @@ export function WhatChanged({
   onOpen: (kind: WaterfallKind) => void;
 }) {
   const locale = useSelector(localeAtom);
-  const buckets = data.buckets.filter((b) => b.value.units !== 0 || b.transactionIds.length > 0);
+  const [showArchived, setShowArchived] = useState(false);
+  const buckets = useMemo(
+    () => data.buckets.filter((b) => b.value.units !== 0 || b.transactionIds.length > 0),
+    [data.buckets],
+  );
 
   const bars = useMemo((): Bar[] => {
     const steps = [
@@ -121,31 +126,36 @@ export function WhatChanged({
       })),
     ];
     // the library lays the steps end to end and closes them with the total
-    return waterfall(
-      steps.map((s) => ({ ...s, amount: fromUnits(s.money.units) })),
-      { value: "amount", total: true },
-    ).map((row) =>
-      row.kind === "total"
-        ? {
-            step: "closing",
-            label: barLabel("closing"),
-            value: data.closing.value,
-            start: 0,
-            end: row.end,
-            count: 0,
-            rates: data.closing.rates,
-          }
-        : {
-            step: row.step,
-            label: barLabel(row.step),
-            value: row.money,
-            start: row.start,
-            end: row.end,
-            count: row.count,
-            rates: row.rates,
-          },
+    return (
+      waterfall(
+        steps.map((s) => ({ ...s, amount: fromUnits(s.money.units) })),
+        { value: "amount", total: true },
+      )
+        // Keep the adjustment in the running balance even when its bar is folded.
+        .filter((row) => showArchived || row.kind === "total" || row.step !== "archived")
+        .map((row) =>
+          row.kind === "total"
+            ? {
+                step: "closing",
+                label: barLabel("closing"),
+                value: data.closing.value,
+                start: 0,
+                end: row.end,
+                count: 0,
+                rates: data.closing.rates,
+              }
+            : {
+                step: row.step,
+                label: barLabel(row.step),
+                value: row.money,
+                start: row.start,
+                end: row.end,
+                count: row.count,
+                rates: row.rates,
+              },
+        )
     );
-  }, [data, buckets]);
+  }, [data, buckets, showArchived, locale]);
 
   const definition = useMemo(
     () =>
@@ -257,24 +267,26 @@ export function WhatChanged({
             hidden={hidden}
             strong
           />
-          {buckets.map((b) => (
-            <StepRow
-              key={b.kind}
-              label={bucketLabel(b.kind)}
-              color={stepColor[b.kind]}
-              detail={
-                b.transactionIds.length > 0
-                  ? m.savings_transactions_count({ count: b.transactionIds.length })
-                  : undefined
-              }
-              value={b.value}
-              rates={b.rates}
-              tone={tone(b.kind, b.value)}
-              currency={currency}
-              hidden={hidden}
-              onClick={() => onOpen(b.kind)}
-            />
-          ))}
+          {buckets
+            .filter((b) => showArchived || b.kind !== "archived")
+            .map((b) => (
+              <StepRow
+                key={b.kind}
+                label={bucketLabel(b.kind)}
+                color={stepColor[b.kind]}
+                detail={
+                  b.transactionIds.length > 0
+                    ? m.savings_transactions_count({ count: b.transactionIds.length })
+                    : undefined
+                }
+                value={b.value}
+                rates={b.rates}
+                tone={tone(b.kind, b.value)}
+                currency={currency}
+                hidden={hidden}
+                onClick={() => onOpen(b.kind)}
+              />
+            ))}
           <StepRow
             label={m.savings_closing({ date: formatShortDate(data.closing.date, locale) })}
             value={data.closing.value}
@@ -284,6 +296,11 @@ export function WhatChanged({
             strong
           />
         </div>
+        {buckets.some((b) => b.kind === "archived") && (
+          <div className="self-start">
+            <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

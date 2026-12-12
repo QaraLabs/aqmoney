@@ -18,6 +18,7 @@ import {
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 
+import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { MerchantGlyph, MerchantLogo } from "#/components/merchant-glyph.tsx";
 import { CategoryColorPicker, CategoryIconPicker } from "#/components/category-pickers.tsx";
@@ -340,6 +341,7 @@ function Amounts() {
 }
 
 function Rows() {
+  const [showArchived, setShowArchived] = useState(false);
   return (
     <Section
       id="rows"
@@ -405,17 +407,21 @@ function Rows() {
                 <Amount value={money(420000, KZT)} currency={currencyOf(money(420000, KZT))} />
               </RowTrailing>
             </Row>
-            {/* an archived account, under its group's "More accounts" expander */}
-            <Row density="compact" dimmed render={<button type="button" />}>
-              <AccountGlyph type="ccard" />
-              <RowContent>
-                <RowTitle>Old card</RowTitle>
-                <RowDescription>Archived</RowDescription>
-              </RowContent>
-              <RowTrailing>
-                <Amount value={money(0, KZT)} currency={currencyOf(money(0, KZT))} />
-              </RowTrailing>
-            </Row>
+            {showArchived && (
+              <Row density="compact" dimmed render={<button type="button" />}>
+                <AccountGlyph type="ccard" />
+                <RowContent>
+                  <RowTitle>Old card</RowTitle>
+                  <RowDescription>Archived</RowDescription>
+                </RowContent>
+                <RowTrailing>
+                  <Amount value={money(0, KZT)} currency={currencyOf(money(0, KZT))} />
+                </RowTrailing>
+              </Row>
+            )}
+            <div className="self-start">
+              <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+            </div>
           </Card>
         </Example>
         <Example
