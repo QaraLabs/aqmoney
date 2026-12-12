@@ -21,10 +21,11 @@ import * as Authentication from "../auth/Authentication.ts";
 import { oauthScope } from "../auth/options.ts";
 import * as ServerConfig from "../config.ts";
 import * as ZenMoney from "../http/zenmoney.ts";
+import type * as Access from "../sync/access.ts";
 import * as Mcp from "./Mcp.ts";
 
 /** The user a request's token belongs to. */
-export class CurrentUser extends Context.Service<CurrentUser, number>()(
+export class CurrentUser extends Context.Service<CurrentUser, Access.Caller>()(
   "aqmoney/server/mcp/CurrentUser",
 ) {}
 

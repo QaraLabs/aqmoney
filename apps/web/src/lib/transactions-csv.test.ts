@@ -12,6 +12,8 @@ const accounts = d.account ?? [];
 const tags = d.tag ?? [];
 const ledger: Ledger = {
   user: (d.user ?? [])[0]!,
+  users: d.user ?? [],
+  enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,
   instruments,
   accounts,

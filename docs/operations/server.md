@@ -131,6 +131,12 @@ curl -X POST https://api.example.com/v8/diff/ \
 
 The token is printed once, alone on standard output; the note about its lifetime goes to standard error. It is a session of that user, like the one a sign-in makes. It expires 7 days after it was made. Using it moves that forward to 7 days from the use, at most once a day, so a client that syncs every week keeps its token and an idle one loses it. Each run makes a new token and leaves the earlier ones valid. There is no command to revoke one yet.
 
+## Share an account
+
+Several people can keep one account, each with their own login, as ZenMoney's family users do ([rules](../internals/shared-access.md)). The account's main user adds, re-passwords and removes the others in the app's Settings, under Members, or through `/v1/members` (in the API reference at `/docs`). A member signs in on the server's pages like anyone else. `user password` resets a member's password too. Removing a member deletes their login and asks what becomes of their personal accounts; what they entered stays.
+
+Bank connections, restoring a backup and importing from or syncing with ZenMoney are the main user's: a member's request gets `403 main_user_only`. A member's `/v1/export` holds what they see, without other users' personal accounts.
+
 ## Let a third-party app sign in
 
 An app that signs in with ZenMoney's OAuth can do the same here: the authorization code flow with PKCE (S256) at `/oauth2/authorize/` and `/oauth2/token/`, described at `/.well-known/oauth-authorization-server`. The user signs in and agrees on a page of this server, and the app gets an access token for the ZenMoney-compatible API, good for 24 hours, and a refresh token.

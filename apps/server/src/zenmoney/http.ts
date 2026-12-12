@@ -12,6 +12,7 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import * as Authentication from "../auth/Authentication.ts";
 import * as ZenMoney from "../http/zenmoney.ts";
+import * as Access from "../sync/access.ts";
 import * as Importer from "./Importer.ts";
 import * as Synchronizer from "./Synchronizer.ts";
 
@@ -67,13 +68,15 @@ const route = <A, R>(
       function* (request: HttpServerRequest.HttpServerRequest) {
         if (request.method !== "POST") return refusal(405, "method_not_allowed");
         const authentication = yield* Authentication.Authentication;
-        const user = yield* authentication.authenticate(request.headers);
+        // A copy of a whole ZenMoney account is the main user's to make (sync/access.ts).
+        const user = yield* Access.mainSpace(yield* authentication.authenticate(request.headers));
         const body = yield* decodeBody(yield* ZenMoney.readJson(request, ZenMoney.smallBody));
         return HttpServerResponse.jsonUnsafe(yield* run(user, body));
       },
       Effect.catchTags({
         Unauthorized: () => Effect.succeed(refusal(401, "unauthorized")),
         TooManyRequests: () => Effect.succeed(refusal(429, "too_many_requests")),
+        MainUserOnly: () => Effect.succeed(refusal(403, "main_user_only")),
         BodyTooLarge: () => Effect.succeed(refusal(413, "invalid_request")),
         InvalidBody: () => Effect.succeed(refusal(400, "invalid_request")),
         SchemaError: () => Effect.succeed(refusal(400, "invalid_request")),

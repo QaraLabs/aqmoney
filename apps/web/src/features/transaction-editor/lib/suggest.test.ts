@@ -13,6 +13,8 @@ const all = d.account ?? [];
 const tags = (d.tag ?? []).map((t) => (t.id === demoIds.tag.gifts ? { ...t, archive: true } : t));
 const ledger: Ledger = {
   user: (d.user ?? [])[0]!,
+  users: d.user ?? [],
+  enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,
   instruments,
   accounts: all.filter((a) => !a.archive),

@@ -12,7 +12,7 @@ import {
   type Money,
 } from "#/lib/money.ts";
 import { isoDate } from "#/lib/month.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import { otherHolder, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import { buildMerchant, type Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import {
   buildTransaction,
@@ -72,6 +72,7 @@ export type EditorProblem =
   | "received-missing"
   | "charged-missing"
   | "account-missing"
+  | "account-not-yours"
   | "person-missing";
 
 export const payeeValue = {
@@ -91,7 +92,7 @@ export function defaultAccount(
   preferred: string | undefined,
   configured?: string,
 ): string {
-  const usable = ledger.accounts.filter((a) => a.type !== "debt");
+  const usable = ledger.accounts.filter((a) => a.type !== "debt" && !othersOf(ledger, a));
   const chosen =
     usable.find((a) => a.id === preferred) ??
     usable.find((a) => a.id === configured) ??
@@ -229,6 +230,7 @@ const fieldOf: Record<EditorProblem, EditorField> = {
   "received-missing": "received",
   "charged-missing": "charged",
   "account-missing": "account",
+  "account-not-yours": "account",
   "person-missing": "payee",
   "same-account": "to",
 };
@@ -266,6 +268,8 @@ export function toDraft(values: EditorValues, ledger: Ledger): DraftResult {
     const to = ledger.accountsById.get(values.to);
     if (!from) return { ok: false, field: "from", problem: "account-missing" };
     if (!to) return { ok: false, field: "to", problem: "account-missing" };
+    // money goes into another user's personal account, never out of it (docs/internals/shared-access.md)
+    if (othersOf(ledger, from)) return { ok: false, field: "from", problem: "account-not-yours" };
     let income: Money = { units, instrument: to.instrument };
     if (from.instrument !== to.instrument) {
       const received = evaluateAmount(values.received);
@@ -286,6 +290,7 @@ export function toDraft(values: EditorValues, ledger: Ledger): DraftResult {
 
   const account = ledger.accountsById.get(values.account);
   if (!account) return fail("account-missing");
+  if (othersOf(ledger, account)) return fail("account-not-yours");
   if (isDebtKind(values.kind)) {
     const debt = debtAccountOf(ledger);
     if (!debt) return fail("account-missing");
@@ -330,6 +335,10 @@ export function newPayee(
   const title = values.payee.startsWith("payee:") ? values.payee.slice("payee:".length).trim() : "";
   return title ? buildMerchant({ title }, { user }) : null;
 }
+
+/** Whether an account is personal to another user of the account, which the server keeps from this one. */
+const othersOf = (ledger: Ledger, account: Account) =>
+  otherHolder(account, ledger.users, ledger.user.id) !== undefined;
 
 /** Runs the builder's own checks, so the editor reports exactly what saving would refuse. */
 function check(draft: TransactionDraft): DraftResult {

@@ -39,7 +39,12 @@ import { z } from "zod/mini";
 import { DEMO_FLAG_KEY } from "#/lib/boot.ts";
 import { clearCaches } from "#/lib/pwa.ts";
 
-import type { ImportSummary, ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
+import type {
+  ImportSummary,
+  MemberAccounts,
+  MembersApi,
+  ZenMoneySyncReport,
+} from "#/shared/api/aqmoney/account.ts";
 
 import { createDiffClient, ZenMoneyError, type DiffClient } from "./client";
 import { sessionKeys, syncStatusQuery, zenmoneyKeys } from "./keys";
@@ -306,6 +311,22 @@ export class Session {
       await active.replica.sync().catch(() => {});
     }
     return report;
+  }
+
+  /** The open AqMoney account's members (docs/internals/shared-access.md). Throws without an AqMoney session. */
+  members(): MembersApi {
+    const members = this.active?.source.members;
+    if (!members) throw new NoSessionError();
+    return members;
+  }
+
+  /**
+   * Removes a member, then pulls what the server changed: their personal accounts, disposed of as asked.
+   */
+  async removeMember(id: number, accounts: MemberAccounts): Promise<void> {
+    await this.members().remove(id, accounts);
+    // a failure lands in the sync status; the server holds the change either way
+    await this.active?.replica.sync().catch(() => {});
   }
 
   /**
@@ -636,6 +657,48 @@ export function useSyncWithZenMoney() {
 export function useRestoreBackup() {
   const session = sessionFor(useQueryClient());
   return useMutation({ mutationFn: (file: unknown) => session.restoreBackup(file) });
+}
+
+/** The people who share the open AqMoney account, the main user first; nothing for any other session. */
+export function useMembers() {
+  const session = sessionFor(useQueryClient());
+  const aqmoney = useBackend() === "aqmoney";
+  return useQuery({
+    queryKey: zenmoneyKeys.members(),
+    queryFn: () => session.members().list(),
+    enabled: aqmoney,
+  });
+}
+
+/** Whether the signed-in user may manage members and what else is the main user's: false for a member. */
+export function useIsMainUser(): boolean {
+  const { data } = useMembers();
+  // until the list is in, and outside AqMoney, nobody is held back: the server refuses a member anyway
+  return data?.members.find((member) => member.id === data.user)?.main ?? true;
+}
+
+/** Adds, re-passwords and removes members; each refreshes the list. Only the main user's calls go through. */
+export function useManageMembers() {
+  const queryClient = useQueryClient();
+  const session = sessionFor(queryClient);
+  const onSuccess = () => queryClient.invalidateQueries({ queryKey: zenmoneyKeys.members() });
+  return {
+    add: useMutation({
+      mutationFn: (member: { email: string; name: string; password: string }) =>
+        session.members().add(member),
+      onSuccess,
+    }),
+    setPassword: useMutation({
+      mutationFn: (input: { id: number; password: string }) =>
+        session.members().setPassword(input.id, input.password),
+      onSuccess,
+    }),
+    remove: useMutation({
+      mutationFn: (input: { id: number; accounts: MemberAccounts }) =>
+        session.removeMember(input.id, input.accounts),
+      onSuccess,
+    }),
+  };
 }
 
 /** Signs out, deleting everything this device stored; in the demo, ends the demo. */

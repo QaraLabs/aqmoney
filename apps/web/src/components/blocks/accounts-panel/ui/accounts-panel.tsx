@@ -36,7 +36,8 @@ import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { hideGroupShortcut, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
-import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { otherHolder, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { userName } from "#/shared/api/zenmoney/user.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -251,8 +252,11 @@ function AccountRow({
   const value = balanceOf(account);
   const isSelected = selected === account.id;
   const [editing, setEditing] = useState(false);
+  // another member's personal account is theirs: the server sends its name and nothing to change
+  const holder = otherHolder(account, ledger.users, ledger.user.id);
+  const holderName = ledger.users.find((user) => user.id === holder);
   // hidden dots stay private, and an archived account is closed
-  const editable = !hidden && !archived;
+  const editable = !hidden && !archived && holder === undefined;
   const amount = (
     <Amount
       value={value}
@@ -286,6 +290,9 @@ function AccountRow({
           {outOfBalance(account) && <NotInBalanceMark />}
         </div>
         {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
+        {holderName && (
+          <RowDescription>{m.account_personal_mark({ name: userName(holderName) })}</RowDescription>
+        )}
       </RowContent>
       {/* under the button below it only keeps the amount's room */}
       <RowTrailing className={editable ? "invisible" : undefined}>{amount}</RowTrailing>

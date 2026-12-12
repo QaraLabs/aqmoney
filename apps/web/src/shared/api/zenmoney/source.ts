@@ -3,8 +3,10 @@
 import { fromUnits, toUnits } from "#/lib/money";
 import {
   importBackup,
+  membersApi,
   syncZenMoney,
   type ImportSummary,
+  type MembersApi,
   type ZenMoneySyncReport,
 } from "#/shared/api/aqmoney/account.ts";
 import {
@@ -38,6 +40,8 @@ export interface DataSource extends SyncSource {
   syncZenMoney?: (zenmoneyToken: string, dryRun: boolean) => Promise<ZenMoneySyncReport>;
   /** An AqMoney server only: writes a backup file into this account, which must be new. */
   restoreBackup?: (file: unknown) => Promise<ImportSummary>;
+  /** An AqMoney server only: the people who share this account. */
+  members?: MembersApi;
 }
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -114,6 +118,7 @@ export function aqmoneySource(
     syncZenMoney: (zenmoneyToken, dryRun) =>
       syncZenMoney(server, zenmoneyToken, dryRun, { fetch: signed }),
     restoreBackup: (file) => importBackup(server, file, { fetch: signed }),
+    members: membersApi(server, { fetch: signed }),
   };
 }
 

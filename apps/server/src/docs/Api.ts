@@ -199,8 +199,12 @@ const ourErrors = [
   refusal(500, "internal_error"),
 ];
 
+/** A member asked what only the main user of the account may do (docs/internals/shared-access.md). */
+const mainUserOnly = refusal(403, "main_user_only");
+
 const zenMoneyRunErrors = [
   ...ourErrors,
+  mainUserOnly,
   refusal(
     422,
     "unknown_instrument",
@@ -250,7 +254,10 @@ const ImportGroup = HttpApiGroup.make("import")
           description:
             "The account's objects by entity name (`instrument`, `user`, `account`, `tag`, `merchant`, `reminder`, `reminderMarker`, `transaction`, `budget`), as `/v8/diff/` sends them.",
         }),
-      }).annotate({ description: "The whole account as one backup file, sent as an attachment." }),
+      }).annotate({
+        description:
+          "The whole account as one backup file, sent as an attachment: what the caller sees of it.",
+      }),
       error: ourErrors,
     }).annotate(OpenApi.Summary, "Export the account as a backup file"),
     HttpApiEndpoint.post("importBackup", "/v1/import/backup", {
@@ -262,6 +269,7 @@ const ImportGroup = HttpApiGroup.make("import")
       }),
       error: [
         ...ourErrors,
+        mainUserOnly,
         refusal(400, "invalid_backup"),
         refusal(409, "account_not_empty"),
         refusal(422, "unknown_instrument", "invalid_backup_data"),
@@ -308,6 +316,63 @@ const Job = Schema.Struct({
 const notFound = refusal(404, "not_found");
 const notConfigured = refusal(503, "not_configured");
 
+const Member = Schema.Struct({
+  id: Schema.Number.annotate({ description: "The member's ZenMoney user id." }),
+  name: Schema.String,
+  email: Schema.String,
+  main: Schema.Boolean.annotate({ description: "The main user, who manages the others." }),
+});
+
+const MemberId = Schema.Struct({ id: Schema.String });
+
+const MembersGroup = HttpApiGroup.make("members")
+  .add(
+    HttpApiEndpoint.get("members", "/v1/members", {
+      success: Schema.Struct({
+        user: Schema.Number.annotate({ description: "The caller's ZenMoney user id." }),
+        members: Schema.Array(Member).annotate({ description: "The main user first." }),
+      }),
+      error: ourErrors,
+    }).annotate(OpenApi.Summary, "List the users who share the account"),
+    HttpApiEndpoint.post("addMember", "/v1/members", {
+      payload: Schema.Struct({
+        email: Schema.String,
+        name: Schema.String,
+        password: Schema.String,
+      }),
+      success: Schema.Struct({ id: Schema.Number }).pipe(HttpApiSchema.status(201)),
+      error: [
+        ...ourErrors,
+        mainUserOnly,
+        Schema.Struct({ error: Schema.Literal("sign_up_refused"), code: Schema.String }).pipe(
+          HttpApiSchema.status(400),
+        ),
+      ],
+    }).annotate(OpenApi.Summary, "Add a member with a login of their own"),
+    HttpApiEndpoint.post("memberPassword", "/v1/members/:id/password", {
+      params: MemberId,
+      payload: Schema.Struct({ password: Schema.String }),
+      success: HttpApiSchema.NoContent,
+      error: [...ourErrors, mainUserOnly, notFound, refusal(400, "password_refused")],
+    }).annotate(OpenApi.Summary, "Set a member's password and end their sessions"),
+    HttpApiEndpoint.delete("removeMember", "/v1/members/:id", {
+      params: MemberId,
+      payload: Schema.Struct({
+        accounts: Schema.Literals(["general", "main", "archive"]).annotate({
+          description:
+            "What becomes of the member's personal accounts: made general, given to the main user, or made general and archived.",
+        }),
+      }),
+      success: HttpApiSchema.NoContent,
+      error: [...ourErrors, mainUserOnly, notFound],
+    }).annotate(OpenApi.Summary, "Remove a member; what they entered stays"),
+  )
+  .annotate(
+    OpenApi.Description,
+    "The users who share one account, as ZenMoney's family users do. Ours, not ZenMoney's.",
+  )
+  .middleware(Bearer);
+
 const BanksGroup = HttpApiGroup.make("banks")
   .add(
     HttpApiEndpoint.get("plugins", "/v1/banks/plugins", {
@@ -324,7 +389,7 @@ const BanksGroup = HttpApiGroup.make("banks")
     }).annotate(OpenApi.Summary, "List the banks, each with its settings form"),
     HttpApiEndpoint.get("connections", "/v1/banks/connections", {
       success: Schema.Array(Connection),
-      error: [...ourErrors, notConfigured],
+      error: [...ourErrors, mainUserOnly, notConfigured],
     }).annotate(OpenApi.Summary, "List the bank connections"),
     HttpApiEndpoint.post("connect", "/v1/banks/connections", {
       payload: Schema.Struct({
@@ -338,6 +403,7 @@ const BanksGroup = HttpApiGroup.make("banks")
       success: Connection.pipe(HttpApiSchema.status(201)),
       error: [
         ...ourErrors,
+        mainUserOnly,
         refusal(400, "unknown_plugin"),
         Schema.Struct({
           error: Schema.Literal("invalid_preferences"),
@@ -350,17 +416,17 @@ const BanksGroup = HttpApiGroup.make("banks")
     HttpApiEndpoint.delete("disconnect", "/v1/banks/connections/:id", {
       params: Id,
       success: HttpApiSchema.NoContent,
-      error: [...ourErrors, notFound, notConfigured],
+      error: [...ourErrors, mainUserOnly, notFound, notConfigured],
     }).annotate(OpenApi.Summary, "Remove a connection; what it imported stays"),
     HttpApiEndpoint.post("sync", "/v1/banks/connections/:id/sync", {
       params: Id,
       success: Job.pipe(HttpApiSchema.status(202)),
-      error: [...ourErrors, notFound, refusal(409, "busy"), notConfigured],
+      error: [...ourErrors, mainUserOnly, notFound, refusal(409, "busy"), notConfigured],
     }).annotate(OpenApi.Summary, "Start a sync; poll its job"),
     HttpApiEndpoint.get("job", "/v1/banks/jobs/:id", {
       params: Id,
       success: Job,
-      error: [...ourErrors, notFound],
+      error: [...ourErrors, mainUserOnly, notFound],
     }).annotate(OpenApi.Summary, "Read a sync job"),
     HttpApiEndpoint.post("answer", "/v1/banks/jobs/:id/input", {
       params: Id,
@@ -369,14 +435,17 @@ const BanksGroup = HttpApiGroup.make("banks")
         value: Schema.NullOr(Schema.String).annotate({ description: "null: no answer." }),
       }),
       success: HttpApiSchema.NoContent,
-      error: [...ourErrors, notFound, refusal(409, "not_waiting")],
+      error: [...ourErrors, mainUserOnly, notFound, refusal(409, "not_waiting")],
     }).annotate(OpenApi.Summary, "Answer the job's prompt: an SMS code, a captcha"),
   )
-  .annotate(OpenApi.Description, "Bank sync through ZenMoney's plugins. Ours, not ZenMoney's.")
+  .annotate(
+    OpenApi.Description,
+    "Bank sync through ZenMoney's plugins, for the main user of an account. Ours, not ZenMoney's.",
+  )
   .middleware(Bearer);
 
 export const Api = HttpApi.make("AqMoneyApi")
-  .add(Health, ZenMoneyGroup, OAuthGroup, McpGroup, ImportGroup, BanksGroup)
+  .add(Health, ZenMoneyGroup, OAuthGroup, McpGroup, ImportGroup, MembersGroup, BanksGroup)
   .annotate(OpenApi.Title, "AqMoney API")
   .annotate(OpenApi.Version, "1.0.0")
   .annotate(

@@ -11,6 +11,8 @@ const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
 const accounts = (d.account ?? []).filter((a) => a.id !== demoIds.account.service);
 const ledger: Ledger = {
   user: (d.user ?? [])[0]!,
+  users: d.user ?? [],
+  enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,
   instruments,
   accounts,
@@ -70,6 +72,30 @@ describe("editor draft", () => {
     expect(
       toDraft({ ...base, kind: "transfer", amount: "10", from: A.card, to: A.usdt }, ledger),
     ).toMatchObject({ field: "received", problem: "received-missing" });
+  });
+
+  it("keeps another member's personal account from spending or sending, but lets money arrive", () => {
+    const shared: Ledger = {
+      ...ledger,
+      users: [...ledger.users, { ...ledger.user, id: 2, email: "anna@example.com" }],
+      accountsById: new Map(
+        [...ledger.accountsById].map(([id, a]) => [id, id === A.usdCard ? { ...a, role: 2 } : a]),
+      ),
+    };
+    const base = newValues(shared, A.card, today);
+    expect(toDraft({ ...base, amount: "5", account: A.usdCard }, shared)).toMatchObject({
+      field: "account",
+      problem: "account-not-yours",
+    });
+    expect(
+      toDraft({ ...base, kind: "transfer", amount: "5", from: A.usdCard, to: A.card }, shared),
+    ).toMatchObject({ field: "from", problem: "account-not-yours" });
+    expect(
+      toDraft(
+        { ...base, kind: "transfer", amount: "5", from: A.card, to: A.usdCard, received: "1" },
+        shared,
+      ),
+    ).toMatchObject({ ok: true });
   });
 
   it("takes both sides of a cross-currency transfer", () => {

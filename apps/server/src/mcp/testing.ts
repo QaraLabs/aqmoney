@@ -67,6 +67,7 @@ const layerAuth = Layer.succeed(
       ),
     createUser: () => Effect.die("These tests sign nobody up"),
     setPassword: () => Effect.die("These tests change no password"),
+    deleteUser: () => Effect.die("These tests delete no login"),
     createToken: () => Effect.die("These tests issue no token"),
     userByEmail: () => Effect.die("These tests look nobody up"),
     createClient: () => Effect.die("These tests register no client"),
