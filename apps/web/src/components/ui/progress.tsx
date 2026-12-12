@@ -1,7 +1,21 @@
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
 import { cn } from "cn";
 
-function Progress({ className, children, value, ...props }: ProgressPrimitive.Root.Props) {
+function Progress({
+  className,
+  children,
+  value,
+  marker,
+  tone = "default",
+  markerLabel,
+  ...props
+}: ProgressPrimitive.Root.Props & {
+  /** Optional 0–100 marker on the track (e.g. today's pace through the month). */
+  marker?: number | undefined;
+  tone?: "default" | "negative";
+  markerLabel?: string | undefined;
+}) {
+  const clampedMarker = marker === undefined ? undefined : Math.min(Math.max(marker, 0), 100);
   return (
     <ProgressPrimitive.Root
       value={value}
@@ -10,9 +24,19 @@ function Progress({ className, children, value, ...props }: ProgressPrimitive.Ro
       {...props}
     >
       {children}
-      <ProgressTrack>
-        <ProgressIndicator />
-      </ProgressTrack>
+      <div className="relative flex w-full items-center">
+        <ProgressTrack>
+          <ProgressIndicator className={tone === "negative" ? "bg-negative" : undefined} />
+        </ProgressTrack>
+        {clampedMarker !== undefined && (
+          <span
+            aria-label={markerLabel}
+            title={markerLabel}
+            className="pointer-events-none absolute top-1/2 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/75"
+            style={{ left: `${clampedMarker}%` }}
+          />
+        )}
+      </div>
     </ProgressPrimitive.Root>
   );
 }

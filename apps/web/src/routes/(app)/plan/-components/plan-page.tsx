@@ -1,6 +1,7 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, WarningIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
+import { useMemo } from "react";
 
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
@@ -14,14 +15,17 @@ import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
-import { currentMonth, currentYear, shiftMonth, type Month } from "#/lib/month.ts";
+import { currentMonth, currentYear, monthRange, shiftMonth, type Month } from "#/lib/month.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
+import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { BudgetCard } from "./budget-card.tsx";
 import { BudgetTable } from "./budget-table.tsx";
+import { PaymentCalendar } from "./payment-calendar.tsx";
+import { PlanTrajectoryChart } from "./plan-trajectory-chart.tsx";
 
 // Plans (DESIGN.md, Plans): what each category may take. The budget sets a limit per category
 // against what it took, a month at a time or the whole year as a table. It is ZenMoney's own, so
@@ -35,8 +39,18 @@ export function PlanPage() {
   const state = useLedger();
   const syncNow = useSyncNow();
   // `planned` is an old link's, sent on to Transactions before this renders
-  const view = search.view === "year" ? "year" : "budget";
+  const view = search.view === "year" ? "year" : search.view === "calendar" ? "calendar" : "budget";
   const base = state.ledger?.instruments.get(state.ledger.currency);
+  const startDay = state.ledger?.user.monthStartDay ?? 1;
+  const month = search.month ?? currentMonth(startDay);
+  const markers = useReminderMarkers().data;
+  const plannedCount = useMemo(() => {
+    if (!markers) return 0;
+    const range = monthRange(month, startDay);
+    return markers.filter(
+      (mk) => mk.state === "planned" && mk.date >= range.from && mk.date < range.to,
+    ).length;
+  }, [markers, month, startDay]);
 
   return (
     <Page>
@@ -59,19 +73,49 @@ export function PlanPage() {
           </PageHeaderControls>
         )}
         <PageHeaderControls className="sm:ml-auto">
-          {view === "budget" ? <BudgetMonth /> : <BudgetYear />}
+          {view !== "year" && (
+            <Button
+              type="button"
+              variant={view === "calendar" ? "secondary" : "outline"}
+              size="sm"
+              aria-pressed={view === "calendar"}
+              onClick={() =>
+                void navigate({
+                  search: (prev) => ({
+                    ...prev,
+                    view: view === "calendar" ? undefined : "calendar",
+                  }),
+                  replace: true,
+                })
+              }
+            >
+              <CalendarBlankIcon data-icon="inline-start" />
+              {m.plan_calendar_title()}
+              {plannedCount > 0 && (
+                <span className="ml-1 rounded-full bg-muted px-1.5 text-xs tabular-nums">
+                  {plannedCount}
+                </span>
+              )}
+            </Button>
+          )}
+          {view === "year" ? <BudgetYear /> : <BudgetMonth />}
         </PageHeaderControls>
       </PageHeader>
       {state.status === "ready" && base ? (
         view === "year" ? (
           <BudgetTable ledger={state.ledger} base={base} year={search.year ?? currentYear()} />
+        ) : view === "calendar" ? (
+          <PaymentCalendar ledger={state.ledger} month={month} />
         ) : (
-          <BudgetCard
-            ledger={state.ledger}
-            base={base}
-            month={search.month ?? currentMonth(state.ledger.user.monthStartDay)}
-            kind={search.kind ?? "expense"}
-          />
+          <div className="flex flex-col gap-3 max-sm:gap-2">
+            <PlanTrajectoryChart ledger={state.ledger} base={base} month={month} />
+            <BudgetCard
+              ledger={state.ledger}
+              base={base}
+              month={month}
+              kind={search.kind ?? "expense"}
+            />
+          </div>
         )
       ) : state.status === "error" ? (
         <Card>
@@ -109,8 +153,8 @@ function UnitSwitch() {
   return (
     <SegmentedControl
       aria-label={m.plan_view()}
-      values={["budget", "year"] as const}
-      value={search.view === "year" ? "year" : "budget"}
+      values={["budget", "calendar", "year"] as const}
+      value={search.view === "year" ? "year" : search.view === "calendar" ? "calendar" : "budget"}
       onValueChange={(next) => {
         const year = Number(month.slice(0, 4));
         void navigate({
@@ -125,6 +169,7 @@ function UnitSwitch() {
       className="w-full *:flex-1"
     >
       <ToggleGroupItem value="budget">{m.month_picker_label()}</ToggleGroupItem>
+      <ToggleGroupItem value="calendar">{m.plan_calendar_title()}</ToggleGroupItem>
       <ToggleGroupItem value="year">{m.plan_year()}</ToggleGroupItem>
     </SegmentedControl>
   );

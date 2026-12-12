@@ -69,10 +69,10 @@ import {
   FieldGroup,
   FieldLabel,
 } from "#/components/ui/field.tsx";
-import { Switch } from "#/components/ui/switch.tsx";
 import {
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
   InputGroupText,
   InputGroupTextarea,
@@ -91,6 +91,7 @@ import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
+import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
 import { categorySide, isUndated } from "#/lib/ledger.ts";
 import { currencyFormat, hiddenGroups, transactionAccount } from "#/lib/device-preferences.ts";
 import { formatDate, formatDateTime, formatTime } from "#/lib/format-date.ts";
@@ -329,6 +330,7 @@ function EditorForm({
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
   const hidden = useSelector(hiddenGroups.atom);
+  const touchPrimary = useTouchPrimary();
   const caps = useShortcutCaps();
   const save = useSaveTransactionWithPayee();
   const savePlan = useSavePlan();
@@ -406,6 +408,15 @@ function EditorForm({
   const suggestedCharge = opCurrency !== null ? suggestedCharged(values, ledger) : null;
   const receipt = values.qrCode ? parseReceipt(values.qrCode) : null;
   const splittable = original !== undefined && canSplit(original);
+  // A new expense/income with a valid amount can be split straight from creation without saving first.
+  const splitCandidate = useMemo(() => {
+    if (original) return canSplit(original) ? original : null;
+    if (kind !== "expense" && kind !== "income") return null;
+    const result = toDraft(values, ledger);
+    if (!result.ok) return null;
+    const candidate = transactionFrom(result.draft, undefined, ledger.user.id);
+    return canSplit(candidate) ? candidate : null;
+  }, [original, kind, values, ledger]);
   // a split shares out the saved row, so it is offered for the receipt the row was saved with
   const savedReceipt = original?.qrCode ? parseReceipt(original.qrCode) : null;
   // Lent and Borrowed are offered when there is a debt account to write them to
@@ -515,6 +526,15 @@ function EditorForm({
     const matched = matches.map((match) => match.value);
     return matches[0]?.exact ? matched : [...matched, payeeValue.text(query)];
   }, [payees, query, payeeLabel, values.payee, usage, debt, scores]);
+  /** One-tap suggested payee when the field is blank: highest-scoring payee for this context. */
+  const suggestedPayee = useMemo(() => {
+    if (debt || values.payee || query) return null;
+    const top = payeeItems.find(
+      (id) => id.startsWith("merchant:") && (scores.get(id.slice("merchant:".length)) ?? 0) > 0,
+    );
+    return top ? { value: top, label: labelOf(payees, top) } : null;
+  }, [debt, values.payee, query, payeeItems, scores, payees]);
+
   /** The website a payee option's logo comes from: the record's, or one a typed text names. */
   const payeeDomain = (value: string) =>
     value.startsWith("merchant:") ? usageOf(value)?.domain : websiteDomain(labelOf(payees, value));
@@ -830,41 +850,70 @@ function EditorForm({
                       <FieldLabel htmlFor="editor-amount" className="sr-only">
                         {m.editor_amount()}
                       </FieldLabel>
-                      <AmountInput
-                        id="editor-amount"
-                        // the first thing to type when the editor opens
-                        autoFocus={focusAmount}
-                        sign={kind === "income" || kind === "borrowed" ? "+" : "−"}
-                        tone={kind === "income" ? "income" : debt ? "transfer" : "plain"}
-                        currency={
-                          debt ? (
-                            codeOf(amountInstrument)
-                          ) : (
-                            <form.Field name="currency">
-                              {(currency) => (
-                                <CurrencyPicker
-                                  ledger={ledger}
-                                  account={instrumentOf(values.account)}
-                                  value={amountInstrument}
-                                  onValueChange={(instrument) =>
-                                    currency.handleChange(
-                                      instrument === instrumentOf(values.account)
-                                        ? ""
-                                        : String(instrument),
-                                    )
-                                  }
+                      <div className="relative flex w-full items-center justify-center">
+                        {(kind === "expense" || kind === "income") && (
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <Button
+                                  type="button"
+                                  variant="quiet"
+                                  size="icon-sm"
+                                  disabled={!splitCandidate}
+                                  aria-label={m.split_action()}
+                                  className="absolute left-0"
+                                  onClick={() => setDialog("split")}
                                 />
-                              )}
-                            </form.Field>
-                          )
-                        }
-                        placeholder="0"
-                        value={field.state.value}
-                        onChange={(event) => field.handleChange(event.target.value)}
-                        onBlur={field.handleBlur}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby="editor-amount-result"
-                      />
+                              }
+                            >
+                              <ArrowsSplitIcon />
+                            </TooltipTrigger>
+                            <TooltipContent>{m.split_action()}</TooltipContent>
+                          </Tooltip>
+                        )}
+                        <AmountInput
+                          id="editor-amount"
+                          // the first thing to type when the editor opens
+                          autoFocus={focusAmount}
+                          sign={kind === "income" || kind === "borrowed" ? "+" : "−"}
+                          tone={kind === "income" ? "income" : debt ? "transfer" : "plain"}
+                          currency={
+                            debt ? (
+                              codeOf(amountInstrument)
+                            ) : (
+                              <form.Field name="currency">
+                                {(currency) => (
+                                  <CurrencyPicker
+                                    ledger={ledger}
+                                    account={instrumentOf(values.account)}
+                                    value={amountInstrument}
+                                    onValueChange={(instrument) =>
+                                      currency.handleChange(
+                                        instrument === instrumentOf(values.account)
+                                          ? ""
+                                          : String(instrument),
+                                      )
+                                    }
+                                  />
+                                )}
+                              </form.Field>
+                            )
+                          }
+                          placeholder="0"
+                          value={field.state.value}
+                          onChange={(event) => field.handleChange(event.target.value)}
+                          onBlur={field.handleBlur}
+                          aria-invalid={error ? true : undefined}
+                          aria-describedby="editor-amount-result"
+                        />
+                      </div>
+                      {touchPrimary && (
+                        <CalculatorBar
+                          value={field.state.value}
+                          locale={locale}
+                          onChange={field.handleChange}
+                        />
+                      )}
                       {error ? (
                         <FieldError className="text-center">{error}</FieldError>
                       ) : (
@@ -884,22 +933,26 @@ function EditorForm({
                         options={categories}
                         suggested={likely}
                         value={field.state.value}
+                        side={side === "income" ? "income" : "expense"}
+                        refundSwitch={{
+                          mode: isRefund ? "refund" : kind === "income" ? "income" : "expense",
+                          onModeChange: (next) => {
+                            if (next === "refund") {
+                              if (kind !== "income") form.setFieldValue("kind", "income");
+                              setRefund(true);
+                              if (kind === "income" && !refund) field.handleChange([]);
+                            } else if (next === "expense") {
+                              setRefund(false);
+                              if (kind !== "expense") form.setFieldValue("kind", "expense");
+                            } else {
+                              setRefund(false);
+                              if (kind !== "income") form.setFieldValue("kind", "income");
+                              if (refund) field.handleChange([]);
+                            }
+                          },
+                        }}
                         onValueChange={field.handleChange}
                       />
-                      {kind === "income" && (
-                        <Field orientation="horizontal" className="justify-between pt-3">
-                          <FieldLabel htmlFor="editor-refund">{m.editor_refund()}</FieldLabel>
-                          <Switch
-                            id="editor-refund"
-                            checked={refund}
-                            onCheckedChange={(checked) => {
-                              setRefund(checked);
-                              // a category of the other side would undo the choice
-                              field.handleChange([]);
-                            }}
-                          />
-                        </Field>
-                      )}
                     </div>
                   )}
                 </form.Field>
@@ -1059,6 +1112,17 @@ function EditorForm({
                             <Icon />
                           </MerchantLogo>
                         </InputGroupAddon>
+                        {suggestedPayee && (
+                          <InputGroupAddon align="inline-end">
+                            <InputGroupButton
+                              type="button"
+                              size="xs"
+                              onClick={() => field.handleChange(suggestedPayee.value)}
+                            >
+                              {suggestedPayee.label}
+                            </InputGroupButton>
+                          </InputGroupAddon>
+                        )}
                       </ComboboxInput>
                       <ComboboxContent>
                         <ComboboxEmpty>{m.editor_payee_empty()}</ComboboxEmpty>
@@ -1230,17 +1294,20 @@ function EditorForm({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-          {splittable && (
-            <SplitDialog
-              ledger={ledger}
-              transaction={original}
-              receipt={savedReceipt}
-              open={dialog === "split"}
-              onOpenChange={(next) => setDialog(next ? "split" : null)}
-              onDone={onClose}
-            />
-          )}
         </>
+      )}
+      {splitCandidate && (
+        <SplitDialog
+          ledger={ledger}
+          transaction={splitCandidate}
+          receipt={original ? savedReceipt : receipt}
+          open={dialog === "split"}
+          onOpenChange={(next) => setDialog(next ? "split" : null)}
+          onDone={() => {
+            if (onSaved && !original) onSaved(values);
+            else onClose();
+          }}
+        />
       )}
       {receipt && (
         <ReceiptDialog
@@ -1456,3 +1523,60 @@ interface Option {
 const labelOf = (options: readonly Option[], value: string) =>
   options.find((option) => option.value === value)?.label ??
   (value.startsWith("payee:") ? value.slice("payee:".length) : "");
+
+const CALC_OPS = [
+  { label: "+", insert: "+" },
+  { label: "−", insert: "-" },
+  { label: "×", insert: "*" },
+  { label: "÷", insert: "/" },
+] as const;
+
+/** Touch-friendly arithmetic operator strip so math expressions work with a numeric keypad. */
+function CalculatorBar({
+  value,
+  locale,
+  onChange,
+}: {
+  value: string;
+  locale: string;
+  onChange: (next: string) => void;
+}) {
+  const appendOp = (op: string) => {
+    const trimmed = value.trimEnd();
+    if (!trimmed) return;
+    if (/[+\-*/×÷]$/.test(trimmed)) onChange(trimmed.slice(0, -1) + op);
+    else onChange(`${trimmed}${op}`);
+  };
+  const evaluated = evaluateAmount(value);
+  const canEval = isExpression(value) && evaluated !== null;
+  return (
+    <div className="flex items-center justify-center gap-1.5 pt-1">
+      {CALC_OPS.map((op) => (
+        <Button
+          key={op.insert}
+          type="button"
+          variant="secondary"
+          size="xs"
+          className="min-w-9 font-medium"
+          onPointerDown={(event) => event.preventDefault()}
+          onClick={() => appendOp(op.insert)}
+        >
+          {op.label}
+        </Button>
+      ))}
+      <Button
+        type="button"
+        variant="secondary"
+        size="xs"
+        disabled={!canEval}
+        className="min-w-9 font-medium"
+        onPointerDown={(event) => event.preventDefault()}
+        onClick={() => {
+          if (evaluated !== null) onChange(amountInputText(evaluated, locale));
+        }}
+      >
+        =
+      </Button>
+    </div>
+  );
+}

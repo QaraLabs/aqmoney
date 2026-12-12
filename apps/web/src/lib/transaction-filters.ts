@@ -35,6 +35,7 @@ export const transactionFiltersSchema = {
   uncategorised: flag,
   refunds: flag,
   receipts: flag,
+  inBalance: flag,
 };
 
 export interface TransactionFilters {
@@ -45,6 +46,7 @@ export interface TransactionFilters {
   readonly uncategorised?: boolean | undefined;
   readonly refunds?: boolean | undefined;
   readonly receipts?: boolean | undefined;
+  readonly inBalance?: boolean | undefined;
 }
 
 export type FilterKey = keyof typeof transactionFiltersSchema;
@@ -59,6 +61,7 @@ export const NO_FILTERS = {
   uncategorised: undefined,
   refunds: undefined,
   receipts: undefined,
+  inBalance: undefined,
 } satisfies Record<FilterKey, undefined>;
 
 /** How many filters are on: a filter counts once, however many values it has. */
@@ -97,6 +100,14 @@ export function matchesFilters(
   if (filters.uncategorised && !isUncategorised(t, lookups)) return false;
   if (filters.refunds && !isRefund(t, lookups.accountsById, lookups.tagsById)) return false;
   if (filters.receipts && !t.qrCode) return false;
+  if (filters.inBalance) {
+    const touchesInBalance = [t.incomeAccount, t.outcomeAccount].some((id) => {
+      if (id === null) return false;
+      const acc = lookups.accountsById.get(id);
+      return acc !== undefined && acc.inBalance && !acc.archive;
+    });
+    if (!touchesInBalance) return false;
+  }
   return true;
 }
 

@@ -2,6 +2,7 @@ import { CheckIcon, WarningIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
 
+import { AnalyticsScopeButton } from "#/components/analytics-scope-dialog.tsx";
 import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
@@ -84,6 +85,7 @@ export function BreakdownPage() {
 function BreakdownControls() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
+  const ledger = useLedger().ledger;
   const startDay = useMonthStartDay();
   const now = currentMonth(startDay);
   const month = search.month ?? now;
@@ -160,6 +162,7 @@ function BreakdownControls() {
         )}
       </PageHeaderControls>
       <PageHeaderControls className="ml-auto">
+        {ledger && <AnalyticsScopeButton ledger={ledger} />}
         {unit === "year" ? (
           <YearPicker
             year={Number(month.slice(0, 4))}

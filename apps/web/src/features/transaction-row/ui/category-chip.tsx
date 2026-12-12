@@ -22,6 +22,7 @@ export function CategoryChip({
   tagsById,
   size,
   planned,
+  receipt,
 }: {
   movement: Movement;
   category: Tag | undefined;
@@ -30,42 +31,57 @@ export function CategoryChip({
   size?: "default" | "sm";
   /** A planned operation's chip: a dashed ring, no colour. */
   planned?: boolean;
+  /** Whether a fiscal receipt is attached: adds a small corner receipt badge. */
+  receipt?: boolean;
 }) {
+  let chip: React.ReactNode;
   if (movement === "to-savings") {
-    return (
+    chip = (
       <IconChip size={size} planned={planned} tone={movementTone[movement]}>
         <PiggyBankIcon />
       </IconChip>
     );
-  }
-  if (movement === "transfer" || movement === "from-savings") {
-    return (
+  } else if (movement === "transfer" || movement === "from-savings") {
+    chip = (
       <IconChip size={size} planned={planned} tone={movementTone[movement]}>
         <ArrowsLeftRightIcon />
       </IconChip>
     );
-  }
-  if (movement === "debt") {
-    return (
+  } else if (movement === "debt") {
+    chip = (
       <IconChip size={size} planned={planned}>
         <HandCoinsIcon />
       </IconChip>
     );
-  }
-  if (!category) {
-    return movement === "income" ? (
-      <IconChip size={size} planned={planned} tone="income">
-        <ArrowDownLeftIcon />
-      </IconChip>
-    ) : (
-      <IconChip size={size} planned={planned}>
-        <ReceiptIcon />
+  } else if (!category) {
+    chip =
+      movement === "income" ? (
+        <IconChip size={size} planned={planned} tone="income">
+          <ArrowDownLeftIcon />
+        </IconChip>
+      ) : (
+        <IconChip size={size} planned={planned}>
+          <ReceiptIcon />
+        </IconChip>
+      );
+  } else {
+    chip = (
+      <IconChip size={size} planned={planned} color={categoryColor(category, tagsById)}>
+        <CategoryGlyph tag={category} tagsById={tagsById} label={category.title} />
       </IconChip>
     );
   }
+
+  if (!receipt) return chip;
   return (
-    <IconChip size={size} planned={planned} color={categoryColor(category, tagsById)}>
-      <CategoryGlyph tag={category} tagsById={tagsById} label={category.title} />
-    </IconChip>
+    <span className="relative inline-flex shrink-0">
+      {chip}
+      <span
+        aria-hidden
+        className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"
+      >
+        <ReceiptIcon className="size-2.5" weight="fill" />
+      </span>
+    </span>
   );
 }

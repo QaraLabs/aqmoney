@@ -2,6 +2,7 @@ import { Link, useSearch } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
   CaretDownIcon,
+  ChartPieSliceIcon,
   EyeIcon,
   EyeSlashIcon,
   MinusCircleIcon,
@@ -49,6 +50,7 @@ import {
   type Debts,
   type PanelGroup,
 } from "../lib/panel.ts";
+import { AccountsReportDialog } from "./accounts-report-dialog.tsx";
 import { PanelToggle } from "./accounts-strip.tsx";
 import { BalanceDialog } from "./balance-dialog.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
@@ -139,6 +141,8 @@ function PanelContent({
   const { balance, groups, debts } = useAccountsPanel(ledger);
   const main = ledger.currencyOf(ledger.currency);
 
+  const [reportOpen, setReportOpen] = useState(false);
+
   const toggleGroup = (group: AccountGroup, open: boolean) =>
     collapsedGroups.set(open ? collapsed.filter((g) => g !== group) : [...collapsed, group]);
   const toggleArchived = (group: AccountGroup, open: boolean) =>
@@ -158,10 +162,32 @@ function PanelContent({
           hidden={hidden.includes("accounts")}
           className="w-fit"
         />
-        {onCollapse && (
-          <PanelToggle expanded onToggle={onCollapse} className="absolute -top-1 right-3" />
-        )}
+        <div className="absolute -top-1 right-3 flex items-center gap-0.5">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="icon-sm"
+                  aria-label={m.accounts_report_title()}
+                  onClick={() => setReportOpen(true)}
+                />
+              }
+            >
+              <ChartPieSliceIcon />
+            </TooltipTrigger>
+            <TooltipContent>{m.accounts_report_title()}</TooltipContent>
+          </Tooltip>
+          {onCollapse && <PanelToggle expanded onToggle={onCollapse} />}
+        </div>
       </div>
+      <AccountsReportDialog
+        ledger={ledger}
+        debts={debts}
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+      />
       {groups.map((group) => {
         const secret = hidden.includes(group.group);
         return (
