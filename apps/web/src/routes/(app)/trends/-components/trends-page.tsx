@@ -34,7 +34,7 @@ import {
 import { shiftDate } from "#/lib/rates.ts";
 import { ACCOUNT_GROUPS, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
+import { useReminderMarkers, useReminders } from "#/shared/api/zenmoney/reminders.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -45,10 +45,13 @@ import {
   monthsBetween,
   netWorthByMonth,
 } from "../-lib/trends.ts";
+import { forecastOf } from "../-lib/forecast.ts";
 import { loanProgress } from "../-lib/loans.ts";
 import { RUNWAY_MONTHS, runwayMonths, runwayOf } from "../-lib/runway.ts";
+import { FORECAST_AHEAD, FORECAST_DEFAULT, type ForecastAhead } from "../-lib/view.ts";
 import { BalanceHistory } from "./balance-history.tsx";
 import { CashflowChart } from "./cashflow-chart.tsx";
+import { ForecastCard } from "./forecast-card.tsx";
 import { LoansCard } from "./loans-card.tsx";
 import { NetWorthChart } from "./net-worth-chart.tsx";
 import { RunwayStat } from "./runway-stat.tsx";
@@ -104,7 +107,18 @@ export function TrendsPage() {
         </PageHeaderControls>
       </PageHeader>
       {base && state.status === "ready" ? (
-        <TrendsContent ledger={state.ledger} base={base} range={range} />
+        <TrendsContent
+          ledger={state.ledger}
+          base={base}
+          range={range}
+          ahead={search.ahead ?? FORECAST_DEFAULT}
+          onAheadChange={(next) =>
+            void navigate({
+              search: (prev) => ({ ...prev, ahead: next === FORECAST_DEFAULT ? undefined : next }),
+              replace: true,
+            })
+          }
+        />
       ) : state.status === "error" ? (
         <Card>
           <CardContent>
@@ -157,10 +171,14 @@ function TrendsContent({
   ledger,
   base,
   range,
+  ahead,
+  onAheadChange,
 }: {
   ledger: Ledger;
   base: Instrument;
   range: DateRange;
+  ahead: ForecastAhead;
+  onAheadChange: (next: ForecastAhead) => void;
 }) {
   const locale = useSelector(localeAtom);
   // the groups whose balances are hidden on this device (DESIGN.md, Hiding balances)
@@ -177,6 +195,7 @@ function TrendsContent({
 
   const everything = useTransactions().data;
   const markers = useReminderMarkers({ from: today }).data;
+  const reminders = useReminders().data;
   const loansHidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("loans"));
   const { from, to } = range;
   // the period's last day, today at the latest: the last month's balance is read on it
@@ -198,6 +217,12 @@ function TrendsContent({
 
   const data = useMemo(() => {
     if (!transactions) return null;
+    // the complete months runway and the forecast both average over
+    const average = cashflowByMonth(
+      transactions,
+      runwayMonths(now, firstDatedDay(transactions), startDay),
+      ctx,
+    );
     const inPeriod = transactions.filter((t) => t.date >= from && t.date < to);
     // the change is counted from the evening before the first day, so a week shows that week's
     const before = shiftDate(from, -1);
@@ -213,22 +238,30 @@ function TrendsContent({
       worth: netWorthByMonth(all, transactions, months, ctx.rates, end, startDay),
       flows: cashflowByMonth(inPeriod, months, ctx),
       history: balanceHistoryRows(all, transactions, { from, to }, ctx.rates),
-      runway: runwayOf(
-        all,
-        ledger.currency,
-        ledger.instruments,
-        cashflowByMonth(
-          transactions,
-          runwayMonths(now, firstDatedDay(transactions), startDay),
-          ctx,
-        ),
-      ),
+      average,
+      runway: runwayOf(all, ledger.currency, ledger.instruments, average),
     };
   }, [transactions, all, months, ctx, from, to, end, startDay, now, ledger]);
 
   const loans = useMemo(
     () => (everything && markers ? loanProgress(all, everything, markers, today) : []),
     [all, everything, markers, today],
+  );
+
+  const forecast = useMemo(
+    () =>
+      data && reminders
+        ? forecastOf(
+            all,
+            reminders,
+            ledger.currency,
+            ledger.instruments,
+            data.average,
+            today,
+            FORECAST_AHEAD[ahead],
+          )
+        : null,
+    [data, reminders, all, ledger, today, ahead],
   );
 
   if (!data) return <TrendsSkeleton />;
@@ -251,6 +284,8 @@ function TrendsContent({
   );
   // runway is read from the cards and accounts and the savings, so it hides with either
   const runwayHidden = concealed.has("accounts") || concealed.has("savings");
+  // the forecast reads the same balances and the loans, so it hides with any of them
+  const forecastHidden = runwayHidden || concealed.has("loans");
 
   return (
     <>
@@ -327,6 +362,15 @@ function TrendsContent({
           <CashflowChart flows={data.flows} currency={currency} />
         </CardContent>
       </Card>
+
+      {forecast && !forecastHidden && (
+        <ForecastCard
+          forecast={forecast}
+          ahead={ahead}
+          onAheadChange={onAheadChange}
+          currency={currency}
+        />
+      )}
 
       <BalanceHistory
         history={data.history}

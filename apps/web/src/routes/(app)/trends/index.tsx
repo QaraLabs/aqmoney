@@ -15,15 +15,17 @@ import { getLocale } from "#/shared/i18n/runtime.js";
 import { m } from "#/shared/i18n/messages.js";
 
 import { TrendsPage } from "./-components/trends-page.tsx";
-import { TREND_RANGES } from "./-lib/view.ts";
+import { FORECAST_AHEADS, TREND_RANGES } from "./-lib/view.ts";
 
 // Trends (DESIGN.md, Trends): the period (a preset, or the first and last day: `lib/period.ts`) is
 // in the URL, so a view can be shared and comes back on reload. Without it: the past 12 months.
+// `ahead` is how far the forecast looks (6m, 1y, 2y, 5y); without it, a year.
 // A link from before the picker says `range=1Y|3Y|All`; it opens the same preset.
 export const Route = createFileRoute("/(app)/trends/")({
   validateSearch: z.object({
     ...periodSearchSchema,
     range: z.catch(z.optional(z.enum(TREND_RANGES)), undefined),
+    ahead: z.catch(z.optional(z.enum(FORECAST_AHEADS)), undefined),
   }),
   beforeLoad: ({ search }) => {
     if (search.range === undefined) return;
