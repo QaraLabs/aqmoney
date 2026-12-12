@@ -50,7 +50,7 @@ export function MembersCard() {
               <RowTitle>{member.name}</RowTitle>
               <RowDescription>{member.email}</RowDescription>
             </RowContent>
-            <RowTrailing>
+            <RowTrailing className="flex-row items-center gap-1">
               {member.main && <Badge variant="secondary">{m.members_main()}</Badge>}
               {member.id === user && <Badge variant="outline">{m.members_you()}</Badge>}
               {main && !member.main && (
