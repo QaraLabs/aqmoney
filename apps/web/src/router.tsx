@@ -1,7 +1,11 @@
-import { createRouter as createTanStackRouter } from "@tanstack/react-router";
+import { WarningIcon } from "@phosphor-icons/react";
+import { createRouter as createTanStackRouter, useRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 import { QueryClientProvider } from "@tanstack/react-query";
+import { Alert, AlertTitle } from "#/components/ui/alert.tsx";
+import { Button } from "#/components/ui/button.tsx";
+import { m } from "#/shared/i18n/messages.js";
 
 import { getContext } from "./integrations/tanstack-query/root-provider";
 import { localeAtom } from "./lib/locale";
@@ -28,6 +32,7 @@ export function getRouter() {
     ],
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
+    defaultErrorComponent: RouteFailure,
     // App pages never render on the server, so there is no query state to dehydrate; the router
     // only provides the client to the hooks.
     Wrap: ({ children }) => (
@@ -46,6 +51,21 @@ export function getRouter() {
   });
 
   return router;
+}
+
+function RouteFailure() {
+  const router = useRouter();
+  return (
+    <div className="mx-auto flex w-full max-w-xl flex-col items-start gap-3 p-4">
+      <Alert variant="destructive">
+        <WarningIcon />
+        <AlertTitle>{m.region_error_title()}</AlertTitle>
+      </Alert>
+      <Button size="sm" variant="outline" onClick={() => void router.invalidate()}>
+        {m.retry()}
+      </Button>
+    </div>
+  );
 }
 
 declare module "@tanstack/react-router" {

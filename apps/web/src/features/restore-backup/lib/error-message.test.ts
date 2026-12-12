@@ -14,7 +14,7 @@ describe("restoreErrorMessage", () => {
     );
     expect(
       restoreErrorMessage(refused(422, { error: "invalid_backup_data", message: "account 1" })),
-    ).toBe(m.restore_error_data({ detail: "account 1" }));
+    ).toBe(m.restore_error_data());
     expect(restoreErrorMessage(refused(409, { error: "account_not_empty" }))).toBe(
       m.restore_error_not_empty(),
     );

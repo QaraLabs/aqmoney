@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { Amount } from "#/components/money/amount.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
+import { currencyName } from "#/lib/currency-name.ts";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { exchangeQuote } from "#/lib/money.ts";
@@ -85,7 +86,7 @@ function RatesCard({ ledger }: { ledger: Ledger }) {
                       <Amount value={quote.value} currency={main} />
                     </span>
                     <span className="truncate type-label font-normal text-muted-foreground">
-                      {instrument.title}
+                      {currencyName(instrument, locale)}
                     </span>
                   </div>
                   {quote.rateDate !== null && (

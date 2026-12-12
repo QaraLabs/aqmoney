@@ -117,6 +117,38 @@ describe("pwa release updates", () => {
     expect(canAutoReload()).toBe(true);
   });
 
+  it("activates a waiting update on request and reloads when it takes control", async () => {
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.focus();
+    const worker = fakeWorker("build-v2", "installed");
+
+    await __test.handleWorkerUpdate(worker, true);
+    expect(__test.updateReady.get()).toBe(true);
+    expect(worker.messages).not.toContain("skip-waiting");
+
+    applyUpdate();
+    expect(worker.messages).toContain("skip-waiting");
+    expect(reloads).toBe(0);
+
+    worker.setState("activated");
+    await __test.handleWorkerUpdate(worker, false);
+    expect(reloads).toBe(1);
+  });
+
+  it("ignores a waiting update if the worker takes over before sending its version", async () => {
+    const worker = fakeWorker("build-v2", "installed");
+    const update = __test.handleWorkerUpdate(worker, true);
+    worker.setState("activating");
+    await update;
+    expect(worker.messages).not.toContain("skip-waiting");
+    expect(__test.updateReady.get()).toBe(false);
+    expect(reloads).toBe(0);
+
+    await __test.handleWorkerUpdate(worker, false);
+    expect(reloads).toBe(1);
+  });
+
   it("watches an already-installing worker so updates are never missed on startup", async () => {
     const controller = fakeWorker("build-v1", "activated");
     const installing = fakeWorker("build-v2", "installing");
@@ -139,7 +171,7 @@ describe("pwa release updates", () => {
     await vi.waitFor(() => {
       expect(installing.messages).toContain("skip-waiting");
     });
-    expect(__test.updateReady.get()).toBe(true);
+    expect(__test.updateReady.get()).toBe(false);
   });
 
   it("reloads once on vite:preloadError while online and ignores it offline", () => {

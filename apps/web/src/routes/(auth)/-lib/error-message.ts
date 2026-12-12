@@ -37,7 +37,7 @@ export function aqmoneyErrorMessage(error: unknown): string {
       case "unknown_instrument":
         return m.import_error_currency({ codes: error.codes.join(", ") });
       case "invalid_zenmoney_data":
-        return m.import_error_data({ detail: error.detail ?? "" });
+        return m.import_error_data();
       case "zenmoney_unavailable":
       case "zenmoney_unexpected_response":
         return m.import_error_unavailable();

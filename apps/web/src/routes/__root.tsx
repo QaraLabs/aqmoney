@@ -25,7 +25,7 @@ import { localeAtom } from "#/lib/locale.ts";
 import { watchServiceWorker } from "#/lib/pwa.ts";
 import { themeScript } from "#/lib/theme.ts";
 import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { getLocale, type Locale } from "#/shared/i18n/runtime.js";
 
 import appCss from "../styles.css?url";
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
@@ -35,6 +35,9 @@ import type { QueryClient } from "@tanstack/react-query";
 interface MyRouterContext {
   queryClient: QueryClient;
 }
+
+const manifestHref = (locale: Locale) =>
+  locale === "en" ? "/manifest.webmanifest" : `/manifest.${locale}.webmanifest`;
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => ({
@@ -71,7 +74,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
       { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "manifest", href: manifestHref(getLocale()) },
     ],
   }),
   shellComponent: RootDocument,
@@ -96,13 +99,8 @@ function RootComponent() {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    // the install dialog and the app's shortcuts read the manifest in the reader's language
-    document
-      .querySelector("link[rel=manifest]")
-      ?.setAttribute(
-        "href",
-        locale === "en" ? "/manifest.webmanifest" : `/manifest.${locale}.webmanifest`,
-      );
+    // The app shell is served from a static file with the English manifest link.
+    document.querySelector("link[rel=manifest]")?.setAttribute("href", manifestHref(locale));
   }, [locale]);
 
   // Message functions read the locale when they run, so a component shows a new language only

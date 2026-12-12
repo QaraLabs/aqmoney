@@ -2,9 +2,12 @@
 
 import * as React from "react";
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
+import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
+import { localeAtom } from "#/lib/locale.ts";
+import { m } from "#/shared/i18n/messages.js";
 import {
   XIcon,
   CheckCircleIcon,
@@ -121,7 +124,7 @@ function ToastClose({
   return (
     <ToastPrimitive.Close
       data-slot="toast-close"
-      aria-label="Close toast"
+      aria-label={m.toast_close()}
       render={render}
       className={cn(
         "relative shrink-0 text-muted-foreground after:absolute after:-inset-2 after:content-[''] hover:text-foreground",
@@ -190,11 +193,12 @@ function ToastList() {
 }
 
 function Toaster({ children, toastManager = toast, ...props }: ToastPrimitive.Provider.Props) {
+  const locale = useSelector(localeAtom);
   return (
     <ToastProvider toastManager={toastManager} {...props}>
       {children}
       <ToastPortal>
-        <ToastViewport>
+        <ToastViewport aria-label={m.toast_notifications({}, { locale })}>
           <ToastList />
         </ToastViewport>
       </ToastPortal>

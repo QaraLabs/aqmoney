@@ -118,6 +118,9 @@ function askWorkerVersion(worker: WorkerLike): Promise<string | null> {
 
 async function handleWorkerUpdate(worker: WorkerLike, isWaiting: boolean) {
   const swVersion = await askWorkerVersion(worker);
+  // The worker may have taken control while answering. The controllerchange handler owns it then.
+  if (isWaiting && worker.state !== "installed") return;
+
   const build = currentBuildId();
   if (swVersion && build && swVersion === build) {
     // Already running this build (e.g. network-first navigation just loaded it): let a waiting
@@ -127,19 +130,19 @@ async function handleWorkerUpdate(worker: WorkerLike, isWaiting: boolean) {
   }
   if (!swVersion && !hadControllerAtStart) return;
 
-  const updateKey = swVersion ?? "update";
-  pendingVersion = updateKey;
-
   if (isWaiting) {
     waiting = worker;
     if (canAutoReload()) {
       worker.postMessage("skip-waiting");
+    } else {
+      updateReady.set(true);
     }
-    updateReady.set(true);
     return;
   }
 
   waiting = undefined;
+  const updateKey = swVersion ?? "update";
+  pendingVersion = updateKey;
   if (userRequestedReload) {
     userRequestedReload = false;
     reloadPage();
@@ -193,7 +196,7 @@ function attachGlobalWatchers() {
     () => {
       if (document.visibilityState !== "visible") return;
       if (updateReady.get() && canAutoReload()) {
-        if (waiting) {
+        if (waiting?.state === "installed") {
           applyUpdate();
           return;
         }

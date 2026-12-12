@@ -1,11 +1,10 @@
 import { WarningIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Field, FieldDescription, FieldError, FieldLabel } from "#/components/ui/field.tsx";
-import { Input } from "#/components/ui/input.tsx";
+import { Field, FieldDescription, FieldError, FieldTitle } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { readBackup, type BackupPreview } from "#/lib/backup-file.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -24,28 +23,52 @@ export function RestoreBackup({
   /** The data is in. */
   onRestored?: () => void;
 }) {
-  // undefined: no file chosen; null: the chosen file is not a backup
-  const [preview, setPreview] = useState<BackupPreview | null | undefined>(undefined);
+  const titleId = useId();
+  const fileNameId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  // A preview is absent while the file is read and null if it cannot be used.
+  const [selection, setSelection] = useState<{ file: File; preview?: BackupPreview | null }>();
+  const preview = selection?.preview;
   const restoring = useMutation({ mutationFn: restore, onSuccess: onRestored });
+  const busy = disabled || restoring.isPending;
+
+  const selectFile = async (file: File | undefined) => {
+    restoring.reset();
+    setSelection(file ? { file } : undefined);
+    if (!file) return;
+    const parsed = await file.text().then(readBackup, () => null);
+    // An earlier read must not replace the preview for a more recently selected file.
+    setSelection((current) =>
+      current?.file === file ? { file, preview: parsed ?? null } : current,
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4">
       <FieldDescription>{m.restore_description()}</FieldDescription>
-      <Field data-invalid={preview === null ? true : undefined}>
-        <FieldLabel htmlFor="restore-file">{m.restore_choose()}</FieldLabel>
-        <Input
-          id="restore-file"
+      <Field aria-labelledby={titleId} data-invalid={preview === null ? true : undefined}>
+        <FieldTitle id={titleId}>{m.restore_choose()}</FieldTitle>
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          disabled={busy}
+          aria-describedby={fileNameId}
+          onClick={() => input.current?.click()}
+        >
+          {m.restore_pick_file()}
+        </Button>
+        <input
+          ref={input}
           type="file"
           accept="application/json,.json"
-          disabled={disabled || restoring.isPending}
-          aria-invalid={preview === null ? true : undefined}
-          onChange={(event) => {
-            restoring.reset();
-            const chosen = event.target.files?.[0];
-            if (!chosen) return setPreview(undefined);
-            void chosen.text().then((text) => setPreview(readBackup(text) ?? null));
-          }}
+          disabled={busy}
+          hidden
+          onChange={(event) => void selectFile(event.target.files?.[0])}
         />
+        <FieldDescription id={fileNameId} role="status" className="wrap-anywhere">
+          {selection ? <bdi>{selection.file.name}</bdi> : m.restore_no_file()}
+        </FieldDescription>
         {preview === null && <FieldError>{m.restore_error_file()}</FieldError>}
         {preview && (
           <FieldDescription>
@@ -67,7 +90,7 @@ export function RestoreBackup({
       )}
       <Button
         size="lg"
-        disabled={!preview || disabled || restoring.isPending}
+        disabled={!preview || busy}
         onClick={() => preview && restoring.mutate(preview.file)}
       >
         {restoring.isPending && <Spinner data-icon="inline-start" />}

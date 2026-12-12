@@ -272,6 +272,8 @@ Three zones, left to right:
   Totals that sit in a line on wide screens become equal columns, label over figure.
 - **Demo.** The demo shows a slim note above the main zone, on every screen, with a way to leave
   it. The demo data is made up and kept in memory only.
+- **App updates.** If an edit postpones the reload, a note above the main zone offers Reload.
+  While a dialog or sheet is open, the note appears after it closes.
 
 In both themes the cards stand out from the page: near-black cards on black in dark, white cards
 on a light gray page in light. The page background is `background`; surfaces sit 12px apart (8px

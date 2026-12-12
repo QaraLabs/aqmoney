@@ -76,7 +76,7 @@ export function LinkPlanDialog({
             {m.plan_link_description({ date: formatDate(marker.date, locale) })}
           </DialogDescription>
         </DialogHeader>
-        <Command shouldFilter={false}>
+        <Command shouldFilter={false} label={m.tx_search_label()}>
           <CommandInput
             ref={input}
             value={query}

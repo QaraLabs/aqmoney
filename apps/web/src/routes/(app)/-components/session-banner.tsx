@@ -5,6 +5,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { Link, useLocation } from "@tanstack/react-router";
+import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
@@ -13,7 +14,7 @@ import { useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // A slim row above the screen while the session is not an ordinary one, or the app is not as usual:
-// a new version waits to be loaded (never swapped in by itself), or the device is offline, when the
+// an edit postponed a reload into a new version, or the device is offline, when the
 // screens show what it saved and a save cannot reach the server. In the demo: the data is
 // made up and changes are not kept, and leaving returns to the connect screen. Expired: ZenMoney
 // refused the stored token, so the screens show what this device saved, and signing in again
@@ -42,11 +43,13 @@ export function SessionBanner() {
 function UpdateBanner() {
   return (
     <Row
+      // A modal traps focus and intercepts clicks. Offer reload once the editor is closed.
+      className="in-[body:has(:is([role=dialog],[role=alertdialog])[data-open])]:hidden"
       icon={<ArrowClockwiseIcon />}
       note={m.pwa_update_banner()}
       shortNote={m.pwa_update_banner_short()}
     >
-      <Button variant="ghost" size="sm" onClick={applyUpdate}>
+      <Button type="button" variant="ghost" size="sm" onClick={applyUpdate}>
         {m.pwa_update_reload()}
       </Button>
     </Row>
@@ -88,11 +91,13 @@ function ExpiredBanner() {
 }
 
 function Row({
+  className,
   icon,
   note,
   shortNote,
   children,
 }: {
+  className?: string;
   icon: React.ReactElement;
   note: string;
   shortNote: string;
@@ -101,7 +106,10 @@ function Row({
   return (
     <div
       role="note"
-      className="flex min-h-12 items-center gap-3 rounded-2xl bg-surface py-1.5 pr-1.5 pl-5 type-label font-normal text-foreground max-sm:mx-2 max-sm:min-h-10 max-sm:gap-2 max-sm:py-0.5 max-sm:pl-3.5"
+      className={cn(
+        "flex min-h-12 items-center gap-3 rounded-2xl bg-surface py-1.5 pr-1.5 pl-5 type-label font-normal text-foreground max-sm:mx-2 max-sm:min-h-10 max-sm:gap-2 max-sm:py-0.5 max-sm:pl-3.5",
+        className,
+      )}
     >
       <span aria-hidden className="flex shrink-0 text-muted-foreground [&_svg]:size-[18px]">
         {icon}
