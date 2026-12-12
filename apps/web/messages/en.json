@@ -1061,7 +1061,7 @@
   "members_main": "Main",
   "members_you": "You",
   "members_add": "Add a member",
-  "members_add_description": "They sign in on this server’s own page with this email and password, and can change the password there.",
+  "members_add_description": "They sign in on this server’s own page with this email and password. There is no reset by email: you can set a new password for them here.",
   "members_name": "Name",
   "members_email": "Email",
   "members_password": "Password",
