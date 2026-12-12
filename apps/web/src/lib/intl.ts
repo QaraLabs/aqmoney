@@ -52,7 +52,9 @@ export function kazakhDateFormat(options: Intl.DateTimeFormatOptions): DateForma
     (month === "short" ? SHORT_MONTHS : MONTHS).split(" ")[p.month] ?? "";
   const weekdayName = (p: Parts) => WEEKDAYS.split(" ")[p.weekday] ?? "";
   const dayMonth = (p: Parts) => (has.day ? `${p.day} ${monthName(p)}` : monthName(p));
-  const withYear = (p: Parts, text: string) => (has.year ? `${p.year} ж. ${text}` : text);
+  const yearText = (p: Parts) =>
+    options.year === "2-digit" ? String(p.year % 100).padStart(2, "0") : String(p.year);
+  const withYear = (p: Parts, text: string) => (has.year ? `${yearText(p)} ж. ${text}` : text);
 
   const format = (value: Date | number = Date.now()) => {
     const p = parts(value);

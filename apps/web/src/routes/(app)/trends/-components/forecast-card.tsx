@@ -33,6 +33,7 @@ import { Stat, StatGroup, StatLabel, StatValue } from "#/components/stat.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { formatDate } from "#/lib/format-date.ts";
+import { dateFormat } from "#/lib/intl.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { fromUnits, type CurrencyInfo } from "#/lib/money.ts";
@@ -104,7 +105,7 @@ export function ForecastCard({
   );
 
   const definition = useMemo(() => {
-    const axis = new Intl.DateTimeFormat(locale, {
+    const axis = dateFormat(locale, {
       timeZone: "UTC",
       month: "short",
       year: "2-digit",
