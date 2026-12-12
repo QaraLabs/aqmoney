@@ -47,12 +47,15 @@ export function CategoryTrend({
   months,
   since,
   selected,
+  focusedGroup,
   ledger,
 }: {
   months: readonly MonthBreakdown[];
   /** The ledger's first period; earlier ones are left out of the average. */
   since: Month | undefined;
   selected: Month;
+  /** Optional group key highlighted from What changed. */
+  focusedGroup?: string | null;
   ledger: Ledger;
 }) {
   const locale = useSelector(localeAtom);
@@ -113,7 +116,15 @@ export function CategoryTrend({
           states: [
             {
               when: (ctx) =>
-                ctx.datum.month !== selected && ctx.focus.primary.datum.month !== ctx.datum.month,
+                focusedGroup != null &&
+                ctx.datum.group !== (focusedGroup === "" ? "\u0000none" : focusedGroup),
+              style: { fillOpacity: 0.16 },
+            },
+            {
+              when: (ctx) =>
+                focusedGroup == null &&
+                ctx.datum.month !== selected &&
+                ctx.focus.primary.datum.month !== ctx.datum.month,
               style: { fillOpacity: 0.4 },
             },
           ],
@@ -153,7 +164,7 @@ export function CategoryTrend({
         offset: 12,
       },
     });
-  }, [months, since, unit, current, selected, ledger, locale]);
+  }, [months, since, unit, current, selected, focusedGroup, ledger, locale]);
 
   return (
     <ChartFrame>

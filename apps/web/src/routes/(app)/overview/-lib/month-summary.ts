@@ -38,6 +38,8 @@ export interface ExpensesStat extends Stat {
   readonly optional: Money;
   /** Expenses as a part of the month's income (0.7 for 70%); null when nothing came in. */
   readonly ofIncome: number | null;
+  /** Same ratio for the comparison base; null when the base had no income. */
+  readonly previousOfIncome: number | null;
 }
 
 /**
@@ -170,12 +172,21 @@ export function monthSummary(
     const base = averageMoney(ctx.rates.base, before.map(pick));
     return { total: current, change: base === null ? null : change(current, base) };
   };
+  const avgIncome = averageMoney(
+    ctx.rates.base,
+    before.map((t) => t.income),
+  );
+  const avgExpenses = averageMoney(
+    ctx.rates.base,
+    before.map((t) => t.expenses),
+  );
   return {
     income: stat(now.income, (t) => t.income),
     expenses: {
       ...stat(now.expenses, (t) => t.expenses),
       optional: now.optional,
       ofIncome: ratio(now.expenses, now.income),
+      previousOfIncome: avgExpenses && avgIncome ? ratio(avgExpenses, avgIncome) : null,
     },
     loans: {
       ...stat(now.repaid, (t) => t.repaid),

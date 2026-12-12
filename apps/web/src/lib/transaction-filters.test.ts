@@ -64,6 +64,17 @@ describe("filters", () => {
     expect(matches({ uncategorised: true }, { ...groceries, tag: null })).toBe(true);
     expect(matches({ uncategorised: true }, { ...groceries, tag: ["deleted"] })).toBe(true);
     expect(matches({ uncategorised: true })).toBe(false);
+    expect(matches({ inBalance: true }, groceries)).toBe(true);
+    expect(
+      matches(
+        { inBalance: true },
+        {
+          ...groceries,
+          outcomeAccount: demoIds.account.deposit,
+          incomeAccount: demoIds.account.deposit,
+        },
+      ),
+    ).toBe(false);
   });
 
   it("never count a transfer or a debt as uncategorised", () => {

@@ -1,6 +1,6 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
 import { comparedName, comparedPhrase } from "#/components/compare-picker.tsx";
@@ -52,6 +52,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const optional = kind === "expense" && search.optional === true;
   const by = search.by ?? "category";
   const chart = search.chart ?? "donut";
+  const [focusedGroup, setFocusedGroup] = useState<string | null>(null);
   const last = stripEnd(month, now, unit);
   const count = STRIP_PERIODS[unit];
   const first = shiftUnit(last, 1 - count, unit);
@@ -217,6 +218,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
                     months={data.months}
                     since={since}
                     selected={selected}
+                    focusedGroup={focusedGroup}
                     ledger={ledger}
                   />
                 ) : undefined
@@ -233,6 +235,12 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
           compared={data.compared}
           sameDays={days !== undefined}
           comparedName={comparedName(month, compared, locale)}
+          selectedGroup={focusedGroup}
+          onSelectGroup={(key) => {
+            const next = focusedGroup === key ? null : key;
+            setFocusedGroup(next);
+            if (next !== null && chart !== "trend") set({ chart: "trend" });
+          }}
           ledger={ledger}
         />
       }

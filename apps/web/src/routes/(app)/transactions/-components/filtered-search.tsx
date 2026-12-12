@@ -3,6 +3,7 @@ import {
   ArrowsDownUpIcon,
   MagnifyingGlassIcon,
   ReceiptIcon,
+  ScalesIcon,
   TrayIcon,
   StorefrontIcon,
   TagIcon,
@@ -53,8 +54,8 @@ import { accountLabel, categoryLabel, typeLabel } from "../-lib/filter-labels.ts
 // closes the list, then drops a started token, then clears the text, then leaves the field.
 
 type ValueField = "types" | "accounts" | "categories" | "payees";
-type FlagField = "uncategorised" | "refunds" | "receipts";
-const FLAG_FIELDS: readonly FlagField[] = ["uncategorised", "refunds", "receipts"];
+type FlagField = "uncategorised" | "refunds" | "receipts" | "inBalance";
+const FLAG_FIELDS: readonly FlagField[] = ["inBalance", "uncategorised", "refunds", "receipts"];
 const isFlag = (field: ValueField | FlagField): field is FlagField =>
   (FLAG_FIELDS as readonly string[]).includes(field);
 
@@ -77,6 +78,7 @@ const FIELDS: { field: ValueField | FlagField; label: () => string; icon: Icon }
   { field: "accounts", label: m.search_key_account, icon: WalletIcon },
   { field: "categories", label: m.search_key_category, icon: TagIcon },
   { field: "payees", label: m.search_key_payee, icon: StorefrontIcon },
+  { field: "inBalance", label: m.tx_filter_in_balance, icon: ScalesIcon },
   { field: "uncategorised", label: m.tx_filter_uncategorised, icon: TrayIcon },
   { field: "refunds", label: m.tx_filter_refunds, icon: ArrowUUpLeftIcon },
   { field: "receipts", label: m.tx_filter_receipts, icon: ReceiptIcon },

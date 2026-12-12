@@ -6,6 +6,7 @@ import {
   FunnelSimpleIcon,
   QuestionIcon,
   ReceiptIcon,
+  ScalesIcon,
   SquaresFourIcon,
   StorefrontIcon,
   WalletIcon,
@@ -77,7 +78,7 @@ import {
 // tokens in the search, a link and the menu always agree.
 
 type ValueField = "types" | "accounts" | "categories" | "payees";
-type FlagField = "uncategorised" | "refunds" | "receipts";
+type FlagField = "uncategorised" | "refunds" | "receipts" | "inBalance";
 
 const FIELDS: { field: ValueField; label: () => string; icon: Icon }[] = [
   { field: "accounts", label: m.search_key_account, icon: WalletIcon },
@@ -87,6 +88,7 @@ const FIELDS: { field: ValueField; label: () => string; icon: Icon }[] = [
 ];
 
 const FLAGS: { field: FlagField; label: () => string; icon: Icon }[] = [
+  { field: "inBalance", label: m.tx_filter_menu_in_balance, icon: ScalesIcon },
   { field: "uncategorised", label: m.tx_filter_menu_uncategorised, icon: QuestionIcon },
   { field: "refunds", label: m.tx_filter_menu_refunds, icon: ArrowUUpLeftIcon },
   { field: "receipts", label: m.tx_filter_menu_receipts, icon: ReceiptIcon },
