@@ -1,5 +1,6 @@
 "use client";
 
+import { m } from "#/shared/i18n/messages.js";
 import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
@@ -17,6 +18,7 @@ import { MagnifyingGlassIcon, CheckIcon } from "@phosphor-icons/react";
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
     <CommandPrimitive
+      label={m.palette_title()}
       data-slot="command"
       className={cn(
         "flex size-full flex-col overflow-hidden rounded-2xl bg-popover p-1.5 text-popover-foreground",
@@ -28,8 +30,8 @@ function Command({ className, ...props }: React.ComponentProps<typeof CommandPri
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title = m.palette_title(),
+  description = m.palette_description(),
   children,
   className,
   showCloseButton = false,
@@ -86,6 +88,7 @@ function CommandInput({
 function CommandList({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.List>) {
   return (
     <CommandPrimitive.List
+      label={m.command_results()}
       data-slot="command-list"
       className={cn(
         "no-scrollbar max-h-96 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",

@@ -16,10 +16,10 @@ describe("sync with ZenMoney errors", () => {
     expect(say(409, { error: "not_linked" })).toBe(m.zsync_error_not_linked());
     expect(say(422, { error: "zenmoney_token_rejected" })).toBe(m.auth_error_token());
     expect(say(422, { error: "zenmoney_rejected", message: "bad tag" })).toBe(
-      m.zsync_error_rejected({ detail: "bad tag" }),
+      m.zsync_error_rejected(),
     );
     expect(say(422, { error: "invalid_zenmoney_data", message: "account.id" })).toBe(
-      m.zsync_error_data({ detail: "account.id" }),
+      m.zsync_error_data(),
     );
     expect(say(502, { error: "zenmoney_unavailable" })).toBe(m.zsync_error_unavailable());
     expect(say(413, { error: "zenmoney_account_too_large" })).toBe(m.zsync_error_too_large());

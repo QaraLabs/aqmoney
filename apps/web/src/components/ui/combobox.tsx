@@ -12,6 +12,7 @@ import {
   InputGroupInput,
 } from "#/components/ui/input-group.tsx";
 import { CaretDownIcon, XIcon, CheckIcon } from "@phosphor-icons/react";
+import { m } from "#/shared/i18n/messages.js";
 
 const Combobox = ComboboxPrimitive.Root;
 
@@ -43,6 +44,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
   return (
     <ComboboxPrimitive.Clear
       data-slot="combobox-clear"
+      aria-label={m.combobox_clear()}
       render={<InputGroupButton variant="ghost" size="icon-xs" />}
       className={cn(className)}
       {...props}
@@ -77,6 +79,7 @@ function ComboboxInput({
               variant="ghost"
               render={<ComboboxTrigger />}
               data-slot="input-group-button"
+              aria-label={m.combobox_options()}
               className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
               disabled={disabled}
             />

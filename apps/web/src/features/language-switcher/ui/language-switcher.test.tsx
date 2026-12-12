@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
+import { useSelector } from "@tanstack/react-store";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vite-plus/test";
+
+import { Spinner } from "#/components/ui/spinner.tsx";
+import { Toaster } from "#/components/ui/toast.tsx";
+import { localeAtom } from "#/lib/locale.ts";
 
 import { LanguageSwitcher } from "./language-switcher.tsx";
 
@@ -13,17 +18,36 @@ afterEach(() => {
   document.cookie = "PARAGLIDE_LOCALE=; max-age=0; path=/";
 });
 
-test("switching to Russian re-renders messages without reloading the page", async () => {
+function LocalizedView() {
+  const locale = useSelector(localeAtom);
+  return (
+    <>
+      <LanguageSwitcher />
+      <Spinner key={locale} />
+    </>
+  );
+}
+
+test("switching languages updates interface text and accessible names without reloading", async () => {
   const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
 
   await act(async () => {
-    root.render(<LanguageSwitcher />);
+    root.render(
+      <Toaster>
+        <LocalizedView />
+      </Toaster>,
+    );
   });
   const title = () => container.querySelector("[data-slot=field-label]")?.textContent;
+  const loading = () => container.querySelector('[role="status"]')?.getAttribute("aria-label");
+  const notifications = () =>
+    document.querySelector("[data-slot=toast-viewport]")?.getAttribute("aria-label");
   expect(title()).toBe("Language");
+  expect(loading()).toBe("Loading");
+  expect(notifications()).toBe("Notifications");
 
   const russian = [...container.querySelectorAll("button")].find(
     (button) => button.textContent === "Русский",
@@ -34,8 +58,24 @@ test("switching to Russian re-renders messages without reloading the page", asyn
   });
 
   expect(title()).toBe("Язык");
+  expect(loading()).toBe("Загрузка");
+  expect(notifications()).toBe("Уведомления");
   expect(russian.getAttribute("aria-pressed")).toBe("true");
   expect(document.cookie).toContain("PARAGLIDE_LOCALE=ru");
+
+  const english = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === "English",
+  );
+  if (!english) throw new Error("The switcher offers no English option");
+  await act(async () => {
+    english.click();
+  });
+
+  expect(title()).toBe("Language");
+  expect(loading()).toBe("Loading");
+  expect(notifications()).toBe("Notifications");
+  expect(english.getAttribute("aria-pressed")).toBe("true");
+  expect(document.cookie).toContain("PARAGLIDE_LOCALE=en");
   expect(reload).not.toHaveBeenCalled();
 
   await act(async () => {
