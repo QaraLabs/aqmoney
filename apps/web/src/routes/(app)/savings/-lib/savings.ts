@@ -374,11 +374,6 @@ export interface SavingsAccountRow {
   readonly share: number | null;
   /** Converted value change over the period, exchange-rate change included. */
   readonly change: Money;
-  readonly changeRatio: number | null;
-  /** Native balance change over the period. */
-  readonly nativeChange: Money;
-  /** Converted value at each point of the series. */
-  readonly sparkline: readonly Money[];
   readonly rates: RateNote;
 }
 
@@ -391,17 +386,12 @@ export function savingsAccounts(series: SavingsSeries, rates: RateTable): Saving
   const last = series.points.at(-1);
   if (!first || !last) return [];
   return series.accounts.flatMap((account) => {
-    const sparkline = series.points.map(
-      (p) => p.byAccount.get(account.id) ?? { units: 0, instrument: series.currency },
-    );
-    const natives = series.points.map(
-      (p) => p.native.get(account.id) ?? { units: 0, instrument: account.instrument },
-    );
-    if (natives.every((n) => n.units === 0)) return [];
-    const value = sparkline.at(-1) ?? { units: 0, instrument: series.currency };
-    const opening = sparkline[0] ?? value;
-    const native = natives.at(-1) ?? { units: 0, instrument: account.instrument };
-    const nativeOpening = natives[0] ?? native;
+    const held = series.points.map((p) => p.native.get(account.id));
+    if (held.every((n) => !n?.units)) return [];
+    const none = { units: 0, instrument: series.currency };
+    const value = last.byAccount.get(account.id) ?? none;
+    const opening = first.byAccount.get(account.id) ?? none;
+    const native = held.at(-1) ?? { units: 0, instrument: account.instrument };
     return [
       {
         account,
@@ -409,9 +399,6 @@ export function savingsAccounts(series: SavingsSeries, rates: RateTable): Saving
         value,
         share: ratio(value, last.total),
         change: subtractMoney(value, opening),
-        changeRatio: change(value, opening),
-        nativeChange: subtractMoney(native, nativeOpening),
-        sparkline,
         rates: noteOf([convertAt(native, last.date, rates)]),
       },
     ];

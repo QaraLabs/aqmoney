@@ -375,11 +375,18 @@ describe("savings series, headline and accounts", () => {
       value: kzt(116000),
       share: 116000 / 247760,
       change: kzt(16000),
-      nativeChange: kzt(16000),
     });
-    expect(rows[1]).toMatchObject({ change: kzt(71760 - 50000), changeRatio: 21760 / 50000 });
-    expect(rows[2]).toMatchObject({ changeRatio: null, rates: { currentRate: true } });
-    expect(rows[0]?.sparkline).toHaveLength(series.points.length);
+    expect(rows[1]).toMatchObject({ change: kzt(71760 - 50000) });
+    expect(rows[2]).toMatchObject({ rates: { currentRate: true } });
+  });
+
+  it("explains one account alone: its parts add up to its change, its own spread included", () => {
+    for (const row of savingsAccounts(series, kztRates)) {
+      const own = input({ savingsIds: new Set([row.account.id]) });
+      expect(savingsSeries(own).points.at(-1)?.total).toEqual(row.value);
+      const parts = savingsWaterfall(own).buckets.reduce((sum, b) => sum + b.value.units, 0);
+      expect(parts).toBe(row.change.units);
+    }
   });
 
   it("is flat zero without savings and finds where All starts", () => {

@@ -2,7 +2,7 @@ import { PiggyBankIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { ChartLegend, ChartLegendItem } from "#/components/charts/chart-legend.tsx";
@@ -74,6 +74,7 @@ import {
   savingsWaterfall,
 } from "../-lib/savings.ts";
 import { GROWTH_VIEWS, type GrowthView, type WaterfallKind } from "../-lib/view.ts";
+import { AccountSheetBody } from "./account-sheet.tsx";
 import { BucketSheetBody } from "./bucket-sheet.tsx";
 import { GrowthChart, growthParts, type GrowthSeries } from "./growth-chart.tsx";
 import { Movements } from "./movements.tsx";
@@ -263,6 +264,7 @@ function Savings({ ledger }: { ledger: Ledger }) {
       period={range}
       view={view}
       openBucket={search.bucket}
+      openAccount={search.open}
       savingsIds={savingsIds}
       accounts={accounts}
       header={header}
@@ -281,6 +283,7 @@ function SavingsBody({
   period,
   view,
   openBucket,
+  openAccount,
   savingsIds,
   accounts,
   header,
@@ -294,6 +297,7 @@ function SavingsBody({
   period: DateRange;
   view: GrowthView;
   openBucket: WaterfallKind | undefined;
+  openAccount: string | undefined;
   savingsIds: ReadonlySet<string>;
   accounts: readonly Account[];
   header: React.ReactNode;
@@ -306,6 +310,7 @@ function SavingsBody({
   const locale = useSelector(localeAtom);
   const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("savings"));
   const queryClient = useQueryClient();
+  const sheet = useRef<HTMLDivElement>(null);
   const transactions = useTransactions().data;
   const interestTags = useMemo(() => interestTagIds(ledger.tags), [ledger]);
   const currencyId = base.id;
@@ -389,6 +394,8 @@ function SavingsBody({
   const interest = bucket("interest");
   const exchange = bucket("exchange-rate");
   const opened = openBucket ? waterfall.buckets.find((b) => b.kind === openBucket) : undefined;
+
+  const account = opened ? undefined : data.accounts.find((r) => r.account.id === openAccount);
 
   return (
     <>
@@ -567,14 +574,23 @@ function SavingsBody({
         </CardContent>
       </Card>
 
-      {/* one row, one height: Movements fits What changed and scrolls inside it */}
+      {/* one row, one height: Movements fits the two cards beside it and scrolls inside it */}
       <div className="grid gap-3 max-sm:gap-2 xl:grid-cols-2">
-        <WhatChanged
-          waterfall={waterfall}
-          currency={currency}
-          hidden={hidden}
-          onOpen={(kind) => set({ bucket: kind })}
-        />
+        <div className="flex min-w-0 flex-col gap-3 max-sm:gap-2">
+          <SavingsAccounts
+            rows={data.accounts}
+            opened={account?.account.id}
+            ledger={ledger}
+            hidden={hidden}
+            onEdit={onEdit}
+          />
+          <WhatChanged
+            waterfall={waterfall}
+            currency={currency}
+            hidden={hidden}
+            onOpen={(kind) => set({ bucket: kind, open: undefined })}
+          />
+        </div>
         <Movements
           movements={data.movements}
           filters={movementsFilters}
@@ -583,24 +599,31 @@ function SavingsBody({
           hidden={hidden}
         />
       </div>
-
-      <SavingsAccounts
-        rows={data.accounts}
-        ledger={ledger}
-        currency={currency}
-        hidden={hidden}
-        onEdit={onEdit}
-      />
       {dialog}
 
       <Sheet
-        open={opened !== undefined}
-        onOpenChange={(open) => !open && set({ bucket: undefined })}
+        open={opened !== undefined || account !== undefined}
+        onOpenChange={(open) => !open && set({ bucket: undefined, open: undefined })}
       >
-        <SheetContent className="flex flex-col gap-0 data-[side=right]:w-pane data-[side=right]:max-w-full">
+        <SheetContent
+          ref={sheet}
+          // not the first thing in it: focus on its chart would open a tooltip over the figures
+          initialFocus={sheet}
+          className="flex flex-col gap-0 data-[side=right]:w-pane data-[side=right]:max-w-full"
+        >
           {opened && (
             <BucketSheetBody
               bucket={opened}
+              input={data.input}
+              ledger={ledger}
+              currency={currency}
+              hidden={hidden}
+            />
+          )}
+          {account && (
+            <AccountSheetBody
+              key={account.account.id}
+              row={account}
               input={data.input}
               ledger={ledger}
               currency={currency}

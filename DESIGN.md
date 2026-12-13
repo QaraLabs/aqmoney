@@ -303,7 +303,7 @@ tab, a copied URL. The policy lives in one place, the history the router writes 
 - **Screens push.** The rail, the phone bar, More, the palette, Option and a digit, the logo:
   each move is an entry, and Back returns to the screen before.
 - **A detail pushes when it opens.** An open transaction (`open`, new or a copy), the day picked
-  on the Overview chart (`day`) and a transaction opened from its list, a Savings waterfall bar's sheet (`bucket`), a category or payee
+  on the Overview chart (`day`) and a transaction opened from its list, a Savings waterfall bar's sheet (`bucket`) or account (`open`), a category or payee
   open in its editor (`open` on Categories and Payees). Switching to
   another one replaces it, so Back closes the detail rather than stepping through each one.
   Closing it with its × or Esc steps back when the entry before is this screen without it (so
@@ -1081,9 +1081,14 @@ Everything is shown in one display currency with daily historical rates.
    withdrawal gold, chip and amount alike, as in Transactions. A contribution naming the
    income it came from, a withdrawal naming the expenses it paid for, and repayment chains need
    an attribution ZenMoney does not record; they are designed but not built.
-5. **Accounts.** One row per savings account: native balance, converted balance, share of the
-   total, change over the period, and a sparkline. Archived accounts are hidden behind a "Show
-   archived" / "Hide archived" button under the list; shown, each is marked Archived.
+5. **Accounts.** Right under the growth chart, over What changed, with Movements beside the two. One
+   row per savings account, the largest by value first: its name and its balance in its own
+   currency, nothing else. A row opens the rest in a sheet (`open` in the URL): the balance, what it
+   is worth in the display currency with the rate's date (left out when the two are the same
+   currency), its value over the period as one line, and what changed it, counted as What changed
+   counts but for this account alone, so the parts add up to its change. Then its share of the
+   total, its interest rate, and a link to its transactions. Archived accounts are hidden behind a
+   "Show archived" / "Hide archived" button under the list; shown, each is marked Archived.
 
 ### Plans
 

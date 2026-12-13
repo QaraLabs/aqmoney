@@ -119,6 +119,7 @@ export function GrowthChart({
   showArchived,
   currency,
   hidden,
+  account,
 }: {
   series: SavingsSeries;
   view: GrowthView;
@@ -129,6 +130,8 @@ export function GrowthChart({
   currency: CurrencyInfo;
   /** Savings are hidden: axis labels and every figure become dots. */
   hidden: boolean;
+  /** The series is this one account's, in its sheet: a lower chart that reads its value alone. */
+  account?: string;
 }) {
   const locale = useSelector(localeAtom);
   const rows = useMemo(
@@ -304,11 +307,15 @@ export function GrowthChart({
     <ChartFrame>
       <Chart
         definition={definition}
-        height={300}
-        initialWidth={900}
-        ariaLabel={m.savings_growth_label({ currency: currency.shortTitle })}
+        height={account === undefined ? 300 : 180}
+        initialWidth={account === undefined ? 900 : 372}
+        ariaLabel={
+          account === undefined
+            ? m.savings_growth_label({ currency: currency.shortTitle })
+            : m.savings_account_label({ account, currency: currency.shortTitle })
+        }
         ariaDescription={
-          first && last
+          first && last && account === undefined
             ? m.savings_growth_description({
                 from: formatDate(first.date, locale),
                 to: formatDate(last.date, locale),
@@ -326,6 +333,7 @@ export function GrowthChart({
               names={names}
               currency={currency}
               hidden={hidden}
+              alone={account !== undefined}
             />
           );
         }}
@@ -341,6 +349,7 @@ function GrowthTooltip({
   names,
   currency,
   hidden,
+  alone,
 }: {
   point: SavingsPoint;
   view: GrowthView;
@@ -349,12 +358,15 @@ function GrowthTooltip({
   names: ReadonlyMap<string, string>;
   currency: CurrencyInfo;
   hidden: boolean;
+  /** One account's value, with nothing to break it into. */
+  alone: boolean;
 }) {
   const locale = useSelector(localeAtom);
   const growth = subtractMoney(point.total, point.contributed);
   // the total view still names every account, without swatches: it draws no part of its own
-  const lines =
-    view === "total"
+  const lines = alone
+    ? []
+    : view === "total"
       ? [...point.byAccount]
           .filter(([id]) => names.has(id))
           .map(([id, value]) => ({ id, value, color: undefined }))
@@ -373,28 +385,35 @@ function GrowthTooltip({
             </ChartTooltipRow>
           ),
       )}
-      <ChartTooltipRow total>
+      <ChartTooltipRow total={!alone}>
         <ChartSwatch color={money.savings} />
-        <ChartTooltipLabel>{m.savings_total()}</ChartTooltipLabel>
+        <ChartTooltipLabel>
+          {alone ? m.savings_account_value() : m.savings_total()}
+        </ChartTooltipLabel>
         <Amount value={point.total} currency={currency} size="label" hidden={hidden} />
       </ChartTooltipRow>
-      <ChartTooltipRow>
-        <ChartSwatch color={money.muted} shape="dashed" />
-        <ChartTooltipLabel>{m.savings_contributed()}</ChartTooltipLabel>
-        <Amount value={point.contributed} currency={currency} size="label" hidden={hidden} />
-      </ChartTooltipRow>
-      <ChartTooltipRow>
-        <ChartSwatch color={money.savings} shape="block" className="opacity-40" />
-        <ChartTooltipLabel>{m.savings_growth()}</ChartTooltipLabel>
-        <Amount
-          value={growth}
-          currency={currency}
-          size="label"
-          tone={growth.units < 0 ? "plain" : "income"}
-          signed
-          hidden={hidden}
-        />
-      </ChartTooltipRow>
+      {!alone && (
+        <>
+          {" "}
+          <ChartTooltipRow>
+            <ChartSwatch color={money.muted} shape="dashed" />
+            <ChartTooltipLabel>{m.savings_contributed()}</ChartTooltipLabel>
+            <Amount value={point.contributed} currency={currency} size="label" hidden={hidden} />
+          </ChartTooltipRow>
+          <ChartTooltipRow>
+            <ChartSwatch color={money.savings} shape="block" className="opacity-40" />
+            <ChartTooltipLabel>{m.savings_growth()}</ChartTooltipLabel>
+            <Amount
+              value={growth}
+              currency={currency}
+              size="label"
+              tone={growth.units < 0 ? "plain" : "income"}
+              signed
+              hidden={hidden}
+            />
+          </ChartTooltipRow>
+        </>
+      )}
       {point.rates.rateDate !== null && (
         <ChartTooltipNote>
           {point.rates.currentRate
