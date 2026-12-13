@@ -16,7 +16,7 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { keyedSelection, whenSelected } from "@tanstack/charts/selection";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
-import { XIcon } from "@phosphor-icons/react";
+import { hiddenGroups } from "#/lib/device-preferences.ts";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useSelector } from "@tanstack/react-store";
 import { useMemo, useRef, useState } from "react";
@@ -36,13 +36,13 @@ import {
 import {
   ChartTooltip,
   ChartTooltipLabel,
-  ChartTooltipNote,
+  ChartTooltipSummary,
   ChartTooltipRow,
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import { Button } from "#/components/ui/button.tsx";
-import { formatDate, formatDay, formatShortDate } from "#/lib/format-date.ts";
+
+import { formatDay, formatShortDate } from "#/lib/format-date.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { fromUnits, negate, sumMoney, type CurrencyInfo } from "#/lib/money.ts";
@@ -52,39 +52,8 @@ import { m } from "#/shared/i18n/messages.js";
 
 import type { PlannedDay, SpendingDay } from "../-lib/spending.ts";
 
-// Spending this month (DESIGN.md, Overview): the running total of the month's expenses as a line,
-// over the month before as a dashed line, day against day. Hover reads out the day: spent that day,
-// so far, and the month before by the same day.
-//
-// Clicking a day (or Enter on it) selects it, and the list below shows its transactions. The
-// selection is the URL's `day`, held here through the library's keyed selection: a solid rule at
-// the day, a filled dot on the line, its tick in bold, and a pinned read-out with a clear button
-// beside the rule. Hover still draws its lighter crosshair and tooltip on top. Clicking the day
-// again, Esc in the chart and the read-out's × clear it; while a day is selected the arrow keys
-// move it.
-//
-// Dragging across days picks a range of them (`day` to `to` in the URL), and so do Shift and the
-// arrow keys from a selected day: the spending between them shaded under the line, a rule at each
-// end, both ticks in bold, and the read-out saying what the range spent. The drag is the page's
-// own gesture over the chart's focus: the day under the pointer is the chart's nearest day, so a
-// drag snaps to days as hovering does.
-//
-// In the current or a coming month, the days ahead continue as a dotted line: what was spent plus
-// the expenses ZenMoney's planned operations still hold, and hovering such a day reads out the
-// plan through it: expenses, income and the net moved to savings.
-//
-// Categories picked in the chips above the chart each add a line in their colour, solid through
-// today, over their month before dashed in a quieter step of it. They are context for the month's
-// line, which still owns hover, the selection and the plan; hovering a day reads them out too.
-//
-// In the month running now, today and the month's last day also read out what will be free at its
-// end (`periodEnd`): the in-balance accounts now plus what the plan still does to them, and under
-// it that plan, signed. It is a balance, not spending, so it has no line of its own on this chart.
-//
-// The solid line stops at today. Its end is marked as today: a filled dot on the line and a "Today"
-// tick under it, so the chart reads as a month in progress. A selected today keeps the selection's
-// marks alone.
-
+// Category overlays are decorative. Each day owns a single tooltip and selection target.
+// A past day filters the ledger, a future day opens Schedule, and a drag selects a range.
 const ordered = (a: string, b: string) => (a <= b ? ([a, b] as const) : ([b, a] as const));
 
 /** The plan's dots: shorter than the month before's dashes, so the two read apart. */
@@ -113,32 +82,32 @@ export interface CategoryLine {
 }
 
 export function SpendingChart({
-  current,
   categories,
+  periodEnd,
+  current,
   planned,
   previous,
   daysInMonth,
   currency,
   monthName,
   previousName,
-  periodEnd,
   day,
   to,
   onDayChange,
   onRangeChange,
+  onPlannedDay,
 }: {
-  current: readonly SpendingDay[];
-  /** The categories picked to draw beside the month's line, in the chips' order. */
   categories: readonly CategoryLine[];
+  periodEnd: PeriodEnd | null;
+  current: readonly SpendingDay[];
   /** The days ahead by the plan, after the last of `current`; empty for a month that has ended. */
   planned: readonly PlannedDay[];
   previous: readonly SpendingDay[];
   daysInMonth: number;
   currency: CurrencyInfo;
   monthName: string;
-  previousName: string;
-  /** What is free at the end of the month running now; null for another month. */
-  periodEnd: PeriodEnd | null;
+  /** What the month is compared with; none without a comparison. */
+  previousName: string | undefined;
   /** The selected day, or the first of a selected range, as the URL holds it. */
   day: string | undefined;
   /** The last day of a selected range. */
@@ -146,6 +115,8 @@ export function SpendingChart({
   onDayChange: (date: string | undefined) => void;
   /** A range picked by dragging or with Shift and the arrows; its first and last day, in order. */
   onRangeChange: (from: string, to: string) => void;
+  /** A day still ahead was picked. */
+  onPlannedDay: (date: string) => void;
 }) {
   const locale = useSelector(localeAtom);
   const frame = useRef<HTMLDivElement>(null);
@@ -153,8 +124,7 @@ export function SpendingChart({
   const focused = useRef<Point | null>(null);
   const interaction = useRef<ChartInteractionController<Point, number, number> | null>(null);
   const pinPoint = useRef<ChartPoint<Point, number, number> | null>(null);
-  // where the selected day sits in the plot, measured from the rendered scene
-  const [pin, setPin] = useState<{ x: number; top: number; width: number } | null>(null);
+  const hidden = useSelector(hiddenGroups.atom);
   // A drag across days: the day it started on and the day under the pointer now. `dragged` stays
   // set until the click that ends the drag, so that click does not also pick a single day.
   const dragFrom = useRef<string | null>(null);
@@ -165,34 +135,6 @@ export function SpendingChart({
   const range = drag ? ordered(drag.from, drag.to) : day && to ? ([day, to] as const) : null;
   // a range's end, the day the pin and the arrows work from
   const anchor = range ? range[0] : day;
-  const selected = range ? undefined : current.find((c) => c.date === day);
-  const selectedPlan = range || selected ? undefined : planned.find((p) => p.date === day);
-  const inRange = range ? current.filter((c) => c.date >= range[0] && c.date <= range[1]) : [];
-  const pinned = range
-    ? {
-        date: `${formatShortDate(range[0], locale)} – ${formatShortDate(range[1], locale)}`,
-        amount: sumMoney(
-          current[0]?.spent.instrument ?? 0,
-          inRange.map((c) => c.spent),
-        ),
-        label: m.overview_pin_those_days(),
-      }
-    : selected
-      ? {
-          date: formatShortDate(selected.date, locale),
-          amount: selected.spent,
-          label: m.overview_pin_that_day(),
-        }
-      : selectedPlan
-        ? {
-            date: formatShortDate(selectedPlan.date, locale),
-            amount: sumMoney(selectedPlan.expenses.instrument, [
-              selectedPlan.expenses,
-              selectedPlan.budget,
-            ]),
-            label: m.overview_pin_planned(),
-          }
-        : undefined;
   const select = (date: string | undefined) => {
     if (date !== day || to !== undefined) onDayChange(date);
   };
@@ -261,6 +203,10 @@ export function SpendingChart({
           dragged.current = false;
           return;
         }
+        if (reason.type === "select" && next !== null && ahead.some((p) => p.key === next)) {
+          onPlannedDay(next);
+          return;
+        }
         onDayChange(
           reason.type === "select" && (next !== day || range) ? (next ?? undefined) : undefined,
         );
@@ -316,6 +262,7 @@ export function SpendingChart({
             { match: "x" },
           ),
         ]),
+
         decorative(
           lineY(before, {
             x: "day",
@@ -427,32 +374,36 @@ export function SpendingChart({
       },
     });
   }, [
-    current,
     categories,
+    current,
     planned,
     previous,
     daysInMonth,
     locale,
     day,
     onDayChange,
+    onPlannedDay,
     range?.[0],
     range?.[1],
   ]);
 
   const focusSelected = () => {
     const point = pinPoint.current;
+    // the arrows went past today, which the pick does not follow
+    if (focused.current && !focused.current.current) return;
     if (day && point && focused.current?.key !== day)
       interaction.current?.setControlledFocus(point);
   };
 
   // With a day selected, the arrow keys move the selection: the chart moves its focus first, then
-  // the day follows to where the focus landed.
+  // the day follows to where the focus landed. A day ahead has no transactions to pick: there the
+  // keys move the tooltip alone, and Enter opens the schedule.
   const follow = () => {
-    if (day && focused.current) select(focused.current.key);
+    if (day && focused.current?.current) select(focused.current.key);
   };
   // Shift with an arrow stretches the selection from the day it started on to where focus lands.
   const stretch = () => {
-    if (anchor && focused.current) pickRange(anchor, focused.current.key);
+    if (anchor && focused.current?.current) pickRange(anchor, focused.current.key);
   };
   const moves = { target: frame, enabled: day !== undefined, preventDefault: false } as const;
   useHotkey("ArrowLeft", follow, moves);
@@ -514,171 +465,133 @@ export function SpendingChart({
         definition={definition}
         height={220}
         initialWidth={900}
-        ariaLabel={m.overview_spending_label({ month: monthName, previous: previousName })}
+        ariaLabel={
+          previousName === undefined
+            ? m.overview_spending_label_alone({ month: monthName })
+            : m.overview_spending_label({ month: monthName, previous: previousName })
+        }
         onFocusChange={(point) => {
           focused.current = point?.datum ?? null;
         }}
-        onRender={({ scene, interaction: controller }) => {
-          interaction.current = controller;
-          const point = scene.points.find((p) => p.datum.key === day) ?? null;
-          pinPoint.current = point;
-          const next = point ? { x: point.x, top: scene.chart.y, width: scene.width } : null;
-          setPin((prev) =>
-            prev?.x === next?.x && prev?.top === next?.top && prev?.width === next?.width
-              ? prev
-              : next,
-          );
-        }}
         renderTooltipBody={({ points }) => {
-          const p = points[0]?.datum;
-          if (!p || !("current" in p)) return null;
-          // today and the month's last day: where the month stands, and where it will end
-          const end =
-            periodEnd && (p.date === isoDate(new Date()) || p.day === daysInMonth) ? (
-              <PeriodEndRows end={periodEnd} currency={currency} />
-            ) : null;
-          if (!p.current) {
-            if (!p.planned) return null;
+          const point = points[0]?.datum;
+          if (!point) return null;
+          const { current: actual, planned: plan, previous: before, date } = point;
+          const at = actual ?? plan;
+          if (!at) return null;
+          const rangeDays =
+            range && current.filter((d) => d.date >= range[0] && d.date <= range[1]);
+          if (range && rangeDays?.length && (drag || (date >= range[0] && date <= range[1]))) {
             return (
               <ChartTooltip>
                 <ChartTooltipTitle>
-                  {formatDay(p.date, locale)} · {m.overview_planned()}
+                  {formatShortDate(range[0], locale)} – {formatShortDate(range[1], locale)}
                 </ChartTooltipTitle>
-                <ChartTooltipRow>
-                  <ChartTooltipLabel>{m.overview_planned_payments()}</ChartTooltipLabel>
-                  <Amount value={p.planned.expenses} currency={currency} size="label" />
-                </ChartTooltipRow>
-                {p.planned.budget.units !== 0 && (
-                  <ChartTooltipRow>
-                    <ChartTooltipLabel>{m.overview_budget_allocation()}</ChartTooltipLabel>
-                    <Amount value={p.planned.budget} currency={currency} size="label" />
-                  </ChartTooltipRow>
-                )}
-                <ChartTooltipRow total>
-                  <ChartSwatch color={money.ink} shape="dashed" />
-                  <ChartTooltipLabel>{m.overview_planned_spending()}</ChartTooltipLabel>
-                  <Amount value={p.planned.total} currency={currency} size="label" />
-                </ChartTooltipRow>
-                <ChartTooltipRow>
-                  <ChartSwatch color={money.income} shape="block" />
-                  <ChartTooltipLabel>{m.overview_planned_income()}</ChartTooltipLabel>
-                  <Amount value={p.planned.income} currency={currency} size="label" />
-                </ChartTooltipRow>
-                <ChartTooltipRow>
-                  <ChartSwatch color={money.savings} shape="block" />
-                  {/* a plan that pays loans from deposits takes more out than it puts in: say so instead of a negative "saved" */}
-                  {p.planned.saved.units < 0 ? (
-                    <>
-                      <ChartTooltipLabel>{m.overview_planned_taken()}</ChartTooltipLabel>
-                      <Amount value={negate(p.planned.saved)} currency={currency} size="label" />
-                    </>
-                  ) : (
-                    <>
-                      <ChartTooltipLabel>{m.overview_planned_saved()}</ChartTooltipLabel>
-                      <Amount value={p.planned.saved} currency={currency} size="label" />
-                    </>
-                  )}
-                </ChartTooltipRow>
-                {p.previous && (
-                  <ChartTooltipRow>
-                    <ChartSwatch color={money.muted} shape="dashed" />
-                    <ChartTooltipLabel>{previousName}</ChartTooltipLabel>
-                    <Amount value={p.previous.total} currency={currency} size="label" />
-                  </ChartTooltipRow>
-                )}
-                {end}
+                <ChartTooltipSummary label={m.overview_day_spent()}>
+                  <Amount
+                    value={sumMoney(
+                      at.total.instrument,
+                      rangeDays.map((d) => d.spent),
+                    )}
+                    currency={currency}
+                    size="title"
+                  />
+                </ChartTooltipSummary>
               </ChartTooltip>
             );
           }
           return (
             <ChartTooltip>
-              <ChartTooltipTitle>{formatDay(p.current.date, locale)}</ChartTooltipTitle>
-              <ChartTooltipRow>
-                <ChartTooltipLabel>{m.overview_spent_that_day()}</ChartTooltipLabel>
-                <Amount value={p.current.spent} currency={currency} size="label" />
-              </ChartTooltipRow>
-              <ChartTooltipRow total>
-                <ChartSwatch color={money.ink} />
-                <ChartTooltipLabel>{m.overview_spent_so_far()}</ChartTooltipLabel>
-                <Amount value={p.current.total} currency={currency} size="label" />
-              </ChartTooltipRow>
-              {p.planned && (p.planned.expenses.units !== 0 || p.planned.budget.units !== 0) && (
+              <ChartTooltipTitle>
+                {formatDay(date, locale)}
+                {!actual && ` · ${m.overview_planned()}`}
+              </ChartTooltipTitle>
+              <ChartTooltipSummary
+                label={actual ? m.overview_spent_so_far() : m.overview_planned_spending()}
+              >
+                <Amount value={at.total} currency={currency} size="title" />
+              </ChartTooltipSummary>
+              {periodEnd && date >= isoDate(new Date()) && (
                 <ChartTooltipRow>
-                  <ChartSwatch color={money.ink} shape="dashed" />
-                  <ChartTooltipLabel>{m.overview_planned_spending()}</ChartTooltipLabel>
-                  <Amount value={p.planned.total} currency={currency} size="label" />
+                  <ChartTooltipLabel>{m.plan_safe_to_spend()}</ChartTooltipLabel>
+                  <Amount
+                    value={periodEnd.free}
+                    currency={currency}
+                    hidden={hidden.includes("accounts")}
+                    tone={
+                      periodEnd.free.units < 0 && !hidden.includes("accounts")
+                        ? "negative"
+                        : "plain"
+                    }
+                    size="label"
+                  />
                 </ChartTooltipRow>
               )}
-              {p.previous && (
+              {before && previousName && (
                 <ChartTooltipRow>
                   <ChartSwatch color={money.muted} shape="dashed" />
                   <ChartTooltipLabel>{previousName}</ChartTooltipLabel>
-                  <Amount value={p.previous.total} currency={currency} size="label" />
+                  <Amount value={before.total} currency={currency} size="label" />
+                </ChartTooltipRow>
+              )}
+              {actual && (
+                <ChartTooltipRow>
+                  <ChartTooltipLabel>{m.overview_spent_that_day()}</ChartTooltipLabel>
+                  <Amount value={actual.spent} currency={currency} size="label" />
+                </ChartTooltipRow>
+              )}
+              {plan && plan.expenses.units !== 0 && (
+                <ChartTooltipRow>
+                  <ChartTooltipLabel>{m.overview_planned_payments()}</ChartTooltipLabel>
+                  <Amount value={plan.expenses} currency={currency} size="label" />
+                </ChartTooltipRow>
+              )}
+              {plan && plan.budget.units !== 0 && (
+                <ChartTooltipRow>
+                  <ChartTooltipLabel>{m.overview_budget_allocation()}</ChartTooltipLabel>
+                  <Amount value={plan.budget} currency={currency} size="label" />
+                </ChartTooltipRow>
+              )}
+              {plan && plan.income.units !== 0 && (
+                <ChartTooltipRow>
+                  <ChartSwatch color={money.income} shape="block" />
+                  <ChartTooltipLabel>{m.overview_planned_income()}</ChartTooltipLabel>
+                  <Amount value={plan.income} currency={currency} size="label" />
+                </ChartTooltipRow>
+              )}
+              {plan && !hidden.includes("savings") && plan.saved.units !== 0 && (
+                <ChartTooltipRow>
+                  <ChartSwatch color={money.savings} shape="block" />
+                  <ChartTooltipLabel>
+                    {plan.saved.units < 0 ? m.overview_planned_taken() : m.overview_planned_saved()}
+                  </ChartTooltipLabel>
+                  <Amount
+                    value={plan.saved.units < 0 ? negate(plan.saved) : plan.saved}
+                    currency={currency}
+                    size="label"
+                  />
                 </ChartTooltipRow>
               )}
               {categories.map((line) => (
                 <CategoryRows
                   key={line.key}
                   line={line}
-                  day={p.day}
+                  day={point.day}
                   currency={currency}
                   previousName={previousName}
                 />
               ))}
-              {end}
             </ChartTooltip>
           );
         }}
+        onRender={({ scene, interaction: controller }) => {
+          interaction.current = controller;
+          pinPoint.current = scene.points.find((p) => p.datum.key === day) ?? null;
+        }}
       />
-      {pinned && pin && (
-        <SpendingPin
-          x={pin.x}
-          top={pin.top}
-          side={pin.x > pin.width - 240 ? "start" : "end"}
-          onClear={() => {
-            select(undefined);
-            // the button goes with the selection: focus stays in the chart, not on the page
-            frame.current?.querySelector<SVGElement>("svg[tabindex]")?.focus();
-          }}
-        >
-          {pinned.date} · <Amount value={pinned.amount} currency={currency} size="label" />{" "}
-          {pinned.label}
-        </SpendingPin>
-      )}
     </ChartFrame>
   );
 }
-
-/** The selected day's read-out, pinned beside its rule at the top of the plot. */
-function SpendingPin({
-  x,
-  top,
-  side,
-  onClear,
-  children,
-}: {
-  x: number;
-  top: number;
-  /** Which side of the rule it sits on: after it, or before it near the plot's end. */
-  side: "start" | "end";
-  onClear: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className="absolute flex items-center gap-1 rounded-full bg-surface-raised py-0.5 pr-0.5 pl-3 whitespace-nowrap text-foreground data-[side=start]:-translate-x-full"
-      data-side={side}
-      // a value measured from the chart at runtime
-      style={{ left: side === "end" ? x + 8 : x - 8, top }}
-    >
-      <span>{children}</span>
-      <Button variant="quiet" size="icon-xs" aria-label={m.overview_clear_day()} onClick={onClear}>
-        <XIcon />
-      </Button>
-    </div>
-  );
-}
-
 /** A picked category on the hovered day: spent so far, then the month before by the same day. */
 function CategoryRows({
   line,
@@ -689,54 +602,24 @@ function CategoryRows({
   line: CategoryLine;
   day: number;
   currency: CurrencyInfo;
-  previousName: string;
+  previousName: string | undefined;
 }) {
   const current = line.current[day - 1];
   const previous = line.previous[day - 1];
   if (!current) return null;
   return (
     <>
-      <ChartTooltipRow total>
+      <ChartTooltipRow>
         <ChartSwatch color={line.color} />
         <ChartTooltipLabel>{line.label}</ChartTooltipLabel>
         <Amount value={current.total} currency={currency} size="label" />
       </ChartTooltipRow>
-      {previous && (
+      {previous && previousName && (
         <ChartTooltipRow>
           <ChartSwatch color={line.previousColor} shape="dashed" />
           <ChartTooltipLabel>{previousName}</ChartTooltipLabel>
           <Amount value={previous.total} currency={currency} size="label" />
         </ChartTooltipRow>
-      )}
-    </>
-  );
-}
-
-/**
- * What is free at the month's end, apart under a rule as it is a balance and not spending, then
- * the plan still to come that it counts, signed, and the rates it was converted at.
- */
-function PeriodEndRows({ end, currency }: { end: PeriodEnd; currency: CurrencyInfo }) {
-  const locale = useSelector(localeAtom);
-  return (
-    <>
-      <ChartTooltipRow total>
-        <ChartTooltipLabel>{m.period_end_free()}</ChartTooltipLabel>
-        <Amount
-          value={end.free}
-          currency={currency}
-          size="label"
-          tone={end.free.units < 0 ? "negative" : "plain"}
-        />
-      </ChartTooltipRow>
-      <ChartTooltipRow>
-        <ChartTooltipLabel>{m.period_end_planned()}</ChartTooltipLabel>
-        <Amount value={end.planned.money} currency={currency} size="label" signed />
-      </ChartTooltipRow>
-      {end.rates.rateDate !== null && (
-        <ChartTooltipNote>
-          {m.savings_rates_of({ date: formatDate(end.rates.rateDate, locale) })}
-        </ChartTooltipNote>
       )}
     </>
   );

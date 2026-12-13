@@ -22,6 +22,7 @@ import {
   ChartTooltip,
   ChartTooltipLabel,
   ChartTooltipNote,
+  ChartTooltipSummary,
   ChartTooltipRow,
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
@@ -153,10 +154,17 @@ export function Charts() {
         </Example>
         <Example
           title="Tooltip"
-          caption="Every series, then the total, then how a value was converted."
+          caption="The total first, with supporting amounts and their rate date below."
         >
           <ChartTooltip>
             <ChartTooltipTitle>1 April 2026</ChartTooltipTitle>
+            <ChartTooltipSummary label="Total">
+              <Amount
+                value={money(6044000, KZT)}
+                currency={currencyOf(money(0, KZT))}
+                size="title"
+              />
+            </ChartTooltipSummary>
             <ChartTooltipRow>
               <ChartSwatch color="var(--chart-1)" shape="block" />
               <ChartTooltipLabel>Kaspi Deposit</ChartTooltipLabel>
@@ -171,15 +179,6 @@ export function Charts() {
               <ChartTooltipLabel>Halyk USD Savings</ChartTooltipLabel>
               <Amount
                 value={money(2276000, KZT)}
-                currency={currencyOf(money(0, KZT))}
-                size="label"
-              />
-            </ChartTooltipRow>
-            <ChartTooltipRow total>
-              <ChartSwatch color={paint.savings} />
-              <ChartTooltipLabel>Total</ChartTooltipLabel>
-              <Amount
-                value={money(6044000, KZT)}
                 currency={currencyOf(money(0, KZT))}
                 size="label"
               />

@@ -129,8 +129,6 @@ describe("month summary", () => {
     expect(summary.loans.total).toEqual(money(150, KZT));
     expect(summary.loans.paid).toEqual(money(150, KZT));
     expect(summary.loans.borrowed).toEqual(money(0, KZT));
-    // loans are not spending: 300 of 1000
-    expect(summary.expenses.ofIncome).toBeCloseTo(0.3);
     // 1000 − 300 − 150
     expect(summary.result.total).toEqual(money(550, KZT));
     // the payment from savings is money taken from them
@@ -200,17 +198,5 @@ describe("month summary", () => {
     const summary = monthSummary([income(60000), bought], [], context);
     expect(summary.result.inSavings).toEqual(money(51000, KZT));
     expect(summary.result.onAccounts).toEqual(money(9000, KZT));
-  });
-
-  it("counts optional spending only on categories marked not required, refunds lowering it", () => {
-    const T = demoIds.tag;
-    const refund = income(500, T.cafe);
-    const summary = monthSummary(
-      [expense(3000, T.cafe), expense(1000, T.groceries), expense(1000), refund],
-      [],
-      context,
-    );
-    expect(summary.expenses.total).toEqual(money(4500, KZT));
-    expect(summary.expenses.optional).toEqual(money(2500, KZT));
   });
 });

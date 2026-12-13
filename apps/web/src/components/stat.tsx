@@ -1,3 +1,6 @@
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 
 import { Card, CardContent } from "#/components/ui/card.tsx";
@@ -5,7 +8,7 @@ import { Card, CardContent } from "#/components/ui/card.tsx";
 // A headline figure (DESIGN.md, Stat): a label, the value in the headline style, and an optional
 // line or delta under it. Stats that share one surface sit in a `StatGroup` inside one Card,
 // separated by spacing. A screen's own headline figures (the Overview's month) take a Card each,
-// with the smaller figures a value breaks into as `StatFacts` at the card's foot.
+// which opens what the figure is made of.
 //
 //   <StatGroup>
 //     <Stat>
@@ -17,14 +20,9 @@ import { Card, CardContent } from "#/components/ui/card.tsx";
 //
 //   <StatCards>
 //     <StatCard>
-//       <StatLabel>Net</StatLabel>
+//       <StatLabel>Expenses</StatLabel>
 //       <StatValue>…</StatValue>
-//       <StatFacts>
-//         <StatFact>
-//           <StatFactLabel>Saved</StatFactLabel>
-//           <StatFactValue><Amount tone="muted" size="label" … /></StatFactValue>
-//         </StatFact>
-//       </StatFacts>
+//       <StatAction opens="page" aria-label="Expenses by category" render={<Link … />} />
 //     </StatCard>
 //   </StatCards>
 
@@ -130,28 +128,64 @@ function StatFactValue({ className, ...props }: React.ComponentProps<"dd">) {
 }
 
 // A row of stat cards. It goes by its own width, not the screen's, as a panel beside it opens and
-// closes: four to a row, two by two under that, one per line when narrow. Each card is a container,
-// and a headline value steps down to what a narrow card leaves (its width less the padding), so a
-// seven-figure amount with its cents stays on one line with four to a row.
+// closes: three to a row, one per line when narrow. Each card is a container, and a headline value
+// steps down to what a narrow card leaves (its width less the padding), so a seven-figure amount
+// with its cents stays on one line. One per line, a card is one line itself: the label on the left
+// and the figure on the right.
 function StatCards({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
-    <div data-slot="stat-cards" className={cn("@container", className)} {...props}>
-      <div className="grid gap-3 [--headline-fit:max(20px,(100cqw_-_48px)_*_0.11)] *:@container max-sm:gap-2 @2xl:grid-cols-2 @4xl:grid-cols-4">
+    <div data-slot="stat-cards" className={cn("@container/stats", className)} {...props}>
+      <div className="grid gap-3 [--headline-fit:max(20px,(100cqw_-_48px)_*_0.11)] *:@container max-sm:gap-2 @2xl/stats:grid-cols-3">
         {children}
       </div>
     </div>
   );
 }
 
-/** A stat in a card of its own: the stat fills the card, so `StatFacts` reach its foot. */
+/** A stat in a card of its own. With a `StatAction` in it, the whole card is that action. */
 function StatCard({ className, children, ...props }: React.ComponentProps<typeof Card>) {
   return (
-    <Card data-slot="stat-card" className={className} {...props}>
+    <Card data-slot="stat-card" className={cn("group/stat-card relative", className)} {...props}>
       <CardContent className="flex-1">
-        <Stat className="h-full">{children}</Stat>
+        <Stat className="h-full group-has-data-opens/stat-card:pr-6 @max-2xl/stats:flex-row @max-2xl/stats:flex-wrap @max-2xl/stats:items-center @max-2xl/stats:justify-between @max-2xl/stats:*:data-[slot=stat-detail]:basis-full">
+          {children}
+        </Stat>
       </CardContent>
     </Card>
   );
+}
+
+// What a stat card opens, over the whole card: a screen (`opens="page"`, as a link) or the figure's
+// arithmetic (`opens="detail"`, as a popover's trigger). The figure is text under it, so the action
+// is named by what it does. Last in the card, so it lies over the rest.
+function StatAction({
+  opens,
+  render,
+  className,
+  ...props
+}: useRender.ComponentProps<"button"> & { opens: "page" | "detail"; "aria-label": string }) {
+  const Caret = opens === "page" ? CaretRightIcon : CaretDownIcon;
+  const dataAttributes = { "data-slot": "stat-action", "data-opens": opens };
+  return useRender({
+    defaultTagName: "button",
+    render,
+    props: mergeProps<"button">(
+      {
+        ...dataAttributes,
+        className: cn(
+          "absolute inset-0 cursor-pointer rounded-2xl text-muted-foreground transition-colors duration-100 outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          className,
+        ),
+        children: (
+          <Caret
+            aria-hidden
+            className="absolute top-6 right-5 size-4 max-sm:right-3.5 @max-2xl/stats:top-1/2 @max-2xl/stats:-translate-y-1/2"
+          />
+        ),
+      },
+      props,
+    ),
+  });
 }
 
 export {
@@ -166,4 +200,5 @@ export {
   StatFactValue,
   StatCards,
   StatCard,
+  StatAction,
 };

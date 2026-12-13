@@ -531,8 +531,9 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   lists.
 - **Stat.** Label in muted body, value in `headline`, optional delta. Stats that describe one
   thing (a deposit, a period) share one surface, separated by spacing; a screen's own headline
-  figures (the Overview's month) take a card each. The smaller figures a value breaks into are
-  `StatFacts` at the card's foot: one per line, name left and figure right.
+  figures (the Overview's month) take a card each, and the whole card opens what the figure is made
+  of (`StatAction`): a screen, with a caret right, or the sum in a popover, with a caret down. The
+  smaller figures a value breaks into are `StatFacts`: one per line, name left and figure right.
 - **Delta pill.** `+6,7%` on a 12% tint of its money color, full radius.
 - **Segmented control.** View switches, theme and language.
   `SegmentedControl`, on the outline ToggleGroup with no spacing: an outlined group of joined
@@ -813,7 +814,7 @@ TanStack Charts. Load its Intent skills before building one.
 - Lines are 2px. Areas fill at 12 to 16% of the line color, flat, no gradient.
 - Axes: no axis lines, horizontal grid in `outline`, labels in `on-surface-faint` at 12px.
 - Hover: a vertical crosshair in `on-surface-variant`, a dot on each series, and a tooltip on
-  `surface-raised` listing every series with its exact value, then the total, then the rates a
+  `surface-raised` showing the total first for spending and net worth, followed by the series and the rates a
   converted value used. The tooltip body is `ChartTooltip` (`components/charts`), which owns its
   surface; the library only places it. Bars hovered as a column get a 5% ink band instead of a
   line. Several rows of one period (balance history) share one crosshair by date.
@@ -890,129 +891,71 @@ TanStack Charts. Load its Intent skills before building one.
 
 ### Overview
 
-Top to bottom: month stats, the spending chart, transactions next to planned operations, then
-"Where it came from" (income, left) and "Where it went" (expenses, right).
+One figure per question, then the line that led there. Top to bottom: what came in, what went out
+and where that leaves the money; the month's spending; its transactions beside what is planned
+next. Where the money went by category is Breakdown's, and longer history is Trends'.
 
-Built so far: the month stats, against what the month is compared with once the reader picks a base (Compare with, "−86% vs
-November"), the spending line against it, the month's transactions (or a picked day's), and "Where it came from"
-and "Where it went" as donut and ranked list blocks. Planned operations and the forecast come
-next; until then they are left out rather than drawn as empty boxes.
+**Figures.** Three cards (`StatCards`), one per line on a phone with the figure on the label's
+line. Each card opens what its figure is made of, with a caret at the right saying which way:
+Income and Expenses open Breakdown on the same month, filters and comparison (a caret right); the
+third opens its arithmetic in a popover (a caret down). A line in words under a figure appears only
+with a comparison ("−86% vs November").
 
-The stats, the spending line and the two donuts count one way, the way Breakdown and Trends do: a
-refund lowers its category's expenses and is not income, and each amount is converted at the rate
-of its own date, from the same daily rates as those screens. So Income and Expenses are the
-totals of the donuts under them and the month's bars in Trends.
+Income and Expenses count the way Breakdown and Trends do: a refund lowers its category's expenses
+and is not income, transfers and debts are in neither, and each amount is converted at the rate of
+its own date.
 
-The stats are Income, Expenses, "Spending rate" and "Net", a card each (`StatCards`): four in a
-row, two by two when the row is narrower than 896px, one per line on a phone. The row goes by its
-own width, as the accounts panel opens and closes, and in a narrow card the figure steps down
-towards 20px so a seven-figure amount with its cents stays on one line. A card holds the stat's name,
-its figure and one muted line in words; the smaller figures a value breaks into sit at the card's
-foot, one per line with the name on the left and the figure on the right (`StatFacts`), so every
-figure shares the card's right edge and the facts of neighbouring cards line up.
+The third figure depends on the month. The month running now reads **Projected balance**: the
+accounts in the balance now (the panel's Balance) plus what the month's plans not yet saved or
+skipped will do to them, missed ones of the month too. The popover sets out the sum: balance now,
+planned income, planned expenses, planned transfers (each a link to those plans in the schedule),
+then the total on the month's last day. The spending tooltip calls this same estimate
+“Safe to spend by month end”. It does not reserve money for unplanned purchases. A
+transfer between two accounts in the balance changes nothing; one to or from an account outside it
+(a deposit, a loan) is a planned transfer. The figure is plain ink, red when negative, and dots
+while Cards and accounts are hidden. Plans shows the same figure under its trajectory.
 
-They add up: income minus expenses minus loans is the net. The net is how much all the money grew
-by the month's operations, everyday accounts and savings together. Many people park income on
-deposits the day it arrives and spend from them later, so what savings gained and what the cards
-kept are where the net sits, not two results: at the foot of the net, "Saved +543 592.86 ₸"
-and "On accounts −303 823.65 ₸", each signed. Moving money between a card and a deposit changes
-those two and never the net. The net is plain ink with its sign, red when negative: a month that
-spent more than came in.
+Any other month, and any filtered one, reads **Net**, as a projection is about the whole balance:
+income minus expenses minus loans, plain ink with its sign, red when negative. The popover leaves income and expenses on their cards and shows loan payments, the net and where it sits, "Saved", what reached savings accounts less what left them, and
+"On accounts", the rest. Moving money between a card and a deposit changes those two and never the
+net, and exchange-rate change is in neither. "Loans" is what reached loan accounts less what left
+them, a payment not being an expense though the money is gone; a month that borrowed more than it
+repaid reads "Borrowed". It shows once the ledger has had a loan, whatever the month.
 
-What savings gained is net: everything that reached a savings account (transfers in, and income
-received on the account itself, such as a deposit's interest) minus everything that left one
-(transfers out, expenses paid from it). A transfer between two savings accounts is neither, and
-exchange-rate change is not an operation; Savings shows it. A transfer from the main currency into
-another is worth what left the account.
+**Spending.** One line, the running total of expenses, over a dashed one for the comparison once the
+reader picks a base. The legend sits at the card's title. The line stops at today, its end a filled
+dot over a "Today" tick, and goes on dotted through the plans still ahead and the part of each
+entered budget that spending and known payments have yet to cover, spread over the days left.
+Budgets cover the whole ledger, so a filtered forecast counts plans alone. A transaction linked to a
+plan counts once, and an overdue plan counts today.
 
-At the foot of Expenses, the part spent on categories ZenMoney marks as optional (`required`
-false; null and no category count as required), "Optional" and its amount. It shows once any
-category is marked optional.
+Category chips draw additional lines without filtering the totals. The URL stores them in `series`.
+The tooltip leads with the running total and puts the comparison and day details below it.
+Today and subsequent days show the month-end estimate when the page covers the whole balance.
+Hidden balances stay hidden. At rest the chart has no readout above it.
 
-Under it, "Loans": everything that reached a loan account (payments, from a card or straight from
-savings) minus everything that left one (a loan paid out, a purchase on the loan account). A
-payment is not an expense, as the debt shrinks by it, but the money is gone, so it is a line of
-its own beside the expenses and not part of their total. It shows in every month once the ledger
-has a loan, archived ones too, and a month without a payment reads 0: paging through months never
-adds or drops a line. A month that borrowed more than it repaid reads "Borrowed", the positive
-amount.
+Clicking a day (or Enter on it) picks it, as `day` in the URL: a solid 1.5px rule in
+`on-surface-variant`, a filled dot on the line, its tick in bold, and the list below shows that
+day's transactions. Clicking it again, Esc in the chart or "Clear day" clear it.
+While a day is picked the arrow keys, Home and End move it, as far as today. Dragging across the
+plot, or Shift and the arrows, picks a range (`day` and `to`): its spending is shaded under the
+line and the tooltip says what those days spent. A day ahead has no transactions yet: picking one
+opens the schedule on it.
 
-"Spending rate" is expenses as a part of income, a whole percent, with a word for it under the
-figure: "Well within income" under half, "Moderate spending" to 80%, "High spending" past it. At
-the card's foot the same on a field of a hundred dots, one per percent, four rows of twenty-five
-(`SpendMeter`), filled column by column from the left. The field is the scale: `income` up to
-half, `caution` to 80%, `negative` past it, so the colour the fill reaches reads before the
-number; the dots not reached are `outline`. Past 100% the field is full and the line reads "More
-than came in". Loans are not in it, as they are not in Expenses. A month nothing came in reads a
-dash and "No income this month", the field empty. Every negative figure, percentages included, uses the U+2212
-minus.
+**Transactions.** The month's, newest first under day headings, or the picked day's, the card's
+title naming it over a line of what the whole day spent, earned and the net of the two. There is no
+search here: "All transactions" opens the same month and filters on Transactions, which has one. A
+row opens its transaction in the editor as a sheet over the Overview (`open`, a detail in history).
+The box has a fixed height, so picking a day moves nothing under it. From `sm` it is seven 56px rows
+and scrolls inside the card, virtualised, an edge with more beyond it fading; one row is in the tab
+order and the arrow keys move through the rest. On a phone it is six rows that do not scroll, with
+"All transactions · N" under them.
 
-Over the spending chart, a row of chips (outlined toggles, each with its category's colour swatch)
-names every top-level category the month or its base spent on, this month's largest first; uncategorised
-spending is not one. Picking categories, several at once, draws each beside the month's line in its
-category colour, solid through today, over its base (Compare with) dashed in a quieter step of that
-colour, so categories compare against each other and against their own base. They are
-context: the month's line keeps hover, the selection and the plan, and hovering a day lists each
-picked category so far and its base by then, under the month's own figures. A category's
-line ends at the figure Breakdown shows for it. The picks are in the URL as `series` and stay
-when the month changes. The row is one line that scrolls sideways when it does not fit, as legends
-do.
-
-The spending chart drives the transaction list. With nothing selected the list shows every
-transaction of the month, newest first. Clicking a day (or Enter on it) selects it, stored in the URL as `day`, and
-the list shows that day's transactions, with a control to clear the day. The selected day stays
-marked after the pointer leaves: a solid 1.5px rule in `on-surface-variant` (the hover crosshair
-is a lighter 1px), a filled ink dot on the month's line, its tick in bold, added when it is not a
-regular tick, and a pinned read-out on `surface-raised` at the top of the plot beside the rule
-("9 Nov · 30 168.98 ₸ that day") with a × that clears it. Hovering other days still draws the
-crosshair and tooltip on top. Clicking the selected day again, Esc in the chart, the × or "Clear
-day" clear it. While a day is selected, the arrow keys, Home and End move it, and keyboard focus
-entering the chart starts on it. Dragging across the
-plot selects a range of days instead (`day` and `to`), and so do Shift and the arrow keys from a
-selected day: the range's spending is shaded under the line between two rules, both ends' ticks in
-bold, the read-out says what those days spent ("5 Oct – 12 Oct · 84 000 ₸ those days"), and the
-list, its title and its day line cover the range, each day under its heading.
-
-The month's list is under a heading for each day with what the day spent and earned, as on
-Transactions; a picked day's list has none, the card's title naming the day, with a line under it of what the whole
-day spent, earned and the net of the two (green with its + when it gained), search or not;
-transfers and debts are in neither. The transaction
-search (Components) sits over the list and narrows it, with the day or without; its `q` goes with
-the links into Transactions, so "All transactions" opens the same searched list. A row opens its
-transaction in the editor as a sheet over the Overview (`open`, a detail in history), as a new
-one does, so checking or fixing one never leaves the month.
-
-The list sits in a box of a fixed height, so picking a day never changes the card's height or
-moves what is under it. From `sm` the box is seven 56px rows and scrolls inside the card,
-virtualised, the header staying put and an edge with more beyond it fading; one row is in the tab
-order and the arrow keys move through the rest. On a phone an inner scroller would fight the
-page's, so the box is six rows that do not scroll, with "All transactions · N" under them. An
-empty day says so in the same box.
-
-A finished month shows the whole month: the spending line runs to the last day against what it
-is compared with, the last stat is "Net", and planned operations show what was paid.
-
-The current month's line stops at today, its end marked by a filled dot and a "Today" tick, while
-the base runs on dashed to the month's end (a typical month is drawn as the three months
-averaged day by day), so a month in progress does not read as an
-empty chart. A selected today shows the selection's marks alone.
-
-Whether the money lasts is a line in that chart's tooltip, not a stat of its own: hovering or
-focusing today or the month's last day adds, under a rule, "Free at period end": the in-balance
-accounts now (the panel's Balance) plus what the month's operations still planned will do to them,
-at today's rates, red when negative. Under it "Still planned", that change signed, and the rates'
-date. The month is the one the month start day cuts. A planned operation counts until it is
-recorded or skipped, an overdue one of the month too. Only the in-balance side of a plan counts, so
-a transfer between two in-balance accounts changes nothing and one to a deposit kept out of the
-balance takes its amount away. It is a balance, not spending, so the spending chart draws no line
-for it. It is about the whole balance, so with an account picked it is left out. Plans has no chart
-to hold it, so it is on the Overview only.
-
-The actual line stops at today. The dashed line adds dated future transactions and unrecorded
-planned operations, with overdue operations in the period due today. A recorded transaction linked
-to a plan counts once. The line also spreads the part of each entered expense budget that actual
-expenses and known upcoming payments have yet to cover over the remaining days. Budgets apply to
-the whole ledger, so the account-filtered forecast includes only known operations.
+**Coming up.** Beside it in the month running now, below it where the main zone is narrower than
+768px: at most seven plans, up to three missed ones first, then the soonest. The date opens a row's
+second line, in the caution colour when missed. A row opens its day in the schedule, where it is
+saved, skipped or changed, and "Schedule" opens all of it, with the same filters. The card is left
+out of other months.
 
 ### Breakdown
 
