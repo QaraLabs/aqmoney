@@ -701,7 +701,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   transaction"). The form's first field is the kind, a full-width segmented control, so changing
   it is one press: Expense, Income, Transfer, Debt. Debt is ZenMoney's two
   debts; a small Lent / Borrowed segmented control sits over its amount. At the header's end a
-  More menu when editing (Split, Duplicate; then the row menu's filters, the list narrowed to this payee,
+  More menu when editing (Duplicate; then the row menu's filters, the list narrowed to this payee,
   category or each account; then Delete), and the close ×. Lent and Borrowed are ZenMoney's debts,
   a transfer to or from the debt account naming the person as the payee, so they show in the
   accounts panel's Owe me and I owe; they are offered only when there is a debt account, and the
@@ -709,30 +709,38 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   - Expense, income and debts lead with the amount: large, centred, signed (− for money out, + in
     the income colour for income, debts in the transfer colour, as their rows are), with the
     currency's code beside it. It accepts math (`1200+350*2`) and shows `= 1 900 ₸` under it while
-    the text is a sum. For an expense or income the code is a quiet button that picks the
-    operation's currency: paid in dollars from a tenge account, the amount is in dollars and a
-    "Charged" row (suggested from the rate) takes what the account paid. Under the amount, an
-    expense's or income's categories as a row of five tiles: four categories, each its ZenMoney
-    icon in a 40px chip over its name on one line, then More. The chosen ones come first
-    (ZenMoney keeps several; the first is the category), then the likeliest for this entry: every
+    the text is a sum. The code is the account's currency, as plain text. The account is the first
+    row under the amount, since it decides that. Changing it to an account in another currency asks
+    about the amount already typed ("This account is in USD. Is 500 $ right?" with Keep it) and
+    Save waits for an answer, which typing another amount or going back gives too.
+  - A purchase in another currency is rare, so it is under Details, the last row: Paid in another
+    currency picks the currency, the amount is then in it and a "Charged" row (suggested from the
+    rate) takes what the account paid. An entry that has them shows both without opening anything.
+  - Then "Category" heads up to three pills, each a category's ZenMoney icon and its name, and All.
+    Split is at the heading's end and nowhere else, off until there is an amount to share out.
+    The pills are the likeliest for this entry, and the chosen ones are always among them
+    (ZenMoney keeps several; the first is the category). Every
     expense or income of the last year votes for its category, less the older it is, more the
     closer its amount is to the one typed, and far more when it went to the payee chosen, or to
     one that reads like what is being typed ("mag" or "Magnum" for "Magnum Cash&Carry", a little
-    less than the same name). So the tiles reorder as the amount and the payee are entered, key by
-    key; nothing is picked for the reader. The other way round, with a category chosen the payee
+    less than the same name). With no payee to go by, a routine leads whatever the votes: the same
+    amount to the last unit, in the same currency on the same account, filed the same way at least
+    twice and more often than not (a 110 ₸ ride). The order follows the amount and the payee key by
+    key, and holds while the pointer or the focus is on the pills; nothing is picked for the
+    reader. The other way round, with a category chosen the payee
     list opens with the places used in it, the most used and the most recent first, then the rest. A
-    tile is a toggle on the `selected` fill when chosen. More unfolds the whole list in place under
-    the tiles, outlined, to find another or pick several: a search field, then two columns, the
+    pill is a toggle on the `selected` fill when chosen. All unfolds the whole list in place under
+    the pills, outlined, to find another or pick several: a search field, then two columns, the
     categories by name on the left (a caret marks one with subcategories) and, on the right, the
     subcategories of the one under the pointer or the arrow keys, by name. A press on a row
     picks it or drops it, with a check at its end; a category with subcategories shows them on
     the first tap where nothing hovers, and is picked on the next. While a search is typed the
     columns give way to one list of what matches, a subcategory by its full "Food › Groceries"
-    name. More, on the `selected` fill while open, or Esc folds it.
+    name. All, on the `selected` fill while open, or Esc folds it.
   - Then a stack of filled rows (the `filled` variant of select, input group and the date
     picker: the raised fill, no border, no label over it, the label kept for screen readers), each
-    with a leading mark: the account (its logo and name, the balance after the edit muted at the
-    end, dots when its group is hidden), the date (the time the row was made muted at the end; inside the field's end a small
+    with a leading mark, as the account is (its logo and name, the balance after the edit muted at the
+    end, dots when its group is hidden): the date (the time the row was made muted at the end; inside the field's end a small
     quiet Yesterday button (muted ink, no border) that sets it in one press and is gone once yesterday is the date),
     the payee or the person, the comment, then Scan receipt or the receipt itself.
   - The payee list marks each payee as an account is marked, in a 32px slot: its logo at 24px

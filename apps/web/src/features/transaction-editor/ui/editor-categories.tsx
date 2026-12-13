@@ -2,7 +2,6 @@ import {
   CaretDownIcon,
   CaretUpIcon,
   CheckIcon,
-  DotsThreeIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   XIcon,
@@ -22,6 +21,7 @@ import {
   InputGroupInput,
 } from "#/components/ui/input-group.tsx";
 import { toast } from "#/components/ui/toast.tsx";
+import { Toggle } from "#/components/ui/toggle.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
@@ -31,11 +31,12 @@ import { buildTag, useSaveTag, type Tag } from "#/shared/api/zenmoney/tags.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import type { CategoryOption } from "../lib/options.ts";
+import { offeredCategories } from "../lib/suggest.ts";
 
 type OptionsById = ReadonlyMap<string, CategoryOption>;
 
-/** How many categories sit beside More; a transaction with more than that shows all of its own. */
-const TILES = 4;
+/** How many categories sit beside All; a transaction with more than that shows all of its own. */
+const OFFERED = 3;
 /** Grid columns in the full visual category picker. */
 const GRID_COLS = 4;
 
@@ -44,12 +45,14 @@ export interface RefundSwitchProps {
   readonly onModeChange: (mode: "expense" | "income" | "refund") => void;
 }
 
-// The categories of an expense or an income, under its amount: a row of tiles, each a category's
-// ZenMoney icon over its name, then More. The chosen ones come first (ZenMoney keeps several on a
-// transaction; the first is the category reports count it under), then the likeliest for what has
-// been typed (`suggested`, lib/suggest.ts), then the list's own order while there is no history.
-// A tile is a toggle: a press picks its category, another drops it. More unfolds a visual 4-column
-// icon grid (`CategoryBrowser`) with inline subcategory trays, quick category creation, and search.
+// The categories of an expense or an income: up to three pills, each a category's ZenMoney icon and
+// its name, then All. They are the likeliest for what has been typed (`suggested`, lib/suggest.ts),
+// then the list's own order while there is no history, and the chosen ones are always among them
+// (ZenMoney keeps several on a transaction; the first is the category reports count it under).
+// A pill is a toggle: a press picks its category, another drops it. While the pointer or the focus
+// is on the row its order holds, so a pill never moves from under a press. All unfolds a visual
+// 4-column icon grid (`CategoryBrowser`) with inline subcategory trays, quick category creation,
+// and search.
 export function EditorCategories({
   ledger,
   options,
@@ -74,52 +77,72 @@ export function EditorCategories({
   const [browsing, setBrowsing] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   const browserId = useId();
-  const tiles = [
-    ...new Set([
-      ...value,
-      ...suggested,
-      ...options.filter((o) => o.parent === null).map((o) => o.value),
-    ]),
-  ]
-    .filter((id) => byId.has(id))
-    .slice(0, Math.max(TILES, value.length));
+  const ranked = [
+    ...new Set([...suggested, ...options.filter((o) => o.parent === null).map((o) => o.value)]),
+  ];
+  // the order the row had when the pointer or the focus came to it
+  const [held, setHeld] = useState<readonly string[] | null>(null);
+  const pills = offeredCategories(
+    (held ?? ranked).filter((id) => byId.has(id)),
+    value.filter((id) => byId.has(id)),
+    OFFERED,
+  );
+  const hold = () => setHeld((current) => current ?? pills);
   const toggle = (id: string) =>
     onValueChange(value.includes(id) ? value.filter((other) => other !== id) : [...value, id]);
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-5 gap-1">
-        {tiles.map((id) => {
+      <div
+        role="group"
+        aria-label={m.editor_category()}
+        className="flex flex-wrap gap-1.5"
+        onPointerEnter={hold}
+        onPointerLeave={(event) =>
+          !event.currentTarget.contains(document.activeElement) && setHeld(null)
+        }
+        onFocus={hold}
+        onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setHeld(null)}
+      >
+        {pills.map((id) => {
           const tag = ledger.tagsById.get(id);
-          const chosen = value.includes(id);
           return (
-            <button
+            <Toggle
               key={id}
               type="button"
-              aria-pressed={chosen}
+              variant="outline"
+              size="xs"
+              pressed={value.includes(id)}
               aria-label={byId.get(id)?.label}
-              className={tile({ chosen })}
-              onClick={() => toggle(id)}
+              className="max-w-full min-w-0"
+              onPressedChange={() => toggle(id)}
             >
-              {tag && <CategoryMark tag={tag} ledger={ledger} size="default" />}
-              <span className="w-full truncate">{byId.get(id)?.title}</span>
-            </button>
+              {tag && (
+                <span
+                  data-icon="inline-start"
+                  className="flex [&_[data-slot=icon-chip-mask]]:size-4"
+                  style={{ color: categoryColor(tag, ledger.tagsById) }}
+                >
+                  <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
+                </span>
+              )}
+              <span className="truncate">{byId.get(id)?.title}</span>
+            </Toggle>
           );
         })}
-        <button
+        <Toggle
           ref={more}
           type="button"
+          variant="outline"
+          size="xs"
+          pressed={browsing}
           aria-label={m.editor_category_all()}
           aria-expanded={browsing}
           aria-controls={browsing ? browserId : undefined}
-          className={tile({ chosen: browsing })}
-          onClick={() => setBrowsing((open) => !open)}
+          onPressedChange={setBrowsing}
         >
-          <IconChip>
-            <DotsThreeIcon />
-          </IconChip>
-          <span className="w-full truncate">{m.editor_category_more()}</span>
-        </button>
+          {m.editor_category_more()}
+        </Toggle>
       </div>
       {browsing && (
         <CategoryBrowser

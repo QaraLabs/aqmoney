@@ -5,7 +5,13 @@ import { toUnits } from "#/lib/money.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import { buildTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { payeeFit, payeeScores, suggestCategories, type SuggestionContext } from "./suggest";
+import {
+  offeredCategories,
+  payeeFit,
+  payeeScores,
+  suggestCategories,
+  type SuggestionContext,
+} from "./suggest";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
@@ -135,6 +141,71 @@ describe("suggestCategories", () => {
       row(T.gifts, 100, "2026-11-17"),
     ];
     expect(suggestCategories(rows, ledger, expense(), 3)).toEqual([]);
+  });
+});
+
+describe("a routine: the same amount on the same account", () => {
+  const day = (i: number) => `2026-11-${String((i % 17) + 1).padStart(2, "0")}`;
+  const rides = [0, 1, 2].map((i) => row(T.taxi, 110, day(i)));
+  const groceries = Array.from({ length: 24 }, (_, i) => row(T.groceries, 12000, day(i)));
+  const history = [...rides, ...groceries];
+  const ride = expense({ amount: kzt(110), account: card.id });
+  const lead = (rows: readonly Transaction[], context: SuggestionContext, of = ledger) =>
+    suggestCategories(rows, of, context, 1)[0];
+
+  it("leads, however many unrelated rows there are", () => {
+    expect(lead(history, ride)).toBe(T.taxi);
+  });
+
+  it("is neither another account's nor another amount's", () => {
+    expect(lead(history, { ...ride, account: demoIds.account.wallet })).toBe(T.groceries);
+    expect(lead(history, { ...ride, amount: kzt(110.01) })).toBe(T.groceries);
+  });
+
+  it("is never found through a conversion", () => {
+    const usd = { units: toUnits(110), instrument: demoIds.instrument.USD };
+    expect(lead(history, { ...ride, amount: usd })).toBe(T.groceries);
+    // paid abroad, the amount as it was paid there counts
+    const abroad = rides.map((t) => ({
+      ...t,
+      outcome: 52000,
+      opOutcome: 110,
+      opOutcomeInstrument: demoIds.instrument.USD,
+    }));
+    expect(lead([...abroad, ...groceries], { ...ride, amount: usd })).toBe(T.taxi);
+    expect(lead([...abroad, ...groceries], ride)).toBe(T.groceries);
+  });
+
+  it("gives way to a payee that says more", () => {
+    const shop = row(T.cafe, 5000, "2026-11-16", { payee: "Magnum" });
+    expect(lead([...history, shop], { ...ride, payee: "payee:Magnum" })).toBe(T.cafe);
+    // a payee never seen says nothing
+    expect(lead([...history, shop], { ...ride, payee: "payee:Zhuldyz" })).toBe(T.taxi);
+  });
+
+  it("takes two times and more than half of them", () => {
+    expect(lead([...rides.slice(0, 1), ...groceries], ride)).toBe(T.groceries);
+    const split = [row(T.coffee, 110, day(0)), row(T.cafe, 110, day(1)), row(T.cafe, 110, day(2))];
+    expect(lead([...rides, ...split, ...groceries], ride)).toBe(T.groceries);
+  });
+
+  it("is never an archived category", () => {
+    const tags = ledger.tags.map((t) => (t.id === T.taxi ? { ...t, archive: true } : t));
+    const without = { ...ledger, tags, tagsById: new Map(tags.map((t) => [t.id, t])) };
+    expect(lead(history, ride, without)).toBe(T.groceries);
+  });
+});
+
+describe("offeredCategories", () => {
+  it("offers the likeliest and keeps a chosen one where it is", () => {
+    expect(offeredCategories(["a", "b", "c", "d"], [], 3)).toEqual(["a", "b", "c"]);
+    expect(offeredCategories(["a", "b", "c", "d"], ["b"], 3)).toEqual(["a", "b", "c"]);
+  });
+
+  it("puts a chosen one that is not among them first, and never drops one", () => {
+    expect(offeredCategories(["a", "b", "c", "d"], ["d"], 3)).toEqual(["d", "a", "b"]);
+    expect(offeredCategories(["a", "b", "c"], ["c", "x"], 3)).toEqual(["x", "a", "c"]);
+    expect(offeredCategories(["a", "b"], ["w", "x", "y", "z"], 3)).toEqual(["w", "x", "y", "z"]);
   });
 });
 
