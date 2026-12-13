@@ -25,8 +25,6 @@ export function useNewTransaction(): () => void {
           ...prev,
           open: "new",
           copy: undefined,
-          record: undefined,
-          plan: undefined,
         }),
       });
     } else setOpen(true);

@@ -74,10 +74,12 @@ import {
   type Repeat,
 } from "#/lib/schedule.ts";
 
-// The plan editor (DESIGN.md, Planned operations): what a planned operation is, as the transaction editor has it
+// The plan editor (DESIGN.md, Plans): what a planned operation is, as the transaction editor has it
 // (kind, amount, account, category, payee, comment), and when: the first date and how often. Saving
-// writes the plan and its operations a year ahead; deleting ends it (see schedule.ts). It opens where
-// a transaction's editor does: a pane beside the list on wide screens, a sheet below that.
+// writes the plan and its operations a year ahead; deleting ends it (see schedule.ts). Both reach every
+// operation the plan still has ahead, so an existing one that repeats is called a series, and says so.
+// It opens where a transaction's editor does: a pane beside the agenda on wide screens, a sheet
+// below that.
 
 const repeatNames: Record<Repeat, () => string> = {
   once: m.plan_repeat_once,
@@ -96,14 +98,11 @@ interface PlanValues extends EditorValues {
 export function PlanEditor({
   ledger,
   id,
-  inPane,
   onClose,
 }: {
   ledger: Ledger;
   /** A reminder id, or `new`. */
   id: string;
-  /** The page has room for the pane beside the list; else it is a sheet. */
-  inPane: boolean;
   onClose: () => void;
 }) {
   const wide = useMediaQuery("(min-width: 1280px)");
@@ -113,7 +112,7 @@ export function PlanEditor({
   const original = reminders.find((r) => r.id === id);
   // a plan that is gone (deleted elsewhere) or a bad link opens a new one
   const form = <PlanForm ledger={ledger} original={original} markers={markers} onClose={onClose} />;
-  if (wide && inPane) return <Card className="w-pane shrink-0 gap-0 py-0">{form}</Card>;
+  if (wide) return <Card className="w-pane shrink-0 gap-0 py-0">{form}</Card>;
   return <TransactionEditorSheet onClose={onClose}>{form}</TransactionEditorSheet>;
 }
 
@@ -132,6 +131,7 @@ function PlanForm({
   const save = useSavePlan();
   const [confirming, setConfirming] = useState(false);
   const today = isoDate(new Date());
+  const series = original !== undefined && repeatOf(original) !== "once";
 
   const initial = useMemo((): PlanValues => {
     if (!original) return { ...newValues(ledger, undefined), repeat: "month", payeeText: "" };
@@ -242,7 +242,7 @@ function PlanForm({
       >
         <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-4">
           <h2 className="mr-auto min-w-0 truncate type-title">
-            {original ? m.plan_edit_title() : m.plan_new_title()}
+            {series ? m.plan_edit_series() : original ? m.plan_edit_title() : m.plan_new_title()}
           </h2>
           {original && (
             <DropdownMenu>
@@ -261,7 +261,7 @@ function PlanForm({
               <DropdownMenuContent align="end" className="w-auto">
                 <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
                   <TrashIcon />
-                  {m.editor_delete()}
+                  {series ? m.plan_delete_series() : m.editor_delete()}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -285,6 +285,9 @@ function PlanForm({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-3 max-sm:px-4">
           <FieldGroup className="gap-4">
+            {series && (
+              <p className="type-label text-muted-foreground">{m.plan_series_description()}</p>
+            )}
             <form.Field name="kind">
               {(field) => (
                 <Tabs
@@ -493,7 +496,9 @@ function PlanForm({
         <AlertDialog open={confirming} onOpenChange={setConfirming}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>{m.plan_delete_title()}</AlertDialogTitle>
+              <AlertDialogTitle>
+                {series ? m.plan_delete_series_title() : m.plan_delete_title()}
+              </AlertDialogTitle>
               <AlertDialogDescription>{m.plan_delete_description()}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

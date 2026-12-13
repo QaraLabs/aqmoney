@@ -5,23 +5,17 @@ import { TransactionEditor, TransactionEditorSheet } from "#/features/transactio
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { soleAccount } from "#/lib/transaction-filters.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { isoDate } from "#/lib/month.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
-
-import { recordingOf } from "#/lib/schedule.ts";
 
 const route = getRouteApi("/(app)/transactions/");
 
 // The detail opens as a 420px pane beside the list on wide screens, and as a sheet below that
-// (DESIGN.md, Layout). Which transaction is open is the `open` search param; with `record`, the new
-// one is a planned operation being saved as a transaction (Planned operations).
+// (DESIGN.md, Layout). Which transaction is open is the `open` search param.
 export function EditorPane({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
-  const { open, copy, record, kind } = search;
+  const { open, copy, kind } = search;
   const account = soleAccount(search);
   const navigate = route.useNavigate();
   const wide = useMediaQuery("(min-width: 1280px)");
-  const markers = useReminderMarkers().data;
   if (!open) return null;
 
   const close = () =>
@@ -30,25 +24,16 @@ export function EditorPane({ ledger }: { ledger: Ledger }) {
         ...prev,
         open: undefined,
         copy: undefined,
-        record: undefined,
         kind: undefined,
       }),
     });
-  // An occurrence already saved or skipped (here or on another device) is no longer planned: the
-  // editor opens as a plain new transaction rather than record it twice.
-  const marker = record
-    ? markers?.find((mk) => mk.id === record && mk.state === "planned")
-    : undefined;
-  if (record && markers === undefined) return null;
-  const plan = marker && { marker, transaction: recordingOf(marker, isoDate(new Date())) };
   // a new key per opened transaction starts the form afresh
   const editor = (
     <TransactionEditor
-      key={`${open}:${copy ?? ""}:${record ?? ""}`}
+      key={`${open}:${copy ?? ""}`}
       ledger={ledger}
       open={open}
       copy={copy}
-      plan={plan}
       account={account}
       start={kind && { kind }}
       // in a sheet the editor holds focus anyway, so it starts in the amount

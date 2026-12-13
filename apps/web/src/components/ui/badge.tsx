@@ -20,6 +20,7 @@ const badgeVariants = cva(
         negative: "bg-negative/12 text-negative",
         savings: "bg-savings/12 text-savings",
         transfer: "bg-transfer/12 text-transfer",
+        caution: "bg-caution/12 text-caution",
       },
     },
     defaultVariants: {

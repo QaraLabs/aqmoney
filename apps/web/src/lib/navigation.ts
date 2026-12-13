@@ -7,7 +7,7 @@ import { z } from "zod/mini";
 // gets it without saying so:
 //
 // - Moving to another screen pushes an entry.
-// - A detail the reader goes into (`open`, `day`, `bucket`) pushes when it opens. Switching to
+// - A detail the reader goes into (`open`, `plan`, `day`, `bucket`) pushes when it opens. Switching to
 //   another one replaces it. Closing it steps back when the entry before is this screen without it,
 //   so Forward opens it again and nothing repeats; otherwise closing replaces it.
 // - Stepping the month pushes, but steps within `STEP_WINDOW_MS` of the last one replace it, so
@@ -21,8 +21,11 @@ import { z } from "zod/mini";
 // Every navigation to the entry the current one was pushed from, on the same screen, steps back
 // to it instead of adding a copy: the entry before keeps its scroll position and Forward still works.
 
-/** Search params that open a detail on a screen. `copy` rides with `open` (a duplicate's source). */
-const DETAIL_PARAMS = ["open", "copy", "day", "to", "bucket"];
+/**
+ * Search params that open a detail on a screen, those of one place together: what one of them opens
+ * takes the place of another (`copy` rides with `open`, a duplicate's source).
+ */
+const DETAILS = [["open", "copy"], ["plan", "record"], ["day", "to"], ["bucket"]];
 /** A month change on Overview also clears the day picked in the old month. */
 const MONTH_PARAMS = ["month", "day", "to"];
 /** Month steps closer together than this make one entry. */
@@ -95,9 +98,11 @@ function changedParams(a: string, b: string): { key: string; from?: string; to?:
  */
 export function detailChange(from: string, to: string): "open" | "switch" | "close" | null {
   const changes = changedParams(from, to);
-  if (changes.length === 0 || changes.some((c) => !DETAIL_PARAMS.includes(c.key))) return null;
-  const had = DETAIL_PARAMS.some((key) => new URL(from, "http://x").searchParams.has(key));
-  const has = DETAIL_PARAMS.some((key) => new URL(to, "http://x").searchParams.has(key));
+  // only the places that change: a plan opened over a picked day opens, the day stays as it was
+  const places = DETAILS.filter((keys) => changes.some((c) => keys.includes(c.key))).flat();
+  if (changes.length === 0 || changes.some((c) => !places.includes(c.key))) return null;
+  const had = places.some((key) => new URL(from, "http://x").searchParams.has(key));
+  const has = places.some((key) => new URL(to, "http://x").searchParams.has(key));
   if (!had) return "open";
   if (!has) return "close";
   return "switch";

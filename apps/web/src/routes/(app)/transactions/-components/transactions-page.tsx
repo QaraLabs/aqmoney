@@ -3,12 +3,6 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
   ArrowCounterClockwiseIcon,
-  CalendarCheckIcon,
-  CalendarDotsIcon,
-  CalendarXIcon,
-  ChartBarIcon,
-  CheckCircleIcon,
-  ListBulletsIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
@@ -40,9 +34,7 @@ import {
   EmptyTitle,
 } from "#/components/ui/empty.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { Toggle } from "#/components/ui/toggle.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { ALL_FILTERS, FilterChips, FilterMenu, useFilters } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
@@ -58,7 +50,6 @@ import { periodFromSearch, periodToSearch, type Period } from "#/lib/period.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { matchesFilters } from "#/lib/transaction-filters.ts";
 import { matchesSearch } from "#/lib/transaction-query.ts";
-import { useReminderMarkers, type ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import {
   useRestoreTransaction,
@@ -69,8 +60,6 @@ import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { EditorPane } from "./editor-pane.tsx";
-import { groupWithPlanned, plannedIn, type PlannedTab } from "../-lib/planned.ts";
-import { transactionOf } from "#/lib/schedule.ts";
 import { tickRows } from "../-lib/selection.ts";
 import {
   TRANSACTIONS_DEFAULT_PERIOD,
@@ -78,11 +67,8 @@ import {
   transactionsRange,
 } from "../-lib/view.ts";
 import { BulkEditDialog } from "./bulk-edit-dialog.tsx";
-import { LinkPlanDialog } from "./link-plan-dialog.tsx";
 import { MergeDialog } from "./merge-dialog.tsx";
-import { PlanEditor } from "./plan-editor.tsx";
 import { EntryPane } from "./entry-pane.tsx";
-import { SummaryPane } from "./summary-pane.tsx";
 import { TransactionList } from "./transaction-list.tsx";
 import { ColumnsMenu, TransactionTable } from "./transaction-table.tsx";
 
@@ -98,7 +84,7 @@ export function TransactionsPage() {
         <Ledgered ledger={state.ledger} />
       ) : (
         <>
-          <Header missed={0} />
+          <Header />
           <Card className="min-h-0 flex-1 px-3">
             {state.status === "error" ? (
               <Alert variant="destructive" className="mx-3 w-auto">
@@ -158,97 +144,15 @@ function useAdvanced() {
   return view === "advanced" && wide;
 }
 
-/**
- * The title with what the list shows (History, Upcoming, Missed) beside it, as Breakdown keeps its
- * Expenses and Income switch, then New at the end. On a phone the tabs are their icons, so the
- * title's row holds them, and the shell floats New.
- */
-function Header({ missed }: { missed: number }) {
+/** The title, then New at the end. On a phone the shell floats New. */
+function Header() {
   const advanced = useAdvanced();
   return (
     <PageHeader>
-      {/* the tabs follow the title, so the title does not push them to the end */}
-      <PageHeaderTitle className="mr-0">{m.nav_transactions()}</PageHeaderTitle>
-      {/* the advanced view's table lists what was recorded only, and its form is always open */}
-      {!advanced && <PlannedTabs missed={missed} />}
-      <PageHeaderActions className="ml-auto">{!advanced && <NewTransaction />}</PageHeaderActions>
+      <PageHeaderTitle>{m.nav_transactions()}</PageHeaderTitle>
+      {/* the advanced view's form is always open */}
+      <PageHeaderActions>{!advanced && <NewTransaction />}</PageHeaderActions>
     </PageHeader>
-  );
-}
-
-const TABS: { value: PlannedTab | "list"; label: () => string; icon: typeof ListBulletsIcon }[] = [
-  { value: "list", label: m.tx_tab_list, icon: ListBulletsIcon },
-  { value: "upcoming", label: m.tx_tab_upcoming, icon: CalendarDotsIcon },
-  { value: "missed", label: m.tx_tab_missed, icon: CalendarXIcon },
-];
-
-/**
- * The list of what happened (with what came due), or the planned operations alone: those to come,
- * or those missed, which Missed counts.
- */
-function PlannedTabs({ missed }: { missed: number }) {
-  const { planned } = route.useSearch();
-  const navigate = route.useNavigate();
-  return (
-    <Tabs
-      value={planned ?? "list"}
-      onValueChange={(next: PlannedTab | "list") =>
-        void navigate({
-          // the Summary sums recorded rows, which the planned tabs do not list
-          search: (prev) => ({
-            ...prev,
-            planned: next === "list" ? undefined : next,
-            summary: next === "list" ? prev.summary : undefined,
-          }),
-        })
-      }
-    >
-      <TabsList aria-label={m.tx_tabs()}>
-        {TABS.map(({ value, label, icon: Icon }) => (
-          <TabsTrigger key={value} value={value} aria-label={label()}>
-            <Icon data-icon="inline-start" />
-            {/* a phone keeps the title's row: the icon says it */}
-            <span className="max-sm:hidden">{label()}</span>
-            {value === "missed" && missed > 0 && <span className="tabular-nums">{missed}</span>}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
-  );
-}
-
-/** The Summary pane's switch, beside New: pressed while the pane is open. */
-function SummaryToggle() {
-  const { summary } = route.useSearch();
-  const navigate = route.useNavigate();
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Toggle
-            variant="outline"
-            size="icon"
-            pressed={summary === true}
-            onPressedChange={(pressed) =>
-              void navigate({
-                // the summary takes the pane, so it closes an open transaction
-                search: (prev) => ({
-                  ...prev,
-                  summary: pressed || undefined,
-                  open: pressed ? undefined : prev.open,
-                  copy: pressed ? undefined : prev.copy,
-                }),
-              })
-            }
-            aria-label={m.tx_summary()}
-            className="shrink-0"
-          />
-        }
-      >
-        <ChartBarIcon />
-      </TooltipTrigger>
-      <TooltipContent>{m.tx_summary()}</TooltipContent>
-    </Tooltip>
   );
 }
 
@@ -267,8 +171,6 @@ function NewTransaction() {
             ...prev,
             open: "new",
             copy: undefined,
-            record: undefined,
-            plan: undefined,
           })}
         />
       }
@@ -285,13 +187,12 @@ function NewTransaction() {
 function Ledgered({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
-  const { period, range, resolve, first, today, startDay, filter } = usePeriod();
+  const { period, resolve, first, today, startDay, filter } = usePeriod();
   // deleted rows are read only with `deleted=true`; no total counts them
   const all = useTransactions({
     ...filter,
     includeDeleted: search.deleted === true,
   }).data;
-  const markers = useReminderMarkers().data;
 
   const context = useMemo(
     () => ({
@@ -332,53 +233,12 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
     />
   );
 
-  // The planned operations a tab lists, as the transactions they plan, the filters and the search
-  // applied to them too. The advanced view's table lists what was recorded only.
-  const tab = advanced ? undefined : search.planned;
-  const plannedOf = (which: PlannedTab | undefined) =>
-    plannedIn(markers ?? [], {
-      tab: which,
-      range,
-      all: period === "all",
-      today,
-    })
-      .map((marker) => ({ marker, transaction: transactionOf(marker, marker.date) }))
-      .filter(
-        ({ transaction }) =>
-          matchesFilters(transaction, search, ledger) &&
-          matchesSearch(transaction, search.q ?? "", ledger),
-      );
-  const planned = useMemo(
-    () => (advanced ? [] : plannedOf(tab)),
-    [advanced, tab, markers, range.from, range.to, period, today, search, ledger],
-  );
-  const missedCount = useMemo(
-    () => (advanced ? 0 : tab === "missed" ? planned.length : plannedOf("missed").length),
-    [advanced, tab, planned, markers, range.from, range.to, period, today, search, ledger],
-  );
-  const plannedById = useMemo(
-    () => new Map<string, ReminderMarker>(planned.map(({ marker }) => [marker.id, marker])),
-    [planned],
-  );
-  const groups = useMemo(() => {
-    const plannedRows = planned.map(({ transaction }) => transaction);
-    if (tab === undefined) return groupWithPlanned(shown, plannedRows, context);
-    // what is to come runs soonest first; what was missed, latest first, as the list does
-    const order = tab === "upcoming" ? 1 : -1;
-    return groupByDay(
-      plannedRows.sort((a, b) => order * a.date.localeCompare(b.date)),
-      context,
-    );
-  }, [tab, planned, shown, context]);
+  const groups = useMemo(() => groupByDay(shown, context), [shown, context]);
 
   // Ticked rows, for merging. Only the shown ones count, in list order, so a row that a search or
   // another period hides is never merged unseen.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  // the planned tabs list no recorded rows, so none is ticked there
-  const selected = useMemo(
-    () => (tab ? [] : shown.filter((t) => ticked.has(t.id))),
-    [tab, shown, ticked],
-  );
+  const selected = useMemo(() => shown.filter((t) => ticked.has(t.id)), [shown, ticked]);
   const selection = useMemo(() => new Set(selected.map((t) => t.id)), [selected]);
   // the row last ticked or unticked, where a Shift range starts
   const [anchor, setAnchor] = useState<string | undefined>(undefined);
@@ -404,7 +264,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   const [merging, setMerging] = useState<readonly Transaction[]>([]);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [linking, setLinking] = useState<ReminderMarker>();
   const restore = useRestoreTransaction();
   const deleteWithUndo = useDeleteWithUndo();
   // A selection with deleted rows offers only Restore: changing or merging a deleted row would
@@ -413,12 +272,12 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
 
   return (
     <>
-      <Header missed={missedCount} />
+      <Header />
       {/* The panes open beside the toolbar and the list, under the header, so opening one never
           moves the title's row. */}
       <div className="flex min-h-0 flex-1 gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
-          {/* The search, Filter and Summary on one line that does not wrap, on a phone too: a line
+          {/* The search, Filter and the period on one line that does not wrap, on a phone too: a line
             that does not fit scrolls sideways, so a pane opening beside the list never moves it. The
             filters that are on take a row of their own under it. */}
           <PageToolbar className="flex-col flex-nowrap items-stretch">
@@ -512,14 +371,15 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                       replace: true,
                     })
                   }
-                  className="min-w-0 flex-1 sm:min-w-48 sm:max-w-xl"
+                  className="min-w-0 flex-1 sm:min-w-48"
                 />
                 <FilterMenu filters={filters} ledger={ledger} />
                 {!phone && periodPicker}
-                <div className="ml-auto flex shrink-0 items-center gap-2">
-                  {advanced && <ColumnsMenu />}
-                  {!tab && <SummaryToggle />}
-                </div>
+                {advanced && (
+                  <div className="ml-auto flex shrink-0 items-center gap-2">
+                    <ColumnsMenu />
+                  </div>
+                )}
               </ScrollRow>
             )}
             {/* a phone's row has no room for the period beside the search: it takes its own */}
@@ -531,38 +391,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
               <div className="p-3">
                 <ListSkeleton />
               </div>
-            ) : groups.length === 0 && tab ? (
-              <Empty className="flex-1">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    {tab === "missed" ? <CheckCircleIcon /> : <CalendarCheckIcon />}
-                  </EmptyMedia>
-                  <EmptyTitle>
-                    {tab === "missed"
-                      ? m.tx_planned_missed_empty_title()
-                      : m.tx_planned_upcoming_empty_title()}
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    {tab === "missed"
-                      ? m.tx_planned_missed_empty_description()
-                      : m.tx_planned_upcoming_empty_description()}
-                  </EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button
-                    variant="secondary"
-                    render={
-                      <Link
-                        to="/transactions"
-                        search={(prev) => ({ ...prev, planned: undefined })}
-                      />
-                    }
-                    nativeButton={false}
-                  >
-                    {m.tx_planned_missed_leave()}
-                  </Button>
-                </EmptyContent>
-              </Empty>
             ) : groups.length === 0 ? (
               <Empty className="flex-1">
                 <EmptyHeader>
@@ -616,8 +444,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                             ...prev,
                             open: "new",
                             copy: undefined,
-                            record: undefined,
-                            plan: undefined,
                           })}
                         />
                       }
@@ -657,11 +483,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
               <TransactionList
                 groups={groups}
                 ledger={ledger}
-                planned={plannedById}
-                today={today}
                 selection={selection}
                 onToggle={toggle}
-                onLinkPlan={setLinking}
               />
             )}
           </Card>
@@ -686,44 +509,9 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
             }
           }}
         />
-        {linking && (
-          <LinkPlanDialog marker={linking} ledger={ledger} onClose={() => setLinking(undefined)} />
-        )}
-        {/* a plan opens where a transaction does, and the two take each other's place */}
-        {search.plan && !advanced ? (
-          <PlanEditor
-            key={search.plan}
-            ledger={ledger}
-            id={search.plan}
-            inPane
-            onClose={() => void navigate({ search: (prev) => ({ ...prev, plan: undefined }) })}
-          />
-        ) : search.open && !advanced ? (
-          <EditorPane ledger={ledger} />
-        ) : (
-          search.summary &&
-          !tab &&
-          all !== undefined && (
-            // deleted rows are listed, never summed or counted
-            <SummaryPane
-              transactions={shown.filter((t) => !t.deleted)}
-              ledger={ledger}
-              context={context}
-            />
-          )
-        )}
+        {search.open && !advanced && <EditorPane ledger={ledger} />}
         {/* the advanced view's form takes the editor's place, on the right */}
         {advanced && <EntryPane ledger={ledger} />}
-        {/* the advanced view's right side is its form: a plan opens over it */}
-        {search.plan && advanced && (
-          <PlanEditor
-            key={search.plan}
-            ledger={ledger}
-            id={search.plan}
-            inPane={false}
-            onClose={() => void navigate({ search: (prev) => ({ ...prev, plan: undefined }) })}
-          />
-        )}
       </div>
     </>
   );
