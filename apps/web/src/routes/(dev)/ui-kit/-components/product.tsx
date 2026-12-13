@@ -496,7 +496,7 @@ function Controls() {
   const [month, setMonth] = useState<Month>(currentMonth());
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [kind, setKind] = useState<BreakdownKind>("expense");
-  const [compare, setCompare] = useState<CompareBase>("previous");
+  const [compare, setCompare] = useState<CompareBase | undefined>(undefined);
   const options = comparisons(month, { today: isoDate(new Date()), startDay: 1, first: undefined });
   return (
     <Section
@@ -509,14 +509,7 @@ function Controls() {
           <PageHeader className="w-full">
             <PageHeaderTitle>Overview</PageHeaderTitle>
             <PageHeaderControls>
-              <MonthPicker
-                month={month}
-                onMonthChange={setMonth}
-                footer={
-                  <CompareOptions base={compare} comparisons={options} onBaseChange={setCompare} />
-                }
-                className="max-sm:w-full"
-              />
+              <MonthPicker month={month} onMonthChange={setMonth} className="max-sm:w-full" />
             </PageHeaderControls>
           </PageHeader>
         </Example>
@@ -586,24 +579,20 @@ function Controls() {
             </FilterChipTrigger>
             <FilterChipRemove aria-label="Remove Food › Groceries" />
           </FilterChip>
-          {/* a token inside a field, as the Transactions search holds them */}
+          {/* a filter that is on, in the row under a screen's controls: the name reopens its field */}
           <FilterChip size="sm">
-            <FilterChipKey>Payee</FilterChipKey>
-            <FilterChipLabel>Magnum</FilterChipLabel>
+            <FilterChipTrigger aria-label="Change Payee: Magnum">
+              <FilterChipKey>Payee</FilterChipKey>
+              <FilterChipLabel>Magnum</FilterChipLabel>
+            </FilterChipTrigger>
             <FilterChipRemove aria-label="Remove Magnum" />
           </FilterChip>
         </Example>
         <Example
           title="Month picker"
-          caption="Arrows step a month, or a quarter (Breakdown); the name opens a year of months, and under them what a screen adds, as what the month is compared with. It stops at the first month with data."
+          caption="Arrows step a month, or a quarter (Breakdown); the name opens a year of months. It stops at the first month with data."
         >
-          <MonthPicker
-            month={month}
-            onMonthChange={setMonth}
-            footer={
-              <CompareOptions base={compare} comparisons={options} onBaseChange={setCompare} />
-            }
-          />
+          <MonthPicker month={month} onMonthChange={setMonth} />
           <MonthPicker month={month} first={month} onMonthChange={setMonth} />
           <MonthPicker unit="quarter" month={month} onMonthChange={setMonth} />
         </Example>
@@ -612,6 +601,18 @@ function Controls() {
           caption="The same stepper for a year, as the Plans table has it."
         >
           <YearPicker year={year} first={year - 3} onYearChange={setYear} />
+        </Example>
+        <Example
+          title="Compare"
+          caption="What the period is compared with: nothing until a base is picked, and nothing again when it is picked twice."
+        >
+          <MonthPicker
+            month={month}
+            onMonthChange={setMonth}
+            footer={
+              <CompareOptions base={compare} comparisons={options} onBaseChange={setCompare} />
+            }
+          />
         </Example>
         <Example title="Segmented control" caption="One value, always set.">
           <SegmentedControl

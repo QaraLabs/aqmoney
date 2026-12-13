@@ -4,7 +4,6 @@ import { useSelector } from "@tanstack/react-store";
 import { MagnifyingGlassIcon, PlusIcon, TrayIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useMemo } from "react";
 
-import { AnalyticsScopeButton } from "#/components/analytics-scope-dialog.tsx";
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
 import { lineOf } from "#/components/breakdown/items.ts";
 import { ChartLegend } from "#/components/charts/chart-legend.tsx";
@@ -45,6 +44,14 @@ import {
 } from "#/components/ui/empty.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
+import {
+  FilterChips,
+  FilterMenu,
+  REPORT_FILTERS,
+  SavedExclusions,
+  useFilters,
+  type Filters,
+} from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import {
   TransactionEditor,
@@ -53,8 +60,6 @@ import {
 } from "#/features/transaction-editor/index.ts";
 import { TransactionSearch } from "#/features/transaction-search/index.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
-import { filterAnalyticsTransactions } from "#/lib/analytics-exclusions.ts";
-import { analyticsExclusions } from "#/lib/device-preferences.ts";
 import { groupByDay } from "#/lib/day-groups.ts";
 import { analyticsRange, monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
 import { comparisons } from "#/lib/compare.ts";
@@ -66,17 +71,19 @@ import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { currentMonth, isoDate, monthRange, shiftMonth, type Month } from "#/lib/month.ts";
 import { periodEnd } from "#/lib/period-end.ts";
+import { transactionOf } from "#/lib/schedule.ts";
 import { negate, subtractMoney, type CurrencyInfo, type Money } from "#/lib/money.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 import { monthToSearch } from "#/lib/period.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
+import { matchesFilters, pickFilters, soleAccount } from "#/lib/transaction-filters.ts";
 import { matchesSearch } from "#/lib/transaction-query.ts";
 import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { useRateTable } from "#/shared/api/rates/queries.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
+import { useTransactions, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { monthSummary, type Stat as StatData } from "../-lib/month-summary.ts";
@@ -111,12 +118,25 @@ export function OverviewPage() {
   });
   useHotkey(shortcuts.nextMonth, () => go(1), monthStepOptions);
   const base = state.ledger?.instruments.get(state.ledger.currency);
+  const filters = useFilters(REPORT_FILTERS);
 
   return (
     <Page>
-      <OverviewHeader month={month} first={first} onMonthChange={show} />
+      <OverviewHeader month={month} first={first} filters={filters} onMonthChange={show} />
+      {state.ledger && (
+        <>
+          <FilterChips filters={filters} ledger={state.ledger} />
+          <SavedExclusions filters={filters} />
+        </>
+      )}
       {base && state.status === "ready" ? (
-        <Month ledger={state.ledger} base={base} month={month} first={first} />
+        <Month
+          ledger={state.ledger}
+          base={base}
+          month={month}
+          first={first}
+          filtered={filters.count > 0}
+        />
       ) : state.status === "error" ? (
         <Card>
           <CardContent>
@@ -139,17 +159,19 @@ export function OverviewPage() {
   );
 }
 
-// The page's control: the month, whose picker also says what the month is compared with.
+// The page's controls: what it is narrowed to, what the month is compared with, and the month.
 function OverviewHeader({
   month,
   first,
+  filters,
   onMonthChange,
 }: {
   month: Month;
   first: Month | undefined;
+  filters: Filters;
   onMonthChange: (month: Month) => void;
 }) {
-  const { compare = "previous" } = route.useSearch();
+  const { compare } = route.useSearch();
   const navigate = route.useNavigate();
   const ledger = useLedger().ledger;
   const startDay = ledger?.user.monthStartDay ?? 1;
@@ -158,7 +180,7 @@ function OverviewHeader({
     <PageHeader>
       <PageHeaderTitle>{m.nav_overview()}</PageHeaderTitle>
       <PageHeaderControls>
-        {ledger && <AnalyticsScopeButton ledger={ledger} />}
+        {ledger && <FilterMenu filters={filters} ledger={ledger} />}
         <MonthPicker
           month={month}
           first={first}
@@ -169,18 +191,12 @@ function OverviewHeader({
                 base={compare}
                 comparisons={options}
                 onBaseChange={(next) =>
-                  void navigate({
-                    search: (prev) => ({
-                      ...prev,
-                      compare: next === "previous" ? undefined : next,
-                    }),
-                    replace: true,
-                  })
+                  void navigate({ search: (prev) => ({ ...prev, compare: next }), replace: true })
                 }
               />
             )
           }
-          className="max-sm:w-full"
+          className="max-sm:min-w-0 max-sm:flex-1"
         />
       </PageHeaderControls>
     </PageHeader>
@@ -192,21 +208,17 @@ function Month({
   base,
   month,
   first,
+  filtered,
 }: {
   ledger: Ledger;
   base: Instrument;
   month: Month;
   first: Month | undefined;
+  /** A filter is on: what is about the whole balance is left out. */
+  filtered: boolean;
 }) {
-  const {
-    account,
-    day,
-    to,
-    q,
-    open,
-    categories: pickedCategories,
-    compare = "previous",
-  } = route.useSearch();
+  const search = route.useSearch();
+  const { day, to, q, open, series, compare } = search;
   // the days picked on the chart: one, a range, or none
   const last = to ?? day;
   const picked = (date: string) =>
@@ -228,41 +240,29 @@ function Month({
     [navigate],
   );
   const locale = useSelector(localeAtom);
-  const exclusions = useSelector(analyticsExclusions.atom);
   const startDay = ledger.user.monthStartDay;
-  const rawCurrent = useTransactions({ account, ...monthRange(month, startDay) }).data;
-  const current = useMemo(
-    () =>
-      rawCurrent === undefined
-        ? undefined
-        : account === undefined
-          ? filterAnalyticsTransactions(rawCurrent, exclusions, ledger.tagsById)
-          : rawCurrent,
-    [rawCurrent, account, exclusions, ledger.tagsById],
+  const { accounts, categories, excludeAccounts, excludeCategories } = search;
+  const keep = useCallback(
+    (t: Transaction) =>
+      matchesFilters(t, { accounts, categories, excludeAccounts, excludeCategories }, ledger),
+    [accounts, categories, excludeAccounts, excludeCategories, ledger],
   );
+  const monthRows = useTransactions(monthRange(month, startDay)).data;
+  const current = useMemo(() => monthRows?.filter(keep), [monthRows, keep]);
   const today = isoDate(new Date());
   // what the month is compared with under each base; the page compares with the picked one
   const options = useMemo(
     () => comparisons(month, { today, startDay, first }),
     [month, today, startDay, first],
   );
-  const compared = options[compare];
+  const compared = compare && options[compare];
   // the year before the month, which every base falls in, so switching bases loads nothing new
   const earliest = shiftMonth(month, -12);
-  const rawEarlier = useTransactions({
-    account,
+  const earlierRows = useTransactions({
     from: monthRange(earliest, startDay).from,
     to: monthRange(month, startDay).from,
   }).data;
-  const earlier = useMemo(
-    () =>
-      rawEarlier === undefined
-        ? undefined
-        : account === undefined
-          ? filterAnalyticsTransactions(rawEarlier, exclusions, ledger.tagsById)
-          : rawEarlier,
-    [rawEarlier, account, exclusions, ledger.tagsById],
-  );
+  const earlier = useMemo(() => earlierRows?.filter(keep), [earlierRows, keep]);
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers(monthRange(month, startDay)).data;
   // Each amount at the rate of its own date, as Breakdown and Trends convert it, so this month reads
@@ -294,17 +294,19 @@ function Month({
       actual && earlier
         ? monthSummary(
             actual,
-            compared.ranges.map((r) => earlier.filter((t) => t.date >= r.from && t.date < r.to)),
+            (compared?.ranges ?? []).map((r) =>
+              earlier.filter((t) => t.date >= r.from && t.date < r.to),
+            ),
             analytics,
           )
         : null,
     [actual, earlier, compared, analytics],
   );
   // Will the money last: only the month running now has an end still ahead. It is about the whole
-  // balance, so a screen narrowed to one account leaves it out rather than mix the two.
+  // balance, so a filtered screen leaves it out rather than mix the two.
   const end = useMemo(
     () =>
-      markers && account === undefined && month === currentMonth(startDay)
+      markers && !filtered && month === currentMonth(startDay)
         ? periodEnd(
             ledger.accounts,
             markers,
@@ -313,15 +315,14 @@ function Month({
             ledger.instruments,
           )
         : null,
-    [markers, account, month, startDay, ledger],
+    [markers, filtered, month, startDay, ledger],
   );
   const charts = useMemo(() => {
     if (!current || !actual || !earlier) return null;
     const spending = spendingByDay(actual, month, analytics, today);
-    // the plan of the account the screen is filtered by, as its transactions are
-    const plans = (markers ?? []).filter(
-      (p) => account === undefined || p.incomeAccount === account || p.outcomeAccount === account,
-    );
+    // the plan is filtered as the transactions are
+    const plans = (markers ?? []).filter((p) => keep(transactionOf(p, p.date)));
+    const bases = compared?.months ?? [];
     return {
       income: monthBreakdown(actual, month, "income", "category", analytics),
       expenses: monthBreakdown(actual, month, "expense", "category", analytics),
@@ -333,18 +334,30 @@ function Month({
         today,
         spending.at(-1)?.total ?? { units: 0, instrument: analytics.rates.base },
         current,
-        account === undefined ? budgets : undefined,
+        filtered ? undefined : budgets,
       ),
       // the base's line runs its whole months; a typical month's is their average, day by day
       before: averageSpending(
-        compared.months.map((b) => spendingByDay(earlier, b, analytics)),
+        bases.map((b) => spendingByDay(earlier, b, analytics)),
         analytics.rates.base,
       ),
-      expensesBefore: compared.months.map((b) =>
+      expensesBefore: bases.map((b) =>
         monthBreakdown(earlier, b, "expense", "category", analytics),
       ),
     };
-  }, [current, actual, earlier, compared, markers, budgets, account, month, analytics, today]);
+  }, [
+    current,
+    actual,
+    earlier,
+    compared,
+    markers,
+    budgets,
+    filtered,
+    keep,
+    month,
+    analytics,
+    today,
+  ]);
   // The categories to draw beside the month's line: every one the month or its base spent on,
   // this month's largest first, and the lines of those picked. Uncategorised spending is not one.
   const categoryLines = useMemo(() => {
@@ -364,19 +377,19 @@ function Month({
     ];
     const both = [...current, ...earlier];
     const shown = all
-      .filter((c) => pickedCategories?.includes(c.key))
+      .filter((c) => series?.includes(c.key))
       .map((c): CategoryLine => ({
         ...c,
         previousColor: `color-mix(in oklab, ${c.color} 50%, var(--surface))`,
         ...categorySpending(both, expenses, expensesBefore, c.key, analytics, today),
       }));
     return { all, shown };
-  }, [charts, current, earlier, ledger, pickedCategories, analytics, today]);
+  }, [charts, current, earlier, ledger, series, analytics, today]);
   const toggleCategory = (key: string, on: boolean) =>
     void navigate({
       search: (prev) => {
-        const rest = (prev.categories ?? []).filter((k) => k !== key);
-        return { ...prev, categories: on ? [...rest, key] : rest.length ? rest : undefined };
+        const rest = (prev.series ?? []).filter((k) => k !== key);
+        return { ...prev, series: on ? [...rest, key] : rest.length ? rest : undefined };
       },
       replace: true,
     });
@@ -417,16 +430,17 @@ function Month({
   const hasLoans = [...ledger.accountsById.values()].some((a) => accountGroup(a) === "loans");
   // like `hasLoans`, from the ledger alone: the line under Expenses never comes and goes by month
   const hasOptional = [...ledger.tagsById.values()].some((t) => t.required === false);
-  const before = comparedName(month, compared, locale);
+  const before = compared && comparedName(month, compared, locale);
   const comparison = (stat: StatData) =>
-    stat.change === null
+    before !== undefined &&
+    (stat.change === null
       ? m.overview_no_comparison()
       : Math.round(stat.change * 100) === 0
         ? m.overview_same({ month: before })
-        : m.overview_vs({ change: formatChange(stat.change, locale), month: before });
+        : m.overview_vs({ change: formatChange(stat.change, locale), month: before }));
   const { from: monthFrom, to: monthTo } = monthRange(month, startDay);
   const daysInMonth = eachDay(monthFrom, shiftDate(monthTo, -1)).length;
-  const baseLabel = comparedLabel(compared, locale);
+  const baseLabel = compared && comparedLabel(compared, locale);
   const monthName = formatMonthInText(month, locale);
 
   return (
@@ -438,14 +452,14 @@ function Month({
           <StatValue>
             <Amount value={summary.income.total} currency={main} tone="income" size="headline" />
           </StatValue>
-          <StatDetail>{comparison(summary.income)}</StatDetail>
+          {compared && <StatDetail>{comparison(summary.income)}</StatDetail>}
         </StatCard>
         <StatCard>
           <StatLabel>{m.overview_expenses()}</StatLabel>
           <StatValue>
             <Amount value={summary.expenses.total} currency={main} size="headline" />
           </StatValue>
-          <StatDetail>{comparison(summary.expenses)}</StatDetail>
+          {compared && <StatDetail>{comparison(summary.expenses)}</StatDetail>}
           {(hasOptional || hasLoans) && (
             <StatFacts>
               {/* the part on categories ZenMoney marks as optional, once any category is */}
@@ -491,15 +505,17 @@ function Month({
           <StatValue>{spent === null ? "—" : formatPercent(spent, locale)}</StatValue>
           <StatDetail className="mb-1">
             {spent === null ? m.overview_spent_no_income() : spentLevels[spendLevel(spent)]()}
-            {spent !== null && summary.expenses.previousOfIncome !== null && (
-              <>
-                {" · "}
-                {m.overview_spent_compared({
-                  share: formatPercent(summary.expenses.previousOfIncome, locale),
-                  month: before,
-                })}
-              </>
-            )}
+            {spent !== null &&
+              before !== undefined &&
+              summary.expenses.previousOfIncome !== null && (
+                <>
+                  {" · "}
+                  {m.overview_spent_compared({
+                    share: formatPercent(summary.expenses.previousOfIncome, locale),
+                    month: before,
+                  })}
+                </>
+              )}
           </StatDetail>
           <SpendMeter value={spent} aria-label={m.overview_spent()} className="mt-auto" />
         </StatCard>
@@ -587,7 +603,7 @@ function Month({
                   key={c.key}
                   variant="outline"
                   size="sm"
-                  pressed={pickedCategories?.includes(c.key) ?? false}
+                  pressed={series?.includes(c.key) ?? false}
                   onPressedChange={(on) => toggleCategory(c.key, on)}
                 >
                   <ChartSwatch color={c.color} />
@@ -604,7 +620,7 @@ function Month({
             daysInMonth={daysInMonth}
             currency={main}
             monthName={monthName}
-            previousName={baseLabel ?? before}
+            previousName={baseLabel ?? ""}
             periodEnd={end}
             day={day}
             to={to}
@@ -679,7 +695,7 @@ function Month({
                 render={
                   <Link
                     to="/transactions"
-                    search={{ account, ...monthToSearch(month, startDay), q }}
+                    search={{ ...pickFilters(search), ...monthToSearch(month, startDay), q }}
                   />
                 }
                 nativeButton={false}
@@ -705,9 +721,7 @@ function Month({
             groups={groups}
             days={!day || to !== undefined}
             ledger={ledger}
-            account={account}
-            month={month}
-            query={q}
+            search={{ ...pickFilters(search), ...monthToSearch(month, startDay), q }}
             monthCount={current.length}
             empty={
               <Empty className="py-0">
@@ -761,7 +775,7 @@ function Month({
             key={open}
             ledger={ledger}
             open={open}
-            account={account}
+            account={soleAccount(search)}
             focusAmount
             onClose={closeEditor}
           />

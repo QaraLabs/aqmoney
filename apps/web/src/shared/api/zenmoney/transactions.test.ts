@@ -191,7 +191,7 @@ describe("buildTransaction", () => {
 describe("transactionsQuery", () => {
   const list = d.transaction ?? [];
 
-  it("leaves out deleted rows, filters by account and date range, newest first", async () => {
+  it("leaves out deleted rows, filters by date range, newest first", async () => {
     const replica = createReplica(fixtureSource(d));
     await replica.sync();
     const run = (filter: TransactionFilter) =>
@@ -203,14 +203,6 @@ describe("transactionsQuery", () => {
     for (let i = 1; i < all.length; i++) {
       expect((all[i - 1]?.date ?? "") >= (all[i]?.date ?? "")).toBe(true);
     }
-    const wallet = await run({ account: demoIds.account.wallet });
-    expect(wallet.length).toBeGreaterThan(0);
-    expect(
-      wallet.every(
-        (t) =>
-          t.incomeAccount === demoIds.account.wallet || t.outcomeAccount === demoIds.account.wallet,
-      ),
-    ).toBe(true);
     const november = await run({ from: "2026-11-01", to: "2026-12-01" });
     expect(november.every((t) => t.date >= "2026-11-01" && t.date < "2026-12-01")).toBe(true);
     expect(await run({ includeDeleted: true })).toHaveLength(list.length);

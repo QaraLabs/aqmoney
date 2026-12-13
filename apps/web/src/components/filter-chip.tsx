@@ -9,7 +9,7 @@ import { m } from "#/shared/i18n/messages.js";
 // sits 4px in, as the remove button does at the end.
 // A chip for one value of a field leads with the field's name, in a darker segment that fills the
 // pill's start, as GitLab's filter tokens do: "Category | Food › Groceries ×".
-// Each chip stands for one URL search param; removing it is the caller's navigation.
+// Removing it is the caller's navigation.
 //
 //   <FilterChip>
 //     <FilterChipKey>Account</FilterChipKey>
@@ -17,7 +17,7 @@ import { m } from "#/shared/i18n/messages.js";
 //     <FilterChipRemove onClick={() => navigate({ search: … })} />
 //   </FilterChip>
 
-// `size="sm"` is a token inside a field (the Transactions search), a step shorter than the field.
+// `size="sm"` is a chip of the filters row under a screen's controls, a step shorter than they are.
 function FilterChip({
   className,
   size = "default",
@@ -28,7 +28,7 @@ function FilterChip({
       data-slot="filter-chip"
       data-size={size}
       className={cn(
-        "inline-flex h-control max-w-full min-w-0 items-center gap-1 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1 has-[>[data-slot=filter-chip-key]:first-child]:pl-0 data-[size=sm]:h-7 data-[size=sm]:px-3 data-[size=sm]:has-data-[slot=filter-chip-remove]:pr-0.5 data-[size=sm]:has-[>[data-slot=filter-chip-key]:first-child]:pl-0 has-[>[data-slot=filter-chip-key]:only-child]:pr-0",
+        "inline-flex h-control max-w-full min-w-0 items-center gap-1 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1 has-[>[data-slot=filter-chip-key]:first-child]:pl-0 has-[>button>[data-slot=filter-chip-key]]:pl-0 data-[size=sm]:h-8 data-[size=sm]:px-3 data-[size=sm]:has-data-[slot=filter-chip-remove]:pr-0.5 data-[size=sm]:has-[>button:first-child]:pl-1 data-[size=sm]:has-[>[data-slot=filter-chip-key]:first-child]:pl-0 data-[size=sm]:has-[>button>[data-slot=filter-chip-key]]:pl-0",
         className,
       )}
       {...props}
@@ -41,7 +41,7 @@ function FilterChipKey({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="filter-chip-key"
       className={cn(
-        "mr-1 inline-flex h-full shrink-0 items-center rounded-l-4xl bg-foreground/8 pr-2.5 pl-4 text-muted-foreground in-data-[size=sm]:pl-3 only:mr-0 only:rounded-r-4xl",
+        "mr-1 inline-flex h-full shrink-0 items-center rounded-l-4xl bg-foreground/8 pr-2.5 pl-4 text-muted-foreground in-data-[size=sm]:pl-3",
         className,
       )}
       {...props}
@@ -61,7 +61,7 @@ function FilterChipTrigger({ className, ...props }: React.ComponentProps<"button
       type="button"
       data-slot="filter-chip-trigger"
       className={cn(
-        "inline-flex h-8 min-w-0 items-center gap-1 rounded-4xl pr-1 pl-3 outline-none has-[>[data-slot=icon-chip]:first-child]:pl-0 hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-popup-open:bg-foreground/5",
+        "inline-flex h-8 min-w-0 items-center gap-1 rounded-4xl pr-1 pl-3 outline-none has-[>[data-slot=filter-chip-key]]:h-full has-[>[data-slot=filter-chip-key]]:pl-0 has-[>[data-slot=icon-chip]:first-child]:pl-0 in-data-[size=sm]:h-full hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-popup-open:bg-foreground/5",
         className,
       )}
       {...props}

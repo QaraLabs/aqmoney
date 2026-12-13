@@ -26,10 +26,9 @@ export function plannedIn(
     range: DateRange;
     all: boolean;
     today: string;
-    account: string | undefined;
   },
 ): ReminderMarker[] {
-  const { tab, range, all, today, account } = options;
+  const { tab, range, all, today } = options;
   const to = all || range.to === shiftDate(today, 1) ? null : range.to;
   const due = (date: string) =>
     tab === "upcoming" ? date >= today : tab === "missed" ? date < today : date <= today;
@@ -38,8 +37,7 @@ export function plannedIn(
       mk.state === "planned" &&
       due(mk.date) &&
       (all || mk.date >= range.from) &&
-      (to === null || mk.date < to) &&
-      (account === undefined || mk.incomeAccount === account || mk.outcomeAccount === account),
+      (to === null || mk.date < to),
   );
 }
 

@@ -35,6 +35,7 @@ import {
 import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
+import { selectAccount } from "#/lib/transaction-filters.ts";
 import { hideGroupShortcut, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { otherHolder, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
@@ -56,7 +57,7 @@ import { BalanceDialog } from "./balance-dialog.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
 // The accounts panel (DESIGN.md, Layout): "Balance" on top, then the groups as ZenMoney names
-// them. Selecting an account filters the screen through the `account` search param; selecting
+// them. Selecting an account filters the screen through the `accounts` search param; selecting
 // it again clears it. A loan, and a person in Debts, open their rows on Transactions over all time. Shown inline on wide screens and in a sheet on narrow ones.
 
 /** The eye toggle's label in each group header. */
@@ -274,9 +275,9 @@ function AccountRow({
   archived?: boolean;
   onSelect?: () => void;
 }) {
-  const { account: selected } = useSearch({ strict: false });
+  const { accounts: selected } = useSearch({ strict: false });
   const value = balanceOf(account);
-  const isSelected = selected === account.id;
+  const isSelected = selected?.includes(account.id) ?? false;
   const [editing, setEditing] = useState(false);
   // another member's personal account is theirs: the server sends its name and nothing to change
   const holder = otherHolder(account, ledger.users, ledger.user.id);
@@ -298,14 +299,10 @@ function AccountRow({
       selected={isSelected}
       aria-current={isSelected ? "true" : undefined}
       render={
-        history ? (
+        history && !isSelected ? (
           <Link to="/transactions" search={{ accounts: [account.id] }} onClick={onSelect} />
         ) : (
-          <Link
-            to="."
-            search={(prev) => ({ ...prev, account: isSelected ? undefined : account.id })}
-            onClick={onSelect}
-          />
+          <Link to="." search={(prev) => selectAccount(prev, account.id)} onClick={onSelect} />
         )
       }
     >

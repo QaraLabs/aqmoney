@@ -33,7 +33,7 @@ import { SessionBanner } from "./session-banner.tsx";
 export function AppShell() {
   const navigate = useNavigate();
   const keep = useScreenSearch();
-  const { account } = keep.account;
+  const { accounts } = keep.accounts;
   const newTransaction = useNewTransaction();
   const matchRoute = useMatchRoute();
   // Settings, its Categories and Payees, and the token hold no transactions to add to.
@@ -86,7 +86,7 @@ export function AppShell() {
   useHotkey(shortcuts.overview, () => void navigate({ to: "/overview", search: keep.month }));
   useHotkey(
     shortcuts.transactions,
-    () => void navigate({ to: "/transactions", search: { account } }),
+    () => void navigate({ to: "/transactions", search: { accounts } }),
   );
   useHotkey(shortcuts.plan, () => void navigate({ to: "/plan", search: keep.plan }));
   useHotkey(shortcuts.breakdown, () => void navigate({ to: "/analytics", search: keep.month }));

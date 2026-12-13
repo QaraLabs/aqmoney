@@ -3,6 +3,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Card } from "#/components/ui/card.tsx";
 import { TransactionEditor, TransactionEditorSheet } from "#/features/transaction-editor/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { soleAccount } from "#/lib/transaction-filters.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { isoDate } from "#/lib/month.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
@@ -15,7 +16,9 @@ const route = getRouteApi("/(app)/transactions/");
 // (DESIGN.md, Layout). Which transaction is open is the `open` search param; with `record`, the new
 // one is a planned operation being saved as a transaction (Planned operations).
 export function EditorPane({ ledger }: { ledger: Ledger }) {
-  const { open, copy, record, kind, account } = route.useSearch();
+  const search = route.useSearch();
+  const { open, copy, record, kind } = search;
+  const account = soleAccount(search);
   const navigate = route.useNavigate();
   const wide = useMediaQuery("(min-width: 1280px)");
   const markers = useReminderMarkers().data;

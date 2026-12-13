@@ -59,7 +59,7 @@ export function AppRail({
 }) {
   const matchRoute = useMatchRoute();
   const keep = useScreenSearch();
-  const { account } = keep.account;
+  const { accounts } = keep.accounts;
   const phone = !useMediaQuery("(min-width: 640px)");
   const side = phone ? "top" : "right";
   const trendsActive = Boolean(matchRoute({ to: "/trends" }));
@@ -97,7 +97,7 @@ export function AppRail({
         <Button
           variant="quiet"
           size="icon-lg"
-          render={<Link to="/transactions" search={{ account }} />}
+          render={<Link to="/transactions" search={{ accounts }} />}
           nativeButton={false}
         >
           <ArrowsLeftRightIcon />
@@ -206,7 +206,7 @@ export function AppRail({
           variant="quiet"
           size="icon-lg"
           className="max-sm:hidden"
-          render={<Link to="/settings" search={{ account }} />}
+          render={<Link to="/settings" search={{ accounts }} />}
           nativeButton={false}
         >
           <GearSixIcon />
@@ -243,7 +243,7 @@ function MoreSheet({
   // Back closes it (lib/navigation.ts, overlays).
   const [open, setOpen] = useOverlay("more");
   const keep = useScreenSearch();
-  const { account } = keep.account;
+  const { accounts } = keep.accounts;
   const close = () => setOpen(false);
   return (
     <>
@@ -295,7 +295,7 @@ function MoreSheet({
             </MoreItem>
             <MoreItem
               active={settingsActive}
-              render={<Link to="/settings" search={{ account }} onClick={close} />}
+              render={<Link to="/settings" search={{ accounts }} onClick={close} />}
             >
               <GearSixIcon data-icon="inline-start" />
               {m.nav_settings()}

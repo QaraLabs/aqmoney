@@ -12,6 +12,8 @@ import { z } from "zod/mini";
 //   so Forward opens it again and nothing repeats; otherwise closing replaces it.
 // - Stepping the month pushes, but steps within `STEP_WINDOW_MS` of the last one replace it, so
 //   paging through a year is one entry and a month picked after a pause is its own.
+// - Filters set in one opening of the filter menu are one entry: the first pushes and the rest
+//   replace it, so Back undoes them together. A chip's remove button is an entry of its own.
 // - A sheet, menu or palette that Back should close (an overlay) is an entry of its own with the
 //   same URL. Closing it steps back; going anywhere from it replaces it, so Back never reopens it.
 // - Adjusting the view (search text, chart, period, currency) replaces, as the call site asks.
@@ -40,8 +42,17 @@ const entrySchema = z.object({
   doc: z.catch(z.optional(z.string()), undefined),
   /** When the month last changed in this entry. */
   stepAt: z.catch(z.optional(z.number()), undefined),
+  /** The opening of the filter menu that made this entry. */
+  filtering: z.catch(z.optional(z.string()), undefined),
 });
 export type EntryState = z.infer<typeof entrySchema>;
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** This app's part of the state; a navigation asks for `filtering`, the rest is written here. */
+    qm?: Pick<EntryState, "filtering">;
+  }
+}
 
 export const readEntry = (state: unknown): EntryState => {
   const parsed = z.object({ qm: entrySchema }).safeParse(state);
@@ -114,7 +125,7 @@ export function decideStep({
   doc,
 }: {
   current: { href: string; entry: EntryState };
-  target: { href: string; overlay?: Overlay };
+  target: { href: string; overlay?: Overlay; filtering?: string };
   action: "push" | "replace";
   now: number;
   doc: string;
@@ -141,6 +152,11 @@ export function decideStep({
     return { kind: "back" };
   }
 
+  const { filtering } = target;
+  if (filtering !== undefined && entry.filtering === filtering) {
+    return { kind: "replace", entry: { ...kept, filtering } };
+  }
+
   const month = screen && isMonthStep(current.href, target.href);
   const stepAt = month ? now : undefined;
   // Going anywhere from an overlay closes it in place, so Back never brings it back.
@@ -163,7 +179,10 @@ export function decideStep({
 
   return action === "replace"
     ? { kind: "replace", entry: { ...kept, stepAt } }
-    : { kind: "push", entry: { from: current.href, doc, stepAt } };
+    : {
+        kind: "push",
+        entry: { from: current.href, doc, stepAt, ...(filtering !== undefined && { filtering }) },
+      };
 }
 
 /** Identifies this page load, so entries pushed before a reload are told apart. */
@@ -186,7 +205,11 @@ export function createAppHistory() {
     (path: string, state?: unknown, navigateOpts?: Parameters<typeof push>[2]) => {
       const step = decideStep({
         current: { href: history.location.href, entry: readEntry(history.location.state) },
-        target: { href: path, overlay: readEntry(state).overlay },
+        target: {
+          href: path,
+          overlay: readEntry(state).overlay,
+          filtering: readEntry(state).filtering,
+        },
         action,
         now: Date.now(),
         doc: DOCUMENT,

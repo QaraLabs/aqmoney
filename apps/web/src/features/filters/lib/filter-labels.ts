@@ -15,9 +15,9 @@ const TYPES = {
 /** A type's name: "Expense". */
 export const typeLabel = (type: TypeValue): string => TYPES[type]();
 
-/** An account's name; one since deleted says so. */
+/** An account's name; one the ledger does not have (deleted, or another ledger's) says so. */
 export const accountLabel = (id: string, ledger: Pick<Ledger, "accountsById">): string =>
-  ledger.accountsById.get(id)?.title ?? m.tx_unknown_account();
+  ledger.accountsById.get(id)?.title ?? m.filter_unknown_account();
 
 /** A category's name, a subcategory under its parent's ("Food › Groceries"). */
 export function categoryLabel(id: string, ledger: Pick<Ledger, "tagsById">): string {

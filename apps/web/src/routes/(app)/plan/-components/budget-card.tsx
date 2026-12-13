@@ -50,9 +50,7 @@ export function BudgetCard({
     if (index < 0) return undefined;
     return ((index + 1) / days.length) * 100;
   }, [month, startDay, today]);
-  const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today, {
-    applyExclusions: false,
-  });
+  const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today);
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers().data;
   const locale = useSelector(localeAtom);

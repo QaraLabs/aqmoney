@@ -9,7 +9,7 @@ import { m } from "#/shared/i18n/messages.js";
 // The title of a screen reached from Settings (Categories, Payees), after a link back to Settings.
 // The link keeps the account filter, as the rail's does.
 export function SubpageTitle({ children }: { children: React.ReactNode }) {
-  const { account } = useSearch({ strict: false });
+  const { accounts } = useSearch({ strict: false });
   return (
     <div className="mr-auto flex min-w-0 items-center gap-1">
       <Tooltip>
@@ -20,7 +20,7 @@ export function SubpageTitle({ children }: { children: React.ReactNode }) {
               size="icon"
               aria-label={m.settings_back()}
               nativeButton={false}
-              render={<Link to="/settings" search={{ account }} />}
+              render={<Link to="/settings" search={{ accounts }} />}
             />
           }
         >

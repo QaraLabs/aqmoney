@@ -44,7 +44,9 @@ import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
+import { ALL_FILTERS, FilterChips, FilterMenu, useFilters } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
+import { TransactionSearch } from "#/features/transaction-search/index.ts";
 import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
@@ -54,12 +56,7 @@ import { firstDatedDay } from "#/lib/ledger.ts";
 import { isoDate } from "#/lib/month.ts";
 import { periodFromSearch, periodToSearch, type Period } from "#/lib/period.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import {
-  activeFilters,
-  matchesFilters,
-  NO_FILTERS,
-  type TransactionFilters,
-} from "#/lib/transaction-filters.ts";
+import { matchesFilters } from "#/lib/transaction-filters.ts";
 import { matchesSearch } from "#/lib/transaction-query.ts";
 import { useReminderMarkers, type ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
@@ -72,8 +69,6 @@ import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { EditorPane } from "./editor-pane.tsx";
-import { FilterMenu } from "./filter-menu.tsx";
-import { FilteredSearch } from "./filtered-search.tsx";
 import { groupWithPlanned, plannedIn, type PlannedTab } from "../-lib/planned.ts";
 import { transactionOf } from "#/lib/schedule.ts";
 import { tickRows } from "../-lib/selection.ts";
@@ -293,7 +288,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   const { period, range, resolve, first, today, startDay, filter } = usePeriod();
   // deleted rows are read only with `deleted=true`; no total counts them
   const all = useTransactions({
-    account: search.account,
     ...filter,
     includeDeleted: search.deleted === true,
   }).data;
@@ -314,9 +308,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       ),
     [all, search, ledger],
   );
-  const filtered = activeFilters(search) > 0;
-  const setFilters = (change: TransactionFilters) =>
-    void navigate({ search: (prev) => ({ ...prev, ...change }) });
+  const filters = useFilters(ALL_FILTERS);
+  const filtered = filters.count > 0;
   const setPeriod = (next: typeof period) =>
     void navigate({
       search: (prev) => ({ ...prev, ...periodToSearch(next, TRANSACTIONS_DEFAULT_PERIOD) }),
@@ -348,7 +341,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       range,
       all: period === "all",
       today,
-      account: search.account,
     })
       .map((marker) => ({ marker, transaction: transactionOf(marker, marker.date) }))
       .filter(
@@ -427,8 +419,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       <div className="flex min-h-0 flex-1 gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
           {/* The search, Filter and Summary on one line that does not wrap, on a phone too: a line
-            that does not fit scrolls sideways, so a filter chip coming or going, or a pane opening
-            beside the list, never moves the list. */}
+            that does not fit scrolls sideways, so a pane opening beside the list never moves it. The
+            filters that are on take a row of their own under it. */}
           <PageToolbar className="flex-col flex-nowrap items-stretch">
             {selection.size > 0 ? (
               // the selection's own row stands in for the search's while rows are ticked
@@ -512,16 +504,9 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
               </div>
             ) : (
               <ScrollRow wrap={false}>
-                <FilteredSearch
-                  ledger={ledger}
-                  filters={search}
-                  account={search.account}
-                  query={search.q ?? ""}
-                  onFiltersChange={setFilters}
-                  onAccountClear={() =>
-                    void navigate({ search: (prev) => ({ ...prev, account: undefined }) })
-                  }
-                  onQueryChange={(q) =>
+                <TransactionSearch
+                  value={search.q ?? ""}
+                  onChange={(q) =>
                     void navigate({
                       search: (prev) => ({ ...prev, q: q || undefined }),
                       replace: true,
@@ -529,7 +514,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   }
                   className="min-w-0 flex-1 sm:min-w-48 sm:max-w-xl"
                 />
-                <FilterMenu ledger={ledger} filters={search} onFiltersChange={setFilters} />
+                <FilterMenu filters={filters} ledger={ledger} />
                 {!phone && periodPicker}
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                   {advanced && <ColumnsMenu />}
@@ -539,6 +524,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
             )}
             {/* a phone's row has no room for the period beside the search: it takes its own */}
             {phone && periodPicker}
+            <FilterChips filters={filters} ledger={ledger} />
           </PageToolbar>
           <Card className="min-h-0 flex-1 gap-0 py-0">
             {all === undefined ? (
@@ -616,7 +602,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                         </Button>
                       )}
                       {filtered && (
-                        <Button variant="secondary" onClick={() => setFilters(NO_FILTERS)}>
+                        <Button variant="secondary" onClick={filters.clear}>
                           {m.tx_filters_reset()}
                         </Button>
                       )}

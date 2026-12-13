@@ -70,7 +70,7 @@ export function PaletteCommands({
 }) {
   const navigate = useNavigate();
   const keep = useScreenSearch();
-  const { account } = keep.account;
+  const { accounts } = keep.accounts;
   const session = useSession();
   const signOut = useSignOut();
   const syncNow = useSyncNow();
@@ -94,7 +94,7 @@ export function PaletteCommands({
           label: m.nav_transactions(),
           icon: ArrowsLeftRightIcon,
           shortcut: shortcuts.transactions,
-          onSelect: () => void navigate({ to: "/transactions", search: { account } }),
+          onSelect: () => void navigate({ to: "/transactions", search: { accounts } }),
         },
         {
           id: "plan",
@@ -128,25 +128,25 @@ export function PaletteCommands({
           id: "settings",
           label: m.nav_settings(),
           icon: GearSixIcon,
-          onSelect: () => void navigate({ to: "/settings", search: { account } }),
+          onSelect: () => void navigate({ to: "/settings", search: { accounts } }),
         },
         {
           id: "categories",
           label: m.categories_title(),
           icon: TagIcon,
-          onSelect: () => void navigate({ to: "/settings/categories", search: { account } }),
+          onSelect: () => void navigate({ to: "/settings/categories", search: { accounts } }),
         },
         {
           id: "payees",
           label: m.payees_title(),
           icon: StorefrontIcon,
-          onSelect: () => void navigate({ to: "/settings/payees", search: { account } }),
+          onSelect: () => void navigate({ to: "/settings/payees", search: { accounts } }),
         },
         {
           id: "token",
           label: m.token_title(),
           icon: KeyIcon,
-          onSelect: () => void navigate({ to: "/token", search: { account } }),
+          onSelect: () => void navigate({ to: "/token", search: { accounts } }),
         },
       ],
     },

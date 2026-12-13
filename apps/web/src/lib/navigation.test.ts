@@ -19,16 +19,18 @@ const step = (
     action = "push",
     now = 10_000,
     overlay,
+    filtering,
   }: {
     entry?: EntryState;
     action?: "push" | "replace";
     now?: number;
     overlay?: "accounts" | "more" | "palette";
+    filtering?: string;
   } = {},
 ) =>
   decideStep({
     current: { href, entry },
-    target: { href: target, overlay },
+    target: { href: target, overlay, filtering },
     action,
     now,
     doc: DOC,
@@ -144,6 +146,24 @@ describe("history steps", () => {
       kind: "replace",
       entry: { from: "/overview", doc: DOC, stepAt: undefined },
     });
+  });
+
+  it("make the filters of one opening of the menu one entry", () => {
+    const first = step("/overview", '/overview?accounts=["a"]', { filtering: "1" });
+    expect(first).toMatchObject({ kind: "push", entry: { from: "/overview", filtering: "1" } });
+    const entry = { from: "/overview", doc: DOC, filtering: "1" };
+    const more = { from: '/overview?accounts=["a"]', to: '/overview?accounts=["a","b"]' };
+    expect(step(more.from, more.to, { entry, filtering: "1" })).toEqual({ kind: "replace", entry });
+    // another opening, or a chip, is an entry of its own
+    expect(step(more.from, more.to, { entry, filtering: "2" }).kind).toBe("push");
+    expect(step(more.from, more.to, { entry }).kind).toBe("push");
+  });
+
+  it("step back when the menu takes off the only filter it set", () => {
+    const entry = { from: "/overview", doc: DOC, filtering: "1" };
+    expect(step('/overview?accounts=["a"]', "/overview", { entry, filtering: "1" }).kind).toBe(
+      "back",
+    );
   });
 
   it("give an overlay an entry of its own, closed by stepping back", () => {

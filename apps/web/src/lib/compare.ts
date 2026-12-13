@@ -12,14 +12,14 @@ import {
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 
 // What a period (a month; on Breakdown also a quarter or a year) is compared with on Overview and
-// Breakdown (DESIGN.md, Compare with), as the `compare` search param spells it: the period before
-// (the default, so the param is left out), the same period a year earlier, or a typical one, the
-// average of the three before.
+// Breakdown (DESIGN.md, Compare with), as the `compare` search param spells it: the period before,
+// the same period a year earlier, or a typical one, the average of the three before. Without the
+// param the period stands alone.
 
 export const COMPARE_BASES = ["previous", "year", "typical"] as const;
 export type CompareBase = (typeof COMPARE_BASES)[number];
 
-/** The `compare` search param; anything else reads as the default. */
+/** The `compare` search param; anything else reads as no comparison. */
 export const compareSearch = z.catch(z.optional(z.enum(COMPARE_BASES)), undefined);
 
 /** How many periods before a typical one averages. */

@@ -12,6 +12,13 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/u
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
+import {
+  FilterChips,
+  FilterMenu,
+  REPORT_FILTERS,
+  SavedExclusions,
+  useFilters,
+} from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
@@ -32,6 +39,7 @@ import {
   type Period,
 } from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
+import { activeFilters, type TransactionFilters } from "#/lib/transaction-filters.ts";
 import { ACCOUNT_GROUPS, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers, useReminders } from "#/shared/api/zenmoney/reminders.ts";
@@ -82,14 +90,16 @@ export function TrendsPage() {
   const range = resolve(period);
   // everything is valued in the main currency, which always has its instrument row
   const base = state.ledger?.instruments.get(state.ledger.currency);
+  const filters = useFilters(REPORT_FILTERS);
 
   return (
     <Page>
       <PageHeader>
         <PageHeaderTitle>{m.nav_trends()}</PageHeaderTitle>
         <PageHeaderControls>
+          {state.ledger && <FilterMenu filters={filters} ledger={state.ledger} />}
           <PeriodPicker
-            className="max-sm:w-full"
+            className="max-sm:min-w-0 max-sm:flex-1"
             period={period}
             resolve={resolve}
             presets={RANGE_PRESETS}
@@ -106,11 +116,18 @@ export function TrendsPage() {
           />
         </PageHeaderControls>
       </PageHeader>
+      {state.ledger && (
+        <>
+          <FilterChips filters={filters} ledger={state.ledger} />
+          <SavedExclusions filters={filters} />
+        </>
+      )}
       {base && state.status === "ready" ? (
         <TrendsContent
           ledger={state.ledger}
           base={base}
           range={range}
+          search={search}
           ahead={search.ahead ?? FORECAST_DEFAULT}
           onAheadChange={(next) =>
             void navigate({
@@ -171,12 +188,14 @@ function TrendsContent({
   ledger,
   base,
   range,
+  search,
   ahead,
   onAheadChange,
 }: {
   ledger: Ledger;
   base: Instrument;
   range: DateRange;
+  search: TransactionFilters;
   ahead: ForecastAhead;
   onAheadChange: (next: ForecastAhead) => void;
 }) {
@@ -193,7 +212,6 @@ function TrendsContent({
   const all = useMemo(() => [...ledger.accountsById.values()], [ledger]);
   const [offGroups, setOffGroups] = useState<ReadonlySet<AccountGroup>>(new Set());
 
-  const everything = useTransactions().data;
   const markers = useReminderMarkers({ from: today }).data;
   const reminders = useReminders().data;
   const loansHidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("loans"));
@@ -207,20 +225,24 @@ function TrendsContent({
   const first = months[0] ?? now;
   // runway averages the last 12 complete months whatever the period, so the rates reach back to them
   const ratesFrom = [first, shiftMonth(now, -RUNWAY_MONTHS)].sort()[0] ?? first;
-  const { transactions, ctx } = useAnalyticsData(
-    ledger,
-    base,
-    ratesFrom,
-    months.at(-1) ?? now,
-    today,
+  const { accounts, categories, excludeAccounts, excludeCategories } = search;
+  const filters = useMemo(
+    () => ({ accounts, categories, excludeAccounts, excludeCategories }),
+    [accounts, categories, excludeAccounts, excludeCategories],
   );
+  const filtered = activeFilters(filters) > 0;
+  const {
+    all: everything,
+    transactions,
+    ctx,
+  } = useAnalyticsData(ledger, base, ratesFrom, months.at(-1) ?? now, today, filters);
 
   const data = useMemo(() => {
-    if (!transactions) return null;
+    if (!everything || !transactions) return null;
     // the complete months runway and the forecast both average over
     const average = cashflowByMonth(
-      transactions,
-      runwayMonths(now, firstDatedDay(transactions), startDay),
+      everything,
+      runwayMonths(now, firstDatedDay(everything), startDay),
       ctx,
     );
     const inPeriod = transactions.filter((t) => t.date >= from && t.date < to);
@@ -229,19 +251,19 @@ function TrendsContent({
     return {
       opening: netWorthByMonth(
         all,
-        transactions,
+        everything,
         [monthOf(before, startDay)],
         ctx.rates,
         before,
         startDay,
       )[0],
-      worth: netWorthByMonth(all, transactions, months, ctx.rates, end, startDay),
+      worth: netWorthByMonth(all, everything, months, ctx.rates, end, startDay),
       flows: cashflowByMonth(inPeriod, months, ctx),
-      history: balanceHistoryRows(all, transactions, { from, to }, ctx.rates),
+      history: balanceHistoryRows(all, everything, { from, to }, ctx.rates),
       average,
       runway: runwayOf(all, ledger.currency, ledger.instruments, average),
     };
-  }, [transactions, all, months, ctx, from, to, end, startDay, now, ledger]);
+  }, [everything, transactions, all, months, ctx, from, to, end, startDay, now, ledger]);
 
   const loans = useMemo(
     () => (everything && markers ? loanProgress(all, everything, markers, today) : []),
@@ -286,6 +308,41 @@ function TrendsContent({
   const runwayHidden = concealed.has("accounts") || concealed.has("savings");
   // the forecast reads the same balances and the loans, so it hides with any of them
   const forecastHidden = runwayHidden || concealed.has("loans");
+
+  const cashflow = (
+    <Card>
+      <CardHeader>
+        <CardTitle>{m.analytics_cashflow()}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div>
+          <DeltaPill tone={kept.units < 0 ? "negative" : "income"}>
+            <Amount
+              value={kept}
+              currency={currency}
+              tone={kept.units < 0 ? "negative" : "income"}
+              size="label"
+            />
+            {keptShare !== null && (
+              <span>· {m.analytics_kept_share({ share: formatPercent(keptShare, locale) })}</span>
+            )}
+          </DeltaPill>
+        </div>
+        <CashflowChart flows={data.flows} currency={currency} />
+      </CardContent>
+    </Card>
+  );
+  // Net worth, the forecast and the loans are about the whole balance, which a filter takes rows
+  // out of: a filtered screen keeps to the one chart that adds up rows.
+  if (filtered)
+    return (
+      <>
+        {cashflow}
+        <p className="px-6 type-label font-normal text-muted-foreground max-sm:px-4">
+          {m.analytics_filtered_note()}
+        </p>
+      </>
+    );
 
   return (
     <>
@@ -341,27 +398,7 @@ function TrendsContent({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{m.analytics_cashflow()}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div>
-            <DeltaPill tone={kept.units < 0 ? "negative" : "income"}>
-              <Amount
-                value={kept}
-                currency={currency}
-                tone={kept.units < 0 ? "negative" : "income"}
-                size="label"
-              />
-              {keptShare !== null && (
-                <span>· {m.analytics_kept_share({ share: formatPercent(keptShare, locale) })}</span>
-              )}
-            </DeltaPill>
-          </div>
-          <CashflowChart flows={data.flows} currency={currency} />
-        </CardContent>
-      </Card>
+      {cashflow}
 
       {forecast && !forecastHidden && (
         <ForecastCard
