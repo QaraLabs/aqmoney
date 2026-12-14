@@ -124,7 +124,11 @@ function MonthPicker({
           </span>
           <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />
         </PopoverTrigger>
-        <PopoverContent align="end" initialFocus={chosen} className="w-80 gap-3 p-3">
+        <PopoverContent
+          align="end"
+          initialFocus={chosen}
+          className="max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto p-3 [&>*]:shrink-0"
+        >
           {header}
           <MonthGrid
             unit={unit}
@@ -201,7 +205,11 @@ function YearPicker({
           </span>
           <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />
         </PopoverTrigger>
-        <PopoverContent align="end" initialFocus={chosen} className="w-80 gap-3 p-3">
+        <PopoverContent
+          align="end"
+          initialFocus={chosen}
+          className="max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto p-3 [&>*]:shrink-0"
+        >
           {header}
           <ToggleGroup
             aria-label={m.plan_year()}

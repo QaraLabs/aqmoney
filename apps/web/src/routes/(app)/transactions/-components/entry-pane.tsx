@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Card } from "#/components/ui/card.tsx";
 import { TransactionEditor, type EditorValues } from "#/features/transaction-editor/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { soleAccount } from "#/lib/transaction-filters.ts";
 
 const route = getRouteApi("/(app)/transactions/");
 
@@ -11,7 +12,9 @@ const route = getRouteApi("/(app)/transactions/");
 // transaction `open` names while one is open. A save starts the next one at once, on the same kind,
 // accounts and date, its amount focused; N (`open=new`) brings focus back to the amount.
 export function EntryPane({ ledger }: { ledger: Ledger }) {
-  const { open, copy, kind, account } = route.useSearch();
+  const search = route.useSearch();
+  const { open, copy, kind } = search;
+  const account = soleAccount(search);
   const navigate = route.useNavigate();
   const pane = useRef<HTMLDivElement>(null);
   // a new key per saved transaction starts the next one afresh

@@ -4,9 +4,11 @@ import {
   categoryTick,
   categoryTree,
   matchingRows,
+  pressAccount,
+  pressCategory,
   toggleCategory,
   toggleValue,
-} from "./filter-menu.ts";
+} from "./filter-values.ts";
 
 const tag = (id: string, parent: string | null = null) => ({ id, parent, title: id });
 const tags = [
@@ -95,4 +97,36 @@ it("keeps the subcategories of a matching category", () => {
 it("lists every row for no text, up to the limit", () => {
   expect(shown("  ")).toHaveLength(5);
   expect(shown("", 2)).toEqual(["food", "coffee"]);
+});
+
+it("keeps an account on one list: included or left out, never both", () => {
+  expect(pressAccount("a", { accounts: ["a", "b"] }, true)).toEqual({
+    excludeAccounts: ["a"],
+    accounts: ["b"],
+  });
+  expect(pressAccount("a", { excludeAccounts: ["a"] }, false)).toEqual({
+    accounts: ["a"],
+    excludeAccounts: undefined,
+  });
+});
+
+it("takes a category's included subcategories off when it is left out", () => {
+  expect(pressCategory(food, { categories: ["coffee", "transport"] }, tags, true)).toEqual({
+    excludeCategories: ["food"],
+    categories: ["transport"],
+  });
+});
+
+it("takes a category off the ones left out when one of its subcategories is included", () => {
+  expect(pressCategory(coffee, { excludeCategories: ["food"] }, tags, false)).toEqual({
+    categories: ["coffee"],
+    excludeCategories: undefined,
+  });
+});
+
+it("leaves one subcategory out of an included category", () => {
+  expect(pressCategory(coffee, { categories: ["food"] }, tags, true)).toEqual({
+    excludeCategories: ["coffee"],
+    categories: ["food"],
+  });
 });

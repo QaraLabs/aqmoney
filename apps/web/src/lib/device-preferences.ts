@@ -113,7 +113,10 @@ export const transactionColumns = persistedAtom(
   { order: [], sizes: {}, hidden: [] },
 );
 
-/** Accounts and top-level categories excluded from analytics views on this device. */
+/**
+ * Accounts and categories once left out of the reports on this device. Nothing reads them as a
+ * filter any more: `SavedExclusions` offers them as filters in the URL once, then empties this.
+ */
 export const analyticsExclusions = persistedAtom(
   "analytics-exclusions",
   z.object({

@@ -1,8 +1,7 @@
-import { CheckIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
 
-import { AnalyticsScopeButton } from "#/components/analytics-scope-dialog.tsx";
 import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
@@ -12,8 +11,15 @@ import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/compone
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
-import { Toggle } from "#/components/ui/toggle.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
+import {
+  FilterChips,
+  FilterMenu,
+  REPORT_FILTERS,
+  SavedExclusions,
+  useFilters,
+  type Filters,
+} from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { comparisons } from "#/lib/compare.ts";
@@ -39,19 +45,29 @@ import { BreakdownSkeleton } from "./breakdown-layout.tsx";
 
 const route = getRouteApi("/(app)/analytics/");
 
+const expenseFilters = [...REPORT_FILTERS, "optional"] as const;
+
 export function BreakdownPage() {
   const state = useLedger();
   const syncNow = useSyncNow();
   // everything is valued in the main currency, which always has its instrument row
   const base = state.ledger?.instruments.get(state.ledger.currency);
+  const { kind } = route.useSearch();
+  const filters = useFilters(kind === "income" ? REPORT_FILTERS : expenseFilters);
 
   return (
     <Page>
       <PageHeader>
         {/* the switch follows the title, so the title does not push it to the end */}
         <PageHeaderTitle className="mr-0">{m.nav_breakdown()}</PageHeaderTitle>
-        <BreakdownControls />
+        <BreakdownControls filters={filters} />
       </PageHeader>
+      {state.ledger && (
+        <>
+          <FilterChips filters={filters} ledger={state.ledger} />
+          <SavedExclusions filters={filters} />
+        </>
+      )}
       {base && state.status === "ready" ? (
         <BreakdownContent ledger={state.ledger} base={base} />
       ) : state.status === "error" ? (
@@ -76,13 +92,8 @@ export function BreakdownPage() {
   );
 }
 
-// The page's controls (DESIGN.md, Breakdown): only what changes the whole page. Expenses or income
-// says what the page is about, so it sits beside the title, and with it, for expenses, the switch
-// to only the optional ones, which narrows that choice. The period is at the row's end, as on every
-// screen; its picker chooses a month, a quarter or a year and says what it is compared with. The View menu changes only the chart,
-// so it sits in the chart's card. On a phone they take the rows under the title, the switch first,
-// all full width.
-function BreakdownControls() {
+// Compare belongs to the chosen period, and Optional only to expense filters.
+function BreakdownControls({ filters }: { filters: Filters }) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const ledger = useLedger().ledger;
@@ -99,6 +110,15 @@ function BreakdownControls() {
   });
   useHotkey(shortcuts.nextMonth, () => show(shiftUnit(month, 1, unit)), monthStepOptions);
   const options = comparisons(month, { today: isoDate(new Date()), startDay, first, unit });
+  const comparison = ledger && (
+    <CompareOptions
+      base={search.compare}
+      comparisons={options}
+      onBaseChange={(next) =>
+        void navigate({ search: (prev) => ({ ...prev, compare: next }), replace: true })
+      }
+    />
+  );
   // the period's unit is chosen where the period is, at the top of its picker, as on Plans
   const unitSwitch = (
     <SegmentedControl
@@ -118,19 +138,6 @@ function BreakdownControls() {
       <ToggleGroupItem value="year">{m.plan_year()}</ToggleGroupItem>
     </SegmentedControl>
   );
-  const compareOptions = (
-    <CompareOptions
-      base={search.compare ?? "previous"}
-      comparisons={options}
-      onBaseChange={(next) =>
-        void navigate({
-          search: (prev) => ({ ...prev, compare: next === "previous" ? undefined : next }),
-          replace: true,
-        })
-      }
-    />
-  );
-
   return (
     <>
       <PageHeaderControls>
@@ -144,25 +151,9 @@ function BreakdownControls() {
           }
           className="max-sm:w-full"
         />
-        {(search.kind ?? "expense") === "expense" && (
-          <Toggle
-            variant="outline"
-            pressed={search.optional === true}
-            onPressedChange={(pressed) =>
-              void navigate({
-                search: (prev) => ({ ...prev, optional: pressed || undefined }),
-                replace: true,
-              })
-            }
-            className="max-sm:w-full"
-          >
-            {search.optional === true && <CheckIcon data-icon="inline-start" />}
-            {m.analytics_optional_only()}
-          </Toggle>
-        )}
       </PageHeaderControls>
       <PageHeaderControls className="ml-auto">
-        {ledger && <AnalyticsScopeButton ledger={ledger} />}
+        {ledger && <FilterMenu filters={filters} ledger={ledger} />}
         {unit === "year" ? (
           <YearPicker
             year={Number(month.slice(0, 4))}
@@ -171,8 +162,8 @@ function BreakdownControls() {
               show(shiftMonth(month, (year - Number(month.slice(0, 4))) * 12))
             }
             header={unitSwitch}
-            footer={compareOptions}
-            className="max-sm:w-full"
+            footer={comparison}
+            className="max-sm:min-w-0 max-sm:flex-1"
           />
         ) : (
           <MonthPicker
@@ -181,8 +172,8 @@ function BreakdownControls() {
             first={first}
             onMonthChange={show}
             header={unitSwitch}
-            footer={compareOptions}
-            className="max-sm:w-full"
+            footer={comparison}
+            className="max-sm:min-w-0 max-sm:flex-1"
           />
         )}
       </PageHeaderControls>

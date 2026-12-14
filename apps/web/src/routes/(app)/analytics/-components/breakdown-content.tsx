@@ -59,12 +59,12 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const today = isoDate(new Date());
   const startDay = ledger.user.monthStartDay;
   const firstMonth = useFirstMonth();
-  // what the period is compared with under each base; the page compares with the picked one
+  // what the period is compared with under each base; the page compares with the picked one, if any
   const options = useMemo(
     () => comparisons(month, { today, startDay, first: firstMonth, unit }),
     [month, today, startDay, firstMonth, unit],
   );
-  const compared = options[search.compare ?? "previous"];
+  const compared = search.compare && options[search.compare];
   // the strip's periods and, before the chosen one, a year or the typical base's three periods,
   // whichever reaches further back: every base falls in them
   const [earliest = selected] = [
@@ -72,12 +72,18 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
     shiftUnit(selected, -TYPICAL_MONTHS, unit),
     shiftMonth(first, -1),
   ].sort();
+  const { accounts, categories, excludeAccounts, excludeCategories } = search;
+  const filters = useMemo(
+    () => ({ accounts, categories, excludeAccounts, excludeCategories }),
+    [accounts, categories, excludeAccounts, excludeCategories],
+  );
   const { transactions, ctx } = useAnalyticsData(
     ledger,
     base,
     earliest,
     shiftMonth(last, UNIT_MONTHS[unit] - 1),
     today,
+    filters,
   );
 
   const set = (patch: Partial<typeof search>) =>
@@ -85,7 +91,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const show = (next: Month) =>
     void navigate({ search: (prev) => ({ ...prev, month: next === now ? undefined : next }) });
 
-  const days = compared.days;
+  const days = compared?.days;
   const data = useMemo(() => {
     if (!transactions) return null;
     const monthsOf = (list: typeof transactions) =>
@@ -98,10 +104,10 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
         largestLimit: 20,
         optional,
         unit,
-        compare: compared.ranges,
+        compare: compared?.ranges ?? [],
       }),
       // every line's total in the base, for What changed: lines with nothing this month too
-      compared: periodTotals(transactions, compared.ranges, kind, by, ctx, optional).byKey,
+      compared: periodTotals(transactions, compared?.ranges ?? [], kind, by, ctx, optional).byKey,
       strip: monthStrip(transactions, last, kind, ctx, { optional, count, unit }),
       // whole periods for the strip and the trend chart
       months,
@@ -130,7 +136,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const { breakdown: b } = data;
   const currency = ledger.currencyOf(b.total.instrument);
   const tone = kind === "income" ? "income" : "plain";
-  const phrase = comparedPhrase(compared, locale);
+  const phrase = compared && comparedPhrase(compared, locale);
   const title =
     kind === "income"
       ? m.overview_income()
@@ -210,7 +216,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
               // as tall as the trend, tiles and bubbles (300px), so switching the chart type moves
               // nothing
               donutSize={300}
-              showChange
+              showChange={compared !== undefined}
               steady
               replacement={
                 chart === "trend" ? (
@@ -228,21 +234,23 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
         </>
       }
       changes={
-        <MonthChanges
-          months={data.changes.filter((b) => since === undefined || b.month >= since)}
-          selected={selected}
-          breakdown={b}
-          compared={data.compared}
-          sameDays={days !== undefined}
-          comparedName={comparedName(month, compared, locale)}
-          selectedGroup={focusedGroup}
-          onSelectGroup={(key) => {
-            const next = focusedGroup === key ? null : key;
-            setFocusedGroup(next);
-            if (next !== null && chart !== "trend") set({ chart: "trend" });
-          }}
-          ledger={ledger}
-        />
+        compared && (
+          <MonthChanges
+            months={data.changes.filter((b) => since === undefined || b.month >= since)}
+            selected={selected}
+            breakdown={b}
+            compared={data.compared}
+            sameDays={days !== undefined}
+            comparedName={comparedName(month, compared, locale)}
+            selectedGroup={focusedGroup}
+            onSelectGroup={(key) => {
+              const next = focusedGroup === key ? null : key;
+              setFocusedGroup(next);
+              if (next !== null && chart !== "trend") set({ chart: "trend" });
+            }}
+            ledger={ledger}
+          />
+        )
       }
       largest={
         <Largest
@@ -254,6 +262,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
           }
           unit={unit}
           range={range}
+          filters={filters}
           ledger={ledger}
         />
       }

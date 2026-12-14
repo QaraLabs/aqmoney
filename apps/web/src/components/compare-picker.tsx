@@ -16,15 +16,7 @@ import { unitComparedName, unitName } from "#/lib/period-label.ts";
 import { shiftDate } from "#/lib/rates.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// What the period is compared with (DESIGN.md, Compare with), on Overview and Breakdown: a list in
-// the period's picker, under the months, since it belongs to the month. Every comparison on the page
-// follows it: the stats' changes, the spending chart's dashed line, Breakdown's total and What
-// changed, whose captions name the base's days ("−12% vs 1–5 Nov"). Each option says which days it
-// reads.
-//
-//   <MonthPicker … footer={<CompareOptions base={base} comparisons={…}
-//     onBaseChange={(base) => navigate({ search: … })} />} />
-
+// The period picker offers an optional comparison. Press the selected base again to clear it.
 const titles: Record<CompareBase, (inputs: { unit: PeriodUnit }) => string> = {
   previous: m.compare_previous,
   year: m.compare_year,
@@ -104,35 +96,41 @@ export function CompareOptions({
   comparisons,
   onBaseChange,
 }: {
-  base: CompareBase;
+  /** The base compared with; none while the period stands alone. */
+  base: CompareBase | undefined;
   /** What the month is compared with under each base. */
   comparisons: Record<CompareBase, Comparison>;
-  onBaseChange: (base: CompareBase) => void;
+  onBaseChange: (base: CompareBase | undefined) => void;
 }) {
   const locale = useSelector(localeAtom);
   const id = useId();
   const { unit } = comparisons.previous;
   // for a year the year before and "a year earlier" are one base
   const bases = unit === "year" ? COMPARE_BASES.filter((b) => b !== "year") : COMPARE_BASES;
+  const chosen = unit === "year" && base === "year" ? "previous" : base;
   return (
     <div className="flex flex-col gap-2">
-      <span id={id} className="type-label text-muted-foreground">
+      <span id={id} className="px-1 type-label text-muted-foreground">
         {m.compare_label()}
       </span>
       <ToggleGroup
         aria-labelledby={id}
         orientation="vertical"
         spacing={1}
-        value={[unit === "year" && base === "year" ? "previous" : base]}
+        value={chosen === undefined ? [] : [chosen]}
         onValueChange={(next) => {
-          // pressing the chosen base keeps it
-          const picked = COMPARE_BASES.find((b) => next.includes(b));
-          if (picked) onBaseChange(picked);
+          onBaseChange(COMPARE_BASES.find((b) => next.includes(b)));
         }}
         className="w-full flex-col items-stretch"
       >
         {bases.map((value) => (
-          <ToggleGroupItem key={value} value={value} className="justify-between gap-3">
+          <ToggleGroupItem
+            key={value}
+            value={value}
+            // a base the ledger does not reach back to; one already picked can still be cleared
+            disabled={comparisons[value].months.length === 0 && value !== chosen}
+            className="justify-between gap-3"
+          >
             <span className="text-foreground">{titles[value]({ unit })}</span>
             <span className="min-w-0 text-right type-label font-normal whitespace-normal text-muted-foreground">
               {detail(comparisons[value], locale)}

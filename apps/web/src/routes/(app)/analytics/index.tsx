@@ -5,6 +5,7 @@ import { compareSearch } from "#/lib/compare.ts";
 import { documentTitle } from "#/lib/document-title.ts";
 import { currentMonth, monthSchema, PERIOD_UNITS, unitStart } from "#/lib/month.ts";
 import { unitName } from "#/lib/period-label.ts";
+import { reportFiltersSchema } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 import { getLocale } from "#/shared/i18n/runtime.js";
 
@@ -20,9 +21,10 @@ import { BREAKDOWN_CHARTS, BREAKDOWN_GROUPINGS, BREAKDOWN_KINDS } from "./-lib/v
 // opens Trends, with its range and the selected account; `tab` is read only for that.
 export const Route = createFileRoute("/(app)/analytics/")({
   validateSearch: z.object({
+    ...reportFiltersSchema,
     month: z.catch(z.optional(monthSchema), undefined),
     unit: z.catch(z.optional(z.enum(PERIOD_UNITS)), undefined),
-    // what the period is compared with; without it, the period before (`#/lib/compare.ts`)
+    // what the period is compared with; without it, nothing (`#/lib/compare.ts`)
     compare: compareSearch,
     kind: z.catch(z.optional(z.enum(BREAKDOWN_KINDS)), undefined),
     by: z.catch(z.optional(z.enum(BREAKDOWN_GROUPINGS)), undefined),
@@ -36,7 +38,7 @@ export const Route = createFileRoute("/(app)/analytics/")({
     if (search.tab === "trends")
       throw redirect({
         to: "/trends",
-        search: { account: search.account, range: search.range },
+        search: { accounts: search.accounts, range: search.range },
         replace: true,
       });
     if (search.tab !== undefined || search.range !== undefined)

@@ -1,3 +1,4 @@
+import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 import { fold } from "#/lib/transaction-query.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 
@@ -64,6 +65,50 @@ export function toggleCategory(
     next = toggleValue(current, tag.id) ?? [];
   }
   return next.length ? next : undefined;
+}
+
+const without = (values: readonly string[] | undefined, gone: readonly string[]) => {
+  const rest = values?.filter((value) => !gone.includes(value));
+  return rest?.length ? rest : undefined;
+};
+
+/**
+ * The account filters after a press on an account, where accounts are included or left out. One
+ * account is never both: the press that adds it to one list takes it off the other.
+ */
+export function pressAccount(
+  id: string,
+  filters: TransactionFilters,
+  exclude: boolean,
+): TransactionFilters {
+  const [key, other] = exclude
+    ? (["excludeAccounts", "accounts"] as const)
+    : (["accounts", "excludeAccounts"] as const);
+  return { [key]: toggleValue(filters[key], id), [other]: without(filters[other], [id]) };
+}
+
+/**
+ * The category filters after a press on a category, where categories are included or left out. A
+ * category left out takes its subcategories off the included ones; a subcategory included takes
+ * its category off the ones left out. Leaving out one subcategory of an included category stays:
+ * Food except Groceries.
+ */
+export function pressCategory(
+  tag: Node,
+  filters: TransactionFilters,
+  tags: readonly Node[],
+  exclude: boolean,
+): TransactionFilters {
+  const [key, other] = exclude
+    ? (["excludeCategories", "categories"] as const)
+    : (["categories", "excludeCategories"] as const);
+  const conflicts = exclude
+    ? [tag.id, ...tags.filter((t) => t.parent === tag.id).map((t) => t.id)]
+    : [tag.id, ...(tag.parent === null ? [] : [tag.parent])];
+  return {
+    [key]: toggleCategory(tag, filters[key], tags),
+    [other]: without(filters[other], conflicts),
+  };
 }
 
 /** The categories by name, each followed by its subcategories. */

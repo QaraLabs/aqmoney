@@ -7,14 +7,19 @@ import { m } from "#/shared/i18n/messages.js";
 import { categoryOf, isRefund, movementOf } from "./ledger.ts";
 import { fold, type Lookups } from "./transaction-query.ts";
 
-// The Transactions filters (DESIGN.md, Filter menu): each is its own search param, so a filtered
-// list is a link, and the filter menu, the tokens in the search and every link into the list
-// (an account, a person's debts, a savings bucket, a row's menu) set the same params. Values of one
-// filter are alternatives; different filters, and the search text, must all hold.
+// The filters every screen shares (DESIGN.md, Filter menu): each is its own search param, so a
+// filtered screen is a link, and the filter menu, the chips under the header, the accounts panel
+// and every link into a list (a person's debts, a savings bucket, a row's menu) set the same
+// params. Values of one filter are alternatives; different filters, and the search text, must all
+// hold. An exclusion wins over an inclusion that takes the same row. An id the ledger does not have
+// matches nothing, so a link to a deleted account shows an empty screen, never every account.
 //
 //   types=["expense","income"]   the kind of move; a move into or out of savings is a transfer
-//   accounts=[<id>]              either leg on one of these accounts
+//   accounts=[<id>]              either leg on one of these accounts; the shell's own param, which
+//                                the accounts panel sets and every screen keeps
 //   categories=[<id>]            the category, or any subcategory of it
+//   excludeAccounts=[<id>]       neither leg on one of these accounts
+//   excludeCategories=[<id>]     not in the category, nor in any subcategory of it
 //   payees=["Magnum"]            the merchant or the payee as typed, case aside
 //   uncategorised=true           an expense or income with no category
 //   refunds=true                 income in an expense category, a returned purchase
@@ -26,11 +31,21 @@ export type TypeValue = (typeof TYPE_VALUES)[number];
 const ids = z.catch(z.optional(z.array(z.string())), undefined);
 const flag = z.catch(z.optional(z.boolean()), undefined);
 
-/** The filters' search params, for a route's `validateSearch`. */
+/** The account selection, for the shell's `validateSearch`: every screen under it has it. */
+export const accountFilterSchema = { accounts: ids };
+
+/** The filters a report takes (Overview, Breakdown, Trends), for a route's `validateSearch`. */
+export const reportFiltersSchema = {
+  ...accountFilterSchema,
+  categories: ids,
+  excludeAccounts: ids,
+  excludeCategories: ids,
+};
+
+/** Every filter's search param, for a route's `validateSearch`. */
 export const transactionFiltersSchema = {
   types: z.catch(z.optional(z.array(z.enum(TYPE_VALUES))), undefined),
-  accounts: ids,
-  categories: ids,
+  ...reportFiltersSchema,
   payees: ids,
   uncategorised: flag,
   refunds: flag,
@@ -42,6 +57,8 @@ export interface TransactionFilters {
   readonly types?: TypeValue[] | undefined;
   readonly accounts?: string[] | undefined;
   readonly categories?: string[] | undefined;
+  readonly excludeAccounts?: string[] | undefined;
+  readonly excludeCategories?: string[] | undefined;
   readonly payees?: string[] | undefined;
   readonly uncategorised?: boolean | undefined;
   readonly refunds?: boolean | undefined;
@@ -57,6 +74,8 @@ export const NO_FILTERS = {
   types: undefined,
   accounts: undefined,
   categories: undefined,
+  excludeAccounts: undefined,
+  excludeCategories: undefined,
   payees: undefined,
   uncategorised: undefined,
   refunds: undefined,
@@ -71,27 +90,50 @@ export const activeFilters = (filters: TransactionFilters): number =>
     return Array.isArray(value) ? value.length > 0 : value === true;
   }).length;
 
+/** The filters in a screen's search params, for a link that carries them to another screen. */
+export const pickFilters = (search: TransactionFilters): TransactionFilters =>
+  Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]]));
+
+/** The one account a screen is narrowed to: what a new transaction starts on. */
+export const soleAccount = ({ accounts }: TransactionFilters): string | undefined =>
+  accounts?.length === 1 ? accounts[0] : undefined;
+
+/**
+ * The filters after a press on an account in the panel: that account alone, or no account when it
+ * already was the only one. An exclusion of it goes, as the two would leave nothing.
+ */
+export function selectAccount<S extends TransactionFilters>(
+  search: S,
+  id: string,
+): S & Pick<TransactionFilters, "accounts" | "excludeAccounts"> {
+  const rest = search.excludeAccounts?.filter((other) => other !== id);
+  return {
+    ...search,
+    accounts: soleAccount(search) === id ? undefined : [id],
+    excludeAccounts: rest?.length ? rest : undefined,
+  };
+}
+
 /** Whether a transaction passes every filter that is on. */
 export function matchesFilters(
   t: Transaction,
   filters: TransactionFilters,
   lookups: Lookups,
 ): boolean {
-  const { types, accounts, categories, payees } = filters;
+  const { types, accounts, categories, excludeAccounts, excludeCategories, payees } = filters;
   if (types?.length && !types.includes(typeOf(t, lookups.accountsById))) return false;
-  if (
-    accounts?.length &&
-    ![t.incomeAccount, t.outcomeAccount].some((id) => accounts.includes(id ?? ""))
-  )
-    return false;
-  if (categories?.length) {
+  const onAny = (ids: readonly string[]) =>
+    [t.incomeAccount, t.outcomeAccount].some((id) => ids.includes(id ?? ""));
+  if (accounts?.length && !onAny(accounts)) return false;
+  if (excludeAccounts?.length && onAny(excludeAccounts)) return false;
+  const inAny = (ids: readonly string[]) => {
     const category = categoryOf(t, lookups.tagsById);
-    if (
-      !category ||
-      !(categories.includes(category.id) || categories.includes(category.parent ?? ""))
-    )
-      return false;
-  }
+    return (
+      category !== undefined && (ids.includes(category.id) || ids.includes(category.parent ?? ""))
+    );
+  };
+  if (categories?.length && !inAny(categories)) return false;
+  if (excludeCategories?.length && inAny(excludeCategories)) return false;
   if (payees?.length) {
     const merchant = t.merchant === null ? undefined : lookups.merchantsById.get(t.merchant);
     const names = [merchant?.title, t.payee].flatMap((name) => (name ? [fold(name)] : []));

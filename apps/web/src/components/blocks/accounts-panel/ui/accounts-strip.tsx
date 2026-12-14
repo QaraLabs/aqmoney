@@ -16,6 +16,7 @@ import { hiddenGroups } from "#/lib/device-preferences.ts";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { convert, formatMoney, type CurrencyInfo, type Money } from "#/lib/money.ts";
+import { selectAccount } from "#/lib/transaction-filters.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -80,7 +81,7 @@ export function AccountsStrip({ onExpand }: { onExpand: () => void }) {
 }
 
 function StripGroups({ ledger }: { ledger: Ledger }) {
-  const { account: selected } = useSearch({ strict: false });
+  const { accounts: selected } = useSearch({ strict: false });
   const hidden = useSelector(hiddenGroups.atom);
   const locale = useSelector(localeAtom);
   const { groups, debts } = useAccountsPanel(ledger);
@@ -143,7 +144,7 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
               account.instrument === ledger.currency
                 ? null
                 : convert(value, ledger.currency, ledger.instruments);
-            const isSelected = selected === account.id;
+            const isSelected = selected?.includes(account.id) ?? false;
             const secret = hidden.includes(group.group);
             return (
               <StripItem
@@ -158,16 +159,10 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
                     aria-current={isSelected ? "true" : undefined}
                     render={
                       // a loan opens Transactions over all time, as its row in the panel does
-                      group.group === "loans" ? (
+                      group.group === "loans" && !isSelected ? (
                         <Link to="/transactions" search={{ accounts: [account.id] }} />
                       ) : (
-                        <Link
-                          to="."
-                          search={(prev) => ({
-                            ...prev,
-                            account: isSelected ? undefined : account.id,
-                          })}
-                        />
+                        <Link to="." search={(prev) => selectAccount(prev, account.id)} />
                       )
                     }
                   />

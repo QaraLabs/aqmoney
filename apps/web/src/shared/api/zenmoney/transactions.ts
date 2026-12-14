@@ -3,7 +3,6 @@ import {
   eq,
   gte,
   lt,
-  or,
   useLiveQuery,
   type Collection,
   type InitialQueryBuilder,
@@ -20,8 +19,6 @@ import { liveResult, sessionFor, toRows, useCollections, useReplica } from "./se
 export type { Transaction };
 
 export interface TransactionFilter {
-  /** Either leg on this account. */
-  readonly account?: string;
   /** Inclusive 'YYYY-MM-DD'. */
   readonly from?: string;
   /** Exclusive 'YYYY-MM-DD'. */
@@ -34,13 +31,10 @@ export interface TransactionFilter {
 export function transactionsQuery(
   q: InitialQueryBuilder,
   transactions: Collection<Transaction, string>,
-  { account, from, to, includeDeleted = false }: TransactionFilter,
+  { from, to, includeDeleted = false }: TransactionFilter,
 ) {
   let query = q.from({ t: transactions });
   if (!includeDeleted) query = query.where(({ t }) => eq(t.deleted, false));
-  if (account !== undefined) {
-    query = query.where(({ t }) => or(eq(t.incomeAccount, account), eq(t.outcomeAccount, account)));
-  }
   if (from !== undefined) query = query.where(({ t }) => gte(t.date, from));
   if (to !== undefined) query = query.where(({ t }) => lt(t.date, to));
   return query.orderBy(({ t }) => t.date, "desc").orderBy(({ t }) => t.created, "desc");

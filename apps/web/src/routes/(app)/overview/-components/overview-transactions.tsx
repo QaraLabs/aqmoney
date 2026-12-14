@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, type LinkProps, type RegisteredRouter } from "@tanstack/react-router";
 import { useRef } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
@@ -10,8 +10,6 @@ import {
 } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { DayGroup } from "#/lib/day-groups.ts";
-import type { Month } from "#/lib/month.ts";
-import { monthToSearch } from "#/lib/period.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // The Overview's list under the spending chart (DESIGN.md, Overview): every transaction of the
@@ -33,9 +31,7 @@ export function OverviewTransactions({
   groups,
   days,
   ledger,
-  account,
-  month,
-  query,
+  search,
   monthCount,
   empty,
 }: {
@@ -43,10 +39,8 @@ export function OverviewTransactions({
   /** Each day under its own heading. */
   days: boolean;
   ledger: Ledger;
-  account: string | undefined;
-  month: Month;
-  /** The search, carried to Transactions by the links out. */
-  query: string | undefined;
+  /** The month, the filters and the search, as the link to Transactions carries them. */
+  search: LinkProps<"a", RegisteredRouter, string, "/transactions">["search"];
   /** Transactions in the whole month, for the phone's link to them. */
   monthCount: number;
   /** What the box shows when there is nothing to list. */
@@ -122,12 +116,7 @@ export function OverviewTransactions({
           variant="quiet"
           size="sm"
           className="mt-1 self-start sm:hidden"
-          render={
-            <Link
-              to="/transactions"
-              search={{ account, ...monthToSearch(month, ledger.user.monthStartDay), q: query }}
-            />
-          }
+          render={<Link to="/transactions" search={search} />}
           nativeButton={false}
         >
           {m.overview_all_count({ count: monthCount })}

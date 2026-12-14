@@ -192,9 +192,11 @@ Three zones, left to right:
   outline, `--logo-halo`, so they read); cash, an account without a logo, a logo that fails to load and a person
   in Debts show a glyph by type, bare in muted ink (a piggy bank for savings), with no chip.
   The same mark stands for an account wherever it is listed. Then the name, and the native
-  balance, on a 48px row. "Balance" is a headline figure. Selecting an account filters the main
-  zone and is stored in the URL; selecting it again clears it. A loan opens Transactions
-  filtered to it over all time instead (an Account filter, a chip like any other), as
+  balance, on a 48px row. "Balance" is a headline figure. Selecting an account shows it alone:
+  it is the Account filter (Filter menu), stored in the URL as `accounts`, kept by every screen and
+  named in the chips under the header. Selecting the only selected one again clears it. Filter can add
+  more accounts, and the panel, its strip and the phone's sheet highlight every one. Balances and
+  totals stay whole whatever is selected. A loan opens Transactions filtered to it over all time instead, as
   a person in Debts opens their rows: a loan moves a few
   times a month at most, so one month of another screen would be nearly empty.
   The balance itself is a button of its own: it opens a dialog that sets the account to what it
@@ -313,9 +315,10 @@ tab, a copied URL. The policy lives in one place, the history the router writes 
   popovers and confirmation dialogs hold no history: Esc and a click outside close them, and Back
   leaves the screen with them.
 - **Adjusting the view replaces.** Search text, the chart type and grouping, income or expenses,
-  the period, the display currency, the growth split: Back leaves the screen in one step.
-- **The month and the account filter push.** Back undoes "show me this account" or "go to
-  October". Month steps less than 1.5 seconds apart (holding `←`, clicking through the year)
+  the span of days, the comparison, the display currency, the growth split: Back leaves the screen in one step.
+- **The month and the filters push.** Back undoes "show me this account" or "go to
+  October". Everything ticked in one opening of the filter menu is one entry, so Back undoes it
+  together; taking off a chip is an entry of its own. Month steps less than 1.5 seconds apart (holding `←`, clicking through the year)
   make one entry, so paging through months never fills the history; a month picked after a
   pause is its own entry. Returning to the entry before (the month or the filter you came from)
   steps back instead of adding a copy.
@@ -544,65 +547,64 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Corner menus.** The sign-in screen puts language and theme in its top-right corner, each a
   compact quiet select (`variant="quiet"`, no border, muted ink until
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
-- **Chip filter.** Removable chips on `surface-raised`; each maps to a URL search param. A chip
-  for one value of a field is a two-part pill, as GitLab's filter tokens are: the field's name in
-  muted ink on a darker segment that fills the pill's start (`foreground` at 8%), then the value
-  and the remove button ("Category | Food › Groceries ×"). A switch's chip ("Refunds only") has no
-  field segment. Above a list a chip is one control tall; inside a field (`size="sm"`) it is a step
-  shorter than the field. On Transactions the filtered search leads the filters' line, then
-  Filter, then Summary at its end; the period is one of the filters there, and the header holds
-  the list's tabs and New where other screens keep their period. The line does not wrap, on a
-  phone too (a line that does not fit scrolls sideways), so a token coming or going, or a
-  pane opening, never moves the list. The totals are not a line over the list: each day's heading
-  carries its own, muted like the day (income keeps its +, not its green), and Summary has the
-  whole list's.
+- **Chip filter.** Removable chips on `surface-raised`; each maps to a value of a URL search param.
+  A chip for one value of a field is a two-part pill, as GitLab's filter tokens are: the field's name
+  in muted ink on a darker segment that fills the pill's start (`foreground` at 8%), then the value
+  and the remove button ("Category | Food › Groceries ×"). A value left out says so in the field's
+  segment ("Except category | Rent ×"). A switch's chip ("Refunds only") has no field segment.
+  Alone beside a screen's controls a chip is one control tall; in the filters row (`size="sm"`,
+  32px) it is a step shorter. On every screen with a Filter the chips take a row of their own
+  under the header, or on Transactions under the search, only while a filter is on; the row wraps.
+  Pressing a chip opens the filter menu on its field, × takes the value off and moves the focus to
+  the next chip, and Clear all follows once there are two.
 - **Transaction search.** Free text: every word must appear in the payee, comment, category (or
   its parent) or an account name, and a number may instead be the start of an amount, so words and
-  an amount combine ("taxi 1500"). The text is the `q` param. The Overview's list has it as a plain
-  field. On Transactions it is a filtered search, as GitLab's is: the filters that are on sit inside
-  the field as tokens (Chip filter), each type, account, category and payee value, then "No category
-  only", "Refunds only" and "With a receipt only", and the text follows them. The period is not a
-  token: the list's period control, after Filter, shows it.
-  Focusing the field lists the fields with their icons (Type, Account, Category, Payee, then the
-  three switches), narrowed by the word
-  being typed; picking one takes that word, starts its token ("Category |") and lists its values
-  from the ledger, narrowed as the value is typed, first one highlighted; picking a value ends the
-  token and lists the fields again. A payee may be any text, offered after the ledger's names. In
-  an empty field, Backspace reopens the last token on its field, to pick another value, and once
-  more drops the started token. A clear button at the field's end takes every token and the text, and leaves the period.
-  `/` focuses it; Esc closes the list, then drops a started token, then clears the text, then
-  leaves the field. Deleted rows stay a hidden filter, never a token. Right-clicking a transaction
+  an amount combine ("taxi 1500"). The text is the `q` param. It holds words only: narrowing by a
+  field is Filter's, whose own search finds an account, a category or a payee by name. On
+  Transactions the search leads the toolbar, then Filter, then the period, then Summary at its end;
+  the line does not wrap (one that does not fit scrolls sideways), so a pane opening never moves the
+  list. The totals are not a line over the list: each day's heading carries its own, muted like the
+  day (income keeps its +, not its green), and Summary has the whole list's.
+  `/` focuses it; Esc clears the text, then leaves the field. Deleted rows stay a hidden filter,
+  never a chip. Right-clicking a transaction
   row in any list (Transactions, Overview, Breakdown's largest, a Savings sheet) opens its menu:
   Duplicate, then Transactions narrowed to its payee, its category and each of its accounts, each
   of which replaces the filters and the search and keeps the period, then Delete, which ends in a
   toast with Undo and asks nothing first.
-- **Filter menu.** Filter, an outline button after the search with a funnel and its key (`F`),
-  opens every filter of Transactions as one menu, 264px wide (on a phone the button shows only
-  its icon). While filters are on, their count stands where the funnel was, so the button keeps
-  its width and the search beside it never resizes. The menu starts with a field typed into,
-  "Filter by…", which narrows the items under it. Then the fields that hold values, each with
-  its icon and a caret: Account, Category, Payee, Type. A field with values applied shows how
-  many before the caret. Under a divider, "Uncategorised", "Refunds" and "Has a receipt" are
-  ticked in the menu itself, a tick at the row's end.
-  A field's values open beside the menu when it is hovered or focused: a field typed into, with
-  the field's name as its placeholder, over rows that each start with a checkbox. Ticking a row
-  applies at once and the menu stays open, so several are picked in one visit. An account row
-  shows its logo or glyph and a category row its icon in the category's colour. Subcategories
-  sit under their category, their checkboxes in the same column and their icons under its
-  name; ticking a category ticks its subcategories, and a category with only some of them
-  ticked shows a dash. Account and Category offer active values by default. Show archived
-  reveals archived values, marked Archived. Already applied values remain visible and can
-  still be unticked. Search suggestions and new operation pickers offer active values, and
-  existing operations keep their assigned names. Payees list the first 50 until text narrows them. There is no Clear in
-  the menu: the search's clear button takes every filter and the text. The period is not in the
-  menu: it is the list's period control, after Filter in the toolbar and on its own row on a
-  phone. On a phone the menu is a sheet from the bottom, and a field's values take the fields'
-  place in it, with a back button beside the field's name. Each filter
-  is its own search param (`types`, `accounts`, `categories`,
-  `payees`, `uncategorised`, `refunds`, `receipts`; accounts and categories by id, so a rename keeps
-  a link), and the menu keeps no state: each row reads its param and writes it back, so the
-  search's tokens, a link and the menu always agree. Values of one filter are alternatives; different
-  filters and the search must all hold. A category takes its subcategories.
+- **Filter menu.** Filter, an outline button one control tall with a funnel and its key (`F`), is the
+  one way to narrow a screen, the same on Transactions, Overview, Breakdown and Trends: beside the
+  period (after the search on Transactions); on a phone the button shows only its icon. While filters
+  are on, their count stands where the funnel was, so the button keeps its width. It opens a panel
+  anchored under it, never a dialog. The panel starts with a field typed into, "Filter
+  by…", over the fields the screen offers, each with its icon, how many values it has applied and a
+  caret. Transactions offers Account, Category, Payee and Type, then under a divider "Accounts in
+  balance", "Uncategorised", "Refunds" and "Has a receipt", ticked in the menu itself; a report
+  offers Account and Category. Typing also finds values of every field under their field's name, so
+  "cash" ticks the Cash account without opening Account.
+  Hovering or opening a field on desktop shows a searchable submenu alongside the fields.
+  On phones, values replace the fields in the sheet, with a back button and the field's name
+  above them. Backspace in an empty search goes back too. Value rows start with a checkbox. Ticking a row applies at once and the menu stays open, so several are picked in
+  one visit and there is no Done and no Apply. Account and Category have an All except switch to exclude the ticked values. An account row shows its logo or glyph
+  and a category row its icon in the category's colour. Subcategories sit under their category, their
+  checkboxes in the same column and their icons under its name; ticking a category ticks its
+  subcategories, and a category with only some of them ticked shows a dash. Show archived reveals
+  archived values, marked Archived; a value already applied stays listed and can be unticked. Payees
+  list the first 50 until text narrows them. Clear filters is at the panel's foot while any filter is
+  on: it keeps the period and the search. Esc closes the panel and returns to the button. On a phone
+  the same panel is a sheet from the bottom, its search unfocused so the keyboard stays down.
+  Each filter is its own search param (`types`, `accounts`, `categories`, `excludeAccounts`,
+  `excludeCategories`, `payees`, `uncategorised`, `refunds`, `receipts`, `inBalance`; accounts and
+  categories by id, so a rename keeps a link), and the menu keeps no state: the chips, the accounts
+  panel, a link and the menu always agree, and nothing the URL does not show changes a figure.
+  Values of one filter are alternatives; different filters and the search must all hold. A category
+  takes its subcategories, and an account matches either side of a transfer. An exclusion wins over
+  an inclusion, so "Food except Groceries" works, and adding one drops an inclusion it would empty.
+  An id the ledger does not have shows a removable "Unavailable" chip and an empty screen, never
+  every account. The accounts go along between screens; the other filters belong to the screen they
+  were set on, and a link from a filtered report into Transactions carries them. What is about the
+  whole balance (the safe-to-spend estimate, net worth, the forecast, loans) is left out of a
+  filtered screen. Accounts and categories once left out on the device by the old Scope dialog are
+  offered as filters once, and forgotten either way.
 - **Deleted transactions.** ZenMoney keeps a deleted transaction, so it can come back. They are a
   hidden filter, with no button, switch or chip: `deleted=true` on Transactions adds deleted rows to
   the list, with any search, filters and period, so a list with them stays a link. No other list
@@ -656,11 +658,11 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   turns columns on and off, moves them and resets them. The columns give way to their minimum
   widths before the table scrolls sideways, so the amounts stay in view.
 - **Period control.** The time a screen covers is one control, the same on every screen: an
-  outlined pill at the end of the page header (in the toolbar on Transactions, after Filter),
+  outlined pill at the end of the page header, after Filter (in the toolbar on Transactions, after Filter),
   the step back and the step on at its ends and the period's name between them (`PeriodStepper`).
   `←` and `→` make the same steps on every screen, and the name opens the period's picker. It
   names a month (Overview, Breakdown, Plans), a quarter (Breakdown), a year (Breakdown, Plans' year table) or a span of days
-  (Savings, Trends, Transactions). Nothing else sits at the header's end: what a screen is about
+  (Savings, Trends, Transactions). Nothing but Filter and the period sits at the header's end: what a screen is about
   (Expenses or Income, History or Upcoming) follows the title, and what changes one card (a chart
   type, the currency a total is shown in) sits in that card.
 
@@ -681,19 +683,20 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   picks from the year's four, Year is the year's stepper. `month` stays the anchor, so a quarter or
   a year is the one that month is in, and going back to months lands on it. `unit` is Breakdown's
   own and is not carried to other screens.
-- **Compare with.** What a month is compared with on Overview and Breakdown: a list at the foot of
-  the month picker, under a rule, as it belongs to the month. It is in the URL as `compare` and
-  kept when moving between the two: the previous month (the default, left out of the URL), the
-  same month a year earlier, or a typical month, the average of the three months before, counting
-  only months from the ledger's first. Each row names the base and the days or months it reads
-  ("Previous month · 1–5 Nov", "Typical month · Sept – Nov"); picking one keeps the picker open.
+- **Compare with.** What a month is compared with on Overview and Breakdown: nothing until the reader
+  asks. The period picker lists the choices under its grid, after a divider,
+  the previous month, the same month a year earlier, or a typical month, the average of the three
+  months before, counting only months from the ledger's first. Each row names the base and the days or
+  months it reads ("Previous month · 1–5 Nov", "Typical month · Sept – Nov"); a base the ledger does
+  not reach back to is disabled and says so. Picking one applies it immediately and highlights the row.
+  Picking it again clears the comparison. It is in the URL as
+  `compare` (`previous`, `year` or `typical`; absent is off) and kept when moving between the two.
   Every comparison on the page follows it: the stats' changes, the spending chart's dashed line,
   Breakdown's total and What changed, whose captions name the exact months or days ("−12% vs
-  November", "vs 1–5 Nov"), so the page says what it is compared with without a control in the
-  header. While a month runs, each base month is cut to as
+  November", "vs 1–5 Nov"). Without a base the page shows none of them, and What changed is not there.
+  While a month runs, each base month is cut to as
   many days as have gone by, so its first days are not set against a whole month; the chart's
-  dashed line still runs the base's whole month. A base the ledger does not reach back to has
-  nothing to compare with, and the captions say so. On Breakdown's quarters and years the bases
+  dashed line still runs the base's whole month. On Breakdown's quarters and years the bases
   are the same, a period at a time: the previous quarter or year, the same quarter a year earlier
   (not offered for a year, where it is the previous one), or a typical quarter or year, the average
   of the three before. A running quarter or year cuts its bases to as many days.
@@ -802,7 +805,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   touch-first device. `⌘K`
   menu; `⌥1` Overview, `⌥2` Transactions, `⌥3` Plan, `⌥4` Breakdown, `⌥5` Savings,
   `⌥6` Trends (Alt and the digit on Windows and Linux), in the rail's order and named in each rail tooltip, the menu and
-  Settings; `N` new transaction, `/` search, `F` the Transactions filter menu, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
+  Settings; `N` new transaction, `/` search, `F` the filter menu, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
   `→` previous and next month (unless a focused control such as a chart moves with them), `T` switches between expenses and income on Breakdown and the budget, `⇧A` `⇧H` `⇧D` `⇧L` hide cards and accounts, savings, debts or
   loans, `⌘B` accounts panel, `⌘↵` save, `Esc` close.
   Single-key shortcuts can be turned off in Settings; the screens' shortcuts stay on.
@@ -909,7 +912,7 @@ TanStack Charts. Load its Intent skills before building one.
 Top to bottom: month stats, the spending chart, transactions next to planned operations, then
 "Where it came from" (income, left) and "Where it went" (expenses, right).
 
-Built so far: the month stats against what the month is compared with (Compare with, "−86% vs
+Built so far: the month stats, against what the month is compared with once the reader picks a base (Compare with, "−86% vs
 November"), the spending line against it, the month's transactions (or a picked day's), and "Where it came from"
 and "Where it went" as donut and ranked list blocks. Planned operations and the forecast come
 next; until then they are left out rather than drawn as empty boxes.
@@ -970,7 +973,7 @@ category colour, solid through today, over its base (Compare with) dashed in a q
 colour, so categories compare against each other and against their own base. They are
 context: the month's line keeps hover, the selection and the plan, and hovering a day lists each
 picked category so far and its base by then, under the month's own figures. A category's
-line ends at the figure Breakdown shows for it. The picks are in the URL as `categories` and stay
+line ends at the figure Breakdown shows for it. The picks are in the URL as `series` and stay
 when the month changes. The row is one line that scrolls sideways when it does not fit, as legends
 do.
 
@@ -1041,9 +1044,9 @@ Breakdown and Trends were tabs of one Analytics page, opens Trends with its rang
 The page header holds what changes the whole page: Expenses | Income (`\` flips it, named in
 the other side's tooltip) right after the title, as it says what the page is about, and the month
 at the row's end, as on every screen; on a phone the switch takes the row under the title and the month the
-next, both full width. For expenses, an "Optional only" toggle beside the switch, checked while it
-is on, narrows the whole page to optional categories (`optional` in the URL): it qualifies
-Expenses, so it sits with it. Compare with is in the month picker. The View
+next, both full width. For expenses, Filter includes "Optional only". The choice narrows the whole
+page to optional categories (`optional` in the URL) and appears as a removable chip.
+Filter sits before the month. The View
 menu (the chart: donut, by month, tiles or bubbles; the grouping: categories or payees, both in
 the URL as `chart` and `by`) changes only the chart, so it sits at the end of the chart card's
 title row ("Expenses by category"), right-aligned, the same for every chart type; on a phone it is
@@ -1055,7 +1058,7 @@ Four cards, placed by the page's own width (the accounts panel takes a share of 
   and the twelve-month strip filling the rest of the card as its context. On a phone the strip
   goes under the total.
 - From 75rem: the chart card beside Largest, one row of equal height that the chart card sets;
-  Largest scrolls inside it. Under them, full width, "What changed vs November", naming the base.
+  Largest scrolls inside it. Under them, full width, "What changed vs November", naming the base, while the period is compared with one.
 - From 56rem: the chart card full width, so the chart keeps its list beside it rather than
   stacking into a tall card; What changed and Largest share the row under it, Largest as tall as
   What changed and scrolling inside.
@@ -1097,8 +1100,10 @@ net worth, so today's figures match the accounts panel. Savings
 rows are in the savings colour, loans in the negative one. Only the overall row has a line;
 an account row is a filled area alone, in the same tint. Each card has its own crosshair:
 hovering a row moves it across that card's rows only, and they read out that day. The period
-picker (year to date, past 12 months, last year, past 3 years, all time, or days picked) is the
-page's one switch, at the end of the title row, and on a phone the row under the title. The charts
+picker (year to date, past 12 months, last year, past 3 years, all time, or days picked) is at the
+end of the title row after Filter, and on a phone the row under the title. Filtered by account or
+category, the page keeps income and expenses alone and says in a line that net worth, the forecast
+and loans cover everything. The charts
 draw the calendar months the period touches and count only its days; the change in net worth runs
 from the evening before its first day. Beside net worth, runway: how many months the money in reach
 would last with no income, in months with one decimal under a year and whole months from a year on.

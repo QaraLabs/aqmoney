@@ -8,6 +8,7 @@ import type { LargestTransaction } from "#/lib/breakdown.ts";
 import type { DateRange } from "#/lib/compare.ts";
 import type { PeriodUnit } from "#/lib/month.ts";
 import { rangeDays } from "#/lib/period.ts";
+import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -24,6 +25,7 @@ export function Largest({
   monthCount,
   unit,
   range,
+  filters,
   ledger,
   className,
 }: {
@@ -36,12 +38,14 @@ export function Largest({
   unit: PeriodUnit;
   /** The period's dates, as `unitRange` gives them. */
   range: DateRange;
+  /** The page's filters, which the links to Transactions carry. */
+  filters: TransactionFilters;
   ledger: Ledger;
   className?: string;
 }) {
-  // the period on Transactions, as its days
+  // the same rows on Transactions: the filters, and the period as its days
   const { first: from, last: to } = rangeDays(range);
-  const period = { from, to };
+  const search = { ...filters, from, to };
   return (
     <Card className={className}>
       <CardHeader>
@@ -68,7 +72,7 @@ export function Largest({
                           <TransactionRow
                             transaction={t}
                             ledger={ledger}
-                            render={<Link to="/transactions" search={{ ...period, open: l.id }} />}
+                            render={<Link to="/transactions" search={{ ...search, open: l.id }} />}
                           />
                         </RowMenu>
                       </li>
@@ -81,7 +85,7 @@ export function Largest({
               variant="quiet"
               size="sm"
               className="mt-1 self-start sm:hidden"
-              render={<Link to="/transactions" search={period} />}
+              render={<Link to="/transactions" search={search} />}
               nativeButton={false}
             >
               {m.overview_all_count({ count: monthCount })}

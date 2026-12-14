@@ -11,6 +11,7 @@ import {
   TRENDS_DEFAULT_PERIOD,
 } from "#/lib/period.ts";
 import { periodLabel } from "#/lib/period-label.ts";
+import { reportFiltersSchema } from "#/lib/transaction-filters.ts";
 import { getLocale } from "#/shared/i18n/runtime.js";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -24,6 +25,7 @@ import { FORECAST_AHEADS, TREND_RANGES } from "./-lib/view.ts";
 export const Route = createFileRoute("/(app)/trends/")({
   validateSearch: z.object({
     ...periodSearchSchema,
+    ...reportFiltersSchema,
     range: z.catch(z.optional(z.enum(TREND_RANGES)), undefined),
     ahead: z.catch(z.optional(z.enum(FORECAST_AHEADS)), undefined),
   }),

@@ -29,7 +29,7 @@ export const Route = createFileRoute("/(app)/plan/")({
     if (search.open !== undefined || search.view === "planned") {
       throw redirect({
         to: "/transactions",
-        search: { account: search.account, plan: search.open },
+        search: { accounts: search.accounts, plan: search.open },
         replace: true,
       });
     }

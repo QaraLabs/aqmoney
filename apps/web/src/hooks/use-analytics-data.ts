@@ -1,37 +1,29 @@
-import { useSelector } from "@tanstack/react-store";
 import { useMemo } from "react";
 
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { filterAnalyticsTransactions } from "#/lib/analytics-exclusions.ts";
 import { analyticsRange, type AnalyticsContext } from "#/lib/breakdown.ts";
-import { analyticsExclusions } from "#/lib/device-preferences.ts";
 import type { Month } from "#/lib/month.ts";
+import { matchesFilters, type TransactionFilters } from "#/lib/transaction-filters.ts";
 import { useRateTable } from "#/shared/api/rates/queries.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 
 // What Breakdown and Trends read: every transaction, and daily rates in the main currency for the months on
 // show (`analyticsRange`). The context is rebuilt when the rates arrive, so figures move from today's rate to
-// the day's rate as they load. By default, device-level analytics exclusions are applied.
+// the day's rate as they load. `filters` are the screen's; `transactions` are the rows they keep, `all` every row,
+// for what is about the whole balance.
 export function useAnalyticsData(
   ledger: Ledger,
   base: Instrument,
   first: Month,
   last: Month,
   today: string,
-  options?: { readonly applyExclusions?: boolean },
+  filters?: TransactionFilters,
 ) {
-  const raw = useTransactions().data;
-  const exclusions = useSelector(analyticsExclusions.atom);
-  const applyExclusions = options?.applyExclusions ?? true;
+  const all = useTransactions().data;
   const transactions = useMemo(
-    () =>
-      raw === undefined
-        ? undefined
-        : applyExclusions
-          ? filterAnalyticsTransactions(raw, exclusions, ledger.tagsById)
-          : raw,
-    [raw, applyExclusions, exclusions, ledger.tagsById],
+    () => (filters ? all?.filter((t) => matchesFilters(t, filters, ledger)) : all),
+    [all, filters, ledger],
   );
   const startDay = ledger.user.monthStartDay;
   const range = useMemo(
@@ -49,5 +41,5 @@ export function useAnalyticsData(
     }),
     [ledger, rates.table, startDay],
   );
-  return { transactions, ctx, pending: rates.pending, failed: rates.failed };
+  return { all, transactions, ctx, pending: rates.pending, failed: rates.failed };
 }

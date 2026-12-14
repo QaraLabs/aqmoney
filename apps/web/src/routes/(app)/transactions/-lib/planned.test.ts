@@ -68,13 +68,12 @@ describe("plannedIn", () => {
       range: all,
       all: true,
       today,
-      account: undefined,
     });
     expect(ids(shown)).toEqual(["long-missed", "missed", "today"]);
   });
 
   it("lists every one from today on as upcoming, and those before as missed", () => {
-    const options = { range: all, all: true, today, account: undefined };
+    const options = { range: all, all: true, today };
     expect(ids(plannedIn(markers, { ...options, tab: "upcoming" }))).toEqual([
       "today",
       "soon",
@@ -94,20 +93,15 @@ describe("plannedIn", () => {
       range: thisMonth,
       all: false,
       today,
-      account: demoIds.account.card,
     });
-    expect(ids(shown)).toEqual(["today", "soon", "later"]);
+    expect(ids(shown)).toEqual(["today", "soon", "later", "wallet"]);
   });
 
-  it("keeps them to a period's dates and an account", () => {
+  it("keeps them to a period's dates", () => {
     const month = { from: "2026-11-01", to: "2026-12-01" };
-    const options = { range: month, all: false, today, account: demoIds.account.card };
+    const options = { range: month, all: false, today };
     expect(ids(plannedIn(markers, { ...options, tab: undefined }))).toEqual(["missed", "today"]);
-    expect(ids(plannedIn(markers, { ...options, tab: "upcoming" }))).toEqual(["today"]);
-    expect(ids(plannedIn(markers, { ...options, account: undefined, tab: "upcoming" }))).toEqual([
-      "today",
-      "wallet",
-    ]);
+    expect(ids(plannedIn(markers, { ...options, tab: "upcoming" }))).toEqual(["today", "wallet"]);
   });
 });
 

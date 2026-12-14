@@ -1,0 +1,93 @@
+import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+
+import { activeFilters, pickFilters, type TransactionFilters } from "#/lib/transaction-filters.ts";
+
+// What the filter menu and the chips share on a screen (DESIGN.md, Filter menu): the filters, read
+// from the URL and written back to it, and whether the menu is open and on which field, as a chip
+// opens it on its own. Each opening of the menu is one history entry however many values are
+// ticked in it (`filtering`, `#/lib/navigation.ts`); a chip's remove button is one of its own.
+
+export const VALUE_FIELDS = ["accounts", "categories", "payees", "types"] as const;
+export type ValueField = (typeof VALUE_FIELDS)[number];
+
+const transactionFlags = ["inBalance", "uncategorised", "refunds", "receipts"] as const;
+export const FLAG_FIELDS = [...transactionFlags, "optional"] as const;
+export type FlagField = (typeof FLAG_FIELDS)[number];
+
+export type FilterField = ValueField | FlagField;
+
+/** Every filter: the screens that list transactions. */
+export const ALL_FILTERS: readonly FilterField[] = [...VALUE_FIELDS, ...transactionFlags];
+/** The filters a report takes: Overview, Breakdown, Trends and the budget. */
+export const REPORT_FILTERS: readonly FilterField[] = ["accounts", "categories"];
+
+/** The values of a field are included, or left out: an account or a category offers both. */
+export const EXCLUDE_KEYS = {
+  accounts: "excludeAccounts",
+  categories: "excludeCategories",
+} as const;
+export type ExcludableField = keyof typeof EXCLUDE_KEYS;
+export const isExcludable = (field: FilterField): field is ExcludableField => field in EXCLUDE_KEYS;
+
+interface Panel {
+  /** The field whose values show; null for the list of fields. */
+  readonly field: ValueField | null;
+  readonly exclude: boolean;
+  /** This opening of the menu. */
+  readonly session: string;
+}
+
+// Optional spending is a Breakdown setting, not a transaction search parameter.
+type FilterValues = TransactionFilters & { readonly optional?: boolean | undefined };
+
+export interface Filters {
+  /** The filters this screen offers. */
+  readonly fields: readonly FilterField[];
+  readonly values: FilterValues;
+  /** How many of them are on. */
+  readonly count: number;
+  readonly panel: Panel | null;
+  readonly open: (field?: ValueField | null, exclude?: boolean) => void;
+  readonly close: () => void;
+  /** Writes the filters given, leaving the others as they are. */
+  readonly change: (change: FilterValues) => void;
+  /** Takes off every filter this screen offers; the period and the search text stay. */
+  readonly clear: () => void;
+}
+
+const paramsOf = (field: FilterField) =>
+  isExcludable(field) ? [field, EXCLUDE_KEYS[field]] : [field];
+
+export function useFilters(fields: readonly FilterField[]): Filters {
+  const search = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const params: readonly string[] = fields.flatMap(paramsOf);
+  // only what this screen offers: another screen's params in the URL are not its filters
+  const values = useMemo((): FilterValues => {
+    const offered: readonly string[] = fields.flatMap(paramsOf);
+    return Object.fromEntries(
+      Object.entries({ ...pickFilters(search), optional: search.optional }).filter(([key]) =>
+        offered.includes(key),
+      ),
+    );
+  }, [search, fields]);
+  const change = (next: FilterValues) =>
+    void navigate({
+      to: ".",
+      search: (prev) => ({ ...prev, ...next }),
+      ...(panel && { state: { qm: { filtering: panel.session } } }),
+    });
+  return {
+    fields,
+    values,
+    count: activeFilters(values) + (values.optional ? 1 : 0),
+    panel,
+    open: (field = null, exclude = false) =>
+      setPanel((prev) => ({ field, exclude, session: prev?.session ?? String(Date.now()) })),
+    close: () => setPanel(null),
+    change,
+    clear: () => change(Object.fromEntries(params.map((key) => [key, undefined]))),
+  };
+}

@@ -7,6 +7,8 @@ import {
   filtersOf,
   matchesFilters,
   onlyFilter,
+  selectAccount,
+  soleAccount,
   type TransactionFilters,
 } from "./transaction-filters.ts";
 
@@ -52,6 +54,31 @@ describe("filters", () => {
     expect(matches({ categories: [demoIds.tag.groceries] })).toBe(true);
     expect(matches({ categories: [parent] })).toBe(true);
     expect(matches({ categories: [demoIds.tag.taxi] })).toBe(false);
+  });
+
+  it("leave out an account on either leg, and a category with its subcategories", () => {
+    const { card, wallet } = demoIds.account;
+    const transfer = { ...groceries, tag: null, incomeAccount: wallet, income: 1 };
+    expect(matches({ excludeAccounts: [wallet] })).toBe(true);
+    expect(matches({ excludeAccounts: [wallet] }, transfer)).toBe(false);
+    expect(matches({ excludeAccounts: [card] }, transfer)).toBe(false);
+    expect(matches({ excludeCategories: [parent] })).toBe(false);
+    expect(matches({ excludeCategories: [demoIds.tag.taxi] })).toBe(true);
+    expect(matches({ excludeCategories: [parent] }, { ...groceries, tag: null })).toBe(true);
+  });
+
+  it("let an exclusion win over an inclusion", () => {
+    expect(matches({ categories: [parent], excludeCategories: [demoIds.tag.groceries] })).toBe(
+      false,
+    );
+    expect(
+      matches({ accounts: [demoIds.account.card], excludeAccounts: [demoIds.account.card] }),
+    ).toBe(false);
+  });
+
+  it("match nothing for an id the ledger does not have", () => {
+    expect(matches({ accounts: ["gone"] })).toBe(false);
+    expect(matches({ categories: ["gone"] })).toBe(false);
   });
 
   it("find refunds, rows with a receipt, and expenses or income with no category", () => {
@@ -103,5 +130,27 @@ describe("a row's filters", () => {
       refunds: undefined,
       accounts: ["a"],
     });
+  });
+});
+
+describe("the accounts panel", () => {
+  it("selects an account alone, and clears the one that already was", () => {
+    expect(selectAccount({}, "a").accounts).toEqual(["a"]);
+    expect(selectAccount({ accounts: ["a", "b"] }, "a").accounts).toEqual(["a"]);
+    expect(selectAccount({ accounts: ["a"] }, "a").accounts).toBeUndefined();
+  });
+
+  it("drops an exclusion of the account it selects and keeps the rest of the search", () => {
+    expect(selectAccount({ categories: ["food"], excludeAccounts: ["a", "b"] }, "a")).toEqual({
+      categories: ["food"],
+      accounts: ["a"],
+      excludeAccounts: ["b"],
+    });
+  });
+
+  it("gives a new transaction the account only when it is the one selected", () => {
+    expect(soleAccount({ accounts: ["a"] })).toBe("a");
+    expect(soleAccount({ accounts: ["a", "b"] })).toBeUndefined();
+    expect(soleAccount({})).toBeUndefined();
   });
 });

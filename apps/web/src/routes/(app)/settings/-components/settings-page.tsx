@@ -57,7 +57,7 @@ const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
 
 export function SettingsPage() {
   const session = useSession();
-  const { account } = useSearch({ strict: false });
+  const { accounts } = useSearch({ strict: false });
   const signOut = useSignOut();
   const navigate = useNavigate();
   const characterKeys = useSelector(characterKeyShortcuts.atom);
@@ -191,7 +191,7 @@ export function SettingsPage() {
               {/* the row runs the card's width less 12px, its content on the card's edge */}
               {!aqmoney && (
                 <div className="flex flex-col px-3 max-sm:px-1">
-                  <Row render={<Link to="/token" search={{ account }} />}>
+                  <Row render={<Link to="/token" search={{ accounts }} />}>
                     <IconChip>
                       <KeyIcon />
                     </IconChip>
@@ -246,7 +246,7 @@ export function SettingsPage() {
 
 /** The ZenMoney lists this app edits: categories and payees, each a screen of its own. */
 function Lists() {
-  const { account } = useSearch({ strict: false });
+  const { accounts } = useSearch({ strict: false });
   const state = useLedger();
   const ledger = state.ledger;
   const lists = [
@@ -271,7 +271,7 @@ function Lists() {
       {/* rows run the card's width less 12px, their content on the card's edge */}
       <div className="flex flex-col px-3 max-sm:px-1">
         {lists.map(({ to, icon: Icon, title, count }) => (
-          <Row key={to} render={<Link to={to} search={{ account }} />}>
+          <Row key={to} render={<Link to={to} search={{ accounts }} />}>
             <IconChip>
               <Icon />
             </IconChip>
