@@ -231,6 +231,9 @@ export function Primitives() {
             caption="A pressed toggle takes the selected fill."
           >
             <Toggle aria-label="Bold">B</Toggle>
+            <Toggle variant="chip" defaultPressed>
+              Chip
+            </Toggle>
             <Toggle defaultPressed aria-label="Pressed">
               On
             </Toggle>

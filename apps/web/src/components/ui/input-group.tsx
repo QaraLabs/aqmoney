@@ -97,6 +97,8 @@ const inputGroupButtonVariants = cva("flex items-center gap-2 rounded-4xl text-s
       row: "h-row rounded-none px-0 type-title! font-normal hover:bg-transparent",
       "icon-xs": "p-0 has-[>svg]:p-0",
       "icon-sm": "p-0 has-[>svg]:p-0",
+      // an action at a `row`'s end: a thumb's width round an icon the size of the row's own
+      "icon-lg": "-mr-3 p-0 has-[>svg]:p-0 [&>svg]:size-5!",
     },
   },
   defaultVariants: {

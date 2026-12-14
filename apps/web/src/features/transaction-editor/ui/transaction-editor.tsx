@@ -8,9 +8,7 @@ import {
   ArrowLeftIcon,
   ArrowsDownUpIcon,
   ArrowsSplitIcon,
-  CaretRightIcon,
   ChatTextIcon,
-  CurrencyCircleDollarIcon,
   CopyIcon,
   DotsThreeVerticalIcon,
   FunnelSimpleIcon,
@@ -28,11 +26,6 @@ import { cn } from "cn";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { DatePicker } from "#/components/date-picker.tsx";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "#/components/ui/collapsible.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
 import { Keypad, replaceText, typeKey } from "#/components/money/keypad.tsx";
@@ -188,7 +181,7 @@ export function problemMessage(problem: EditorProblem): string {
 
 /** The amount every kind starts with: what the keypad types in first. */
 const AMOUNT_ID = "editor-amount";
-/** As many suggestions as the tiles can ever show. */
+/** As many suggestions as the pills can ever show. */
 const SUGGESTIONS = 8;
 /** History older than a year no longer says what the reader buys: its votes have faded to nothing. */
 const suggestionsSince = (now: Date) =>
@@ -492,7 +485,7 @@ function EditorForm({
     [ledger, side, values.categories, locale],
   );
 
-  // the tiles under the amount: this reader's usual categories, re-ranked by what has been typed
+  // the pills under the amount: this reader's usual categories, re-ranked by what has been typed
   const now = useMemo(() => new Date(), []);
   const history = useTransactions({ from: isoDate(suggestionsSince(now)) }).data;
   const typed = evaluateAmount(values.amount);
@@ -671,30 +664,29 @@ function EditorForm({
   };
   // a row of the form: filled, in a stack; on a phone full width, with a line between
   const row = phone ? "row" : "filled";
-  const rowButton = phone
-    ? ({ variant: "row", size: "row" } as const)
-    : ({ variant: "secondary", className: "w-full justify-start font-normal" } as const);
 
-  /** The currency a purchase was in, when it is not the account's: rare, so it is under Details. */
-  const paidIn = (
-    <form.Field name="currency">
-      {(field) => (
-        <CurrencyPicker
-          ledger={ledger}
-          account={instrumentOf(values.account)}
-          value={opCurrency}
-          button={rowButton}
-          onValueChange={(instrument) => {
-            // the amount was typed knowing the currency it is now said to be in
-            setTypedIn(null);
-            field.handleChange(
-              instrument === instrumentOf(values.account) ? "" : String(instrument),
-            );
-          }}
-        />
-      )}
-    </form.Field>
-  );
+  /** The amount's currency: on an expense or income a button, for a purchase in another one. */
+  const currencyOfAmount =
+    kind === "expense" || kind === "income" ? (
+      <form.Field name="currency">
+        {(field) => (
+          <CurrencyPicker
+            ledger={ledger}
+            account={instrumentOf(values.account)}
+            value={spentIn}
+            onValueChange={(instrument) => {
+              // the amount was typed knowing the currency it is now said to be in
+              setTypedIn(null);
+              field.handleChange(
+                instrument === instrumentOf(values.account) ? "" : String(instrument),
+              );
+            }}
+          />
+        )}
+      </form.Field>
+    ) : (
+      codeOf(spentIn)
+    );
 
   const errorOf = (errors: readonly unknown[]) => errors.find((e) => typeof e === "string");
 
@@ -771,7 +763,7 @@ function EditorForm({
                         : "−"
                   }
                   tone={kind === "income" ? "income" : debt ? "transfer" : "plain"}
-                  currency={codeOf(spentIn)}
+                  currency={currencyOfAmount}
                   placeholder="0"
                   value={field.state.value}
                   onChange={(event) => changeAmount(event.target.value)}
@@ -819,7 +811,6 @@ function EditorForm({
       )}
 
       {/* paid in another currency: what the account itself was charged or credited */}
-      {opCurrency !== null && paidIn}
       {opCurrency !== null && (
         <form.Field name="charged">
           {(field) => {
@@ -859,8 +850,8 @@ function EditorForm({
       {!debt && (
         <form.Field name="categories">
           {(field) => (
-            <div className="flex flex-col gap-1 py-1 max-sm:px-2 max-sm:py-3">
-              {/* a phone's tiles need no heading; their Split is beside the amount */}
+            <div className="flex flex-col gap-1 py-1 max-sm:px-4 max-sm:py-3">
+              {/* a phone's pills need no heading; their Split is beside the amount */}
               {!phone && (
                 <div className="flex min-h-control-sm items-center justify-between">
                   <span className="type-label text-muted-foreground">{m.editor_category()}</span>
@@ -902,7 +893,7 @@ function EditorForm({
                     }
                   },
                 }}
-                tiles={phone}
+                phone={phone}
                 onBrowse={() => setTyping(null)}
                 onValueChange={field.handleChange}
               />
@@ -1299,6 +1290,25 @@ function EditorForm({
                             </InputGroupButton>
                           </InputGroupAddon>
                         )}
+                        {/* a receipt says where and how much, so its scan is at the payee's end */}
+                        {!debt && !receipt && (
+                          <InputGroupAddon align="inline-end">
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <InputGroupButton
+                                    size={phone ? "icon-lg" : "icon-sm"}
+                                    aria-label={m.receipt_scan()}
+                                    onClick={() => setDialog("scan")}
+                                  />
+                                }
+                              >
+                                <QrCodeIcon />
+                              </TooltipTrigger>
+                              <TooltipContent>{m.receipt_scan()}</TooltipContent>
+                            </Tooltip>
+                          </InputGroupAddon>
+                        )}
                       </ComboboxInput>
                       <ComboboxContent>
                         <ComboboxEmpty>{m.editor_payee_empty()}</ComboboxEmpty>
@@ -1353,40 +1363,7 @@ function EditorForm({
             )}
           </form.Field>
 
-          {canRepeat && (
-            <Field>
-              <FieldLabel htmlFor="editor-repeat" className="sr-only">
-                {m.plan_repeat()}
-              </FieldLabel>
-              <Select
-                items={REPEATS.map((r) => ({ value: r, label: repeatLabel[r]() }))}
-                value={repeat}
-                onValueChange={(next: Repeat | null) => next && setRepeat(next)}
-              >
-                <SelectTrigger id="editor-repeat" variant={row} className="w-full">
-                  <SelectValue>
-                    {(value: Repeat) => (
-                      <>
-                        <RepeatIcon />
-                        {repeatLabel[value]()}
-                      </>
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  <SelectGroup>
-                    {REPEATS.map((r) => (
-                      <SelectItem key={r} value={r}>
-                        {repeatLabel[r]()}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
-
-          {receipt ? (
+          {receipt && (
             <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-muted p-4 max-sm:mt-0 max-sm:rounded-none max-sm:bg-transparent">
               <div className="flex items-center gap-3">
                 <ReceiptIcon className="size-5 shrink-0 text-muted-foreground" />
@@ -1430,36 +1407,40 @@ function EditorForm({
                   ))}
               </div>
             </div>
-          ) : (
-            (kind === "expense" || kind === "income") && (
-              // a row of the stack: what it does, on the same fill as the rows above it
-              <Button type="button" {...rowButton} onClick={() => setDialog("scan")}>
-                <QrCodeIcon data-icon="inline-start" className="text-muted-foreground" />
-                {m.receipt_scan()}
-              </Button>
-            )
           )}
 
-          {(kind === "expense" || kind === "income") && opCurrency === null && (
-            <Collapsible className="flex flex-col gap-2 max-sm:gap-0">
-              <CollapsibleTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant={phone ? "row" : "quiet"}
-                    size={phone ? "row" : "sm"}
-                    className="group/details self-start"
-                  />
-                }
+          {/* the rarest choice, so the last row */}
+          {canRepeat && (
+            <Field>
+              <FieldLabel htmlFor="editor-repeat" className="sr-only">
+                {m.plan_repeat()}
+              </FieldLabel>
+              <Select
+                items={REPEATS.map((r) => ({ value: r, label: repeatLabel[r]() }))}
+                value={repeat}
+                onValueChange={(next: Repeat | null) => next && setRepeat(next)}
               >
-                <CaretRightIcon
-                  data-icon="inline-start"
-                  className="transition-transform group-data-panel-open/details:rotate-90"
-                />
-                {m.editor_details()}
-              </CollapsibleTrigger>
-              <CollapsibleContent>{paidIn}</CollapsibleContent>
-            </Collapsible>
+                <SelectTrigger id="editor-repeat" variant={row} className="w-full">
+                  <SelectValue>
+                    {(value: Repeat) => (
+                      <>
+                        <RepeatIcon />
+                        {repeatLabel[value]()}
+                      </>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    {REPEATS.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {repeatLabel[r]()}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
           )}
         </FieldGroup>
 
@@ -1587,23 +1568,19 @@ function Unsure({
 }
 
 /**
- * The currency an expense or income was in when it is not the account's own, such as $100 on a
- * tenge card, as a row of the stack. Searchable, since ZenMoney knows every currency; the account's
+ * The amount's currency as a button beside it, to say a purchase was in another than the account's,
+ * such as $100 on a tenge card. Searchable, since ZenMoney knows every currency; the account's
  * comes first and is the way back, then those of the reader's accounts.
  */
 function CurrencyPicker({
   ledger,
   account,
   value,
-  button,
   onValueChange,
 }: {
   ledger: Ledger;
   account: InstrumentId;
-  /** Null while it was in the account's own. */
-  value: InstrumentId | null;
-  /** How the row is drawn. */
-  button: Pick<React.ComponentProps<typeof Button>, "variant" | "size" | "className">;
+  value: InstrumentId;
   onValueChange: (instrument: InstrumentId) => void;
 }) {
   const locale = useSelector(localeAtom);
@@ -1620,24 +1597,21 @@ function CurrencyPicker({
     <Combobox
       items={items}
       itemToStringLabel={(id: number) => `${short(id)} ${ledger.instruments.get(id)?.title ?? ""}`}
-      value={value ?? account}
+      value={value}
       onValueChange={(next: number | null) => next !== null && onValueChange(next)}
     >
       <ComboboxTrigger
-        aria-label={
-          value === null
-            ? m.editor_currency_other()
-            : m.editor_currency_current({ currency: short(value) })
-        }
-        render={<Button type="button" {...button} />}
+        aria-label={m.editor_currency_current({ currency: short(value) })}
+        className="inline-flex items-center gap-1 rounded-2xl outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground"
       >
-        <CurrencyCircleDollarIcon data-icon="inline-start" className="text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate text-left">
-          {value === null ? m.editor_currency_other() : m.editor_currency_paid()}
-        </span>
-        {value !== null && short(value)}
+        {short(value)}
       </ComboboxTrigger>
-      <ComboboxContent align="end" className="w-72">
+      {/* the amount is what comes next, and on a touch screen its keypad comes back with it */}
+      <ComboboxContent
+        align="end"
+        className="w-72"
+        finalFocus={() => document.getElementById(AMOUNT_ID)}
+      >
         <ComboboxInput showTrigger={false} placeholder={m.editor_currency()} />
         <ComboboxEmpty>{m.editor_currency_empty()}</ComboboxEmpty>
         <ComboboxList>
