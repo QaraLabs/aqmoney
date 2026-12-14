@@ -253,8 +253,10 @@ Three zones, left to right:
   right corner of the screen, 16px from the side and 12px above the bar, on every screen but
   Settings (with Categories and Payees) and the token. It opens the editor over the whole screen,
   so adding is one tap from anywhere and the bar keeps its five screens. It is a floating layer
-  and takes the shadow (`Button`, `floating`). A page ends 60px lower under it, so the last card
-  or row scrolls clear of the button. Transactions does not repeat New in its own rows on a phone.
+  and takes the shadow (`Button`, `floating`). Over it a 36px button with the QR glyph
+  (`floating-quiet`) opens the same editor with the receipt scanner in front; closing the scanner
+  leaves the form. Both are there rather than a menu on the plus, which would cost every entry a
+  tap. A page ends 108px lower under them, so the last card or row scrolls clear. Transactions does not repeat New in its own rows on a phone.
 - **The phone page.** Each screen is a `Page` (`components/page.tsx`) that runs to the screen's
   sides and keeps the 8px gutter as its own padding, so the native scroll indicator draws in the
   gutter, never over a card, and the content scrolls up to the bar. Everything sits on the

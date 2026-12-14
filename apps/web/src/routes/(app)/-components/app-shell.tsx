@@ -1,5 +1,5 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { PlusIcon, QrCodeIcon, XIcon } from "@phosphor-icons/react";
 import { Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -14,7 +14,11 @@ import {
 } from "#/components/blocks/command-palette/index.ts";
 import { Button } from "#/components/ui/button.tsx";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "#/components/ui/sheet.tsx";
-import { NewTransactionSheet, useNewTransaction } from "#/features/transaction-editor/index.ts";
+import {
+  NewTransactionSheet,
+  useNewTransaction,
+  useScanReceipt,
+} from "#/features/transaction-editor/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { hiddenGroups, setGroupHidden, panelCollapsed } from "#/lib/device-preferences.ts";
@@ -28,13 +32,14 @@ import { SessionBanner } from "./session-banner.tsx";
 // the `lg` breakpoint and collapses to a strip of account chips, with its toggle inside it;
 // below that it is a sheet the rail opens. On
 // a phone the rail is a bar along the bottom and the main zone takes the whole width, with New
-// transaction floating over its bottom right corner, one tap away on every screen that shows
+// transaction and Scan receipt floating over its bottom right corner, one tap away on every screen that shows
 // money. The app-wide shortcuts live here, next to the actions they run.
 export function AppShell() {
   const navigate = useNavigate();
   const keep = useScreenSearch();
   const { accounts } = keep.accounts;
   const newTransaction = useNewTransaction();
+  const scanReceipt = useScanReceipt();
   const matchRoute = useMatchRoute();
   // Settings, its Categories and Payees, and the token hold no transactions to add to.
   const floatNew = !matchRoute({ to: "/settings", fuzzy: true }) && !matchRoute({ to: "/token" });
@@ -99,8 +104,8 @@ export function AppShell() {
       data-slot="app-shell"
       className={cn(
         "relative flex h-dvh overflow-hidden bg-background max-sm:flex-col",
-        // the button's height and its gap above the bar: pages end this much lower (Page)
-        floatNew && "max-sm:[--fab-clearance:--spacing(15)]",
+        // the two buttons, the gap between and the one above the bar: pages end this much lower (Page)
+        floatNew && "max-sm:[--fab-clearance:--spacing(27)]",
       )}
     >
       <AppRail
@@ -139,18 +144,29 @@ export function AppShell() {
       </div>
       {/* After the screen and before the bar in the focus order; sheets and dialogs cover it. */}
       {floatNew && (
-        <Button
-          variant="floating"
-          size="icon-lg"
-          aria-label={m.transactions_new()}
-          className="absolute right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+--spacing(3))] z-10 sm:hidden"
-          onClick={() => {
-            // Mobile browsers need the amount to mount and take focus within this tap.
-            flushSync(newTransaction);
-          }}
-        >
-          <PlusIcon />
-        </Button>
+        <div className="absolute right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+--spacing(3))] z-10 flex flex-col items-center gap-3 sm:hidden">
+          <Button
+            variant="floating-quiet"
+            size="icon"
+            aria-label={m.receipt_scan()}
+            // the tap reaches past the small button, half way to the one under it
+            className="relative after:absolute after:-inset-1.5"
+            onClick={scanReceipt}
+          >
+            <QrCodeIcon />
+          </Button>
+          <Button
+            variant="floating"
+            size="icon-lg"
+            aria-label={m.transactions_new()}
+            onClick={() => {
+              // Mobile browsers need the amount to mount and take focus within this tap.
+              flushSync(newTransaction);
+            }}
+          >
+            <PlusIcon />
+          </Button>
+        </div>
       )}
       {!wide && (
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>

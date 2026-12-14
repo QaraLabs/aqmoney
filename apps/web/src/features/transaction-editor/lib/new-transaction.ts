@@ -30,3 +30,9 @@ export function useNewTransaction(): () => void {
     } else setOpen(true);
   }, [navigate, onTransactions, phone, setOpen]);
 }
+
+/** Opens a new transaction over the current screen with the receipt scanner in front. */
+export function useScanReceipt(): () => void {
+  const [, setOpen] = useOverlay("scan-receipt");
+  return useCallback(() => setOpen(true), [setOpen]);
+}

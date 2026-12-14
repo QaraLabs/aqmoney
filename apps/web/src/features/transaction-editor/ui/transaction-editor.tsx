@@ -215,6 +215,7 @@ export function TransactionEditor({
   account,
   start,
   focusAmount = false,
+  scan = false,
   onClose,
   onSaved,
 }: {
@@ -226,6 +227,8 @@ export function TransactionEditor({
   account?: string;
   start?: Partial<EditorValues>;
   focusAmount?: boolean;
+  /** Starts on the receipt scanner; closing it leaves the form, to type instead. */
+  scan?: boolean;
   onClose: () => void;
   onSaved?: (values: EditorValues) => void;
 }) {
@@ -249,7 +252,8 @@ export function TransactionEditor({
       planned={plan?.marker}
       account={account}
       start={start}
-      focusAmount={isNew || focusAmount}
+      focusAmount={(isNew && !scan) || focusAmount}
+      scan={scan}
       onClose={onClose}
       onSaved={isNew ? onSaved : undefined}
     />
@@ -325,6 +329,7 @@ function EditorForm({
   account,
   start,
   focusAmount,
+  scan,
   onClose,
   onSaved,
 }: {
@@ -335,6 +340,7 @@ function EditorForm({
   account: string | undefined;
   start: Partial<EditorValues> | undefined;
   focusAmount: boolean;
+  scan: boolean;
   onClose: () => void;
   onSaved: ((values: EditorValues) => void) | undefined;
 }) {
@@ -365,7 +371,9 @@ function EditorForm({
   // edit, or one recorded from a plan, already has its place in one or none.
   const [repeat, setRepeat] = useState<Repeat>("once");
   const deleteWithUndo = useDeleteWithUndo();
-  const [dialog, setDialog] = useState<"delete" | "split" | "receipt" | "scan" | null>(null);
+  const [dialog, setDialog] = useState<"delete" | "split" | "receipt" | "scan" | null>(
+    scan ? "scan" : null,
+  );
 
   const configured = useSelector(transactionAccount.atom);
   const initial = useMemo((): EditorValues => {
