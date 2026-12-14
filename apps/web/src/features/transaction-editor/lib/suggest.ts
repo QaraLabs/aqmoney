@@ -1,5 +1,5 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { movementOf, shownAmount } from "#/lib/ledger.ts";
+import { movementOf, originalAmount, shownAmount } from "#/lib/ledger.ts";
 import { foldPayee } from "#/lib/merchant-usage.ts";
 import { isoDate } from "#/lib/month.ts";
 import { convert, type Money } from "#/lib/money.ts";
@@ -10,7 +10,9 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 // its category; a vote fades with age and counts more the closer its amount is to the one typed.
 // Once a payee is chosen or typed, the categories its past rows (or those of payees that read like
 // it) were filed under come first, the same payee ahead of a similar one, and the rest follow by
-// the votes above. Ranking only: the reader still picks.
+// the votes above. With no payee to go by, an amount that repeats to the last unit on the same
+// account is a routine (the same bus fare, the same subscription): its category leads, however many
+// unrelated rows the votes would put before it. Ranking only: the reader still picks.
 
 /** How long a vote takes to fade to half: a habit from last season still counts, a year-old one less. */
 const HALF_LIFE_DAYS = 90;
@@ -23,6 +25,8 @@ const SAME_PAYEE_EVIDENCE = 3;
 /** With a category chosen, a row of another category keeps this much of its vote when ranking places. */
 const OTHER_CATEGORY_SHARE = 0.001;
 const ACCOUNT_WEIGHT = 2;
+/** The same amount on the same account is a routine from this many times on. */
+const ROUTINE_TIMES = 2;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -60,6 +64,7 @@ export function suggestCategories(
   const through = isoDate(today);
   const scores = new Map<string, number>();
   const evidence = new Map<string, number>();
+  const exact = new Map<string, number>();
 
   for (const t of history) {
     const category = t.tag?.[0];
@@ -87,12 +92,56 @@ export function suggestCategories(
       );
     }
     scores.set(category, (scores.get(category) ?? 0) + score);
+    if (isSameEntry(t, ledger, context)) exact.set(category, (exact.get(category) ?? 0) + 1);
   }
 
+  // what is known of the payee says more than the amount
+  const routine = evidence.size === 0 ? routineOf(exact) : undefined;
   return [...scores]
-    .sort((a, b) => (evidence.get(b[0]) ?? 0) - (evidence.get(a[0]) ?? 0) || b[1] - a[1])
+    .sort(
+      (a, b) =>
+        Number(b[0] === routine) - Number(a[0] === routine) ||
+        (evidence.get(b[0]) ?? 0) - (evidence.get(a[0]) ?? 0) ||
+        b[1] - a[1],
+    )
     .slice(0, limit)
     .map(([id]) => id);
+}
+
+/** The category most of the same entries went to: at least two of them, and more than all the others. */
+function routineOf(exact: ReadonlyMap<string, number>): string | undefined {
+  const total = [...exact.values()].reduce((sum, times) => sum + times, 0);
+  return [...exact].find(([, times]) => times >= ROUTINE_TIMES && times * 2 > total)?.[0];
+}
+
+/**
+ * The same account and the same amount to the last unit, in the currency it was paid in. Never
+ * through a conversion: two amounts that only meet at today's rate are not the same entry.
+ */
+function isSameEntry(t: Transaction, ledger: Ledger, { amount, account }: HistoryContext): boolean {
+  if (!amount || !account) return false;
+  if (t.outcomeAccount !== account && t.incomeAccount !== account) return false;
+  const movement = movementOf(t, ledger.accountsById);
+  const paid = originalAmount(t, movement) ?? shownAmount(t, movement);
+  return paid.instrument === amount.instrument && paid.units === amount.units;
+}
+
+/**
+ * The categories offered beside the whole list: the likeliest (`ranked`), up to `limit`, with every
+ * chosen one among them. A chosen one already offered keeps its place, so a press never moves it.
+ */
+export function offeredCategories(
+  ranked: readonly string[],
+  chosen: readonly string[],
+  limit: number,
+): string[] {
+  const top = ranked.slice(0, limit);
+  const offered = [...chosen.filter((id) => !top.includes(id)), ...top];
+  let extra = offered.length - Math.max(limit, chosen.length);
+  return offered
+    .reverse()
+    .filter((id) => chosen.includes(id) || extra-- <= 0)
+    .reverse();
 }
 
 /**

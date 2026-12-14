@@ -14,6 +14,8 @@ const toggleVariants = cva(
         default:
           "h-control min-w-control px-4 type-control has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         sm: "h-control-sm min-w-control-sm px-3.5 type-control has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 max-sm:px-3",
+        // a pill as tall as `sm` in the label size, where a few names share a narrow row
+        xs: "h-control-sm px-2.5 type-label has-data-[icon=inline-start]:pl-2",
         lg: "h-12 min-w-12 px-5 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         // an icon alone, one control square: a choice in a grid of icons or colours
         icon: "size-control",
