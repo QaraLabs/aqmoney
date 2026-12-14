@@ -18,7 +18,7 @@ import { SavingsPage } from "./-components/savings-page.tsx";
 import { GROWTH_VIEWS, WATERFALL_KINDS } from "./-lib/view.ts";
 
 // The period (a preset, or the first and last day: `lib/period.ts`), the display currency (its
-// code), the growth chart's split and the opened waterfall bar are in the URL, so a view can be
+// code), the growth chart's split and the waterfall bar or account opened are in the URL, so a view can be
 // shared and comes back on reload. Without them: the year to date, in the main currency, as one
 // total.
 export const Route = createFileRoute("/(app)/savings/")({
@@ -27,6 +27,8 @@ export const Route = createFileRoute("/(app)/savings/")({
     currency: z.catch(z.optional(z.string().check(z.regex(/^[A-Za-z0-9]{2,10}$/))), undefined),
     view: z.catch(z.optional(z.enum(GROWTH_VIEWS)), undefined),
     bucket: z.catch(z.optional(z.enum(WATERFALL_KINDS)), undefined),
+    /** The savings account open in its sheet. */
+    open: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
   }),
   head: ({ match: { search } }) => {
     const today = isoDate(new Date());
