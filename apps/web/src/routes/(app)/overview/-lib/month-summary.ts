@@ -1,10 +1,9 @@
 import type { AnalyticsContext } from "#/lib/breakdown.ts";
-import { flowOf, isOptional, isUndated } from "#/lib/ledger.ts";
+import { flowOf, isUndated } from "#/lib/ledger.ts";
 import {
   averageMoney,
   change,
   negate,
-  ratio,
   subtractMoney,
   sumMoney,
   transactionLegs,
@@ -19,7 +18,7 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 //
 // Income and expenses are `flowOf`'s, as in Breakdown and Trends: a refund lowers its category's
 // expenses instead of counting as income, and each amount is converted at the rate of its own date.
-// So the stats are the totals of the two donuts under them and of the month's bars in Trends.
+// So the stats are the totals Breakdown shows and the month's bars in Trends.
 //
 // The result is income − expenses − loans: how much all the money grew by the month's operations,
 // cards and savings together. Moving money between a card and a deposit changes where the result
@@ -31,15 +30,6 @@ export interface Stat {
   readonly total: Money;
   /** Relative change against what the month is compared with; null when that had nothing. */
   readonly change: number | null;
-}
-
-/** Expenses, and the part of them on categories ZenMoney marks as optional. */
-export interface ExpensesStat extends Stat {
-  readonly optional: Money;
-  /** Expenses as a part of the month's income (0.7 for 70%); null when nothing came in. */
-  readonly ofIncome: number | null;
-  /** Same ratio for the comparison base; null when the base had no income. */
-  readonly previousOfIncome: number | null;
 }
 
 /**
@@ -70,7 +60,7 @@ export interface Result {
 
 export interface MonthSummary {
   readonly income: Stat;
-  readonly expenses: ExpensesStat;
+  readonly expenses: Stat;
   readonly loans: LoansStat;
   readonly result: Result;
 }
@@ -120,7 +110,6 @@ function movesOf(
 interface Totals {
   readonly income: Money;
   readonly expenses: Money;
-  readonly optional: Money;
   readonly loans: Moves;
   readonly repaid: Money;
   readonly saved: Money;
@@ -131,14 +120,12 @@ function totalsOf(transactions: readonly Transaction[], ctx: AnalyticsContext): 
   const base = ctx.rates.base;
   const income: Money[] = [];
   const expenses: Money[] = [];
-  const optional: Money[] = [];
   for (const t of transactions) {
     if (t.deleted) continue;
     const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
     if (flow === null) continue;
     const value = convertAt(flow.amount, t.date, ctx.rates).money;
     (flow.side === "income" ? income : expenses).push(value);
-    if (flow.side === "expense" && isOptional(t, ctx.tagsById)) optional.push(value);
   }
   const savings = movesOf(transactions, "savings", ctx);
   const loans = movesOf(transactions, "loans", ctx);
@@ -146,7 +133,6 @@ function totalsOf(transactions: readonly Transaction[], ctx: AnalyticsContext): 
   const sums = {
     income: sumMoney(base, income),
     expenses: sumMoney(base, expenses),
-    optional: sumMoney(base, optional),
   };
   return {
     ...sums,
@@ -172,22 +158,9 @@ export function monthSummary(
     const base = averageMoney(ctx.rates.base, before.map(pick));
     return { total: current, change: base === null ? null : change(current, base) };
   };
-  const avgIncome = averageMoney(
-    ctx.rates.base,
-    before.map((t) => t.income),
-  );
-  const avgExpenses = averageMoney(
-    ctx.rates.base,
-    before.map((t) => t.expenses),
-  );
   return {
     income: stat(now.income, (t) => t.income),
-    expenses: {
-      ...stat(now.expenses, (t) => t.expenses),
-      optional: now.optional,
-      ofIncome: ratio(now.expenses, now.income),
-      previousOfIncome: avgExpenses && avgIncome ? ratio(avgExpenses, avgIncome) : null,
-    },
+    expenses: stat(now.expenses, (t) => t.expenses),
     loans: {
       ...stat(now.repaid, (t) => t.repaid),
       paid: now.loans.into,

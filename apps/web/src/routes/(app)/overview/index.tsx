@@ -11,8 +11,8 @@ import { getLocale } from "#/shared/i18n/runtime.js";
 
 import { OverviewPage } from "./-components/overview-page.tsx";
 
-// The month on show, the filters, a day picked on its chart, the categories drawn on it and the
-// transaction search are in the URL; without a month, the current one.
+// The month on show, the filters, what it is compared with and a day picked on its chart are in the
+// URL; without a month, the current one.
 export const Route = createFileRoute("/(app)/overview/")({
   validateSearch: z.object({
     ...reportFiltersSchema,
@@ -21,11 +21,9 @@ export const Route = createFileRoute("/(app)/overview/")({
     compare: compareSearch,
     // a day picked on the spending chart: the list shows its transactions
     day: z.catch(z.optional(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))), undefined),
-    // the search over the month's list, as on Transactions (DESIGN.md, Transaction search)
     // the last day of a range dragged on the chart; `day` is its first
     to: z.catch(z.optional(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))), undefined),
-    q: z.catch(z.optional(z.string()), undefined),
-    // categories drawn beside the month's spending line: top-level category ids
+    // Overlay lines are independent of category filters.
     series: z.catch(z.optional(z.array(z.string())), undefined),
     // a transaction from the list, open in the editor over the Overview
     open: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),

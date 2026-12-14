@@ -30,6 +30,7 @@ import { Amount } from "#/components/money/amount.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { hiddenGroups } from "#/lib/device-preferences.ts";
 import { formatShortDate } from "#/lib/format-date.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { flowOf } from "#/lib/ledger.ts";
@@ -60,7 +61,7 @@ const PLAN_DASH = "3 4";
 
 // Monthly plan trajectory (burn-up): solid actual income and spending up to today, continuing as
 // dotted lines through the rest of the month from planned operations and remaining category budgets,
-// paired with the safe-to-spend balance projected at month end.
+// paired with the balance projected at month end.
 export function PlanTrajectoryChart({
   ledger,
   base,
@@ -71,6 +72,8 @@ export function PlanTrajectoryChart({
   month: Month;
 }) {
   const locale = useSelector(localeAtom);
+  // the projected balance hides with the cards and accounts it starts from
+  const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("accounts"));
   const today = isoDate(new Date());
   const startDay = ledger.user.monthStartDay;
   const isCurrent = month === currentMonth(startDay);
@@ -328,12 +331,13 @@ export function PlanTrajectoryChart({
           </div>
           {end && (
             <div className="col-span-2 rounded-xl bg-muted px-3 py-2 sm:col-span-1">
-              <dt className="type-label text-muted-foreground">{m.plan_safe_to_spend()}</dt>
+              <dt className="type-label text-muted-foreground">{m.period_end_title()}</dt>
               <dd>
                 <Amount
                   value={end.free}
                   currency={currency}
-                  tone={end.free.units < 0 ? "negative" : "income"}
+                  tone={end.free.units < 0 && !hidden ? "negative" : "plain"}
+                  hidden={hidden}
                   size="title"
                 />
               </dd>

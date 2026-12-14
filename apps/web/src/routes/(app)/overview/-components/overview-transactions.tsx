@@ -13,7 +13,7 @@ import type { DayGroup } from "#/lib/day-groups.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // The Overview's list under the spending chart (DESIGN.md, Overview): every transaction of the
-// month that the search lets through, or of the selected day, newest first and under a heading
+// month, or of the selected day, newest first and under a heading
 // for each day (not for a selected day, which the card's title names), in a box of a fixed height, so a day with one
 // transaction and a month with sixty leave the card, and everything under it, where it was.
 //
@@ -39,7 +39,7 @@ export function OverviewTransactions({
   /** Each day under its own heading. */
   days: boolean;
   ledger: Ledger;
-  /** The month, the filters and the search, as the link to Transactions carries them. */
+  /** The month and the filters, as the link to Transactions carries them. */
   search: LinkProps<"a", RegisteredRouter, string, "/transactions">["search"];
   /** Transactions in the whole month, for the phone's link to them. */
   monthCount: number;

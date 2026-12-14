@@ -21,6 +21,7 @@ import {
   ChartTooltip,
   ChartTooltipLabel,
   ChartTooltipNote,
+  ChartTooltipSummary,
   ChartTooltipRow,
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
@@ -37,7 +38,7 @@ import { groupLabel } from "./trends-page.tsx";
 
 // Net worth by month (DESIGN.md, Trends): one bar per month's end, stacked by account group:
 // savings in their colour, cards and accounts and what others owe in neutral steps, loans below
-// zero in red. The legend chips show or hide a group. Hover lists every group, then the total.
+// zero in red. The legend chips show or hide a group. Hover leads with the total, then its groups.
 //
 // A group whose balances are hidden (DESIGN.md, Hiding balances) is left out of the stack and so of
 // the y domain: drawn at its height, or scaling the axis, it would give away what the dots hide. Its
@@ -184,6 +185,9 @@ export function NetWorthChart({
             return (
               <ChartTooltip>
                 <ChartTooltipTitle>{formatMonth(w.month, locale)}</ChartTooltipTitle>
+                <ChartTooltipSummary label={m.savings_total()}>
+                  <Amount value={w.total} currency={currency} size="title" hidden={totalHidden} />
+                </ChartTooltipSummary>
                 {present.map((g) => (
                   <ChartTooltipRow key={g}>
                     <ChartSwatch color={groupColor[g]} shape="block" />
@@ -197,10 +201,6 @@ export function NetWorthChart({
                     />
                   </ChartTooltipRow>
                 ))}
-                <ChartTooltipRow total>
-                  <ChartTooltipLabel>{m.savings_total()}</ChartTooltipLabel>
-                  <Amount value={w.total} currency={currency} size="label" hidden={totalHidden} />
-                </ChartTooltipRow>
                 {w.rates.rateDate !== null && (
                   <ChartTooltipNote>
                     {w.rates.currentRate

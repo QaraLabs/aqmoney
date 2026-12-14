@@ -25,16 +25,24 @@ import { CategoryChip } from "./category-chip.tsx";
 // A cross-currency transfer shows both sides; a purchase in another currency shows what it cost there.
 // Navigation is the caller's, through `render`. A deleted row (listed with `deleted=true`) is faded,
 // its second line starts with "Deleted" and its amounts are struck through: it counts in no total.
-// A planned operation has a dashed ring for its chip; a missed one has the day it was due under its amount.
+// A planned operation has a dashed ring for its chip; a missed one has the day it was due under its amount. `dated` puts the day first in the second line.
 
 interface TransactionRowProps extends Omit<RowProps, "children"> {
   transaction: Transaction;
   ledger: Ledger;
   /** A planned operation, still to come or missed (its day went by unrecorded). */
   planned?: "upcoming" | "missed" | undefined;
+  /** The date opens the second line, where no day heading gives it. */
+  dated?: boolean;
 }
 
-export function TransactionRow({ transaction: t, ledger, planned, ...props }: TransactionRowProps) {
+export function TransactionRow({
+  transaction: t,
+  ledger,
+  planned,
+  dated = false,
+  ...props
+}: TransactionRowProps) {
   const locale = useSelector(localeAtom);
   const { movement, category, label, account, payee } = transactionParts(t, ledger);
 
@@ -76,7 +84,21 @@ export function TransactionRow({ transaction: t, ledger, planned, ...props }: Tr
       <RowContent>
         {/* both truncate in a narrow card; a pointer reads the rest on hover, a tap opens it all */}
         <RowTitle title={title}>{title}</RowTitle>
-        <RowDescription title={description}>{description}</RowDescription>
+        <RowDescription title={description}>
+          {dated && (
+            <>
+              {planned === "missed" ? (
+                <span className="text-caution">
+                  {m.tx_planned_missed()} {formatShortDate(t.date, locale)}
+                </span>
+              ) : (
+                formatShortDate(t.date, locale)
+              )}
+              {description && " · "}
+            </>
+          )}
+          {description}
+        </RowDescription>
       </RowContent>
       <RowTrailing>
         <Amount
@@ -106,14 +128,14 @@ export function TransactionRow({ transaction: t, ledger, planned, ...props }: Tr
             struck={t.deleted}
           />
         )}
-        {planned === "missed" ? (
+        {planned === "missed" && !dated ? (
           <span className="type-label inline-flex items-center gap-1 text-caution">
             <span className="sr-only">{m.tx_planned_missed()}</span>
             {formatShortDate(t.date, locale)}
             <CalendarXIcon aria-hidden className="size-4" />
           </span>
         ) : (
-          planned === "upcoming" && <span className="sr-only">{m.tx_planned()}</span>
+          planned !== undefined && <span className="sr-only">{m.tx_planned()}</span>
         )}
       </RowTrailing>
     </Row>

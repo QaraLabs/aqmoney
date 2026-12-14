@@ -34,9 +34,12 @@ const marker = (
   ...more,
 });
 const end = (markers: ReminderMarker[]) => periodEnd(accounts, markers, PERIOD, KZT, rates);
-const plannedUnits = (markers: ReminderMarker[]) => end(markers).planned.money.units / 10_000;
+const plannedUnits = (markers: ReminderMarker[]) => {
+  const result = end(markers);
+  return (result.free.units - result.now.money.units) / 10_000;
+};
 
-describe("free at the end of the period", () => {
+describe("the balance projected at the end of the period", () => {
   it("is the in-balance balance when nothing is planned", () => {
     const result = end([]);
     expect(result.free).toEqual(result.now.money);
@@ -56,6 +59,22 @@ describe("free at the end of the period", () => {
     // the deposit is out of balance: what goes there is gone, what comes back is there
     expect(plannedUnits([marker(A.card, A.deposit, 1000)])).toBe(-1000);
     expect(plannedUnits([marker(A.deposit, A.card, 1000)])).toBe(1000);
+  });
+
+  it("says what it is made of, and the parts add up", () => {
+    const result = end([
+      marker(A.card, A.card, 700, { outcome: 0, income: 700 }),
+      marker(A.card, A.card, 300),
+      marker(A.card, A.deposit, 200),
+      marker(A.deposit, A.card, 50),
+      // worth a little more there than here at today's rate: still the same money
+      marker(A.card, A.wallet, 400, { income: 410 }),
+    ]);
+    expect(result.income.units).toBe(700 * 10_000);
+    expect(result.expenses.units).toBe(-300 * 10_000);
+    expect(result.transfers.units).toBe(-150 * 10_000);
+    expect(result.free.units).toBe(result.now.money.units + 250 * 10_000);
+    expect(result.accounts.every((a) => a.inBalance && !a.archive)).toBe(true);
   });
 
   it("keeps to the period by its start day, and to operations still planned", () => {
