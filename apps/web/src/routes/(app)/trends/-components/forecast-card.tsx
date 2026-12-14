@@ -295,7 +295,6 @@ export function ForecastCard({
             }}
           />
         </ChartFrame>
-        <p className="type-label text-muted-foreground">{m.trends_forecast_how()}</p>
       </CardContent>
     </Card>
   );

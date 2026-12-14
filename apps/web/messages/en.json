@@ -648,7 +648,6 @@
   "trends_forecast_covered": "Balance and savings already cover the loans.",
   "trends_forecast_reaches": "From {date}, balance and savings cover the loans.",
   "trends_forecast_not_yet": "By {date}, balance and savings still do not cover the loans.",
-  "trends_forecast_how": "If every month is like the average one of the past year: the amount kept comes in, loans are paid as planned, no interest, today’s rates.",
   "analytics_net_worth_label": "Net worth at each month’s end by account group",
   "analytics_cashflow": "Income and expenses",
   "analytics_filtered_note": "Net worth, the forecast and loans cover every account and category. Clear the filters to see them.",
