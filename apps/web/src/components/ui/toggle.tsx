@@ -9,6 +9,8 @@ const toggleVariants = cva(
       variant: {
         default: "bg-transparent",
         outline: "border border-input bg-transparent hover:bg-accent",
+        // a segment of a rounded track: the chosen one is cut out of it
+        pill: "rounded-full border border-transparent aria-pressed:border-border aria-pressed:bg-card",
       },
       size: {
         default:

@@ -662,7 +662,7 @@ function Month({
       {/* A row opens its transaction here, in the editor as a sheet, rather than leaving for
           Transactions; `open` is a detail in history, so Back closes it too. */}
       {open && (
-        <TransactionEditorSheet onClose={closeEditor}>
+        <TransactionEditorSheet fullScreen onClose={closeEditor}>
           <TransactionEditor
             key={open}
             ledger={ledger}

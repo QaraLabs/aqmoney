@@ -45,5 +45,9 @@ export function EditorPane({ ledger }: { ledger: Ledger }) {
   if (wide) {
     return <Card className="w-pane shrink-0 gap-0 py-0">{editor}</Card>;
   }
-  return <TransactionEditorSheet onClose={close}>{editor}</TransactionEditorSheet>;
+  return (
+    <TransactionEditorSheet fullScreen onClose={close}>
+      {editor}
+    </TransactionEditorSheet>
+  );
 }

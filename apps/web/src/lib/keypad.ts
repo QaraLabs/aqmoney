@@ -1,7 +1,7 @@
 // What a key of the amount keypad does to the text of an amount field (components/money/keypad.tsx).
 // The text stays what `evaluateAmount` reads: numbers, and arithmetic on them.
 
-export const OPERATORS = ["÷", "×", "−", "+"] as const;
+export const OPERATORS = ["+", "−", "×", "÷"] as const;
 export type KeypadKey =
   | { type: "digit"; digit: string }
   | { type: "operator"; operator: (typeof OPERATORS)[number] }

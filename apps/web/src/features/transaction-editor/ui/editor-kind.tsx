@@ -21,11 +21,13 @@ export function EditorKind({
   value,
   kinds,
   onValueChange,
+  variant,
   className,
 }: {
   value: EditorKind;
   kinds: readonly EditorKind[];
   onValueChange: (kind: EditorKind) => void;
+  variant?: "outline" | "pill";
   className?: string;
 }) {
   const segments = kinds.filter((kind) => !isDebtKind(kind));
@@ -38,6 +40,7 @@ export function EditorKind({
       value={value}
       values={shown ? [...segments, shown] : segments}
       onValueChange={onValueChange}
+      variant={variant}
       className={className}
     >
       {segments.map((kind) => (

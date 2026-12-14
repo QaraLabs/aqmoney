@@ -100,7 +100,13 @@ import { tagColor } from "#/lib/category.ts";
 import { categoryIconAsset } from "#/lib/category-icon.ts";
 import { currencyFormat } from "#/lib/device-preferences.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { CURRENCY_FORMATS, formatMoney, money } from "#/lib/money.ts";
+import {
+  amountInputText,
+  CURRENCY_FORMATS,
+  evaluateAmount,
+  formatMoney,
+  money,
+} from "#/lib/money.ts";
 import { currentMonth, isoDate, type Month } from "#/lib/month.ts";
 import { resolvePeriod, type Period } from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
@@ -944,6 +950,7 @@ function EditorParts() {
   const chosen = accounts.find((a) => a.value === account) ?? accounts[0];
   const [amount, setAmount] = useState("18 640");
   const editor = useRef<HTMLDivElement>(null);
+  const [keypad, setKeypad] = useState(true);
   return (
     <Example
       title="Editor"
@@ -1033,14 +1040,23 @@ function EditorParts() {
           Created 3 December 2026 at 12:58
           <br />1 USDT = 451.95 ₸
         </p>
-        <Keypad
-          decimalMark="."
-          className="pt-2"
-          onKey={(key) => {
-            const input = editor.current?.querySelector("input");
-            if (input) typeKey(input, key);
-          }}
-        />
+        <Button variant="outline" onClick={() => setKeypad((shown) => !shown)}>
+          Keypad
+        </Button>
+        {keypad && (
+          <Keypad
+            decimalMark="."
+            onKey={(key) => {
+              const input = editor.current?.querySelector("input");
+              if (input) typeKey(input, key);
+            }}
+            onEquals={() => {
+              const result = evaluateAmount(amount);
+              if (result !== null) setAmount(amountInputText(result, "en"));
+            }}
+            onHide={() => setKeypad(false)}
+          />
+        )}
       </div>
     </Example>
   );

@@ -16,7 +16,7 @@ export function NewTransactionSheet() {
 
   const close = () => setOpen(false);
   return (
-    <TransactionEditorSheet onClose={close}>
+    <TransactionEditorSheet fullScreen onClose={close}>
       <TransactionEditor ledger={state.ledger} open="new" account={account} onClose={close} />
     </TransactionEditorSheet>
   );

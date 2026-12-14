@@ -233,8 +233,8 @@ Three zones, left to right:
   too. A detail (a transaction, an account) opens as a right
   pane, 420px, without leaving the list. Over any other screen the editor is a 520px sheet from the
   right, wider than the pane since it covers the screen rather than sharing it. On narrow screens
-  the panel becomes a sheet; on phones the editor rises as a bottom sheet, at most 94% of the
-  screen, in thumb reach. On phones Accounts and the transaction's account picker also open
+  the panel becomes a sheet; on phones the transaction editor takes the whole screen, and a
+  plan's rises as a bottom sheet, at most 94% of it. On phones Accounts and the transaction's account picker also open
   from the bottom, with a scrollable list and a close button.
 - **Phones (below 640px).** The rail becomes a bar along the bottom of the screen, in thumb reach,
   of at most five 48px targets, so it fits a 320px screen with room between them: Overview,
@@ -251,9 +251,8 @@ Three zones, left to right:
   data" and "Leave".
 - **New transaction on a phone.** One 48px primary button with a plus floats over the bottom
   right corner of the screen, 16px from the side and 12px above the bar, on every screen but
-  Settings (with Categories and Payees) and the token. It opens the editor as the bottom sheet,
-  one height (94% of the screen) whatever its kind and keypad, so nothing jumps,
-  and adding is one tap from anywhere and the bar keeps its five screens. It is a floating layer
+  Settings (with Categories and Payees) and the token. It opens the editor over the whole screen,
+  so adding is one tap from anywhere and the bar keeps its five screens. It is a floating layer
   and takes the shadow (`Button`, `floating`). A page ends 60px lower under it, so the last card
   or row scrolls clear of the button. Transactions does not repeat New in its own rows on a phone.
 - **The phone page.** Each screen is a `Page` (`components/page.tsx`) that runs to the screen's
@@ -715,14 +714,14 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     row under the amount, since it decides that. Changing it to an account in another currency asks
     about the amount already typed ("This account is in USD. Is 500 $ right?" with Keep it) and
     Save waits for an answer, which typing another amount or going back gives too.
-  - On a touch screen amounts are typed on the form's own keypad (`Keypad`), docked over Save. The
-    system's would cover the fields and Save, and has no arithmetic. Digits are filled keys, ÷ × − +
-    an outlined column at their end; a key acts as it is touched, thousands are grouped as they are
-    typed, and holding Delete clears the amount. There is no "=": the result under the amount is
-    always worked out, and a press on it takes it as the amount. The line it stands on is kept, so
-    nothing below moves. The keypad is there while an amount is being typed, through a press on any
-    other control; typing in a text field, or opening All, gives its room to the rows. The focus is
-    the caret alone there, with no ring round the large amount.
+  - On a touch screen amounts are typed on the form's own keypad (`Keypad`), edge to edge at the
+    form's end. The system's would cover the fields, and has no arithmetic. A row of + − × ÷, "="
+    and a key that hides it sits on `selected` over the digits on the raised fill, with lines
+    between. A key acts as it is touched, thousands are grouped as they are typed, and holding
+    Delete clears the amount. The keypad is there while an amount is being typed, through a press
+    on any other control; typing in a text field, or opening All, gives its room to the rows. The
+    focus is the caret alone there, with no ring round the large amount, and the line the result
+    stands on is kept, so nothing below moves.
   - A purchase in another currency is rare, so it is under Details, the last row: Paid in another
     currency picks the currency, the amount is then in it and a "Charged" row (suggested from the
     rate) takes what the account paid. An entry that has them shows both without opening anything.
@@ -747,9 +746,15 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     the first tap where nothing hovers, and is picked on the next. While a search is typed the
     columns give way to one list of what matches, a subcategory by its full "Food › Groceries"
     name. All, on the `selected` fill while open, or Esc folds it.
-  - On a phone the categories are tiles instead, five to a row the width of the form: four
-    categories, each its icon in a 40px chip over its name, then All. They have no heading, and
-    Split is an icon at the start of the amount's line.
+  - On a phone the form is a screen of its own, laid out as ZenMoney's app has it, since that is the
+    habit its readers bring: Back and Save at the top, the kind as a rounded track (`pill`), then
+    the amount, which stays while the rest scrolls, with Split at the start of its line. The
+    categories come next, five to a row: four outlined 56px circles, each an icon over its name,
+    the chosen one in its category's colour, then All. Then full-width rows with a line between
+    and no fill (the `row` variant of button, select, input group and the date picker): the
+    account with its balance, the date (Today or Yesterday in words, the other one at the row's
+    end), the payee with the likeliest at its end, the comment, then the rest. A transfer leads
+    with its amount too, with a button that swaps its accounts at the start of the line.
   - Then a stack of filled rows (the `filled` variant of select, input group and the date
     picker: the raised fill, no border, no label over it, the label kept for screen readers), each
     with a leading mark, as the account is (its logo and name, the balance after the edit muted at the

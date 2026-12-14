@@ -1179,6 +1179,7 @@
   "tx_filter_in_balance": "Только в балансе",
   "tx_filter_menu_in_balance": "Счета в балансе",
   "editor_refund_short": "Возврат",
+  "keypad_hide": "Скрыть клавиатуру",
   "keypad_label": "Клавиатура суммы",
   "keypad_delete": "Стереть"
 }

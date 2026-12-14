@@ -2,4 +2,4 @@
 "@aqmoney/web": minor
 ---
 
-Adding a transaction on a phone no longer fights the keyboard. Amounts have their own keypad with ÷ × − + beside the digits, Save stays in view under it, and the likely categories are large tiles.
+Adding a transaction on a phone works as it does in ZenMoney's app: the whole screen, Save at the top, the likely categories as large circles, and a keypad with + − × ÷ = that never covers the form.

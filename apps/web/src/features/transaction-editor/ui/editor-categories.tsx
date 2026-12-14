@@ -54,7 +54,7 @@ export interface RefundSwitchProps {
 // (ZenMoney keeps several on a transaction; the first is the category reports count it under).
 // A pill is a toggle: a press picks its category, another drops it. While the pointer or the focus
 // is on the row its order holds, so a pill never moves from under a press. On a phone they are four
-// tiles the width of the form, an icon over its name, each wide enough for a thumb. All unfolds a visual
+// circles the width of the form, an icon over its name, the chosen one in its colour. All unfolds a visual
 // 4-column icon grid (`CategoryBrowser`) with inline subcategory trays, quick category creation,
 // and search.
 export function EditorCategories({
@@ -127,10 +127,23 @@ export function EditorCategories({
                 type="button"
                 aria-pressed={value.includes(id)}
                 aria-label={byId.get(id)?.label}
-                className={tile({ chosen: value.includes(id) })}
+                className={circleTile}
                 onClick={() => toggle(id)}
               >
-                {tag && <CategoryMark tag={tag} ledger={ledger} size="default" />}
+                <span
+                  className={circle}
+                  // the chosen one takes its category's colour
+                  style={
+                    tag && value.includes(id)
+                      ? {
+                          color: categoryColor(tag, ledger.tagsById),
+                          borderColor: categoryColor(tag, ledger.tagsById),
+                        }
+                      : undefined
+                  }
+                >
+                  {tag && <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />}
+                </span>
                 <span className="w-full truncate">{byId.get(id)?.title}</span>
               </button>
             );
@@ -165,12 +178,14 @@ export function EditorCategories({
             aria-label={m.editor_category_all()}
             aria-expanded={browsing}
             aria-controls={browsing ? browserId : undefined}
-            className={tile({ chosen: browsing })}
+            className={circleTile}
             onClick={() => browse(!browsing)}
           >
-            <IconChip>
+            <span
+              className={cn(circle, "border-transparent", browsing ? "bg-selected" : "bg-muted")}
+            >
               <DotsThreeIcon />
-            </IconChip>
+            </span>
             <span className="w-full truncate">{m.editor_category_more()}</span>
           </button>
         ) : (
@@ -208,6 +223,12 @@ export function EditorCategories({
     </div>
   );
 }
+
+/** A phone's tile: an outlined circle with the category's icon, over its name. */
+const circleTile =
+  "flex min-w-0 flex-col items-center gap-1.5 text-center type-label font-normal text-foreground outline-none";
+const circle =
+  "flex size-14 shrink-0 items-center justify-center rounded-full border [&_[data-slot=icon-chip-mask]]:size-6 [&_svg]:size-6";
 
 /** A tile: the chip over a one-line name, on the `selected` fill once its category is chosen. */
 const tile = ({ chosen }: { chosen: boolean }) =>

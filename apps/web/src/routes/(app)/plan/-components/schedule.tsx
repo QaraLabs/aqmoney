@@ -307,5 +307,9 @@ function RecordPane({
     />
   );
   if (wide) return <Card className="w-pane shrink-0 gap-0 py-0">{editor}</Card>;
-  return <TransactionEditorSheet onClose={onClose}>{editor}</TransactionEditorSheet>;
+  return (
+    <TransactionEditorSheet fullScreen onClose={onClose}>
+      {editor}
+    </TransactionEditorSheet>
+  );
 }
