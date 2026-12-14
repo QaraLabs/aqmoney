@@ -721,7 +721,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     Delete clears the amount. The keypad is there while an amount is being typed, through a press
     on any other control; typing in a text field, or opening All, gives its room to the rows. The
     focus is the caret alone there, with no ring round the large amount, and the line the result
-    stands on is kept, so nothing below moves.
+    stands on is kept, so nothing below moves, with as much room over the amount.
   - A purchase in another currency is said where its amount is: on an expense or income the code is
     a button with a small caret that opens the list of currencies, the account's first. The amount
     is then in the one picked, the focus returns to it, and a "Charged" row under the account

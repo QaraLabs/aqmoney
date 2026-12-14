@@ -5,7 +5,8 @@ import { cn } from "cn";
 // read as one amount. It has no sign and no money colour: the editor's kind says which way the money
 // goes, and the figure stays the same as the kind changes.
 //
-// On a touch screen the caret alone shows the focus: the keypad under the form types in it.
+// On a touch screen the caret alone shows the focus, and the message under it an error, with no ring
+// round it: the keypad under the form types in it.
 //
 //   <AmountInput currency="KZT" value={text} onChange={…} />
 
@@ -21,7 +22,7 @@ function AmountInput({
     <div
       data-slot="amount-input"
       className={cn(
-        "flex max-w-full items-center justify-center gap-2 rounded-2xl px-3 ring-2 ring-transparent transition-colors duration-100 pointer-fine:focus-within:ring-ring has-aria-invalid:ring-destructive",
+        "flex max-w-full items-center justify-center gap-2 rounded-2xl px-3 ring-2 ring-transparent transition-colors duration-100 pointer-fine:focus-within:ring-ring pointer-fine:has-aria-invalid:ring-destructive",
         className,
       )}
     >

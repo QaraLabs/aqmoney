@@ -714,12 +714,13 @@ function EditorForm({
           return (
             <Field
               data-invalid={error ? true : undefined}
-              className="relative items-center py-3 pointer-coarse:pt-1 pointer-coarse:pb-7"
+              className="relative items-center py-3 pointer-coarse:py-5"
             >
               <FieldLabel htmlFor={AMOUNT_ID} className="sr-only">
                 {m.editor_amount()}
               </FieldLabel>
-              <div className="relative max-sm:px-9">
+              {/* an error reddens the message, not the buttons beside the amount */}
+              <div className="relative text-foreground max-sm:px-9">
                 {phone && kind === "transfer" && (
                   <Button
                     type="button"
@@ -761,9 +762,9 @@ function EditorForm({
               </div>
               {/* on a touch screen the line under the amount is always kept, so the rows
                           below do not move as a sum is typed */}
-              <div className="empty:hidden pointer-coarse:absolute pointer-coarse:inset-x-0 pointer-coarse:bottom-0 pointer-coarse:flex pointer-coarse:justify-center">
+              <div className="empty:hidden pointer-coarse:absolute pointer-coarse:inset-x-0 pointer-coarse:-bottom-0.5 pointer-coarse:flex pointer-coarse:justify-center">
                 {error ? (
-                  <FieldError className="text-center">{error}</FieldError>
+                  <FieldError className="text-center text-xs">{error}</FieldError>
                 ) : (
                   resultOf(field.state.value, spentIn, "editor-amount-result")
                 )}
@@ -1020,7 +1021,7 @@ function EditorForm({
 
       {/* a phone keeps the amount in view over the rows that scroll */}
       {phone && (
-        <div className="flex flex-col gap-3 border-b px-4 pb-1">
+        <div className="flex flex-col gap-1 border-b px-4 pb-1">
           {kindField}
           {amountField}
         </div>
