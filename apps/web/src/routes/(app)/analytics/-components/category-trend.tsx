@@ -15,6 +15,7 @@ import {
   ChartTooltip,
   ChartTooltipLabel,
   ChartTooltipRow,
+  ChartTooltipSummary,
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
@@ -180,6 +181,12 @@ export function CategoryTrend({
           return (
             <ChartTooltip>
               <ChartTooltipTitle>{unitName(b.month, unit, locale)}</ChartTooltipTitle>
+              <ChartTooltipSummary>
+                <ChartTooltipRow>
+                  <ChartTooltipLabel>{m.savings_total()}</ChartTooltipLabel>
+                  <Amount value={b.total} currency={currency} size="label" />
+                </ChartTooltipRow>
+              </ChartTooltipSummary>
               {[...points].reverse().map((p) => (
                 <ChartTooltipRow key={p.datum.key}>
                   <ChartSwatch color={p.datum.color} shape="block" />
@@ -187,10 +194,6 @@ export function CategoryTrend({
                   <Amount value={p.datum.money} currency={currency} size="label" />
                 </ChartTooltipRow>
               ))}
-              <ChartTooltipRow total>
-                <ChartTooltipLabel>{m.savings_total()}</ChartTooltipLabel>
-                <Amount value={b.total} currency={currency} size="label" />
-              </ChartTooltipRow>
             </ChartTooltip>
           );
         }}

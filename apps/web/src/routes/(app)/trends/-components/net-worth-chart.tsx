@@ -185,8 +185,11 @@ export function NetWorthChart({
             return (
               <ChartTooltip>
                 <ChartTooltipTitle>{formatMonth(w.month, locale)}</ChartTooltipTitle>
-                <ChartTooltipSummary label={m.savings_total()}>
-                  <Amount value={w.total} currency={currency} size="title" hidden={totalHidden} />
+                <ChartTooltipSummary>
+                  <ChartTooltipRow>
+                    <ChartTooltipLabel>{m.savings_total()}</ChartTooltipLabel>
+                    <Amount value={w.total} currency={currency} size="label" hidden={totalHidden} />
+                  </ChartTooltipRow>
                 </ChartTooltipSummary>
                 {present.map((g) => (
                   <ChartTooltipRow key={g}>

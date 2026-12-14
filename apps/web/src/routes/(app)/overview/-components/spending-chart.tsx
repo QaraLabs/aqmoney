@@ -487,15 +487,18 @@ export function SpendingChart({
                 <ChartTooltipTitle>
                   {formatShortDate(range[0], locale)} – {formatShortDate(range[1], locale)}
                 </ChartTooltipTitle>
-                <ChartTooltipSummary label={m.overview_day_spent()}>
-                  <Amount
-                    value={sumMoney(
-                      at.total.instrument,
-                      rangeDays.map((d) => d.spent),
-                    )}
-                    currency={currency}
-                    size="title"
-                  />
+                <ChartTooltipSummary>
+                  <ChartTooltipRow>
+                    <ChartTooltipLabel>{m.overview_day_spent()}</ChartTooltipLabel>
+                    <Amount
+                      value={sumMoney(
+                        at.total.instrument,
+                        rangeDays.map((d) => d.spent),
+                      )}
+                      currency={currency}
+                      size="label"
+                    />
+                  </ChartTooltipRow>
                 </ChartTooltipSummary>
               </ChartTooltip>
             );
@@ -506,10 +509,14 @@ export function SpendingChart({
                 {formatDay(date, locale)}
                 {!actual && ` · ${m.overview_planned()}`}
               </ChartTooltipTitle>
-              <ChartTooltipSummary
-                label={actual ? m.overview_spent_so_far() : m.overview_planned_spending()}
-              >
-                <Amount value={at.total} currency={currency} size="title" />
+              <ChartTooltipSummary>
+                <ChartTooltipRow>
+                  <ChartSwatch color={money.ink} shape={actual ? "line" : "dashed"} />
+                  <ChartTooltipLabel>
+                    {actual ? m.overview_spent_so_far() : m.overview_planned_spending()}
+                  </ChartTooltipLabel>
+                  <Amount value={at.total} currency={currency} size="label" />
+                </ChartTooltipRow>
               </ChartTooltipSummary>
               {periodEnd && date >= isoDate(new Date()) && (
                 <ChartTooltipRow>
