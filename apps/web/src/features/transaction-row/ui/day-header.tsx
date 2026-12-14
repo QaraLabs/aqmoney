@@ -37,10 +37,13 @@ export function GroupHeader({
 export function DayHeader({
   group,
   currency,
+  note,
   ...props
 }: {
   group: DayGroup;
   currency: CurrencyInfo;
+  /** After the day, how far off it is: "in 3 days". */
+  note?: string | undefined;
 } & Omit<React.ComponentProps<"div">, "title">) {
   const locale = useSelector(localeAtom);
   const spent = group.expenses.money.units !== 0;
@@ -48,7 +51,11 @@ export function DayHeader({
   return (
     <GroupHeader
       // rows without a date are opening amounts, not a day in 1970
-      title={group.date <= UNDATED ? m.tx_day_undated() : formatDay(group.date, locale)}
+      title={
+        group.date <= UNDATED
+          ? m.tx_day_undated()
+          : [formatDay(group.date, locale), note].filter(Boolean).join(" · ")
+      }
       {...props}
     >
       {spent && (

@@ -11,12 +11,9 @@ import {
 } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import type { DayGroup } from "#/lib/day-groups.ts";
-
-import { PlannedRow } from "./planned-row.tsx";
 
 const route = getRouteApi("/(app)/transactions/");
 
@@ -32,28 +29,18 @@ const ROW_HEIGHT = 56;
 // X ticks the current row. Shift with a click on a row or its box, or Shift+X, ticks every row
 // from the last one ticked, as a file list does. ⌘ or Ctrl and a click are left to the link, so
 // it still opens a new tab.
-//
-// Planned operations are rows of the list too (`PlannedRow`): they open their plan, and are not
-// ticked or opened in the transaction editor, as there is no transaction yet.
 export function TransactionList({
   groups,
   ledger,
-  planned,
-  today,
   selection,
   onToggle,
-  onLinkPlan,
 }: {
   groups: readonly DayGroup[];
   ledger: Ledger;
-  /** The listed planned operations' markers, by the id their rows have. */
-  planned: ReadonlyMap<string, ReminderMarker>;
-  today: string;
   /** Ticked row ids. */
   selection: ReadonlySet<string>;
   /** `range`: from the last ticked row to this one, as Shift does. */
   onToggle: (id: string, range: boolean) => void;
-  onLinkPlan: (marker: ReminderMarker) => void;
 }) {
   const { open } = route.useSearch();
   const navigate = route.useNavigate();
@@ -72,9 +59,9 @@ export function TransactionList({
     overscan: 10,
     // while a transaction is open, moving opens the next one
     onMove: (next) => {
-      if (open && open !== "new" && !planned.has(next))
+      if (open && open !== "new")
         void navigate({
-          search: (prev) => ({ ...prev, open: next, plan: undefined }),
+          search: (prev) => ({ ...prev, open: next }),
           replace: true,
         });
     },
@@ -83,10 +70,10 @@ export function TransactionList({
   useHotkey("J", () => move(1));
   useHotkey("K", () => move(-1));
   useHotkey(shortcuts.select, () => {
-    if (current !== undefined && !planned.has(current)) onToggle(current, false);
+    if (current !== undefined) onToggle(current, false);
   });
   useHotkey(shortcuts.selectRange, () => {
-    if (current !== undefined && !planned.has(current)) onToggle(current, true);
+    if (current !== undefined) onToggle(current, true);
   });
 
   return (
@@ -102,7 +89,6 @@ export function TransactionList({
         {virtualizer.getVirtualItems().map((virtual) => {
           const item = items[virtual.index];
           if (!item) return null;
-          const marker = item.kind === "row" ? planned.get(item.key) : undefined;
           return (
             <div
               key={virtual.key}
@@ -114,16 +100,6 @@ export function TransactionList({
             >
               {item.kind === "day" ? (
                 <DayHeader group={item.group} currency={main} />
-              ) : marker ? (
-                <PlannedRow
-                  marker={marker}
-                  transaction={item.transaction}
-                  ledger={ledger}
-                  today={today}
-                  current={current === item.key}
-                  onFocus={() => setCursor(item.key)}
-                  onLink={onLinkPlan}
-                />
               ) : (
                 <RowMenu transaction={item.transaction} ledger={ledger}>
                   <div className="group/item relative">
@@ -139,7 +115,6 @@ export function TransactionList({
                             ...prev,
                             open: item.key,
                             copy: undefined,
-                            plan: undefined,
                           })}
                           tabIndex={current === item.key ? 0 : -1}
                           onFocus={() => setCursor(item.key)}

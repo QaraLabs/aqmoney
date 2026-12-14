@@ -2,6 +2,7 @@ export { accountLabel, categoryLabel, typeLabel } from "./lib/filter-labels.ts";
 export {
   ALL_FILTERS,
   REPORT_FILTERS,
+  SCHEDULE_FILTERS,
   useFilters,
   type FilterField,
   type Filters,

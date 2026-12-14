@@ -318,21 +318,6 @@
   "search_type_transfer": "Перевод",
   "search_type_debt": "Долг",
   "tx_total_debts": "Долги",
-  "tx_summary": "Сводка",
-  "tx_summary_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} операция",
-        "countPlural=few": "{count} операции",
-        "countPlural=many": "{count} операций",
-        "countPlural=*": "{count} операции"
-      }
-    }
-  ],
-  "tx_summary_net": "Доходы минус расходы",
-  "tx_summary_by_category": "Расходы по категориям",
   "editor_expense": "Расход",
   "editor_income": "Доход",
   "editor_transfer": "Перевод",
@@ -737,15 +722,6 @@
   "tx_select": "Выбрать",
   "tx_planned": "Запланирована",
   "tx_planned_missed": "Просрочена",
-  "tx_planned_missed_empty_title": "Просроченных нет",
-  "tx_planned_missed_empty_description": "Все запланированные операции, срок которых наступил, проведены или пропущены.",
-  "tx_planned_missed_leave": "Показать все операции",
-  "tx_tabs": "Что показать",
-  "tx_tab_list": "История",
-  "tx_tab_upcoming": "Предстоящие",
-  "tx_tab_missed": "Просроченные",
-  "tx_planned_upcoming_empty_title": "Ничего не запланировано",
-  "tx_planned_upcoming_empty_description": "Выберите повтор, когда добавляете операцию, — следующие появятся здесь.",
   "tx_clear_selection": "Снять выделение",
   "bulk_action": "Изменить",
   "bulk_title": "Изменить выбранные операции",
@@ -800,6 +776,57 @@
   "nav_plan": "Планы",
   "plan_view": "Что показать",
   "plan_budget": "Бюджет",
+  "plan_schedule": "Расписание",
+  "plan_unit": "Месяц или год",
+  "plan_missed_title": "Просроченные",
+  "plan_missed_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} просроченная",
+        "countPlural=few": "{count} просроченные",
+        "countPlural=many": "{count} просроченных",
+        "countPlural=*": "{count} просроченной"
+      }
+    }
+  ],
+  "plan_day_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} плановая операция",
+        "countPlural=few": "{count} плановые операции",
+        "countPlural=many": "{count} плановых операций",
+        "countPlural=*": "{count} плановой операции"
+      }
+    }
+  ],
+  "plan_day_planned": [
+    {
+      "declarations": ["input count", "input date", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{date}: {count} плановая операция",
+        "countPlural=few": "{date}: {count} плановые операции",
+        "countPlural=many": "{date}: {count} плановых операций",
+        "countPlural=*": "{date}: {count} плановой операции"
+      }
+    }
+  ],
+  "plan_missed_all": "Показать все",
+  "plan_missed_fewer": "Свернуть",
+  "plan_day_none": "На {date} ничего не запланировано",
+  "plan_empty_title": "Ничего не запланировано",
+  "plan_empty_description": "Создайте план здесь или выберите повтор, когда добавляете операцию.",
+  "plan_filtered_empty_title": "Нет планов под эти фильтры",
+  "plan_filtered_note": "Лимиты считаются по всем счетам и категориям, поэтому при включённом фильтре они скрыты.",
+  "plan_budget_recorded": "Проведено по категориям",
+  "plan_edit_series": "Изменить серию",
+  "plan_series_description": "Изменения затронут все запланированные операции серии, начиная с сегодняшнего дня.",
+  "plan_delete_series": "Удалить серию",
+  "plan_delete_series_title": "Удалить всю серию?",
   "plan_new_title": "Новый план",
   "plan_edit_title": "Изменить план",
   "plan_record": "Сохранить как операцию",
@@ -820,7 +847,7 @@
   "plan_repeat_year": "Каждый год",
   "plan_start": "Первая дата",
   "editor_repeat_never": "Не повторять",
-  "editor_repeat_saved": "Запланировано. Следующие — во вкладке «Предстоящие».",
+  "editor_repeat_saved": "Запланировано. Следующие — в Планах, в разделе «Расписание».",
   "plan_delete_title": "Удалить план?",
   "plan_delete_description": "Его плановые операции тоже удалятся, и в ZenMoney. Уже проведённые по нему операции останутся.",
   "period_end_planned": "Ещё по плану",
@@ -1134,11 +1161,7 @@
   "editor_category_new_sub_placeholder": "Название подкатегории",
   "editor_category_save_failed": "Не удалось сохранить категорию",
   "overview_spent_compared": "{share} в {month}",
-  "plan_calendar_add": "Новый план",
-  "plan_calendar_empty": "Нет запланированных операций",
-  "plan_calendar_empty_description": "Здесь появятся регулярные платежи и запланированные операции за этот период.",
   "plan_calendar_title": "Календарь",
-  "plan_calendar_upcoming": "В планах · {count}",
   "plan_pace_today": "Ожидаемый темп на сегодня",
   "plan_safe_to_spend": "Свободно до конца месяца",
   "plan_spent_so_far": "Потрачено с начала месяца",

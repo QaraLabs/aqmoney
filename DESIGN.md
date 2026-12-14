@@ -609,44 +609,17 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   hidden filter, with no button, switch or chip: `deleted=true` on Transactions adds deleted rows to
   the list, with any search, filters and period, so a list with them stays a link. No other list
   shows them. A deleted row is listed in its day, faded, its second line starting "Deleted"
-  and its amounts struck through; no total counts it, a day's heading, Summary or any report.
+  and its amounts struck through; no total counts it, a day's heading or any report.
   Opening one shows that it is deleted and Restore, in place of the editor; its right-click
   menu starts with Restore, and a selection holding deleted rows offers Restore alone. Restore
   saves the row back as any other save. Deleting from the editor ends in a toast with Undo.
-- **Summary pane.** Summary (a chart toggle beside New) opens the pane the editor uses, when no
-  transaction is open: how many transactions and over which days, income minus expenses, then
-  income, expenses, transfers and debts apart, then expenses by category as one bar of shares
-  over the six largest and "N more". It adds up exactly the rows the list shows, search included,
-  at the rates the rows read, each total naming its rate date on hover. `summary` in the URL;
-  opening a transaction takes the pane and closing it brings the summary back.
-- **Planned operations.** ZenMoney's planned operations are rows of Transactions, as Budgera has
-  them, under three tabs in the header (`planned` in the URL; icons alone on a phone): History,
-  the list, holds what is due among the recorded rows: today's and the missed ones, those whose
-  day went by with nothing recorded or skipped, nothing ahead; Upcoming lists the planned ones
-  from today on, soonest first; Missed lists the missed ones, latest first, and counts them on its
-  tab. On the list a planned row stays on its day and the day's figures leave it out; on the
-  planned tabs a day's heading has what it plans to spend and earn. A period other than all time
-  keeps each tab to its dates. Planned rows come first in their day. Each is a transaction row drawn as planned, as Budgera draws them: faded, its chip an
-  empty dashed ring around the category's outline icon in muted ink, and, once missed, "Missed"
-  and a calendar icon under the amount in the caution colour. Quiet icon buttons follow it: Save as transaction, as Budgera's "Save as fact", opens the
-  transaction editor on the plan's values (dated as planned, or today if that is later) to check
-  or change them, and saving it records the plan (`record`, the occurrence, with `open=new`);
-  Link an existing transaction opens a searchable list of unlinked transactions of the same kind
-  across the full history, with their dates and amounts. Confirming records the occurrence against
-  the chosen transaction and keeps its original date and details. Skip this time skips the
-  occurrence. A planned row is not ticked or opened in
-  the editor; it opens the plan editor where a transaction's editor opens (the pane beside the
-  list, a sheet below 1280px; the two take each other's place), with the transaction editor's
-  fields (kind, amount, account, category, payee, comment) and Repeats and First date, Delete in
-  its menu (`plan`). A plan is made where a transaction is: a new expense, income or transfer has
-  Repeats under its date (Doesn't repeat, every day, week, month or year), and saving one that
-  repeats starts a plan on its date. The transaction is recorded as the plan's first operation
-  when its day has come; one dated ahead is only planned. Switching between
-  expense and income keeps only the categories that side lists: a plan is never a refund. Saving writes the plan and its operations a year ahead,
-  as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
-  those transactions keep their plan. The search, the filters and the account narrow planned rows as they do
-  recorded ones. The advanced
-  view's table lists recorded transactions only.
+- **History only.** The list is what was recorded: no figures over it and no planned rows. What a
+  filtered list adds up to is Breakdown's, and planned operations are in Plans, under Schedule. A
+  link from when they were here (`planned`, `plan`, `record`) opens them there. A transaction that
+  repeats is still made here: a new expense, income or transfer has Repeats under its date (Doesn't
+  repeat, every day, week, month or year), and saving one starts a plan on its date. The
+  transaction is recorded as the plan's first operation when its day has come; one dated ahead is
+  only planned. The toast says where the next ones are.
 - **Advanced transactions view (experiment).** Settings → Experiments → Transactions screen,
   Standard or Advanced, remembered on the device; from 1280px only, the standard list below. The
   new-transaction form is the right pane, where the editor opens in the standard view, and it never closes: a save starts the next
@@ -654,7 +627,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   row edits it in that pane, and closing brings the form back. The list is a table on the full
   width, a 48px row per transaction with a 32px chip, under the same day headings: Category,
   Account, Payee, Comment and Amount, each column dragged by its heading to move it and by its
-  edge to resize it (or, focused, with the arrow keys). Columns, a toolbar button beside Summary,
+  edge to resize it (or, focused, with the arrow keys). Columns, a toolbar button,
   turns columns on and off, moves them and resets them. The columns give way to their minimum
   widths before the table scrolls sideways, so the amounts stay in view.
 - **Period control.** The time a screen covers is one control, the same on every screen: an
@@ -663,7 +636,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   `←` and `→` make the same steps on every screen, and the name opens the period's picker. It
   names a month (Overview, Breakdown, Plans), a quarter (Breakdown), a year (Breakdown, Plans' year table) or a span of days
   (Savings, Trends, Transactions). Nothing but Filter and the period sits at the header's end: what a screen is about
-  (Expenses or Income, History or Upcoming) follows the title, and what changes one card (a chart
+  (Expenses or Income, Budget or Schedule) follows the title, and what changes one card (a chart
   type, the currency a total is shown in) sits in that card.
 
   The period follows the reader between screens, by the rail, a screen's shortcut and the command
@@ -722,7 +695,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   amount of a deposit or a loan is kept. It is part of every balance and of no day, so "All time"
   opens on the first dated transaction, no chart starts in 1970, and the list heads such rows
   "Opening balances". It is what the account started with, so it is never income, an expense or
-  money saved: no total counts it, in the Summary pane, a day's heading or any report. The
+  money saved: no total counts it, in a day's heading or any report. The
   editor's date field reads "No date" for it, and the CSV export leaves its date blank.
 - **Editor.** Compact, one column. Its head is the title ("New transaction", "Edit
   transaction"). The form's first field is the kind, a full-width segmented control, so changing
@@ -1163,15 +1136,43 @@ Everything is shown in one display currency with daily historical rates.
 
 ### Plans
 
-ZenMoney's own budgets, so its apps show the same; the planned operations behind them are rows in
-Transactions (Planned operations). One page, `/plan`, with a month's budget or the year's table;
-Option and 6 opens it, and on a phone it is in More. The period control at the header's end
-chooses between them, as a month and a year are the period's two units: its picker opens with a
-Month | Year switch, and the control names and steps the month or the year. The budget's side,
-Expenses | Income, follows the title as on Breakdown; the year's table shows both sides, so it has
-none. On a phone the side is the row under the title and the period the next. A link from when planned operations
-were here opens Transactions: a plan in its editor (`open`) opens there, and `view=planned` opens
-the list; `/plan` alone is the budget.
+One page, `/plan`, in two parts: Budget | Schedule follows the title, and Schedule counts the
+missed operations in the caution colour whichever part shows. Option and 3 opens it, and on a phone
+it is in More. Both parts have Filter in the header; the budget has the period control at its end,
+the schedule New plan. Budgets and planned operations are ZenMoney's own, so its apps show the same.
+
+**Schedule** (`view=schedule`) is every planned operation in one agenda. The missed ones, whose day
+went by with nothing recorded or skipped, stand together on top, latest first, five of them until
+Show all; then the days to come, soonest first, each heading with how far off it is (for two weeks)
+and what it plans to spend and earn. A row is a transaction row drawn as planned: its chip is an
+empty dashed ring around the category's outline icon in muted ink, and a missed one has the day it
+was due under its amount in the caution colour.
+
+- **Calendar.** A card at the agenda's right from 1280px, a button in the header below that and
+  while the pane is open. A day with plans has a dot for each kind of them: an expense in ink,
+  income, a transfer. Picking a day (`day`) scrolls the agenda to it and puts it on the selected
+  fill; nothing is taken out of the agenda. Picking it again lets go of it, and paging the months or
+  closing the calendar changes nothing.
+- **One occurrence.** Save as transaction, the check at a row's end, opens the transaction editor on
+  the plan's values (dated as planned, or today if that is later) to check or change them; saving
+  records the occurrence (`record`) and the agenda is there as it was. The row's menu has Link an
+  existing transaction, a searchable list of unlinked transactions of the same kind across the full
+  history (confirming records the occurrence against the one chosen, which keeps its own date and
+  details), and Skip this time.
+- **The series.** The row opens its plan, as does Edit series in the menu, with the transaction
+  editor's fields, Repeats and First date (`plan`). Its title, a line under it and Delete series all
+  say that they reach every operation still ahead. Saving writes the plan and its operations a year
+  ahead, as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
+  those transactions keep their plan. Switching between expense and income keeps only the categories
+  that side lists: a plan is never a refund.
+
+The editors open where a transaction's does: a pane in the calendar's place, a sheet below 1280px.
+
+**Budget** is a month's limits or the year's table. The period control chooses between them, as a
+month and a year are the period's two units: its picker opens with a Month | Year switch, and the
+control names and steps the month or the year. The month's side, Expenses | Income, is in its card;
+the year's table shows both. A limit covers every account, so while a filter is on the budget shows
+only what was recorded, and a line over it says why: no limit, no bar, nothing left.
 
 Archived categories start folded in the monthly cards and year table. Show archived reveals
 their rows, marked Archived. Budget totals include the same historical amounts with those rows

@@ -65,8 +65,6 @@ export function RowMenu({
                 ...prev,
                 open: "new",
                 copy: t.id,
-                record: undefined,
-                plan: undefined,
               })}
             />
           }

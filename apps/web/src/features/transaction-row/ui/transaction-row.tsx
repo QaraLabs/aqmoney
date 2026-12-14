@@ -1,4 +1,5 @@
 import { CalendarXIcon } from "@phosphor-icons/react";
+import { useSelector } from "@tanstack/react-store";
 
 import { Amount } from "#/components/money/amount.tsx";
 import {
@@ -10,7 +11,9 @@ import {
   type RowProps,
 } from "#/components/row.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { formatShortDate } from "#/lib/format-date.ts";
 import { counterAmount, movementTone, originalAmount, shownAmount } from "#/lib/ledger.ts";
+import { localeAtom } from "#/lib/locale.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -22,7 +25,7 @@ import { CategoryChip } from "./category-chip.tsx";
 // A cross-currency transfer shows both sides; a purchase in another currency shows what it cost there.
 // Navigation is the caller's, through `render`. A deleted row (listed with `deleted=true`) is faded,
 // its second line starts with "Deleted" and its amounts are struck through: it counts in no total.
-// A planned operation is faded too, its chip a dashed ring; a missed one says so under its amount.
+// A planned operation has a dashed ring for its chip; a missed one has the day it was due under its amount.
 
 interface TransactionRowProps extends Omit<RowProps, "children"> {
   transaction: Transaction;
@@ -32,6 +35,7 @@ interface TransactionRowProps extends Omit<RowProps, "children"> {
 }
 
 export function TransactionRow({ transaction: t, ledger, planned, ...props }: TransactionRowProps) {
+  const locale = useSelector(localeAtom);
   const { movement, category, label, account, payee } = transactionParts(t, ledger);
 
   let title: string;
@@ -61,7 +65,7 @@ export function TransactionRow({ transaction: t, ledger, planned, ...props }: Tr
   const paid = originalAmount(t, movement);
 
   return (
-    <Row data-id={t.id} dimmed={t.deleted || planned !== undefined} {...props}>
+    <Row data-id={t.id} dimmed={t.deleted} {...props}>
       <CategoryChip
         movement={movement}
         category={category}
@@ -104,7 +108,8 @@ export function TransactionRow({ transaction: t, ledger, planned, ...props }: Tr
         )}
         {planned === "missed" ? (
           <span className="type-label inline-flex items-center gap-1 text-caution">
-            {m.tx_planned_missed()}
+            <span className="sr-only">{m.tx_planned_missed()}</span>
+            {formatShortDate(t.date, locale)}
             <CalendarXIcon aria-hidden className="size-4" />
           </span>
         ) : (

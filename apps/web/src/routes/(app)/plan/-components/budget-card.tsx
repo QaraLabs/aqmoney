@@ -2,6 +2,7 @@ import { useSelector } from "@tanstack/react-store";
 import { useMemo, useState } from "react";
 
 import { ArchivedToggle } from "#/components/archived-toggle.tsx";
+import { KindSwitch } from "#/components/kind-switch.tsx";
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
@@ -15,6 +16,7 @@ import { localeAtom } from "#/lib/locale.ts";
 import { amountInputText } from "#/lib/money.ts";
 import { currentMonth, isoDate, monthRange, type Month } from "#/lib/month.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
+import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
@@ -33,12 +35,18 @@ export function BudgetCard({
   base,
   month,
   kind,
+  filters,
+  onKindChange,
 }: {
   ledger: Ledger;
   base: Instrument;
   month: Month;
   kind: BreakdownKind;
+  /** With any, only what was recorded shows: a limit covers every account (`FilteredNote`). */
+  filters: TransactionFilters | undefined;
+  onKindChange: (kind: BreakdownKind) => void;
 }) {
+  const filtered = filters !== undefined;
   const today = isoDate(new Date());
   const startDay = ledger.user.monthStartDay;
   const pace = useMemo(() => {
@@ -50,7 +58,7 @@ export function BudgetCard({
     if (index < 0) return undefined;
     return ((index + 1) / days.length) * 100;
   }, [month, startDay, today]);
-  const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today);
+  const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today, filters);
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers().data;
   const locale = useSelector(localeAtom);
@@ -67,17 +75,24 @@ export function BudgetCard({
             tags: ledger.tags,
             tagsById: ledger.tagsById,
             accountsById: ledger.accountsById,
-            budgets,
-            markers,
+            budgets: filtered ? [] : budgets,
+            markers: filtered ? [] : markers,
             breakdown: monthBreakdown(transactions, month, kind, "category", ctx),
           })
         : undefined,
-    [transactions, budgets, markers, month, kind, ledger, ctx],
+    [transactions, budgets, markers, month, kind, ledger, ctx, filtered],
   );
   const [showArchived, setShowArchived] = useState(false);
   if (!view) return null;
   const currency = ledger.currencyOf(ledger.currency);
   const left = leftOfPlan(kind, view);
+  // without its plan, a category with nothing recorded has nothing to say
+  const groups = filtered
+    ? view.groups
+        .filter((group) => group.actual.units !== 0)
+        .map((group) => ({ ...group, lines: group.lines.filter((l) => l.actual.units !== 0) }))
+    : view.groups;
+  const archived = groups.some((g) => g.tag.archive || g.lines.some((line) => line.tag.archive));
   // every plan field is as wide as the longest plan, so the fields and bars line up
   const chars = Math.max(
     0,
@@ -90,24 +105,27 @@ export function BudgetCard({
     <Card>
       <CardHeader>
         <CardTitle>
-          {kind === "expense" ? m.plan_budget_expenses() : m.plan_budget_income()}
+          {filtered
+            ? m.plan_budget_recorded()
+            : kind === "expense"
+              ? m.plan_budget_expenses()
+              : m.plan_budget_income()}
         </CardTitle>
-        {view.groups.some(
-          (group) => group.tag.archive || group.lines.some((line) => line.tag.archive),
-        ) && (
-          <CardAction>
-            <ArchivedToggle open={showArchived} onChange={setShowArchived} />
-          </CardAction>
-        )}
+        <CardAction className="flex flex-wrap items-center justify-end gap-2">
+          {archived && <ArchivedToggle open={showArchived} onChange={setShowArchived} />}
+          <KindSwitch kind={kind} onKindChange={onKindChange} />
+        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         <dl className="grid grid-cols-3 gap-4">
-          <div>
-            <dt className="type-label text-muted-foreground">{m.plan_budget_planned()}</dt>
-            <dd>
-              <Amount value={view.plan} currency={currency} size="title" />
-            </dd>
-          </div>
+          {!filtered && (
+            <div>
+              <dt className="type-label text-muted-foreground">{m.plan_budget_planned()}</dt>
+              <dd>
+                <Amount value={view.plan} currency={currency} size="title" />
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="type-label text-muted-foreground">
               {kind === "expense" ? m.plan_budget_spent() : m.plan_budget_received()}
@@ -116,26 +134,28 @@ export function BudgetCard({
               <Amount value={view.actual} currency={currency} size="title" />
             </dd>
           </div>
-          <div>
-            <dt className="type-label text-muted-foreground">
-              {kind === "expense"
-                ? m.plan_budget_left()
-                : left.over
-                  ? m.plan_budget_above_plan()
-                  : m.plan_budget_to_go()}
-            </dt>
-            <dd>
-              <Amount
-                value={left.value}
-                currency={currency}
-                size="title"
-                tone={!left.over ? "plain" : kind === "expense" ? "negative" : "income"}
-              />
-            </dd>
-          </div>
+          {!filtered && (
+            <div>
+              <dt className="type-label text-muted-foreground">
+                {kind === "expense"
+                  ? m.plan_budget_left()
+                  : left.over
+                    ? m.plan_budget_above_plan()
+                    : m.plan_budget_to_go()}
+              </dt>
+              <dd>
+                <Amount
+                  value={left.value}
+                  currency={currency}
+                  size="title"
+                  tone={!left.over ? "plain" : kind === "expense" ? "negative" : "income"}
+                />
+              </dd>
+            </div>
+          )}
         </dl>
         <div className="flex flex-col gap-5">
-          {view.groups.map((group) => {
+          {groups.map((group) => {
             const showGroup = showArchived || !group.tag.archive;
             const lines = group.lines.filter((line) => showArchived || !line.tag.archive);
             if (!showGroup && lines.length === 0) return null;
@@ -147,7 +167,8 @@ export function BudgetCard({
                     ledger={ledger}
                     month={month}
                     kind={kind}
-                    editable={group.lines.length === 0}
+                    editable={!filtered && group.lines.length === 0}
+                    planned={!filtered}
                     chars={chars}
                     pace={pace}
                   />
@@ -165,7 +186,8 @@ export function BudgetCard({
                         ledger={ledger}
                         month={month}
                         kind={kind}
-                        editable
+                        editable={!filtered}
+                        planned={!filtered}
                         chars={chars}
                         pace={pace}
                         own={line.tag.id === group.tag.id}
@@ -189,6 +211,7 @@ function BudgetRow({
   month,
   kind,
   editable,
+  planned,
   chars,
   pace,
   own = false,
@@ -199,6 +222,8 @@ function BudgetRow({
   kind: BreakdownKind;
   /** A category with subcategories shows their sum; its own part is a line under it. */
   editable: boolean;
+  /** What it took is measured against its plan. */
+  planned: boolean;
   /** The width every plan field in the card makes room for (`PlanField`). */
   chars: number;
   /** Today's position in the current month (0–100), or undefined for other months. */
@@ -242,13 +267,15 @@ function BudgetRow({
             )}
           </span>
         </div>
-        <Progress
-          value={share === null ? 0 : Math.min(share, 1) * 100}
-          marker={line.plan.units > 0 ? pace : undefined}
-          markerLabel={m.plan_pace_today()}
-          tone={over ? "negative" : "default"}
-          aria-label={m.plan_budget_progress({ name })}
-        />
+        {planned && (
+          <Progress
+            value={share === null ? 0 : Math.min(share, 1) * 100}
+            marker={line.plan.units > 0 ? pace : undefined}
+            markerLabel={m.plan_pace_today()}
+            tone={over ? "negative" : "default"}
+            aria-label={m.plan_budget_progress({ name })}
+          />
+        )}
       </div>
       {editable && (
         <PlanField

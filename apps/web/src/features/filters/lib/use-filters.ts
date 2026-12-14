@@ -21,6 +21,8 @@ export type FilterField = ValueField | FlagField;
 export const ALL_FILTERS: readonly FilterField[] = [...VALUE_FIELDS, ...transactionFlags];
 /** The filters a report takes: Overview, Breakdown, Trends and the budget. */
 export const REPORT_FILTERS: readonly FilterField[] = ["accounts", "categories"];
+/** The filters a planned operation can pass: it has no receipt yet and is never a refund. */
+export const SCHEDULE_FILTERS: readonly FilterField[] = [...VALUE_FIELDS, "uncategorised"];
 
 /** The values of a field are included, or left out: an account or a category offers both. */
 export const EXCLUDE_KEYS = {

@@ -49,6 +49,7 @@ import {
   shiftMonth,
   type Month,
 } from "#/lib/month.ts";
+import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 import { useBudgets, useSaveBudget } from "#/shared/api/zenmoney/budgets.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
@@ -100,10 +101,11 @@ const helper = createColumnHelper<typeof features, Row>();
 const NO_ROWS: Row[] = [];
 
 // A month's columns: what a month up to this one shows, or a month ahead.
-const partsOf = (month: Month, now: Month): readonly Part[] =>
-  month <= now ? ["plan", "actual", "left"] : ["plan"];
+// Under a filter only what was recorded shows, as a limit covers every account.
+const partsOf = (month: Month, now: Month, filtered: boolean): readonly Part[] =>
+  filtered ? ["actual"] : month <= now ? ["plan", "actual", "left"] : ["plan"];
 
-function columnsFor(year: number, now: Month) {
+function columnsFor(year: number, now: Month, filtered: boolean) {
   const months = yearMonths(year);
   return helper.columns([
     helper.display({
@@ -111,26 +113,28 @@ function columnsFor(year: number, now: Month) {
       header: () => null,
       cell: ({ row }) => <CategoryCell row={row.original} />,
     }),
-    ...months.map((month, index) =>
-      helper.group({
-        id: month,
-        header: () => <MonthName month={month} />,
-        columns: partsOf(month, now).map((part) =>
-          helper.display({
-            id: `${month}:${part}`,
-            header: () =>
-              part === "plan"
-                ? m.plan_year_plan()
-                : part === "actual"
-                  ? m.plan_year_actual()
-                  : m.plan_budget_left(),
-            cell: ({ row }) => (
-              <FigureCell row={row.original} months={months} index={index} part={part} />
-            ),
-          }),
-        ),
-      }),
-    ),
+    ...months
+      .slice(0, filtered ? months.filter((month) => month <= now).length : 12)
+      .map((month, index) =>
+        helper.group({
+          id: month,
+          header: () => <MonthName month={month} />,
+          columns: partsOf(month, now, filtered).map((part) =>
+            helper.display({
+              id: `${month}:${part}`,
+              header: () =>
+                part === "plan"
+                  ? m.plan_year_plan()
+                  : part === "actual"
+                    ? m.plan_year_actual()
+                    : m.plan_budget_left(),
+              cell: ({ row }) => (
+                <FigureCell row={row.original} months={months} index={index} part={part} />
+              ),
+            }),
+          ),
+        }),
+      ),
   ]);
 }
 
@@ -151,11 +155,15 @@ export function BudgetTable({
   ledger,
   base,
   year,
+  filters,
 }: {
   ledger: Ledger;
   base: Instrument;
   year: number;
+  /** With any, only what was recorded shows, as in the month's budget. */
+  filters: TransactionFilters | undefined;
 }) {
+  const filtered = filters !== undefined;
   const today = isoDate(new Date());
   const startDay = ledger.user.monthStartDay;
   const now = currentMonth(startDay);
@@ -163,7 +171,7 @@ export function BudgetTable({
   const december = monthSchema.parse(`${year}-12`);
   // actuals up to this month; a year ahead has none
   const last = now < first ? first : now < december ? now : december;
-  const { transactions, ctx } = useAnalyticsData(ledger, base, first, last, today);
+  const { transactions, ctx } = useAnalyticsData(ledger, base, first, last, today, filters);
   const budgets = useBudgets(first, december).data;
   const markers = useReminderMarkers({
     from: monthRange(first, startDay).from,
@@ -183,19 +191,25 @@ export function BudgetTable({
             tags: ledger.tags,
             tagsById: ledger.tagsById,
             accountsById: ledger.accountsById,
-            budgets,
-            markers,
+            budgets: filtered ? [] : budgets,
+            markers: filtered ? [] : markers,
             breakdown: (month, kind) =>
               month > now ? undefined : monthBreakdown(transactions, month, kind, "category", ctx),
           })
         : undefined,
-    [transactions, budgets, markers, year, startDay, now, ledger, ctx],
+    [transactions, budgets, markers, year, startDay, now, ledger, ctx, filtered],
   );
   const rows = useMemo(
-    () => (view ? rowsOf(view, collapsed, showArchived) : NO_ROWS),
-    [view, collapsed, showArchived],
+    () =>
+      view
+        ? rowsOf(view, collapsed, showArchived).filter(
+            (row) =>
+              !filtered || row.type !== "line" || row.cells.some((cell) => cell.actual.units !== 0),
+          )
+        : NO_ROWS,
+    [view, collapsed, showArchived, filtered],
   );
-  const columns = useMemo(() => columnsFor(year, now), [year, now]);
+  const columns = useMemo(() => columnsFor(year, now, filtered), [year, now, filtered]);
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
   // the widest figure, in `ch`: as the cell shows it (`Amount`, with a sign) or a plan field types
@@ -258,7 +272,8 @@ export function BudgetTable({
   // a month opens with a rule, this month's in the primary colour: its header and its first column
   const edge = (id: string) => {
     const [month, part] = id.split(":");
-    if (id === "category" || (part !== undefined && part !== "plan")) return undefined;
+    if (id === "category" || (part !== undefined && part !== (filtered ? "actual" : "plan")))
+      return undefined;
     return cn("border-l", month === now && "border-l-primary");
   };
 

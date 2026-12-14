@@ -644,8 +644,6 @@ function EditorForm({
                       ...prev,
                       open: "new",
                       copy: original.id,
-                      record: undefined,
-                      plan: undefined,
                     })}
                   />
                 }

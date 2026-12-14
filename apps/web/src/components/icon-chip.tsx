@@ -25,7 +25,7 @@ const iconChipVariants = cva(
         category: "bg-[color-mix(in_oklab,var(--chip)_16%,transparent)] text-(--chip)",
       },
       // Planned, not yet happened: an empty dashed ring around a muted outline icon, whatever the
-      // tone (DESIGN.md, Planned operations).
+      // tone (DESIGN.md, Plans).
       planned: {
         true: "border border-dashed border-muted-foreground bg-transparent text-muted-foreground",
         false: "",

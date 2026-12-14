@@ -58,6 +58,14 @@ describe("hrefs", () => {
     expect(detailChange("/transactions", "/transactions")).toBeNull();
   });
 
+  it("tell a detail apart from another that stays as it was", () => {
+    const day = "/plan?view=schedule&day=2026-12-16";
+    expect(detailChange(day, `${day}&plan=a`)).toBe("open");
+    expect(detailChange(`${day}&plan=a`, `${day}&record=b`)).toBe("switch");
+    expect(detailChange(`${day}&record=b`, day)).toBe("close");
+    expect(detailChange(day, "/plan?view=schedule")).toBe("close");
+  });
+
   it("know a month step, with the day it clears", () => {
     expect(isMonthStep("/overview?month=2026-11&day=2026-11-03", "/overview?month=2026-10")).toBe(
       true,

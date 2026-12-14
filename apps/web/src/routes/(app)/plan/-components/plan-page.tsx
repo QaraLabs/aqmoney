@@ -1,123 +1,61 @@
-import { CalendarBlankIcon, WarningIcon } from "@phosphor-icons/react";
+import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
-import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
-import { useFirstMonth } from "#/hooks/use-first-month.ts";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
+import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
+import {
+  FilterChips,
+  FilterMenu,
+  REPORT_FILTERS,
+  SCHEDULE_FILTERS,
+  useFilters,
+} from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import { currentMonth, currentYear, monthRange, shiftMonth, type Month } from "#/lib/month.ts";
+import { useFirstMonth } from "#/hooks/use-first-month.ts";
+import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
+import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { currentMonth, currentYear, isoDate, shiftMonth, type Month } from "#/lib/month.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
+import { matchesFilters } from "#/lib/transaction-filters.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { agendaOf } from "../-lib/agenda.ts";
 import { BudgetCard } from "./budget-card.tsx";
 import { BudgetTable } from "./budget-table.tsx";
-import { PaymentCalendar } from "./payment-calendar.tsx";
 import { PlanTrajectoryChart } from "./plan-trajectory-chart.tsx";
+import { ScheduleCalendarButton } from "./schedule-calendar.tsx";
+import { Schedule } from "./schedule.tsx";
 
-// Plans (DESIGN.md, Plans): what each category may take. The budget sets a limit per category
-// against what it took, a month at a time or the whole year as a table. It is ZenMoney's own, so
-// its apps show the same. The planned operations themselves are rows in Transactions.
+// Plans (DESIGN.md, Plans), in two parts beside the title. Budget sets a limit per category against
+// what it took, a month at a time or the whole year as a table; it is ZenMoney's own, so its apps
+// show the same. Schedule is the planned operations themselves, missed and to come, in one agenda.
 
 const route = getRouteApi("/(app)/plan/");
 
 export function PlanPage() {
-  const search = route.useSearch();
-  const navigate = route.useNavigate();
   const state = useLedger();
   const syncNow = useSyncNow();
-  // `planned` is an old link's, sent on to Transactions before this renders
-  const view = search.view === "year" ? "year" : search.view === "calendar" ? "calendar" : "budget";
-  const base = state.ledger?.instruments.get(state.ledger.currency);
-  const startDay = state.ledger?.user.monthStartDay ?? 1;
-  const month = search.month ?? currentMonth(startDay);
-  const markers = useReminderMarkers().data;
-  const plannedCount = useMemo(() => {
-    if (!markers) return 0;
-    const range = monthRange(month, startDay);
-    return markers.filter(
-      (mk) => mk.state === "planned" && mk.date >= range.from && mk.date < range.to,
-    ).length;
-  }, [markers, month, startDay]);
-
+  const { view } = route.useSearch();
+  if (state.status === "ready") return <Plans ledger={state.ledger} />;
   return (
-    <Page>
+    <Page scroll={view !== "schedule"}>
       <PageHeader>
-        {/* The budget's side follows the title, as on Breakdown, so the title does not push it to
-            the end; the year's table shows both sides. The period is at the row's end. */}
-        <PageHeaderTitle className="sm:mr-0">{m.nav_plan()}</PageHeaderTitle>
-        {view === "budget" && (
-          <PageHeaderControls className="sm:mr-auto">
-            <KindSwitch
-              kind={search.kind ?? "expense"}
-              onKindChange={(next) =>
-                void navigate({
-                  search: (prev) => ({ ...prev, kind: next === "income" ? "income" : undefined }),
-                  replace: true,
-                })
-              }
-              className="max-sm:w-full"
-            />
-          </PageHeaderControls>
-        )}
-        <PageHeaderControls className="sm:ml-auto">
-          {view !== "year" && (
-            <Button
-              type="button"
-              variant={view === "calendar" ? "secondary" : "outline"}
-              size="sm"
-              aria-pressed={view === "calendar"}
-              onClick={() =>
-                void navigate({
-                  search: (prev) => ({
-                    ...prev,
-                    view: view === "calendar" ? undefined : "calendar",
-                  }),
-                  replace: true,
-                })
-              }
-            >
-              <CalendarBlankIcon data-icon="inline-start" />
-              {m.plan_calendar_title()}
-              {plannedCount > 0 && (
-                <span className="ml-1 rounded-full bg-muted px-1.5 text-xs tabular-nums">
-                  {plannedCount}
-                </span>
-              )}
-            </Button>
-          )}
-          {view === "year" ? <BudgetYear /> : <BudgetMonth />}
-        </PageHeaderControls>
+        <PageHeaderTitle className="mr-0">{m.nav_plan()}</PageHeaderTitle>
+        <PartSwitch missed={0} />
       </PageHeader>
-      {state.status === "ready" && base ? (
-        view === "year" ? (
-          <BudgetTable ledger={state.ledger} base={base} year={search.year ?? currentYear()} />
-        ) : view === "calendar" ? (
-          <PaymentCalendar ledger={state.ledger} month={month} />
-        ) : (
-          <div className="flex flex-col gap-3 max-sm:gap-2">
-            <PlanTrajectoryChart ledger={state.ledger} base={base} month={month} />
-            <BudgetCard
-              ledger={state.ledger}
-              base={base}
-              month={month}
-              kind={search.kind ?? "expense"}
-            />
-          </div>
-        )
-      ) : state.status === "error" ? (
+      {state.status === "error" ? (
         <Card>
           <CardContent>
             <Alert variant="destructive">
@@ -133,14 +71,170 @@ export function PlanPage() {
           </CardContent>
         </Card>
       ) : (
-        <Card aria-busy aria-label={m.status_loading()}>
-          <CardContent className="flex flex-col gap-3">
-            <Skeleton className="h-8 w-56" />
-            <Skeleton className="h-64 w-full" />
-          </CardContent>
-        </Card>
+        <Loading />
       )}
     </Page>
+  );
+}
+
+function Plans({ ledger }: { ledger: Ledger }) {
+  const search = route.useSearch();
+  const navigate = route.useNavigate();
+  const { view, day } = search;
+  const scheduled = view === "schedule";
+  const filters = useFilters(scheduled ? SCHEDULE_FILTERS : REPORT_FILTERS);
+  const base = ledger.instruments.get(ledger.currency);
+  const month = search.month ?? currentMonth(ledger.user.monthStartDay);
+  const wide = useMediaQuery("(min-width: 1280px)");
+
+  const markers = useReminderMarkers().data;
+  const today = isoDate(new Date());
+  const { values } = filters;
+  const agenda = useMemo(
+    () =>
+      markers &&
+      agendaOf(markers, {
+        today,
+        context: {
+          currency: ledger.currency,
+          rates: ledger.instruments,
+          accountsById: ledger.accountsById,
+        },
+        matches: (transaction) => matchesFilters(transaction, values, ledger),
+      }),
+    [markers, today, ledger, values],
+  );
+  const pickDay = (next: string | undefined) =>
+    void navigate({ search: (prev) => ({ ...prev, day: next }) });
+  // a limit covers every account, so what one account took is not measured against it
+  const narrowed = filters.count > 0 ? values : undefined;
+
+  return (
+    // the agenda scrolls inside its card, so the header and the calendar stay in place
+    <Page scroll={!scheduled}>
+      <PageHeader>
+        <PageHeaderTitle className="mr-0">{m.nav_plan()}</PageHeaderTitle>
+        <PartSwitch missed={agenda?.missed.length ?? 0} />
+        <PageHeaderControls className="sm:ml-auto">
+          <FilterMenu filters={filters} ledger={ledger} />
+          {!scheduled ? (
+            view === "year" ? (
+              <BudgetYear />
+            ) : (
+              <BudgetMonth />
+            )
+          ) : (
+            agenda &&
+            (!wide || search.plan || search.record) && (
+              <ScheduleCalendarButton
+                agenda={agenda}
+                ledger={ledger}
+                day={day}
+                onDayChange={pickDay}
+              />
+            )
+          )}
+          {scheduled && (
+            <Button
+              variant="secondary"
+              render={
+                <Link
+                  from="/plan/"
+                  to="/plan"
+                  search={(prev) => ({ ...prev, plan: "new", record: undefined })}
+                />
+              }
+              nativeButton={false}
+              className="max-sm:ml-auto"
+            >
+              <PlusIcon data-icon="inline-start" />
+              {m.plan_new_title()}
+            </Button>
+          )}
+        </PageHeaderControls>
+      </PageHeader>
+      <FilterChips filters={filters} ledger={ledger} />
+      {!base || !agenda ? (
+        <Loading />
+      ) : scheduled ? (
+        <Schedule agenda={agenda} ledger={ledger} filters={filters} onDayChange={pickDay} />
+      ) : (
+        <>
+          {narrowed && (
+            <p className="px-1 type-label text-muted-foreground">{m.plan_filtered_note()}</p>
+          )}
+          {view === "year" ? (
+            <BudgetTable
+              ledger={ledger}
+              base={base}
+              year={search.year ?? currentYear()}
+              filters={narrowed}
+            />
+          ) : (
+            <>
+              {!narrowed && <PlanTrajectoryChart ledger={ledger} base={base} month={month} />}
+              <BudgetCard
+                ledger={ledger}
+                base={base}
+                month={month}
+                kind={search.kind ?? "expense"}
+                filters={narrowed}
+                onKindChange={(next) =>
+                  void navigate({
+                    search: (prev) => ({ ...prev, kind: next === "income" ? "income" : undefined }),
+                    replace: true,
+                  })
+                }
+              />
+            </>
+          )}
+        </>
+      )}
+    </Page>
+  );
+}
+
+function Loading() {
+  return (
+    <Card aria-busy aria-label={m.status_loading()}>
+      <CardContent className="flex flex-col gap-3">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-64 w-full" />
+      </CardContent>
+    </Card>
+  );
+}
+
+// Budget or Schedule, following the title. Schedule counts what was missed, whichever part shows.
+function PartSwitch({ missed }: { missed: number }) {
+  const { view } = route.useSearch();
+  const navigate = route.useNavigate();
+  return (
+    <SegmentedControl
+      aria-label={m.plan_view()}
+      values={["budget", "schedule"] as const}
+      value={view === "schedule" ? "schedule" : "budget"}
+      onValueChange={(next) =>
+        void navigate({
+          search: ({ accounts, month }) => ({
+            accounts,
+            month,
+            view: next === "schedule" ? "schedule" : undefined,
+          }),
+        })
+      }
+      className="max-sm:ml-auto"
+    >
+      <ToggleGroupItem value="budget">{m.plan_budget()}</ToggleGroupItem>
+      <ToggleGroupItem value="schedule">
+        {m.plan_schedule()}
+        {missed > 0 && (
+          <Badge variant="caution" aria-label={m.plan_missed_count({ count: missed })}>
+            {missed}
+          </Badge>
+        )}
+      </ToggleGroupItem>
+    </SegmentedControl>
   );
 }
 
@@ -152,15 +246,15 @@ function UnitSwitch() {
   const month = search.month ?? currentMonth(useMonthStartDay());
   return (
     <SegmentedControl
-      aria-label={m.plan_view()}
-      values={["budget", "calendar", "year"] as const}
-      value={search.view === "year" ? "year" : search.view === "calendar" ? "calendar" : "budget"}
+      aria-label={m.plan_unit()}
+      values={["budget", "year"] as const}
+      value={search.view === "year" ? "year" : "budget"}
       onValueChange={(next) => {
         const year = Number(month.slice(0, 4));
         void navigate({
           search: (prev) => ({
             ...prev,
-            view: next === "budget" ? undefined : next,
+            view: next === "year" ? "year" : undefined,
             year: next === "year" && year !== currentYear() ? year : undefined,
           }),
           replace: true,
@@ -169,7 +263,6 @@ function UnitSwitch() {
       className="w-full *:flex-1"
     >
       <ToggleGroupItem value="budget">{m.month_picker_label()}</ToggleGroupItem>
-      <ToggleGroupItem value="calendar">{m.plan_calendar_title()}</ToggleGroupItem>
       <ToggleGroupItem value="year">{m.plan_year()}</ToggleGroupItem>
     </SegmentedControl>
   );
@@ -195,7 +288,7 @@ function BudgetMonth() {
       first={first}
       onMonthChange={show}
       header={<UnitSwitch />}
-      className="max-sm:w-full"
+      className="max-sm:min-w-0 max-sm:flex-1"
     />
   );
 }
@@ -226,7 +319,7 @@ function BudgetYear() {
       first={firstYear}
       onYearChange={show}
       header={<UnitSwitch />}
-      className="max-sm:w-full"
+      className="max-sm:min-w-0 max-sm:flex-1"
     />
   );
 }
