@@ -3,7 +3,7 @@ export { TransactionEditor, AccountField, problemMessage } from "./ui/transactio
 export { TransactionEditorSheet } from "./ui/transaction-editor-sheet.tsx";
 export { CategoryCombobox } from "./ui/category-combobox.tsx";
 export { kindLabel } from "./ui/editor-kind.tsx";
-export { useNewTransaction } from "./lib/new-transaction.ts";
+export { useNewTransaction, useScanReceipt } from "./lib/new-transaction.ts";
 export {
   crossCurrency,
   EDITOR_KINDS,

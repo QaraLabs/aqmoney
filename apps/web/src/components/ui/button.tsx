@@ -21,6 +21,9 @@ const buttonVariants = cva(
         // The primary action floating over a screen (the phone's New transaction): a floating
         // layer, so it is the one button that takes the shadow.
         floating: "bg-primary text-primary-foreground shadow-2xl hover:bg-primary/90",
+        // a lesser action floating over it (the phone's Scan receipt)
+        "floating-quiet":
+          "bg-popover text-popover-foreground shadow-2xl ring-1 ring-foreground/5 hover:bg-selected",
         // a row of a phone's full-width form: no fill of its own, the form draws the lines between
         row: "justify-start rounded-none font-normal hover:bg-accent aria-expanded:bg-accent",
         // a key of the amount keypad, edge to edge with the next: a digit, or its arithmetic

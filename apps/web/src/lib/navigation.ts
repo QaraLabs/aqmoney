@@ -31,7 +31,7 @@ const MONTH_PARAMS = ["month", "day", "to"];
 /** Month steps closer together than this make one entry. */
 export const STEP_WINDOW_MS = 1500;
 
-export const OVERLAYS = ["accounts", "more", "palette", "new-transaction"] as const;
+export const OVERLAYS = ["accounts", "more", "palette", "new-transaction", "scan-receipt"] as const;
 export type Overlay = (typeof OVERLAYS)[number];
 
 // This app's part of an entry's `history.state`, beside the router's own keys. The browser keeps it
