@@ -117,6 +117,7 @@ import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
 import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import {
+  useReceiptDetails,
   useRestoreTransaction,
   useSaveTransactionWithPayee,
   useTransaction,
@@ -136,6 +137,7 @@ import {
   newPayee,
   newValues,
   originalCurrency,
+  payeeOf,
   payeeValue,
   suggestedCharged,
   suggestedReceived,
@@ -146,7 +148,7 @@ import {
   type EditorValues,
 } from "../lib/draft.ts";
 import { accountOptions, categoryOptions } from "../lib/options.ts";
-import { parseReceipt, receiptFrameUrl } from "../lib/receipt.ts";
+import { parseReceipt, receiptFrameUrl, sameRegister } from "../lib/receipt.ts";
 import { canSplit } from "../lib/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
 import { EditorCategories } from "./editor-categories.tsx";
@@ -490,6 +492,8 @@ function EditorForm({
   // the pills under the amount: this reader's usual categories, re-ranked by what has been typed
   const now = useMemo(() => new Date(), []);
   const history = useTransactions({ from: isoDate(suggestionsSince(now)) }).data;
+  // a shop's last receipt may be older than what the reader still buys
+  const everything = useTransactions().data;
   const typed = evaluateAmount(values.amount);
   const [payeeQuery, setPayeeQuery] = useState("");
   const query = payeeQuery.trim();
@@ -575,14 +579,21 @@ function EditorForm({
     const matched = matches.map((match) => match.value);
     return matches[0]?.exact ? matched : [...matched, payeeValue.text(query)];
   }, [payees, query, payeeLabel, values.payee, usage, debt, scores]);
-  /** One-tap suggested payee when the field is blank: highest-scoring payee for this context. */
+  // the seller a receipt names, by its legal name; the items under the form come with it
+  const seller = useReceiptDetails(receipt?.code ?? null).data?.payee?.trim();
+  /** One-tap suggested payee when the field is blank: a receipt's seller, else the likeliest here. */
   const suggestedPayee = useMemo(() => {
     if (debt || values.payee || query) return null;
+    if (receipt) {
+      if (!seller) return null;
+      const known = payees.find((p) => foldPayee(p.label) === foldPayee(seller));
+      return known ?? { value: payeeValue.text(seller), label: seller };
+    }
     const top = payeeItems.find(
       (id) => id.startsWith("merchant:") && (scores.get(id.slice("merchant:".length)) ?? 0) > 0,
     );
     return top ? { value: top, label: labelOf(payees, top) } : null;
-  }, [debt, values.payee, query, payeeItems, scores, payees]);
+  }, [debt, values.payee, query, receipt, seller, payeeItems, scores, payees]);
 
   /** The website a payee option's logo comes from: the record's, or one a typed text names. */
   const payeeDomain = (value: string) =>
@@ -1285,9 +1296,10 @@ function EditorForm({
                             <InputGroupButton
                               type="button"
                               size={phone ? "row" : "xs"}
+                              className="max-w-48"
                               onClick={() => field.handleChange(suggestedPayee.value)}
                             >
-                              {suggestedPayee.label}
+                              <span className="truncate">{suggestedPayee.label}</span>
                             </InputGroupButton>
                           </InputGroupAddon>
                         )}
@@ -1533,6 +1545,9 @@ function EditorForm({
           if (scanned.total !== null)
             form.setFieldValue("amount", amountInputText(scanned.total, locale));
           if (scanned.date !== null) form.setFieldValue("date", scanned.date);
+          // a shop scanned before keeps the name it was given then; one already chosen here stays
+          const before = values.payee ? null : sameRegister(scanned, everything ?? []);
+          if (before) form.setFieldValue("payee", payeeOf(before, ledger));
           setDialog(null);
         }}
       />

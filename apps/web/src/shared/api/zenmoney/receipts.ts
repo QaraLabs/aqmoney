@@ -88,5 +88,6 @@ export function demoReceipt(code: string): ReceiptDetails {
     left -= sum;
     return { name, quantity, price: fromUnits(Math.round(sum / quantity)), sum: fromUnits(sum) };
   });
-  return { payee: "Magnum", date: null, items };
+  // a receipt has the seller's legal name, not the shop's
+  return { payee: "ТОО «Береке Маркет»", date: null, items };
 }

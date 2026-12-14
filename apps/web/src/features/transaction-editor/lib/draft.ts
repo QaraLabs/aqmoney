@@ -80,6 +80,12 @@ export const payeeValue = {
   text: (text: string) => `payee:${text}`,
 };
 
+/** A row's payee as the editor's value; one deleted since falls back to the name the row was saved with. */
+export function payeeOf(t: Pick<Transaction, "merchant" | "payee">, ledger: Ledger): string {
+  const merchant = t.merchant ? ledger.merchantsById.get(t.merchant) : undefined;
+  return merchant ? payeeValue.merchant(merchant.id) : t.payee ? payeeValue.text(t.payee) : "";
+}
+
 /** The debt account debts are written to: ZenMoney keeps one per user, open unless the reader archived it. */
 export function debtAccountOf(ledger: Ledger): Account | undefined {
   const debts = [...ledger.accountsById.values()].filter((a) => a.type === "debt");
@@ -144,7 +150,6 @@ export function valuesOf(t: Transaction, ledger: Ledger, locale: string): Editor
         : "transfer";
   // the reader's side of the row: where an income or a borrowed sum arrived, else where money left
   const intoMine = kind === "income" || kind === "borrowed";
-  const merchant = t.merchant === null ? undefined : ledger.merchantsById.get(t.merchant);
   // an expense or income paid in another currency: the amount is that one, the charge the account's
   const [opAmount, opInstrument] =
     kind === "income"
@@ -166,8 +171,7 @@ export function valuesOf(t: Transaction, ledger: Ledger, locale: string): Editor
     to: t.incomeAccount ?? "",
     // a category deleted since names nothing; the rest keep their order
     categories: (t.tag ?? []).filter((id) => ledger.tagsById.has(id)),
-    // a payee deleted since falls back to the name the row was saved with
-    payee: merchant ? payeeValue.merchant(merchant.id) : t.payee ? payeeValue.text(t.payee) : "",
+    payee: payeeOf(t, ledger),
     date: t.date,
     comment: t.comment ?? "",
     qrCode: t.qrCode ?? "",
