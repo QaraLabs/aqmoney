@@ -5,10 +5,10 @@ import { useSelector } from "@tanstack/react-store";
 import {
   ArrowCounterClockwiseIcon,
   ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowsDownUpIcon,
   ArrowsSplitIcon,
-  CaretRightIcon,
   ChatTextIcon,
-  CurrencyCircleDollarIcon,
   CopyIcon,
   DotsThreeVerticalIcon,
   FunnelSimpleIcon,
@@ -21,17 +21,14 @@ import {
   UserIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { cn } from "cn";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { DatePicker } from "#/components/date-picker.tsx";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "#/components/ui/collapsible.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
+import { Keypad, replaceText, typeKey } from "#/components/money/keypad.tsx";
 import { MerchantGlyph, MerchantLogo } from "#/components/merchant-glyph.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import {
@@ -98,17 +95,20 @@ import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
-import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
+import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { categorySide, isUndated } from "#/lib/ledger.ts";
 import { currencyFormat, hiddenGroups, transactionAccount } from "#/lib/device-preferences.ts";
 import { formatDate, formatDateTime, formatTime } from "#/lib/format-date.ts";
+import type { KeypadKey } from "#/lib/keypad.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { foldPayee, payeeMatch, websiteDomain } from "#/lib/merchant-usage.ts";
 import {
   amountInputText,
+  decimalMark,
   evaluateAmount,
   formatMoney,
   impliedQuote,
+  money,
   type InstrumentId,
 } from "#/lib/money.ts";
 import { dateOf, isoDate } from "#/lib/month.ts";
@@ -179,14 +179,18 @@ export function problemMessage(problem: EditorProblem): string {
   }
 }
 
-/** Whether a typed amount is a sum to work out rather than a plain number. */
-/** As many suggestions as the tiles can ever show. */
+/** The categories, or which way a debt goes: the same room for both. */
+const categoriesBlock = "flex flex-col gap-1 py-1 max-sm:px-4 max-sm:py-3";
+/** The amount every kind starts with: what the keypad types in first. */
+const AMOUNT_ID = "editor-amount";
+/** As many suggestions as the pills can ever show. */
 const SUGGESTIONS = 8;
 /** History older than a year no longer says what the reader buys: its votes have faded to nothing. */
 const suggestionsSince = (now: Date) =>
   new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
 
-const isExpression = (text: string) => /[+\-*/×÷()]/.test(text.trim().replace(/^[-−]/, ""));
+/** Whether a typed amount is a sum to work out rather than a plain number. */
+const isExpression = (text: string) => /[+\-−*/×÷()]/.test(text.trim().replace(/^[-−]/, ""));
 
 /**
  * The editor for the transaction `open` names, or a new one for "new": a copy of `copy` when it is
@@ -337,7 +341,23 @@ function EditorForm({
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
   const hidden = useSelector(hiddenGroups.atom);
-  const touchPrimary = useTouchPrimary();
+  const phone = useMediaQuery("(max-width: 639px)");
+  // On a touch screen amounts are typed on the form's own keypad, under the fields and over Save,
+  // where the system's would cover both. It is there while an amount is the last thing typed in
+  // (`typing`, its field's id) and gives its room to the other rows once a text field is.
+  const touch = useMediaQuery("(pointer: coarse)");
+  const [typing, setTyping] = useState<string | null>(focusAmount ? AMOUNT_ID : null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const keypad = touch && typing !== null;
+  const typeAmount = (key: KeypadKey | "equals") => {
+    // a change of kind can take the field away; every kind has the first one
+    const field = (id: string) => formRef.current?.querySelector<HTMLInputElement>(`#${id}`);
+    const input = field(typing ?? AMOUNT_ID) ?? field(AMOUNT_ID);
+    if (!input) return;
+    if (key !== "equals") return typeKey(input, key);
+    const result = evaluateAmount(input.value);
+    if (result !== null) replaceText(input, amountInputText(result, locale));
+  };
   const caps = useShortcutCaps();
   const save = useSaveTransactionWithPayee();
   const savePlan = useSavePlan();
@@ -423,6 +443,9 @@ function EditorForm({
     const candidate = transactionFrom(result.draft, undefined, ledger.user.id);
     return canSplit(candidate) ? candidate : null;
   }, [original, kind, values, ledger]);
+  // a saved row that cannot be shared out has no Split; a new one gets it with its amount
+  const offersSplit =
+    (kind === "expense" || kind === "income") && (!original || splitCandidate !== null);
   // a split shares out the saved row, so it is offered for the receipt the row was saved with
   const savedReceipt = original?.qrCode ? parseReceipt(original.qrCode) : null;
   // Lent and Borrowed are offered when there is a debt account to write them to
@@ -464,7 +487,7 @@ function EditorForm({
     [ledger, side, values.categories, locale],
   );
 
-  // the tiles under the amount: this reader's usual categories, re-ranked by what has been typed
+  // the pills under the amount: this reader's usual categories, re-ranked by what has been typed
   const now = useMemo(() => new Date(), []);
   const history = useTransactions({ from: isoDate(suggestionsSince(now)) }).data;
   const typed = evaluateAmount(values.amount);
@@ -495,6 +518,7 @@ function EditorForm({
     () => payeeScores(history ?? [], ledger, context, category),
     [history, ledger, context, category],
   );
+  const today = isoDate(now);
   const yesterday = isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
 
   const payees = useMemo(() => {
@@ -568,7 +592,10 @@ function EditorForm({
   const balanceAfterOn = (accountId: string) => {
     const account = ledger.accountsById.get(accountId);
     if (!account) return null;
-    const after = balanceAfter(account, values, original, ledger);
+    // a phone's row always says what is on the account, before there is an amount too
+    const after =
+      balanceAfter(account, values, original, ledger) ??
+      (phone ? money(account.balance, account.instrument) : null);
     if (!after) return null;
     const isHidden = hidden.includes(accountGroup(account));
     return (
@@ -578,7 +605,7 @@ function EditorForm({
           value={after}
           currency={ledger.currencyOf(account.instrument)}
           tone={after.units < 0 && !isHidden ? "negative" : "muted"}
-          size="label"
+          size={phone ? "body" : "label"}
           hidden={isHidden}
         />
       </span>
@@ -637,43 +664,281 @@ function EditorForm({
     currency: codeOf(spentIn),
     onKeep: () => setTypedIn(null),
   };
-  /** The currency a purchase was in, when it is not the account's: rare, so it is under Details. */
-  const paidIn = (
-    <form.Field name="currency">
+  // a row of the form: filled, in a stack; on a phone full width, with a line between
+  const row = phone ? "row" : "filled";
+
+  /** The amount's currency: on an expense or income a button, for a purchase in another one. */
+  const currencyOfAmount =
+    kind === "expense" || kind === "income" ? (
+      <form.Field name="currency">
+        {(field) => (
+          <CurrencyPicker
+            ledger={ledger}
+            account={instrumentOf(values.account)}
+            value={spentIn}
+            onValueChange={(instrument) => {
+              // the amount was typed knowing the currency it is now said to be in
+              setTypedIn(null);
+              field.handleChange(
+                instrument === instrumentOf(values.account) ? "" : String(instrument),
+              );
+            }}
+          />
+        )}
+      </form.Field>
+    ) : (
+      codeOf(spentIn)
+    );
+
+  const errorOf = (errors: readonly unknown[]) => errors.find((e) => typeof e === "string");
+
+  const kindField = (
+    <form.Field name="kind">
       {(field) => (
-        <CurrencyPicker
-          ledger={ledger}
-          account={instrumentOf(values.account)}
-          value={opCurrency}
-          onValueChange={(instrument) => {
-            // the amount was typed knowing the currency it is now said to be in
-            setTypedIn(null);
-            field.handleChange(
-              instrument === instrumentOf(values.account) ? "" : String(instrument),
-            );
-          }}
+        <EditorKind
+          value={field.state.value}
+          kinds={kinds}
+          onValueChange={field.handleChange}
+          variant={phone ? "pill" : "outline"}
+          className="w-full"
         />
       )}
     </form.Field>
   );
+  // the amount over the rest of the form; on a wide screen a transfer has its amounts in rows
+  const amountField = (
+    <>
+      <form.Field name="amount">
+        {(field) => {
+          const error = errorOf(field.state.meta.errors);
+          return (
+            <Field
+              data-invalid={error ? true : undefined}
+              className="relative items-center py-3 pointer-coarse:py-5"
+            >
+              <FieldLabel htmlFor={AMOUNT_ID} className="sr-only">
+                {m.editor_amount()}
+              </FieldLabel>
+              {/* an error reddens the message, not the buttons beside the amount */}
+              <div className="relative text-foreground max-sm:px-9">
+                {phone && kind === "transfer" && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-lg"
+                    aria-label={m.editor_swap()}
+                    className="absolute inset-y-0 -left-3 my-auto"
+                    onClick={swapAccounts}
+                  >
+                    <ArrowsDownUpIcon />
+                  </Button>
+                )}
+                {phone && offersSplit && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-lg"
+                    aria-label={m.split_action()}
+                    disabled={!splitCandidate || unsure}
+                    className="absolute inset-y-0 -left-3 my-auto"
+                    onClick={() => setDialog("split")}
+                  >
+                    <ArrowsSplitIcon />
+                  </Button>
+                )}
+                <AmountInput
+                  id={AMOUNT_ID}
+                  // the first thing to type when the editor opens
+                  autoFocus={focusAmount}
+                  inputMode={touch ? "none" : "decimal"}
+                  currency={currencyOfAmount}
+                  placeholder="0"
+                  value={field.state.value}
+                  onChange={(event) => changeAmount(event.target.value)}
+                  onBlur={field.handleBlur}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby="editor-amount-result"
+                />
+              </div>
+              {/* on a touch screen the line under the amount is always kept, so the rows
+                          below do not move as a sum is typed */}
+              <div className="empty:hidden pointer-coarse:absolute pointer-coarse:inset-x-0 pointer-coarse:-bottom-0.5 pointer-coarse:flex pointer-coarse:justify-center">
+                {error ? (
+                  <FieldError className="text-center text-xs">{error}</FieldError>
+                ) : (
+                  resultOf(field.state.value, spentIn, "editor-amount-result")
+                )}
+              </div>
+            </Field>
+          );
+        }}
+      </form.Field>
+    </>
+  );
+  const accountFields = (
+    <Fragment key="account">
+      <form.Field name="account">
+        {(field) => (
+          <EditorAccount
+            id="editor-account"
+            label={m.editor_account()}
+            options={optionsFor(field.state.value)}
+            value={field.state.value}
+            onValueChange={(next) => changeAccount("account", next)}
+            error={errorOf(field.state.meta.errors)}
+          >
+            {balanceAfterOn(field.state.value)}
+          </EditorAccount>
+        )}
+      </form.Field>
 
-  const errorOf = (errors: readonly unknown[]) => errors.find((e) => typeof e === "string");
+      {unsure && (
+        <div className="max-sm:p-2">
+          <Unsure ref={keep} {...unsureProps} />
+        </div>
+      )}
+
+      {/* paid in another currency: what the account itself was charged or credited */}
+      {opCurrency !== null && (
+        <form.Field name="charged">
+          {(field) => {
+            const error = errorOf(field.state.meta.errors);
+            const code = codeOf(instrumentOf(values.account));
+            return (
+              <Field data-invalid={error ? true : undefined}>
+                <FieldLabel htmlFor="editor-charged" className="sr-only">
+                  {kind === "income"
+                    ? m.editor_charged_income({ currency: code })
+                    : m.editor_charged_expense({ currency: code })}
+                </FieldLabel>
+                <AmountRow
+                  touch={touch}
+                  variant={row}
+                  id="editor-charged"
+                  lead={kind === "income" ? m.editor_credited() : m.editor_charged()}
+                  code={code}
+                  placeholder={
+                    suggestedCharge ? amountInputText(suggestedCharge.units, locale) : undefined
+                  }
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                  invalid={Boolean(error)}
+                />
+                {error && <FieldError>{error}</FieldError>}
+              </Field>
+            );
+          }}
+        </form.Field>
+      )}
+    </Fragment>
+  );
+  const categoriesField = (
+    <Fragment key="categories">
+      {debt ? (
+        <form.Field name="kind">
+          {(field) => (
+            <div className={categoriesBlock}>
+              {!phone && (
+                <div className="flex min-h-control-sm items-center">
+                  <span className="type-label text-muted-foreground">{m.editor_debt()}</span>
+                </div>
+              )}
+              <EditorDebtSide value={kind} onValueChange={field.handleChange} phone={phone} />
+            </div>
+          )}
+        </form.Field>
+      ) : (
+        <form.Field name="categories">
+          {(field) => (
+            <div className={categoriesBlock}>
+              {/* a phone's pills need no heading; their Split is beside the amount */}
+              {!phone && (
+                <div className="flex min-h-control-sm items-center justify-between">
+                  <span className="type-label text-muted-foreground">{m.editor_category()}</span>
+                  {offersSplit && (
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      size="sm"
+                      disabled={!splitCandidate || unsure}
+                      className="-mr-2"
+                      onClick={() => setDialog("split")}
+                    >
+                      <ArrowsSplitIcon data-icon="inline-start" />
+                      {m.split_action()}
+                    </Button>
+                  )}
+                </div>
+              )}
+              <EditorCategories
+                ledger={ledger}
+                options={categories}
+                suggested={likely}
+                value={field.state.value}
+                side={side === "income" ? "income" : "expense"}
+                refundSwitch={{
+                  mode: isRefund ? "refund" : kind === "income" ? "income" : "expense",
+                  onModeChange: (next) => {
+                    if (next === "refund") {
+                      if (kind !== "income") form.setFieldValue("kind", "income");
+                      setRefund(true);
+                      if (kind === "income" && !refund) field.handleChange([]);
+                    } else if (next === "expense") {
+                      setRefund(false);
+                      if (kind !== "expense") form.setFieldValue("kind", "expense");
+                    } else {
+                      setRefund(false);
+                      if (kind !== "income") form.setFieldValue("kind", "income");
+                      if (refund) field.handleChange([]);
+                    }
+                  },
+                }}
+                phone={phone}
+                onBrowse={() => setTyping(null)}
+                onValueChange={field.handleChange}
+              />
+            </div>
+          )}
+        </form.Field>
+      )}
+    </Fragment>
+  );
 
   return (
     <form
+      ref={formRef}
       noValidate
-      className="flex min-h-0 flex-1 flex-col"
+      className="flex min-h-0 flex-1 flex-col "
       aria-label={original ? m.editor_title_edit() : m.editor_title_new()}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
+      onFocus={({ target }) => {
+        if (target instanceof HTMLInputElement && target.inputMode === "none") setTyping(target.id);
+        // an aria-hidden input is a select's own, not one to type in
+        else if (target.matches("input:not([aria-hidden]), textarea")) setTyping(null);
+      }}
     >
-      <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-4">
-        {/* the head names the editor and holds its menu and close; the kind is the form's first field */}
-        <h2 className="mr-auto min-w-0 truncate type-title">
+      <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-1 max-sm:pt-1 max-sm:pb-1">
+        {/* the head names the editor and holds its menu and close; the kind is the form's first
+            field. A phone's is Back and Save, as a screen of its own. */}
+        {phone && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-lg"
+            aria-label={m.close()}
+            onClick={onClose}
+          >
+            <ArrowLeftIcon />
+          </Button>
+        )}
+        <h2 className={phone ? "sr-only" : "mr-auto min-w-0 truncate type-title"}>
           {original ? m.editor_title_edit() : m.editor_title_new()}
         </h2>
+        {phone && <span className="flex-1" />}
         {original && (
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -729,7 +994,12 @@ function EditorForm({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {!onSaved && (
+        {phone && (
+          <Button type="submit" variant="ghost" size="lg" disabled={save.isPending}>
+            {m.editor_save()}
+          </Button>
+        )}
+        {!phone && !onSaved && (
           <Tooltip>
             <TooltipTrigger
               render={
@@ -749,18 +1019,28 @@ function EditorForm({
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-3 max-sm:px-4">
-        <FieldGroup className="gap-2">
-          <form.Field name="kind">
-            {(field) => (
-              <EditorKind
-                value={field.state.value}
-                kinds={kinds}
-                onValueChange={field.handleChange}
-                className="w-full"
-              />
-            )}
-          </form.Field>
+      {/* a phone keeps the amount in view over the rows that scroll */}
+      {phone && (
+        <div className="flex flex-col gap-1 border-b px-4 pb-1">
+          {kindField}
+          {amountField}
+        </div>
+      )}
+
+      <div
+        className={cn(
+          "min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-3 max-sm:px-0 max-sm:pt-0",
+          !keypad && "max-sm:pb-[env(safe-area-inset-bottom)]",
+        )}
+      >
+        <FieldGroup
+          className={
+            phone
+              ? "gap-0 divide-y border-b [&_[data-slot=field-error]]:px-4 [&_[data-slot=field-error]]:pb-2"
+              : "gap-2"
+          }
+        >
+          {!phone && kindField}
           {kind === "transfer" ? (
             <>
               <form.Field name="from">
@@ -777,57 +1057,67 @@ function EditorForm({
                   </EditorAccount>
                 )}
               </form.Field>
-              <form.Field name="amount">
-                {(field) => {
-                  const error = errorOf(field.state.meta.errors);
-                  return (
-                    <Field data-invalid={error ? true : undefined}>
-                      <FieldLabel htmlFor="editor-amount" className="sr-only">
-                        {m.editor_amount_sent()}
-                      </FieldLabel>
-                      <AmountRow
-                        id="editor-amount"
-                        code={codeOf(instrumentOf(values.from))}
-                        autoFocus={focusAmount}
-                        value={field.state.value}
-                        onChange={changeAmount}
-                        onBlur={field.handleBlur}
-                        invalid={Boolean(error)}
-                      />
-                      {error ? (
-                        <FieldError>{error}</FieldError>
-                      ) : (
-                        resultOf(
-                          field.state.value,
-                          instrumentOf(values.from),
-                          "editor-amount-result",
-                        )
-                      )}
-                    </Field>
-                  );
-                }}
-              </form.Field>
+              {!phone && (
+                <form.Field name="amount">
+                  {(field) => {
+                    const error = errorOf(field.state.meta.errors);
+                    return (
+                      <Field data-invalid={error ? true : undefined}>
+                        <FieldLabel htmlFor={AMOUNT_ID} className="sr-only">
+                          {m.editor_amount_sent()}
+                        </FieldLabel>
+                        <AmountRow
+                          touch={touch}
+                          variant={row}
+                          id={AMOUNT_ID}
+                          code={codeOf(instrumentOf(values.from))}
+                          autoFocus={focusAmount}
+                          value={field.state.value}
+                          onChange={changeAmount}
+                          onBlur={field.handleBlur}
+                          invalid={Boolean(error)}
+                        />
+                        {error ? (
+                          <FieldError>{error}</FieldError>
+                        ) : (
+                          resultOf(
+                            field.state.value,
+                            instrumentOf(values.from),
+                            "editor-amount-result",
+                          )
+                        )}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+              )}
 
-              {unsure && <Unsure ref={keep} {...unsureProps} />}
+              {unsure && (
+                <div className="max-sm:p-2">
+                  <Unsure ref={keep} {...unsureProps} />
+                </div>
+              )}
 
-              <div className="flex justify-center">
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-xs"
-                        aria-label={m.editor_swap()}
-                        onClick={swapAccounts}
-                      />
-                    }
-                  >
-                    <ArrowDownIcon />
-                  </TooltipTrigger>
-                  <TooltipContent>{m.editor_swap()}</TooltipContent>
-                </Tooltip>
-              </div>
+              {!phone && (
+                <div className="flex justify-center">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-xs"
+                          aria-label={m.editor_swap()}
+                          onClick={swapAccounts}
+                        />
+                      }
+                    >
+                      <ArrowDownIcon />
+                    </TooltipTrigger>
+                    <TooltipContent>{m.editor_swap()}</TooltipContent>
+                  </Tooltip>
+                </div>
+              )}
 
               <form.Field name="to">
                 {(field) => (
@@ -849,197 +1139,55 @@ function EditorForm({
                 )}
               </form.Field>
               {/* between currencies what arrived is its own amount; else it is the amount sent */}
-              <form.Field key={cross ? "received" : "amount"} name={cross ? "received" : "amount"}>
-                {(field) => {
-                  const error = cross ? errorOf(field.state.meta.errors) : undefined;
-                  return (
-                    <Field data-invalid={error ? true : undefined}>
-                      <FieldLabel htmlFor="editor-received" className="sr-only">
-                        {m.editor_amount_received()}
-                      </FieldLabel>
-                      <AmountRow
-                        id="editor-received"
-                        code={codeOf(instrumentOf(values.to))}
-                        placeholder={
-                          suggested ? amountInputText(suggested.units, locale) : undefined
-                        }
-                        value={field.state.value}
-                        onChange={cross ? field.handleChange : changeAmount}
-                        onBlur={field.handleBlur}
-                        invalid={Boolean(error)}
-                      />
-                      {error ? (
-                        <FieldError>{error}</FieldError>
-                      ) : (
-                        cross &&
-                        resultOf(
-                          field.state.value,
-                          instrumentOf(values.to),
-                          "editor-received-result",
-                        )
-                      )}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            </>
-          ) : (
-            <>
-              {debt && (
-                <form.Field name="kind">
-                  {(field) => (
-                    <EditorDebtSide
-                      value={kind}
-                      onValueChange={field.handleChange}
-                      className="mx-auto"
-                    />
-                  )}
-                </form.Field>
-              )}
-              <form.Field name="amount">
-                {(field) => {
-                  const error = errorOf(field.state.meta.errors);
-                  return (
-                    <Field data-invalid={error ? true : undefined} className="items-center py-3">
-                      <FieldLabel htmlFor="editor-amount" className="sr-only">
-                        {m.editor_amount()}
-                      </FieldLabel>
-                      <AmountInput
-                        id="editor-amount"
-                        // the first thing to type when the editor opens
-                        autoFocus={focusAmount}
-                        sign={kind === "income" || kind === "borrowed" ? "+" : "−"}
-                        tone={kind === "income" ? "income" : debt ? "transfer" : "plain"}
-                        currency={codeOf(amountInstrument)}
-                        placeholder="0"
-                        value={field.state.value}
-                        onChange={(event) => changeAmount(event.target.value)}
-                        onBlur={field.handleBlur}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby="editor-amount-result"
-                      />
-                      {touchPrimary && (
-                        <CalculatorBar
-                          value={field.state.value}
-                          locale={locale}
-                          onChange={changeAmount}
-                        />
-                      )}
-                      {error ? (
-                        <FieldError className="text-center">{error}</FieldError>
-                      ) : (
-                        resultOf(field.state.value, amountInstrument, "editor-amount-result")
-                      )}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-
-              <form.Field name="account">
-                {(field) => (
-                  <EditorAccount
-                    id="editor-account"
-                    label={m.editor_account()}
-                    options={optionsFor(field.state.value)}
-                    value={field.state.value}
-                    onValueChange={(next) => changeAccount("account", next)}
-                    error={errorOf(field.state.meta.errors)}
-                  >
-                    {balanceAfterOn(field.state.value)}
-                  </EditorAccount>
-                )}
-              </form.Field>
-
-              {unsure && <Unsure ref={keep} {...unsureProps} />}
-
-              {/* paid in another currency: what the account itself was charged or credited */}
-              {opCurrency !== null && paidIn}
-              {opCurrency !== null && (
-                <form.Field name="charged">
+              {(!phone || cross) && (
+                <form.Field
+                  key={cross ? "received" : "amount"}
+                  name={cross ? "received" : "amount"}
+                >
                   {(field) => {
-                    const error = errorOf(field.state.meta.errors);
-                    const code = codeOf(instrumentOf(values.account));
+                    const error = cross ? errorOf(field.state.meta.errors) : undefined;
                     return (
                       <Field data-invalid={error ? true : undefined}>
-                        <FieldLabel htmlFor="editor-charged" className="sr-only">
-                          {kind === "income"
-                            ? m.editor_charged_income({ currency: code })
-                            : m.editor_charged_expense({ currency: code })}
+                        <FieldLabel htmlFor="editor-received" className="sr-only">
+                          {m.editor_amount_received()}
                         </FieldLabel>
                         <AmountRow
-                          id="editor-charged"
-                          lead={kind === "income" ? m.editor_credited() : m.editor_charged()}
-                          code={code}
+                          touch={touch}
+                          variant={row}
+                          id="editor-received"
+                          lead={phone ? m.editor_credited() : undefined}
+                          code={codeOf(instrumentOf(values.to))}
                           placeholder={
-                            suggestedCharge
-                              ? amountInputText(suggestedCharge.units, locale)
-                              : undefined
+                            suggested ? amountInputText(suggested.units, locale) : undefined
                           }
                           value={field.state.value}
-                          onChange={field.handleChange}
+                          onChange={cross ? field.handleChange : changeAmount}
                           onBlur={field.handleBlur}
                           invalid={Boolean(error)}
                         />
-                        {error && <FieldError>{error}</FieldError>}
+                        {error ? (
+                          <FieldError>{error}</FieldError>
+                        ) : (
+                          cross &&
+                          resultOf(
+                            field.state.value,
+                            instrumentOf(values.to),
+                            "editor-received-result",
+                          )
+                        )}
                       </Field>
                     );
                   }}
                 </form.Field>
               )}
+            </>
+          ) : (
+            <>
+              {!phone && amountField}
 
-              {!debt && (
-                <form.Field name="categories">
-                  {(field) => (
-                    <div className="flex flex-col gap-1 py-1">
-                      <div className="flex min-h-control-sm items-center justify-between">
-                        <span className="type-label text-muted-foreground">
-                          {m.editor_category()}
-                        </span>
-                        {/* a saved row that cannot be shared out has no Split; a new one gets it
-                            with its amount */}
-                        {(!original || splitCandidate) && (
-                          <Button
-                            type="button"
-                            variant="quiet"
-                            size="sm"
-                            disabled={!splitCandidate || unsure}
-                            className="-mr-2"
-                            onClick={() => setDialog("split")}
-                          >
-                            <ArrowsSplitIcon data-icon="inline-start" />
-                            {m.split_action()}
-                          </Button>
-                        )}
-                      </div>
-                      <EditorCategories
-                        ledger={ledger}
-                        options={categories}
-                        suggested={likely}
-                        value={field.state.value}
-                        side={side === "income" ? "income" : "expense"}
-                        refundSwitch={{
-                          mode: isRefund ? "refund" : kind === "income" ? "income" : "expense",
-                          onModeChange: (next) => {
-                            if (next === "refund") {
-                              if (kind !== "income") form.setFieldValue("kind", "income");
-                              setRefund(true);
-                              if (kind === "income" && !refund) field.handleChange([]);
-                            } else if (next === "expense") {
-                              setRefund(false);
-                              if (kind !== "expense") form.setFieldValue("kind", "expense");
-                            } else {
-                              setRefund(false);
-                              if (kind !== "income") form.setFieldValue("kind", "income");
-                              if (refund) field.handleChange([]);
-                            }
-                          },
-                        }}
-                        onValueChange={field.handleChange}
-                      />
-                    </div>
-                  )}
-                </form.Field>
-              )}
+              {/* the account decides the currency, so it is first; a phone, where the amount and the
+                  categories are what is pressed most, has it under them */}
+              {phone ? [categoriesField, accountFields] : [accountFields, categoriesField]}
             </>
           )}
 
@@ -1051,7 +1199,7 @@ function EditorForm({
                 </FieldLabel>
                 <DatePicker
                   id="editor-date"
-                  variant="filled"
+                  variant={row}
                   // an opening amount has no date: not 1 January 1970, and a calendar on today
                   value={
                     isUndated({ date: field.state.value }) ? undefined : dateOf(field.state.value)
@@ -1060,53 +1208,31 @@ function EditorForm({
                   onValueChange={(date) => field.handleChange(isoDate(date))}
                   // one press for the other day most entries are for; gone once it is the date
                   action={
-                    field.state.value === yesterday
-                      ? undefined
-                      : {
+                    field.state.value !== yesterday
+                      ? {
                           label: m.editor_yesterday(),
                           onClick: () => field.handleChange(yesterday),
                         }
+                      : phone
+                        ? { label: m.period_today(), onClick: () => field.handleChange(today) }
+                        : undefined
+                  }
+                  label={
+                    !phone
+                      ? undefined
+                      : field.state.value === today
+                        ? m.period_today()
+                        : field.state.value === yesterday
+                          ? m.editor_yesterday()
+                          : undefined
                   }
                 >
                   {/* ZenMoney keeps a day, not a time: the time is when the row was made */}
-                  {original && formatTime(original.created, locale)}
+                  {original && !phone && formatTime(original.created, locale)}
                 </DatePicker>
               </Field>
             )}
           </form.Field>
-
-          {canRepeat && (
-            <Field>
-              <FieldLabel htmlFor="editor-repeat" className="sr-only">
-                {m.plan_repeat()}
-              </FieldLabel>
-              <Select
-                items={REPEATS.map((r) => ({ value: r, label: repeatLabel[r]() }))}
-                value={repeat}
-                onValueChange={(next: Repeat | null) => next && setRepeat(next)}
-              >
-                <SelectTrigger id="editor-repeat" variant="filled" className="w-full">
-                  <SelectValue>
-                    {(value: Repeat) => (
-                      <>
-                        <RepeatIcon />
-                        {repeatLabel[value]()}
-                      </>
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  <SelectGroup>
-                    {REPEATS.map((r) => (
-                      <SelectItem key={r} value={r}>
-                        {repeatLabel[r]()}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
 
           {kind !== "transfer" && (
             <form.Field name="payee">
@@ -1129,20 +1255,28 @@ function EditorForm({
                     >
                       <ComboboxInput
                         id="editor-payee"
-                        variant="filled"
+                        variant={row}
+                        showTrigger={!phone}
                         placeholder={
-                          kind === "lent"
-                            ? m.editor_person_lent()
-                            : kind === "borrowed"
-                              ? m.editor_person_borrowed()
-                              : m.editor_payee_placeholder()
+                          phone
+                            ? debt
+                              ? m.editor_person()
+                              : m.editor_payee()
+                            : kind === "lent"
+                              ? m.editor_person_lent()
+                              : kind === "borrowed"
+                                ? m.editor_person_borrowed()
+                                : m.editor_payee_placeholder()
                         }
                         showClear={Boolean(field.state.value)}
                         aria-invalid={error ? true : undefined}
                         className="w-full"
                       >
                         <InputGroupAddon>
-                          <MerchantLogo domain={payeeDomain(field.state.value)} className="size-4">
+                          <MerchantLogo
+                            domain={payeeDomain(field.state.value)}
+                            className={phone ? "size-5" : "size-4"}
+                          >
                             <Icon />
                           </MerchantLogo>
                         </InputGroupAddon>
@@ -1150,11 +1284,30 @@ function EditorForm({
                           <InputGroupAddon align="inline-end">
                             <InputGroupButton
                               type="button"
-                              size="xs"
+                              size={phone ? "row" : "xs"}
                               onClick={() => field.handleChange(suggestedPayee.value)}
                             >
                               {suggestedPayee.label}
                             </InputGroupButton>
+                          </InputGroupAddon>
+                        )}
+                        {/* a receipt says where and how much, so its scan is at the payee's end */}
+                        {!debt && !receipt && (
+                          <InputGroupAddon align="inline-end">
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <InputGroupButton
+                                    size={phone ? "icon-lg" : "icon-sm"}
+                                    aria-label={m.receipt_scan()}
+                                    onClick={() => setDialog("scan")}
+                                  />
+                                }
+                              >
+                                <QrCodeIcon />
+                              </TooltipTrigger>
+                              <TooltipContent>{m.receipt_scan()}</TooltipContent>
+                            </Tooltip>
                           </InputGroupAddon>
                         )}
                       </ComboboxInput>
@@ -1195,11 +1348,11 @@ function EditorForm({
                 <FieldLabel htmlFor="editor-comment" className="sr-only">
                   {m.editor_comment()}
                 </FieldLabel>
-                <InputGroup variant="filled">
+                <InputGroup variant={row}>
                   <InputGroupTextarea
                     id="editor-comment"
                     rows={1}
-                    placeholder={m.editor_comment_placeholder()}
+                    placeholder={phone ? m.editor_comment() : m.editor_comment_placeholder()}
                     value={field.state.value}
                     onChange={(event) => field.handleChange(event.target.value)}
                   />
@@ -1211,8 +1364,8 @@ function EditorForm({
             )}
           </form.Field>
 
-          {receipt ? (
-            <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-muted p-4">
+          {receipt && (
+            <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-muted p-4 max-sm:mt-0 max-sm:rounded-none max-sm:bg-transparent">
               <div className="flex items-center gap-3">
                 <ReceiptIcon className="size-5 shrink-0 text-muted-foreground" />
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -1255,41 +1408,40 @@ function EditorForm({
                   ))}
               </div>
             </div>
-          ) : (
-            (kind === "expense" || kind === "income") && (
-              // a row of the stack: what it does, on the same fill as the rows above it
-              <Button
-                type="button"
-                variant="secondary"
-                className="w-full justify-start font-normal"
-                onClick={() => setDialog("scan")}
-              >
-                <QrCodeIcon data-icon="inline-start" className="text-muted-foreground" />
-                {m.receipt_scan()}
-              </Button>
-            )
           )}
 
-          {(kind === "expense" || kind === "income") && opCurrency === null && (
-            <Collapsible className="flex flex-col gap-2">
-              <CollapsibleTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="quiet"
-                    size="sm"
-                    className="group/details self-start"
-                  />
-                }
+          {/* the rarest choice, so the last row */}
+          {canRepeat && (
+            <Field>
+              <FieldLabel htmlFor="editor-repeat" className="sr-only">
+                {m.plan_repeat()}
+              </FieldLabel>
+              <Select
+                items={REPEATS.map((r) => ({ value: r, label: repeatLabel[r]() }))}
+                value={repeat}
+                onValueChange={(next: Repeat | null) => next && setRepeat(next)}
               >
-                <CaretRightIcon
-                  data-icon="inline-start"
-                  className="transition-transform group-data-panel-open/details:rotate-90"
-                />
-                {m.editor_details()}
-              </CollapsibleTrigger>
-              <CollapsibleContent>{paidIn}</CollapsibleContent>
-            </Collapsible>
+                <SelectTrigger id="editor-repeat" variant={row} className="w-full">
+                  <SelectValue>
+                    {(value: Repeat) => (
+                      <>
+                        <RepeatIcon />
+                        {repeatLabel[value]()}
+                      </>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    {REPEATS.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {repeatLabel[r]()}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
           )}
         </FieldGroup>
 
@@ -1306,13 +1458,24 @@ function EditorForm({
         )}
       </div>
 
-      <div className="px-6 pt-3 pb-5 max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <Button type="submit" className="w-full" disabled={save.isPending}>
-          {save.isPending && <Spinner data-icon="inline-start" />}
-          {m.editor_save()}
-          <ShortcutKeys keys={caps(shortcuts.save)} />
-        </Button>
-      </div>
+      {!phone && (
+        <div className="px-6 pt-3 pb-5">
+          <Button type="submit" className="w-full" disabled={save.isPending}>
+            {save.isPending && <Spinner data-icon="inline-start" />}
+            {m.editor_save()}
+            <ShortcutKeys keys={caps(shortcuts.save)} />
+          </Button>
+        </div>
+      )}
+      {keypad && (
+        <Keypad
+          decimalMark={decimalMark(locale)}
+          onKey={typeAmount}
+          onEquals={() => typeAmount("equals")}
+          onHide={() => setTyping(null)}
+          className="pb-[env(safe-area-inset-bottom)]"
+        />
+      )}
 
       {original && (
         <>
@@ -1406,8 +1569,8 @@ function Unsure({
 }
 
 /**
- * The currency an expense or income was in when it is not the account's own, such as $100 on a
- * tenge card, as a row of the stack. Searchable, since ZenMoney knows every currency; the account's
+ * The amount's currency as a button beside it, to say a purchase was in another than the account's,
+ * such as $100 on a tenge card. Searchable, since ZenMoney knows every currency; the account's
  * comes first and is the way back, then those of the reader's accounts.
  */
 function CurrencyPicker({
@@ -1418,8 +1581,7 @@ function CurrencyPicker({
 }: {
   ledger: Ledger;
   account: InstrumentId;
-  /** Null while it was in the account's own. */
-  value: InstrumentId | null;
+  value: InstrumentId;
   onValueChange: (instrument: InstrumentId) => void;
 }) {
   const locale = useSelector(localeAtom);
@@ -1436,26 +1598,21 @@ function CurrencyPicker({
     <Combobox
       items={items}
       itemToStringLabel={(id: number) => `${short(id)} ${ledger.instruments.get(id)?.title ?? ""}`}
-      value={value ?? account}
+      value={value}
       onValueChange={(next: number | null) => next !== null && onValueChange(next)}
     >
       <ComboboxTrigger
-        aria-label={
-          value === null
-            ? m.editor_currency_other()
-            : m.editor_currency_current({ currency: short(value) })
-        }
-        render={
-          <Button type="button" variant="secondary" className="w-full justify-start font-normal" />
-        }
+        aria-label={m.editor_currency_current({ currency: short(value) })}
+        className="inline-flex items-center gap-1 rounded-2xl outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground"
       >
-        <CurrencyCircleDollarIcon data-icon="inline-start" className="text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate text-left">
-          {value === null ? m.editor_currency_other() : m.editor_currency_paid()}
-        </span>
-        {value !== null && short(value)}
+        {short(value)}
       </ComboboxTrigger>
-      <ComboboxContent align="end" className="w-72">
+      {/* the amount is what comes next, and on a touch screen its keypad comes back with it */}
+      <ComboboxContent
+        align="end"
+        className="w-72"
+        finalFocus={() => document.getElementById(AMOUNT_ID)}
+      >
         <ComboboxInput showTrigger={false} placeholder={m.editor_currency()} />
         <ComboboxEmpty>{m.editor_currency_empty()}</ComboboxEmpty>
         <ComboboxList>
@@ -1484,6 +1641,8 @@ function AmountRow({
   invalid,
   placeholder,
   autoFocus,
+  touch,
+  variant,
 }: {
   id: string;
   code: string;
@@ -1494,9 +1653,12 @@ function AmountRow({
   invalid: boolean;
   placeholder?: string;
   autoFocus?: boolean;
+  /** Typed on the form's keypad, not the system's. */
+  touch: boolean;
+  variant: "filled" | "row";
 }) {
   return (
-    <InputGroup variant="filled">
+    <InputGroup variant={variant}>
       {lead && (
         <InputGroupAddon>
           <InputGroupText>{lead}</InputGroupText>
@@ -1504,7 +1666,7 @@ function AmountRow({
       )}
       <InputGroupInput
         id={id}
-        inputMode="decimal"
+        inputMode={touch ? "none" : "decimal"}
         autoComplete="off"
         spellCheck={false}
         autoFocus={autoFocus}
@@ -1605,60 +1767,3 @@ interface Option {
 const labelOf = (options: readonly Option[], value: string) =>
   options.find((option) => option.value === value)?.label ??
   (value.startsWith("payee:") ? value.slice("payee:".length) : "");
-
-const CALC_OPS = [
-  { label: "+", insert: "+" },
-  { label: "−", insert: "-" },
-  { label: "×", insert: "*" },
-  { label: "÷", insert: "/" },
-] as const;
-
-/** Touch-friendly arithmetic operator strip so math expressions work with a numeric keypad. */
-function CalculatorBar({
-  value,
-  locale,
-  onChange,
-}: {
-  value: string;
-  locale: string;
-  onChange: (next: string) => void;
-}) {
-  const appendOp = (op: string) => {
-    const trimmed = value.trimEnd();
-    if (!trimmed) return;
-    if (/[+\-*/×÷]$/.test(trimmed)) onChange(trimmed.slice(0, -1) + op);
-    else onChange(`${trimmed}${op}`);
-  };
-  const evaluated = evaluateAmount(value);
-  const canEval = isExpression(value) && evaluated !== null;
-  return (
-    <div className="flex items-center justify-center gap-1.5 pt-1">
-      {CALC_OPS.map((op) => (
-        <Button
-          key={op.insert}
-          type="button"
-          variant="secondary"
-          size="xs"
-          className="min-w-9 font-medium"
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={() => appendOp(op.insert)}
-        >
-          {op.label}
-        </Button>
-      ))}
-      <Button
-        type="button"
-        variant="secondary"
-        size="xs"
-        disabled={!canEval}
-        className="min-w-9 font-medium"
-        onPointerDown={(event) => event.preventDefault()}
-        onClick={() => {
-          if (evaluated !== null) onChange(amountInputText(evaluated, locale));
-        }}
-      >
-        =
-      </Button>
-    </div>
-  );
-}

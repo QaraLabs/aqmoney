@@ -97,17 +97,19 @@ export function parseAmount(input: string): Units | null {
   return Number(match[1] || 0) * SCALE + Number((match[2] ?? "").padEnd(4, "0"));
 }
 
+/** The mark between whole and decimal digits in the reader's language: `,` or `.`. */
+export const decimalMark = (locale: string): string =>
+  new Intl.NumberFormat(numberLocale(locale)).formatToParts(1.5).find((p) => p.type === "decimal")
+    ?.value ?? ".";
+
 /**
  * An amount as an editable field shows it: grouped with spaces, the locale's decimal mark, no trailing zeros
  * (`31 240,5`). `parseAmount` reads it back to the same units.
  */
 export function amountInputText(units: Units, locale: string): string {
   const [integer = "0", fraction] = toDecimalString(units).split(".");
-  const decimal =
-    new Intl.NumberFormat(numberLocale(locale)).formatToParts(1.5).find((p) => p.type === "decimal")
-      ?.value ?? ".";
   const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return fraction ? `${grouped}${decimal}${fraction}` : grouped;
+  return fraction ? `${grouped}${decimalMark(locale)}${fraction}` : grouped;
 }
 
 // ---- money ----

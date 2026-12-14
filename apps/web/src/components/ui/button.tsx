@@ -21,6 +21,11 @@ const buttonVariants = cva(
         // The primary action floating over a screen (the phone's New transaction): a floating
         // layer, so it is the one button that takes the shadow.
         floating: "bg-primary text-primary-foreground shadow-2xl hover:bg-primary/90",
+        // a row of a phone's full-width form: no fill of its own, the form draws the lines between
+        row: "justify-start rounded-none font-normal hover:bg-accent aria-expanded:bg-accent",
+        // a key of the amount keypad, edge to edge with the next: a digit, or its arithmetic
+        key: "rounded-none bg-muted font-normal active:bg-selected",
+        operator: "rounded-none bg-selected font-normal active:bg-muted",
         destructive: "bg-destructive/12 text-destructive hover:bg-destructive/20",
         link: "text-primary underline-offset-4 hover:underline",
       },
@@ -33,6 +38,9 @@ const buttonVariants = cva(
         icon: "size-control",
         "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-control-sm",
+        // a key of the amount keypad: shorter on a short screen, so the form above it keeps its room
+        key: "h-[clamp(2.25rem,6.4dvh,3.5rem)] w-full text-2xl tabular-nums [&_svg:not([class*='size-'])]:size-6",
+        row: "h-row w-full min-w-0 gap-4 px-4 type-title [&_svg:not([class*='size-'])]:size-5",
         "icon-lg": "size-12 [&_svg:not([class*='size-'])]:size-6",
       },
     },

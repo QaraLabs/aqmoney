@@ -700,9 +700,6 @@
   "editor_charged": "Алынды",
   "editor_credited": "Түсті",
   "editor_currency_current": "Валюта: {currency}",
-  "editor_details": "Толығырақ",
-  "editor_currency_other": "Басқа валютада төленді",
-  "editor_currency_paid": "Төлем валютасы",
   "editor_amount_unsure": "Бұл шот {currency} валютасында. {amount} дұрыс па?",
   "editor_amount_keep": "Қалдыру",
   "editor_problem_charged_missing": "Шоттан қанша алынғанын жазыңыз.",
@@ -1129,5 +1126,8 @@
   "plan_trajectory_title": "Ай динамикасы",
   "tx_filter_in_balance": "Тек баланстағылар",
   "tx_filter_menu_in_balance": "Баланстағы шоттар",
-  "editor_refund_short": "Қайтарым"
+  "editor_refund_short": "Қайтарым",
+  "keypad_hide": "Пернетақтаны жасыру",
+  "keypad_label": "Сома пернетақтасы",
+  "keypad_delete": "Өшіру"
 }

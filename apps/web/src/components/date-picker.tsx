@@ -14,7 +14,7 @@ import { isoDate } from "#/lib/month.ts";
 // opening a calendar in the reader's language with the week starting on Monday. Picking a day
 // closes it. `variant="filled"` is the field on the raised fill, in a stack of rows without labels
 // over them; children follow the date at the field's end, muted (the transaction editor's time).
-// `action` is a small button inside the field's end that sets a date in one press (the editor's
+// `variant="row"` is the same in a phone's full-width form. `action` is a small button inside the field's end that sets a date in one press (the editor's
 // Yesterday): a button cannot hold a button, so it lies over the field, which keeps its width free.
 //
 //   <DatePicker id="date" value={date} onValueChange={setDate} />
@@ -23,6 +23,7 @@ function DatePicker({
   id,
   value,
   placeholder,
+  label,
   onValueChange,
   variant = "outline",
   action,
@@ -32,8 +33,10 @@ function DatePicker({
   /** Undefined for a row that has no date: the field then reads `placeholder`. */
   value: Date | undefined;
   placeholder?: string;
+  /** Said in place of the date written out, such as Today. */
+  label?: string;
   onValueChange: (date: Date) => void;
-  variant?: "outline" | "filled";
+  variant?: "outline" | "filled" | "row";
   action?: { label: string; onClick: () => void };
   children?: React.ReactNode;
 }) {
@@ -46,20 +49,28 @@ function DatePicker({
           render={
             <Button
               id={id}
-              variant={variant === "filled" ? "secondary" : "outline"}
+              variant={variant === "filled" ? "secondary" : variant}
+              size={variant === "row" ? "row" : "default"}
               className="w-full min-w-0 justify-start font-normal"
             />
           }
         >
           <CalendarBlankIcon data-icon="inline-start" className="text-muted-foreground" />
           <span className="truncate">
-            {value ? formatDate(isoDate(value), locale) : placeholder}
+            {label ?? (value ? formatDate(isoDate(value), locale) : placeholder)}
           </span>
           {children && (
             <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">{children}</span>
           )}
           {action && (
-            <span aria-hidden className="invisible shrink-0 px-2.5 text-xs font-medium">
+            <span
+              aria-hidden
+              className={
+                variant === "row"
+                  ? "invisible shrink-0"
+                  : "invisible shrink-0 px-2.5 text-xs font-medium"
+              }
+            >
               {action.label}
             </span>
           )}
@@ -82,8 +93,12 @@ function DatePicker({
         <Button
           type="button"
           variant="quiet"
-          size="xs"
-          className="absolute inset-y-0 right-1.5 my-auto"
+          size={variant === "row" ? "row" : "xs"}
+          className={
+            variant === "row"
+              ? "absolute inset-y-0 right-0 w-auto font-normal"
+              : "absolute inset-y-0 right-1.5 my-auto"
+          }
           onClick={action.onClick}
         >
           {action.label}

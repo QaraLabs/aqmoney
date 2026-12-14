@@ -1,4 +1,4 @@
-import { CaretDownIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
+import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
@@ -59,16 +59,15 @@ export function EditorAccount({
       {phone ? (
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
-            render={<Button id={id} variant="secondary" className="w-full justify-between" />}
+            render={<Button id={id} variant="row" size="row" />}
             aria-invalid={error ? true : undefined}
             aria-label={selected ? `${label}: ${selected.label}` : label}
           >
-            <span className="flex min-w-0 items-center gap-1.5">
+            <span className="-ml-1.5 flex min-w-0 items-center gap-2.5">
               {selected && <AccountMark option={selected} />}
               <span className="truncate">{selected?.label ?? m.editor_account_placeholder()}</span>
             </span>
             {children}
-            <CaretDownIcon className="size-4 text-muted-foreground" />
           </SheetTrigger>
           <SheetContent
             side="bottom"

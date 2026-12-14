@@ -233,8 +233,8 @@ Three zones, left to right:
   too. A detail (a transaction, an account) opens as a right
   pane, 420px, without leaving the list. Over any other screen the editor is a 520px sheet from the
   right, wider than the pane since it covers the screen rather than sharing it. On narrow screens
-  the panel becomes a sheet; on phones the editor rises as a bottom sheet, at most 94% of the
-  screen, in thumb reach. On phones Accounts and the transaction's account picker also open
+  the panel becomes a sheet; on phones the transaction editor takes the whole screen, and a
+  plan's rises as a bottom sheet, at most 94% of it. On phones Accounts and the transaction's account picker also open
   from the bottom, with a scrollable list and a close button.
 - **Phones (below 640px).** The rail becomes a bar along the bottom of the screen, in thumb reach,
   of at most five 48px targets, so it fits a 320px screen with room between them: Overview,
@@ -251,7 +251,7 @@ Three zones, left to right:
   data" and "Leave".
 - **New transaction on a phone.** One 48px primary button with a plus floats over the bottom
   right corner of the screen, 16px from the side and 12px above the bar, on every screen but
-  Settings (with Categories and Payees) and the token. It opens the editor as the bottom sheet,
+  Settings (with Categories and Payees) and the token. It opens the editor over the whole screen,
   so adding is one tap from anywhere and the bar keeps its five screens. It is a floating layer
   and takes the shadow (`Button`, `floating`). A page ends 60px lower under it, so the last card
   or row scrolls clear of the button. Transactions does not repeat New in its own rows on a phone.
@@ -617,7 +617,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **History only.** The list is what was recorded: no figures over it and no planned rows. What a
   filtered list adds up to is Breakdown's, and planned operations are in Plans, under Schedule. A
   link from when they were here (`planned`, `plan`, `record`) opens them there. A transaction that
-  repeats is still made here: a new expense, income or transfer has Repeats under its date (Doesn't
+  repeats is still made here: a new expense, income or transfer has Repeats as its last row (Doesn't
   repeat, every day, week, month or year), and saving one starts a plan on its date. The
   transaction is recorded as the plan's first operation when its day has come; one dated ahead is
   only planned. The toast says where the next ones are.
@@ -701,23 +701,33 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Editor.** Compact, one column. Its head is the title ("New transaction", "Edit
   transaction"). The form's first field is the kind, a full-width segmented control, so changing
   it is one press: Expense, Income, Transfer, Debt. Debt is ZenMoney's two
-  debts; a small Lent / Borrowed segmented control sits over its amount. At the header's end a
+  debts; Lent and Borrowed are two pills where the other kinds have their categories, and as tall,
+  so changing the kind, or typing the first digit, never moves the amount or the rows. At the header's end a
   More menu when editing (Duplicate; then the row menu's filters, the list narrowed to this payee,
   category or each account; then Delete), and the close ×. Lent and Borrowed are ZenMoney's debts,
   a transfer to or from the debt account naming the person as the payee, so they show in the
   accounts panel's Owe me and I owe; they are offered only when there is a debt account, and the
   person is required.
-  - Expense, income and debts lead with the amount: large, centred, signed (− for money out, + in
-    the income colour for income, debts in the transfer colour, as their rows are), with the
-    currency's code beside it. It accepts math (`1200+350*2`) and shows `= 1 900 ₸` under it while
-    the text is a sum. The code is the account's currency, as plain text. The account is the first
+  - Expense, income and debts lead with the amount: large, centred, in plain ink with no sign,
+    since the kind over it says which way the money goes, with the currency's code beside it. It accepts math (`1200+350*2`) and shows `= 1 900 ₸` under it while
+    the text is a sum. The code is the account's currency. The account is the first
     row under the amount, since it decides that. Changing it to an account in another currency asks
     about the amount already typed ("This account is in USD. Is 500 $ right?" with Keep it) and
     Save waits for an answer, which typing another amount or going back gives too.
-  - A purchase in another currency is rare, so it is under Details, the last row: Paid in another
-    currency picks the currency, the amount is then in it and a "Charged" row (suggested from the
-    rate) takes what the account paid. An entry that has them shows both without opening anything.
-  - Then "Category" heads up to three pills, each a category's ZenMoney icon and its name, and All.
+  - On a touch screen amounts are typed on the form's own keypad (`Keypad`), edge to edge at the
+    form's end. The system's would cover the fields, and has no arithmetic. A row of + − × ÷, "="
+    and a key that hides it sits on `selected` over the digits on the raised fill, with lines
+    between. A key acts as it is touched, thousands are grouped as they are typed, and holding
+    Delete clears the amount. The keypad is there while an amount is being typed, through a press
+    on any other control; typing in a text field, or opening All, gives its room to the rows. The
+    focus is the caret alone there, with no ring round the large amount, and the line the result
+    stands on is kept, so nothing below moves, with as much room over the amount.
+  - A purchase in another currency is said where its amount is: on an expense or income the code is
+    a button with a small caret that opens the list of currencies, the account's first. The amount
+    is then in the one picked, the focus returns to it, and a "Charged" row under the account
+    (suggested from the rate) takes what the account paid. A debt's and a transfer's code is plain
+    text. There is no Details or other fold: what is rare is small, or last.
+  - Then "Category" heads up to three pills (the `chip` toggle, fully round), each a category's ZenMoney icon and its name, and All.
     Split is at the heading's end and nowhere else, off until there is an amount to share out.
     The pills are the likeliest for this entry, and the chosen ones are always among them
     (ZenMoney keeps several; the first is the category). Every
@@ -738,12 +748,23 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     the first tap where nothing hovers, and is picked on the next. While a search is typed the
     columns give way to one list of what matches, a subcategory by its full "Food › Groceries"
     name. All, on the `selected` fill while open, or Esc folds it.
+  - On a phone the form is a screen of its own, laid out as ZenMoney's app has it, since that is the
+    habit its readers bring: Back and Save at the top, the kind as a rounded track (`pill`), then
+    the amount, which stays while the rest scrolls, with Split at the start of its line. The
+    categories come next with no heading: one line of up to eight pills that scrolls sideways, with
+    All held at its end, so nothing under it moves and the rows down to the comment fit over the
+    keypad. Then full-width rows with a line between
+    and no fill (the `row` variant of button, select, input group and the date picker): the
+    account with its balance, the date (Today or Yesterday in words, the other one at the row's
+    end), the payee with the likeliest at its end, the comment, then the rest. A transfer leads
+    with its amount too, with a button that swaps its accounts at the start of the line.
   - Then a stack of filled rows (the `filled` variant of select, input group and the date
     picker: the raised fill, no border, no label over it, the label kept for screen readers), each
     with a leading mark, as the account is (its logo and name, the balance after the edit muted at the
     end, dots when its group is hidden): the date (the time the row was made muted at the end; inside the field's end a small
     quiet Yesterday button (muted ink, no border) that sets it in one press and is gone once yesterday is the date),
-    the payee or the person, the comment, then Scan receipt or the receipt itself.
+    the payee or the person (on an expense or income a QR button at the field's end scans a receipt,
+    gone once there is one), the comment, the receipt itself, then Repeats on a new one, always last.
   - The payee list marks each payee as an account is marked, in a 32px slot: its logo at 24px
     (its website's icon, for the website its name or the bank's wording names), else a shop glyph,
     or a person for someone only ever named on debts, bare in muted ink. The chosen payee's logo

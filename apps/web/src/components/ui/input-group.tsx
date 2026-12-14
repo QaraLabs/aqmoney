@@ -20,6 +20,8 @@ const inputGroupVariants = cva(
         // a comment row starts one line tall, as tall as the rows beside it, and grows as it is typed
         filled:
           "border-transparent bg-muted hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)] [&>textarea]:min-h-control",
+        // a row of a phone's full-width form, as Button's `row`: the caret shows the focus
+        row: "h-row rounded-none border-0 has-[[data-slot=input-group-control]:focus-visible]:ring-0 has-[textarea]:rounded-none [&_[data-slot=input-group-control]]:type-title [&_[data-slot=input-group-control]]:font-normal [&>[data-align=inline-start]]:pr-2.5 [&>[data-align=inline-end]]:mr-0 [&>[data-align=inline-start]_svg]:size-5! [&>textarea]:min-h-row [&>textarea]:py-3.5",
       },
     },
     defaultVariants: { variant: "outline" },
@@ -91,8 +93,12 @@ const inputGroupButtonVariants = cva("flex items-center gap-2 rounded-4xl text-s
     size: {
       xs: "h-6 gap-1 px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
       sm: "",
+      // the value a `row` offers at its end, as large as the row's own
+      row: "h-row rounded-none px-0 type-title! font-normal hover:bg-transparent",
       "icon-xs": "p-0 has-[>svg]:p-0",
       "icon-sm": "p-0 has-[>svg]:p-0",
+      // an action at a `row`'s end: a thumb's width round an icon the size of the row's own
+      "icon-lg": "-mr-3 p-0 has-[>svg]:p-0 [&>svg]:size-5!",
     },
   },
   defaultVariants: {

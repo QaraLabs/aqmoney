@@ -16,16 +16,18 @@ const DEBT_SIDES = ["lent", "borrowed"] as const;
 
 // The editor's head is the kind of transaction, one press away: Expense, Income, Transfer, and
 // Debt when there is a debt account to write to. Debt stands for both of ZenMoney's debts; which
-// one is `EditorDebtSide`, over the amount.
+// one is `EditorDebtSide`, where the others have their categories.
 export function EditorKind({
   value,
   kinds,
   onValueChange,
+  variant,
   className,
 }: {
   value: EditorKind;
   kinds: readonly EditorKind[];
   onValueChange: (kind: EditorKind) => void;
+  variant?: "outline" | "pill";
   className?: string;
 }) {
   const segments = kinds.filter((kind) => !isDebtKind(kind));
@@ -38,6 +40,7 @@ export function EditorKind({
       value={value}
       values={shown ? [...segments, shown] : segments}
       onValueChange={onValueChange}
+      variant={variant}
       className={className}
     >
       {segments.map((kind) => (
@@ -54,24 +57,27 @@ export function EditorKind({
   );
 }
 
-/** Which way a debt goes: lent to the person, or borrowed from them. */
+/**
+ * Which way a debt goes: lent to the person, or borrowed from them. Pills the size of the category
+ * ones, whose place they take, so nothing moves as the kind changes.
+ */
 export function EditorDebtSide({
   value,
   onValueChange,
-  className,
+  phone,
 }: {
   value: "lent" | "borrowed";
   onValueChange: (kind: EditorKind) => void;
-  className?: string;
+  phone: boolean;
 }) {
   return (
     <SegmentedControl
       aria-label={m.editor_debt()}
-      size="sm"
+      variant="chip"
+      size={phone ? "default" : "xs"}
       value={value}
       values={DEBT_SIDES}
       onValueChange={onValueChange}
-      className={className}
     >
       {DEBT_SIDES.map((side) => (
         <ToggleGroupItem key={side} value={side}>

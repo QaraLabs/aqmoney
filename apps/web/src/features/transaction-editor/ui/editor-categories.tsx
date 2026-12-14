@@ -7,10 +7,11 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { cn } from "cn";
-import { Fragment, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
+import { ScrollRow } from "#/components/scroll-row.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Input } from "#/components/ui/input.tsx";
@@ -37,6 +38,8 @@ type OptionsById = ReadonlyMap<string, CategoryOption>;
 
 /** How many categories sit beside All; a transaction with more than that shows all of its own. */
 const OFFERED = 3;
+/** The same for a phone, whose row scrolls sideways. */
+const OFFERED_PHONE = 8;
 /** Grid columns in the full visual category picker. */
 const GRID_COLS = 4;
 
@@ -50,9 +53,10 @@ export interface RefundSwitchProps {
 // then the list's own order while there is no history, and the chosen ones are always among them
 // (ZenMoney keeps several on a transaction; the first is the category reports count it under).
 // A pill is a toggle: a press picks its category, another drops it. While the pointer or the focus
-// is on the row its order holds, so a pill never moves from under a press. All unfolds a visual
-// 4-column icon grid (`CategoryBrowser`) with inline subcategory trays, quick category creation,
-// and search.
+// is on the row its order holds, so a pill never moves from under a press. On a phone they are
+// one line of up to eight that scrolls sideways, so the rows under it never move, with All held at
+// its end. All unfolds a visual 4-column icon grid (`CategoryBrowser`) with inline subcategory
+// trays, quick category creation, and search.
 export function EditorCategories({
   ledger,
   options,
@@ -60,6 +64,8 @@ export function EditorCategories({
   value,
   side,
   refundSwitch,
+  phone = false,
+  onBrowse,
   onValueChange,
 }: {
   ledger: Ledger;
@@ -71,11 +77,16 @@ export function EditorCategories({
   side: "expense" | "income";
   /** Optional Expense / Refund (or Income / Refund) switch inside the category picker. */
   refundSwitch?: RefundSwitchProps;
+  /** One line of larger pills that scrolls, All held at its end. */
+  phone?: boolean;
+  /** All was opened: the grid needs the room. */
+  onBrowse?: () => void;
   onValueChange: (value: string[]) => void;
 }) {
   const byId = useMemo<OptionsById>(() => new Map(options.map((o) => [o.value, o])), [options]);
   const [browsing, setBrowsing] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   const browserId = useId();
   const ranked = [
     ...new Set([...suggested, ...options.filter((o) => o.parent === null).map((o) => o.value)]),
@@ -85,18 +96,59 @@ export function EditorCategories({
   const pills = offeredCategories(
     (held ?? ranked).filter((id) => byId.has(id)),
     value.filter((id) => byId.has(id)),
-    OFFERED,
+    phone ? OFFERED_PHONE : OFFERED,
   );
   const hold = () => setHeld((current) => current ?? pills);
   const toggle = (id: string) =>
     onValueChange(value.includes(id) ? value.filter((other) => other !== id) : [...value, id]);
+  const browse = (open: boolean) => {
+    setBrowsing(open);
+    if (open) onBrowse?.();
+  };
+
+  // a chosen pill further along the phone's row is brought into view, as is one picked in All
+  useEffect(() => {
+    if (phone && !browsing)
+      row.current
+        ?.querySelector("[aria-pressed=true]")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [phone, browsing]);
+
+  const size = phone ? "default" : "xs";
+  const offered = pills.map((id) => {
+    const tag = ledger.tagsById.get(id);
+    return (
+      <Toggle
+        key={id}
+        type="button"
+        variant="chip"
+        size={size}
+        pressed={value.includes(id)}
+        aria-label={byId.get(id)?.label}
+        className="max-w-full min-w-0"
+        onPressedChange={() => toggle(id)}
+      >
+        {tag && (
+          <span
+            data-icon="inline-start"
+            className="flex [&_[data-slot=icon-chip-mask]]:size-4"
+            style={{ color: categoryColor(tag, ledger.tagsById) }}
+          >
+            <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
+          </span>
+        )}
+        <span className="truncate">{byId.get(id)?.title}</span>
+      </Toggle>
+    );
+  });
 
   return (
     <div className="flex flex-col gap-2">
       <div
+        ref={row}
         role="group"
         aria-label={m.editor_category()}
-        className="flex flex-wrap gap-1.5"
+        className={phone ? "flex items-center gap-2" : "flex flex-wrap gap-1.5"}
         onPointerEnter={hold}
         onPointerLeave={(event) =>
           !event.currentTarget.contains(document.activeElement) && setHeld(null)
@@ -104,42 +156,24 @@ export function EditorCategories({
         onFocus={hold}
         onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setHeld(null)}
       >
-        {pills.map((id) => {
-          const tag = ledger.tagsById.get(id);
-          return (
-            <Toggle
-              key={id}
-              type="button"
-              variant="outline"
-              size="xs"
-              pressed={value.includes(id)}
-              aria-label={byId.get(id)?.label}
-              className="max-w-full min-w-0"
-              onPressedChange={() => toggle(id)}
-            >
-              {tag && (
-                <span
-                  data-icon="inline-start"
-                  className="flex [&_[data-slot=icon-chip-mask]]:size-4"
-                  style={{ color: categoryColor(tag, ledger.tagsById) }}
-                >
-                  <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
-                </span>
-              )}
-              <span className="truncate">{byId.get(id)?.title}</span>
-            </Toggle>
-          );
-        })}
+        {phone ? (
+          <ScrollRow wrap={false} className="flex-1">
+            {offered}
+          </ScrollRow>
+        ) : (
+          offered
+        )}
         <Toggle
           ref={more}
           type="button"
-          variant="outline"
-          size="xs"
+          variant="chip"
+          size={size}
           pressed={browsing}
           aria-label={m.editor_category_all()}
           aria-expanded={browsing}
           aria-controls={browsing ? browserId : undefined}
-          onPressedChange={setBrowsing}
+          className="shrink-0"
+          onPressedChange={browse}
         >
           {m.editor_category_more()}
         </Toggle>
@@ -177,7 +211,7 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
   return rows;
 }
 
-// Visual 4-column category grid unfolded under the quick tiles: optional Expense/Refund switch,
+// Visual 4-column category grid unfolded under the pills: optional Expense/Refund switch,
 // instant search, rows of top-level category icon tiles whose subcategories unfold inline directly
 // below their row, inline "+ Add" to create a category or subcategory on the spot, and a bottom
 // bar of chosen category chips.

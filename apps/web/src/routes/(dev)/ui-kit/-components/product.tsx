@@ -16,7 +16,7 @@ import {
   WalletIcon,
 } from "@phosphor-icons/react";
 import { useSelector } from "@tanstack/react-store";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { AccountGlyph } from "#/components/account-glyph.tsx";
@@ -49,6 +49,7 @@ import { IconChip, IconChipMask } from "#/components/icon-chip.tsx";
 import { Logo } from "#/components/logo.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
+import { Keypad, typeKey } from "#/components/money/keypad.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import type { BreakdownKind } from "#/lib/breakdown.ts";
 import { comparisons, type CompareBase } from "#/lib/compare.ts";
@@ -99,7 +100,13 @@ import { tagColor } from "#/lib/category.ts";
 import { categoryIconAsset } from "#/lib/category-icon.ts";
 import { currencyFormat } from "#/lib/device-preferences.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { CURRENCY_FORMATS, formatMoney, money } from "#/lib/money.ts";
+import {
+  amountInputText,
+  CURRENCY_FORMATS,
+  evaluateAmount,
+  formatMoney,
+  money,
+} from "#/lib/money.ts";
 import { currentMonth, isoDate, type Month } from "#/lib/month.ts";
 import { resolvePeriod, type Period } from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
@@ -941,21 +948,22 @@ function EditorParts() {
   const [date, setDate] = useState(() => new Date());
   const [account, setAccount] = useState<string>(accounts[0].value);
   const chosen = accounts.find((a) => a.value === account) ?? accounts[0];
+  const [amount, setAmount] = useState("18 640");
+  const editor = useRef<HTMLDivElement>(null);
+  const [keypad, setKeypad] = useState(true);
   return (
     <Example
       title="Editor"
-      caption="Signed amount, category chips, filled rows; an invalid row last."
+      caption="Amount, category chips, filled rows, an invalid one last; a touch screen's keypad."
       className="lg:col-span-2"
     >
-      <div className="flex w-full max-w-96 flex-col gap-2">
+      <div ref={editor} className="flex w-full max-w-96 flex-col gap-2">
         <div className="flex flex-col items-center gap-3 py-3">
-          <AmountInput aria-label="Amount" sign="−" currency="KZT" defaultValue="18 640" />
           <AmountInput
-            aria-label="Income"
-            sign="+"
-            tone="income"
+            aria-label="Amount"
             currency="KZT"
-            defaultValue="650 000"
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
           />
           <div className="flex flex-wrap items-center justify-center gap-2">
             <FilterChip>
@@ -1024,6 +1032,23 @@ function EditorParts() {
           Created 3 December 2026 at 12:58
           <br />1 USDT = 451.95 ₸
         </p>
+        <Button variant="outline" onClick={() => setKeypad((shown) => !shown)}>
+          Keypad
+        </Button>
+        {keypad && (
+          <Keypad
+            decimalMark="."
+            onKey={(key) => {
+              const input = editor.current?.querySelector("input");
+              if (input) typeKey(input, key);
+            }}
+            onEquals={() => {
+              const result = evaluateAmount(amount);
+              if (result !== null) setAmount(amountInputText(result, "en"));
+            }}
+            onHide={() => setKeypad(false)}
+          />
+        )}
       </div>
     </Example>
   );
