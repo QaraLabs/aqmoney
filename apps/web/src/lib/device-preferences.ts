@@ -88,6 +88,9 @@ export const homePage = persistedAtom("home-page", z.enum(HOME_PAGES), HOME_PAGE
 /** How amounts are written (Settings, Currency format): automatic by language, or a fixed format. */
 export const currencyFormat = persistedAtom("currency-format", z.enum(CURRENCY_FORMATS), "auto");
 
+/** The reader's own AqMoney server, as last used to sign in, so it is typed once; "" for none. */
+export const ownServer = persistedAtom("own-server", z.string(), "");
+
 /** Account selected for a new transaction when the screen has no account filter. */
 export const transactionAccount = persistedAtom("transaction-account", z.string(), "");
 

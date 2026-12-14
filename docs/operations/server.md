@@ -28,6 +28,10 @@ These are read from the environment only. The first three are secrets, which mus
 
 The other commands (`user create`, `token create`, `client create`, `rates fetch`, `bank ...`) take `--db` and nothing else from the table. They open the same file as `serve`, and are safe to run while it is running.
 
+## Use it from the web app
+
+On the sign-in screen pick **Own server** and type the server's `AQMONEY_PUBLIC_URL`. The server must list the app's origin in `AQMONEY_WEB_ORIGINS`, such as the origin of the app you open in the browser. It must be served over https, except on `localhost` and `127.0.0.1`.
+
 ## Run it locally
 
 ```sh
