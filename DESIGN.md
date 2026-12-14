@@ -841,8 +841,9 @@ TanStack Charts. Load its Intent skills before building one.
 - Lines are 2px. Areas fill at 12 to 16% of the line color, flat, no gradient.
 - Axes: no axis lines, horizontal grid in `outline`, labels in `on-surface-faint` at 12px.
 - Hover: a vertical crosshair in `on-surface-variant`, a dot on each series, and a tooltip on
-  `surface-raised` showing the total first for spending and net worth, followed by the series and the rates a
-  converted value used. The tooltip body is `ChartTooltip` (`components/charts`), which owns its
+  `surface-raised` with every figure at label size: the total first, a rule, then what it is made
+  of and the rates a converted value used. Savings leads with the total, contributions and growth,
+  then the accounts. A result the rows add up to (kept, the exchange gap) closes them instead. The tooltip body is `ChartTooltip` (`components/charts`), which owns its
   surface; the library only places it. Bars hovered as a column get a 5% ink band instead of a
   line. Several rows of one period (balance history) share one crosshair by date.
 - Every chart has a text equivalent beside it (the ranked list, the accounts table, the waterfall

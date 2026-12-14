@@ -35,6 +35,7 @@ import {
   ChartTooltipLabel,
   ChartTooltipNote,
   ChartTooltipRow,
+  ChartTooltipSummary,
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
@@ -375,6 +376,36 @@ function GrowthTooltip({
   return (
     <ChartTooltip>
       <ChartTooltipTitle>{formatDate(point.date, locale)}</ChartTooltipTitle>
+      <ChartTooltipSummary>
+        <ChartTooltipRow>
+          <ChartSwatch color={money.savings} />
+          <ChartTooltipLabel>
+            {alone ? m.savings_account_value() : m.savings_total()}
+          </ChartTooltipLabel>
+          <Amount value={point.total} currency={currency} size="label" hidden={hidden} />
+        </ChartTooltipRow>
+        {!alone && (
+          <>
+            <ChartTooltipRow>
+              <ChartSwatch color={money.muted} shape="dashed" />
+              <ChartTooltipLabel>{m.savings_contributed()}</ChartTooltipLabel>
+              <Amount value={point.contributed} currency={currency} size="label" hidden={hidden} />
+            </ChartTooltipRow>
+            <ChartTooltipRow>
+              <ChartSwatch color={money.savings} shape="block" className="opacity-40" />
+              <ChartTooltipLabel>{m.savings_growth()}</ChartTooltipLabel>
+              <Amount
+                value={growth}
+                currency={currency}
+                size="label"
+                tone={growth.units < 0 ? "plain" : "income"}
+                signed
+                hidden={hidden}
+              />
+            </ChartTooltipRow>
+          </>
+        )}
+      </ChartTooltipSummary>
       {lines.map(
         (line) =>
           line.value && (
@@ -384,35 +415,6 @@ function GrowthTooltip({
               <Amount value={line.value} currency={currency} size="label" hidden={hidden} />
             </ChartTooltipRow>
           ),
-      )}
-      <ChartTooltipRow total={!alone}>
-        <ChartSwatch color={money.savings} />
-        <ChartTooltipLabel>
-          {alone ? m.savings_account_value() : m.savings_total()}
-        </ChartTooltipLabel>
-        <Amount value={point.total} currency={currency} size="label" hidden={hidden} />
-      </ChartTooltipRow>
-      {!alone && (
-        <>
-          {" "}
-          <ChartTooltipRow>
-            <ChartSwatch color={money.muted} shape="dashed" />
-            <ChartTooltipLabel>{m.savings_contributed()}</ChartTooltipLabel>
-            <Amount value={point.contributed} currency={currency} size="label" hidden={hidden} />
-          </ChartTooltipRow>
-          <ChartTooltipRow>
-            <ChartSwatch color={money.savings} shape="block" className="opacity-40" />
-            <ChartTooltipLabel>{m.savings_growth()}</ChartTooltipLabel>
-            <Amount
-              value={growth}
-              currency={currency}
-              size="label"
-              tone={growth.units < 0 ? "plain" : "income"}
-              signed
-              hidden={hidden}
-            />
-          </ChartTooltipRow>
-        </>
       )}
       {point.rates.rateDate !== null && (
         <ChartTooltipNote>

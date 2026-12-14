@@ -8,12 +8,14 @@ import { cn } from "cn";
 //
 //   <ChartTooltip>
 //     <ChartTooltipTitle>1 April 2026</ChartTooltipTitle>
-//     <ChartTooltipRow>
-//       <ChartSwatch color="var(--savings)" />
-//       <ChartTooltipLabel>Kaspi Deposit</ChartTooltipLabel>
-//       <Amount … size="label" />
-//     </ChartTooltipRow>
-//     <ChartTooltipRow total>…</ChartTooltipRow>
+//     <ChartTooltipSummary>
+//       <ChartTooltipRow>
+//         <ChartSwatch color="var(--savings)" />
+//         <ChartTooltipLabel>Total</ChartTooltipLabel>
+//         <Amount … size="label" />
+//       </ChartTooltipRow>
+//     </ChartTooltipSummary>
+//     <ChartTooltipRow>…</ChartTooltipRow>
 //     <ChartTooltipNote>Rates of 31 March 2026</ChartTooltipNote>
 //   </ChartTooltip>
 
@@ -22,7 +24,7 @@ function ChartTooltip({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="chart-tooltip"
       className={cn(
-        "grid max-w-[min(22rem,calc(100vw-2rem))] min-w-52 grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1.5 rounded-xl border border-border bg-surface-raised p-3 type-label text-foreground shadow-2xl",
+        "grid max-w-[min(22rem,calc(100vw-2rem))] min-w-52 grid-cols-[auto_1fr_auto] items-center gap-y-1.5 rounded-xl border border-border bg-surface-raised p-3 type-label text-foreground shadow-2xl",
         className,
       )}
       {...props}
@@ -40,21 +42,25 @@ function ChartTooltipTitle({ className, ...props }: React.ComponentProps<"div">)
   );
 }
 
-// A primary amount above the supporting rows. Allow the label to wrap before the number.
-function ChartTooltipSummary({ label, children }: { label: string; children: React.ReactNode }) {
+// The rows that lead, the total first, above what it is made of. The rule under them is there only
+// when something follows.
+function ChartTooltipSummary({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="chart-tooltip-summary"
-      className="col-span-full mb-0.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-2 font-medium"
-    >
-      <span>{label}</span>
-      {children}
-    </div>
+      className={cn(
+        "col-span-full grid grid-cols-subgrid gap-y-1.5 not-last:mb-0.5 not-last:border-b not-last:border-border not-last:pb-2 [&>:first-child>[data-slot=chart-tooltip-label]]:text-foreground",
+        className,
+      )}
+      {...props}
+    />
   );
 }
 
-// One series: a swatch, its name, and its value. `total` sets the closing line apart with a rule
-// above it; a row without a swatch leaves the swatch column empty, so the names stay aligned.
+// One series: a swatch, its name, and its value. `total` sets a closing line, what the rows above
+// come to, apart with a rule above it. A row without a swatch leaves the swatch column empty, so
+// the names stay aligned; the space after a swatch is the swatch's own, so a tooltip without any
+// has no indent.
 function ChartTooltipRow({
   total = false,
   className,
@@ -65,7 +71,7 @@ function ChartTooltipRow({
       data-slot="chart-tooltip-row"
       data-total={total || undefined}
       className={cn(
-        "col-span-full grid grid-cols-subgrid items-center [&>:last-child]:justify-self-end tabular-nums data-total:mt-0.5 data-total:border-t data-total:border-border data-total:pt-2",
+        "col-span-full grid grid-cols-subgrid items-center tabular-nums [&>:last-child]:justify-self-end [&>:last-child]:pl-4 [&>[data-slot=chart-swatch]]:mr-2 data-total:mt-0.5 data-total:border-t data-total:border-border data-total:pt-2",
         className,
       )}
       {...props}

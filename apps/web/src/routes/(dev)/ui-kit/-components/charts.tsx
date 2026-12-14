@@ -158,12 +158,15 @@ export function Charts() {
         >
           <ChartTooltip>
             <ChartTooltipTitle>1 April 2026</ChartTooltipTitle>
-            <ChartTooltipSummary label="Total">
-              <Amount
-                value={money(6044000, KZT)}
-                currency={currencyOf(money(0, KZT))}
-                size="title"
-              />
+            <ChartTooltipSummary>
+              <ChartTooltipRow>
+                <ChartTooltipLabel>Total</ChartTooltipLabel>
+                <Amount
+                  value={money(6044000, KZT)}
+                  currency={currencyOf(money(0, KZT))}
+                  size="label"
+                />
+              </ChartTooltipRow>
             </ChartTooltipSummary>
             <ChartTooltipRow>
               <ChartSwatch color="var(--chart-1)" shape="block" />
