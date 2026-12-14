@@ -43,6 +43,7 @@ import type {
   ImportSummary,
   MemberAccounts,
   MembersApi,
+  SetupApi,
   ZenMoneySyncReport,
 } from "#/shared/api/aqmoney/account.ts";
 
@@ -286,10 +287,30 @@ export class Session {
     this.post({ type: "signed-in-or-out" });
   }
 
-  /** Turns the mirror off and deletes the ZenMoney token from this device. */
+  /**
+   * Turns the mirror off and deletes the ZenMoney token from this device, and from the server if it was saved there.
+   * A server out of reach does not keep the mirror on; Settings then still shows the token as saved.
+   */
   async disableMirror(): Promise<void> {
     await this.mirrorOf().disable();
     this.post({ type: "signed-in-or-out" });
+    await this.active?.source.setup?.forget().catch(() => {});
+  }
+
+  /** The open AqMoney account's saved setup. Throws without an AqMoney session. */
+  savedSetup(): SetupApi {
+    const setup = this.active?.source.setup;
+    if (!setup) throw new NoSessionError();
+    return setup;
+  }
+
+  /** Saves the mirror's ZenMoney token on the AqMoney server, or (false) deletes what is saved there. */
+  async keepToken(keep: boolean): Promise<void> {
+    const setup = this.savedSetup();
+    if (!keep) return setup.forget();
+    const zenmoneyToken = this.mirrorOf().token;
+    if (!zenmoneyToken) throw new Error("No ZenMoney token to save");
+    await setup.save({ backend: "aqmoney", zenmoneyToken });
   }
 
   /**
@@ -623,6 +644,28 @@ export function useConnect() {
   return useMutation({ mutationFn: (input: SignIn) => session.connect(input) });
 }
 
+/** Whether the open AqMoney account keeps a ZenMoney token on its server. */
+export function useSavedSetup() {
+  const session = sessionFor(useQueryClient());
+  const aqmoney = useBackend() === "aqmoney";
+  return useQuery({
+    queryKey: zenmoneyKeys.savedSetup(),
+    queryFn: () => session.savedSetup().read(),
+    enabled: aqmoney,
+    // unlike the replica, another device changes this
+    staleTime: 0,
+  });
+}
+
+export function useKeepToken() {
+  const client = useQueryClient();
+  const session = sessionFor(client);
+  return useMutation({
+    mutationFn: (keep: boolean) => session.keepToken(keep),
+    onSettled: () => client.invalidateQueries({ queryKey: zenmoneyKeys.savedSetup() }),
+  });
+}
+
 /** Which server the open session talks to: ZenMoney or AqMoney; null in the demo and while none is open. */
 export function useBackend(): Backend {
   return useSelector(sessionFor(useQueryClient()).backendAtom);
@@ -641,7 +684,11 @@ export function useEnableMirror() {
 
 export function useDisableMirror() {
   const session = sessionFor(useQueryClient());
-  return useMutation({ mutationFn: () => session.disableMirror() });
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => session.disableMirror(),
+    onSettled: () => client.invalidateQueries({ queryKey: zenmoneyKeys.savedSetup() }),
+  });
 }
 
 /** One run of the two-way sync with ZenMoney, a dry run or the real one; see `Session.syncWithZenMoney`. */

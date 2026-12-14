@@ -373,6 +373,37 @@ const MembersGroup = HttpApiGroup.make("members")
   )
   .middleware(Bearer);
 
+const SavedSetup = Schema.Struct({
+  backend: Schema.Literals(["zenmoney", "aqmoney"]).annotate({
+    description: "Where the web app keeps the data: ZenMoney, or this server.",
+  }),
+  zenmoneyToken: ZenMoneyToken,
+});
+
+const webAppOnly = refusal(403, "web_app_only");
+
+const SetupGroup = HttpApiGroup.make("setup")
+  .add(
+    HttpApiEndpoint.get("setup", "/v1/setup", {
+      success: Schema.Struct({ setup: Schema.NullOr(SavedSetup) }),
+      error: [...ourErrors, webAppOnly],
+    }).annotate(OpenApi.Summary, "Read the caller's saved setup"),
+    HttpApiEndpoint.put("saveSetup", "/v1/setup", {
+      payload: SavedSetup,
+      success: HttpApiSchema.NoContent,
+      error: [...ourErrors, webAppOnly],
+    }).annotate(OpenApi.Summary, "Save the caller's setup, replacing the one kept"),
+    HttpApiEndpoint.delete("forgetSetup", "/v1/setup", {
+      success: HttpApiSchema.NoContent,
+      error: [...ourErrors, webAppOnly],
+    }).annotate(OpenApi.Summary, "Delete the caller's saved setup"),
+  )
+  .annotate(
+    OpenApi.Description,
+    "What a user chose to keep so another device needs no ZenMoney token typed. Stored encrypted. Only the web app's OAuth tokens may call these.",
+  )
+  .middleware(Bearer);
+
 const BanksGroup = HttpApiGroup.make("banks")
   .add(
     HttpApiEndpoint.get("plugins", "/v1/banks/plugins", {
@@ -445,7 +476,16 @@ const BanksGroup = HttpApiGroup.make("banks")
   .middleware(Bearer);
 
 export const Api = HttpApi.make("AqMoneyApi")
-  .add(Health, ZenMoneyGroup, OAuthGroup, McpGroup, ImportGroup, MembersGroup, BanksGroup)
+  .add(
+    Health,
+    ZenMoneyGroup,
+    OAuthGroup,
+    McpGroup,
+    ImportGroup,
+    MembersGroup,
+    SetupGroup,
+    BanksGroup,
+  )
   .annotate(OpenApi.Title, "AqMoney API")
   .annotate(OpenApi.Version, "1.0.0")
   .annotate(

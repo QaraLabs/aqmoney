@@ -1,0 +1,146 @@
+// The saved setup holds a ZenMoney token, so the tests are about who can read it.
+import { assert, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+
+import * as Database from "../persistence/Database.ts";
+import { savedSetups } from "../persistence/schema/users.ts";
+import {
+  authorize,
+  authorizeQuery,
+  layerServer,
+  obtainCode,
+  password,
+  pkce,
+  postForm,
+  signUp,
+  token,
+} from "../oauth/testing.ts";
+
+const webApp = {
+  client_id: "https://app.test/api/oauth-client",
+  client_name: "AqMoney",
+  redirect_uris: ["https://app.test/connect/callback"],
+  token_endpoint_auth_method: "none",
+};
+const thirdParty = {
+  client_id: "https://client.example/client.json",
+  client_name: "Other",
+  redirect_uris: ["https://client.test/cb"],
+  token_endpoint_auth_method: "none",
+};
+
+const layer = layerServer((input) => {
+  const url = input instanceof Request ? input.url : input.toString();
+  const found = [webApp, thirdParty].find((client) => client.client_id === url);
+  return Promise.resolve(
+    new Response(JSON.stringify(found), {
+      headers: { "content-type": "application/json" },
+    }),
+  );
+});
+
+/** An access token of `email` for `client`; only a client that is not ours is asked for consent. */
+const accessToken = Effect.fnUntraced(function* (client: typeof webApp, email: string) {
+  const { verifier, challenge } = pkce();
+  const redirect = client.redirect_uris[0] ?? "";
+  const query = authorizeQuery(client.client_id, challenge, redirect);
+  let code: string;
+  if (client === webApp) {
+    const started = yield* authorize(query);
+    const signedIn = yield* postForm(started.location, { email, password });
+    code = new URL(signedIn.location).searchParams.get("code") ?? "";
+  } else code = yield* obtainCode(query, email);
+  const issued = yield* token({
+    grant_type: "authorization_code",
+    code,
+    redirect_uri: redirect,
+    code_verifier: verifier,
+    client_id: client.client_id,
+  });
+  const answer: { access_token: string } = JSON.parse(issued.text);
+  return answer.access_token;
+});
+
+const call = Effect.fnUntraced(function* (
+  method: "GET" | "PUT" | "DELETE",
+  bearer: string,
+  body?: unknown,
+) {
+  const request = HttpClientRequest.make(method)("/v1/setup").pipe(
+    HttpClientRequest.bearerToken(bearer),
+  );
+  const response = yield* HttpClient.execute(
+    body === undefined ? request : HttpClientRequest.bodyJsonUnsafe(request, body),
+  );
+  return { status: response.status, text: yield* response.text };
+});
+
+const setup = { backend: "zenmoney", zenmoneyToken: "a-made-up-zenmoney-token" };
+const saved = (answer: { text: string }): unknown => JSON.parse(answer.text).setup;
+
+it.layer(layer)("saved setup", (it) => {
+  it.effect("keeps each user's own, sealed, until they delete it", () =>
+    Effect.gen(function* () {
+      yield* signUp("a@example.com");
+      yield* signUp("b@example.com");
+      const mine = yield* accessToken(webApp, "a@example.com");
+      const theirs = yield* accessToken(webApp, "b@example.com");
+
+      assert.strictEqual(saved(yield* call("GET", mine)), null);
+      assert.strictEqual((yield* call("PUT", mine, setup)).status, 204);
+      assert.deepStrictEqual(saved(yield* call("GET", mine)), setup);
+      assert.strictEqual(saved(yield* call("GET", theirs)), null);
+
+      const db = yield* Database.Database;
+      const rows = yield* db.select().from(savedSetups);
+      assert.notInclude(rows[0]?.sealed.toString("latin1"), setup.zenmoneyToken);
+
+      assert.strictEqual((yield* call("DELETE", mine)).status, 204);
+      assert.strictEqual(saved(yield* call("GET", mine)), null);
+    }),
+  );
+
+  it.effect("refuses a client that is not the web app, and what is not a setup", () =>
+    Effect.gen(function* () {
+      yield* signUp("c@example.com");
+      const mine = yield* accessToken(webApp, "c@example.com");
+      yield* call("PUT", mine, setup);
+      const other = yield* accessToken(thirdParty, "c@example.com");
+
+      for (const method of ["GET", "DELETE"] as const) {
+        const refused = yield* call(method, other);
+        assert.strictEqual(refused.status, 403);
+        assert.notInclude(refused.text, setup.zenmoneyToken);
+      }
+      assert.strictEqual((yield* call("PUT", other, setup)).status, 403);
+      assert.strictEqual((yield* call("GET", "not-a-token")).status, 401);
+      assert.strictEqual((yield* call("PUT", mine, { backend: "zenmoney" })).status, 400);
+      assert.deepStrictEqual(saved(yield* call("GET", mine)), setup);
+    }),
+  );
+
+  it.effect("forgets a member's when the main user sets their password", () =>
+    Effect.gen(function* () {
+      yield* signUp("main@example.com");
+      const main = yield* accessToken(webApp, "main@example.com");
+      const asMain = (path: string, body: unknown) =>
+        HttpClient.execute(
+          HttpClientRequest.post(path).pipe(
+            HttpClientRequest.bearerToken(main),
+            HttpClientRequest.bodyJsonUnsafe(body),
+          ),
+        );
+      const added = yield* asMain("/v1/members", { email: "m@example.com", name: "M", password });
+      const { id }: { id: number } = JSON.parse(yield* added.text);
+      const member = yield* accessToken(webApp, "m@example.com");
+      yield* call("PUT", member, setup);
+
+      const changed = yield* asMain(`/v1/members/${id}/password`, { password });
+      assert.strictEqual(changed.status, 204);
+      const again = yield* accessToken(webApp, "m@example.com");
+      assert.strictEqual(saved(yield* call("GET", again)), null);
+    }),
+  );
+});

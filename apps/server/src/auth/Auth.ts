@@ -117,6 +117,11 @@ export class Auth extends Context.Service<
      */
     readonly tokenUser: (token: string) => Effect.Effect<AuthUser | undefined>;
     /**
+     * The client an OAuth access token was given to. Undefined for any other token, a session's
+     * included.
+     */
+    readonly tokenClient: (token: string) => Effect.Effect<string | undefined>;
+    /**
      * Registers an OAuth client for the authorization code and refresh token grants. A
      * confidential client's secret is returned here once and never again.
      */
@@ -239,6 +244,11 @@ const make = Effect.gen(function* () {
           .from(authSchema.user)
           .where(eq(authSchema.user.id, userId));
         return user;
+      }),
+    tokenClient: (token) =>
+      Effect.promise(async () => {
+        const { clientId } = await auth.api.oauthAccessTokenUser({ body: { token } });
+        return typeof clientId === "string" ? clientId : undefined;
       }),
     userByEmail: Effect.fn("Auth.userByEmail")(function* (email: string) {
       const [user] = yield* Effect.promise(() =>

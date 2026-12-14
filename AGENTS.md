@@ -192,7 +192,11 @@ This app handles personal finance data. These rules are requirements.
   `api.zenmoney.ru` too, from the browser. While it is on, the app's sync also runs Sync with
   ZenMoney with that token, at most every five minutes, and applies it without asking unless
   ZenMoney deleted something that is still here. Turning it off or signing out deletes the token.
-  Do not store the ZenMoney token any other way.
+  The one other place is the saved setup, only when the reader asks for it (Settings,
+  Saved setup, or Keep the token on this server): the ZenMoney token is sent to the AqMoney server
+  the reader chose and kept there, encrypted (`apps/server/src/setup`), and signing in on another
+  device reads it back. Only the app's own OAuth tokens may call `/v1/setup`. Do not store the
+  ZenMoney token any other way.
 - The service worker (`apps/web/src/sw.js`) caches only the app's own static files, never an API
   response or finance data, and signing out deletes its caches. See
   [`docs/internals/pwa.md`](docs/internals/pwa.md).

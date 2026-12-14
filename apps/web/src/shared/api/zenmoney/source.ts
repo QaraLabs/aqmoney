@@ -4,9 +4,11 @@ import { fromUnits, toUnits } from "#/lib/money";
 import {
   importBackup,
   membersApi,
+  setupApi,
   syncZenMoney,
   type ImportSummary,
   type MembersApi,
+  type SetupApi,
   type ZenMoneySyncReport,
 } from "#/shared/api/aqmoney/account.ts";
 import {
@@ -42,6 +44,8 @@ export interface DataSource extends SyncSource {
   restoreBackup?: (file: unknown) => Promise<ImportSummary>;
   /** An AqMoney server only: the people who share this account. */
   members?: MembersApi;
+  /** An AqMoney server only: what the reader keeps there for their other devices. */
+  setup?: SetupApi;
 }
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -119,6 +123,7 @@ export function aqmoneySource(
       syncZenMoney(server, zenmoneyToken, dryRun, { fetch: signed }),
     restoreBackup: (file) => importBackup(server, file, { fetch: signed }),
     members: membersApi(server, { fetch: signed }),
+    setup: setupApi(server, { fetch: signed }),
   };
 }
 

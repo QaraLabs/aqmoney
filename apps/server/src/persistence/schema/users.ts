@@ -1,4 +1,4 @@
-import { type AnySQLiteColumn, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { type AnySQLiteColumn, blob, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth.ts";
 
@@ -15,4 +15,13 @@ export const zenUsers = sqliteTable("zen_users", {
     .unique()
     .references(() => user.id),
   parent: integer("parent").references((): AnySQLiteColumn => zenUsers.id),
+});
+
+/**
+ * What a user chose to keep here so that another device needs no token typed (setup/Setup.ts),
+ * sealed: it holds their ZenMoney token. By user, not by space: a member's is not the main user's.
+ */
+export const savedSetups = sqliteTable("saved_setups", {
+  user: integer("user").primaryKey(),
+  sealed: blob("sealed", { mode: "buffer" }).notNull(),
 });

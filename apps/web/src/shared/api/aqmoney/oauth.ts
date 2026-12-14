@@ -67,10 +67,14 @@ export async function codeChallenge(verifier: string): Promise<string> {
   return base64url(new Uint8Array(digest));
 }
 
+/** A sign-in made only to save or delete the saved setup; it opens no session. */
+export type SignInPurpose = "save" | "forget";
+
 const pendingSchema = z.object({
   state: z.string(),
   verifier: z.string(),
   server: z.string(),
+  purpose: z.optional(z.enum(["save", "forget"])),
 });
 export type PendingSignIn = z.infer<typeof pendingSchema>;
 
@@ -85,13 +89,18 @@ interface Client {
  * person in.
  */
 export async function startSignIn(
-  { server, page, locale }: { server: string; page: "login" | "create"; locale: string },
+  {
+    server,
+    page,
+    locale,
+    purpose,
+  }: { server: string; page: "login" | "create"; locale: string; purpose?: SignInPurpose },
   client: Client,
   storage: Pick<Storage, "setItem">,
 ): Promise<string> {
   const verifier = randomToken();
   const state = randomToken();
-  const pending: PendingSignIn = { state, verifier, server };
+  const pending: PendingSignIn = { state, verifier, server, ...(purpose && { purpose }) };
   storage.setItem(PENDING_KEY, JSON.stringify(pending));
   const url = new URL(`${server}/oauth2/authorize/`);
   url.search = new URLSearchParams({
@@ -156,7 +165,7 @@ export async function finishSignIn(
   client: Client,
   storage: Pick<Storage, "getItem" | "removeItem">,
   options: FetchOptions = {},
-): Promise<{ server: string; created: boolean; tokens: Tokens }> {
+): Promise<{ server: string; created: boolean; tokens: Tokens; purpose?: SignInPurpose }> {
   const raw = storage.getItem(PENDING_KEY);
   storage.removeItem(PENDING_KEY);
   let pending: PendingSignIn | undefined;
@@ -182,7 +191,12 @@ export async function finishSignIn(
     },
     options,
   );
-  return { server: pending.server, created: params.get("created") === "1", tokens };
+  return {
+    server: pending.server,
+    created: params.get("created") === "1",
+    tokens,
+    ...(pending.purpose && { purpose: pending.purpose }),
+  };
 }
 
 /**

@@ -10,7 +10,7 @@ import * as Auth from "../auth/Auth.ts";
 import * as Json from "../json/Json.ts";
 import * as Database from "../persistence/Database.ts";
 import { user as authUsers } from "../persistence/schema/auth.ts";
-import { zenUsers } from "../persistence/schema/users.ts";
+import { savedSetups, zenUsers } from "../persistence/schema/users.ts";
 import * as Access from "../sync/access.ts";
 import * as Documents from "../sync/Documents.ts";
 import { Account, User } from "../sync/entities.ts";
@@ -200,6 +200,11 @@ const make = Effect.gen(function* () {
   ) {
     const space = yield* Access.mainSpace(caller);
     const { email } = yield* member(space, id);
+    // Whoever sets a password can sign in as the member, and must not find their ZenMoney token.
+    yield* db
+      .delete(savedSetups)
+      .where(eq(savedSetups.user, id))
+      .pipe(Database.failed("forget a member's saved setup"));
     yield* auth.setPassword(email, password);
   });
 
@@ -234,6 +239,10 @@ const make = Effect.gen(function* () {
             }),
           );
         }
+        yield* db
+          .delete(savedSetups)
+          .where(eq(savedSetups.user, id))
+          .pipe(Database.failed("forget a member's saved setup"));
         yield* db
           .delete(zenUsers)
           .where(eq(zenUsers.id, id))

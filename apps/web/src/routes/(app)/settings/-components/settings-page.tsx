@@ -32,6 +32,7 @@ import { SignOutDialog } from "#/features/sign-out/index.ts";
 import { SyncSummary } from "#/features/sync-status/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
 import { RestoreBackupCard } from "#/features/restore-backup/index.ts";
+import { SavedSetupCard } from "#/features/saved-setup/index.ts";
 import { ZenMoneyLink } from "#/features/zenmoney-link/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
@@ -154,6 +155,8 @@ export function SettingsPage() {
             <SyncSummary />
           </CardContent>
         </Card>
+
+        {!demo && !aqmoney && <SavedSetupCard />}
 
         {aqmoney && <MembersCard />}
 
