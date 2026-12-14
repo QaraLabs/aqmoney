@@ -10,21 +10,8 @@ import {
   CardHeader,
   CardTitle,
 } from "#/components/ui/card.tsx";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "#/components/ui/field.tsx";
-import { Switch } from "#/components/ui/switch.tsx";
-import { toast } from "#/components/ui/toast.tsx";
-import {
-  useDisableMirror,
-  useKeepToken,
-  useMirror,
-  useSavedSetup,
-} from "#/shared/api/zenmoney/session.ts";
+import { FieldGroup } from "#/components/ui/field.tsx";
+import { useDisableMirror, useMirror } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { MirrorCheckbox } from "./mirror-checkbox.tsx";
@@ -37,8 +24,6 @@ import { SyncDialog } from "./sync-dialog.tsx";
 export function ZenMoneyLink() {
   const mirror = useMirror();
   const disable = useDisableMirror();
-  const saved = useSavedSetup();
-  const keep = useKeepToken();
   const [asking, setAsking] = useState(false);
   const [syncing, setSyncing] = useState(false);
   return (
@@ -66,25 +51,6 @@ export function ZenMoneyLink() {
             disabled={disable.isPending}
             onCheckedChange={(checked) => (checked ? setAsking(true) : disable.mutate())}
           />
-          {/* shown while a token is saved, even with the mirror off, so it can always be deleted */}
-          {(mirror.enabled || saved.data) && (
-            <Field orientation="horizontal">
-              <Switch
-                id="keep-token"
-                checked={!!saved.data}
-                disabled={saved.isPending || keep.isPending}
-                onCheckedChange={(checked) =>
-                  keep.mutate(checked, {
-                    onError: () => toast.add({ title: m.setup_failed(), type: "error" }),
-                  })
-                }
-              />
-              <FieldContent>
-                <FieldLabel htmlFor="keep-token">{m.setup_keep_token()}</FieldLabel>
-                <FieldDescription>{m.setup_keep_token_description()}</FieldDescription>
-              </FieldContent>
-            </Field>
-          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-muted-foreground">{m.zsync_open_description()}</p>
             <Button variant="secondary" onClick={() => setSyncing(true)}>

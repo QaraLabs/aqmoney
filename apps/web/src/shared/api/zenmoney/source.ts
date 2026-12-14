@@ -21,7 +21,32 @@ import {
 import { createDiffClient, type DiffClient, type DiffClientOptions } from "./client";
 import { demoReceipt, fetchReceipt, type ReceiptDetails } from "./receipts";
 import type { Account, DiffPayload, DiffResponse, Transaction } from "./schema";
-import type { AqMoneySignIn, SignIn, SignInStore } from "./storage";
+import type { AqMoneySignIn, ServerLink, SignIn, SignInStore } from "./storage";
+
+/** A ZenMoney session's connection to an AqMoney server, for what syncs between devices. */
+export interface LinkedServer {
+  api: SetupApi;
+  revoke: () => Promise<void>;
+}
+
+export function linkedServer(
+  link: ServerLink,
+  store: { read(): Promise<ServerLink | null>; write(link: ServerLink): Promise<void> },
+  origin: string = globalThis.location.origin,
+): LinkedServer {
+  const { server } = link;
+  const { clientId } = oauthClient(origin);
+  const signed = authorizedFetch(server, clientId, link, {
+    read: async () => (await store.read()) ?? undefined,
+    write: (tokens) => store.write({ server, ...tokens }),
+  });
+  return {
+    api: setupApi(server, { fetch: signed }),
+    revoke: async () => {
+      revokeSignIn(server, clientId, (await store.read())?.refreshToken ?? link.refreshToken);
+    },
+  };
+}
 
 /** What the sync engine needs. */
 export interface SyncSource {

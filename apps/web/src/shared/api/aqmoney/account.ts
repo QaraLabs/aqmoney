@@ -219,9 +219,9 @@ const setupSchema = z.object({
 export type SavedSetup = z.infer<typeof setupSchema>;
 
 /**
- * What the reader chose to keep on an AqMoney server, so another device needs no ZenMoney token typed
- * (/v1/setup). The server takes these calls from the app's own OAuth tokens only, and keeps the token
- * encrypted. Every call goes through `options.fetch` or carries `options.accessToken`.
+ * What the reader keeps on an AqMoney server for their other devices: the ZenMoney token, encrypted there
+ * (/v1/setup), and the app's settings (/v1/preferences). The server takes these calls from the app's own OAuth
+ * tokens only. Every call goes through `options.fetch` or carries `options.accessToken`.
  */
 export function setupApi(server: string, options: Pick<CallOptions, "fetch" | "accessToken">) {
   const url = `${server}/v1/setup`;
@@ -238,6 +238,16 @@ export function setupApi(server: string, options: Pick<CallOptions, "fetch" | "a
     },
     forget: async (): Promise<void> => {
       await call("DELETE", url, undefined, options);
+    },
+    preferences: async (): Promise<Record<string, string>> => {
+      const parsed = z
+        .object({ preferences: z.record(z.string(), z.string()) })
+        .safeParse(await call("GET", `${server}/v1/preferences`, undefined, options));
+      if (!parsed.success) throw new AqMoneyError(502, null);
+      return parsed.data.preferences;
+    },
+    savePreferences: async (values: Record<string, string>): Promise<void> => {
+      await call("PUT", `${server}/v1/preferences`, values, options);
     },
   };
 }

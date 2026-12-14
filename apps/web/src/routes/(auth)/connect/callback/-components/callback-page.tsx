@@ -6,20 +6,17 @@ import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { setupApi, type SavedSetup } from "#/shared/api/aqmoney/account.ts";
-import {
-  finishSignIn,
-  oauthClient,
-  revokeSignIn,
-  type SignInPurpose,
-} from "#/shared/api/aqmoney/oauth.ts";
+import { setupApi } from "#/shared/api/aqmoney/account.ts";
+import { finishSignIn, oauthClient } from "#/shared/api/aqmoney/oauth.ts";
 import {
   InvalidTokenError,
   useConnect,
   useEnableMirror,
+  type ServerLink,
   type SignIn,
 } from "#/shared/api/zenmoney/session.ts";
 import { indexedDbStorage, LocalData } from "#/shared/api/zenmoney/storage.ts";
+import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { aqmoneyErrorMessage, sessionErrorMessage } from "../../../-lib/error-message.ts";
@@ -29,24 +26,32 @@ type Step =
   | { kind: "working" }
   | { kind: "failed"; error: unknown }
   | { kind: "choose"; signIn: AqMoneyTokens }
-  | { kind: "restore"; signIn: AqMoneyTokens; zenmoneyToken: string }
-  | { kind: "done"; purpose: SignInPurpose };
+  | { kind: "restore"; signIn: AqMoneyTokens; zenmoneyToken: string };
 
 type AqMoneyTokens = SignIn & { aqmoney: NonNullable<SignIn["aqmoney"]> };
 
 // Back from the AqMoney server's login page: trade the code for tokens, then open the account. A
-// sign-in made only to save or delete the setup does that and stops. An account with a ZenMoney
-// token saved gets it back: its mirror is turned on again, or, for a ZenMoney setup, the reader
+// sign-in that only connects a ZenMoney session for syncing keeps its tokens and goes back to
+// Settings. An account with a ZenMoney token saved gets it back: its mirror is turned on again, or, for a ZenMoney setup, the reader
 // chooses between the two. A just-created account first offers to import a ZenMoney account into
 // it, or to start empty. The
 // session opening sends the reader on (the connect layout), so this screen only shows progress,
 // the choice, or what went wrong.
-/** The ZenMoney sign-in kept on this device, as the setup to save. */
-async function storedZenMoneySetup(): Promise<SavedSetup> {
+/** Connects the ZenMoney sign-in kept on this device to the server, for syncing. */
+async function connectForSync(link: ServerLink): Promise<void> {
   const stored = await LocalData.open(indexedDbStorage());
   if (!stored || stored.aqmoney) throw new Error("No ZenMoney sign-in on this device");
-  return { backend: "zenmoney", zenmoneyToken: stored.token };
+  await stored.data.writeLink(link);
+  deviceSettingsSync().reset();
 }
+
+/** An AqMoney sign-in as the server link of a ZenMoney session. */
+const linkOf = ({ token, aqmoney }: AqMoneyTokens): ServerLink => ({
+  server: aqmoney.server,
+  accessToken: token,
+  refreshToken: aqmoney.refreshToken,
+  expiresAt: aqmoney.expiresAt,
+});
 
 export function CallbackPage() {
   const connect = useConnect();
@@ -68,19 +73,17 @@ export function CallbackPage() {
         token: tokens.accessToken,
         aqmoney: { server, refreshToken: tokens.refreshToken, expiresAt: tokens.expiresAt },
       };
-      const api = setupApi(server, { accessToken: tokens.accessToken });
       if (purpose) {
-        try {
-          await (purpose === "save" ? api.save(await storedZenMoneySetup()) : api.forget());
-        } finally {
-          revokeSignIn(server, oauthClient(location.origin).clientId, tokens.refreshToken);
-        }
-        setStep({ kind: "done", purpose });
+        await connectForSync(linkOf(signIn));
+        // a full load: it reopens the ZenMoney sign-in kept on this device, now connected
+        location.assign("/settings");
         return;
       }
       if (created) return setStep({ kind: "choose", signIn });
       // an older server, or one out of reach for this call, has nothing to restore
-      const setup = await api.read().catch(() => null);
+      const setup = await setupApi(server, { accessToken: tokens.accessToken })
+        .read()
+        .catch(() => null);
       if (!setup) return connect.mutate(signIn);
       const { backend, zenmoneyToken } = setup;
       if (backend === "zenmoney") return setStep({ kind: "restore", signIn, zenmoneyToken });
@@ -96,17 +99,6 @@ export function CallbackPage() {
   }, [connect, enableMirror]);
 
   if (step.kind === "choose") return <ImportChoice signIn={step.signIn} />;
-  if (step.kind === "done") {
-    return (
-      <>
-        <p role="status">{step.purpose === "save" ? m.setup_saved() : m.setup_forgotten()}</p>
-        {/* a full load: it reopens the ZenMoney sign-in kept on this device */}
-        <Button size="lg" render={<a href="/settings" />} nativeButton={false}>
-          {m.setup_back()}
-        </Button>
-      </>
-    );
-  }
   if (step.kind === "restore" && !connect.isPending && !connect.error) {
     const { signIn, zenmoneyToken } = step;
     return (
@@ -116,18 +108,7 @@ export function CallbackPage() {
         <div className="flex flex-col gap-3">
           <Button
             size="lg"
-            onClick={() =>
-              void connect.mutateAsync({ token: zenmoneyToken }).then(
-                // only ZenMoney is open now: the AqMoney sign-in was for reading the setup
-                () =>
-                  revokeSignIn(
-                    signIn.aqmoney.server,
-                    oauthClient(location.origin).clientId,
-                    signIn.aqmoney.refreshToken,
-                  ),
-                () => {},
-              )
-            }
+            onClick={() => connect.mutate({ token: zenmoneyToken, link: linkOf(signIn) })}
           >
             {m.setup_restore_zenmoney()}
           </Button>

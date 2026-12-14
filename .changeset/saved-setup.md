@@ -3,4 +3,4 @@
 "@aqmoney/server": minor
 ---
 
-You can keep your ZenMoney token on an AqMoney server, encrypted, and sign in to it on another device instead of pasting the token: Settings → Saved setup, or Keep the token on this server for an AqMoney account.
+Your settings can follow you between devices through an AqMoney server, and if you choose, your ZenMoney token too, so there is nothing to paste. Pick what each device syncs in Settings → Sync between devices.

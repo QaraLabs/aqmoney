@@ -67,14 +67,14 @@ export async function codeChallenge(verifier: string): Promise<string> {
   return base64url(new Uint8Array(digest));
 }
 
-/** A sign-in made only to save or delete the saved setup; it opens no session. */
-export type SignInPurpose = "save" | "forget";
+/** A sign-in that connects a ZenMoney session to a server for syncing; it opens no session of its own. */
+export type SignInPurpose = "sync";
 
 const pendingSchema = z.object({
   state: z.string(),
   verifier: z.string(),
   server: z.string(),
-  purpose: z.optional(z.enum(["save", "forget"])),
+  purpose: z.optional(z.literal("sync")),
 });
 export type PendingSignIn = z.infer<typeof pendingSchema>;
 

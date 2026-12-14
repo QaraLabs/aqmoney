@@ -1,8 +1,10 @@
-// GET, PUT and DELETE /v1/setup: ours, not ZenMoney's. The caller's saved setup, which holds their
-// ZenMoney token, so only the web app's own OAuth tokens may reach it: a client the user let read
-// their data here must not get the key to their ZenMoney account with it. Nothing logs a body.
+// /v1/setup and /v1/preferences: ours, not ZenMoney's. What the web app keeps here for the caller's
+// other devices: their ZenMoney token and their settings. Only the web app's own OAuth tokens may
+// reach them: a client the user let read their data here must not get the key to their ZenMoney
+// account with it. Nothing logs a body.
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as HttpRouter from "effect/http/HttpRouter";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
@@ -12,9 +14,19 @@ import * as Auth from "../auth/Auth.ts";
 import * as Authentication from "../auth/Authentication.ts";
 import * as ServerConfig from "../config.ts";
 import * as ZenMoney from "../http/zenmoney.ts";
+import type * as Json from "../json/Json.ts";
+import type * as Database from "../persistence/Database.ts";
 import * as Setup from "./Setup.ts";
 
 const decodeSetup = Schema.decodeUnknownEffect(Setup.SavedSetup);
+
+// Far more settings than the app has, and longer ones.
+const decodePreferences = Schema.decodeUnknownEffect(
+  Schema.Record(
+    Schema.String.pipe(Schema.check(Schema.isMaxLength(64))),
+    Schema.String.pipe(Schema.check(Schema.isMaxLength(16_384))),
+  ).pipe(Schema.check(Schema.isMaxProperties(64))),
+);
 
 const refusal = (status: number, error: string) =>
   HttpServerResponse.jsonUnsafe({ error }, { status });
@@ -38,43 +50,83 @@ const fromWebApp = Effect.fnUntraced(function* (request: HttpServerRequest.HttpS
   return webOrigins.some((origin) => client === `${origin}/api/oauth-client`);
 });
 
-export const layerRoutes = HttpRouter.add(
+type Handler = (
+  user: number,
+  body: Effect.Effect<Json.Members, ZenMoney.BodyTooLarge | ZenMoney.InvalidBody>,
+) => Effect.Effect<
+  HttpServerResponse.HttpServerResponse,
+  ZenMoney.BodyTooLarge | ZenMoney.InvalidBody | Schema.SchemaError | Database.DatabaseError,
+  Setup.Setup
+>;
+
+const noStore = { "Cache-Control": "no-store" };
+const done = HttpServerResponse.empty({ status: 204 });
+
+/** A path of ours, for the web app only, and what each method does there. */
+const route = (path: HttpRouter.PathInput, handlers: { readonly [method: string]: Handler }) =>
   // Every method, so the CORS middleware meets the preflight.
-  "*",
-  "/v1/setup",
-  Effect.fnUntraced(
-    function* (request: HttpServerRequest.HttpServerRequest) {
-      const { method } = request;
-      if (method !== "GET" && method !== "PUT" && method !== "DELETE")
-        return refusal(405, "method_not_allowed");
-      const authentication = yield* Authentication.Authentication;
-      const { user } = yield* authentication.authenticate(request.headers);
-      if (!(yield* fromWebApp(request))) return refusal(403, "web_app_only");
+  HttpRouter.add(
+    "*",
+    path,
+    Effect.fnUntraced(
+      function* (request: HttpServerRequest.HttpServerRequest) {
+        const handler = handlers[request.method];
+        if (handler === undefined) return refusal(405, "method_not_allowed");
+        const authentication = yield* Authentication.Authentication;
+        const { user } = yield* authentication.authenticate(request.headers);
+        if (!(yield* fromWebApp(request))) return refusal(403, "web_app_only");
+        return yield* handler(user, ZenMoney.readJson(request, ZenMoney.smallBody));
+      },
+      Effect.catchTags({
+        Unauthorized: () => Effect.succeed(refusal(401, "unauthorized")),
+        TooManyRequests: () => Effect.succeed(refusal(429, "too_many_requests")),
+        BodyTooLarge: () => Effect.succeed(refusal(413, "invalid_request")),
+        InvalidBody: () => Effect.succeed(refusal(400, "invalid_request")),
+        SchemaError: () => Effect.succeed(refusal(400, "invalid_request")),
+        DatabaseError: (error) => internal(error._tag, error.operation),
+        CurrencyUnavailable: (error) => internal(error._tag),
+      }),
+      Effect.catchCause((cause) => {
+        const defect = Cause.squash(cause);
+        return internal(defect instanceof Error ? defect.name : "defect");
+      }),
+    ),
+  );
+
+export const layerRoutes = Layer.mergeAll(
+  route("/v1/setup", {
+    GET: Effect.fnUntraced(function* (user) {
       const setups = yield* Setup.Setup;
-      if (method === "GET") {
-        return HttpServerResponse.jsonUnsafe(
-          { setup: yield* setups.get(user) },
-          { headers: { "Cache-Control": "no-store" } },
-        );
-      }
-      if (method === "PUT") {
-        const body = yield* ZenMoney.readJson(request, ZenMoney.smallBody);
-        yield* setups.put(user, yield* decodeSetup(body));
-      } else yield* setups.remove(user);
-      return HttpServerResponse.empty({ status: 204 });
-    },
-    Effect.catchTags({
-      Unauthorized: () => Effect.succeed(refusal(401, "unauthorized")),
-      TooManyRequests: () => Effect.succeed(refusal(429, "too_many_requests")),
-      BodyTooLarge: () => Effect.succeed(refusal(413, "invalid_request")),
-      InvalidBody: () => Effect.succeed(refusal(400, "invalid_request")),
-      SchemaError: () => Effect.succeed(refusal(400, "invalid_request")),
-      DatabaseError: (error) => internal(error._tag, error.operation),
-      CurrencyUnavailable: (error) => internal(error._tag),
+      return HttpServerResponse.jsonUnsafe(
+        { setup: yield* setups.get(user) },
+        { headers: noStore },
+      );
     }),
-    Effect.catchCause((cause) => {
-      const defect = Cause.squash(cause);
-      return internal(defect instanceof Error ? defect.name : "defect");
+    PUT: Effect.fnUntraced(function* (user, body) {
+      const setups = yield* Setup.Setup;
+      yield* setups.put(user, yield* decodeSetup(yield* body));
+      return done;
     }),
-  ),
+    DELETE: Effect.fnUntraced(function* (user) {
+      const setups = yield* Setup.Setup;
+      yield* setups.remove(user);
+      return done;
+    }),
+  }),
+  // A value is the app's JSON as text: the server keeps it and reads nothing in it.
+  route("/v1/preferences", {
+    GET: Effect.fnUntraced(function* (user) {
+      const setups = yield* Setup.Setup;
+      const rows = yield* setups.preferences(user);
+      return HttpServerResponse.jsonUnsafe(
+        { preferences: Object.fromEntries(rows.map((row) => [row.key, row.value])) },
+        { headers: noStore },
+      );
+    }),
+    PUT: Effect.fnUntraced(function* (user, body) {
+      const setups = yield* Setup.Setup;
+      yield* setups.putPreferences(user, Object.entries(yield* decodePreferences(yield* body)));
+      return done;
+    }),
+  }),
 );

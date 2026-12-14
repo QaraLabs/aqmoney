@@ -1,4 +1,11 @@
-import { type AnySQLiteColumn, blob, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  type AnySQLiteColumn,
+  blob,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth.ts";
 
@@ -25,3 +32,14 @@ export const savedSetups = sqliteTable("saved_setups", {
   user: integer("user").primaryKey(),
   sealed: blob("sealed", { mode: "buffer" }).notNull(),
 });
+
+/** The web app's settings a user syncs between devices, one JSON value per setting. */
+export const savedPreferences = sqliteTable(
+  "saved_preferences",
+  {
+    user: integer("user").notNull(),
+    key: text("key").notNull(),
+    value: text("value").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.user, table.key] })],
+);

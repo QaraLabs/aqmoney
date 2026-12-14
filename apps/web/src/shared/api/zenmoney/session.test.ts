@@ -114,6 +114,8 @@ function setup(shared?: {
   const syncs: { token: string; dryRun: boolean }[] = [];
   /** The backup files the AqMoney server was asked to restore. */
   const restores: unknown[] = [];
+  /** What a ZenMoney session's server was asked, and what it keeps. */
+  const linked = { saved: null as unknown, revoked: 0 };
   const queryClient = new QueryClient();
   /** Every AqMoney source the session opened: what it was given, and the store it rotates tokens through. */
   const aqmoney: { token: string; aqmoney: AqMoneySignIn; store: SignInStore }[] = [];
@@ -160,6 +162,17 @@ function setup(shared?: {
       };
     },
     zenmoney: zenmoney.client,
+    linkedServer: () => ({
+      api: {
+        read: async () => null,
+        save: async (setup) => void (linked.saved = setup),
+        forget: async () => void (linked.saved = null),
+        preferences: async () => ({}),
+        savePreferences: async () => {},
+      },
+      revoke: async () => void linked.revoked++,
+    }),
+    settings: null,
     demoSource: () => ({
       pull: async (ts) => (ts === 0 ? structuredClone(d) : { serverTimestamp: T0 }),
       push: async (c) => ({ ...structuredClone(c), serverTimestamp: T0 + 1 }),
@@ -186,6 +199,7 @@ function setup(shared?: {
     zenmoney,
     syncs,
     restores,
+    linked,
   };
 }
 
@@ -348,6 +362,31 @@ describe("session", () => {
     expect(collection("transaction")).toBeUndefined();
     expect(() => session.replica()).toThrow(NoSessionError);
     await expect(session.token()).rejects.toBeInstanceOf(NoSessionError);
+  });
+});
+
+describe("a ZenMoney session connected to a server", () => {
+  const link = {
+    server: "https://aq.example",
+    accessToken: "access",
+    refreshToken: "refresh",
+    expiresAt: 1,
+  };
+
+  it("saves its token there, stays connected across a reload, and revokes the link on sign-out", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" }, link);
+    await tab.session.keepToken(true);
+    expect(tab.linked.saved).toEqual({ backend: "zenmoney", zenmoneyToken: "good-token" });
+
+    const again = setup({ storage: tab.storage, server: tab.server });
+    await again.session.probe();
+    expect(again.session.syncServerAtom.get()).toBe(link.server);
+
+    await again.session.signOut();
+    expect(again.linked.revoked).toBe(1);
+    expect(tab.storage.records.size).toBe(0);
   });
 });
 

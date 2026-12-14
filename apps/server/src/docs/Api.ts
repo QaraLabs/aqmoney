@@ -397,6 +397,15 @@ const SetupGroup = HttpApiGroup.make("setup")
       success: HttpApiSchema.NoContent,
       error: [...ourErrors, webAppOnly],
     }).annotate(OpenApi.Summary, "Delete the caller's saved setup"),
+    HttpApiEndpoint.get("preferences", "/v1/preferences", {
+      success: Schema.Struct({ preferences: Schema.Record(Schema.String, Schema.String) }),
+      error: [...ourErrors, webAppOnly],
+    }).annotate(OpenApi.Summary, "Read the caller's synced settings"),
+    HttpApiEndpoint.put("savePreferences", "/v1/preferences", {
+      payload: Schema.Record(Schema.String, Schema.String),
+      success: HttpApiSchema.NoContent,
+      error: [...ourErrors, webAppOnly],
+    }).annotate(OpenApi.Summary, "Set some of the caller's synced settings"),
   )
   .annotate(
     OpenApi.Description,

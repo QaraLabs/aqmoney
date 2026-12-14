@@ -1,0 +1,145 @@
+// Which settings sync, in the groups the reader chooses from, and the device's side of the sync. The choice of groups
+// is each device's own. The reader's server address is left out: a device needs it before it can read anything.
+import {
+  archivedShown,
+  characterKeyShortcuts,
+  collapsedGroups,
+  currencyFormat,
+  hiddenGroups,
+  homePage,
+  panelCollapsed,
+  savingsSet,
+  syncGroupsOff,
+  transactionAccount,
+  transactionColumns,
+  transactionsView,
+  type PersistedAtom,
+} from "#/lib/device-preferences.ts";
+import { changeLocale, localeAtom } from "#/lib/locale.ts";
+import { changeTheme, storedTheme, themeAtom, themePreferences } from "#/lib/theme.ts";
+import { cookieName, isLocale } from "#/shared/i18n/runtime.js";
+
+import { syncItems, type Base, type PreferencesApi, type SyncItem } from "./sync.ts";
+
+const unsubscribeOf = (subscription: { unsubscribe(): void }) => () => subscription.unsubscribe();
+
+const stored = (key: string, preference: PersistedAtom): SyncItem => ({
+  key,
+  read: preference.stored,
+  adopt: preference.adopt,
+  watch: (changed) => unsubscribeOf(preference.atom.subscribe(changed)),
+});
+
+const theme: SyncItem = {
+  key: "theme",
+  fallback: "system",
+  read: storedTheme,
+  adopt: (value) => {
+    const preference = themePreferences.find((p) => p === value);
+    if (preference) changeTheme(preference);
+  },
+  watch: (changed) => unsubscribeOf(themeAtom.subscribe(changed)),
+};
+
+const locale: SyncItem = {
+  key: "locale",
+  read: () => (document.cookie.includes(`${cookieName}=`) ? localeAtom.get() : undefined),
+  adopt: (value) => {
+    if (isLocale(value)) changeLocale(value);
+  },
+  watch: (changed) => unsubscribeOf(localeAtom.subscribe(changed)),
+};
+
+export const SETTING_GROUPS = ["appearance", "entry", "accounts", "layout"] as const;
+export type SettingGroup = (typeof SETTING_GROUPS)[number];
+
+const groups: Record<SettingGroup, readonly SyncItem[]> = {
+  appearance: [
+    theme,
+    locale,
+    stored("currency-format", currencyFormat),
+    stored("home-page", homePage),
+  ],
+  entry: [
+    stored("transaction-account", transactionAccount),
+    stored("character-key-shortcuts", characterKeyShortcuts),
+  ],
+  accounts: [
+    stored("hidden-groups", hiddenGroups),
+    stored("savings-set", savingsSet),
+    stored("collapsed-groups", collapsedGroups),
+    stored("archived-shown", archivedShown),
+  ],
+  layout: [
+    stored("panel-collapsed", panelCollapsed),
+    stored("transactions-view", transactionsView),
+    stored("transaction-columns", transactionColumns),
+  ],
+};
+
+const chosen = () => {
+  const off = syncGroupsOff.atom.get();
+  return SETTING_GROUPS.filter((group) => !off.includes(group)).flatMap((group) => groups[group]);
+};
+
+const BASE_KEY = "qaramoney-sync-base";
+/** A change waits this long, so dragging a column is one request. */
+const SETTLE_MS = 1000;
+
+function readBase(): Base {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(BASE_KEY) ?? "{}");
+    return Object.fromEntries(
+      Object.entries(value ?? {}).filter((entry): entry is [string, string] => {
+        return typeof entry[1] === "string";
+      }),
+    );
+  } catch {
+    return {};
+  }
+}
+
+export interface SettingsSync {
+  run(api: PreferencesApi): Promise<void>;
+  /** Calls `changed`, once things settle, after a setting or the choice of groups changes. */
+  watch(changed: () => void): () => void;
+  /** Forgets what was agreed, so the next round takes the server's values: another account. */
+  reset(): void;
+}
+
+export function deviceSettingsSync(): SettingsSync {
+  // one round at a time: two would each push over what the other just adopted
+  let tail: Promise<unknown> = Promise.resolve();
+  return {
+    run: (api) => {
+      const round = tail.then(async () => {
+        const next = await syncItems(api, chosen(), readBase());
+        localStorage.setItem(BASE_KEY, JSON.stringify(next));
+      });
+      tail = round.catch(() => {});
+      return round;
+    },
+    watch: (changed) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const settle = () => {
+        clearTimeout(timer);
+        timer = setTimeout(changed, SETTLE_MS);
+      };
+      const stops = [
+        ...SETTING_GROUPS.flatMap((group) => groups[group]).map((item) => item.watch(settle)),
+        unsubscribeOf(syncGroupsOff.atom.subscribe(settle)),
+      ];
+      return () => {
+        clearTimeout(timer);
+        for (const stop of stops) stop();
+      };
+    },
+    reset: () => {
+      try {
+        localStorage.removeItem(BASE_KEY);
+      } catch {
+        // blocked storage keeps no base either
+      }
+    },
+  };
+}

@@ -2,7 +2,7 @@ import { createAtom } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
 // The colour theme: the reader's stored choice, or the system's when they never chose one. The
-// choice lives in localStorage on this device only. The `dark` class on <html> is what the
+// choice lives in localStorage, and syncs between devices if the reader asks (shared/settings-sync). The `dark` class on <html> is what the
 // stylesheet reads (see `@custom-variant dark` in styles.css).
 
 export const themePreferences = ["system", "dark", "light"] as const;
@@ -39,6 +39,12 @@ function readPreference(): ThemePreference {
     // Storage can be blocked (private modes, site settings). The system theme still applies.
     return "system";
   }
+}
+
+/** The theme picked on this device; undefined while it follows the system without having picked. */
+export function storedTheme(): ThemePreference | undefined {
+  const preference = readPreference();
+  return preference === "system" ? undefined : preference;
 }
 
 function isDark(preference: ThemePreference): boolean {

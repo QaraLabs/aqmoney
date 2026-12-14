@@ -67,10 +67,9 @@ const call = Effect.fnUntraced(function* (
   method: "GET" | "PUT" | "DELETE",
   bearer: string,
   body?: unknown,
+  path = "/v1/setup",
 ) {
-  const request = HttpClientRequest.make(method)("/v1/setup").pipe(
-    HttpClientRequest.bearerToken(bearer),
-  );
+  const request = HttpClientRequest.make(method)(path).pipe(HttpClientRequest.bearerToken(bearer));
   const response = yield* HttpClient.execute(
     body === undefined ? request : HttpClientRequest.bodyJsonUnsafe(request, body),
   );
@@ -141,6 +140,25 @@ it.layer(layer)("saved setup", (it) => {
       assert.strictEqual(changed.status, 204);
       const again = yield* accessToken(webApp, "m@example.com");
       assert.strictEqual(saved(yield* call("GET", again)), null);
+    }),
+  );
+
+  it.effect("merges synced settings by key, for the web app only", () =>
+    Effect.gen(function* () {
+      yield* signUp("p@example.com");
+      const mine = yield* accessToken(webApp, "p@example.com");
+      const other = yield* accessToken(thirdParty, "p@example.com");
+      const path = "/v1/preferences";
+      yield* call("PUT", mine, { theme: '"dark"', locale: '"ru"' }, path);
+      yield* call("PUT", mine, { theme: '"light"' }, path);
+
+      const read = yield* call("GET", mine, undefined, path);
+      assert.deepStrictEqual(JSON.parse(read.text).preferences, {
+        theme: '"light"',
+        locale: '"ru"',
+      });
+      assert.strictEqual((yield* call("GET", other, undefined, path)).status, 403);
+      assert.strictEqual((yield* call("PUT", mine, { theme: 1 }, path)).status, 400);
     }),
   );
 });

@@ -26,13 +26,13 @@ import {
 } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
+import { DeviceSyncCard } from "#/features/device-sync/index.ts";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { MembersCard } from "#/features/members/index.ts";
 import { SignOutDialog } from "#/features/sign-out/index.ts";
 import { SyncSummary } from "#/features/sync-status/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
 import { RestoreBackupCard } from "#/features/restore-backup/index.ts";
-import { SavedSetupCard } from "#/features/saved-setup/index.ts";
 import { ZenMoneyLink } from "#/features/zenmoney-link/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
@@ -156,7 +156,7 @@ export function SettingsPage() {
           </CardContent>
         </Card>
 
-        {!demo && !aqmoney && <SavedSetupCard />}
+        {!demo && <DeviceSyncCard />}
 
         {aqmoney && <MembersCard />}
 

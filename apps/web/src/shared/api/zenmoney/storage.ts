@@ -4,7 +4,8 @@
 //
 // Records: 'sign-in' (the token, an id that changes with every sign-in, and for an AqMoney server its address and
 // refresh token; without them the token is ZenMoney's), 'mirror' (only while "Also write to ZenMoney" is on: the
-// ZenMoney token and what is needed to map rows to it, see mirror.ts), 'cursor' (the server timestamp the rows are
+// ZenMoney token and what is needed to map rows to it, see mirror.ts), 'sync' (only for a ZenMoney sign-in that syncs
+// settings: the AqMoney server and its tokens), 'cursor' (the server timestamp the rows are
 // current to), 'outbox' (the saves made while the server could not be reached and not yet pushed, as the payloads
 // they will be pushed as), and one 'collection:<name>' per synced collection, each holding the collection's rows whole.
 //
@@ -59,6 +60,7 @@ export class SignedOutError extends Error {
 
 const SIGN_IN = "sign-in";
 const MIRROR = "mirror";
+const LINK = "sync";
 const CURSOR = "cursor";
 const OUTBOX = "outbox";
 const collectionKey = (name: EntityName) => `collection:${name}`;
@@ -89,6 +91,15 @@ const mirrorSchema = z.object({
 });
 /** "Also write to ZenMoney" is on: where the app's pushes to an AqMoney server are also sent. */
 export type MirrorRecord = z.infer<typeof mirrorSchema>;
+
+const linkSchema = z.object({
+  server: z.string(),
+  accessToken: z.string(),
+  refreshToken: z.string(),
+  expiresAt: z.number(),
+});
+/** A ZenMoney session's AqMoney server, where its settings sync. */
+export type ServerLink = z.infer<typeof linkSchema>;
 
 /** What signs the requests: a ZenMoney token, or an AqMoney server's tokens. */
 export interface SignIn {
@@ -138,13 +149,17 @@ export class LocalData {
   /** The stored sign-in, or undefined when this device has none. */
   static async open(
     storage: DataStorage,
-  ): Promise<({ data: LocalData; mirror: MirrorRecord | null } & SignIn) | undefined> {
+  ): Promise<
+    ({ data: LocalData; mirror: MirrorRecord | null; link: ServerLink | null } & SignIn) | undefined
+  > {
     const parsed = signInSchema.safeParse(await storage.read(SIGN_IN));
     if (!parsed.success) return undefined;
     const { id, token, aqmoney } = parsed.data;
     const mirror = mirrorSchema.safeParse(await storage.read(MIRROR));
+    const data = new LocalData(storage, id);
     return {
-      data: new LocalData(storage, id),
+      data,
+      link: await data.readLink(),
       mirror: mirror.success ? mirror.data : null,
       token,
       ...(aqmoney ? { aqmoney } : {}),
@@ -175,6 +190,18 @@ export class LocalData {
   writeMirror(mirror: MirrorRecord | null): Promise<void> {
     return this.serial(async () => {
       if (!(await this.storage.commit(new Map([[MIRROR, mirror]]), { guard: this.guard() })))
+        throw new SignedOutError();
+    });
+  }
+
+  async readLink(): Promise<ServerLink | null> {
+    return linkSchema.safeParse(await this.storage.read(LINK)).data ?? null;
+  }
+
+  /** Keeps the server link, or (null) drops it, unless this sign-in was replaced meanwhile. */
+  writeLink(link: ServerLink | null): Promise<void> {
+    return this.serial(async () => {
+      if (!(await this.storage.commit(new Map([[LINK, link]]), { guard: this.guard() })))
         throw new SignedOutError();
     });
   }

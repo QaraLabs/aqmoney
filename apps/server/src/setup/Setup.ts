@@ -11,7 +11,7 @@ import * as Schema from "effect/Schema";
 import { open, seal } from "../banks/seal.ts";
 import * as ServerConfig from "../config.ts";
 import * as Database from "../persistence/Database.ts";
-import { savedSetups } from "../persistence/schema/users.ts";
+import { savedPreferences, savedSetups } from "../persistence/schema/users.ts";
 
 /** What a user keeps here: where the web app's data is, and the ZenMoney token it needs. */
 export const SavedSetup = Schema.Struct({
@@ -25,7 +25,7 @@ const encode = Schema.encodeSync(Stored);
 const decode = Schema.decodeUnknownOption(Stored);
 
 /**
- * Each user's saved setup, sealed with a key derived from the auth secret, so a copy of the
+ * Each user's synced settings, and their saved setup, sealed with a key derived from the auth secret, so a copy of the
  * database alone does not give a token away. A changed secret makes what is kept unreadable, and
  * it reads as nothing saved.
  */
@@ -35,6 +35,18 @@ export class Setup extends Context.Service<
     readonly get: (user: number) => Effect.Effect<SavedSetup | null, Database.DatabaseError>;
     readonly put: (user: number, setup: SavedSetup) => Effect.Effect<void, Database.DatabaseError>;
     readonly remove: (user: number) => Effect.Effect<void, Database.DatabaseError>;
+    /** The user's synced settings, each value as the JSON text it was saved as. */
+    readonly preferences: (
+      user: number,
+    ) => Effect.Effect<
+      ReadonlyArray<{ readonly key: string; readonly value: string }>,
+      Database.DatabaseError
+    >;
+    /** Sets the settings given and leaves the others, so two devices do not undo each other. */
+    readonly putPreferences: (
+      user: number,
+      values: ReadonlyArray<readonly [key: string, json: string]>,
+    ) => Effect.Effect<void, Database.DatabaseError>;
   }
 >()("aqmoney/server/setup/Setup") {}
 
@@ -74,7 +86,31 @@ const make = Effect.gen(function* () {
       .pipe(Database.failed("delete a saved setup"));
   });
 
-  return Setup.of({ get, put, remove });
+  const preferences = Effect.fn("Setup.preferences")(function* (user: number) {
+    return yield* db
+      .select({ key: savedPreferences.key, value: savedPreferences.value })
+      .from(savedPreferences)
+      .where(eq(savedPreferences.user, user))
+      .pipe(Database.failed("read synced settings"));
+  });
+
+  const putPreferences = Effect.fn("Setup.putPreferences")(function* (
+    user: number,
+    values: ReadonlyArray<readonly [key: string, json: string]>,
+  ) {
+    yield* Effect.forEach(values, ([key, value]) =>
+      db
+        .insert(savedPreferences)
+        .values({ user, key, value })
+        .onConflictDoUpdate({
+          target: [savedPreferences.user, savedPreferences.key],
+          set: { value },
+        })
+        .pipe(Database.failed("save a synced setting")),
+    );
+  });
+
+  return Setup.of({ get, put, remove, preferences, putPreferences });
 });
 
 export const layer = Layer.effect(Setup, make);
