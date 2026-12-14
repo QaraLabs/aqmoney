@@ -6,6 +6,8 @@ import { cn } from "cn";
 // currency's code after it, the same size so they read as one amount. The sign comes from the
 // editor's kind, not from the text: what is typed is always the plain amount.
 //
+// On a touch screen the caret alone shows the focus: the keypad under the form types in it.
+//
 //   <AmountInput sign="+" tone="income" currency="KZT" value={text} onChange={…} />
 
 const amountInputVariants = cva("type-display", {
@@ -37,7 +39,7 @@ function AmountInput({
     <div
       data-slot="amount-input"
       className={cn(
-        "flex max-w-full items-baseline justify-center gap-2 rounded-2xl px-3 ring-2 ring-transparent transition-colors duration-100 focus-within:ring-ring has-aria-invalid:ring-destructive",
+        "flex max-w-full items-baseline justify-center gap-2 rounded-2xl px-3 ring-2 ring-transparent transition-colors duration-100 pointer-fine:focus-within:ring-ring has-aria-invalid:ring-destructive",
         className,
       )}
     >
@@ -51,6 +53,8 @@ function AmountInput({
         inputMode="decimal"
         autoComplete="off"
         spellCheck={false}
+        // as wide as its text where `field-sizing` is not supported yet (Safari before 26)
+        size={String(props.value ?? props.defaultValue ?? "").length || 1}
         className={cn(
           "max-w-full min-w-[1ch] bg-transparent tabular-nums outline-none [field-sizing:content] placeholder:text-faint",
           amountInputVariants({ tone }),

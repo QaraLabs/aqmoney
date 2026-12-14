@@ -33,6 +33,8 @@ const buttonVariants = cva(
         icon: "size-control",
         "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-control-sm",
+        // a key of the amount keypad: shorter on a short screen, so the form above it keeps its room
+        key: "h-[clamp(2.25rem,6dvh,3rem)] w-full text-xl font-normal tabular-nums active:bg-selected [&_svg:not([class*='size-'])]:size-6",
         "icon-lg": "size-12 [&_svg:not([class*='size-'])]:size-6",
       },
     },

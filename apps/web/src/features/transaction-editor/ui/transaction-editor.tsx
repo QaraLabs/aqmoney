@@ -32,6 +32,7 @@ import {
 } from "#/components/ui/collapsible.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
+import { Keypad, typeKey } from "#/components/money/keypad.tsx";
 import { MerchantGlyph, MerchantLogo } from "#/components/merchant-glyph.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import {
@@ -98,14 +99,16 @@ import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
-import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
+import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { categorySide, isUndated } from "#/lib/ledger.ts";
 import { currencyFormat, hiddenGroups, transactionAccount } from "#/lib/device-preferences.ts";
 import { formatDate, formatDateTime, formatTime } from "#/lib/format-date.ts";
+import type { KeypadKey } from "#/lib/keypad.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { foldPayee, payeeMatch, websiteDomain } from "#/lib/merchant-usage.ts";
 import {
   amountInputText,
+  decimalMark,
   evaluateAmount,
   formatMoney,
   impliedQuote,
@@ -179,14 +182,16 @@ export function problemMessage(problem: EditorProblem): string {
   }
 }
 
-/** Whether a typed amount is a sum to work out rather than a plain number. */
+/** The amount every kind starts with: what the keypad types in first. */
+const AMOUNT_ID = "editor-amount";
 /** As many suggestions as the tiles can ever show. */
 const SUGGESTIONS = 8;
 /** History older than a year no longer says what the reader buys: its votes have faded to nothing. */
 const suggestionsSince = (now: Date) =>
   new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
 
-const isExpression = (text: string) => /[+\-*/×÷()]/.test(text.trim().replace(/^[-−]/, ""));
+/** Whether a typed amount is a sum to work out rather than a plain number. */
+const isExpression = (text: string) => /[+\-−*/×÷()]/.test(text.trim().replace(/^[-−]/, ""));
 
 /**
  * The editor for the transaction `open` names, or a new one for "new": a copy of `copy` when it is
@@ -337,7 +342,20 @@ function EditorForm({
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
   const hidden = useSelector(hiddenGroups.atom);
-  const touchPrimary = useTouchPrimary();
+  const phone = useMediaQuery("(max-width: 639px)");
+  // On a touch screen amounts are typed on the form's own keypad, under the fields and over Save,
+  // where the system's would cover both. It is there while an amount is the last thing typed in
+  // (`typing`, its field's id) and gives its room to the other rows once a text field is.
+  const touch = useMediaQuery("(pointer: coarse)");
+  const [typing, setTyping] = useState<string | null>(focusAmount ? AMOUNT_ID : null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const keypad = touch && typing !== null;
+  const typeAmount = (key: KeypadKey) => {
+    // a change of kind can take the field away; every kind has the first one
+    const field = (id: string) => formRef.current?.querySelector<HTMLInputElement>(`#${id}`);
+    const input = field(typing ?? AMOUNT_ID) ?? field(AMOUNT_ID);
+    if (input) typeKey(input, key);
+  };
   const caps = useShortcutCaps();
   const save = useSaveTransactionWithPayee();
   const savePlan = useSavePlan();
@@ -423,6 +441,9 @@ function EditorForm({
     const candidate = transactionFrom(result.draft, undefined, ledger.user.id);
     return canSplit(candidate) ? candidate : null;
   }, [original, kind, values, ledger]);
+  // a saved row that cannot be shared out has no Split; a new one gets it with its amount
+  const offersSplit =
+    (kind === "expense" || kind === "income") && (!original || splitCandidate !== null);
   // a split shares out the saved row, so it is offered for the receipt the row was saved with
   const savedReceipt = original?.qrCode ? parseReceipt(original.qrCode) : null;
   // Lent and Borrowed are offered when there is a debt account to write them to
@@ -586,11 +607,16 @@ function EditorForm({
   };
 
   /** "= 1 900 ₸" under an amount while it is a sum to work out. */
-  const resultOf = (text: string, instrument: InstrumentId, id: string) => {
+  const resultOf = (
+    text: string,
+    instrument: InstrumentId,
+    id: string,
+    onUse: (text: string) => void,
+  ) => {
     const units = evaluateAmount(text);
     if (!isExpression(text) || units === null) return null;
-    return (
-      <FieldDescription id={id} className="text-center">
+    const result = (
+      <>
         ={" "}
         <Amount
           value={{ units, instrument }}
@@ -598,6 +624,23 @@ function EditorForm({
           tone="muted"
           size="label"
         />
+      </>
+    );
+    // the keypad has no "=": a press on the result takes it as the amount, to go on from
+    return touch ? (
+      <Button
+        id={id}
+        type="button"
+        variant="quiet"
+        size="xs"
+        className="mx-auto"
+        onClick={() => onUse(amountInputText(units, locale))}
+      >
+        {result}
+      </Button>
+    ) : (
+      <FieldDescription id={id} className="text-center">
+        {result}
       </FieldDescription>
     );
   };
@@ -661,15 +704,22 @@ function EditorForm({
 
   return (
     <form
+      ref={formRef}
       noValidate
-      className="flex min-h-0 flex-1 flex-col"
+      // on a phone the sheet is one height, whatever the kind and the keypad, so nothing jumps
+      className="flex min-h-0 flex-1 flex-col max-sm:h-[94dvh] max-sm:flex-initial"
       aria-label={original ? m.editor_title_edit() : m.editor_title_new()}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
+      onFocus={({ target }) => {
+        if (target instanceof HTMLInputElement && target.inputMode === "none") setTyping(target.id);
+        // an aria-hidden input is a select's own, not one to type in
+        else if (target.matches("input:not([aria-hidden]), textarea")) setTyping(null);
+      }}
     >
-      <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-4">
+      <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-4 max-sm:pt-3 max-sm:pb-1">
         {/* the head names the editor and holds its menu and close; the kind is the form's first field */}
         <h2 className="mr-auto min-w-0 truncate type-title">
           {original ? m.editor_title_edit() : m.editor_title_new()}
@@ -782,11 +832,12 @@ function EditorForm({
                   const error = errorOf(field.state.meta.errors);
                   return (
                     <Field data-invalid={error ? true : undefined}>
-                      <FieldLabel htmlFor="editor-amount" className="sr-only">
+                      <FieldLabel htmlFor={AMOUNT_ID} className="sr-only">
                         {m.editor_amount_sent()}
                       </FieldLabel>
                       <AmountRow
-                        id="editor-amount"
+                        touch={touch}
+                        id={AMOUNT_ID}
                         code={codeOf(instrumentOf(values.from))}
                         autoFocus={focusAmount}
                         value={field.state.value}
@@ -801,6 +852,7 @@ function EditorForm({
                           field.state.value,
                           instrumentOf(values.from),
                           "editor-amount-result",
+                          changeAmount,
                         )
                       )}
                     </Field>
@@ -858,6 +910,7 @@ function EditorForm({
                         {m.editor_amount_received()}
                       </FieldLabel>
                       <AmountRow
+                        touch={touch}
                         id="editor-received"
                         code={codeOf(instrumentOf(values.to))}
                         placeholder={
@@ -876,6 +929,7 @@ function EditorForm({
                           field.state.value,
                           instrumentOf(values.to),
                           "editor-received-result",
+                          field.handleChange,
                         )
                       )}
                     </Field>
@@ -900,36 +954,57 @@ function EditorForm({
                 {(field) => {
                   const error = errorOf(field.state.meta.errors);
                   return (
-                    <Field data-invalid={error ? true : undefined} className="items-center py-3">
-                      <FieldLabel htmlFor="editor-amount" className="sr-only">
+                    <Field
+                      data-invalid={error ? true : undefined}
+                      className="relative items-center py-3 pointer-coarse:pt-1 pointer-coarse:pb-7"
+                    >
+                      <FieldLabel htmlFor={AMOUNT_ID} className="sr-only">
                         {m.editor_amount()}
                       </FieldLabel>
-                      <AmountInput
-                        id="editor-amount"
-                        // the first thing to type when the editor opens
-                        autoFocus={focusAmount}
-                        sign={kind === "income" || kind === "borrowed" ? "+" : "−"}
-                        tone={kind === "income" ? "income" : debt ? "transfer" : "plain"}
-                        currency={codeOf(amountInstrument)}
-                        placeholder="0"
-                        value={field.state.value}
-                        onChange={(event) => changeAmount(event.target.value)}
-                        onBlur={field.handleBlur}
-                        aria-invalid={error ? true : undefined}
-                        aria-describedby="editor-amount-result"
-                      />
-                      {touchPrimary && (
-                        <CalculatorBar
+                      <div className="relative max-sm:px-10">
+                        {phone && offersSplit && (
+                          <Button
+                            type="button"
+                            variant="quiet"
+                            size="icon"
+                            aria-label={m.split_action()}
+                            disabled={!splitCandidate || unsure}
+                            className="absolute inset-y-0 left-0 my-auto -ml-2"
+                            onClick={() => setDialog("split")}
+                          >
+                            <ArrowsSplitIcon />
+                          </Button>
+                        )}
+                        <AmountInput
+                          id={AMOUNT_ID}
+                          // the first thing to type when the editor opens
+                          autoFocus={focusAmount}
+                          inputMode={touch ? "none" : "decimal"}
+                          sign={kind === "income" || kind === "borrowed" ? "+" : "−"}
+                          tone={kind === "income" ? "income" : debt ? "transfer" : "plain"}
+                          currency={codeOf(amountInstrument)}
+                          placeholder="0"
                           value={field.state.value}
-                          locale={locale}
-                          onChange={changeAmount}
+                          onChange={(event) => changeAmount(event.target.value)}
+                          onBlur={field.handleBlur}
+                          aria-invalid={error ? true : undefined}
+                          aria-describedby="editor-amount-result"
                         />
-                      )}
-                      {error ? (
-                        <FieldError className="text-center">{error}</FieldError>
-                      ) : (
-                        resultOf(field.state.value, amountInstrument, "editor-amount-result")
-                      )}
+                      </div>
+                      {/* on a touch screen the line under the amount is always kept, so the rows
+                          below do not move as a sum is typed */}
+                      <div className="empty:hidden pointer-coarse:absolute pointer-coarse:inset-x-0 pointer-coarse:bottom-0 pointer-coarse:flex pointer-coarse:justify-center">
+                        {error ? (
+                          <FieldError className="text-center">{error}</FieldError>
+                        ) : (
+                          resultOf(
+                            field.state.value,
+                            amountInstrument,
+                            "editor-amount-result",
+                            changeAmount,
+                          )
+                        )}
+                      </div>
                     </Field>
                   );
                 }}
@@ -967,6 +1042,7 @@ function EditorForm({
                             : m.editor_charged_expense({ currency: code })}
                         </FieldLabel>
                         <AmountRow
+                          touch={touch}
                           id="editor-charged"
                           lead={kind === "income" ? m.editor_credited() : m.editor_charged()}
                           code={code}
@@ -991,26 +1067,27 @@ function EditorForm({
                 <form.Field name="categories">
                   {(field) => (
                     <div className="flex flex-col gap-1 py-1">
-                      <div className="flex min-h-control-sm items-center justify-between">
-                        <span className="type-label text-muted-foreground">
-                          {m.editor_category()}
-                        </span>
-                        {/* a saved row that cannot be shared out has no Split; a new one gets it
-                            with its amount */}
-                        {(!original || splitCandidate) && (
-                          <Button
-                            type="button"
-                            variant="quiet"
-                            size="sm"
-                            disabled={!splitCandidate || unsure}
-                            className="-mr-2"
-                            onClick={() => setDialog("split")}
-                          >
-                            <ArrowsSplitIcon data-icon="inline-start" />
-                            {m.split_action()}
-                          </Button>
-                        )}
-                      </div>
+                      {/* a phone's tiles need no heading; their Split is beside the amount */}
+                      {!phone && (
+                        <div className="flex min-h-control-sm items-center justify-between">
+                          <span className="type-label text-muted-foreground">
+                            {m.editor_category()}
+                          </span>
+                          {offersSplit && (
+                            <Button
+                              type="button"
+                              variant="quiet"
+                              size="sm"
+                              disabled={!splitCandidate || unsure}
+                              className="-mr-2"
+                              onClick={() => setDialog("split")}
+                            >
+                              <ArrowsSplitIcon data-icon="inline-start" />
+                              {m.split_action()}
+                            </Button>
+                          )}
+                        </div>
+                      )}
                       <EditorCategories
                         ledger={ledger}
                         options={categories}
@@ -1034,6 +1111,8 @@ function EditorForm({
                             }
                           },
                         }}
+                        tiles={phone}
+                        onBrowse={() => setTyping(null)}
                         onValueChange={field.handleChange}
                       />
                     </div>
@@ -1074,39 +1153,6 @@ function EditorForm({
               </Field>
             )}
           </form.Field>
-
-          {canRepeat && (
-            <Field>
-              <FieldLabel htmlFor="editor-repeat" className="sr-only">
-                {m.plan_repeat()}
-              </FieldLabel>
-              <Select
-                items={REPEATS.map((r) => ({ value: r, label: repeatLabel[r]() }))}
-                value={repeat}
-                onValueChange={(next: Repeat | null) => next && setRepeat(next)}
-              >
-                <SelectTrigger id="editor-repeat" variant="filled" className="w-full">
-                  <SelectValue>
-                    {(value: Repeat) => (
-                      <>
-                        <RepeatIcon />
-                        {repeatLabel[value]()}
-                      </>
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  <SelectGroup>
-                    {REPEATS.map((r) => (
-                      <SelectItem key={r} value={r}>
-                        {repeatLabel[r]()}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
 
           {kind !== "transfer" && (
             <form.Field name="payee">
@@ -1211,6 +1257,39 @@ function EditorForm({
             )}
           </form.Field>
 
+          {canRepeat && (
+            <Field>
+              <FieldLabel htmlFor="editor-repeat" className="sr-only">
+                {m.plan_repeat()}
+              </FieldLabel>
+              <Select
+                items={REPEATS.map((r) => ({ value: r, label: repeatLabel[r]() }))}
+                value={repeat}
+                onValueChange={(next: Repeat | null) => next && setRepeat(next)}
+              >
+                <SelectTrigger id="editor-repeat" variant="filled" className="w-full">
+                  <SelectValue>
+                    {(value: Repeat) => (
+                      <>
+                        <RepeatIcon />
+                        {repeatLabel[value]()}
+                      </>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  <SelectGroup>
+                    {REPEATS.map((r) => (
+                      <SelectItem key={r} value={r}>
+                        {repeatLabel[r]()}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+
           {receipt ? (
             <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-muted p-4">
               <div className="flex items-center gap-3">
@@ -1307,6 +1386,7 @@ function EditorForm({
       </div>
 
       <div className="px-6 pt-3 pb-5 max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {keypad && <Keypad decimalMark={decimalMark(locale)} onKey={typeAmount} className="pb-2" />}
         <Button type="submit" className="w-full" disabled={save.isPending}>
           {save.isPending && <Spinner data-icon="inline-start" />}
           {m.editor_save()}
@@ -1484,6 +1564,7 @@ function AmountRow({
   invalid,
   placeholder,
   autoFocus,
+  touch,
 }: {
   id: string;
   code: string;
@@ -1494,6 +1575,8 @@ function AmountRow({
   invalid: boolean;
   placeholder?: string;
   autoFocus?: boolean;
+  /** Typed on the form's keypad, not the system's. */
+  touch: boolean;
 }) {
   return (
     <InputGroup variant="filled">
@@ -1504,7 +1587,7 @@ function AmountRow({
       )}
       <InputGroupInput
         id={id}
-        inputMode="decimal"
+        inputMode={touch ? "none" : "decimal"}
         autoComplete="off"
         spellCheck={false}
         autoFocus={autoFocus}
@@ -1605,60 +1688,3 @@ interface Option {
 const labelOf = (options: readonly Option[], value: string) =>
   options.find((option) => option.value === value)?.label ??
   (value.startsWith("payee:") ? value.slice("payee:".length) : "");
-
-const CALC_OPS = [
-  { label: "+", insert: "+" },
-  { label: "−", insert: "-" },
-  { label: "×", insert: "*" },
-  { label: "÷", insert: "/" },
-] as const;
-
-/** Touch-friendly arithmetic operator strip so math expressions work with a numeric keypad. */
-function CalculatorBar({
-  value,
-  locale,
-  onChange,
-}: {
-  value: string;
-  locale: string;
-  onChange: (next: string) => void;
-}) {
-  const appendOp = (op: string) => {
-    const trimmed = value.trimEnd();
-    if (!trimmed) return;
-    if (/[+\-*/×÷]$/.test(trimmed)) onChange(trimmed.slice(0, -1) + op);
-    else onChange(`${trimmed}${op}`);
-  };
-  const evaluated = evaluateAmount(value);
-  const canEval = isExpression(value) && evaluated !== null;
-  return (
-    <div className="flex items-center justify-center gap-1.5 pt-1">
-      {CALC_OPS.map((op) => (
-        <Button
-          key={op.insert}
-          type="button"
-          variant="secondary"
-          size="xs"
-          className="min-w-9 font-medium"
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={() => appendOp(op.insert)}
-        >
-          {op.label}
-        </Button>
-      ))}
-      <Button
-        type="button"
-        variant="secondary"
-        size="xs"
-        disabled={!canEval}
-        className="min-w-9 font-medium"
-        onPointerDown={(event) => event.preventDefault()}
-        onClick={() => {
-          if (evaluated !== null) onChange(amountInputText(evaluated, locale));
-        }}
-      >
-        =
-      </Button>
-    </div>
-  );
-}

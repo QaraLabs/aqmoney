@@ -252,7 +252,8 @@ Three zones, left to right:
 - **New transaction on a phone.** One 48px primary button with a plus floats over the bottom
   right corner of the screen, 16px from the side and 12px above the bar, on every screen but
   Settings (with Categories and Payees) and the token. It opens the editor as the bottom sheet,
-  so adding is one tap from anywhere and the bar keeps its five screens. It is a floating layer
+  one height (94% of the screen) whatever its kind and keypad, so nothing jumps,
+  and adding is one tap from anywhere and the bar keeps its five screens. It is a floating layer
   and takes the shadow (`Button`, `floating`). A page ends 60px lower under it, so the last card
   or row scrolls clear of the button. Transactions does not repeat New in its own rows on a phone.
 - **The phone page.** Each screen is a `Page` (`components/page.tsx`) that runs to the screen's
@@ -714,6 +715,14 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     row under the amount, since it decides that. Changing it to an account in another currency asks
     about the amount already typed ("This account is in USD. Is 500 $ right?" with Keep it) and
     Save waits for an answer, which typing another amount or going back gives too.
+  - On a touch screen amounts are typed on the form's own keypad (`Keypad`), docked over Save. The
+    system's would cover the fields and Save, and has no arithmetic. Digits are filled keys, ÷ × − +
+    an outlined column at their end; a key acts as it is touched, thousands are grouped as they are
+    typed, and holding Delete clears the amount. There is no "=": the result under the amount is
+    always worked out, and a press on it takes it as the amount. The line it stands on is kept, so
+    nothing below moves. The keypad is there while an amount is being typed, through a press on any
+    other control; typing in a text field, or opening All, gives its room to the rows. The focus is
+    the caret alone there, with no ring round the large amount.
   - A purchase in another currency is rare, so it is under Details, the last row: Paid in another
     currency picks the currency, the amount is then in it and a "Charged" row (suggested from the
     rate) takes what the account paid. An entry that has them shows both without opening anything.
@@ -738,12 +747,15 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     the first tap where nothing hovers, and is picked on the next. While a search is typed the
     columns give way to one list of what matches, a subcategory by its full "Food › Groceries"
     name. All, on the `selected` fill while open, or Esc folds it.
+  - On a phone the categories are tiles instead, five to a row the width of the form: four
+    categories, each its icon in a 40px chip over its name, then All. They have no heading, and
+    Split is an icon at the start of the amount's line.
   - Then a stack of filled rows (the `filled` variant of select, input group and the date
     picker: the raised fill, no border, no label over it, the label kept for screen readers), each
     with a leading mark, as the account is (its logo and name, the balance after the edit muted at the
     end, dots when its group is hidden): the date (the time the row was made muted at the end; inside the field's end a small
     quiet Yesterday button (muted ink, no border) that sets it in one press and is gone once yesterday is the date),
-    the payee or the person, the comment, then Scan receipt or the receipt itself.
+    the payee or the person, the comment, Repeats on a new one, then Scan receipt or the receipt itself.
   - The payee list marks each payee as an account is marked, in a 32px slot: its logo at 24px
     (its website's icon, for the website its name or the bank's wording names), else a shop glyph,
     or a person for someone only ever named on debts, bare in muted ink. The chosen payee's logo

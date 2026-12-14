@@ -2,6 +2,7 @@ import {
   CaretDownIcon,
   CaretUpIcon,
   CheckIcon,
+  DotsThreeIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   XIcon,
@@ -37,6 +38,8 @@ type OptionsById = ReadonlyMap<string, CategoryOption>;
 
 /** How many categories sit beside All; a transaction with more than that shows all of its own. */
 const OFFERED = 3;
+/** The same for a phone's row of tiles. */
+const OFFERED_TILES = 4;
 /** Grid columns in the full visual category picker. */
 const GRID_COLS = 4;
 
@@ -50,7 +53,8 @@ export interface RefundSwitchProps {
 // then the list's own order while there is no history, and the chosen ones are always among them
 // (ZenMoney keeps several on a transaction; the first is the category reports count it under).
 // A pill is a toggle: a press picks its category, another drops it. While the pointer or the focus
-// is on the row its order holds, so a pill never moves from under a press. All unfolds a visual
+// is on the row its order holds, so a pill never moves from under a press. On a phone they are four
+// tiles the width of the form, an icon over its name, each wide enough for a thumb. All unfolds a visual
 // 4-column icon grid (`CategoryBrowser`) with inline subcategory trays, quick category creation,
 // and search.
 export function EditorCategories({
@@ -60,6 +64,8 @@ export function EditorCategories({
   value,
   side,
   refundSwitch,
+  tiles = false,
+  onBrowse,
   onValueChange,
 }: {
   ledger: Ledger;
@@ -71,6 +77,10 @@ export function EditorCategories({
   side: "expense" | "income";
   /** Optional Expense / Refund (or Income / Refund) switch inside the category picker. */
   refundSwitch?: RefundSwitchProps;
+  /** A phone's row: tiles in place of pills. */
+  tiles?: boolean;
+  /** All was opened: the grid needs the room. */
+  onBrowse?: () => void;
   onValueChange: (value: string[]) => void;
 }) {
   const byId = useMemo<OptionsById>(() => new Map(options.map((o) => [o.value, o])), [options]);
@@ -85,18 +95,22 @@ export function EditorCategories({
   const pills = offeredCategories(
     (held ?? ranked).filter((id) => byId.has(id)),
     value.filter((id) => byId.has(id)),
-    OFFERED,
+    tiles ? OFFERED_TILES : OFFERED,
   );
   const hold = () => setHeld((current) => current ?? pills);
   const toggle = (id: string) =>
     onValueChange(value.includes(id) ? value.filter((other) => other !== id) : [...value, id]);
+  const browse = (open: boolean) => {
+    setBrowsing(open);
+    if (open) onBrowse?.();
+  };
 
   return (
     <div className="flex flex-col gap-2">
       <div
         role="group"
         aria-label={m.editor_category()}
-        className="flex flex-wrap gap-1.5"
+        className={tiles ? "grid grid-cols-5 gap-1" : "flex flex-wrap gap-1.5"}
         onPointerEnter={hold}
         onPointerLeave={(event) =>
           !event.currentTarget.contains(document.activeElement) && setHeld(null)
@@ -106,6 +120,20 @@ export function EditorCategories({
       >
         {pills.map((id) => {
           const tag = ledger.tagsById.get(id);
+          if (tiles)
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={value.includes(id)}
+                aria-label={byId.get(id)?.label}
+                className={tile({ chosen: value.includes(id) })}
+                onClick={() => toggle(id)}
+              >
+                {tag && <CategoryMark tag={tag} ledger={ledger} size="default" />}
+                <span className="w-full truncate">{byId.get(id)?.title}</span>
+              </button>
+            );
           return (
             <Toggle
               key={id}
@@ -130,19 +158,36 @@ export function EditorCategories({
             </Toggle>
           );
         })}
-        <Toggle
-          ref={more}
-          type="button"
-          variant="outline"
-          size="xs"
-          pressed={browsing}
-          aria-label={m.editor_category_all()}
-          aria-expanded={browsing}
-          aria-controls={browsing ? browserId : undefined}
-          onPressedChange={setBrowsing}
-        >
-          {m.editor_category_more()}
-        </Toggle>
+        {tiles ? (
+          <button
+            ref={more}
+            type="button"
+            aria-label={m.editor_category_all()}
+            aria-expanded={browsing}
+            aria-controls={browsing ? browserId : undefined}
+            className={tile({ chosen: browsing })}
+            onClick={() => browse(!browsing)}
+          >
+            <IconChip>
+              <DotsThreeIcon />
+            </IconChip>
+            <span className="w-full truncate">{m.editor_category_more()}</span>
+          </button>
+        ) : (
+          <Toggle
+            ref={more}
+            type="button"
+            variant="outline"
+            size="xs"
+            pressed={browsing}
+            aria-label={m.editor_category_all()}
+            aria-expanded={browsing}
+            aria-controls={browsing ? browserId : undefined}
+            onPressedChange={browse}
+          >
+            {m.editor_category_more()}
+          </Toggle>
+        )}
       </div>
       {browsing && (
         <CategoryBrowser
