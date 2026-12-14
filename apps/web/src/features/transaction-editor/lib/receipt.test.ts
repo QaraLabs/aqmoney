@@ -4,7 +4,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { toUnits } from "#/lib/money.ts";
 
-import { FRAME_HOSTS, parseReceipt, receiptFrameUrl } from "./receipt";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+
+import { FRAME_HOSTS, parseReceipt, receiptFrameUrl, sameRegister } from "./receipt";
 
 describe("receipt QR", () => {
   it("reads a Kazakh operator link", () => {
@@ -15,6 +17,7 @@ describe("receipt QR", () => {
       total: toUnits(4240),
       date: "2026-11-03",
       time: "20:03",
+      register: "620504504203",
       url: code,
     });
   });
@@ -22,12 +25,44 @@ describe("receipt QR", () => {
   it("reads a Russian query string, which has no page", () => {
     expect(
       parseReceipt(" t=20240101T1205&s=1234.56&fn=7380440700000000&i=123&fp=456&n=1 "),
-    ).toMatchObject({ total: toUnits(1234.56), date: "2024-01-01", time: "12:05", url: null });
+    ).toMatchObject({
+      total: toUnits(1234.56),
+      date: "2024-01-01",
+      time: "12:05",
+      register: "7380440700000000",
+      url: null,
+    });
   });
 
   it("refuses a QR that is not a receipt", () => {
     expect(parseReceipt("https://example.com/menu")).toBeNull();
     expect(parseReceipt("hello")).toBeNull();
+  });
+
+  it("finds the latest payee of the same cash register", () => {
+    const qr = (register: string, i: number) =>
+      `https://consumer.wofd.kz/?i=${i}&f=${register}&s=100.00&t=20261103T200341`;
+    const row = (id: string, date: string, rest: Partial<Transaction>) =>
+      ({
+        id,
+        date,
+        created: 1,
+        deleted: false,
+        payee: null,
+        merchant: null,
+        ...rest,
+      }) as Transaction;
+    const history = [
+      row("old", "2026-10-01", { qrCode: qr("111", 1), merchant: "aboba" }),
+      row("named", "2026-11-01", { qrCode: qr("111", 2), merchant: "small" }),
+      row("no payee", "2026-11-02", { qrCode: qr("111", 3) }),
+      row("deleted", "2026-11-03", { qrCode: qr("111", 4), merchant: "x", deleted: true }),
+      row("other", "2026-11-04", { qrCode: qr("222", 5), merchant: "magnum" }),
+      row("no receipt", "2026-11-05", { qrCode: null, merchant: "magnum" }),
+    ];
+    const find = (register: string) => sameRegister(parseReceipt(qr(register, 9))!, history)?.id;
+    expect(find("111")).toBe("named");
+    expect(find("333")).toBeUndefined();
   });
 
   it("frames only the operators that allow it, over https", () => {

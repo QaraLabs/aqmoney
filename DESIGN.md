@@ -787,6 +787,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   all, or in a new tab when the operator refuses frames; a Russian one has no page, so only its total is known. Split shares an expense or income out
   into parts with their own amount, category and comment: what the parts leave stays on the
   original, shown live, and the receipt sits beside the parts when it has a page.
+  Scanning fills in the amount and the date, and the payee when an earlier receipt came from the
+  same cash register, under the name it was saved with. A payee already chosen stays. For a shop not
+  scanned before, the suggestion at the payee's end is the seller the receipt names, never a guess
+  from history.
 - **Merge.** The opposite of split: ticked transactions become one. A checkbox covers a row's
   chip on hover or keyboard focus and stays on a ticked row; the others keep their chip (`X` ticks the current
   row, `Esc` clears). Shift with a click on a row or its box, or `⇧X`, ticks every row from
