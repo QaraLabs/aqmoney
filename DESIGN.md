@@ -701,15 +701,15 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Editor.** Compact, one column. Its head is the title ("New transaction", "Edit
   transaction"). The form's first field is the kind, a full-width segmented control, so changing
   it is one press: Expense, Income, Transfer, Debt. Debt is ZenMoney's two
-  debts; a small Lent / Borrowed segmented control sits over its amount. At the header's end a
+  debts; Lent and Borrowed are two pills where the other kinds have their categories, and as tall,
+  so changing the kind, or typing the first digit, never moves the amount or the rows. At the header's end a
   More menu when editing (Duplicate; then the row menu's filters, the list narrowed to this payee,
   category or each account; then Delete), and the close ×. Lent and Borrowed are ZenMoney's debts,
   a transfer to or from the debt account naming the person as the payee, so they show in the
   accounts panel's Owe me and I owe; they are offered only when there is a debt account, and the
   person is required.
-  - Expense, income and debts lead with the amount: large, centred, signed (− for money out, + in
-    the income colour for income, debts in the transfer colour, as their rows are), with the
-    currency's code beside it. It accepts math (`1200+350*2`) and shows `= 1 900 ₸` under it while
+  - Expense, income and debts lead with the amount: large, centred, in plain ink with no sign,
+    since the kind over it says which way the money goes, with the currency's code beside it. It accepts math (`1200+350*2`) and shows `= 1 900 ₸` under it while
     the text is a sum. The code is the account's currency. The account is the first
     row under the amount, since it decides that. Changing it to an account in another currency asks
     about the amount already typed ("This account is in USD. Is 500 $ right?" with Keep it) and

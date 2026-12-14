@@ -954,24 +954,16 @@ function EditorParts() {
   return (
     <Example
       title="Editor"
-      caption="Signed amount, category chips, filled rows, an invalid one last; a touch screen's keypad."
+      caption="Amount, category chips, filled rows, an invalid one last; a touch screen's keypad."
       className="lg:col-span-2"
     >
       <div ref={editor} className="flex w-full max-w-96 flex-col gap-2">
         <div className="flex flex-col items-center gap-3 py-3">
           <AmountInput
             aria-label="Amount"
-            sign="−"
             currency="KZT"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
-          />
-          <AmountInput
-            aria-label="Income"
-            sign="+"
-            tone="income"
-            currency="KZT"
-            defaultValue="650 000"
           />
           <div className="flex flex-wrap items-center justify-center gap-2">
             <FilterChip>

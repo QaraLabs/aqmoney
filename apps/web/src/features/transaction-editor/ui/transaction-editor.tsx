@@ -179,6 +179,8 @@ export function problemMessage(problem: EditorProblem): string {
   }
 }
 
+/** The categories, or which way a debt goes: the same room for both. */
+const categoriesBlock = "flex flex-col gap-1 py-1 max-sm:px-4 max-sm:py-3";
 /** The amount every kind starts with: what the keypad types in first. */
 const AMOUNT_ID = "editor-amount";
 /** As many suggestions as the pills can ever show. */
@@ -706,13 +708,6 @@ function EditorForm({
   // the amount over the rest of the form; on a wide screen a transfer has its amounts in rows
   const amountField = (
     <>
-      {debt && (
-        <form.Field name="kind">
-          {(field) => (
-            <EditorDebtSide value={kind} onValueChange={field.handleChange} className="mx-auto" />
-          )}
-        </form.Field>
-      )}
       <form.Field name="amount">
         {(field) => {
           const error = errorOf(field.state.meta.errors);
@@ -755,14 +750,6 @@ function EditorForm({
                   // the first thing to type when the editor opens
                   autoFocus={focusAmount}
                   inputMode={touch ? "none" : "decimal"}
-                  sign={
-                    kind === "transfer"
-                      ? undefined
-                      : kind === "income" || kind === "borrowed"
-                        ? "+"
-                        : "−"
-                  }
-                  tone={kind === "income" ? "income" : debt ? "transfer" : "plain"}
                   currency={currencyOfAmount}
                   placeholder="0"
                   value={field.state.value}
@@ -847,10 +834,23 @@ function EditorForm({
   );
   const categoriesField = (
     <Fragment key="categories">
-      {!debt && (
+      {debt ? (
+        <form.Field name="kind">
+          {(field) => (
+            <div className={categoriesBlock}>
+              {!phone && (
+                <div className="flex min-h-control-sm items-center">
+                  <span className="type-label text-muted-foreground">{m.editor_debt()}</span>
+                </div>
+              )}
+              <EditorDebtSide value={kind} onValueChange={field.handleChange} phone={phone} />
+            </div>
+          )}
+        </form.Field>
+      ) : (
         <form.Field name="categories">
           {(field) => (
-            <div className="flex flex-col gap-1 py-1 max-sm:px-4 max-sm:py-3">
+            <div className={categoriesBlock}>
               {/* a phone's pills need no heading; their Split is beside the amount */}
               {!phone && (
                 <div className="flex min-h-control-sm items-center justify-between">
