@@ -338,6 +338,28 @@ describe("replica (ported store semantics)", () => {
     expect(replica.list("budget")).toHaveLength(count("budget") - before);
   });
 
+  it("a deleted plan takes its payments with it, saved here or pulled", async () => {
+    const marker = d.reminderMarker?.[0];
+    const other = d.reminderMarker?.find((m) => m.reminder !== marker?.reminder);
+    if (!marker || !other) {
+      throw new Error("fixture has two plans");
+    }
+    const deletion = (id: string) => [{ id, object: "reminder", user: 1, stamp: 0 }];
+    const base = fixtureSource(d);
+    let pulled = false;
+    const replica = createReplica({
+      pull: async (ts) =>
+        pulled ? { serverTimestamp: T0 + 10, deletion: deletion(other.reminder) } : base.pull(ts),
+      push: base.push,
+    });
+    await replica.sync();
+    await replica.save({ deletion: deletion(marker.reminder) });
+    expect(replica.collections.reminderMarker.has(marker.id)).toBe(false);
+    pulled = true;
+    await replica.sync();
+    expect(replica.collections.reminderMarker.has(other.id)).toBe(false);
+  });
+
   it.skipIf(typeof navigator === "undefined" || !navigator.locks)(
     "two replicas (tabs) never talk to the server at the same time",
     async () => {

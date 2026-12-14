@@ -748,6 +748,9 @@ scenario("scheduled payments", (mcp) =>
     yield* mcp.bad("delete", { scheduleIds: [missing] }, "unknown schedule");
 
     // Stopping a schedule deletes its planned payments and keeps the processed one.
+    const dropped = (yield* mcp.stored("reminderMarker")).filter(
+      (marker) => marker["reminder"] === id && marker["state"] === "planned",
+    );
     const stopped = yield* mcp.ok("delete", { scheduleIds: [id] });
     assert.deepStrictEqual(list(stopped["schedules"])[0], {
       id,
@@ -760,6 +763,14 @@ scenario("scheduled payments", (mcp) =>
       (marker) => marker["reminder"] === id && marker["state"] === "planned",
     );
     assert.strictEqual(yield* plannedLeft, 0);
+    // Each removed payment has a tombstone, which is what tells a client that holds it.
+    const again = yield* mcp.ok("delete", {
+      scheduledTransactionIds: dropped.map((marker) => marker["id"]),
+    });
+    assert.isNotEmpty(dropped);
+    for (const result of list(again["scheduledTransactions"])) {
+      assert.strictEqual(members(result)["status"], "already_deleted");
+    }
     assert.lengthOf(data(yield* mcp.ok("list_scheduled_transactions", { state: "processed" })), 1);
     yield* mcp.ok("list_scheduled_transactions", {});
     assert.strictEqual(yield* plannedLeft, 0);

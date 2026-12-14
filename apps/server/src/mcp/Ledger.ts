@@ -315,7 +315,11 @@ const make = Effect.gen(function* () {
         if (Object.values(writes).every((items) => items.length === 0)) return;
         for (const reset of forget) reset();
         hidden = undefined;
-        yield* sync.push(space, yield* Effect.orDie(encodeWrites(writes)), { user: caller.user });
+        // A tool removes payments the app already holds, so it must be told about each.
+        yield* sync.push(space, yield* Effect.orDie(encodeWrites(writes)), {
+          user: caller.user,
+          tombstoneMarkers: true,
+        });
       }),
       requestId: (requestId, kind, n) => {
         const hash = createHash("sha256")
