@@ -1,5 +1,41 @@
 # @aqmoney/web
 
+## 1.10.0
+
+### Minor Changes
+
+- 12a3ed6: Breakdown can show a quarter or a year as well as a month, with the comparison and the strip of periods following.
+- 059ac79: Adding a transaction is quicker. The amount takes the account's currency, up to three likely categories sit under it, and a routine such as the same bus fare leads them. Split is in one place.
+- b3834da: Settings → Export now also saves your accounts, categories and payees as CSV, and a full backup as one JSON file, made in your browser. A new AqMoney account can be restored from such a file right after signing up, and the server writes the same file at `GET /v1/export` and reads it at `POST /v1/import/backup`.
+- 19fe098: AqMoney can be installed as an app and opens offline. Changes made without a connection are kept and sent when it returns, a new version is offered with a Reload button, and the install shortcuts add an expense or an income in one tap.
+- c3046bf: The app and the server sign-in pages are now in Kazakh, and the tenge is named «казахстанский теңге» in Russian.
+- 2495b36: Link a planned operation to a payment already in your transaction history.
+- cf96df9: You can sign in to your own AqMoney server: pick Own server on the sign-in screen and enter its address. Ours stays the choice under AqMoney.
+- 8e98637: Adding a transaction on a phone works as it does in ZenMoney's app: the whole screen, Save at the top, the likely categories as pills, and a keypad with + − × ÷ = that never covers the form. The currency of a purchase is picked beside its amount, a receipt is scanned from the payee's row, and Repeats is the last row.
+- e14566d: Plans has a Schedule with every planned operation, missed ones on top, and a calendar that moves through it. Transactions now lists only what was recorded, so its Upcoming and Missed tabs and the Summary are gone.
+- e16fa20: Overview shows upcoming payments beside transactions. Pick categories to compare their spending lines. Spending and net worth tooltips now show the total first, and the spending forecast includes the month-end balance.
+- 6398c40: A scanned receipt fills in its shop: the name you gave it last time, when it is from the same cash register, or else the seller named on the receipt as a suggestion.
+- 6b606ac: Savings lists each account with its own balance. Open one to see what it is worth, its history and what changed it.
+- b08b21f: Scan receipt is one tap away on a phone: a small button over New transaction.
+- bac166f: Several people can now share one AqMoney account, like ZenMoney's family users. The main user adds members in Settings → Members, each with their own login. An account can be made personal in its balance dialog, and then its transactions are hidden from everyone else, on the server too, so `/v8/diff/`, export and the MCP tools show a member only the general accounts and their own. Money can still be transferred into another member's personal account, and each transaction shows who entered it.
+- 516bb5b: One Filter for Transactions, Overview, Breakdown and Trends. Pick several accounts and categories, or leave some out, and see every filter as a chip you can remove. It replaces Scope, and it stays in the link. Comparing with another month is now off until you choose a comparison in the period picker. Breakdown’s Optional only switch is in Filter.
+- 7e40120: Right-click a transaction in any list to duplicate, filter or delete it, with Undo. Several selected transactions can be deleted at once.
+- c1b2a35: Trends shows a forecast of your balance and savings against what is left on loans, for 6 months to 5 years ahead, and the month the first covers the second.
+- 4b59281: Click an account's balance in the accounts panel to set what it actually holds, with an adjustment transaction in the category you pick, or without one.
+- e6979bf: Adds a visual 4-column category icon grid with inline subcategory trays, quick category creation, and Refund switch in the transaction editor; a touch calculator operator bar, one-tap suggested payee chip, and create-time split; a today pace marker on budget bars, a monthly plan trajectory burn-up chart with safe-to-spend, and a monthly payment calendar; an accounts balance structure and currency distribution dialog; analytics account/category exclusions, spend-share comparisons, and interactive anomaly highlighting; plus receipt badges in transaction rows and an "Accounts in balance" filter.
+
+### Patch Changes
+
+- 5d8d229: Chart tooltips are easier to read: one text size, the total first and its parts below.
+- 5cd6da6: A deleted or stopped plan's payments now disappear from the app, including ones removed through MCP. Sign out and in once to clear any already left behind.
+- c1aeb79: The transaction editor suggests categories as you type a payee, even a half-typed or differently worded one, and with a category chosen it lists the places you used in it first.
+- 04ebbb0: Savings hides archived accounts in the Accounts list until you press Show archived.
+- 7108bae: Read calendar controls, notifications, errors, and PWA install details in the language selected in AqMoney.
+- ba8d187: Overview spending forecast now includes both dated future transactions and remaining category budgets; new transactions support a configurable default account, instant amount focus, bottom-sheet account pickers on phones, and better category/payee suggestions; and the installed app automatically updates to new releases without needing a browser cache reset.
+- 7108bae: Show the app update button after the editor closes so it can be used by mouse or keyboard.
+- eaa6351: Hide archived accounts and categories by default while preserving historical totals and names.
+- 305868b: When ZenMoney deletes something that is still here, the sync button shows a dot and opens the review when pressed.
+
 ## 1.9.0
 
 ### Minor Changes
