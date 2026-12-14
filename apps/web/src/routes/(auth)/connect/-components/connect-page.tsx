@@ -24,11 +24,12 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { sessionErrorMessage } from "../../-lib/error-message.ts";
 import { AqMoneySignIn } from "./aqmoney-sign-in.tsx";
+import { OwnServerSignIn } from "./own-server-sign-in.tsx";
 
 const TOKEN_PAGE = "https://zerro.app/token";
 const authRoute = getRouteApi("/(auth)");
 const connectRoute = getRouteApi("/(auth)/connect/");
-const BACKENDS = ["zenmoney", "aqmoney"] as const;
+const BACKENDS = ["zenmoney", "aqmoney", "server"] as const;
 
 // Sign in: where the data is kept, ZenMoney or an AqMoney server, then that one's sign-in, then
 // the demo as a quiet line. The choice is in the URL, so a reload or Back from the server keeps it.
@@ -47,7 +48,7 @@ export function ConnectPage() {
           value={backend}
           onValueChange={(next) =>
             void navigate({
-              search: (prev) => ({ ...prev, backend: next === "aqmoney" ? next : undefined }),
+              search: (prev) => ({ ...prev, backend: next === "zenmoney" ? undefined : next }),
               replace: true,
             })
           }
@@ -59,8 +60,13 @@ export function ConnectPage() {
           <ToggleGroupItem value="aqmoney" className="min-w-0 flex-1">
             {m.connect_backend_aqmoney()}
           </ToggleGroupItem>
+          <ToggleGroupItem value="server" className="min-w-0 flex-1">
+            {m.connect_backend_server()}
+          </ToggleGroupItem>
         </SegmentedControl>
-        {backend === "aqmoney" ? <AqMoneySignIn /> : <ZenMoneySignIn />}
+        {backend === "zenmoney" && <ZenMoneySignIn />}
+        {backend === "aqmoney" && <AqMoneySignIn />}
+        {backend === "server" && <OwnServerSignIn />}
         <FieldDescription className="text-center">
           {m.connect_demo_lead()}{" "}
           <Link to="/demo" search={{ redirect: returnTo }}>

@@ -26,17 +26,17 @@ export function AqMoneySignIn() {
         </Alert>
       )}
       <div className="flex flex-col gap-3">
-        <Button size="lg" disabled={go.isPending} onClick={() => go.mutate("login")}>
-          {go.isPending && go.variables === "login" && <Spinner data-icon="inline-start" />}
+        <Button size="lg" disabled={go.isPending} onClick={() => go.mutate({ page: "login" })}>
+          {go.isPending && go.variables.page === "login" && <Spinner data-icon="inline-start" />}
           {m.connect_submit()}
         </Button>
         <Button
           variant="outline"
           size="lg"
           disabled={go.isPending}
-          onClick={() => go.mutate("create")}
+          onClick={() => go.mutate({ page: "create" })}
         >
-          {go.isPending && go.variables === "create" && <Spinner data-icon="inline-start" />}
+          {go.isPending && go.variables.page === "create" && <Spinner data-icon="inline-start" />}
           {m.connect_create_account()}
         </Button>
       </div>
