@@ -72,12 +72,18 @@ export class Sync extends Context.Service<
      * ZenMoney's own data can hold several debt accounts, for one; only creating a second one
      * through a diff is refused (probe 200). `user` makes it a write of that user of the space,
      * under the rules of shared access, where an object they may not change fails the push; without
-     * it the write is the server's own and every account is open to it.
+     * it the write is the server's own and every account is open to it. `tombstoneMarkers` records
+     * each removed reminder marker: ZenMoney sends nothing for one (probe 320), so a client that
+     * holds it would keep it.
      */
     readonly push: (
       space: number,
       payload: { readonly [kind: string]: ReadonlyArray<unknown> },
-      options?: { readonly mirror?: boolean; readonly user?: number },
+      options?: {
+        readonly mirror?: boolean;
+        readonly user?: number;
+        readonly tombstoneMarkers?: boolean;
+      },
     ) => Effect.Effect<void, ValidationError | ServerError | Conflict | Database.DatabaseError>;
     /** The accounts personal to someone other than the caller (sync/access.ts). */
     readonly hidden: (
@@ -103,6 +109,8 @@ interface Run {
   readonly strict: boolean;
   /** The objects are a copy of a ZenMoney account's, taken as they are (see `push`). */
   readonly mirror: boolean;
+  /** A removed reminder marker leaves a tombstone (see `push`). */
+  readonly tombstoneMarkers: boolean;
   /** Accounts whose balance must be recomputed. */
   readonly touched: Set<string>;
   /** Accounts the client wrote in this request. */
@@ -1179,6 +1187,7 @@ const make = Effect.gen(function* () {
     if (marker === undefined) return;
     yield* unlinkMarkers(run, [id]);
     yield* documents.remove(run.space, "reminderMarker", id);
+    if (run.tombstoneMarkers) yield* tombstone(run, "reminderMarker", id);
     if (!run.mirror) yield* pruneReminder(run, marker.reminder);
   });
 
@@ -1391,6 +1400,7 @@ const make = Effect.gen(function* () {
     clientTime: number | undefined,
     strict: boolean,
     mirror = false,
+    tombstoneMarkers = false,
   ) {
     const users = yield* usersOf(space);
     const hidden = viewer === undefined ? new Set<string>() : yield* hiddenTo(space, viewer, users);
@@ -1407,6 +1417,7 @@ const make = Effect.gen(function* () {
         offset: clientTime === undefined ? 0 : now - clientTime,
         strict,
         mirror,
+        tombstoneMarkers,
         touched: new Set(),
         pushed: new Set(),
         budgets: new Set(),
@@ -1441,14 +1452,25 @@ const make = Effect.gen(function* () {
     push: Effect.fn("Sync.push")(function* (
       space: number,
       payload: unknown,
-      options?: { readonly mirror?: boolean; readonly user?: number },
+      options?: {
+        readonly mirror?: boolean;
+        readonly user?: number;
+        readonly tombstoneMarkers?: boolean;
+      },
     ) {
       // Through JSON text, so numbers are read the way a request's are.
       const body = Json.parse(Json.stringify(payload));
       if (!Json.isMembers(body)) return;
       yield* documents.transaction(
         Effect.gen(function* () {
-          const run = yield* start(space, options?.user, undefined, true, options?.mirror);
+          const run = yield* start(
+            space,
+            options?.user,
+            undefined,
+            true,
+            options?.mirror,
+            options?.tombstoneMarkers,
+          );
           yield* apply(run, body);
         }),
       );

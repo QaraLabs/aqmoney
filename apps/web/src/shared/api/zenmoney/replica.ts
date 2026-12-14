@@ -170,6 +170,24 @@ export interface Replica {
 }
 
 type Row = Readonly<Record<string, unknown>>;
+
+/** Rows the server removes along with another, sending no deletion for them: each names its owner. */
+const OWNERS: Partial<Record<EntityName, { readonly object: string; readonly field: string }>> = {
+  budget: { object: "tag", field: "tag" },
+  reminderMarker: { object: "reminder", field: "reminder" },
+};
+const OWNED_NAMES = ["budget", "reminderMarker"] as const;
+type Orphaned = (name: EntityName, row: Row) => boolean;
+
+function orphanedBy(
+  deletions: ReadonlyArray<{ readonly object: string; readonly id: string }> = [],
+): Orphaned {
+  const gone = new Set(deletions.map((d) => `${d.object} ${d.id}`));
+  return (name, row) => {
+    const owner = OWNERS[name];
+    return owner !== undefined && gone.has(`${owner.object} ${String(row[owner.field])}`);
+  };
+}
 type Feed<T extends Row> = Parameters<SyncConfig<T, string>["sync"]>[0];
 
 /**
@@ -485,11 +503,11 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     for (const d of diff.deletion ?? []) {
       if (!isEntityName(d.object)) continue;
       tables[d.object].remove(d.id);
-      // a deleted category's budgets are dead; ZenMoney only drops them on a later full sync
-      if (d.object === "tag") {
-        for (const [key, b] of tables.budget.current())
-          if (b.tag === d.id) tables.budget.remove(key);
-      }
+    }
+    const orphaned = orphanedBy(diff.deletion);
+    for (const name of OWNED_NAMES) {
+      for (const [key, row] of tables[name].current())
+        if (orphaned(name, row)) tables[name].remove(key);
     }
     const changed = new Set<EntityName>();
     for (const name of ENTITY_NAMES) if (tables[name].commit()) changed.add(name);
@@ -576,26 +594,23 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     for (const d of stamped.deletion ?? []) {
       if (!isEntityName(d.object)) continue;
       tables[d.object].drop(d.id);
-      // a category deletion also drops its budgets (see apply)
-      if (d.object === "tag") {
-        for (const [key, b] of tables.budget.collection.entries())
-          if (b.tag === d.id) tables.budget.drop(key);
-      }
+    }
+    const orphaned = orphanedBy(stamped.deletion);
+    for (const name of OWNED_NAMES) {
+      for (const [key, row] of tables[name].collection.entries())
+        if (orphaned(name, row)) tables[name].drop(String(key));
     }
   }
 
   /** Makes the tables show the outbox's saves over the confirmed rows, and publishes the collections they touch. */
   function showOutbox(touched: Iterable<EntityName>): void {
-    const deletedTags = new Set<string>();
-    for (const payload of outbox) {
-      for (const d of payload.deletion ?? []) if (d.object === "tag") deletedTags.add(d.id);
-    }
-    for (const name of ENTITY_NAMES) queueOf(name, deletedTags);
+    const orphaned = orphanedBy(outbox.flatMap((payload) => payload.deletion ?? []));
+    for (const name of ENTITY_NAMES) queueOf(name, orphaned);
     publish(new Set(touched));
   }
 
   /** What the outbox does to one table: rows put, and rows gone. */
-  function queueOf<K extends EntityName>(name: K, deletedTags: ReadonlySet<string>): void {
+  function queueOf<K extends EntityName>(name: K, orphaned: Orphaned): void {
     const table: Table<Entities[K]> = tables[name];
     const put = new Map<string, Entities[K]>();
     const drop = new Set<string>();
@@ -612,19 +627,17 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
         drop.add(d.id);
       }
     }
-    // a deleted category takes its budgets with it (see showSave)
-    if (name === "budget" && deletedTags.size > 0) {
-      const gone = (row: Row) => deletedTags.has(String(row.tag));
-      for (const [key, row] of table.rows) if (gone(row)) drop.add(key);
-      for (const [key, row] of put) if (gone(row)) put.delete(key);
-    }
+    for (const [key, row] of table.rows) if (orphaned(name, row)) drop.add(key);
+    for (const [key, row] of put) if (orphaned(name, row)) put.delete(key);
     table.setQueued(put, drop);
   }
 
   const namesOf = (payload: DiffPayload): EntityName[] => {
     const names = ENTITY_NAMES.filter((name) => (payload[name]?.length ?? 0) > 0);
     // a deleted category takes its budgets with it
-    if (payload.deletion?.some((d) => d.object === "tag")) names.push("budget");
+    for (const name of OWNED_NAMES) {
+      if (payload.deletion?.some((d) => d.object === OWNERS[name]?.object)) names.push(name);
+    }
     for (const d of payload.deletion ?? []) if (isEntityName(d.object)) names.push(d.object);
     return names;
   };
