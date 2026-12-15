@@ -161,6 +161,7 @@ export const layerProbeAuth = Layer.succeed(
             }
           : undefined,
       ),
+    tokenClient: () => Effect.die("The recordings have no OAuth client"),
     createUser: () => Effect.die("The recordings sign nobody up"),
     setPassword: () => Effect.die("The recordings change no password"),
     deleteUser: () => Effect.die("The recordings delete no login"),

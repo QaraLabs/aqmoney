@@ -35,7 +35,7 @@ export const layerServer = (fetch?: Parameters<typeof layerAuth>[0], publicUrl =
     Layer.provide(layerZenMoney),
     Layer.provideMerge(layerApi),
     Layer.provideMerge(Layer.mergeAll(layerAuth(fetch), Suggest.layerTagSuggester)),
-    Layer.provide(Database.layer),
+    Layer.provideMerge(Database.layer),
     Layer.provideMerge(NodeHttpServer.layerTest),
     Layer.provide(layerConfig(publicUrl)),
     Layer.provide(NodeServices.layer),

@@ -65,6 +65,7 @@ const layerAuth = Layer.succeed(
           ? { id: "tester", email: "tester@example.invalid", currency: "KZT", countryCode: null }
           : undefined,
       ),
+    tokenClient: () => Effect.die("These tests have no OAuth client"),
     createUser: () => Effect.die("These tests sign nobody up"),
     setPassword: () => Effect.die("These tests change no password"),
     deleteUser: () => Effect.die("These tests delete no login"),

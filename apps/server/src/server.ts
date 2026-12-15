@@ -30,6 +30,8 @@ import * as Rates from "./rates/Rates.ts";
 import * as ReceiptsHttp from "./receipts/http.ts";
 import * as Receipts from "./receipts/Receipts.ts";
 import * as ServerLogger from "./serverLogger.ts";
+import * as SetupHttp from "./setup/http.ts";
+import * as Setup from "./setup/Setup.ts";
 import * as SuggestHttp from "./suggest/http.ts";
 import * as Suggest from "./suggest/Suggest.ts";
 import * as Documents from "./sync/Documents.ts";
@@ -54,6 +56,7 @@ const layerRoutes = Layer.mergeAll(
     BackupHttp.layerRoutes,
     BanksHttp.layerRoutes,
     MembersHttp.layerRoutes,
+    SetupHttp.layerRoutes,
   ).pipe(Layer.provide(Http.layerCors)),
   // ZenMoney's, with ZenMoney's own CORS and its 404 for everything else.
   SyncHttp.layerRoutes,
@@ -98,6 +101,7 @@ export const layerApi = Layer.mergeAll(
   layerBanks,
   layerReceipts,
   Members.layer,
+  Setup.layer,
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(Users.layer, RateLimiter.layer)),
   Layer.provideMerge(Layer.mergeAll(Sync.layer, Dictionary.layer)),

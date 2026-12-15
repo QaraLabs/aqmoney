@@ -1,5 +1,5 @@
 // The AqMoney calls that are not ZenMoney's protocol: copying a ZenMoney account or a backup file into a new
-// one, syncing both ways with that account afterwards, and the members who share the account. All answer errors as `{"error": code}`, and browsers may call
+// one, syncing both ways with that account afterwards, the members who share the account, and the saved setup. All answer errors as `{"error": code}`, and browsers may call
 // them from the origins the server was told of (AQMONEY_WEB_ORIGINS).
 import { z } from "zod/mini";
 
@@ -34,7 +34,7 @@ const errorSchema = z.object({
 });
 
 async function call(
-  method: "GET" | "POST" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   url: string,
   body: unknown,
   {
@@ -210,3 +210,45 @@ export function membersApi(server: string, options: Pick<CallOptions, "fetch">) 
   };
 }
 export type MembersApi = ReturnType<typeof membersApi>;
+
+const setupSchema = z.object({
+  /** Where the app keeps the data: ZenMoney, or the server that keeps this. */
+  backend: z.enum(["zenmoney", "aqmoney"]),
+  zenmoneyToken: z.string().check(z.minLength(1)),
+});
+export type SavedSetup = z.infer<typeof setupSchema>;
+
+/**
+ * What the reader keeps on an AqMoney server for their other devices: the ZenMoney token, encrypted there
+ * (/v1/setup), and the app's settings (/v1/preferences). The server takes these calls from the app's own OAuth
+ * tokens only. Every call goes through `options.fetch` or carries `options.accessToken`.
+ */
+export function setupApi(server: string, options: Pick<CallOptions, "fetch" | "accessToken">) {
+  const url = `${server}/v1/setup`;
+  return {
+    read: async (): Promise<SavedSetup | null> => {
+      const parsed = z
+        .object({ setup: z.nullable(setupSchema) })
+        .safeParse(await call("GET", url, undefined, options));
+      if (!parsed.success) throw new AqMoneyError(502, null);
+      return parsed.data.setup;
+    },
+    save: async (setup: SavedSetup): Promise<void> => {
+      await call("PUT", url, setup, options);
+    },
+    forget: async (): Promise<void> => {
+      await call("DELETE", url, undefined, options);
+    },
+    preferences: async (): Promise<Record<string, string>> => {
+      const parsed = z
+        .object({ preferences: z.record(z.string(), z.string()) })
+        .safeParse(await call("GET", `${server}/v1/preferences`, undefined, options));
+      if (!parsed.success) throw new AqMoneyError(502, null);
+      return parsed.data.preferences;
+    },
+    savePreferences: async (values: Record<string, string>): Promise<void> => {
+      await call("PUT", `${server}/v1/preferences`, values, options);
+    },
+  };
+}
+export type SetupApi = ReturnType<typeof setupApi>;

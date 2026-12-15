@@ -5,12 +5,21 @@ import { HOME_PAGES } from "#/lib/boot.ts";
 import { CURRENCY_FORMATS } from "#/lib/money.ts";
 import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 
-// Choices that belong to this device, not to the ZenMoney account: kept in localStorage, read once at start, and
-// published as atoms React subscribes to. Storage can be blocked (private modes, site settings); the choice then
+// Choices that belong to the app, not to the ZenMoney account: kept in localStorage, read once at start, published as
+// atoms React subscribes to, and, for a reader who connects an AqMoney server, synced between devices. Storage can be blocked (private modes, site settings); the choice then
 // lasts for this visit only.
 
 // From before the rename to AqMoney; kept so saved preferences survive it.
 const PREFIX = "qaramoney-";
+
+/** A choice as the settings sync sees it (shared/settings-sync), whatever its type. */
+export interface PersistedAtom {
+  readonly atom: { subscribe(listener: () => void): { unsubscribe(): void } };
+  /** The value stored on this device; undefined when it was never chosen. */
+  readonly stored: () => unknown;
+  /** Takes a value from elsewhere, if it fits. */
+  readonly adopt: (value: unknown) => void;
+}
 
 function persistedAtom<T>(key: string, schema: z.ZodMiniType<T>, fallback: T) {
   let initial = fallback;
@@ -32,7 +41,18 @@ function persistedAtom<T>(key: string, schema: z.ZodMiniType<T>, fallback: T) {
       // not remembered, but applied for this visit
     }
   };
-  return { atom, set };
+  const stored = () => {
+    try {
+      return localStorage.getItem(PREFIX + key) === null ? undefined : atom.get();
+    } catch {
+      return undefined;
+    }
+  };
+  const adopt = (value: unknown) => {
+    const parsed = schema.safeParse(value);
+    if (parsed.success) set(parsed.data);
+  };
+  return { atom, set, stored, adopt };
 }
 
 // Once only savings could be hidden, under "hide-savings": carry that choice into "hidden-groups" before it is read.
@@ -90,6 +110,9 @@ export const currencyFormat = persistedAtom("currency-format", z.enum(CURRENCY_F
 
 /** The reader's own AqMoney server, as last used to sign in, so it is typed once; "" for none. */
 export const ownServer = persistedAtom("own-server", z.string(), "");
+
+/** The groups of settings this device does not sync (shared/settings-sync). */
+export const syncGroupsOff = persistedAtom("sync-groups-off", z.array(z.string()), []);
 
 /** Account selected for a new transaction when the screen has no account filter. */
 export const transactionAccount = persistedAtom("transaction-account", z.string(), "");

@@ -26,6 +26,7 @@ import {
 } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
+import { DeviceSyncCard } from "#/features/device-sync/index.ts";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { MembersCard } from "#/features/members/index.ts";
 import { SignOutDialog } from "#/features/sign-out/index.ts";
@@ -154,6 +155,8 @@ export function SettingsPage() {
             <SyncSummary />
           </CardContent>
         </Card>
+
+        {!demo && <DeviceSyncCard />}
 
         {aqmoney && <MembersCard />}
 

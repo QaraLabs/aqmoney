@@ -81,7 +81,7 @@ export const authOptions = (settings: {
     clientRegistrationDefaultApplicationType: "infer",
   });
 
-  /** For Auth.tokenUser: the better-auth user id an OAuth access token stands for. */
+  /** For Auth: the user and the client an OAuth access token stands for. */
   const accessTokens = {
     id: "aqmoney-access-tokens",
     endpoints: {
@@ -95,15 +95,16 @@ export const authOptions = (settings: {
         },
         async (ctx) => {
           try {
-            const { sub } = await getOAuthProviderApi(
+            const { sub, client_id } = await getOAuthProviderApi(
               ctx,
               provider.options,
             ).requireActiveAccessToken(ctx.body.token);
-            return { userId: sub ?? null };
+            return { userId: sub ?? null, clientId: client_id ?? null };
           } catch (error) {
             // An unknown, expired or revoked token; anything else is a failure of ours. By name:
             // the provider throws the APIError of its own copy of better-call.
-            if (error instanceof Error && error.name === "APIError") return { userId: null };
+            if (error instanceof Error && error.name === "APIError")
+              return { userId: null, clientId: null };
             throw error;
           }
         },

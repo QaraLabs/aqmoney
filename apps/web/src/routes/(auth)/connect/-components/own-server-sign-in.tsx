@@ -17,10 +17,10 @@ import { Spinner } from "#/components/ui/spinner.tsx";
 import { ownServer } from "#/lib/device-preferences.ts";
 import { shownError } from "#/lib/field-error.ts";
 import { parseServerAddress, serverAnswers } from "#/shared/api/aqmoney/server-address.ts";
+import { goToServer } from "#/shared/api/aqmoney/go-to-server.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { aqmoneyErrorMessage } from "../../-lib/error-message.ts";
-import { goToServer } from "../../-lib/go-to-server.ts";
 
 class Unreachable extends Error {}
 

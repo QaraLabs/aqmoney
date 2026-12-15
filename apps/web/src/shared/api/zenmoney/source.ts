@@ -4,9 +4,11 @@ import { fromUnits, toUnits } from "#/lib/money";
 import {
   importBackup,
   membersApi,
+  setupApi,
   syncZenMoney,
   type ImportSummary,
   type MembersApi,
+  type SetupApi,
   type ZenMoneySyncReport,
 } from "#/shared/api/aqmoney/account.ts";
 import {
@@ -19,7 +21,32 @@ import {
 import { createDiffClient, type DiffClient, type DiffClientOptions } from "./client";
 import { demoReceipt, fetchReceipt, type ReceiptDetails } from "./receipts";
 import type { Account, DiffPayload, DiffResponse, Transaction } from "./schema";
-import type { AqMoneySignIn, SignIn, SignInStore } from "./storage";
+import type { AqMoneySignIn, ServerLink, SignIn, SignInStore } from "./storage";
+
+/** A ZenMoney session's connection to an AqMoney server, for what syncs between devices. */
+export interface LinkedServer {
+  api: SetupApi;
+  revoke: () => Promise<void>;
+}
+
+export function linkedServer(
+  link: ServerLink,
+  store: { read(): Promise<ServerLink | null>; write(link: ServerLink): Promise<void> },
+  origin: string = globalThis.location.origin,
+): LinkedServer {
+  const { server } = link;
+  const { clientId } = oauthClient(origin);
+  const signed = authorizedFetch(server, clientId, link, {
+    read: async () => (await store.read()) ?? undefined,
+    write: (tokens) => store.write({ server, ...tokens }),
+  });
+  return {
+    api: setupApi(server, { fetch: signed }),
+    revoke: async () => {
+      revokeSignIn(server, clientId, (await store.read())?.refreshToken ?? link.refreshToken);
+    },
+  };
+}
 
 /** What the sync engine needs. */
 export interface SyncSource {
@@ -42,6 +69,8 @@ export interface DataSource extends SyncSource {
   restoreBackup?: (file: unknown) => Promise<ImportSummary>;
   /** An AqMoney server only: the people who share this account. */
   members?: MembersApi;
+  /** An AqMoney server only: what the reader keeps there for their other devices. */
+  setup?: SetupApi;
 }
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -119,6 +148,7 @@ export function aqmoneySource(
       syncZenMoney(server, zenmoneyToken, dryRun, { fetch: signed }),
     restoreBackup: (file) => importBackup(server, file, { fetch: signed }),
     members: membersApi(server, { fetch: signed }),
+    setup: setupApi(server, { fetch: signed }),
   };
 }
 
