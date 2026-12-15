@@ -118,7 +118,7 @@ export function AccountSheetBody({
             </dd>
           </div>
         </dl>
-        {(row.share !== null || Boolean(account.percent)) && (
+        {!hidden && (row.share !== null || Boolean(account.percent)) && (
           <dl className="flex flex-col gap-2.5 type-body">
             {row.share !== null && (
               <Fact label={m.savings_account_share()}>{formatPercent(row.share, locale)}</Fact>

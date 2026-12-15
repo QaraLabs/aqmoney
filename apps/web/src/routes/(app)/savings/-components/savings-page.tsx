@@ -434,16 +434,18 @@ function SavingsBody({
                   size="display"
                   hidden={hidden}
                 />
-                <DeltaPill tone={headline.change.units < 0 ? "negative" : "savings"}>
+                <DeltaPill
+                  tone={hidden ? "neutral" : headline.change.units < 0 ? "negative" : "savings"}
+                >
                   <Amount
                     value={headline.change}
                     currency={currency}
-                    tone={headline.change.units < 0 ? "negative" : "savings"}
+                    tone={hidden ? "plain" : headline.change.units < 0 ? "negative" : "savings"}
                     size="label"
                     signed
                     hidden={hidden}
                   />
-                  {headline.changeRatio !== null && (
+                  {!hidden && headline.changeRatio !== null && (
                     <span>· {formatPercent(headline.changeRatio, locale)}</span>
                   )}
                 </DeltaPill>

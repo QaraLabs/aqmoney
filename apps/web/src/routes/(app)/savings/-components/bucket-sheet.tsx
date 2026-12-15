@@ -194,6 +194,7 @@ function MonthList({
           t && (
             <RowMenu key={id} transaction={t} ledger={ledger}>
               <TransactionRow
+                hideAmounts={hidden}
                 transaction={t}
                 ledger={ledger}
                 render={<Link to="/transactions" search={{ open: t.id, ...filters }} />}
