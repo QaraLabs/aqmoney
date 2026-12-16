@@ -360,6 +360,26 @@ describe("replica (ported store semantics)", () => {
     expect(replica.collections.reminderMarker.has(other.id)).toBe(false);
   });
 
+  it("payments of a plan that ends before them stop showing, with no deletion sent", async () => {
+    const marker = d.reminderMarker?.find((m) => m.state === "planned");
+    const plan = d.reminder?.find((r) => r.id === marker?.reminder);
+    if (!marker || !plan) throw new Error("fixture has a planned payment");
+    const base = fixtureSource(d);
+    let stopped = false;
+    const replica = createReplica({
+      pull: async (ts) =>
+        stopped
+          ? { serverTimestamp: T0 + 10, reminder: [{ ...plan, endDate: "2000-01-01" }] }
+          : base.pull(ts),
+      push: base.push,
+    });
+    await replica.sync();
+    expect(replica.collections.reminderMarker.has(marker.id)).toBe(true);
+    stopped = true;
+    await replica.sync();
+    expect(replica.collections.reminderMarker.has(marker.id)).toBe(false);
+  });
+
   it.skipIf(typeof navigator === "undefined" || !navigator.locks)(
     "two replicas (tabs) never talk to the server at the same time",
     async () => {
