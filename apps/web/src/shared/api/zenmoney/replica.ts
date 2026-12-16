@@ -509,6 +509,16 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       for (const [key, row] of tables[name].current())
         if (orphaned(name, row)) tables[name].remove(key);
     }
+    // A plan stopped or deleted before the server sent tombstones for its payments (#170) leaves planned ones no
+    // deletion will ever name. A payment a plan cannot hold is dropped, so no one has to sign out to clear it.
+    const reminders = tables.reminder.current();
+    for (const [key, marker] of tables.reminderMarker.current()) {
+      if (marker.state !== "planned") continue;
+      const owner = reminders.get(marker.reminder);
+      if (owner === undefined || (owner.endDate !== null && marker.date > owner.endDate)) {
+        tables.reminderMarker.remove(key);
+      }
+    }
     const changed = new Set<EntityName>();
     for (const name of ENTITY_NAMES) if (tables[name].commit()) changed.add(name);
     for (const name of changed) unpersisted.add(name);
