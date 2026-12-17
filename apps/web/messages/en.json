@@ -1218,5 +1218,8 @@
   "banks_error_preferences": "Check the fields: the bank plugin does not accept them.",
   "banks_error_failed": "Could not reach bank sync on the server.",
   "banks_files": "Bank statement (PDF)",
-  "banks_files_description": "Download it in your bank’s app. The server reads the file and does not keep it."
+  "banks_files_description": "Download it in your bank’s app. The server reads the file and does not keep it.",
+  "account_digits": "Last 4 digits of the card or account",
+  "account_digits_description": "Bank sync finds this account by them. Separate several with commas.",
+  "account_digits_invalid": "Enter four digits for each"
 }
