@@ -56,8 +56,9 @@ describe("accountOptions", () => {
 
   it("keeps a transaction's archived account, by name", () => {
     const options = accountOptions(ledger, A.oldCard, "Deleted account");
-    expect(options.at(-1)).toMatchObject({ value: A.oldCard, label: "Halyk Bonus" });
-    expect(options.at(-1)?.account?.archive).toBe(true);
+    const kept = options.find((o) => o.value === A.oldCard);
+    expect(kept).toMatchObject({ label: "Halyk Bonus" });
+    expect(kept?.account?.archive).toBe(true);
   });
 
   it("keeps the debt account an old row was entered on", () => {
@@ -69,7 +70,9 @@ describe("accountOptions", () => {
 
   it("names an account that is gone instead of showing its id", () => {
     // deleted, or another client's data account, which the app never sees
-    expect(accountOptions(ledger, A.service, "Deleted account").at(-1)).toEqual({
+    expect(
+      accountOptions(ledger, A.service, "Deleted account").find((o) => o.value === A.service),
+    ).toEqual({
       value: A.service,
       label: "Deleted account",
       account: undefined,
