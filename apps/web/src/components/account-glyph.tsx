@@ -66,7 +66,7 @@ function AccountGlyph({
     typeof selected === "number"
       ? selected
       : selected === "auto" && type !== "cash"
-        ? (company ?? (account ? namedBankLogo(account.title) : null))
+        ? (company ?? (account ? namedBankLogo(account.title, type) : null))
         : null;
   const logo = bankLogoUrl(bank);
   // The logo that failed to load, so a different logo for the same row is tried afresh.

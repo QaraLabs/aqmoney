@@ -16,12 +16,18 @@ describe("bankLogoUrl", () => {
 
 describe("namedBankLogo", () => {
   it("finds the Kazakh Freedom logo for a manually named account", () => {
-    expect(bankLogoUrl(namedBankLogo("Freedom — Копилка"))).toMatch(/\.svg/);
-    expect(namedBankLogo("Freedom — Копилка")).toBe(15492);
+    expect(bankLogoUrl(namedBankLogo("Freedom — Копилка", "deposit"))).toMatch(/\.svg/);
+    expect(namedBankLogo("Freedom — Копилка", "deposit")).toBe(15492);
+  });
+
+  it("recognizes Freedom's deposit product on a deposit account", () => {
+    expect(namedBankLogo('Депозит "Копилка"', "deposit")).toBe(15492);
+    expect(namedBankLogo("Депозит «Копилка»", "deposit")).toBe(15492);
+    expect(namedBankLogo('Депозит "Копилка"', "ccard")).toBeNull();
   });
 
   it("requires an explicit bank prefix", () => {
-    expect(namedBankLogo("Freedom Копилка")).toBeNull();
-    expect(namedBankLogo("Savings — Freedom")).toBeNull();
+    expect(namedBankLogo("Freedom Копилка", "deposit")).toBeNull();
+    expect(namedBankLogo("Savings — Freedom", "deposit")).toBeNull();
   });
 });

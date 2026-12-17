@@ -22,8 +22,9 @@ for (const [path, url] of Object.entries(files)) {
 
 export const banksWithLogos = banks.sort((a, b) => a.name.localeCompare(b.name));
 
-/** Manual accounts may carry the bank as a prefix even when their institution is missing. */
-export function namedBankLogo(title: string): number | null {
+/** A manual account can identify its institution by name or by its deposit product. */
+export function namedBankLogo(title: string, type: string): number | null {
+  if (type === "deposit" && /^депозит\s+["«]копилка["»]$/i.test(title.trim())) return 15492;
   const [prefix] = title.split(" — ", 2);
   if (!prefix || prefix === title) return null;
   const name = prefix.toLowerCase();
