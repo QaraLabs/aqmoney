@@ -40,7 +40,7 @@ export function LoansCard({
           return (
             <section key={account.id} className="flex flex-col gap-3">
               <div className="flex items-center gap-3">
-                <AccountGlyph type={account.type} company={account.company} />
+                <AccountGlyph account={account} />
                 <h3 className="flex-1 truncate type-title">{account.title}</h3>
                 {share !== null && (
                   <span className="text-muted-foreground tabular-nums">

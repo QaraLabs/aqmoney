@@ -203,7 +203,9 @@ Three zones, left to right:
   actually holds, either with an adjustment (an income or expense for the difference, dated
   today, with a category) or without one (the opening balance takes the difference; loans and
   deposits have no such choice). A hidden or archived account's balance is not a button. When the
-  account is shared, the dialog also has a General / Personal switch, saved at once; another
+  account is shared, the dialog also has a General / Personal switch, saved at once. A pencil
+  at the end of the row opens the account editor for its name, bank logo or symbol, inclusion
+  in Balance, savings flag where applicable, and archive status. Another
   member's personal account shows by name with "Personal account of …" under it, and opens
   nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
   row each with Main and You badges and, for the main user, reset-password and remove buttons.

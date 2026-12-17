@@ -51,6 +51,7 @@ import {
   type Debts,
   type PanelGroup,
 } from "../lib/panel.ts";
+import { AccountEditDialog } from "./account-edit-dialog.tsx";
 import { AccountsReportDialog } from "./accounts-report-dialog.tsx";
 import { PanelToggle } from "./accounts-strip.tsx";
 import { BalanceDialog } from "./balance-dialog.tsx";
@@ -283,7 +284,7 @@ function AccountRow({
   const holder = otherHolder(account, ledger.users, ledger.user.id);
   const holderName = ledger.users.find((user) => user.id === holder);
   // hidden dots stay private, and an archived account is closed
-  const editable = !hidden && !archived && holder === undefined;
+  const editableBalance = !hidden && !archived && holder === undefined;
   const amount = (
     <Amount
       value={value}
@@ -306,7 +307,7 @@ function AccountRow({
         )
       }
     >
-      <AccountGlyph type={account.type} company={account.company} savings={savings} />
+      <AccountGlyph account={account} savings={savings} />
       <RowContent>
         <div className="flex min-w-0 items-center gap-1.5">
           <RowTitle>{account.title}</RowTitle>
@@ -318,23 +319,28 @@ function AccountRow({
         )}
       </RowContent>
       {/* under the button below it only keeps the amount's room */}
-      <RowTrailing className={editable ? "invisible" : undefined}>{amount}</RowTrailing>
+      <RowTrailing className={editableBalance ? "invisible" : undefined}>{amount}</RowTrailing>
     </Row>
   );
-  if (!editable) return row;
+  if (holder !== undefined) return row;
   // The amount is a button of its own, laid over the row: a button cannot sit inside the row's link.
   return (
-    <div className="relative flex">
-      {row}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="absolute inset-y-0 -right-0.5 my-auto max-sm:right-0"
-        onClick={() => setEditing(true)}
-      >
-        <span className="sr-only">{m.balance_update({ account: account.title })}</span>
-        <span className="type-body">{amount}</span>
-      </Button>
+    <div className="flex items-center">
+      <div className="relative flex min-w-0 flex-1">
+        {row}
+        {editableBalance && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="absolute inset-y-0 -right-0.5 my-auto max-sm:right-0"
+            onClick={() => setEditing(true)}
+          >
+            <span className="sr-only">{m.balance_update({ account: account.title })}</span>
+            <span className="type-body">{amount}</span>
+          </Button>
+        )}
+      </div>
+      <AccountEditDialog account={account} />
       {editing && (
         <BalanceDialog account={account} ledger={ledger} onClose={() => setEditing(false)} />
       )}

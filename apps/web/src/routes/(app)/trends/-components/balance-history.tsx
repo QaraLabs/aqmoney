@@ -228,13 +228,7 @@ function HistoryRow({
       )}
     >
       <div className="flex min-w-0 items-center gap-3">
-        {row.account && (
-          <AccountGlyph
-            type={row.account.type}
-            company={row.account.company}
-            savings={row.group === "savings"}
-          />
-        )}
+        {row.account && <AccountGlyph account={row.account} savings={row.group === "savings"} />}
         <div className="flex min-w-0 flex-col">
           <span
             className={cn(

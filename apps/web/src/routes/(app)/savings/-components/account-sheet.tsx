@@ -56,7 +56,7 @@ export function AccountSheetBody({
     <>
       <SheetHeader className="pr-14">
         <div className="flex min-w-0 items-center gap-3">
-          <AccountGlyph type={account.type} company={account.company} savings />
+          <AccountGlyph account={account} savings />
           <div className="flex min-w-0 flex-col">
             <SheetTitle className="truncate">{account.title}</SheetTitle>
             {account.archive && (
