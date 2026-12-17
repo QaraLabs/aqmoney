@@ -234,6 +234,8 @@ function Amounts() {
               <AccountGlyph type="cash" company={logoSamples[0]} />
               <AccountGlyph type="ccard" company={1} />
               <AccountGlyph type="deposit" savings />
+              <AccountGlyph type="deposit" icon={15492} savings />
+              <AccountGlyph type="deposit" icon="star" savings />
               <AccountGlyph type="debt" />
             </div>
             {(["default", "sm"] as const).map((size) => (

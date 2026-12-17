@@ -95,6 +95,27 @@ export const collapsedGroups = persistedAtom("collapsed-groups", z.array(z.strin
 /** Account groups whose archived accounts are shown in the panel ("More accounts"). */
 export const archivedShown = persistedAtom("archived-shown", z.array(z.string()), []);
 
+export const accountSymbolNames = [
+  "cash",
+  "ccard",
+  "checking",
+  "deposit",
+  "loan",
+  "emoney",
+  "star",
+  "house",
+] as const;
+
+const accountIconSchema = z.union([z.literal("auto"), z.enum(accountSymbolNames), z.int()]);
+export type AccountIcon = z.infer<typeof accountIconSchema>;
+
+/** Presentation choices, keyed by account id. A bank logo does not change the bank connection. */
+export const accountIcons = persistedAtom(
+  "account-icons",
+  z.record(z.uuid(), accountIconSchema),
+  {},
+);
+
 /** Single-key shortcuts (N, /, J, K, X, [ and ]) on or off, so they can be turned off (WCAG 2.1.4). */
 export const characterKeyShortcuts = persistedAtom("character-key-shortcuts", z.boolean(), true);
 

@@ -167,9 +167,7 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
                     }
                   />
                 }
-                chip={
-                  <AccountGlyph type={account.type} company={account.company} savings={savings} />
-                }
+                chip={<AccountGlyph account={account} savings={savings} />}
               >
                 <StripCardLine title={account.title}>
                   <BalanceAmount value={value} currency={currency} hidden={secret} />

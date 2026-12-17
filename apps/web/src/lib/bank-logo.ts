@@ -12,9 +12,25 @@ const files = import.meta.glob<string>("../../../../contrib/banks/banks/*/icon.s
 });
 
 const logos = new Map<number, string>();
+const banks: { id: number; name: string; country: string }[] = [];
 for (const [path, url] of Object.entries(files)) {
-  const id = /_(\d+)-[^/]+\/icon\.svg$/.exec(path)?.[1];
-  if (id !== undefined) logos.set(Number(id), url);
+  const [, name, id, country] = /\/([^/]+)_(\d+)-([^/]+)\/icon\.svg$/.exec(path) ?? [];
+  if (!name || !id || !country) continue;
+  logos.set(Number(id), url);
+  banks.push({ id: Number(id), name, country: country.toUpperCase() });
+}
+
+export const banksWithLogos = banks.sort((a, b) => a.name.localeCompare(b.name));
+
+/** A manual account can identify its institution by name or by its deposit product. */
+export function namedBankLogo(title: string, type: string): number | null {
+  if (type === "deposit" && /^депозит\s+["«]копилка["»]$/i.test(title.trim())) return 15492;
+  const [prefix] = title.split(" — ", 2);
+  if (!prefix || prefix === title) return null;
+  const name = prefix.toLowerCase();
+  if (name === "freedom") return 15492;
+  const matches = banksWithLogos.filter((bank) => bank.name.toLowerCase() === name);
+  return matches.length === 1 ? (matches[0]?.id ?? null) : null;
 }
 
 /** The URL of the bank's logo for a ZenMoney company id, or undefined when there is none. */

@@ -1742,11 +1742,7 @@ export function AccountField({
               if (!account) return m.editor_account_placeholder();
               return (
                 <>
-                  <AccountGlyph
-                    type={account.type}
-                    company={account.company}
-                    savings={accountGroup(account) === "savings"}
-                  />
+                  <AccountGlyph account={account} savings={accountGroup(account) === "savings"} />
                   <span className="truncate">{account.title}</span>
                 </>
               );
@@ -1757,11 +1753,7 @@ export function AccountField({
           <SelectGroup>
             {accounts.map((account) => (
               <SelectItem key={account.id} value={account.id}>
-                <AccountGlyph
-                  type={account.type}
-                  company={account.company}
-                  savings={accountGroup(account) === "savings"}
-                />
+                <AccountGlyph account={account} savings={accountGroup(account) === "savings"} />
                 {account.title}
               </SelectItem>
             ))}
