@@ -1,3 +1,4 @@
+import type { Hotkey } from "@tanstack/react-hotkeys";
 import { createAtom } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
@@ -118,6 +119,14 @@ export const accountIcons = persistedAtom(
 
 /** Single-key shortcuts (N, /, J, K, X, [ and ]) on or off, so they can be turned off (WCAG 2.1.4). */
 export const characterKeyShortcuts = persistedAtom("character-key-shortcuts", z.boolean(), true);
+
+/** Shortcuts the reader reassigned (Settings, Keyboard), by id; null for unassigned. */
+export const customShortcuts = persistedAtom(
+  "custom-shortcuts",
+  // the library ignores a value that is not a hotkey and an id it does not know
+  z.record(z.string(), z.nullable(z.custom<Hotkey>((value) => typeof value === "string"))),
+  {},
+);
 
 /**
  * The screen the app opens on (Settings, Home page): where the landing page, connecting, the demo

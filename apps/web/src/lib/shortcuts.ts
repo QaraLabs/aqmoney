@@ -1,4 +1,11 @@
-import { useFormatForDisplay, type HotkeyPlatform } from "@tanstack/react-hotkeys";
+import {
+  defineAppHotkeys,
+  useAppHotkeys,
+  useFormatForDisplay,
+  type Hotkey,
+  type HotkeyChord,
+  type HotkeyPlatform,
+} from "@tanstack/react-hotkeys";
 
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
@@ -15,49 +22,76 @@ import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 // focused text field, where Option and a digit types a character some layouts need (# on a British
 // Mac, [ on a German one).
 
-/** The screens' shortcuts by place in the rail (`hooks/use-screens.ts`), one per screen. */
-export const screenShortcuts = [
-  "Alt+[Digit1]",
-  "Alt+[Digit2]",
-  "Alt+[Digit3]",
-  "Alt+[Digit4]",
-  "Alt+[Digit5]",
-  "Alt+[Digit6]",
-] as const;
+const chord = <const T extends Hotkey>(hotkey: T) => ({ hotkey });
 
-export const shortcuts = {
-  palette: "Mod+K",
-  newTransaction: "N",
-  search: "/",
+/**
+ * Every shortcut with its default. The reader reassigns them in Settings, so register and show the
+ * app hotkey itself, never its `.hotkey`. The keys here are the ids their choices are saved under.
+ */
+export const shortcuts = defineAppHotkeys({
+  // the screens, by place in the rail (`hooks/use-screens.ts`)
+  screen1: chord("Alt+[Digit1]"),
+  screen2: chord("Alt+[Digit2]"),
+  screen3: chord("Alt+[Digit3]"),
+  screen4: chord("Alt+[Digit4]"),
+  screen5: chord("Alt+[Digit5]"),
+  screen6: chord("Alt+[Digit6]"),
+  palette: chord("Mod+K"),
+  // with the screens: ⌘ and comma belongs to the browser's own settings
+  settings: chord("Alt+[Digit0]"),
+  syncNow: chord("Shift+S"),
+  scanReceipt: chord("Shift+N"),
+  // no keys until the reader gives them some
+  categories: { hotkey: null },
+  payees: { hotkey: null },
+  switchTheme: { hotkey: null },
+  newTransaction: chord("N"),
+  search: chord("/"),
   // opens the Transactions filter menu
-  filter: "F",
+  filter: chord("F"),
   // Shift and a letter hides a group's balances. Savings keeps H, the first of these; the others
   // take their group's initial. A letter on a non-Latin layout matches by its key's position.
-  hideAccounts: "Shift+A",
-  hideSavings: "Shift+H",
-  hideDebts: "Shift+D",
-  hideLoans: "Shift+L",
-  togglePanel: "Mod+B",
-  save: "Mod+Enter",
-  close: "Escape",
+  hideAccounts: chord("Shift+A"),
+  hideSavings: chord("Shift+H"),
+  hideDebts: chord("Shift+D"),
+  hideLoans: chord("Shift+L"),
+  togglePanel: chord("Mod+B"),
+  save: chord("Mod+Enter"),
+  close: chord("Escape"),
+  // the current row of a list
+  moveDown: chord("J"),
+  moveUp: chord("K"),
   // ticks the current row of a list for merging
-  select: "X",
+  select: chord("X"),
   // ticks every row from the last one ticked to the current one
-  selectRange: "Shift+X",
-  previousMonth: "ArrowLeft",
-  nextMonth: "ArrowRight",
+  selectRange: chord("Shift+X"),
+  previousMonth: chord("ArrowLeft"),
+  nextMonth: chord("ArrowRight"),
   // toggles Breakdown and the budget between expenses and income
-  switchKind: "T",
-} as const;
+  switchKind: chord("T"),
+});
+
+declare module "@tanstack/react-hotkeys" {
+  interface Register {
+    appHotkeys: typeof shortcuts;
+  }
+}
+
+export const screenShortcuts = [
+  shortcuts.screen1,
+  shortcuts.screen2,
+  shortcuts.screen3,
+  shortcuts.screen4,
+  shortcuts.screen5,
+  shortcuts.screen6,
+] as const;
 
 // Options for the month (and year) steps. A focused control that moves with the arrow keys keeps
 // them: ARIA widgets and fields are left alone by default, and a chart, which only prevents the
 // key it moves its focus with, is skipped here.
 export const monthStepOptions = { ignoreDefaultPrevented: true } as const;
 
-export type Shortcut =
-  | (typeof shortcuts)[keyof typeof shortcuts]
-  | (typeof screenShortcuts)[number];
+export type Shortcut = (typeof shortcuts)[keyof typeof shortcuts];
 
 /** The shortcut that hides or shows each account group's balances. */
 export const hideGroupShortcut: Record<AccountGroup, Shortcut> = {
@@ -73,7 +107,7 @@ export const hideGroupShortcut: Record<AccountGroup, Shortcut> = {
  * key is labelled Enter.
  */
 export function shortcutCaps(
-  shortcut: Shortcut,
+  shortcut: HotkeyChord,
   format: ReturnType<typeof useFormatForDisplay>,
   platform?: HotkeyPlatform,
 ): string[] {
@@ -89,7 +123,14 @@ export function shortcutCaps(
  */
 export function useShortcutCaps(): (shortcut: Shortcut) => string[] | undefined {
   const format = useFormatForDisplay();
+  const effective = useAppHotkeys();
   const touch = useTouchPrimary();
   const phone = !useMediaQuery("(min-width: 640px)");
-  return (shortcut) => (touch || phone ? undefined : shortcutCaps(shortcut, format));
+  return (shortcut) => {
+    const assigned = effective?.[shortcut.id];
+    // an unassigned shortcut has no key to show
+    const hotkey = assigned ? assigned.hotkey : shortcut.hotkey;
+    // a string is one press: the recorder never records a sequence
+    return touch || phone || typeof hotkey !== "string" ? undefined : shortcutCaps(hotkey, format);
+  };
 }
