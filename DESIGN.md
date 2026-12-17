@@ -168,7 +168,8 @@ Three zones, left to right:
   hides each, arrows move it, Reset returns the default. Arrows rather than dragging, so it works
   by touch and keyboard alike. Until a page is changed it keeps its designed layout; a changed
   Breakdown or Savings is one column (`components/page-blocks.tsx`). Both the menu and the blocks
-  are kept on the device and sync with the Layout group.
+  are kept on the device. They reach a server only through
+  settings sync (the Layout group): an AqMoney account, or ZenMoney with a server connected.
 - **Accounts panel, 340px, collapsible to a 64px strip.** Named and grouped as in ZenMoney, so
   nothing needs relearning. From `lg` it has two states, remembered on the device: expanded
   (`w-panel`) and collapsed to the strip (`w-strip`). Its own toggle switches them, a quiet
