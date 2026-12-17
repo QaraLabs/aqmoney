@@ -621,9 +621,7 @@ function ValueGlyph({
     const account = ledger.accountsById.get(value);
     return (
       <AccountGlyph
-        // an account that is gone shows the plain wallet glyph
-        type={account?.type ?? ""}
-        company={account?.company ?? null}
+        account={account}
         savings={account ? accountGroup(account) === "savings" : false}
       />
     );

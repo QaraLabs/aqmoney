@@ -71,7 +71,7 @@ export function SavingsAccounts({
                   />
                 }
               >
-                <AccountGlyph type={account.type} company={account.company} savings />
+                <AccountGlyph account={account} savings />
                 <RowContent>
                   <RowTitle>{account.title}</RowTitle>
                   {account.archive && <RowDescription>{m.accounts_archived()}</RowDescription>}
@@ -133,11 +133,7 @@ export function SavingsSetDialog({
                 onCheckedChange={(checked) => toggle(account.id, checked)}
               />
               <FieldLabel htmlFor={`savings-${account.id}`} className="flex-1 font-normal">
-                <AccountGlyph
-                  type={account.type}
-                  company={account.company}
-                  savings={account.savings === true}
-                />
+                <AccountGlyph account={account} savings={account.savings === true} />
                 <span className="flex-1 truncate">{account.title}</span>
                 <span className="type-label font-normal text-muted-foreground">
                   {ledger.currencyOf(account.instrument).shortTitle}
