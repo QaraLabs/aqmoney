@@ -18,6 +18,8 @@ export type BankPreference = z.infer<typeof preference>;
 const plugin = z.object({
   id: z.string(),
   description: z.string(),
+  /** ZenMoney's id of the bank, which its logo and name go by. */
+  company: z.nullable(z.number()),
   preferences: z.nullable(z.array(preference)),
 });
 export type BankPlugin = z.infer<typeof plugin>;

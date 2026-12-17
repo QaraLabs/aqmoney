@@ -1,6 +1,7 @@
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 
+import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { Page, PageHeader } from "#/components/page.tsx";
 import { Alert, AlertDescription } from "#/components/ui/alert.tsx";
 import {
@@ -18,7 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.t
 import { Field, FieldContent, FieldDescription, FieldLabel } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
-import type { BankConnection } from "#/shared/api/aqmoney/banks.ts";
+import type { BankConnection, BankPlugin } from "#/shared/api/aqmoney/banks.ts";
 import {
   useBackend,
   useBanks,
@@ -30,6 +31,7 @@ import { getLocale } from "#/shared/i18n/runtime.js";
 
 import { SubpageTitle } from "../../-components/subpage-title.tsx";
 import { bankErrorMessage } from "./bank-error-message.ts";
+import { bankName } from "./bank-name.ts";
 import { BankSync } from "./bank-sync.tsx";
 import { ConnectDialog } from "./connect-dialog.tsx";
 
@@ -79,8 +81,6 @@ function Banks() {
     else if (list.length > 0) setConfirming(true);
     else setWanted(false);
   };
-  const nameOf = (id: string) =>
-    plugins.data?.find((plugin) => plugin.id === id)?.description || id;
 
   return (
     <>
@@ -109,7 +109,7 @@ function Banks() {
             <Connection
               key={connection.id}
               connection={connection}
-              name={nameOf(connection.plugin)}
+              plugin={plugins.data?.find((plugin) => plugin.id === connection.plugin)}
             />
           ))}
           <Button variant="secondary" className="self-start" onClick={() => setConnecting(true)}>
@@ -145,8 +145,16 @@ function Banks() {
   );
 }
 
-function Connection({ connection, name }: { connection: BankConnection; name: string }) {
+function Connection({
+  connection,
+  plugin,
+}: {
+  connection: BankConnection;
+  plugin: BankPlugin | undefined;
+}) {
   const { disconnect, setAuto } = useBanks();
+  // a plugin the server no longer has is named by its id
+  const name = plugin ? bankName(plugin).name : connection.plugin;
   const synced =
     connection.lastSync === null
       ? m.banks_never_synced()
@@ -156,7 +164,10 @@ function Connection({ connection, name }: { connection: BankConnection; name: st
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>{name}</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <AccountGlyph type="checking" company={plugin?.company ?? null} />
+          {name}
+        </CardTitle>
         <Button
           variant="ghost"
           size="icon-sm"

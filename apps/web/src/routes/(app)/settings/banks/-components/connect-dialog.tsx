@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { Alert, AlertDescription } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -34,6 +35,7 @@ import { useBanks } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { bankErrorMessage } from "./bank-error-message.ts";
+import { bankName } from "./bank-name.ts";
 
 // The fields are the plugin's own form, known only once a bank is picked, so the values are one
 // record and the server checks them.
@@ -60,8 +62,14 @@ export function ConnectDialog({ onClose }: { onClose: () => void }) {
             <Field>
               <FieldLabel htmlFor="bank">{m.banks_bank()}</FieldLabel>
               <Combobox
-                items={plugins.data ?? []}
-                itemToStringLabel={(item: BankPlugin) => item.description || item.id}
+                items={[...(plugins.data ?? [])].sort((a, b) =>
+                  bankName(a).name.localeCompare(bankName(b).name),
+                )}
+                itemToStringLabel={(item: BankPlugin) => bankName(item).name}
+                // people also know a bank by its plugin's id, such as "bcc"
+                filter={(item: BankPlugin, query: string) =>
+                  `${bankName(item).name} ${item.id}`.toLowerCase().includes(query.toLowerCase())
+                }
                 value={plugin}
                 onValueChange={(next: BankPlugin | null) => {
                   setPlugin(next);
@@ -74,7 +82,8 @@ export function ConnectDialog({ onClose }: { onClose: () => void }) {
                   <ComboboxList>
                     {(item: BankPlugin) => (
                       <ComboboxItem key={item.id} value={item}>
-                        {item.description || item.id}
+                        <AccountGlyph type="checking" company={item.company} />
+                        {[bankName(item).name, bankName(item).country].filter(Boolean).join(" · ")}
                       </ComboboxItem>
                     )}
                   </ComboboxList>
