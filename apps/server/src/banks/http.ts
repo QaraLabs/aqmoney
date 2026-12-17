@@ -30,6 +30,12 @@ const InputBody = Schema.Struct({
 });
 const decodeInput = Schema.decodeUnknownEffect(InputBody);
 
+const AutoBody = Schema.Struct({ auto: Schema.Boolean });
+const decodeAuto = Schema.decodeUnknownEffect(AutoBody);
+
+/** A few statements in base64: a plugin takes files of up to a megabyte or so each. */
+const statements = 16 * ZenMoney.smallBody;
+
 const json = (body: unknown, status = 200) => HttpServerResponse.jsonUnsafe(body, { status });
 
 const refusal = (status: number, error: string, extra?: object) =>
@@ -84,6 +90,7 @@ type Handler = (
           | "connect"
           | "connections"
           | "disconnect"
+          | "setAuto"
           | "startSync"
           | "job"
           | "answer"]
@@ -93,7 +100,11 @@ type Handler = (
 >;
 
 /** A path of ours and what each method does there; errors are answered as `{"error": code}`. */
-const route = (path: HttpRouter.PathInput, handlers: { readonly [method: string]: Handler }) =>
+const route = (
+  path: HttpRouter.PathInput,
+  handlers: { readonly [method: string]: Handler },
+  limit = ZenMoney.smallBody,
+) =>
   // Every method, so the CORS middleware meets the preflight.
   HttpRouter.add(
     "*",
@@ -106,7 +117,7 @@ const route = (path: HttpRouter.PathInput, handlers: { readonly [method: string]
         // Bank connections write into any account, so they are the main user's (sync/access.ts).
         const user = yield* Access.mainSpace(yield* authentication.authenticate(request.headers));
         const { id = "" } = yield* HttpRouter.params;
-        return yield* handler({ user, id, body: ZenMoney.readJson(request, ZenMoney.smallBody) });
+        return yield* handler({ user, id, body: ZenMoney.readJson(request, limit) });
       },
       Effect.catchTags({
         Unauthorized: () => Effect.succeed(refusal(401, "unauthorized")),
@@ -154,8 +165,14 @@ export const layerRoutes = Layer.mergeAll(
       return json(yield* banks.connect(user, plugin, preferences ?? {}), 201);
     }),
   }),
-  // What the connection imported stays.
+  // What the connection imported stays. PATCH turns the daily sync on or off.
   route("/v1/banks/connections/:id", {
+    PATCH: Effect.fnUntraced(function* ({ body, id, user }) {
+      const { auto } = yield* decodeAuto(yield* body);
+      const banks = yield* Banks.Banks;
+      yield* banks.setAuto(user, id, auto);
+      return HttpServerResponse.empty({ status: 204 });
+    }),
     DELETE: Effect.fnUntraced(function* ({ id, user }) {
       const banks = yield* Banks.Banks;
       yield* banks.disconnect(user, id);
@@ -175,13 +192,17 @@ export const layerRoutes = Layer.mergeAll(
       return json(yield* banks.job(user, id));
     }),
   }),
-  // The answer to the question the job shows: an SMS code, a captcha.
-  route("/v1/banks/jobs/:id/input", {
-    POST: Effect.fnUntraced(function* ({ body, id, user }) {
-      const { promptId, value } = yield* decodeInput(yield* body);
-      const banks = yield* Banks.Banks;
-      yield* banks.answer(user, id, promptId, value);
-      return HttpServerResponse.empty({ status: 204 });
-    }),
-  }),
+  // The answer to the question the job shows: an SMS code, a captcha, or statement files.
+  route(
+    "/v1/banks/jobs/:id/input",
+    {
+      POST: Effect.fnUntraced(function* ({ body, id, user }) {
+        const { promptId, value } = yield* decodeInput(yield* body);
+        const banks = yield* Banks.Banks;
+        yield* banks.answer(user, id, promptId, value);
+        return HttpServerResponse.empty({ status: 204 });
+      }),
+    },
+    statements,
+  ),
 );

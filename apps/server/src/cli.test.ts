@@ -152,8 +152,8 @@ it.layer(layerServer)("cli", (it) => {
           "a long test password\n",
         );
         // Each plugin with the settings it requires; the last of the made-up checkout has none.
-        assert.strictEqual(yield* run(["bank", "plugins"]), "nosybank\t");
-        assert.strictEqual(yield* run(["bank", "plugins", "--check"]), "nosybank\t\tok");
+        assert.strictEqual(yield* run(["bank", "plugins"]), "pdfbank\t");
+        assert.strictEqual(yield* run(["bank", "plugins", "--check"]), "pdfbank\t\tok");
 
         const connect = ["bank", "connect", ...email, "--plugin", "fakebank"];
         // A password is never a flag, and is asked for: here, as a line of standard input.

@@ -16,6 +16,8 @@ export const bankConnections = sqliteTable(
     data: blob("data", { mode: "buffer" }).notNull(),
     /** The start of the last successful sync, unix seconds. */
     lastSync: integer("last_sync"),
+    /** Synced daily by the server, until the bank needs its user. */
+    auto: integer("auto", { mode: "boolean" }).notNull().default(false),
     created: integer("created").notNull(),
   },
   (table) => [index("bank_connections_space").on(table.space)],

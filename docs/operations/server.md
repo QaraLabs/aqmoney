@@ -216,7 +216,9 @@ docker exec aqmoney-server aqmoney-server bank list --email dana@example.com
 docker exec aqmoney-server aqmoney-server bank delete --email dana@example.com --id <id>
 ```
 
-`sync` prints how many accounts and transactions were new, matched, updated or skipped. Run it again whenever the bank has news: there is no schedule. The first sync reads from the plugin's `startDate` setting, or a year back; later ones read from 14 days before the last. `delete` removes the connection and its credentials and leaves what was imported.
+An income and an expense of one amount and day on two accounts become a transfer when a bank called either one a transfer.
+
+`sync` prints how many accounts and transactions were new, matched, updated or skipped. Run it again whenever the bank has news, or turn on the daily sync (`PATCH` below, or the app's Settings, Banks). The server turns it off for a connection that asks a question or refuses its settings. The first sync reads from the plugin's `startDate` setting, or a year back; later ones read from 14 days before the last. `delete` removes the connection and its credentials and leaves what was imported.
 
 An app does the same over HTTP with the user's bearer token, from an origin in `AQMONEY_WEB_ORIGINS` if it is a browser:
 
@@ -225,10 +227,13 @@ An app does the same over HTTP with the user's bearer token, from an origin in `
 | `GET /v1/banks/plugins`               | The plugins, each with its settings form.                                     |
 | `POST /v1/banks/connections`          | Body `{plugin, preferences}`. 201 with the connection.                        |
 | `GET /v1/banks/connections`           | The user's connections: id, plugin, the names of its settings, the last sync. |
+| `PATCH /v1/banks/connections/:id`     | Body `{auto}`: sync daily or not. 204.                                        |
 | `DELETE /v1/banks/connections/:id`    | 204.                                                                          |
 | `POST /v1/banks/connections/:id/sync` | Starts a sync. 202 with its job.                                              |
 | `GET /v1/banks/jobs/:id`              | The job: `running`, `input`, `done` or `failed`. Poll it.                     |
 | `POST /v1/banks/jobs/:id/input`       | Body `{promptId, value}`: the answer to the job's `prompt`. 204.              |
+
+Some banks, most Kazakh ones among them, import from PDF statements instead of signing in. Their prompt has `inputType` `files` and is answered with a JSON list of the files in base64 (16 MB in all); `bank sync` asks for the paths. The server does not keep the files.
 
 A job in the state `input` shows a `prompt` with an `id` and the bank's question; it waits five minutes for the answer. A finished job has a `summary` or an `error` with the plugin's own message, and `fatal: true` when the settings are wrong. Errors are `{"error": code}`: `not_configured` (503) without the key, `busy` (409) while the connection is syncing, `invalid_preferences` (400) with the setting's `key`. No answer ever holds a setting's value.
 

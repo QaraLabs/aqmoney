@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A made-up plugin that reads statement files, as the Kazakh banks' do. -->
+<provider>
+    <id>pdfbank</id>
+    <description>Statements from files.</description>
+</provider>

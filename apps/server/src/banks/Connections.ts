@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -59,6 +59,8 @@ export interface Connection {
   readonly preferenceKeys: ReadonlyArray<string> | null;
   /** The start of the last successful sync, unix seconds. */
   readonly lastSync: number | null;
+  /** Synced daily by the server. */
+  readonly auto: boolean;
   readonly created: number;
 }
 
@@ -96,6 +98,18 @@ export class Connections extends Context.Service<
       space: number,
       id: string,
     ) => Effect.Effect<void, ConnectionNotFound | Database.DatabaseError>;
+    readonly setAuto: (
+      space: number,
+      id: string,
+      auto: boolean,
+    ) => Effect.Effect<void, ConnectionNotFound | Database.DatabaseError>;
+    /** The connections synced by themselves whose last sync started before `before`. */
+    readonly due: (
+      before: number,
+    ) => Effect.Effect<
+      ReadonlyArray<{ readonly space: number; readonly id: string }>,
+      Database.DatabaseError
+    >;
     /** Replaces the plugin's data, given as JSON text. */
     readonly saveData: (
       id: string,
@@ -125,6 +139,7 @@ const make = Effect.gen(function* () {
       id: row.id,
       plugin: row.plugin,
       lastSync: row.lastSync,
+      auto: row.auto,
       created: row.created,
     };
     if (key === undefined) {
@@ -140,7 +155,8 @@ const make = Effect.gen(function* () {
     return Effect.succeed({ ...connection, preferenceKeys, preferences, data });
   };
 
-  const view = ({ created, id, lastSync, plugin, preferenceKeys }: Opened): Connection => ({
+  const view = ({ auto, created, id, lastSync, plugin, preferenceKeys }: Opened): Connection => ({
+    auto,
     id,
     plugin,
     preferenceKeys,
@@ -170,6 +186,7 @@ const make = Effect.gen(function* () {
         plugin,
         preferenceKeys: Object.keys(preferences).sort(),
         lastSync: null,
+        auto: false,
         created,
       };
     }),
@@ -200,6 +217,26 @@ const make = Effect.gen(function* () {
         .pipe(failed("remove a bank connection"));
       if (removed.length === 0) return yield* new ConnectionNotFound();
     }),
+    setAuto: Effect.fn("Connections.setAuto")(function* (space, id, auto) {
+      const set = yield* db
+        .update(bankConnections)
+        .set({ auto })
+        .where(and(eq(bankConnections.id, id), eq(bankConnections.space, space)))
+        .returning({ id: bankConnections.id })
+        .pipe(failed("write a bank connection"));
+      if (set.length === 0) return yield* new ConnectionNotFound();
+    }),
+    due: (before) =>
+      db
+        .select({ space: bankConnections.space, id: bankConnections.id })
+        .from(bankConnections)
+        .where(
+          and(
+            eq(bankConnections.auto, true),
+            or(isNull(bankConnections.lastSync), lt(bankConnections.lastSync, before)),
+          ),
+        )
+        .pipe(failed("read bank connections")),
     saveData: Effect.fn("Connections.saveData")(function* (id, data) {
       const sealing = yield* requireKey;
       yield* db

@@ -125,6 +125,7 @@ export const layerApp = layerHttp.pipe(
   ),
   Layer.provide(Dictionary.layerSeed),
   Layer.provide(layerZenMoney.pipe(Layer.provide(FetchHttpClient.layer))),
+  Layer.provide(Banks.layerSchedule),
   Layer.provide(layerApi),
   Layer.provide(
     Layer.mergeAll(Auth.layer.pipe(Layer.provide(ClientMetadata.layer)), Suggest.layerTagSuggester),

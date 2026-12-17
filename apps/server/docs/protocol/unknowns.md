@@ -326,3 +326,7 @@ public or recorded. `/v1/banks/*` and every rule below are ours.
   dictionary has none, so it is null unless ZenMoney's companies were imported.
 - Syncs are started by hand. There is no schedule: the plugins ask for SMS codes, and ZenMoney's
   apps sync when they are opened.
+- An income and an expense of the same amount, currency and day on two accounts become one
+  transfer when both were imported and a bank called one of them a transfer (`banks/Statements.ts`).
+  The `source` of an imported transaction says so (`bank`, `bank:transfer`). Ours: what ZenMoney
+  makes of `source` is not recorded, and it is sent there by Sync with ZenMoney.

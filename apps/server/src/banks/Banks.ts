@@ -137,6 +137,13 @@ export class Banks extends Context.Service<
     >;
     readonly connections: Connections.Connections["Service"]["list"];
     readonly disconnect: Connections.Connections["Service"]["remove"];
+    readonly setAuto: Connections.Connections["Service"]["setAuto"];
+    /**
+     * Syncs, one after another, the connections set to sync by themselves that are a day old.
+     * Nobody is there to answer a bank: one that asks, or refuses the settings, is not tried
+     * again until its user turns it on.
+     */
+    readonly syncDue: Effect.Effect<void>;
     /** Runs the connection's plugin once and imports what it returns. */
     readonly sync: (
       space: number,
@@ -174,6 +181,8 @@ export class Banks extends Context.Service<
 const inputTimeout = "5 minutes";
 /** How long a background sync may run. */
 const syncTimeout = "15 minutes";
+/** Seconds between the syncs a connection makes by itself. */
+const day = 86_400;
 /** How long a finished job can still be read, in seconds. */
 const jobKept = 3600;
 
@@ -249,6 +258,8 @@ const make = Effect.gen(function* () {
   const scope = yield* Effect.scope;
 
   const jobs = new Map<string, Running>();
+  /** When a connection was last tried by itself, so a failing bank is not asked every hour. */
+  const tried = new Map<string, number>();
   /** The connections with a sync running. */
   const busy = new Set<string>();
 
@@ -370,6 +381,43 @@ const make = Effect.gen(function* () {
       Effect.ensuring(Effect.sync(() => busy.delete(job.connection))),
     );
 
+  const unattended = Effect.fnUntraced(function* (space: number, id: string) {
+    let asked = false;
+    busy.add(id);
+    yield* run(space, id, {
+      ask: () =>
+        Effect.sync(() => {
+          asked = true;
+          return null;
+        }),
+      alert: () => Effect.void,
+    }).pipe(
+      Effect.timeoutOrElse({
+        duration: syncTimeout,
+        orElse: () => Effect.fail(new SyncTimedOut()),
+      }),
+      Effect.catchCause((cause) => {
+        const error = Cause.squash(cause);
+        const needsUser = asked || (error instanceof PluginHost.PluginFailed && error.fatal);
+        // The connection only: an error can quote the bank.
+        return Effect.logWarning("Daily bank sync failed", { connection: id, needsUser }).pipe(
+          Effect.andThen(needsUser ? connections.setAuto(space, id, false) : Effect.void),
+        );
+      }),
+      Effect.ensuring(Effect.sync(() => busy.delete(id))),
+    );
+  });
+
+  const syncDue = Effect.gen(function* () {
+    if (!connections.configured) return;
+    const now = yield* seconds;
+    for (const { id, space } of yield* connections.due(now - day)) {
+      if (busy.has(id) || now - (tried.get(id) ?? 0) < day) continue;
+      tried.set(id, now);
+      yield* unattended(space, id);
+    }
+  }).pipe(Effect.catchCause(() => Effect.logWarning("Daily bank sync did not run")));
+
   const owned = (space: number, id: string) => {
     const job = jobs.get(id);
     return job === undefined || job.space !== space
@@ -390,6 +438,8 @@ const make = Effect.gen(function* () {
     }),
     connections: connections.list,
     disconnect: connections.remove,
+    setAuto: connections.setAuto,
+    syncDue,
     sync: Effect.fn("Banks.sync")(function* (space, id, interaction) {
       if (busy.has(id)) return yield* new ConnectionBusy();
       busy.add(id);
@@ -439,3 +489,13 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(Banks, make);
+
+/** Looks every hour for connections due their daily sync. */
+export const layerSchedule = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const banks = yield* Banks;
+    yield* Effect.forkScoped(
+      Effect.sleep("1 hour").pipe(Effect.andThen(banks.syncDue), Effect.forever),
+    );
+  }),
+);
