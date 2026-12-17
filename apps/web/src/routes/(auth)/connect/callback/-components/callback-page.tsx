@@ -76,7 +76,7 @@ export function CallbackPage() {
       if (purpose) {
         await connectForSync(linkOf(signIn));
         // a full load: it reopens the ZenMoney sign-in kept on this device, now connected
-        location.assign("/settings");
+        location.assign("/settings?section=sync");
         return;
       }
       if (created) return setStep({ kind: "choose", signIn });

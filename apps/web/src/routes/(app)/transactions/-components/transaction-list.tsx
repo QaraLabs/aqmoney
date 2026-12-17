@@ -67,8 +67,8 @@ export function TransactionList({
     },
   });
 
-  useHotkey("J", () => move(1));
-  useHotkey("K", () => move(-1));
+  useHotkey(shortcuts.moveDown, () => move(1));
+  useHotkey(shortcuts.moveUp, () => move(-1));
   useHotkey(shortcuts.select, () => {
     if (current !== undefined) onToggle(current, false);
   });

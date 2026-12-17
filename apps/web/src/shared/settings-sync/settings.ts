@@ -6,6 +6,7 @@ import {
   characterKeyShortcuts,
   collapsedGroups,
   currencyFormat,
+  customShortcuts,
   hiddenGroups,
   homePage,
   pageBlocks,
@@ -66,6 +67,7 @@ const groups: Record<SettingGroup, readonly SyncItem[]> = {
   entry: [
     stored("transaction-account", transactionAccount),
     stored("character-key-shortcuts", characterKeyShortcuts),
+    stored("custom-shortcuts", customShortcuts),
   ],
   accounts: [
     stored("hidden-groups", hiddenGroups),

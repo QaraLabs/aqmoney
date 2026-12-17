@@ -88,18 +88,21 @@ export function PaletteCommands({
           id: "settings",
           label: m.nav_settings(),
           icon: GearSixIcon,
+          shortcut: shortcuts.settings,
           onSelect: () => void navigate({ to: "/settings", search: { accounts } }),
         },
         {
           id: "categories",
           label: m.categories_title(),
           icon: TagIcon,
+          shortcut: shortcuts.categories,
           onSelect: () => void navigate({ to: "/settings/categories", search: { accounts } }),
         },
         {
           id: "payees",
           label: m.payees_title(),
           icon: StorefrontIcon,
+          shortcut: shortcuts.payees,
           onSelect: () => void navigate({ to: "/settings/payees", search: { accounts } }),
         },
         {
@@ -124,6 +127,7 @@ export function PaletteCommands({
           id: "sync",
           label: m.sync_now(),
           icon: ArrowsClockwiseIcon,
+          shortcut: shortcuts.syncNow,
           onSelect: () => syncNow.mutate(),
         },
         ...(

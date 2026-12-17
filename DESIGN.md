@@ -817,6 +817,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   a 2 880 ₸ expense) on the largest row of the side that wins, which keeps its category, payee and
   date and takes what it lacks from the others; the others are deleted. Transfers, debts, two
   accounts or amounts that cancel out say why in place of the result.
+- **Settings sections.** A segmented control under the title: General, Data, Sync, Keyboard,
+  Account. One section shows at a time and is kept in the URL (`section`).
 - **Command palette.** shadcn `Command` in a dialog. `⌘K` for navigation, actions (new transaction, sync, hide a group's balances, the
   panel, leaving the demo), theme and language. The dialog ships with the app and opens at once; its commands
   load on their own once the browser is idle or the pointer or focus reaches the rail's button, and
@@ -827,8 +829,13 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   `⌥6` Trends (Alt and the digit on Windows and Linux), in the rail's order and named in each rail tooltip, the menu and
   Settings; `N` new transaction, `/` search, `F` the filter menu, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
   `→` previous and next month (unless a focused control such as a chart moves with them), `T` switches between expenses and income on Breakdown and the budget, `⇧A` `⇧H` `⇧D` `⇧L` hide cards and accounts, savings, debts or
-  loans, `⌘B` accounts panel, `⌘↵` save, `Esc` close.
+  loans, `⌘B` accounts panel, `⌥0` Settings, `⇧S` sync now, `⇧N` scan a receipt, `⌘↵` save, `Esc` close.
   Single-key shortcuts can be turned off in Settings; the screens' shortcuts stay on.
+  - Categories, Payees and switching the theme can be given keys, and have none by default.
+  - The keys above are the defaults. Settings → Keyboard reassigns or removes any but `Esc`: press
+    a row's key caps, then the new keys (`Esc` cancels, `Backspace` removes). Keys another action
+    holds, and the ones that press buttons or walk lists (Enter, Space, Tab, `↑` `↓`, Home, End),
+    are refused with the reason under the row. Every key cap in the app shows the reader's keys.
   - Why Option or Alt and a digit: `⌘`/Ctrl and a digit switch browser tabs in Chrome, Safari,
     Edge and Firefox, and Ctrl and a digit switches Spaces on a Mac when Mission Control's
     "Switch to Desktop" shortcuts are on. Option or Alt and a digit has no browser shortcut in
