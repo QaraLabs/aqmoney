@@ -126,6 +126,21 @@ export const characterKeyShortcuts = persistedAtom("character-key-shortcuts", z.
  */
 export const homePage = persistedAtom("home-page", z.enum(HOME_PAGES), HOME_PAGES[0]);
 
+/** The screens' order in the rail, the phone's bar and the digit shortcuts; empty for the default. */
+export const screenOrder = persistedAtom("screen-order", z.array(z.string()), []);
+
+/** Each page's blocks: their order, and those turned off (`lib/layout.ts`). */
+export const pageBlocks = persistedAtom(
+  "page-blocks",
+  z.record(z.string(), z.object({ order: z.array(z.string()), hidden: z.array(z.string()) })),
+  {},
+);
+
+/** Back to the default: an empty entry, so the reset syncs like any other change. */
+export function resetPageBlocks(page: string) {
+  pageBlocks.set({ ...pageBlocks.atom.get(), [page]: { order: [], hidden: [] } });
+}
+
 /** How amounts are written (Settings, Currency format): automatic by language, or a fixed format. */
 export const currencyFormat = persistedAtom("currency-format", z.enum(CURRENCY_FORMATS), "auto");
 

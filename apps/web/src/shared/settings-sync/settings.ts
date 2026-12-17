@@ -8,8 +8,10 @@ import {
   currencyFormat,
   hiddenGroups,
   homePage,
+  pageBlocks,
   panelCollapsed,
   savingsSet,
+  screenOrder,
   syncGroupsOff,
   transactionAccount,
   transactionColumns,
@@ -76,6 +78,8 @@ const groups: Record<SettingGroup, readonly SyncItem[]> = {
     stored("panel-collapsed", panelCollapsed),
     stored("transactions-view", transactionsView),
     stored("transaction-columns", transactionColumns),
+    stored("screen-order", screenOrder),
+    stored("page-blocks", pageBlocks),
   ],
 };
 
