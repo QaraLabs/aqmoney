@@ -275,8 +275,15 @@ const makeZenMoney = (start: Dict, load: Load) => {
     alert: async (message?: unknown): Promise<void> => {
       send({ type: "alert", message: text(message) });
     },
-    pickDocuments: async (): Promise<never> => {
-      throw new Error("Picking documents is not supported");
+    // A bank statement: asked as a question of input type "files", answered with a JSON list of
+    // the files in base64.
+    pickDocuments: async (mimeTypes?: unknown): Promise<Array<Blob>> => {
+      const answer = await readLine("PDF", { inputType: "files" });
+      const files: unknown = JSON.parse(answer ?? "[]");
+      const type = Array.isArray(mimeTypes) ? text(mimeTypes[0]) : "application/pdf";
+      return Array.isArray(files)
+        ? files.map((file) => new Blob([Buffer.from(text(file), "base64")], { type }))
+        : [];
     },
     takePicture: async (): Promise<never> => {
       throw new Error("Taking pictures is not supported");

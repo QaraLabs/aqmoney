@@ -1,0 +1,1 @@
+ALTER TABLE `bank_connections` ADD `auto` integer DEFAULT false NOT NULL;

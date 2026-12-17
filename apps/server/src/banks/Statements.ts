@@ -113,6 +113,61 @@ const timeOf = (text: string | null | undefined): Date | undefined => {
   return Number.isNaN(time.getTime()) ? undefined : time;
 };
 
+// What the `source` of an imported transaction says. Only imported ones are ever joined into a
+// transfer, and only when a bank called one of the two a transfer.
+const fromBank = "bank";
+const fromBankTransfer = "bank:transfer";
+
+/** An income or an expense: one account on both sides. */
+const oneSided = (transaction: Entities.Transaction): boolean =>
+  transaction.incomeAccount === transaction.outcomeAccount;
+
+/**
+ * What the two halves of one transfer share, the day, the currency and the amount, and which of
+ * the two is meant: this one, or the one it looks for.
+ */
+const halfKey = (half: Entities.Transaction, other = false): string => {
+  const income = half.income > 0n;
+  return [
+    half.date,
+    income ? half.incomeInstrument : half.outcomeInstrument,
+    income ? half.income : half.outcome,
+    income !== other,
+  ].join("|");
+};
+
+/** An imported half that may still find its other one. A hold or a purchase never does. */
+const joinable = (transaction: Entities.Transaction): boolean =>
+  oneSided(transaction) &&
+  !transaction.deleted &&
+  transaction.hold !== true &&
+  transaction.mcc === null &&
+  (transaction.source === fromBank || transaction.source === fromBankTransfer);
+
+/** The income and the expense of one amount, as the one transfer they are. */
+const joined = (
+  stored: Entities.Transaction,
+  other: Entities.Transaction,
+  changed: number,
+): Entities.Transaction => {
+  const [income, outcome] = stored.income > 0n ? [stored, other] : [other, stored];
+  return {
+    ...stored,
+    incomeAccount: income.incomeAccount,
+    incomeInstrument: income.incomeInstrument,
+    income: income.income,
+    incomeBankID: income.incomeBankID,
+    outcomeAccount: outcome.outcomeAccount,
+    outcomeInstrument: outcome.outcomeInstrument,
+    outcome: outcome.outcome,
+    outcomeBankID: outcome.outcomeBankID,
+    tag: null,
+    merchant: null,
+    payee: null,
+    changed: Math.max(changed, stored.changed),
+  };
+};
+
 interface Leg {
   readonly account: Entities.Account;
   /** Signed, the fee included. */
@@ -144,17 +199,28 @@ class Known {
   /** The live ones without a bank id, by date, accounts and amounts. */
   private readonly loose = new Map<string, Array<string>>();
 
-  add(transaction: Entities.Transaction): void {
+  /** `repeatable`: one without a bank id may be matched by date and amounts. */
+  add(transaction: Entities.Transaction, repeatable = true): void {
     this.byId.set(transaction.id, transaction);
     const keys = [
       bankKey(transaction.incomeAccount, transaction.incomeBankID),
       bankKey(transaction.outcomeAccount, transaction.outcomeBankID),
     ].filter((key) => key !== "");
     for (const key of keys) this.byBank.set(key, transaction.id);
-    if (keys.length === 0 && !transaction.deleted) {
-      const key = looseKey(transaction);
-      this.loose.set(key, [...(this.loose.get(key) ?? []), transaction.id]);
+    if (transaction.deleted || !repeatable) return;
+    const loose = keys.length === 0 ? [looseKey(transaction)] : [];
+    // A side of a transfer without a bank id is found by the statement that lists that side only.
+    if (!oneSided(transaction)) {
+      const { incomeAccount, incomeBankID, outcomeAccount, outcomeBankID } = transaction;
+      if (bankKey(incomeAccount, incomeBankID) === "") {
+        const side = { ...transaction, outcomeAccount: incomeAccount, outcome: 0n };
+        loose.push(looseKey(side));
+      }
+      if (bankKey(outcomeAccount, outcomeBankID) === "") {
+        loose.push(looseKey({ ...transaction, incomeAccount: outcomeAccount, income: 0n }));
+      }
     }
+    for (const key of loose) this.loose.set(key, [...(this.loose.get(key) ?? []), transaction.id]);
   }
 
   /**
@@ -312,8 +378,14 @@ const make = Effect.gen(function* () {
       const opIncome = invoice(incomeSide.movement);
       const opOutcome = invoice(outcomeSide.movement);
       const payee = sent.merchant?.title ?? sent.merchant?.fullTitle ?? null;
+      // A second movement on no account of ours is the bank saying where the money went or came
+      // from; cash is not another account of a bank.
+      const transfer = (sent.movements ?? []).some(
+        ({ account }) => !account?.id && account?.type != null && account.type !== "cash",
+      );
       return {
         ...Entities.newTransaction,
+        source: transfer ? fromBankTransfer : fromBank,
         id: randomUUID(),
         user: space,
         date: localDate(date),
@@ -349,7 +421,28 @@ const make = Effect.gen(function* () {
         known.add(yield* stored(decodeTransaction, text));
       }
     }
-    /** The ids of the transactions to write: new ones and holds that settled. */
+    /** The imported halves already stored, on any account, by `halfKey`. */
+    const halves = new Map<string, Array<Entities.Transaction>>();
+    const offer = (half: Entities.Transaction) => {
+      if (!joinable(half)) return;
+      const key = halfKey(half);
+      halves.set(key, [...(halves.get(key) ?? []), half]);
+    };
+    for (const { data } of yield* documents.ofKinds(space, ["transaction"])) {
+      offer(yield* stored(decodeTransaction, data));
+    }
+    /** Takes the other half of a transfer, if one is waiting. */
+    const otherHalf = (half: Entities.Transaction) => {
+      if (!joinable(half)) return undefined;
+      const waiting = halves.get(halfKey(half, true)) ?? [];
+      const index = waiting.findIndex(
+        (other) =>
+          other.incomeAccount !== half.incomeAccount &&
+          (half.source === fromBankTransfer || other.source === fromBankTransfer),
+      );
+      return index < 0 ? undefined : waiting.splice(index, 1)[0];
+    };
+    /** The ids of the transactions to write: new ones, joined ones and holds that settled. */
     const written = new Set<string>();
     const summary = { transactionsCreated: 0, transactionsUpdated: 0, duplicates: 0, skipped: 0 };
     for (const sent of output.transactions) {
@@ -359,10 +452,18 @@ const make = Effect.gen(function* () {
         continue;
       }
       const old = known.find(transaction);
-      if (old === undefined) {
-        known.add(transaction);
+      const half = old === undefined ? otherHalf(transaction) : undefined;
+      if (half !== undefined) {
+        known.byId.set(half.id, joined(half, transaction, now));
+        if (!written.has(half.id)) summary.transactionsUpdated++;
+        written.add(half.id);
+      } else if (old === undefined) {
+        // Not matched by the rest of this statement: it lists two equal purchases because there
+        // were two.
+        known.add(transaction, false);
         written.add(transaction.id);
         summary.transactionsCreated++;
+        offer(transaction);
       } else if (!old.deleted && old.hold === true && transaction.hold !== true) {
         // A hold that settled takes the bank's final date and amounts, and keeps everything
         // the user set.
@@ -383,6 +484,16 @@ const make = Effect.gen(function* () {
         written.add(old.id);
       } else {
         summary.duplicates++;
+        // One typed by hand takes the bank's id, so the bank's operation stays matched after the
+        // user moves or deletes it.
+        if (!old.deleted && old.incomeBankID === null && old.outcomeBankID === null) {
+          const { incomeBankID, outcomeBankID } = transaction;
+          if (incomeBankID !== null || outcomeBankID !== null) {
+            const changed = Math.max(now, old.changed);
+            known.byId.set(old.id, { ...old, incomeBankID, outcomeBankID, changed });
+            written.add(old.id);
+          }
+        }
       }
     }
     yield* push(space, {

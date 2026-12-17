@@ -26,6 +26,7 @@
 // - Signing out deletes the token and every cached row from this device and signs out every tab.
 // - Auto-sync (start, focus, visibility, every 60 s while visible) and cross-tab catch-up start with the session and
 //   stop with it. Nothing to mount.
+import type { BanksApi } from "#/shared/api/aqmoney/banks.ts";
 import {
   queryOptions,
   useMutation,
@@ -376,6 +377,13 @@ export class Session {
       await active.replica.sync().catch(() => {});
     }
     return report;
+  }
+
+  /** Bank sync on the open AqMoney account's server. Throws without an AqMoney session. */
+  banks(): BanksApi {
+    const banks = this.active?.source.banks;
+    if (!banks) throw new NoSessionError();
+    return banks;
   }
 
   /** The open AqMoney account's members (docs/internals/shared-access.md). Throws without an AqMoney session. */
@@ -830,6 +838,73 @@ export function useManageMembers() {
       onSuccess,
     }),
   };
+}
+
+/** Bank sync of the open AqMoney account; its queries stay idle for any other session. */
+export function useBanks() {
+  const queryClient = useQueryClient();
+  const session = sessionFor(queryClient);
+  const aqmoney = useBackend() === "aqmoney";
+  const refresh = () => queryClient.invalidateQueries({ queryKey: zenmoneyKeys.bankConnections() });
+  return {
+    connections: useQuery({
+      queryKey: zenmoneyKeys.bankConnections(),
+      queryFn: () => session.banks().connections(),
+      enabled: aqmoney,
+      // the server syncs by itself and can turn that off
+      staleTime: 0,
+    }),
+    plugins: useQuery({
+      queryKey: zenmoneyKeys.bankPlugins(),
+      queryFn: () => session.banks().plugins(),
+      enabled: aqmoney,
+    }),
+    connect: useMutation({
+      mutationFn: (input: { plugin: string; preferences: Record<string, string | boolean> }) =>
+        session.banks().connect(input.plugin, input.preferences),
+      onSuccess: refresh,
+    }),
+    disconnect: useMutation({
+      mutationFn: async (ids: readonly string[]) => {
+        for (const id of ids) await session.banks().disconnect(id);
+      },
+      onSettled: refresh,
+    }),
+    setAuto: useMutation({
+      mutationFn: (input: { id: string; auto: boolean }) =>
+        session.banks().setAuto(input.id, input.auto),
+      onSettled: refresh,
+    }),
+  };
+}
+
+/** One connection's sync: starts it, follows the job, answers the bank's questions. */
+export function useBankSync(connection: string) {
+  const queryClient = useQueryClient();
+  const session = sessionFor(queryClient);
+  const start = useMutation({ mutationFn: () => session.banks().sync(connection) });
+  const id = start.data?.id;
+  const job = useQuery({
+    queryKey: zenmoneyKeys.bankJob(id ?? ""),
+    queryFn: async () => {
+      const job = await session.banks().job(id ?? "");
+      if (job.state === "done") {
+        // what was imported, and the connection's last sync
+        void session.syncNow();
+        void queryClient.invalidateQueries({ queryKey: zenmoneyKeys.bankConnections() });
+      }
+      return job;
+    },
+    enabled: id !== undefined,
+    refetchInterval: ({ state }) =>
+      state.data?.state === "done" || state.data?.state === "failed" ? false : 1000,
+  });
+  const answer = useMutation({
+    mutationFn: (input: { promptId: number; value: string | null }) =>
+      session.banks().answer(id ?? "", input.promptId, input.value),
+    onSettled: () => job.refetch(),
+  });
+  return { start, job: id === undefined ? undefined : job.data, jobError: job.error, answer };
 }
 
 /** Signs out, deleting everything this device stored; in the demo, ends the demo. */

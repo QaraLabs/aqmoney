@@ -1,5 +1,6 @@
 import {
   ArrowSquareOutIcon,
+  BankIcon,
   CaretRightIcon,
   DownloadSimpleIcon,
   KeyIcon,
@@ -108,6 +109,8 @@ export function SettingsPage() {
         <ZenMoneySettings />
 
         <Lists />
+
+        {!demo && <BanksLink />}
 
         <Card>
           <CardHeader>
@@ -283,6 +286,28 @@ function Lists() {
             </RowTrailing>
           </Row>
         ))}
+      </div>
+    </Card>
+  );
+}
+
+/** Bank sync, a screen of its own. */
+function BanksLink() {
+  const { accounts } = useSearch({ strict: false });
+  return (
+    <Card>
+      <div className="flex flex-col px-3 max-sm:px-1">
+        <Row render={<Link to="/settings/banks" search={{ accounts }} />}>
+          <IconChip>
+            <BankIcon />
+          </IconChip>
+          <RowContent>
+            <RowTitle>{m.banks_title()}</RowTitle>
+          </RowContent>
+          <RowTrailing>
+            <CaretRightIcon className="size-[18px] text-muted-foreground" />
+          </RowTrailing>
+        </Row>
       </div>
     </Card>
   );

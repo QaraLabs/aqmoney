@@ -196,6 +196,10 @@ This app handles personal finance data. These rules are requirements.
   devices, ZenMoney token): the ZenMoney token is sent to the AqMoney server the reader chose and
   kept there, encrypted (`apps/server/src/setup`), and signing in on another device reads it back.
   Do not store the ZenMoney token any other way.
+  Bank sync (Settings, Banks; off until the reader turns it on) sends a bank login and password to
+  that AqMoney server, which keeps them encrypted until the bank is disconnected
+  (`apps/server/src/banks`). The browser never stores them. A bank that imports from statements is
+  sent the PDF files the reader picks; the server reads them and does not keep them.
 - The app's settings (`apps/web/src/shared/settings-sync`) sync through the reader's AqMoney server
   (`/v1/preferences`): automatically for an AqMoney account, and for ZenMoney only once the reader
   connects a server, whose address and OAuth tokens are then kept in the IndexedDB record `sync`.

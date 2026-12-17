@@ -10,6 +10,9 @@ export const zenmoneyKeys = {
   syncStatus: () => ["zenmoney", "sync-status"] as const,
   savedSetup: () => ["zenmoney", "saved-setup"] as const,
   members: () => ["zenmoney", "members"] as const,
+  bankConnections: () => ["zenmoney", "banks", "connections"] as const,
+  bankPlugins: () => ["zenmoney", "banks", "plugins"] as const,
+  bankJob: (id: string) => ["zenmoney", "banks", "jobs", id] as const,
 };
 
 export const sessionKeys = {

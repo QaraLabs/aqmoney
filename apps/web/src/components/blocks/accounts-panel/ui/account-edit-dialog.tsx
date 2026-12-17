@@ -22,7 +22,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "#/components/ui/dialog.tsx";
-import { Field, FieldError, FieldGroup, FieldLabel } from "#/components/ui/field.tsx";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { InputGroupAddon } from "#/components/ui/input-group.tsx";
 import { toast } from "#/components/ui/toast.tsx";
@@ -30,6 +36,8 @@ import { banksWithLogos } from "#/lib/bank-logo.ts";
 import { accountIcons, accountSymbolNames, type AccountIcon } from "#/lib/device-preferences.ts";
 import { accountGroup, useSaveAccount, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
+
+import { parseSyncIds } from "../lib/sync-ids.ts";
 
 export function AccountEditDialog({ account }: { account: Account }) {
   const [open, setOpen] = useState(false);
@@ -56,6 +64,9 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
   const id = useId();
   const saveAccount = useSaveAccount();
   const savingsFlagEditable = account.type !== "deposit" && account.type !== "loan";
+  // cash has no number
+  const numbered = account.type !== "cash";
+  const digits = (account.syncID ?? []).join(", ");
   const form = useForm({
     defaultValues: {
       title: account.title,
@@ -63,6 +74,7 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
       inBalance: account.inBalance,
       savings: account.savings === true,
       archive: account.archive,
+      digits,
     },
     onSubmit: async ({ value }) => {
       const title = value.title.trim();
@@ -71,7 +83,12 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
           ? value.savings
           : account.savings;
 
+      // left as it was unless edited: another app may keep a longer one
+      const ids = value.digits === digits ? undefined : parseSyncIds(value.digits);
+      const syncID = ids === undefined ? account.syncID : ids.length > 0 ? ids : null;
+
       if (
+        syncID !== account.syncID ||
         title !== account.title ||
         value.inBalance !== account.inBalance ||
         savings !== account.savings ||
@@ -82,6 +99,7 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
             ...account,
             title,
             savings,
+            syncID,
             inBalance: value.inBalance,
             archive: value.archive,
           });
@@ -148,6 +166,37 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
             />
           )}
         </form.Field>
+        {numbered && (
+          <form.Field
+            name="digits"
+            validators={{
+              onSubmit: ({ value }) =>
+                value === digits || parseSyncIds(value) ? undefined : m.account_digits_invalid(),
+            }}
+          >
+            {(field) => {
+              const error = field.state.meta.errors[0];
+              return (
+                <Field data-invalid={Boolean(error)}>
+                  <FieldLabel htmlFor={id + "-digits"}>{m.account_digits()}</FieldLabel>
+                  <Input
+                    id={id + "-digits"}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={field.state.value}
+                    aria-invalid={Boolean(error)}
+                    aria-describedby={id + "-digits-help"}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                  />
+                  <FieldDescription id={id + "-digits-help"}>
+                    {m.account_digits_description()}
+                  </FieldDescription>
+                  {error && <FieldError>{error}</FieldError>}
+                </Field>
+              );
+            }}
+          </form.Field>
+        )}
         <div className="flex flex-col gap-3">
           {(
             [

@@ -11,6 +11,7 @@ import {
   type SetupApi,
   type ZenMoneySyncReport,
 } from "#/shared/api/aqmoney/account.ts";
+import { banksApi, type BanksApi } from "#/shared/api/aqmoney/banks.ts";
 import {
   authorizedFetch,
   oauthClient,
@@ -69,6 +70,8 @@ export interface DataSource extends SyncSource {
   restoreBackup?: (file: unknown) => Promise<ImportSummary>;
   /** An AqMoney server only: the people who share this account. */
   members?: MembersApi;
+  /** Bank sync, which only an AqMoney server has. */
+  banks?: BanksApi;
   /** An AqMoney server only: what the reader keeps there for their other devices. */
   setup?: SetupApi;
 }
@@ -148,6 +151,7 @@ export function aqmoneySource(
       syncZenMoney(server, zenmoneyToken, dryRun, { fetch: signed }),
     restoreBackup: (file) => importBackup(server, file, { fetch: signed }),
     members: membersApi(server, { fetch: signed }),
+    banks: banksApi(server, { fetch: signed }),
     setup: setupApi(server, { fetch: signed }),
   };
 }
