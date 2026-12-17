@@ -15,11 +15,18 @@ your browser with no analytics — connect ZenMoney, use an AqMoney server, or t
 ## Features
 
 - **Overview & accounts** — multi-currency balances, monthly totals, and daily spending.
-- **Transactions & receipts** — search, filter, edit, split, merge, and inspect scanned receipts.
-- **Savings & net worth** — contributions, interest, currency impact, and trends over time.
-- **Budgets & plans** — recurring plans and monthly or yearly category budgets.
+- **Transactions & receipts** — search, filter, edit, split, merge, and scan receipts.
+- **Savings & net worth** — contributions, interest, currency impact, trends, and a forecast
+  against loans.
+- **Budgets & plans** — recurring plans, a payment calendar, and monthly or yearly category budgets.
 - **Two-way sync** — syncs directly with ZenMoney or an AqMoney server, with optional bank sync via
   [ZenPlugins](https://github.com/zenmoney/ZenPlugins).
+- **Installable & offline** — changes made without a connection are sent when it returns.
+- **Yours to arrange** — reorder the menu and page blocks, and sync settings between devices through
+  an AqMoney server. In English, Russian, and Kazakh.
+- **Your data** — CSV export and a full [backup file](docs/internals/backup.md).
+- **Server extras** — accounts [shared by several people](docs/internals/shared-access.md) and an
+  [MCP endpoint](docs/operations/server.md#connect-an-assistant) for AI assistants.
 
 ## Contributing
 

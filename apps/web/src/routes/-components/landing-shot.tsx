@@ -17,7 +17,7 @@ const shots = {
   networth: [912, 708],
   breakdown: [992, 880],
   trends: [992, 880],
-  month: [992, 752],
+  month: [992, 484],
   editor: [840, 880],
 } as const;
 

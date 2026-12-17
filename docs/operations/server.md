@@ -32,6 +32,10 @@ The other commands (`user create`, `token create`, `client create`, `rates fetch
 
 On the sign-in screen pick **Own server** and type the server's `AQMONEY_PUBLIC_URL`. The server must list the app's origin in `AQMONEY_WEB_ORIGINS`, such as the origin of the app you open in the browser. It must be served over https, except on `localhost` and `127.0.0.1`.
 
+## Move from ZenMoney
+
+`POST /v1/import/zenmoney` with `{"token": "<ZenMoney token>"}` copies a ZenMoney account into a new account here. `POST /v1/sync/zenmoney` then syncs the two both ways; `"dryRun": true` only reports what it would do. The app offers both, the second as Sync with ZenMoney in Settings. The server uses the token for that run and does not store it.
+
 ## Saved setups and settings
 
 A user may keep their ZenMoney token on the server, so another device needs none typed (`/v1/setup`). It is stored encrypted with a key derived from `AQMONEY_AUTH_SECRET`, so the database alone does not reveal it. Anyone with both the database and the secret can read it. A new secret makes saved setups read as empty. The app's settings a user syncs between devices (`/v1/preferences`) are stored as they are. Only OAuth tokens of an app listed in `AQMONEY_WEB_ORIGINS` may reach either.
