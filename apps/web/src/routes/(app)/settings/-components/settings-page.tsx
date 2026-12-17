@@ -35,9 +35,10 @@ import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
 import { RestoreBackupCard } from "#/features/restore-backup/index.ts";
 import { ZenMoneyLink } from "#/features/zenmoney-link/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
+import { useScreens } from "#/hooks/use-screens.ts";
 import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
 import { install, useInstallPrompt } from "#/lib/pwa.ts";
-import { hideGroupShortcut, shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
+import { hideGroupShortcut, useShortcutCaps } from "#/lib/shortcuts.ts";
 import {
   useBackend,
   useIsMainUser,
@@ -52,6 +53,7 @@ import { ExchangeRates } from "./exchange-rates.tsx";
 import { Experiments } from "./experiments.tsx";
 import { ExportData } from "./export-data.tsx";
 import { HomePageField } from "./home-page-field.tsx";
+import { MenuOrderField } from "./menu-order-field.tsx";
 import { ZenMoneySettings } from "./zenmoney-settings.tsx";
 
 const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
@@ -69,14 +71,7 @@ export function SettingsPage() {
   const aqmoney = useBackend() === "aqmoney";
   const main = useIsMainUser();
   // the screens' shortcuts, in the rail's order; none on a touch-first device, like every cap
-  const screens = [
-    [m.nav_overview(), caps(shortcuts.overview)],
-    [m.nav_transactions(), caps(shortcuts.transactions)],
-    [m.nav_plan(), caps(shortcuts.plan)],
-    [m.nav_breakdown(), caps(shortcuts.breakdown)],
-    [m.nav_savings(), caps(shortcuts.savings)],
-    [m.nav_trends(), caps(shortcuts.trends)],
-  ] as const;
+  const screens = useScreens().map(({ label, shortcut }) => [label, caps(shortcut)] as const);
   // each account group's hide shortcut, in the panel's order
   const groups = [
     [m.accounts_group_accounts(), caps(hideGroupShortcut.accounts)],
@@ -103,6 +98,7 @@ export function SettingsPage() {
               <ThemeSwitcher className="flex-wrap justify-between" />
               <CurrencyFormatField />
               <HomePageField />
+              <MenuOrderField />
             </FieldGroup>
           </CardContent>
         </Card>
@@ -119,7 +115,7 @@ export function SettingsPage() {
           </CardHeader>
           <CardContent>
             <FieldGroup className="gap-5">
-              {screens[0][1] && (
+              {screens[0]?.[1] && (
                 <ShortcutList
                   title={m.settings_screen_keys()}
                   description={m.settings_screen_keys_description()}

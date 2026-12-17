@@ -11,6 +11,7 @@ import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
+import { CustomizeBlocks, PageBlocks, useBlocks } from "#/components/page-blocks.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Stat, StatGroup, StatLabel, StatValue } from "#/components/stat.tsx";
@@ -183,6 +184,15 @@ function Savings({ ledger }: { ledger: Ledger }) {
           onPeriodChange={(next) => set(periodToSearch(next, SAVINGS_DEFAULT_PERIOD))}
         />
       </PageHeaderControls>
+      <CustomizeBlocks
+        page="savings"
+        labels={{
+          growth: m.block_savings_total(),
+          accounts: m.block_savings_accounts(),
+          changes: m.block_changes(),
+          movements: m.savings_movements(),
+        }}
+      />
     </PageHeader>
   );
   // The currency the totals are shown in is their unit, not the screen's period: it sits with the
@@ -308,6 +318,7 @@ function SavingsBody({
   set: (patch: SavingsSearch) => void;
 }) {
   const locale = useSelector(localeAtom);
+  const { custom } = useBlocks("savings");
   const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("savings"));
   const queryClient = useQueryClient();
   const sheet = useRef<HTMLDivElement>(null);
@@ -397,26 +408,8 @@ function SavingsBody({
 
   const account = opened ? undefined : data.accounts.find((r) => r.account.id === openAccount);
 
-  return (
-    <>
-      {header}
-      {!rates.pending && rates.failed && (
-        <Alert>
-          <WarningIcon />
-          <AlertTitle>{m.rates_missing_title()}</AlertTitle>
-          <AlertDescription>{m.rates_missing_description()}</AlertDescription>
-          <AlertAction>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void queryClient.refetchQueries({ queryKey: ratesKeys.all })}
-            >
-              {m.sync_retry()}
-            </Button>
-          </AlertAction>
-        </Alert>
-      )}
-
+  const blocks = {
+    growth: (
       <Card>
         <CardContent className="@container flex flex-col gap-6">
           {/* the stats sit beside the total when there is room, under it when there is not */}
@@ -573,32 +566,71 @@ function SavingsBody({
           </div>
         </CardContent>
       </Card>
+    ),
+    accounts: (
+      <SavingsAccounts
+        rows={data.accounts}
+        opened={account?.account.id}
+        ledger={ledger}
+        hidden={hidden}
+        onEdit={onEdit}
+      />
+    ),
+    changes: (
+      <WhatChanged
+        waterfall={waterfall}
+        currency={currency}
+        hidden={hidden}
+        onOpen={(kind) => set({ bucket: kind, open: undefined })}
+      />
+    ),
+    movements: (
+      <Movements
+        movements={data.movements}
+        filters={movementsFilters}
+        ledger={ledger}
+        currency={currencyId}
+        hidden={hidden}
+        beside={!custom}
+      />
+    ),
+  };
 
-      {/* one row, one height: Movements fits the two cards beside it and scrolls inside it */}
-      <div className="grid gap-3 max-sm:gap-2 xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-3 max-sm:gap-2">
-          <SavingsAccounts
-            rows={data.accounts}
-            opened={account?.account.id}
-            ledger={ledger}
-            hidden={hidden}
-            onEdit={onEdit}
-          />
-          <WhatChanged
-            waterfall={waterfall}
-            currency={currency}
-            hidden={hidden}
-            onOpen={(kind) => set({ bucket: kind, open: undefined })}
-          />
-        </div>
-        <Movements
-          movements={data.movements}
-          filters={movementsFilters}
-          ledger={ledger}
-          currency={currencyId}
-          hidden={hidden}
-        />
-      </div>
+  return (
+    <>
+      {header}
+      {!rates.pending && rates.failed && (
+        <Alert>
+          <WarningIcon />
+          <AlertTitle>{m.rates_missing_title()}</AlertTitle>
+          <AlertDescription>{m.rates_missing_description()}</AlertDescription>
+          <AlertAction>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void queryClient.refetchQueries({ queryKey: ratesKeys.all })}
+            >
+              {m.sync_retry()}
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
+
+      {custom ? (
+        <PageBlocks page="savings" blocks={blocks} />
+      ) : (
+        <>
+          {blocks.growth}
+          {/* one row, one height: Movements fits the two cards beside it and scrolls inside it */}
+          <div className="grid gap-3 max-sm:gap-2 xl:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-3 max-sm:gap-2">
+              {blocks.accounts}
+              {blocks.changes}
+            </div>
+            {blocks.movements}
+          </div>
+        </>
+      )}
       {dialog}
 
       <Sheet

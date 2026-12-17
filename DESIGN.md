@@ -161,6 +161,14 @@ Three zones, left to right:
   error in the tooltip) and Settings. 48px buttons with 24px icons and tooltips that name the
   shortcut; the active item sits on `selected` in full ink with its icon filled, the rest are
   outlined in muted ink.
+  That is the default order: the reader changes it in Settings (Menu), and the rail, the phone
+  bar, the command menu and the digit shortcuts all follow.
+- **Arranging pages.** Overview, Breakdown, the month's budget, Savings and Trends have a quiet
+  sliders button on the title's row. It opens a dialog listing the page's blocks: a switch shows or
+  hides each, arrows move it, Reset returns the default. Arrows rather than dragging, so it works
+  by touch and keyboard alike. Until a page is changed it keeps its designed layout; a changed
+  Breakdown or Savings is one column (`components/page-blocks.tsx`). Both the menu and the blocks
+  are kept on the device and sync with the Layout group.
 - **Accounts panel, 340px, collapsible to a 64px strip.** Named and grouped as in ZenMoney, so
   nothing needs relearning. From `lg` it has two states, remembered on the device: expanded
   (`w-panel`) and collapsed to the strip (`w-strip`). Its own toggle switches them, a quiet
@@ -240,11 +248,11 @@ Three zones, left to right:
   from the bottom, with a scrollable list and a close button.
 - **Phones (below 640px).** The rail becomes a bar along the bottom of the screen, in thumb reach,
   of at most five 48px targets, so it fits a 320px screen with room between them: Overview,
-  Transactions, Breakdown, Savings, then More. More opens a sheet from the bottom with Plan,
-  Trends, Accounts and Settings, 48px rows above the home indicator; it sits
-  on `selected` with its icon filled while Plan, Trends or Settings is open, and that row is on
-  `selected` inside it. The four screens on the bar are the ones a phone is opened for; Plan and
-  Trends are read at length and Settings rarely, so they wait one tap further. The active item is on `selected`.
+  Transactions, Breakdown and Savings until the reader reorders the menu, then the first four in
+  their order; then More.
+  More opens a sheet from the bottom with the other screens, Accounts and Settings, 48px rows above
+  the home indicator; it sits on `selected` with its icon filled while one of its pages is open,
+  and that row is on `selected` inside it. The active item is on `selected`.
   The bar sits above the home indicator (`env(safe-area-inset-bottom)`, with `viewport-fit=cover`), and
   the page clears the notch and keeps an 8px gap above the bar; the shell is `100dvh`, so it
   survives the browser's collapsing toolbar. The mark, the command menu and sync stay off it: the

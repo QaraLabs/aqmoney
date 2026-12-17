@@ -1,16 +1,10 @@
 import {
   IconContext,
-  ArrowsLeftRightIcon,
-  CalendarCheckIcon,
-  ChartLineUpIcon,
-  ChartPieSliceIcon,
   CommandIcon,
   DotsThreeIcon,
   GearSixIcon,
-  PiggyBankIcon,
   PlusIcon,
   SidebarSimpleIcon,
-  SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -25,6 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import { SyncButton } from "#/features/sync-status/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
+import { useScreens } from "#/hooks/use-screens.ts";
 import { homePage } from "#/lib/device-preferences.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { shortcuts, useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
@@ -38,8 +33,8 @@ import { m } from "#/shared/i18n/messages.js";
 // the selected account and the period the screens share (`useScreenSearch`).
 //
 // On a phone (below `sm`) the rail is a bar along the bottom of the screen, in thumb reach, above
-// the home indicator (the safe area): five 48px targets, which fit a 320px screen. Overview,
-// Transactions, Breakdown and Savings, the screens used most, then More, a sheet with Plan, Trends,
+// the home indicator (the safe area): five 48px targets, which fit a 320px screen. The first
+// four screens in the reader's order, then More, a sheet with the other screens,
 // the accounts and Settings; More is on the `selected` fill while one of its pages is open. The mark,
 // the command menu and sync stay off the bar: a phone has no keyboard to drive the menu, the
 // screen title names the place, and sync is in Settings. New transaction stays off it too: on a
@@ -62,8 +57,8 @@ export function AppRail({
   const { accounts } = keep.accounts;
   const phone = !useMediaQuery("(min-width: 640px)");
   const side = phone ? "top" : "right";
-  const trendsActive = Boolean(matchRoute({ to: "/trends" }));
-  const planActive = Boolean(matchRoute({ to: "/plan" }));
+  const screens = useScreens();
+  const overflow = screens.filter((screen) => !screen.onPhoneBar);
   // Categories and Payees are reached from Settings, so Settings stays lit on them
   const settingsActive = Boolean(matchRoute({ to: "/settings", fuzzy: true }));
 
@@ -73,93 +68,25 @@ export function AppRail({
       className="flex shrink-0 items-center max-sm:order-last max-sm:h-[calc(4rem+env(safe-area-inset-bottom))] max-sm:justify-around max-sm:px-1 max-sm:pb-[env(safe-area-inset-bottom)] sm:w-rail sm:flex-col sm:gap-2 sm:pb-4"
     >
       <RailMark />
-      <RailItem
-        label={m.nav_overview()}
-        shortcut={shortcuts.overview}
-        side={side}
-        active={Boolean(matchRoute({ to: "/overview" }))}
-      >
-        <Button
-          variant="quiet"
-          size="icon-lg"
-          render={<Link to="/overview" search={keep.month} />}
-          nativeButton={false}
+      {screens.map(({ id, label, icon: Icon, link, shortcut, onPhoneBar }) => (
+        <RailItem
+          key={id}
+          label={label}
+          shortcut={shortcut}
+          side={side}
+          active={Boolean(matchRoute({ to: link.to }))}
         >
-          <SquaresFourIcon />
-        </Button>
-      </RailItem>
-      <RailItem
-        label={m.nav_transactions()}
-        shortcut={shortcuts.transactions}
-        side={side}
-        active={Boolean(matchRoute({ to: "/transactions" }))}
-      >
-        <Button
-          variant="quiet"
-          size="icon-lg"
-          render={<Link to="/transactions" search={{ accounts }} />}
-          nativeButton={false}
-        >
-          <ArrowsLeftRightIcon />
-        </Button>
-      </RailItem>
-      <RailItem label={m.nav_plan()} shortcut={shortcuts.plan} side={side} active={planActive}>
-        <Button
-          variant="quiet"
-          size="icon-lg"
-          className="max-sm:hidden"
-          render={<Link to="/plan" search={keep.plan} />}
-          nativeButton={false}
-        >
-          <CalendarCheckIcon />
-        </Button>
-      </RailItem>
-      <RailItem
-        label={m.nav_breakdown()}
-        shortcut={shortcuts.breakdown}
-        side={side}
-        active={Boolean(matchRoute({ to: "/analytics" }))}
-      >
-        <Button
-          variant="quiet"
-          size="icon-lg"
-          render={<Link to="/analytics" search={keep.month} />}
-          nativeButton={false}
-        >
-          <ChartPieSliceIcon />
-        </Button>
-      </RailItem>
-      <RailItem
-        label={m.nav_savings()}
-        shortcut={shortcuts.savings}
-        side={side}
-        active={Boolean(matchRoute({ to: "/savings" }))}
-      >
-        <Button
-          variant="quiet"
-          size="icon-lg"
-          render={<Link to="/savings" search={keep.savings} />}
-          nativeButton={false}
-        >
-          <PiggyBankIcon />
-        </Button>
-      </RailItem>
-      <RailItem
-        label={m.nav_trends()}
-        shortcut={shortcuts.trends}
-        side={side}
-        active={trendsActive}
-      >
-        <Button
-          variant="quiet"
-          size="icon-lg"
-          className="max-sm:hidden"
-          render={<Link to="/trends" search={keep.trends} />}
-          nativeButton={false}
-        >
-          <ChartLineUpIcon />
-        </Button>
-      </RailItem>
+          <Button
+            variant="quiet"
+            size="icon-lg"
+            className={onPhoneBar ? undefined : "max-sm:hidden"}
+            render={<Link {...link} />}
+            nativeButton={false}
+          >
+            <Icon />
+          </Button>
+        </RailItem>
+      ))}
       <Separator className="my-2 max-sm:hidden data-horizontal:w-8" />
       <RailItem label={m.transactions_new()} shortcut={shortcuts.newTransaction} side={side}>
         {/* about to be opened: fetch the editor now if the idle preload has not */}
@@ -214,9 +141,7 @@ export function AppRail({
       </RailItem>
       {phone && (
         <MoreSheet
-          active={trendsActive || planActive || settingsActive}
-          trendsActive={trendsActive}
-          planActive={planActive}
+          screens={overflow}
           settingsActive={settingsActive}
           onShowAccounts={onTogglePanel}
         />
@@ -228,18 +153,16 @@ export function AppRail({
 // More, on a phone only: the bar's fifth item, a sheet from the bottom with what does not fit on
 // the bar. Picking a page or the accounts closes it; the accounts open in their own sheet.
 function MoreSheet({
-  active,
-  trendsActive,
-  planActive,
+  screens,
   settingsActive,
   onShowAccounts,
 }: {
-  active: boolean;
-  trendsActive: boolean;
-  planActive: boolean;
+  screens: ReturnType<typeof useScreens>;
   settingsActive: boolean;
   onShowAccounts: () => void;
 }) {
+  const matchRoute = useMatchRoute();
+  const active = settingsActive || screens.some(({ link }) => matchRoute({ to: link.to }));
   // Back closes it (lib/navigation.ts, overlays).
   const [open, setOpen] = useOverlay("more");
   const keep = useScreenSearch();
@@ -270,20 +193,16 @@ function MoreSheet({
             <SheetTitle>{m.nav_more()}</SheetTitle>
           </SheetHeader>
           <div className="flex flex-col gap-1 px-2">
-            <MoreItem
-              active={planActive}
-              render={<Link to="/plan" search={keep.plan} onClick={close} />}
-            >
-              <CalendarCheckIcon data-icon="inline-start" />
-              {m.nav_plan()}
-            </MoreItem>
-            <MoreItem
-              active={trendsActive}
-              render={<Link to="/trends" search={keep.trends} onClick={close} />}
-            >
-              <ChartLineUpIcon data-icon="inline-start" />
-              {m.nav_trends()}
-            </MoreItem>
+            {screens.map(({ id, label, icon: Icon, link }) => (
+              <MoreItem
+                key={id}
+                active={Boolean(matchRoute({ to: link.to }))}
+                render={<Link {...link} onClick={close} />}
+              >
+                <Icon data-icon="inline-start" />
+                {label}
+              </MoreItem>
+            ))}
             <MoreItem
               onClick={() => {
                 close();

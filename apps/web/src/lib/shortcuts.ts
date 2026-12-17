@@ -8,21 +8,25 @@ import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 // where its action lives, and the same value is shown next to the action (DESIGN.md,
 // Principles 6).
 //
-// The screens are Option (Alt) and a digit, in the rail's order. ⌘/Ctrl and a digit switch browser
+// The screens are Option (Alt) and a digit, in the rail's order, which the reader can change. ⌘/Ctrl and a digit switch browser
 // tabs, and Ctrl and a digit can switch Spaces on a Mac; Option or Alt and a digit is free in
 // Chrome, Safari and Edge. The digit is matched by its physical key (`[Digit1]`), because on a Mac
 // Option and 1 reports the character it types (¡), not 1. Like every Alt chord it is left to a
 // focused text field, where Option and a digit types a character some layouts need (# on a British
 // Mac, [ on a German one).
 
+/** The screens' shortcuts by place in the rail (`hooks/use-screens.ts`), one per screen. */
+export const screenShortcuts = [
+  "Alt+[Digit1]",
+  "Alt+[Digit2]",
+  "Alt+[Digit3]",
+  "Alt+[Digit4]",
+  "Alt+[Digit5]",
+  "Alt+[Digit6]",
+] as const;
+
 export const shortcuts = {
   palette: "Mod+K",
-  overview: "Alt+[Digit1]",
-  transactions: "Alt+[Digit2]",
-  plan: "Alt+[Digit3]",
-  breakdown: "Alt+[Digit4]",
-  savings: "Alt+[Digit5]",
-  trends: "Alt+[Digit6]",
   newTransaction: "N",
   search: "/",
   // opens the Transactions filter menu
@@ -51,7 +55,9 @@ export const shortcuts = {
 // key it moves its focus with, is skipped here.
 export const monthStepOptions = { ignoreDefaultPrevented: true } as const;
 
-export type Shortcut = (typeof shortcuts)[keyof typeof shortcuts];
+export type Shortcut =
+  | (typeof shortcuts)[keyof typeof shortcuts]
+  | (typeof screenShortcuts)[number];
 
 /** The shortcut that hides or shows each account group's balances. */
 export const hideGroupShortcut: Record<AccountGroup, Shortcut> = {
