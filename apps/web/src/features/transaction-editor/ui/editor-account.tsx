@@ -1,5 +1,5 @@
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { Row, RowContent, RowTitle, RowTrailing } from "#/components/row.tsx";
@@ -10,6 +10,7 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select.tsx";
@@ -24,7 +25,7 @@ import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import type { AccountOption } from "../lib/options.ts";
+import { groupOf, type AccountOption } from "../lib/options.ts";
 
 // An account row of the editor: the account's logo or glyph and its name, as the accounts panel
 // marks it, with what the edit leaves on it at the end. Its label is for screen readers; the row
@@ -81,26 +82,32 @@ export function EditorAccount({
               </SheetClose>
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {options.map((option) => (
-                <Row
-                  key={option.value}
-                  density="compact"
-                  selected={option.value === value}
-                  render={<button type="button" aria-pressed={option.value === value} />}
-                  onClick={() => {
-                    onValueChange(option.value);
-                    setOpen(false);
-                  }}
-                >
-                  <AccountMark option={option} />
-                  <RowContent>
-                    <RowTitle>{option.label}</RowTitle>
-                  </RowContent>
-                  <RowTrailing>
-                    {option.account?.archive && m.accounts_archived()}
-                    {option.value === value && <CheckIcon aria-hidden />}
-                  </RowTrailing>
-                </Row>
+              {options.map((option, i) => (
+                <Fragment key={option.value}>
+                  {heading(options, i) && (
+                    <p className="px-3 pt-3 pb-1 type-label text-muted-foreground">
+                      {heading(options, i)}
+                    </p>
+                  )}
+                  <Row
+                    density="compact"
+                    selected={option.value === value}
+                    render={<button type="button" aria-pressed={option.value === value} />}
+                    onClick={() => {
+                      onValueChange(option.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <AccountMark option={option} />
+                    <RowContent>
+                      <RowTitle>{option.label}</RowTitle>
+                    </RowContent>
+                    <RowTrailing>
+                      {option.account?.archive && m.accounts_archived()}
+                      {option.value === value && <CheckIcon aria-hidden />}
+                    </RowTrailing>
+                  </Row>
+                </Fragment>
               ))}
             </div>
           </SheetContent>
@@ -135,16 +142,19 @@ export function EditorAccount({
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false}>
             <SelectGroup>
-              {options.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  <AccountMark option={option} />
-                  <span className="truncate">{option.label}</span>
-                  {option.account?.archive && (
-                    <span className="ml-auto type-label text-muted-foreground">
-                      {m.accounts_archived()}
-                    </span>
-                  )}
-                </SelectItem>
+              {options.map((option, i) => (
+                <Fragment key={option.value}>
+                  {heading(options, i) && <SelectLabel>{heading(options, i)}</SelectLabel>}
+                  <SelectItem value={option.value}>
+                    <AccountMark option={option} />
+                    <span className="truncate">{option.label}</span>
+                    {option.account?.archive && (
+                      <span className="ml-auto type-label text-muted-foreground">
+                        {m.accounts_archived()}
+                      </span>
+                    )}
+                  </SelectItem>
+                </Fragment>
               ))}
             </SelectGroup>
           </SelectContent>
@@ -153,6 +163,22 @@ export function EditorAccount({
       {error && <FieldError>{error}</FieldError>}
     </Field>
   );
+}
+
+const GROUP_LABELS = {
+  accounts: m.accounts_group_accounts,
+  savings: m.accounts_group_savings,
+  loans: m.accounts_group_loans,
+  debts: m.accounts_group_debts,
+};
+
+/** The group's name where one starts, and only when the list holds more than one group. */
+function heading(options: readonly AccountOption[], i: number) {
+  const key = (o: AccountOption) => (o.frequent ? "frequent" : groupOf(o));
+  const group = key(options[i]!);
+  if (i > 0 && key(options[i - 1]!) === group) return null;
+  if (options.every((o) => key(o) === group)) return null;
+  return group === "frequent" ? m.editor_accounts_frequent() : GROUP_LABELS[group]();
 }
 
 function AccountMark({ option, className }: { option: AccountOption; className?: string }) {

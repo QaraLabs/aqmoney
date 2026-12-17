@@ -153,7 +153,7 @@ import { canSplit } from "../lib/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
 import { EditorCategories } from "./editor-categories.tsx";
 import { EditorDebtSide, EditorKind } from "./editor-kind.tsx";
-import { payeeScores, suggestCategories } from "../lib/suggest.ts";
+import { frequentAccounts, payeeScores, suggestCategories } from "../lib/suggest.ts";
 import { ReceiptScanner } from "./receipt-scanner.tsx";
 import { ReceiptDialog, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
 import { SplitDialog } from "./split-dialog.tsx";
@@ -483,8 +483,11 @@ function EditorForm({
   useHotkey(shortcuts.save, submit);
   useHotkey(shortcuts.close, onClose, { enabled: !onSaved });
 
-  const optionsFor = (current: string, receiving = false) =>
-    accountOptions(ledger, current, m.tx_unknown_account(), receiving);
+  // a transfer needs two different accounts, so each side leaves out the other's pick
+  const optionsFor = (current: string, receiving = false, other = "") =>
+    accountOptions(ledger, current, m.tx_unknown_account(), receiving, usual).filter(
+      (o) => o.value !== other || o.value === current,
+    );
   // A refund is income in an expense category (`flowOf` nets it against that category), so a
   // refund offers expense categories. It starts on when the saved income already has one.
   const [refund, setRefund] = useState(
@@ -526,6 +529,19 @@ function EditorForm({
     [history, ledger, side, context, suggestionPayee],
   );
   const category = values.categories[0];
+  // the accounts this payee or category usually goes through, for the account list to lead with
+  const usual = useMemo(
+    () =>
+      history && (kind === "expense" || kind === "income")
+        ? frequentAccounts(
+            history,
+            ledger,
+            { kind, today: now },
+            { payee: suggestionPayee, category },
+          )
+        : [],
+    [history, ledger, kind, now, suggestionPayee, category],
+  );
   const scores = useMemo(
     () => payeeScores(history ?? [], ledger, context, category),
     [history, ledger, context, category],
@@ -1067,7 +1083,7 @@ function EditorForm({
                   <EditorAccount
                     id="editor-from"
                     label={m.editor_from()}
-                    options={optionsFor(field.state.value)}
+                    options={optionsFor(field.state.value, false, values.to)}
                     value={field.state.value}
                     onValueChange={(next) => changeAccount("from", next)}
                     error={errorOf(field.state.meta.errors)}
@@ -1143,7 +1159,7 @@ function EditorForm({
                   <EditorAccount
                     id="editor-to"
                     label={m.editor_to()}
-                    options={optionsFor(field.state.value, true)}
+                    options={optionsFor(field.state.value, true, values.from)}
                     value={field.state.value}
                     onValueChange={(next) => {
                       // what arrived was in the other account's currency
@@ -1285,7 +1301,9 @@ function EditorForm({
                               ? m.editor_person_lent()
                               : kind === "borrowed"
                                 ? m.editor_person_borrowed()
-                                : m.editor_payee_placeholder()
+                                : kind === "income"
+                                  ? m.editor_payer_placeholder()
+                                  : m.editor_payee_placeholder()
                         }
                         showClear={Boolean(field.state.value)}
                         aria-invalid={error ? true : undefined}

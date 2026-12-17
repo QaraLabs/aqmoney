@@ -210,3 +210,36 @@ function likeness(amount: Money, t: Transaction, ledger: Ledger): number {
   const distance = Math.log(amount.units / other.units) / AMOUNT_SPREAD;
   return Math.exp(-(distance * distance) / 2);
 }
+
+/**
+ * The accounts this reader pays a payee, or files a category, from (or receives it on), the most
+ * used first: each past row of the same payee votes 3 for its account, one of the same category 1,
+ * fading with age as the categories' votes do. Empty with neither chosen.
+ */
+export function frequentAccounts(
+  history: readonly Transaction[],
+  ledger: Ledger,
+  context: { kind: "expense" | "income"; today: Date },
+  { payee, category }: { payee: string; category: string | undefined },
+): string[] {
+  if (!payee && !category) return [];
+  const through = isoDate(context.today);
+  const merchant = payee.startsWith("merchant:") ? payee.slice("merchant:".length) : undefined;
+  const text = payee.startsWith("payee:") ? foldPayee(payee.slice("payee:".length)) : undefined;
+  const byName = new Map(ledger.merchants.map((m) => [foldPayee(m.title), m.id]));
+  const votes = new Map<string, number>();
+  for (const t of history) {
+    if (t.deleted || t.date > through || movementOf(t, ledger.accountsById) !== context.kind)
+      continue;
+    const account = context.kind === "income" ? t.incomeAccount : t.outcomeAccount;
+    if (!account) continue;
+    const row = t.merchant ?? byName.get(foldPayee(t.payee));
+    const samePayee = (merchant && row === merchant) || (text && foldPayee(t.payee) === text);
+    const evidence =
+      (samePayee ? SAME_PAYEE_EVIDENCE : 0) + (category && t.tag?.includes(category) ? 1 : 0);
+    if (!evidence) continue;
+    const age = Math.max(0, context.today.getTime() - Date.parse(t.date)) / DAY_MS;
+    votes.set(account, (votes.get(account) ?? 0) + evidence * 0.5 ** (age / HALF_LIFE_DAYS));
+  }
+  return [...votes].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+}
