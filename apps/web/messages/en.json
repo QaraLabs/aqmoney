@@ -873,6 +873,7 @@
   "plan_repeat_month": "Every month",
   "plan_repeat_year": "Every year",
   "plan_start": "First date",
+  "editor_planned_saved": "That day is ahead, so it’s saved as a plan. It’s in Plans, under Schedule.",
   "editor_repeat_never": "Doesn't repeat",
   "editor_repeat_saved": "Planned. The next ones are in Plans, under Schedule.",
   "plan_delete_title": "Delete this plan?",

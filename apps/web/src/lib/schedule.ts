@@ -113,40 +113,46 @@ export function saveReminderChanges(
   return { reminder: [reminder], reminderMarker, deletion };
 }
 
+const planLegs = (t: Transaction) => ({
+  incomeInstrument: t.incomeInstrument,
+  incomeAccount: t.incomeAccount ?? "",
+  income: t.income,
+  outcomeInstrument: t.outcomeInstrument,
+  outcomeAccount: t.outcomeAccount ?? "",
+  outcome: t.outcome,
+  tag: t.tag,
+  merchant: t.merchant,
+  payee: t.payee,
+  comment: t.comment,
+});
+
 /**
  * A new transaction saved to repeat (the editor's Repeat): the plan it starts on its date, written
  * as a plan made in the plan editor is. The transaction is recorded when its day has come, and is
  * the plan's first operation: that marker is written processed, tied to it. One dated ahead is only
- * planned.
+ * planned. "once" is for one dated ahead: a single planned operation.
  */
 export function repeatChanges(
   transaction: Transaction,
-  repeat: Exclude<Repeat, "once">,
+  repeat: Repeat,
   today: string,
 ): Pick<DiffPayload, "reminder" | "reminderMarker" | "transaction"> {
   const reminder: Reminder = {
     id: crypto.randomUUID(),
     changed: 0,
     user: transaction.user,
-    incomeInstrument: transaction.incomeInstrument,
-    incomeAccount: transaction.incomeAccount ?? "",
-    income: transaction.income,
-    outcomeInstrument: transaction.outcomeInstrument,
-    outcomeAccount: transaction.outcomeAccount ?? "",
-    outcome: transaction.outcome,
-    tag: transaction.tag,
-    merchant: transaction.merchant,
-    payee: transaction.payee,
-    comment: transaction.comment,
-    interval: repeat,
-    step: 1,
+    ...planLegs(transaction),
+    interval: repeat === "once" ? null : repeat,
+    step: repeat === "once" ? 0 : 1,
     points: [0],
     startDate: transaction.date,
-    endDate: null,
+    endDate: repeat === "once" ? transaction.date : null,
     notify: true,
   };
   const recorded = transaction.date <= today;
-  const planned = scheduleDates(reminder, today, shiftDate(today, HORIZON_DAYS))
+  // a one-off keeps its marker however far ahead it is, or it would be nowhere to see
+  const until = repeat === "once" ? transaction.date : shiftDate(today, HORIZON_DAYS);
+  const planned = scheduleDates(reminder, today, until)
     .filter((date) => !recorded || date !== transaction.date)
     .map((date) => markerOf(reminder, date));
   if (!recorded) return { reminder: [reminder], reminderMarker: planned };
@@ -156,6 +162,22 @@ export function repeatChanges(
     reminderMarker: [first, ...planned],
     transaction: [{ ...transaction, reminderMarker: first.id }],
   };
+}
+
+/**
+ * A transaction dated ahead has not happened, so it is saved as a plan: the planned operation it was
+ * recording, moved to that day, else a one-off. `saved`, the row being edited, is deleted.
+ */
+export function aheadChanges(
+  transaction: Transaction,
+  today: string,
+  planned?: ReminderMarker,
+  saved?: Transaction,
+): Pick<DiffPayload, "reminder" | "reminderMarker" | "transaction"> {
+  const plan = planned
+    ? { reminderMarker: [{ ...planned, ...planLegs(transaction), date: transaction.date }] }
+    : repeatChanges(transaction, "once", today);
+  return { ...plan, ...(saved && { transaction: [{ ...saved, deleted: true }] }) };
 }
 
 /**

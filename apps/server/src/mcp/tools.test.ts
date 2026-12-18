@@ -671,12 +671,22 @@ scenario("scheduled payments", (mcp) =>
     const referred = members(members(members(page["references"])["schedules"])[id]);
     assert.deepStrictEqual(referred["recurrence"], { unit: "month", length: 1, dayOffsets: [0] });
 
+    yield* mcp.bad(
+      "upsert_transactions",
+      {
+        requestId: request2,
+        transactions: [{ date: "2026-03-17", expense: { accountId: card, amount: 1 } }],
+      },
+      "is in the future",
+    );
+
     // A transaction that pays a scheduled one marks it processed.
     yield* mcp.ok("upsert_transactions", {
       requestId: request2,
       transactions: [
         {
-          date: "2026-03-31",
+          // paid early: a transaction is never dated ahead of today
+          date: "2026-03-15",
           expense: { amount: 5000, accountId: card },
           categoryId: rent,
           scheduledTransactionId: first["id"],

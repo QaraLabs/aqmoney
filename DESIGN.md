@@ -634,6 +634,9 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   repeat, every day, week, month or year), and saving one starts a plan on its date. The
   transaction is recorded as the plan's first operation when its day has come; one dated ahead is
   only planned. The toast says where the next ones are.
+- **A date ahead is a plan.** Saving an expense, income or transfer dated after today, new or
+  edited, writes a planned operation and no transaction (an edited row is deleted), and the toast
+  says so. It has no Split. A debt stays a transaction.
 - **Advanced transactions view (experiment).** Settings → Experiments → Transactions screen,
   Standard or Advanced, remembered on the device; from 1280px only, the standard list below. The
   new-transaction form is the right pane, where the editor opens in the standard view, and it never closes: a save starts the next

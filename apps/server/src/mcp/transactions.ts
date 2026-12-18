@@ -8,6 +8,7 @@ import type * as Money from "../money/Money.ts";
 import * as Entities from "../sync/entities.ts";
 import { debtId, typeName } from "./accounts.ts";
 import {
+  addDays,
   absent,
   amount,
   batch,
@@ -734,6 +735,13 @@ export const upsertTransactions = Effect.fnUntraced(function* (call: Call, args:
     ) {
       return yield* fail(`${path}.scheduledTransactionId: unknown scheduled transaction ${marker}`);
     }
+    const on = item.date === undefined ? base.date : yield* date(`${path}.date`, item.date ?? "");
+    // `today` is UTC and the reader may already be a day ahead of it, so one day passes.
+    if (item.date !== undefined && on > addDays(call.today, 1)) {
+      return yield* fail(
+        `${path}.date: ${on} is in the future; plan it with upsert_scheduled_transactions`,
+      );
+    }
     written.push({
       ...base,
       ...legs,
@@ -745,7 +753,7 @@ export const upsertTransactions = Effect.fnUntraced(function* (call: Call, args:
         opIncomeInstrument: sides.opIncomeInstrument,
         opOutcomeInstrument: sides.opOutcomeInstrument,
       }),
-      date: item.date === undefined ? base.date : yield* date(`${path}.date`, item.date ?? ""),
+      date: on,
       // An update marks the transaction reviewed unless it says otherwise.
       viewed: item.isReviewed === undefined ? !create : (item.isReviewed ?? false),
       reminderMarker: marker === undefined ? base.reminderMarker : marker,
