@@ -916,6 +916,8 @@
   "plan_start": "Первая дата",
   "editor_repeat_never": "Не повторять",
   "editor_repeat_saved": "Запланировано. Следующие — в Планах, в разделе «Расписание».",
+  "editor_record_again": "Записать ещё раз",
+  "editor_recorded_again": "Записано ещё раз",
   "plan_delete_title": "Удалить план?",
   "plan_delete_description": "Его плановые операции тоже удалятся, и в ZenMoney. Уже проведённые по нему операции останутся.",
   "period_end_title": "Ожидаемый баланс",

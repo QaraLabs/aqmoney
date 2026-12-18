@@ -727,6 +727,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     row under the amount, since it decides that. Changing it to an account in another currency asks
     about the amount already typed ("This account is in USD. Is 500 $ right?" with Keep it) and
     Save waits for an answer, which typing another amount or going back gives too.
+  - Under a new expense's or income's amount, up to three outlined pills record a habit again in
+    one press: an entry made at least twice alike (account, amount, categories, payee, comment),
+    named by its amount and payee or category. With an amount typed only those of that amount
+    show. It is saved on the form's date, and the toast has Undo.
   - On a touch screen amounts are typed on the form's own keypad (`Keypad`), edge to edge at the
     form's end. The system's would cover the fields, and has no arithmetic. A row of + − × ÷, "="
     and a key that hides it sits on `selected` over the digits on the raised fill, with lines

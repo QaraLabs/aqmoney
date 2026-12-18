@@ -875,6 +875,8 @@
   "plan_start": "Бірінші күн",
   "editor_repeat_never": "Қайталанбайды",
   "editor_repeat_saved": "Жоспарланды. Келесілері «Жоспар» ішіндегі «Кестеде».",
+  "editor_record_again": "Қайта жазу",
+  "editor_recorded_again": "Қайта жазылды",
   "plan_delete_title": "Бұл жоспар жойылсын ба?",
   "plan_delete_description": "Оның жоспарлы операциялары да жойылады, ZenMoney-де де. Одан жазылған операциялар қалады.",
   "period_end_title": "Болжамды баланс",
