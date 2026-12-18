@@ -1,8 +1,21 @@
 import { AqMoneyError } from "#/shared/api/aqmoney/account.ts";
+import { ZenMoneyRestoreError } from "#/shared/api/zenmoney/restore-backup.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 /** A failed restore of a backup file, in the reader's language. */
 export function restoreErrorMessage(error: unknown): string {
+  if (error instanceof ZenMoneyRestoreError) {
+    switch (error.code) {
+      case "account_not_empty":
+        return m.restore_zenmoney_not_empty();
+      case "invalid_backup_data":
+        return m.restore_error_data();
+      case "unknown_instrument":
+        return m.restore_error_currency({ codes: error.codes.join(", ") });
+      case "unconfirmed":
+        return m.restore_zenmoney_unconfirmed();
+    }
+  }
   if (error instanceof AqMoneyError) {
     if (error.status === 401) return m.import_error_signed_out();
     switch (error.code) {

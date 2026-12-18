@@ -11,13 +11,14 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { restoreErrorMessage } from "../lib/error-message.ts";
 
-// A backup file from Settings → Export, written into an AqMoney account that is new. The file is read here and shown as
-// counts; it goes to the server only when the reader confirms, and the server refuses an account that holds data.
+// Reads and previews the file locally before the reader confirms the restore.
 export function RestoreBackup({
   restore,
+  description = m.restore_description(),
   disabled = false,
   onRestored,
 }: {
+  description?: string;
   restore: (file: BackupPreview["file"]) => Promise<unknown>;
   disabled?: boolean;
   /** The data is in. */
@@ -45,7 +46,7 @@ export function RestoreBackup({
 
   return (
     <div className="flex flex-col gap-4">
-      <FieldDescription>{m.restore_description()}</FieldDescription>
+      <FieldDescription>{description}</FieldDescription>
       <Field aria-labelledby={titleId} data-invalid={preview === null ? true : undefined}>
         <FieldTitle id={titleId}>{m.restore_choose()}</FieldTitle>
         <Button
