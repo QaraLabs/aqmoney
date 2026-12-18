@@ -271,7 +271,7 @@
   {
     "name": "upsert_transactions",
     "title": "Save transactions",
-    "description": "Create or update 1-200 transactions. Create needs date and income, expense or both (a transfer, or a debt operation when one side is account:{type:\"debt\",merchantId} with an equal amount on an own account). Omitted fields are kept, null clears; giving a side replaces both. categoryId null clears all tags. Transfers carry no merchant or category. Updates mark reviewed unless isReviewed is given.",
+    "description": "Create or update 1-200 transactions. A future date is refused: plan it with upsert_scheduled_transactions. Create needs date and income, expense or both (a transfer, or a debt operation when one side is account:{type:\"debt\",merchantId} with an equal amount on an own account). Omitted fields are kept, null clears; giving a side replaces both. categoryId null clears all tags. Transfers carry no merchant or category. Updates mark reviewed unless isReviewed is given.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,

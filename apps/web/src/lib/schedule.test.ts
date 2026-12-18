@@ -6,6 +6,7 @@ import {
   addMonths,
   deleteReminderChanges,
   recordingOf,
+  aheadChanges,
   repeatChanges,
   saveReminderChanges,
   scheduleDates,
@@ -97,5 +98,26 @@ describe("schedule", () => {
     const ahead = repeatChanges({ ...base, date: "2026-11-25" }, "week", TODAY);
     expect(ahead.transaction).toBeUndefined();
     expect(ahead.reminderMarker?.[0]).toMatchObject({ date: "2026-11-25", state: "planned" });
+  });
+
+  it("plans a transaction dated ahead instead of recording it", () => {
+    const base = d.transaction?.[0];
+    const marker = markers.find((mk) => mk.id === demoIds.marker.rent2);
+    if (!base || !marker) throw new Error("no fixture row");
+    // past the horizon it still gets its marker
+    const row = { ...base, date: "2028-01-05" };
+
+    const added = aheadChanges(row, TODAY);
+    expect(added.transaction).toBeUndefined();
+    expect(added.reminder?.[0]).toMatchObject({ interval: null, endDate: row.date });
+    expect(added.reminderMarker).toMatchObject([{ date: row.date, state: "planned" }]);
+
+    // an edited row is deleted; a plan being recorded moves rather than doubles
+    const moved = aheadChanges(row, TODAY, marker, base);
+    expect(moved.reminder).toBeUndefined();
+    expect(moved.reminderMarker).toMatchObject([
+      { id: marker.id, date: row.date, state: "planned" },
+    ]);
+    expect(moved.transaction).toMatchObject([{ id: base.id, deleted: true }]);
   });
 });

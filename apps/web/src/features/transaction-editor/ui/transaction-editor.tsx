@@ -112,7 +112,7 @@ import {
   type InstrumentId,
 } from "#/lib/money.ts";
 import { dateOf, isoDate } from "#/lib/month.ts";
-import { REPEATS, repeatChanges, type Repeat } from "#/lib/schedule.ts";
+import { aheadChanges, REPEATS, repeatChanges, type Repeat } from "#/lib/schedule.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
 import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
@@ -413,16 +413,26 @@ function EditorForm({
           type: "error",
         });
       // saved here at once; ZenMoney is told in the background, and a refusal undoes it here too
-      if (!original && !planned && !isDebtKind(value.kind) && repeat !== "once") {
+      const today = isoDate(new Date());
+      // a debt has no plan in this app, so it stays a transaction whatever its date
+      const plannable = !isDebtKind(value.kind);
+      const repeats = plannable && !original && !planned && repeat !== "once";
+      const ahead = plannable && transaction.date > today;
+      if (repeats || ahead) {
         savePlan.mutate(
           {
             ...(merchant && { merchant: [merchant] }),
-            ...repeatChanges(transaction, repeat, isoDate(new Date())),
+            ...(repeats
+              ? repeatChanges(transaction, repeat, today)
+              : aheadChanges(transaction, today, planned, original)),
           },
           { onError },
         );
-        // the list shows what was recorded; the plan's next operations are in Plans
-        toast.add({ title: m.editor_repeat_saved(), type: "success" });
+        // the list shows what was recorded; what is planned is in Plans
+        toast.add({
+          title: repeats ? m.editor_repeat_saved() : m.editor_planned_saved(),
+          type: "success",
+        });
       } else save.mutate({ transaction, merchant, planned }, { onError });
       if (onSaved) onSaved(value);
       else onClose();
@@ -454,8 +464,11 @@ function EditorForm({
     return canSplit(candidate) ? candidate : null;
   }, [original, kind, values, ledger]);
   // a saved row that cannot be shared out has no Split; a new one gets it with its amount
+  // nor is one dated ahead: it is saved as a plan, which has no parts
   const offersSplit =
-    (kind === "expense" || kind === "income") && (!original || splitCandidate !== null);
+    (kind === "expense" || kind === "income") &&
+    values.date <= isoDate(new Date()) &&
+    (!original || splitCandidate !== null);
   // a split shares out the saved row, so it is offered for the receipt the row was saved with
   const savedReceipt = original?.qrCode ? parseReceipt(original.qrCode) : null;
   // Lent and Borrowed are offered when there is a debt account to write them to
