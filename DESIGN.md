@@ -956,9 +956,14 @@ its own date.
 
 The third figure depends on the month. The month running now reads **Projected balance**: the
 accounts in the balance now (the panel's Balance) plus what the month's plans not yet saved or
-skipped will do to them, missed ones of the month too. The popover sets out the sum: balance now,
-planned income, planned expenses, planned transfers (each a link to those plans in the schedule),
-then the total on the month's last day. The spending tooltip calls this same estimate
+skipped will do to them, missed ones of the month too. The popover opens with the same balance as
+a line through the month: each day's end, solid up to today, dotted through the plans to the last
+day, where it is the figure. A missed plan counts today. When the plans take it below both today's
+balance and the month-end figure, the lowest day gets a ringed dot (red when below zero) and a line
+under the chart, "Lowest ahead, 28 Dec", with its amount: a month that ends well can still run out
+before its income arrives. The line hides with Cards and accounts. Under it the popover sets out
+the sum: balance now, planned income, planned expenses, planned transfers (each a link to those
+plans in the schedule), then the total on the month's last day. The spending tooltip calls this same estimate
 “Safe to spend by month end”. It does not reserve money for unplanned purchases. A
 transfer between two accounts in the balance changes nothing; one to or from an account outside it
 (a deposit, a loan) is a planned transfer. The figure is plain ink, red when negative, and dots

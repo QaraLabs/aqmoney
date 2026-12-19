@@ -66,7 +66,7 @@ import { flowsOf } from "#/lib/ledger.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { currentMonth, isoDate, monthRange, shiftMonth, type Month } from "#/lib/month.ts";
-import { periodEnd } from "#/lib/period-end.ts";
+import { balancePath, periodEnd } from "#/lib/period-end.ts";
 import { transactionOf } from "#/lib/schedule.ts";
 import { subtractMoney, type CurrencyInfo, type Money } from "#/lib/money.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
@@ -323,6 +323,21 @@ function Month({
         : null,
     [markers, filtered, month, startDay, ledger],
   );
+  // the same figure day by day, for the line in its popover
+  const days = useMemo(
+    () =>
+      end && markers && monthRows
+        ? balancePath(
+            end,
+            monthRows,
+            markers,
+            monthRange(month, startDay),
+            today,
+            ledger.instruments,
+          )
+        : null,
+    [end, markers, monthRows, month, startDay, today, ledger],
+  );
   const charts = useMemo(() => {
     if (!current || !actual || !earlier) return null;
     const spending = spendingByDay(actual, month, analytics, today);
@@ -482,9 +497,11 @@ function Month({
                   />
                 </StatCard>
               ))}
-              {end ? (
+              {end && days ? (
                 <ProjectedCard
                   end={end}
+                  days={days}
+                  today={today}
                   date={monthEnd}
                   currency={main}
                   dated={compared !== undefined}

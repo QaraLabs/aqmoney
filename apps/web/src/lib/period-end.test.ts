@@ -4,7 +4,7 @@ import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 
 import { monthRange, monthSchema } from "./month.ts";
-import { periodEnd } from "./period-end.ts";
+import { balancePath, lowestAhead, periodEnd, type BalanceDay } from "./period-end.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const accounts = d.account ?? [];
@@ -91,5 +91,55 @@ describe("the balance projected at the end of the period", () => {
         marker(A.card, A.card, 32, { date: "2026-12-24" }),
       ]),
     ).toBe(-48);
+  });
+});
+
+describe("the balance day by day through the period", () => {
+  const TODAY = "2026-12-01";
+  // a row already in the balance, of the same shape as a plan
+  const entered = (from: string, to: string, amount: number, date: string) =>
+    marker(from, to, amount, { date });
+  const path = (rows: ReminderMarker[], markers: ReminderMarker[]) => {
+    const result = end(markers);
+    return { result, days: balancePath(result, rows, markers, PERIOD, TODAY, rates) };
+  };
+  const units = (days: BalanceDay[], date: string) =>
+    (days.find((x) => x.date === date)?.balance.units ?? Number.NaN) / 10_000;
+
+  it("works back from now through the days so far and ends on the projected figure", () => {
+    const { result, days } = path(
+      [entered(A.card, A.card, 300, "2026-11-28"), entered(A.card, A.deposit, 200, "2026-11-30")],
+      [marker(A.card, A.card, 1000, { date: "2026-12-10" })],
+    );
+    const now = result.now.money.units / 10_000;
+    expect(days).toHaveLength(30);
+    expect(units(days, "2026-11-27")).toBe(now + 500);
+    expect(units(days, "2026-11-28")).toBe(now + 200);
+    expect(units(days, TODAY)).toBe(now);
+    expect(units(days, "2026-12-09")).toBe(now);
+    expect(units(days, "2026-12-10")).toBe(now - 1000);
+    expect(days.at(-1)?.balance).toEqual(result.free);
+    expect(days.map((x) => x.planned)).toEqual(days.map((x) => x.date > TODAY));
+  });
+
+  it("puts an overdue plan on today and leaves a transfer within the balance out", () => {
+    const { result, days } = path(
+      [entered(A.card, A.wallet, 400, "2026-11-26")],
+      [marker(A.card, A.card, 50, { date: "2026-11-26" })],
+    );
+    const now = result.now.money.units / 10_000;
+    expect(units(days, "2026-11-25")).toBe(now);
+    expect(units(days, "2026-11-30")).toBe(now);
+    expect(units(days, TODAY)).toBe(now - 50);
+  });
+
+  it("finds where the plans dip lowest before they recover, and nothing otherwise", () => {
+    const rent = marker(A.card, A.card, 900, { date: "2026-12-05" });
+    const salary = marker(A.card, A.card, 1500, { outcome: 0, income: 1500, date: "2026-12-10" });
+    expect(lowestAhead(path([], [rent, salary]).days, TODAY)?.date).toBe("2026-12-05");
+    // never below today
+    expect(lowestAhead(path([], [salary]).days, TODAY)).toBeNull();
+    // down to the end: that is the projected figure
+    expect(lowestAhead(path([], [rent]).days, TODAY)).toBeNull();
   });
 });
