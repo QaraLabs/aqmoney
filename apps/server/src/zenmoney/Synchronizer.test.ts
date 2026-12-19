@@ -210,6 +210,28 @@ it.effect("syncs both ways: nothing to do, then changes, then deletions", () => 
   }).pipe(Effect.provide(layerServer(zenmoney.answer)));
 });
 
+it.effect("deletes in ZenMoney a transaction deleted here before a run saw it", () => {
+  const zenmoney = fakeZenMoney();
+  const ourNew = "0f0f0f0f-0000-4000-8000-000000000032";
+  return Effect.gen(function* () {
+    const token = yield* importAccount;
+    // Saved here and written to ZenMoney by the app's mirror, then deleted here before a run.
+    yield* push({ transaction: [{ ...transaction(ourNew, false), user: space }] });
+    zenmoney.seed("transaction", transaction(ourNew, false));
+    yield* push({ deletion: [{ object: "transaction", id: ourNew }] });
+
+    assert.deepStrictEqual(yield* run(token, false), {
+      pulled: {},
+      pushed: { deletion: 1 },
+      skipped: 0,
+    });
+    assert.isFalse(zenmoney.objects.has(`transaction\0${ourNew}`));
+    // ZenMoney's tombstone comes back once, and the deletion is not sent again.
+    yield* run(token, false);
+    assert.deepStrictEqual(yield* run(token, true), nothing);
+  }).pipe(Effect.provide(layerServer(zenmoney.answer)));
+});
+
 it.effect("lets the newer side win an object both changed", () => {
   const zenmoney = fakeZenMoney();
   return Effect.gen(function* () {
