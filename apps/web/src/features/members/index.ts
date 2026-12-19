@@ -1,1 +1,1 @@
-export { MembersCard } from "./ui/members-card.tsx";
+export { MembersCard, ZenMoneyMembersCard } from "./ui/members-card.tsx";

@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { z } from "zod/mini";
 
+import type { BackupPreview } from "#/lib/backup-file.ts";
+
 import { ZenMoneyError, type DiffClient } from "./client";
 import { demoDiff, demoIds } from "./fixture";
 import { deletionRow } from "./replica";
@@ -23,7 +25,7 @@ const d = demoDiff(new Date(2026, 10, 18));
 const T0 = d.serverTimestamp;
 
 /** A tiny ZenMoney: the demo data plus every push, answered by cursor. */
-function fakeServer() {
+function fakeServer(initial = d) {
   const pushes: { ts: number; payload: DiffPayload }[] = [];
   let clock = T0;
   let pulls = 0;
@@ -42,7 +44,7 @@ function fakeServer() {
       if (refused) throw new ZenMoneyError(401, null);
       pulls++;
       if (ts === 0) {
-        const full = structuredClone(d);
+        const full = structuredClone(initial);
         const changes = since(0).transaction ?? [];
         const ids = new Set(changes.map((t) => t.id));
         return {
@@ -60,7 +62,7 @@ function fakeServer() {
     },
     receipt: async (code) => demoReceipt(code),
   };
-  return { source, pulls: () => pulls, refuse: (on: boolean) => void (refused = on) };
+  return { source, pushes, pulls: () => pulls, refuse: (on: boolean) => void (refused = on) };
 }
 
 const ZENMONEY_USER = 777;
@@ -724,17 +726,74 @@ describe("sync with ZenMoney", () => {
     const tab = setup();
     await tab.session.connect({ token: "access-1", aqmoney: signIn });
     const pulls = tab.server.pulls();
-    const file = { format: "aqmoney-backup", version: 1, entities: {} };
+    const file: BackupPreview["file"] = { format: "aqmoney-backup", version: 1, entities: {} };
     expect((await tab.session.restoreBackup(file)).account).toBe(1);
     expect(tab.restores).toEqual([file]);
     expect(tab.server.pulls()).toBe(pulls + 1);
   });
 
-  it("restores nothing without an AqMoney session", async () => {
+  it("restores directly into a new ZenMoney account using its user and currency IDs", async () => {
+    freshChannel();
+    const user = d.user?.[0];
+    const cash = d.account?.find((row) => row.id === demoIds.account.wallet);
+    const tx = d.transaction?.find((row) => !row.deleted);
+    if (!user || !cash || !tx) throw new Error("Missing demo data");
+    const server = fakeServer({
+      serverTimestamp: T0,
+      user: [{ ...user, id: ZENMONEY_USER, currency: user.currency + 1000 }],
+      instrument: d.instrument?.map((row) => ({ ...row, id: row.id + 1000 })),
+    });
+    const tab = setup({ server, storage: memoryStorage() });
+    await tab.session.connect({ token: "good-token" });
+    const result = await tab.session.restoreBackup({
+      format: "aqmoney-backup",
+      version: 1,
+      entities: {
+        instrument: d.instrument ?? [],
+        account: [cash],
+        transaction: [
+          {
+            ...tx,
+            incomeAccount: cash.id,
+            outcomeAccount: cash.id,
+            incomeInstrument: cash.instrument,
+            outcomeInstrument: cash.instrument,
+            merchant: null,
+            tag: null,
+          },
+        ],
+      },
+    });
+    expect(result.account).toBe(1);
+    expect(server.pushes).toHaveLength(1);
+    const pushed = server.pushes[0]?.payload;
+    const importedAccount = pushed?.account?.[0];
+    expect(importedAccount?.id).not.toBe(cash.id);
+    expect(importedAccount).toMatchObject({
+      user: ZENMONEY_USER,
+      instrument: cash.instrument + 1000,
+    });
+    expect(pushed?.transaction?.[0]).toMatchObject({
+      user: ZENMONEY_USER,
+      incomeAccount: importedAccount?.id,
+      outcomeAccount: importedAccount?.id,
+      incomeInstrument: cash.instrument + 1000,
+    });
+    expect(tab.restores).toEqual([]);
+  });
+
+  it("refuses to restore over existing ZenMoney data without pushing", async () => {
     freshChannel();
     const tab = setup();
     await tab.session.connect({ token: "good-token" });
-    await expect(tab.session.restoreBackup({})).rejects.toThrow();
+    await expect(
+      tab.session.restoreBackup({
+        format: "aqmoney-backup",
+        version: 1,
+        entities: {},
+      }),
+    ).rejects.toMatchObject({ code: "account_not_empty" });
+    expect(tab.server.pushes).toEqual([]);
     expect(tab.restores).toEqual([]);
   });
 });

@@ -79,8 +79,9 @@ Not confirmed, and chosen by us:
 
 ## The web app
 
-- Members live in Settings, for an AqMoney server only. Everyone sees who shares the account; only
-  the main user gets the buttons, and the server refuses anyone else anyway.
+- Members live in Settings. On AqMoney, only the main user can manage them. In a direct ZenMoney
+  session, the list comes from the users returned by the replica. Membership changes take place
+  in ZenMoney.
 - The account dialog has a General / Personal switch once the account has a second user. Another
   user's personal account shows in the panel by name, marked, and opens nothing.
 - The editor never offers another user's personal account to spend from or send from; as the

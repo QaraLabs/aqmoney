@@ -22,6 +22,11 @@ import {
   type SyncConfig,
 } from "@tanstack/react-db";
 
+import type { ImportSummary } from "#/shared/api/aqmoney/account.ts";
+
+import type { BackupPreview } from "#/lib/backup-file.ts";
+
+import { prepareRestore, ZenMoneyRestoreError } from "./restore-backup";
 import { entityKey, InvalidResponseError, PartialPushError, ZenMoneyError } from "./client";
 import {
   ENTITY_NAMES,
@@ -144,6 +149,7 @@ export interface Replica {
   status(): SyncStatus;
   /** Pulls changes since the cursor (full sync when there is none). Concurrent calls share one run. */
   sync(): Promise<void>;
+  restoreBackup(file: BackupPreview["file"]): Promise<ImportSummary>;
   /**
    * Stamps `changed` with now (or the shown copy's + 1 if that is not older) and deletion `stamp` with now, shows the
    * change at once, then pushes (after any running sync) and applies the server's answer. Rows are whole objects; DB's
@@ -788,6 +794,41 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
         running = null;
       });
       return running;
+    },
+    restoreBackup(file) {
+      return enqueue(async () => {
+        if (disposed || outbox.length > 0) throw new ZenMoneyRestoreError("account_not_empty");
+        const target = await source.pull(0);
+        if (disposed || outbox.length > 0) throw new ZenMoneyRestoreError("account_not_empty");
+        const changes = prepareRestore(file, target);
+        const markers = new Map(target.reminderMarker?.map((row) => [row.id, row]));
+        assertNoServiceWrite(
+          changes,
+          serviceIds(target.reminder ?? [], target.account ?? []),
+          markers,
+        );
+        await received(target, false);
+        if (disposed || outbox.length > 0) throw new ZenMoneyRestoreError("account_not_empty");
+
+        const stamped: DiffPayload = {};
+        const now = Math.floor(Date.now() / 1000);
+        for (const name of ENTITY_NAMES) stamp(stamped, changes, name, now);
+        try {
+          // Restore needs a server acknowledgement and must never enter the offline outbox.
+          await pushNow(stamped);
+        } catch {
+          throw new ZenMoneyRestoreError("unconfirmed");
+        }
+        return {
+          account: changes.account.length,
+          tag: changes.tag.length,
+          merchant: changes.merchant.length,
+          reminder: changes.reminder.length,
+          reminderMarker: changes.reminderMarker.length,
+          transaction: changes.transaction.length,
+          budget: changes.budget.length,
+        };
+      });
     },
     async save(changes) {
       assertNoServiceWrite(changes, serviceIdsNow(), tables.reminderMarker.rows);

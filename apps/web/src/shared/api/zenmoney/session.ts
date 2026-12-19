@@ -37,6 +37,7 @@ import {
 import { createAtom, useSelector } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
+import type { BackupPreview } from "#/lib/backup-file.ts";
 import { DEMO_FLAG_KEY } from "#/lib/boot.ts";
 import { clearCaches } from "#/lib/pwa.ts";
 import { deviceSettingsSync, type SettingsSync } from "#/shared/settings-sync/settings.ts";
@@ -402,18 +403,17 @@ export class Session {
     await this.active?.replica.sync().catch(() => {});
   }
 
-  /**
-   * Writes a backup file into this AqMoney account, which must be new, then pulls what the server wrote. The server
-   * refuses a file as a whole, and the refusal rejects here.
-   */
-  async restoreBackup(file: unknown): Promise<ImportSummary> {
+  /** Restores on the active backend and refreshes the local copy. */
+  async restoreBackup(file: BackupPreview["file"]): Promise<ImportSummary> {
     const active = this.active;
-    const run = active?.source.restoreBackup;
-    if (!active || !run) throw new Error("No AqMoney session to restore a backup into");
-    const imported = await run(file);
-    // a failure lands in the sync status; the server holds the data either way
-    await active.replica.sync().catch(() => {});
-    return imported;
+    if (active?.mode !== "ready") throw new NoSessionError();
+    if (active.source.restoreBackup) {
+      const imported = await active.source.restoreBackup(file);
+      // A pull failure lands in sync status. The server already holds the restored data.
+      await active.replica.sync().catch(() => {});
+      return imported;
+    }
+    return active.replica.restoreBackup(file);
   }
 
   private mirrorOf(): ZenMoneyMirror {
@@ -792,10 +792,10 @@ export function useSyncWithZenMoney() {
   });
 }
 
-/** Writes a backup file into the open AqMoney account; see `Session.restoreBackup`. */
+/** Writes a backup file into the open account. */
 export function useRestoreBackup() {
   const session = sessionFor(useQueryClient());
-  return useMutation({ mutationFn: (file: unknown) => session.restoreBackup(file) });
+  return useMutation({ mutationFn: (file: BackupPreview["file"]) => session.restoreBackup(file) });
 }
 
 /** The people who share the open AqMoney account, the main user first; nothing for any other session. */

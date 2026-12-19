@@ -22,7 +22,7 @@ import { Spinner } from "#/components/ui/spinner.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { DeviceSyncCard } from "#/features/device-sync/index.ts";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
-import { MembersCard } from "#/features/members/index.ts";
+import { MembersCard, ZenMoneyMembersCard } from "#/features/members/index.ts";
 import { SignOutDialog } from "#/features/sign-out/index.ts";
 import { SyncSummary } from "#/features/sync-status/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
@@ -36,6 +36,7 @@ import {
   useSession,
   useSignOut,
 } from "#/shared/api/zenmoney/session.ts";
+import { useUser } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { SETTINGS_SECTIONS } from "../-lib/sections.ts";
@@ -61,6 +62,7 @@ export function SettingsPage() {
   // an AqMoney sign-in keeps no ZenMoney token to show
   const aqmoney = useBackend() === "aqmoney";
   const main = useIsMainUser();
+  const user = useUser().data;
   const titles = {
     general: m.settings_section_general(),
     data: m.settings_section_data(),
@@ -151,7 +153,7 @@ export function SettingsPage() {
             {/* a copy of a whole ZenMoney account and a backup are the main user's to bring in */}
             {aqmoney && main && <ZenMoneyLink />}
 
-            {aqmoney && main && <RestoreBackupCard />}
+            {!demo && (aqmoney ? main : user?.parent === null) && <RestoreBackupCard />}
           </>
         )}
 
@@ -159,7 +161,7 @@ export function SettingsPage() {
 
         {section === "account" && (
           <>
-            {aqmoney && <MembersCard />}
+            {!demo && (aqmoney ? <MembersCard /> : <ZenMoneyMembersCard />)}
 
             <Card>
               <CardHeader>
