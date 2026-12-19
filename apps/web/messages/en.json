@@ -889,6 +889,8 @@
   "period_end_income": "Planned income",
   "period_end_expenses": "Planned expenses",
   "period_end_transfers": "Planned transfers",
+  "period_end_path": "Balance by day",
+  "period_end_lowest": "Lowest ahead, {date}",
   "plan_budget_expenses": "Spending limits",
   "plan_budget_income": "Expected income",
   "plan_budget_planned": "Planned",

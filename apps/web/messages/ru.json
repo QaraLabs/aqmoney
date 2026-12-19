@@ -930,6 +930,8 @@
   "period_end_income": "Доходы по плану",
   "period_end_expenses": "Расходы по плану",
   "period_end_transfers": "Переводы по плану",
+  "period_end_path": "Баланс по дням",
+  "period_end_lowest": "Минимум впереди, {date}",
   "plan_budget_expenses": "Лимиты расходов",
   "plan_budget_income": "Ожидаемые доходы",
   "plan_budget_planned": "План",

@@ -889,6 +889,8 @@
   "period_end_income": "Жоспарланған кіріс",
   "period_end_expenses": "Жоспарланған шығыс",
   "period_end_transfers": "Жоспарланған аударым",
+  "period_end_path": "Күн сайынғы баланс",
+  "period_end_lowest": "Алдағы ең төменгісі, {date}",
   "plan_budget_expenses": "Шығыс лимиттері",
   "plan_budget_income": "Күтілетін кіріс",
   "plan_budget_planned": "Жоспар",
