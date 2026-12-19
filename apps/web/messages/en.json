@@ -879,6 +879,8 @@
   "editor_planned_saved": "That day is ahead, so it’s saved as a plan. It’s in Plans, under Schedule.",
   "editor_repeat_never": "Doesn't repeat",
   "editor_repeat_saved": "Planned. The next ones are in Plans, under Schedule.",
+  "editor_record_again": "Record again",
+  "editor_recorded_again": "Recorded again",
   "plan_delete_title": "Delete this plan?",
   "plan_delete_description": "Its planned operations go too, in ZenMoney as well. Transactions already recorded from it stay.",
   "period_end_title": "Projected balance",

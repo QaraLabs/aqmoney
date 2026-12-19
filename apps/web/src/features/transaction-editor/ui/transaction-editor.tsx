@@ -96,7 +96,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { categorySide, isUndated } from "#/lib/ledger.ts";
+import { categorySide, isUndated, shownAmount } from "#/lib/ledger.ts";
 import { currencyFormat, hiddenGroups, transactionAccount } from "#/lib/device-preferences.ts";
 import { formatDate, formatDateTime, formatTime } from "#/lib/format-date.ts";
 import type { KeypadKey } from "#/lib/keypad.ts";
@@ -149,6 +149,7 @@ import {
 } from "../lib/draft.ts";
 import { accountOptions, categoryOptions } from "../lib/options.ts";
 import { parseReceipt, receiptFrameUrl, sameRegister } from "../lib/receipt.ts";
+import { repeatableEntries } from "../lib/repeat.ts";
 import { canSplit } from "../lib/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
 import { EditorCategories } from "./editor-categories.tsx";
@@ -542,6 +543,49 @@ function EditorForm({
     [history, ledger, side, context, suggestionPayee],
   );
   const category = values.categories[0];
+  // what the reader keeps entering alike, offered to record again in one press
+  const repeats = useMemo(
+    () =>
+      history && !original && !source && (kind === "expense" || kind === "income")
+        ? repeatableEntries(history, ledger, { kind, units: typed, today: now }, 3)
+        : [],
+    [history, original, source, ledger, kind, typed, now],
+  );
+  /** Records `entry` again on the form's date, at once; the toast takes it back. */
+  const recordAgain = (entry: Transaction) => {
+    const value = { ...valuesOf(entry, ledger, locale), date: values.date, qrCode: "" };
+    const result = toDraft(value, ledger);
+    if (!result.ok) {
+      toast.add({ title: problemMessage(result.problem), type: "error" });
+      return;
+    }
+    const transaction = transactionFrom(result.draft, undefined, ledger.user.id);
+    save.mutate(
+      { transaction },
+      {
+        onError: () =>
+          toast.add({
+            title: m.editor_save_failed(),
+            description: m.editor_undone(),
+            type: "error",
+          }),
+      },
+    );
+    const shown = toast.add({
+      title: m.editor_recorded_again(),
+      type: "success",
+      timeout: 10_000,
+      actionProps: {
+        children: m.undo(),
+        onClick: () => {
+          toast.close(shown);
+          deleteWithUndo([transaction]);
+        },
+      },
+    });
+    if (onSaved) onSaved(value);
+    else onClose();
+  };
   // the accounts this payee or category usually goes through, for the account list to lead with
   const usual = useMemo(
     () =>
@@ -821,6 +865,34 @@ function EditorForm({
           );
         }}
       </form.Field>
+      {repeats.length > 0 && (
+        <div
+          role="group"
+          aria-label={m.editor_record_again()}
+          className="flex flex-wrap justify-center gap-1 pb-1"
+        >
+          {repeats.map((entry) => {
+            const paid = shownAmount(entry, kind === "income" ? "income" : "expense");
+            const name =
+              labelOf(payees, payeeOf(entry, ledger)) ||
+              ledger.tagsById.get(entry.tag?.[0] ?? "")?.title;
+            return (
+              <Button
+                key={entry.id}
+                type="button"
+                variant="outline"
+                size="sm"
+                className="max-w-full"
+                onClick={() => recordAgain(entry)}
+              >
+                <RepeatIcon data-icon="inline-start" />
+                <Amount value={paid} currency={ledger.currencyOf(paid.instrument)} size="label" />
+                <span className="truncate">{name}</span>
+              </Button>
+            );
+          })}
+        </div>
+      )}
     </>
   );
   const accountFields = (
