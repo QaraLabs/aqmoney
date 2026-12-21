@@ -1,8 +1,19 @@
-import { PencilSimpleIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
 import { useId, useState } from "react";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "#/components/ui/alert-dialog.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Checkbox } from "#/components/ui/checkbox.tsx";
 import {
@@ -34,7 +45,15 @@ import { InputGroupAddon } from "#/components/ui/input-group.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { banksWithLogos } from "#/lib/bank-logo.ts";
 import { accountIcons, accountSymbolNames, type AccountIcon } from "#/lib/device-preferences.ts";
-import { accountGroup, useSaveAccount, type Account } from "#/shared/api/zenmoney/accounts.ts";
+import {
+  accountGroup,
+  accountInUse,
+  useDeleteAccount,
+  useSaveAccount,
+  type Account,
+} from "#/shared/api/zenmoney/accounts.ts";
+import { referrersOf } from "#/shared/api/zenmoney/references.ts";
+import { useReplica } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { parseSyncIds } from "../lib/sync-ids.ts";
@@ -63,6 +82,11 @@ export function AccountEditDialog({ account }: { account: Account }) {
 function AccountEditForm({ account, onClose }: { account: Account; onClose: () => void }) {
   const id = useId();
   const saveAccount = useSaveAccount();
+  const replica = useReplica();
+  // Read once as the editor opens: an account in use is archived, not deleted (see `accountInUse`).
+  const [deletable] = useState(
+    () => account.type !== "debt" && !accountInUse(referrersOf(replica().collections), account.id),
+  );
   const savingsFlagEditable = account.type !== "deposit" && account.type !== "loan";
   // cash has no number
   const numbered = account.type !== "cash";
@@ -222,6 +246,7 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
           ))}
         </div>
         <DialogFooter>
+          {deletable && <DeleteAccount account={account} onDone={onClose} />}
           <DialogClose render={<Button type="button" variant="secondary" />}>
             {m.cancel()}
           </DialogClose>
@@ -235,6 +260,52 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
         </DialogFooter>
       </FieldGroup>
     </form>
+  );
+}
+
+function DeleteAccount({ account, onDone }: { account: Account; onDone: () => void }) {
+  const remove = useDeleteAccount();
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger
+        render={<Button type="button" variant="destructive" className="sm:mr-auto" />}
+      >
+        <TrashIcon data-icon="inline-start" />
+        {m.editor_delete()}
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{m.confirm_delete_title({ name: account.title })}</AlertDialogTitle>
+          <AlertDialogDescription>{m.account_delete_description()}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{m.cancel()}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => {
+              onDone();
+              remove.mutate(account, {
+                onSuccess: () => {
+                  const icons = accountIcons.atom.get();
+                  if (account.id in icons) {
+                    const { [account.id]: _, ...rest } = icons;
+                    accountIcons.set(rest);
+                  }
+                },
+                onError: () =>
+                  toast.add({
+                    title: m.editor_delete_failed(),
+                    description: m.editor_undone(),
+                    type: "error",
+                  }),
+              });
+            }}
+          >
+            {m.editor_delete()}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

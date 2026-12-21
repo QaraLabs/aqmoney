@@ -75,9 +75,11 @@ calculating goal progress, so each call has one intended effect and its own tool
   are included when `includeReferences` is true. Earlier revisions default to 30 and include
   the lookup tables unless `includeReferences` is false.
 - `list_categories`: roots by name, then children by name.
-- `delete`: transactions, schedules, planned payments, categories, merchants, goals and records in
-  one atomic call. Accounts are not deleted, which would take their history: they are archived. A
-  category takes its subcategories and budgets and leaves its operations untagged. A merchant's
+- `delete`: transactions, schedules, planned payments, categories, merchants, goals, records and
+  accounts in one atomic call. An account goes as a deletion in the diff, so the server does what
+  ZenMoney does: its own income and expense go, a transfer becomes the other account's income or
+  expense, and its plans stop. The description steers a client to archiving to keep history; the
+  virtual debt accounts cannot be deleted. A category takes its subcategories and budgets and leaves its operations untagged. A merchant's
   operations are unlinked first, so its name stays as their payee. There is no merge: a client
   re-tags, then deletes.
 - `update_user`: the main currency and `monthStartDay`, the two fields ZenMoney lets a client

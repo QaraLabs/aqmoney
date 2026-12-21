@@ -2,6 +2,8 @@
 import { eq, not, useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
+import type { Referrers } from "./references";
+import { deletionRow } from "./replica";
 import type { Account } from "./schema";
 import { liveResult, toRows, useCollections, useReplica } from "./session";
 
@@ -101,5 +103,28 @@ export function useSaveAccount() {
   const replica = useReplica();
   return useMutation({
     mutationFn: (rows: Account | readonly Account[]) => replica().save({ account: toRows(rows) }),
+  });
+}
+
+/**
+ * Whether any live transaction or plan names the account. The app deletes only an unused account: deleting a used one
+ * would make the server drop its transactions and rewrite its transfers, so a reader archives that one instead.
+ */
+export function accountInUse(
+  referrers: Pick<Referrers, "transaction" | "reminder">,
+  id: string,
+): boolean {
+  const names = (row: { incomeAccount: string | null; outcomeAccount: string | null }) =>
+    row.incomeAccount === id || row.outcomeAccount === id;
+  return (
+    referrers.transaction.some((t) => !t.deleted && names(t)) || referrers.reminder.some(names)
+  );
+}
+
+export function useDeleteAccount() {
+  const replica = useReplica();
+  return useMutation({
+    mutationFn: (account: Account) =>
+      replica().save({ deletion: [deletionRow("account", account.id, account.user)] }),
   });
 }

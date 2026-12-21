@@ -1117,3 +1117,46 @@ scenario("renaming, deleting and settings", (mcp) =>
     yield* mcp.bad("update_user", { monthStartDay: 32 }, "1-31");
   }),
 );
+
+scenario("deleting an account", (mcp) =>
+  Effect.gen(function* () {
+    const { card } = yield* mcp.fixture;
+    const created = results(
+      yield* mcp.ok("upsert_accounts", {
+        requestId: request2,
+        accounts: [{ name: "Spare", type: "cash", instrument: "KZT" }],
+      }),
+    );
+    const spare = text(created[0]?.["id"]);
+    yield* mcp.ok("upsert_transactions", {
+      requestId: request3,
+      transactions: [
+        { date: "2026-03-10", expense: { amount: 10, accountId: spare } },
+        {
+          date: "2026-03-11",
+          expense: { amount: 20, accountId: spare },
+          income: { amount: 20, accountId: card },
+        },
+      ],
+    });
+    const balance = yield* mcp.balance(card);
+
+    const remove = (ids: ReadonlyArray<string>) =>
+      Effect.map(
+        mcp.ok("delete", { accountIds: ids }),
+        (answer) => members(list(answer["accounts"])[0])["status"],
+      );
+    assert.strictEqual(yield* remove([spare]), "deleted");
+    const accounts = data(yield* mcp.ok("list_accounts", {})).map(members);
+    assert.isUndefined(accounts.find((account) => account["id"] === spare));
+    // Its own expense goes; the transfer stays as the card's income, so the card's balance holds.
+    const left = data(yield* mcp.ok("list_transactions", {})).map(members);
+    assert.lengthOf(left, 1);
+    assert.deepInclude(left[0], { type: "income" });
+    assert.strictEqual(yield* mcp.balance(card), balance);
+
+    assert.strictEqual(yield* remove([spare]), "already_deleted");
+    yield* mcp.bad("delete", { accountIds: ["nope"] }, "unknown account");
+    yield* mcp.bad("delete", { accountIds: ["debt:KZT:p:anna"] }, "unknown account");
+  }),
+);

@@ -1338,7 +1338,7 @@
   {
     "name": "delete",
     "title": "Delete",
-    "description": "Delete by id, atomically. A category takes its subcategories and budgets with it and is removed from transactions, so re-tag them first to keep history. A merchant leaves its name as payee text. A schedule stops and its done payments stay. contextIds are goals and records.",
+    "description": "Delete by id, atomically. A category takes its subcategories and budgets with it and is removed from transactions, so re-tag them first to keep history. A merchant leaves its name as payee text. A schedule stops and its done payments stay. contextIds are goals and records. An account takes its own income and expense with it, a transfer to another account becomes that account's income or expense, and its plans stop; archive it instead to keep the history. Debt accounts cannot be deleted.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
@@ -1384,6 +1384,13 @@
           }
         },
         "contextIds": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string"
+          }
+        },
+        "accountIds": {
           "type": "array",
           "maxItems": 200,
           "items": {

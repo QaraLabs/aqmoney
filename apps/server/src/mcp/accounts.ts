@@ -562,6 +562,33 @@ export const upsertAccounts = Effect.fnUntraced(function* (call: Call, args: unk
   };
 });
 
+// ---- delete: accountIds ----
+
+/**
+ * Deletes accounts as the app does: the server drops the account's own income and expense, turns
+ * a transfer with another account into that account's income or expense, and stops the plans on
+ * it. The debt accounts are virtual and cannot be deleted.
+ */
+export const deleteAccounts = Effect.fnUntraced(function* (call: Call, ids: ReadonlyArray<string>) {
+  const results = [];
+  const deletion = [];
+  const accounts = yield* call.accounts;
+  for (const [i, id] of ids.entries()) {
+    const account = accounts.get(id);
+    if (account === undefined || account.type === "debt") {
+      if (account === undefined && (yield* call.tombstoned("account", id))) {
+        results.push({ id, status: "already_deleted" });
+        continue;
+      }
+      return yield* fail(`accountIds[${i}]: unknown account ${id}`);
+    }
+    deletion.push({ object: "account", id });
+    results.push({ id, status: "deleted" });
+  }
+  yield* call.push({ deletion });
+  return results;
+});
+
 // ---- get_instrument_rates ----
 
 const ratesArguments = decode(Schema.Struct({ dates: absent(Texts), instruments: absent(Texts) }));
