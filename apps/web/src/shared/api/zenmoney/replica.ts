@@ -35,6 +35,7 @@ import {
   type DiffPayload,
   type Reminder,
   type ReminderMarker,
+  type Transaction,
   type DiffResponse,
   type Entities,
   type EntityName,
@@ -832,6 +833,7 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     },
     async save(changes) {
       assertNoServiceWrite(changes, serviceIdsNow(), tables.reminderMarker.rows);
+      assertPlanNotRecorded(changes.transaction ?? []);
       const now = Math.floor(Date.now() / 1000);
       const stamped: DiffPayload = {};
       for (const name of ENTITY_NAMES) stamp(stamped, changes, name, now);
@@ -881,6 +883,25 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       for (const name of ENTITY_NAMES) tables[name].close();
     },
   };
+
+  /**
+   * A planned payment records one transaction. Another client (the MCP tools) may have recorded it since the screen
+   * that offers "done" last drew, so a new row tied to a marker that already has a live one is refused, not doubled.
+   */
+  function assertPlanNotRecorded(rows: readonly Transaction[]) {
+    for (const t of rows) {
+      const marker = t.reminderMarker;
+      if (
+        t.deleted ||
+        marker === null ||
+        tables.transaction.rows.get(t.id)?.reminderMarker === marker
+      )
+        continue;
+      for (const other of tables.transaction.rows.values())
+        if (other.id !== t.id && !other.deleted && other.reminderMarker === marker)
+          throw new Error("The planned payment is already recorded by another transaction");
+    }
+  }
 
   function missingFromEcho<K extends EntityName>(
     stamped: Slice<K>,
