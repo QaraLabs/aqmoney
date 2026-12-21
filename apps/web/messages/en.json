@@ -993,7 +993,7 @@
   "category_merge_description": "Transactions using it: {count}. They move to the category you choose, with the same amounts. Then “{name}” is deleted, with its budgets. This can’t be undone.",
   "category_merge_children": "Its subcategories move under the category you choose.",
   "payee_edit": "Edit payee",
-  "account_delete_description": "It has no transactions or plans, so nothing else changes. This can’t be undone.",
+  "account_delete_description": "No transactions or plans use it, so only the account and its balance go. This can’t be undone.",
   "payee_delete_description": "Transactions using it: {count}. They stay as they are and keep “{name}” as plain payee text, no longer linked to a payee. This can’t be undone.",
   "payee_merge_title": "Merge “{name}” into another payee",
   "payee_merge_placeholder": "Choose a payee",
