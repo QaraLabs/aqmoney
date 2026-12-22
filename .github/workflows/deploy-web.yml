@@ -1,16 +1,17 @@
 name: Deploy web
 
+# A pull request gets its preview at once; main is deployed by ci.yml, once its checks pass.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Not github.workflow: called from ci.yml that is CI, whose own group would cancel this.
+  group: deploy-web-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
