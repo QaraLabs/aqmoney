@@ -34,6 +34,8 @@ interface TransactionRowProps extends Omit<RowProps, "children"> {
   planned?: "upcoming" | "missed" | undefined;
   /** The date opens the second line, where no day heading gives it. */
   dated?: boolean;
+  /** Dots for every amount, where the row stands for a hidden group (Savings, What changed). */
+  hideAmounts?: boolean;
 }
 
 export function TransactionRow({
@@ -41,6 +43,7 @@ export function TransactionRow({
   ledger,
   planned,
   dated = false,
+  hideAmounts = false,
   ...props
 }: TransactionRowProps) {
   const locale = useSelector(localeAtom);
@@ -105,6 +108,7 @@ export function TransactionRow({
           value={amount}
           currency={ledger.currencyOf(amount.instrument)}
           tone={movementTone[movement]}
+          hidden={hideAmounts}
           struck={t.deleted}
         />
         {counter && (
@@ -115,6 +119,7 @@ export function TransactionRow({
               currency={ledger.currencyOf(counter.instrument)}
               tone="muted"
               size="label"
+              hidden={hideAmounts}
               struck={t.deleted}
             />
           </span>
@@ -125,6 +130,7 @@ export function TransactionRow({
             currency={ledger.currencyOf(paid.instrument)}
             tone="muted"
             size="label"
+            hidden={hideAmounts}
             struck={t.deleted}
           />
         )}
