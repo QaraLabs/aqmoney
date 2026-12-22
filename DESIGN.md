@@ -1070,6 +1070,11 @@ transaction are not zeros: the trend's average and What changed's shapes leave t
 
 ### Trends
 
+Three tabs after the title (`tab`): Summary has net worth and income and expenses, By account the
+balance history, Forecast what lies ahead (the forecast and the loans). Forecast starts from today,
+so it has no period, and Filter is on Summary alone, the one tab it changes. While a filter is on the
+tabs go, as only Summary's income and expenses can be filtered.
+
 Net worth by month stacked by account group, income and expenses as diverging monthly bars
 (income up, expenses down) with a line for the amount kept, and balance history: one card per
 account group as the accounts panel groups them (cards and accounts, savings, and loans when one
@@ -1098,8 +1103,7 @@ until a whole month has been recorded, and is dots while cards and accounts or s
 
 The year as a short run of full-screen cards, one finding each, over the app (`/wrapped`, `year` in
 the URL, this year without it). It is for the pleasure of looking back; the exact reports are
-Breakdown's and Trends'. "2026 Wrapped", an outline button after the title of the Overview and Trends,
-opens it in December and January only, in January the year that has just ended. The rest of the year
+Breakdown's and Trends'. "2026 Wrapped", an outline button after the title of the Overview, opens it in December and January only, in January the year that has just ended. The rest of the year
 nothing in the app offers it, and its address still works.
 
 - **The cards**, in order: the cover with the year; what was kept (or overspent) with what was earned and spent; the biggest
