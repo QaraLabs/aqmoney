@@ -227,8 +227,8 @@ Three zones, left to right:
   balance is stated outright (the editor's "After this"); transaction amounts stay. Hiding Cards
   and accounts also hides Balance. Savings goes further: hidden, every savings figure is dots
   everywhere in the app, including chart tooltips and both sides of a transfer in What changed.
-  The change pill turns neutral. Savings omits the change percentage, account share and deposit
-  rate while hidden. Its tooltip shows the shortcut.
+  The change pill and net contributions turn neutral, since their colour says the sign. Savings
+  omits the change percentage, account share and deposit rate while hidden. Its tooltip shows the shortcut.
   In a chart that sets groups side by side (net worth on Trends, balance history), a
   hidden group is not drawn: it is left out of the stack and of the axis's range, since its height
   or the scale it sets would give away what the dots hide, and its legend chip shows an eye-slash

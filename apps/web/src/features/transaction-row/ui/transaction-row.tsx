@@ -34,6 +34,7 @@ interface TransactionRowProps extends Omit<RowProps, "children"> {
   planned?: "upcoming" | "missed" | undefined;
   /** The date opens the second line, where no day heading gives it. */
   dated?: boolean;
+  /** Dots for every amount, where the row stands for a hidden group (Savings, What changed). */
   hideAmounts?: boolean;
 }
 
