@@ -1045,6 +1045,18 @@
   "sign_out": "Выйти",
   "sign_out_title": "Выйти?",
   "sign_out_description": "Данные для входа и копия ваших данных будут удалены из этого браузера. Аккаунт на сервере останется как есть.",
+  "sign_out_unsent": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} изменение ещё не отправлено и пропадёт.",
+        "countPlural=few": "{count} изменения ещё не отправлены и пропадут.",
+        "countPlural=many": "{count} изменений ещё не отправлены и пропадут.",
+        "countPlural=*": "{count} изменения ещё не отправлены и пропадут."
+      }
+    }
+  ],
   "sign_out_failed": "Не удалось выйти",
   "token_title": "Токен ZenMoney",
   "token_settings_description": "Посмотреть или скопировать токен, который хранит этот браузер",

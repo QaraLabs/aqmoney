@@ -6,8 +6,8 @@
 // refresh token; without them the token is ZenMoney's), 'mirror' (only while "Also write to ZenMoney" is on: the
 // ZenMoney token and what is needed to map rows to it, see mirror.ts), 'sync' (only for a ZenMoney sign-in that syncs
 // settings: the AqMoney server and its tokens), 'cursor' (the server timestamp the rows are
-// current to), 'outbox' (the saves made while the server could not be reached and not yet pushed, as the payloads
-// they will be pushed as), and one 'collection:<name>' per synced collection, each holding the collection's rows whole.
+// current to), one 'outbox:<when>' per save not yet pushed (made while the server could not be reached), as the payload
+// it will be pushed as, and one 'collection:<name>' per synced collection, each holding the collection's rows whole.
 //
 // Why not a TanStack DB persistence adapter: its IndexedDB collections persist a collection's own local mutations (an
 // unanswered save would be stored as if confirmed), and its synced persistence keeps a stream position per collection
@@ -36,13 +36,14 @@ export interface DataStorage {
   readAll(): Promise<ReadonlyMap<string, unknown>>;
   /**
    * Writes `records` in one atomic transaction: all of them or none. With `replace`, every other record is deleted
-   * in the same transaction. With `guard`, the transaction first reads `guard.key` and writes nothing (resolving
-   * false) unless `guard.accept` returns true for it.
+   * in the same transaction; with `remove`, those keys are. With `guard`, the transaction first reads `guard.key` and
+   * writes nothing (resolving false) unless `guard.accept` returns true for it.
    */
   commit(
     records: ReadonlyMap<string, unknown>,
     options?: {
       replace?: boolean;
+      remove?: readonly string[];
       guard?: { key: string; accept: (value: unknown) => boolean };
     },
   ): Promise<boolean>;
@@ -62,6 +63,7 @@ const SIGN_IN = "sign-in";
 const MIRROR = "mirror";
 const LINK = "sync";
 const CURSOR = "cursor";
+/** Prefix of the outbox's records; on its own, the one record earlier versions kept the whole outbox in. */
 const OUTBOX = "outbox";
 const collectionKey = (name: EntityName) => `collection:${name}`;
 
@@ -127,6 +129,9 @@ const yieldToPage = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
 export class LocalData {
   // Writes run one at a time, in the order the replica made them.
   private queue: Promise<unknown> = Promise.resolve();
+  /** The record of each waiting save this tab wrote or read, so it never touches one only another tab knows. */
+  private outbox: ReadonlyMap<DiffPayload, string> = new Map();
+  private outboxCount = 0;
 
   private constructor(
     private readonly storage: DataStorage,
@@ -239,43 +244,76 @@ export class LocalData {
         const record = records.get(collectionKey(name));
         if (record !== undefined) await readCollection(collections, name, record);
       }
-      return { cursor, collections, outbox: readOutbox(records.get(OUTBOX)) };
+      const outbox = readOutbox(records);
+      this.outbox = new Map(outbox.filter(([, key]) => key !== OUTBOX));
+      return { cursor, collections, outbox: outbox.map(([payload]) => payload) };
     } catch {
       return undefined;
     }
   }
 
-  /** Writes the changed collections and the cursor in one transaction, unless the sign-in changed meanwhile. */
+  /**
+   * Writes the changed collections, the cursor and what changed in this tab's outbox in one transaction, unless the
+   * sign-in changed meanwhile. The saves waiting in another tab stay.
+   */
   writeCache(changes: Snapshot): Promise<void> {
     return this.serial(async () => {
       const records = new Map<string, unknown>([[CURSOR, changes.cursor]]);
-      if (changes.outbox) records.set(OUTBOX, changes.outbox);
+      const remove: string[] = [];
+      let outbox = this.outbox;
+      if (changes.outbox) {
+        const waiting = changes.outbox;
+        outbox = new Map(
+          waiting.map((payload) => [payload, this.outbox.get(payload) ?? this.outboxKey()]),
+        );
+        for (const [payload, key] of outbox)
+          if (!this.outbox.has(payload)) records.set(key, payload);
+        for (const [payload, key] of this.outbox) if (!outbox.has(payload)) remove.push(key);
+        // what it held was read into this outbox, and is under its own keys now
+        remove.push(OUTBOX);
+      }
       for (const name of ENTITY_NAMES) {
         const rows = changes.collections[name];
         if (rows) records.set(collectionKey(name), rows);
       }
-      if (!(await this.storage.commit(records, { guard: this.guard() })))
+      if (!(await this.storage.commit(records, { remove, guard: this.guard() })))
         throw new SignedOutError();
+      this.outbox = outbox;
     });
+  }
+
+  /** Sorts by when the save was first written, across tabs. */
+  private outboxKey(): string {
+    const count = String(this.outboxCount++).padStart(6, "0");
+    return `${OUTBOX}:${Date.now()}:${count}:${crypto.randomUUID()}`;
   }
 }
 
-/** The saved outbox; one that no longer matches the schemas (an older version wrote it) is dropped, not the cache. */
-function readOutbox(record: unknown): DiffPayload[] {
-  try {
-    return z
-      .array(z.record(z.string(), z.unknown()))
-      .parse(record ?? [])
-      .map((raw) => {
-        const payload: DiffPayload = {};
-        for (const name of ENTITY_NAMES) readPayloadRows(payload, name, raw);
-        if (raw.deletion !== undefined)
-          payload.deletion = z.array(deletionSchema).parse(raw.deletion);
-        return payload;
-      });
-  } catch {
-    return [];
-  }
+/**
+ * The waiting saves with their records' keys, oldest first. One that no longer matches the schemas (an older version
+ * wrote it) is left out, not the cache.
+ */
+function readOutbox(records: ReadonlyMap<string, unknown>): [DiffPayload, string][] {
+  const earlier = records.get(OUTBOX);
+  const saved: [unknown, string][] = Array.isArray(earlier)
+    ? earlier.map((raw: unknown) => [raw, OUTBOX])
+    : [];
+  const keys = [...records.keys()].filter((key) => key.startsWith(`${OUTBOX}:`)).sort();
+  for (const key of keys) saved.push([records.get(key), key]);
+  return saved.flatMap(([raw, key]): [DiffPayload, string][] => {
+    try {
+      return [[readPayload(z.record(z.string(), z.unknown()).parse(raw)), key]];
+    } catch {
+      return [];
+    }
+  });
+}
+
+function readPayload(raw: Readonly<Record<string, unknown>>): DiffPayload {
+  const payload: DiffPayload = {};
+  for (const name of ENTITY_NAMES) readPayloadRows(payload, name, raw);
+  if (raw.deletion !== undefined) payload.deletion = z.array(deletionSchema).parse(raw.deletion);
+  return payload;
 }
 
 function readPayloadRows<K extends EntityName>(
@@ -316,6 +354,7 @@ export function memoryStorage(): DataStorage & { readonly records: Map<string, u
       }
       const cloned = [...next].map(([k, v]): [string, unknown] => [k, structuredClone(v)]);
       if (options.replace) records.clear();
+      for (const key of options.remove ?? []) records.delete(key);
       for (const [k, v] of cloned) records.set(k, v);
       return true;
     },
@@ -424,6 +463,7 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
           (store, tx) => {
             const write = () => {
               if (options.replace) store.clear();
+              for (const key of options.remove ?? []) store.delete(key);
               for (const [key, value] of records) store.put(value, key);
             };
             const { guard } = options;

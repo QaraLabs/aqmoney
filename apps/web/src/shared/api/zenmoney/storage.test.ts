@@ -111,4 +111,36 @@ describe("local data", () => {
     await vi.waitFor(async () => expect((await data.loadCache())?.outbox).toHaveLength(1));
     expect((await data.loadCache())?.outbox?.[0]?.transaction?.[0]?.comment).toBe("offline");
   });
+
+  it("keeps the saves waiting in another tab, oldest first, until the tab that has them sends them", async () => {
+    const storage = memoryStorage();
+    const a = await LocalData.create(storage, "t");
+    const b = (await LocalData.open(storage))?.data ?? never();
+    const t = d.transaction?.[0] ?? never();
+    const save = (comment: string) => ({ transaction: [{ ...t, comment }] });
+    const comments = async (data: LocalData) =>
+      (await data.loadCache())?.outbox?.map((payload) => payload.transaction?.[0]?.comment);
+    const [first, second] = [save("tab A"), save("tab B")];
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000_000_000);
+    await a.writeCache({ cursor: 5, collections: {}, outbox: [first] });
+    clock.mockRestore();
+    await b.writeCache({ cursor: 6, collections: {}, outbox: [] });
+    await b.writeCache({ cursor: 6, collections: {}, outbox: [second] });
+    const reopened = (await LocalData.open(storage))?.data ?? never();
+    expect(await comments(reopened)).toEqual(["tab A", "tab B"]);
+    await a.writeCache({ cursor: 7, collections: {}, outbox: [] });
+    expect(await comments(reopened)).toEqual(["tab B"]);
+  });
+
+  it("moves an outbox an earlier version stored in one record", async () => {
+    const storage = memoryStorage();
+    const data = await LocalData.create(storage, "t");
+    storage.records.set("cursor", 5);
+    storage.records.set("outbox", [{ transaction: [d.transaction?.[0] ?? never()] }]);
+    const outbox = (await data.loadCache())?.outbox;
+    expect(outbox).toHaveLength(1);
+    await data.writeCache({ cursor: 6, collections: {}, outbox });
+    expect(storage.records.has("outbox")).toBe(false);
+    expect((await data.loadCache())?.outbox).toEqual(outbox);
+  });
 });

@@ -11,7 +11,8 @@
 //
 // A save the server cannot be reached for (offline) is not lost: it waits in an outbox, still shown, is kept in the
 // cache across reloads, and is pushed first by the next sync (or save) that reaches the server. A save the server
-// answers and refuses is dropped, as an online one is.
+// answers and refuses is dropped, as an online one is; an answer that says nothing about the save itself (the sign-in
+// expired, too many requests, a gateway error) leaves it waiting.
 //
 // Not for the application: screens use the hooks of the entity modules (see session.ts for how they reach the
 // collections).
@@ -433,6 +434,13 @@ const exclusive = <T>(job: () => Promise<T>): Promise<T> =>
     ? navigator.locks.request("aqmoney-sync", job)
     : job();
 
+/**
+ * The server did not judge the save: it refused the sign-in or the request rate, or a proxy answered in its place. A
+ * plain 500 is not here: ZenMoney answers one to a row it cannot take, which would block the outbox for good.
+ */
+const UNJUDGED: ReadonlySet<number> = new Set([401, 403, 429, 502, 503, 504]);
+const isUnjudged = (error: unknown) => error instanceof ZenMoneyError && UNJUDGED.has(error.status);
+
 const SERVICE_SENSITIVE: readonly EntityName[] = ["account", "reminder", "reminderMarker"];
 
 export function createReplica(source: SyncSource, options: ReplicaOptions = {}): Replica {
@@ -674,8 +682,8 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   }
 
   /**
-   * Pushes the saves in the outbox, oldest first. Stops, false, at the first one the server cannot be reached for; it
-   * and the ones behind it stay shown and waiting. One the server answers and refuses is dropped, as an online save
+   * Pushes the saves in the outbox, oldest first. Stops, false, at the first one the server cannot be reached for, or
+   * that waited already and is not judged now (`isUnjudged`); it and the ones behind it stay shown and waiting. One the server answers and refuses is dropped, as an online save
    * is: the reader is told (`refusal`), and the save waiting for it gets the error. With `until`, stops after that save.
    */
   async function flushOutbox(until?: DiffPayload): Promise<boolean> {
@@ -689,6 +697,8 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
         await pushNow(next);
       } catch (error) {
         if (error instanceof Unreachable) return false;
+        // a save made just now tells its screen instead, which still has what was typed
+        if (!waiting.has(next) && isUnjudged(error)) return false;
         // whichever flush ran it, the save that is waiting for this answer gets its error
         if (waiting.has(next)) refused.set(next, error);
         refusal = toSyncError(error);

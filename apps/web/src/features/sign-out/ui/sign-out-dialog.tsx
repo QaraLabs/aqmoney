@@ -15,6 +15,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { useSignOut } from "#/shared/api/zenmoney/session.ts";
+import { useSyncStatus } from "#/shared/api/zenmoney/sync.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // Signs out: deletes the token and the copy of the data from this browser, behind a confirmation.
@@ -27,6 +28,7 @@ export function SignOutDialog({
   onSignedOut?: () => void;
 }) {
   const signOut = useSignOut();
+  const { queued } = useSyncStatus();
   return (
     <AlertDialog>
       <AlertDialogTrigger render={<Button variant="destructive" className={className} />}>
@@ -37,6 +39,11 @@ export function SignOutDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{m.sign_out_title()}</AlertDialogTitle>
           <AlertDialogDescription>{m.sign_out_description()}</AlertDialogDescription>
+          {queued > 0 && (
+            <AlertDialogDescription className="text-negative">
+              {m.sign_out_unsent({ count: queued })}
+            </AlertDialogDescription>
+          )}
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{m.cancel()}</AlertDialogCancel>

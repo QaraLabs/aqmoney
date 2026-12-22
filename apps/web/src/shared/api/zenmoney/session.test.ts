@@ -485,6 +485,29 @@ describe("session across reloads", () => {
     );
   });
 
+  it.each([
+    ["the same account", true],
+    ["another account", false],
+  ])("signing in again to %s: unsent saves go out is %s", async (_, same) => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" });
+    const [t] = tab.session.replica().list("transaction");
+    if (!t) throw new Error("the demo has transactions");
+    // left by a tab that went offline
+    tab.storage.records.set("outbox:1", { transaction: [{ ...t, comment: "unsent" }] });
+    const user = d.user?.[0];
+    if (!user) throw new Error("the demo has a user");
+    if (!same) tab.storage.records.set("collection:user", [{ ...user, id: user.id + 1 }]);
+
+    await tab.session.connect({ token: "good-token" });
+    if (same) await vi.waitFor(() => expect(tab.server.pushes).toHaveLength(1));
+    const stored = [...tab.storage.records.keys()].filter((key) => key.startsWith("outbox"));
+    await vi.waitFor(() => expect(tab.session.replica().status().queued).toBe(0));
+    expect(tab.server.pushes).toHaveLength(same ? 1 : 0);
+    if (!same) expect(stored).toEqual([]);
+  });
+
   it("signing out leaves nothing on the device", async () => {
     freshChannel();
     const tab = setup();

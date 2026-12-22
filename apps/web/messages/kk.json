@@ -998,6 +998,16 @@
   "sign_out": "Шығу",
   "sign_out_title": "Шығасыз ба?",
   "sign_out_description": "Кіру деректері мен деректеріңіздің көшірмесі осы браузерден жойылады. Сервердегі аккаунтыңыз өзгеріссіз қалады.",
+  "sign_out_unsent": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} өзгеріс әлі жіберілген жоқ, ол жоғалады.",
+        "countPlural=*": "{count} өзгеріс әлі жіберілген жоқ, олар жоғалады."
+      }
+    }
+  ],
   "sign_out_failed": "Шығу мүмкін болмады",
   "token_title": "ZenMoney токені",
   "token_settings_description": "Осы браузерде сақталған токенді көру не көшіру",
