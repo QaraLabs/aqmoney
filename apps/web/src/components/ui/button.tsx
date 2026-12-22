@@ -44,6 +44,8 @@ const buttonVariants = cva(
         // a key of the amount keypad: shorter on a short screen, so the form above it keeps its room
         key: "h-[clamp(2.25rem,6.4dvh,3.5rem)] w-full text-2xl tabular-nums [&_svg:not([class*='size-'])]:size-6",
         row: "h-row w-full min-w-0 gap-4 px-4 type-title [&_svg:not([class*='size-'])]:size-5",
+        // an item of a phone's bottom bar: the icon over its name
+        bar: "h-14 min-w-0 flex-col gap-0.5 rounded-2xl px-0.5 text-[0.6875rem] tracking-tight [&_svg:not([class*='size-'])]:size-6",
         "icon-lg": "size-12 [&_svg:not([class*='size-'])]:size-6",
       },
     },

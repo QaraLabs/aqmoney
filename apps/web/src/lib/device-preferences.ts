@@ -90,8 +90,12 @@ export const savingsSet = persistedAtom("savings-set", z.nullable(z.array(z.stri
 /** The accounts panel folded away on wide screens. */
 export const panelCollapsed = persistedAtom("panel-collapsed", z.boolean(), false);
 
-/** Account groups whose rows are folded in the panel. */
-export const collapsedGroups = persistedAtom("collapsed-groups", z.array(z.string()), []);
+/** Account groups whose rows are folded in the panel: all but the everyday ones until opened. */
+export const collapsedGroups = persistedAtom("collapsed-groups", z.array(z.string()), [
+  "savings",
+  "debts",
+  "loans",
+]);
 
 /** Account groups whose archived accounts are shown in the panel ("More accounts"). */
 export const archivedShown = persistedAtom("archived-shown", z.array(z.string()), []);

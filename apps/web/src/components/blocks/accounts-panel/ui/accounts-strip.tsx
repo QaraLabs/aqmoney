@@ -21,6 +21,7 @@ import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { balanceOf, debtFilters, type Debt } from "../lib/panel.ts";
+import { useUnfilteredPage } from "./accounts-panel.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
 // The accounts panel collapsed to a strip (DESIGN.md, Layout): the toggle on top, then one 48px
@@ -82,6 +83,7 @@ export function AccountsStrip({ onExpand }: { onExpand: () => void }) {
 
 function StripGroups({ ledger }: { ledger: Ledger }) {
   const { accounts: selected } = useSearch({ strict: false });
+  const unfiltered = useUnfilteredPage();
   const hidden = useSelector(hiddenGroups.atom);
   const locale = useSelector(localeAtom);
   const { groups, debts } = useAccountsPanel(ledger);
@@ -159,7 +161,7 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
                     aria-current={isSelected ? "true" : undefined}
                     render={
                       // a loan opens Transactions over all time, as its row in the panel does
-                      group.group === "loans" && !isSelected ? (
+                      unfiltered || (group.group === "loans" && !isSelected) ? (
                         <Link to="/transactions" search={{ accounts: [account.id] }} />
                       ) : (
                         <Link to="." search={(prev) => selectAccount(prev, account.id)} />
