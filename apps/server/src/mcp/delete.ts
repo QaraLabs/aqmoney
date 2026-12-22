@@ -2,6 +2,7 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import { deleteAccounts } from "./accounts.ts";
 import { absent, decode, fail, Texts } from "./arguments.ts";
 import { deleteCategories, deleteMerchants } from "./categories.ts";
 import { deleteContext } from "./goals.ts";
@@ -17,6 +18,7 @@ const deleteArguments = decode(
     categoryIds: absent(Texts),
     merchantIds: absent(Texts),
     contextIds: absent(Texts),
+    accountIds: absent(Texts),
   }),
 );
 
@@ -29,6 +31,7 @@ export const deleteObjects = Effect.fnUntraced(function* (call: Call, args: unkn
     categoryIds: input.categoryIds ?? [],
     merchantIds: input.merchantIds ?? [],
     contextIds: input.contextIds ?? [],
+    accountIds: input.accountIds ?? [],
   };
   const lists = Object.values(given);
   if (lists.every((ids) => ids.length === 0) || lists.some((ids) => ids.length > 200)) {
@@ -44,6 +47,8 @@ export const deleteObjects = Effect.fnUntraced(function* (call: Call, args: unkn
   const categories = yield* deleteCategories(call, given.categoryIds);
   const merchants = yield* deleteMerchants(call, given.merchantIds);
   const context = yield* deleteContext(call, given.contextIds);
+  // Accounts last: the server rewrites what is left on them.
+  const accounts = yield* deleteAccounts(call, given.accountIds);
   return Object.fromEntries(
     Object.entries({
       transactions,
@@ -52,6 +57,7 @@ export const deleteObjects = Effect.fnUntraced(function* (call: Call, args: unkn
       categories,
       merchants,
       context,
+      accounts,
     }).filter(([, results]) => results.length > 0),
   );
 });

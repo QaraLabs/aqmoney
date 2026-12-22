@@ -19,10 +19,11 @@ import { BootSkeleton } from "#/components/boot-skeleton.tsx";
 import { Toaster } from "#/components/ui/toast.tsx";
 import { TooltipProvider } from "#/components/ui/tooltip.tsx";
 import { bootScript } from "#/lib/boot.ts";
-import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
+import { characterKeyShortcuts, customShortcuts } from "#/lib/device-preferences.ts";
 import { focusModalityScript } from "#/lib/focus-modality.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { watchServiceWorker } from "#/lib/pwa.ts";
+import { shortcuts } from "#/lib/shortcuts.ts";
 import { themeScript } from "#/lib/theme.ts";
 import { m } from "#/shared/i18n/messages.js";
 import { getLocale, type Locale } from "#/shared/i18n/runtime.js";
@@ -90,6 +91,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 function RootComponent() {
   const locale = useSelector(localeAtom);
   const characterKeys = useSelector(characterKeyShortcuts.atom);
+  const custom = useSelector(customShortcuts.atom);
   const landing = useMatch({ from: "/", shouldThrow: false });
   const outlet = <Outlet key={locale} />;
 
@@ -108,7 +110,12 @@ function RootComponent() {
   // every route on a switch. Local UI state resets, which is acceptable for a rare action.
   // Single-key shortcuts (N, /, J, K, X, [ and ]) can be turned off in Settings (WCAG 2.1.4).
   return (
-    <HotkeysProvider suspendCharacterKeys={!characterKeys}>
+    <HotkeysProvider
+      appHotkeys={shortcuts}
+      customHotkeys={custom}
+      onCustomHotkeysChange={customShortcuts.set}
+      suspendCharacterKeys={!characterKeys}
+    >
       {landing ? outlet : <ClientOnly fallback={<BootSkeleton />}>{outlet}</ClientOnly>}
     </HotkeysProvider>
   );

@@ -6,6 +6,7 @@ import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import { buildTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import {
+  frequentAccounts,
   offeredCategories,
   payeeFit,
   payeeScores,
@@ -256,5 +257,29 @@ describe("places for a category", () => {
     const merchant = ledger.merchants[0]!;
     const rows = [row(T.coffee, 1000, "2026-11-17", { payee: merchant.title })];
     expect(payeeScores(rows, ledger, expense(), T.coffee).get(merchant.id)).toBeGreaterThan(0);
+  });
+});
+
+describe("frequentAccounts", () => {
+  const cash = demoIds.account.wallet;
+  const from = (account: string, t: Transaction): Transaction => ({
+    ...t,
+    outcomeAccount: account,
+    incomeAccount: account,
+  });
+
+  it("leads with the account a payee is usually paid from, ahead of one a category merely shares", () => {
+    const rows = [
+      row(T.coffee, 1000, "2026-11-10", { merchant: "m" }),
+      row(T.coffee, 1000, "2026-11-11", { merchant: "m" }),
+      from(cash, row(T.groceries, 1000, "2026-11-12")),
+      from(cash, row(T.groceries, 1000, "2026-11-13")),
+      from(cash, row(T.groceries, 1000, "2026-11-14")),
+    ];
+    const ctx = { kind: "expense" as const, today };
+    expect(
+      frequentAccounts(rows, ledger, ctx, { payee: "merchant:m", category: T.groceries }),
+    ).toEqual([card.id, cash]);
+    expect(frequentAccounts(rows, ledger, ctx, { payee: "", category: undefined })).toEqual([]);
   });
 });

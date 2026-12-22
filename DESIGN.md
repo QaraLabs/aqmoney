@@ -161,6 +161,15 @@ Three zones, left to right:
   error in the tooltip) and Settings. 48px buttons with 24px icons and tooltips that name the
   shortcut; the active item sits on `selected` in full ink with its icon filled, the rest are
   outlined in muted ink.
+  That is the default order: the reader changes it in Settings (Menu), and the rail, the phone
+  bar, the command menu and the digit shortcuts all follow.
+- **Arranging pages.** Overview, Breakdown, the month's budget, Savings and Trends have a quiet
+  sliders button on the title's row. It opens a dialog listing the page's blocks: a switch shows or
+  hides each, arrows move it, Reset returns the default. Arrows rather than dragging, so it works
+  by touch and keyboard alike. Until a page is changed it keeps its designed layout; a changed
+  Breakdown or Savings is one column (`components/page-blocks.tsx`). Both the menu and the blocks
+  are kept on the device. They reach a server only through
+  settings sync (the Layout group): an AqMoney account, or ZenMoney with a server connected.
 - **Accounts panel, 340px, collapsible to a 64px strip.** Named and grouped as in ZenMoney, so
   nothing needs relearning. From `lg` it has two states, remembered on the device: expanded
   (`w-panel`) and collapsed to the strip (`w-strip`). Its own toggle switches them, a quiet
@@ -203,7 +212,9 @@ Three zones, left to right:
   actually holds, either with an adjustment (an income or expense for the difference, dated
   today, with a category) or without one (the opening balance takes the difference; loans and
   deposits have no such choice). A hidden or archived account's balance is not a button. When the
-  account is shared, the dialog also has a General / Personal switch, saved at once; another
+  account is shared, the dialog also has a General / Personal switch, saved at once. A pencil
+  at the end of the row opens the account editor for its name, bank logo or symbol, inclusion
+  in Balance, savings flag where applicable, and archive status. Another
   member's personal account shows by name with "Personal account of …" under it, and opens
   nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
   row each with Main and You badges and, for the main user, reset-password and remove buttons.
@@ -240,11 +251,11 @@ Three zones, left to right:
   from the bottom, with a scrollable list and a close button.
 - **Phones (below 640px).** The rail becomes a bar along the bottom of the screen, in thumb reach,
   of at most five 48px targets, so it fits a 320px screen with room between them: Overview,
-  Transactions, Breakdown, Savings, then More. More opens a sheet from the bottom with Plan,
-  Trends, Accounts and Settings, 48px rows above the home indicator; it sits
-  on `selected` with its icon filled while Plan, Trends or Settings is open, and that row is on
-  `selected` inside it. The four screens on the bar are the ones a phone is opened for; Plan and
-  Trends are read at length and Settings rarely, so they wait one tap further. The active item is on `selected`.
+  Transactions, Breakdown and Savings until the reader reorders the menu, then the first four in
+  their order; then More.
+  More opens a sheet from the bottom with the other screens, Accounts and Settings, 48px rows above
+  the home indicator; it sits on `selected` with its icon filled while one of its pages is open,
+  and that row is on `selected` inside it. The active item is on `selected`.
   The bar sits above the home indicator (`env(safe-area-inset-bottom)`, with `viewport-fit=cover`), and
   the page clears the notch and keeps an 8px gap above the bar; the shell is `100dvh`, so it
   survives the browser's collapsing toolbar. The mark, the command menu and sync stay off it: the
@@ -625,6 +636,9 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   repeat, every day, week, month or year), and saving one starts a plan on its date. The
   transaction is recorded as the plan's first operation when its day has come; one dated ahead is
   only planned. The toast says where the next ones are.
+- **A date ahead is a plan.** Saving an expense, income or transfer dated after today, new or
+  edited, writes a planned operation and no transaction (an edited row is deleted), and the toast
+  says so. It has no Split. A debt stays a transaction.
 - **Advanced transactions view (experiment).** Settings → Experiments → Transactions screen,
   Standard or Advanced, remembered on the device; from 1280px only, the standard list below. The
   new-transaction form is the right pane, where the editor opens in the standard view, and it never closes: a save starts the next
@@ -808,6 +822,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   a 2 880 ₸ expense) on the largest row of the side that wins, which keeps its category, payee and
   date and takes what it lacks from the others; the others are deleted. Transfers, debts, two
   accounts or amounts that cancel out say why in place of the result.
+- **Settings sections.** A segmented control under the title: General, Data, Sync, Keyboard,
+  Account. One section shows at a time and is kept in the URL (`section`).
 - **Command palette.** shadcn `Command` in a dialog. `⌘K` for navigation, actions (new transaction, sync, hide a group's balances, the
   panel, leaving the demo), theme and language. The dialog ships with the app and opens at once; its commands
   load on their own once the browser is idle or the pointer or focus reaches the rail's button, and
@@ -818,8 +834,13 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   `⌥6` Trends (Alt and the digit on Windows and Linux), in the rail's order and named in each rail tooltip, the menu and
   Settings; `N` new transaction, `/` search, `F` the filter menu, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
   `→` previous and next month (unless a focused control such as a chart moves with them), `T` switches between expenses and income on Breakdown and the budget, `⇧A` `⇧H` `⇧D` `⇧L` hide cards and accounts, savings, debts or
-  loans, `⌘B` accounts panel, `⌘↵` save, `Esc` close.
+  loans, `⌘B` accounts panel, `⌥0` Settings, `⇧S` sync now, `⇧N` scan a receipt, `⌘↵` save, `Esc` close.
   Single-key shortcuts can be turned off in Settings; the screens' shortcuts stay on.
+  - Categories, Payees and switching the theme can be given keys, and have none by default.
+  - The keys above are the defaults. Settings → Keyboard reassigns or removes any but `Esc`: press
+    a row's key caps, then the new keys (`Esc` cancels, `Backspace` removes). Keys another action
+    holds, and the ones that press buttons or walk lists (Enter, Space, Tab, `↑` `↓`, Home, End),
+    are refused with the reason under the row. Every key cap in the app shows the reader's keys.
   - Why Option or Alt and a digit: `⌘`/Ctrl and a digit switch browser tabs in Chrome, Safari,
     Edge and Firefox, and Ctrl and a digit switches Spaces on a Mac when Mission Control's
     "Switch to Desktop" shortcuts are on. Option or Alt and a digit has no browser shortcut in
@@ -937,9 +958,14 @@ its own date.
 
 The third figure depends on the month. The month running now reads **Projected balance**: the
 accounts in the balance now (the panel's Balance) plus what the month's plans not yet saved or
-skipped will do to them, missed ones of the month too. The popover sets out the sum: balance now,
-planned income, planned expenses, planned transfers (each a link to those plans in the schedule),
-then the total on the month's last day. The spending tooltip calls this same estimate
+skipped will do to them, missed ones of the month too. The popover opens with the same balance as
+a line through the month: each day's end, solid up to today, dotted through the plans to the last
+day, where it is the figure. A missed plan counts today. When the plans take it below both today's
+balance and the month-end figure, the lowest day gets a ringed dot (red when below zero) and a line
+under the chart, "Lowest ahead, 28 Dec", with its amount: a month that ends well can still run out
+before its income arrives. The line hides with Cards and accounts. Under it the popover sets out
+the sum: balance now, planned income, planned expenses, planned transfers (each a link to those
+plans in the schedule), then the total on the month's last day. The spending tooltip calls this same estimate
 “Safe to spend by month end”. It does not reserve money for unplanned purchases. A
 transfer between two accounts in the balance changes nothing; one to or from an account outside it
 (a deposit, a loan) is a planned transfer. The figure is plain ink, red when negative, and dots

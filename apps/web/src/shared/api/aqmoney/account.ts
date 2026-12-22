@@ -33,8 +33,8 @@ const errorSchema = z.object({
   message: z.optional(z.string()),
 });
 
-async function call(
-  method: "GET" | "POST" | "PUT" | "DELETE",
+export async function call(
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   url: string,
   body: unknown,
   {
@@ -61,7 +61,7 @@ async function call(
 
 const post = (url: string, body: unknown, options: CallOptions) => call("POST", url, body, options);
 
-interface CallOptions {
+export interface CallOptions {
   fetch?: typeof fetch;
   accessToken?: string;
   timeoutMs?: number;

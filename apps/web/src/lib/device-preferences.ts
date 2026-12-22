@@ -1,3 +1,4 @@
+import type { Hotkey } from "@tanstack/react-hotkeys";
 import { createAtom } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
@@ -95,8 +96,37 @@ export const collapsedGroups = persistedAtom("collapsed-groups", z.array(z.strin
 /** Account groups whose archived accounts are shown in the panel ("More accounts"). */
 export const archivedShown = persistedAtom("archived-shown", z.array(z.string()), []);
 
+export const accountSymbolNames = [
+  "cash",
+  "ccard",
+  "checking",
+  "deposit",
+  "loan",
+  "emoney",
+  "star",
+  "house",
+] as const;
+
+const accountIconSchema = z.union([z.literal("auto"), z.enum(accountSymbolNames), z.int()]);
+export type AccountIcon = z.infer<typeof accountIconSchema>;
+
+/** Presentation choices, keyed by account id. A bank logo does not change the bank connection. */
+export const accountIcons = persistedAtom(
+  "account-icons",
+  z.record(z.uuid(), accountIconSchema),
+  {},
+);
+
 /** Single-key shortcuts (N, /, J, K, X, [ and ]) on or off, so they can be turned off (WCAG 2.1.4). */
 export const characterKeyShortcuts = persistedAtom("character-key-shortcuts", z.boolean(), true);
+
+/** Shortcuts the reader reassigned (Settings, Keyboard), by id; null for unassigned. */
+export const customShortcuts = persistedAtom(
+  "custom-shortcuts",
+  // the library ignores a value that is not a hotkey and an id it does not know
+  z.record(z.string(), z.nullable(z.custom<Hotkey>((value) => typeof value === "string"))),
+  {},
+);
 
 /**
  * The screen the app opens on (Settings, Home page): where the landing page, connecting, the demo
@@ -104,6 +134,21 @@ export const characterKeyShortcuts = persistedAtom("character-key-shortcuts", z.
  * redirect in `boot.ts` reads before the app loads.
  */
 export const homePage = persistedAtom("home-page", z.enum(HOME_PAGES), HOME_PAGES[0]);
+
+/** The screens' order in the rail, the phone's bar and the digit shortcuts; empty for the default. */
+export const screenOrder = persistedAtom("screen-order", z.array(z.string()), []);
+
+/** Each page's blocks: their order, and those turned off (`lib/layout.ts`). */
+export const pageBlocks = persistedAtom(
+  "page-blocks",
+  z.record(z.string(), z.object({ order: z.array(z.string()), hidden: z.array(z.string()) })),
+  {},
+);
+
+/** Back to the default: an empty entry, so the reset syncs like any other change. */
+export function resetPageBlocks(page: string) {
+  pageBlocks.set({ ...pageBlocks.atom.get(), [page]: { order: [], hidden: [] } });
+}
 
 /** How amounts are written (Settings, Currency format): automatic by language, or a fixed format. */
 export const currencyFormat = persistedAtom("currency-format", z.enum(CURRENCY_FORMATS), "auto");

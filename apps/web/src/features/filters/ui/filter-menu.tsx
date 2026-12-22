@@ -1,5 +1,5 @@
 import { CaretLeftIcon, CaretRightIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
-import { useFormatForAria, useHotkey } from "@tanstack/react-hotkeys";
+import { useAppHotkeys, useFormatForAria, useHotkey } from "@tanstack/react-hotkeys";
 import { useSelector } from "@tanstack/react-store";
 import { Fragment, useRef, useState } from "react";
 
@@ -86,6 +86,7 @@ export function FilterMenu({ filters, ledger }: MenuProps) {
   const phone = !useMediaQuery("(min-width: 640px)");
   const caps = useShortcutCaps();
   const formatForAria = useFormatForAria();
+  const filterKey = useAppHotkeys().filter.hotkey;
   const trigger = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const open = panel !== null;
@@ -96,7 +97,7 @@ export function FilterMenu({ filters, ledger }: MenuProps) {
     ref: trigger,
     variant: "outline",
     "aria-label": count > 0 ? m.tx_filter_count({ count }) : m.tx_filter(),
-    "aria-keyshortcuts": formatForAria(shortcuts.filter),
+    "aria-keyshortcuts": filterKey ? formatForAria(filterKey) : undefined,
     "data-filter-trigger": "",
     className: "shrink-0",
   } as const;
@@ -621,9 +622,7 @@ function ValueGlyph({
     const account = ledger.accountsById.get(value);
     return (
       <AccountGlyph
-        // an account that is gone shows the plain wallet glyph
-        type={account?.type ?? ""}
-        company={account?.company ?? null}
+        account={account}
         savings={account ? accountGroup(account) === "savings" : false}
       />
     );

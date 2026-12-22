@@ -260,6 +260,10 @@ per entity and `deletion`. The token is used for the requests of that run only.
   come back once and are written again unchanged.
 - Both sides' clocks are taken as equal when the newer `changed` is chosen; a deletion beats an
   edit. Every object that comes from ZenMoney gets the run's time as `changed` here.
+- A transaction deleted here is sent as a deletion whether or not an earlier run saw it: one
+  deleted before the next run reached ZenMoney through the app's mirror and would otherwise stay
+  there. ZenMoney accepts a deletion of an id it does not have (probe 208). Once sent, it is kept
+  in step as deleted, so it is not sent again.
 - Budgets are not synced. An object with a currency that has no counterpart on the other side (by
   code), or one whose account neither side has, is skipped and counted.
 - Our side is read, settled and written in one transaction, so no client's push comes in between.
@@ -326,3 +330,7 @@ public or recorded. `/v1/banks/*` and every rule below are ours.
   dictionary has none, so it is null unless ZenMoney's companies were imported.
 - Syncs are started by hand. There is no schedule: the plugins ask for SMS codes, and ZenMoney's
   apps sync when they are opened.
+- An income and an expense of the same amount, currency and day on two accounts become one
+  transfer when both were imported and a bank called one of them a transfer (`banks/Statements.ts`).
+  The `source` of an imported transaction says so (`bank`, `bank:transfer`). Ours: what ZenMoney
+  makes of `source` is not recorded, and it is sent there by Sync with ZenMoney.

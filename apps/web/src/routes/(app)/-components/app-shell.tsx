@@ -1,4 +1,4 @@
-import { useHotkey } from "@tanstack/react-hotkeys";
+import { useAppHotkeys, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import { PlusIcon, QrCodeIcon, XIcon } from "@phosphor-icons/react";
 import { Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -20,9 +20,12 @@ import {
   useScanReceipt,
 } from "#/features/transaction-editor/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { useScreenSearch } from "#/hooks/use-screen-search.ts";
+import { useScreens } from "#/hooks/use-screens.ts";
 import { hiddenGroups, setGroupHidden, panelCollapsed } from "#/lib/device-preferences.ts";
 import { useOverlay } from "#/lib/navigation.ts";
+import { useScreenSearch } from "#/hooks/use-screen-search.ts";
+import { changeTheme, themeAtom, themePreferences } from "#/lib/theme.ts";
+import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -36,10 +39,9 @@ import { SessionBanner } from "./session-banner.tsx";
 // money. The app-wide shortcuts live here, next to the actions they run.
 export function AppShell() {
   const navigate = useNavigate();
-  const keep = useScreenSearch();
-  const { accounts } = keep.accounts;
   const newTransaction = useNewTransaction();
   const scanReceipt = useScanReceipt();
+  const syncNow = useSyncNow();
   const matchRoute = useMatchRoute();
   // Settings, its Categories and Payees, and the token hold no transactions to add to.
   const floatNew = !matchRoute({ to: "/settings", fuzzy: true }) && !matchRoute({ to: "/token" });
@@ -88,16 +90,27 @@ export function AppShell() {
   useHotkey(shortcuts.hideDebts, () => setGroupHidden("debts", !hidden.includes("debts")));
   useHotkey(shortcuts.hideLoans, () => setGroupHidden("loans", !hidden.includes("loans")));
   // the screens, in the rail's order (`lib/shortcuts.ts` says why Option or Alt and a digit)
-  useHotkey(shortcuts.overview, () => void navigate({ to: "/overview", search: keep.month }));
-  useHotkey(
-    shortcuts.transactions,
-    () => void navigate({ to: "/transactions", search: { accounts } }),
+  const assigned = useAppHotkeys();
+  useHotkeys(
+    useScreens().flatMap((screen) => {
+      // `useHotkeys` takes keys, not app hotkeys: pass the reader's, and skip an unassigned one
+      const { hotkey } = assigned[screen.shortcut.id];
+      return hotkey ? [{ hotkey, callback: () => void navigate(screen.link) }] : [];
+    }),
   );
-  useHotkey(shortcuts.plan, () => void navigate({ to: "/plan", search: keep.plan }));
-  useHotkey(shortcuts.breakdown, () => void navigate({ to: "/analytics", search: keep.month }));
-  useHotkey(shortcuts.savings, () => void navigate({ to: "/savings", search: keep.savings }));
-  useHotkey(shortcuts.trends, () => void navigate({ to: "/trends", search: keep.trends }));
   useHotkey(shortcuts.newTransaction, newTransaction);
+  useHotkey(shortcuts.scanReceipt, scanReceipt);
+  useHotkey(shortcuts.syncNow, () => syncNow.mutate());
+  // these keep the accounts filter, as the command menu does
+  const search = { accounts: useScreenSearch().accounts.accounts };
+  useHotkey(shortcuts.settings, () => void navigate({ to: "/settings", search }));
+  useHotkey(shortcuts.categories, () => void navigate({ to: "/settings/categories", search }));
+  useHotkey(shortcuts.payees, () => void navigate({ to: "/settings/payees", search }));
+  // system, dark, light, and round again
+  useHotkey(shortcuts.switchTheme, () => {
+    const next = themePreferences.indexOf(themeAtom.get()) + 1;
+    changeTheme(themePreferences[next % themePreferences.length]);
+  });
 
   return (
     <div

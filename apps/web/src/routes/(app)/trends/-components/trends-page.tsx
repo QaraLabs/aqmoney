@@ -7,6 +7,7 @@ import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
+import { CustomizeBlocks, PageBlocks, useBlocks } from "#/components/page-blocks.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -115,6 +116,16 @@ export function TrendsPage() {
             }
           />
         </PageHeaderControls>
+        <CustomizeBlocks
+          page="trends"
+          labels={{
+            networth: m.block_net_worth(),
+            cashflow: m.analytics_cashflow(),
+            forecast: m.block_forecast(),
+            balances: m.block_balance_history(),
+            loans: m.accounts_group_loans(),
+          }}
+        />
       </PageHeader>
       {state.ledger && (
         <>
@@ -200,6 +211,7 @@ function TrendsContent({
   onAheadChange: (next: ForecastAhead) => void;
 }) {
   const locale = useSelector(localeAtom);
+  const { visible } = useBlocks("trends");
   // the groups whose balances are hidden on this device (DESIGN.md, Hiding balances)
   const hiddenList = useSelector(hiddenGroups.atom);
   const concealed = useMemo(
@@ -337,7 +349,7 @@ function TrendsContent({
   if (filtered)
     return (
       <>
-        {cashflow}
+        {visible.includes("cashflow") && cashflow}
         <p className="px-6 type-label font-normal text-muted-foreground max-sm:px-4">
           {m.analytics_filtered_note()}
         </p>
@@ -345,78 +357,83 @@ function TrendsContent({
     );
 
   return (
-    <>
-      <Card>
-        <CardContent className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-            <div className="flex flex-col gap-2">
-              <div className="type-body text-muted-foreground">
-                {m.analytics_net_worth_on({ date: formatDate(lastWorth?.date ?? today, locale) })}
-              </div>
-              {lastWorth && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <ValuedAmount
-                    value={lastWorth.total}
-                    rates={lastWorth.rates}
-                    currency={currency}
-                    tone={lastWorth.total.units < 0 ? "negative" : "plain"}
-                    size="display"
-                    hidden={hidden}
-                  />
-                  {change && (
-                    <DeltaPill tone={change.units < 0 ? "negative" : "income"}>
-                      <Amount
-                        value={change}
+    <PageBlocks
+      page="trends"
+      blocks={{
+        networth: (
+          <Card>
+            <CardContent className="flex flex-col gap-6">
+              <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+                <div className="flex flex-col gap-2">
+                  <div className="type-body text-muted-foreground">
+                    {m.analytics_net_worth_on({
+                      date: formatDate(lastWorth?.date ?? today, locale),
+                    })}
+                  </div>
+                  {lastWorth && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <ValuedAmount
+                        value={lastWorth.total}
+                        rates={lastWorth.rates}
                         currency={currency}
-                        tone={change.units < 0 ? "negative" : "income"}
-                        size="label"
+                        tone={lastWorth.total.units < 0 ? "negative" : "plain"}
+                        size="display"
                         hidden={hidden}
                       />
-                    </DeltaPill>
+                      {change && (
+                        <DeltaPill tone={change.units < 0 ? "negative" : "income"}>
+                          <Amount
+                            value={change}
+                            currency={currency}
+                            tone={change.units < 0 ? "negative" : "income"}
+                            size="label"
+                            hidden={hidden}
+                          />
+                        </DeltaPill>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
-            {data.runway && (
-              <RunwayStat runway={data.runway} currency={currency} hidden={runwayHidden} />
-            )}
-          </div>
-          <NetWorthChart
-            worth={data.worth}
+                {data.runway && (
+                  <RunwayStat runway={data.runway} currency={currency} hidden={runwayHidden} />
+                )}
+              </div>
+              <NetWorthChart
+                worth={data.worth}
+                currency={currency}
+                concealed={concealed}
+                off={offGroups}
+                onToggle={(group, on) =>
+                  setOffGroups((prev) => {
+                    const next = new Set(prev);
+                    if (on) next.delete(group);
+                    else next.add(group);
+                    return next;
+                  })
+                }
+              />
+            </CardContent>
+          </Card>
+        ),
+        cashflow,
+        forecast: forecast && !forecastHidden && (
+          <ForecastCard
+            forecast={forecast}
+            ahead={ahead}
+            onAheadChange={onAheadChange}
+            currency={currency}
+          />
+        ),
+        balances: (
+          <BalanceHistory
+            history={data.history}
+            ledger={ledger}
             currency={currency}
             concealed={concealed}
-            off={offGroups}
-            onToggle={(group, on) =>
-              setOffGroups((prev) => {
-                const next = new Set(prev);
-                if (on) next.delete(group);
-                else next.add(group);
-                return next;
-              })
-            }
           />
-        </CardContent>
-      </Card>
-
-      {cashflow}
-
-      {forecast && !forecastHidden && (
-        <ForecastCard
-          forecast={forecast}
-          ahead={ahead}
-          onAheadChange={onAheadChange}
-          currency={currency}
-        />
-      )}
-
-      <BalanceHistory
-        history={data.history}
-        ledger={ledger}
-        currency={currency}
-        concealed={concealed}
-      />
-
-      <LoansCard loans={loans} ledger={ledger} hidden={loansHidden} />
-    </>
+        ),
+        loans: <LoansCard loans={loans} ledger={ledger} hidden={loansHidden} />,
+      }}
+    />
   );
 }

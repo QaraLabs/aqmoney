@@ -15,11 +15,12 @@ import { hiddenGroups } from "#/lib/device-preferences.ts";
 import { formatShortDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { negate, type CurrencyInfo, type Money } from "#/lib/money.ts";
-import type { PeriodEnd } from "#/lib/period-end.ts";
+import { lowestAhead, type BalanceDay, type PeriodEnd } from "#/lib/period-end.ts";
 import type { TypeValue } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import type { MonthSummary } from "../-lib/month-summary.ts";
+import { BalancePathChart } from "./balance-path-chart.tsx";
 
 // The third figure of the month (DESIGN.md, Overview): where it leaves the money. The month running
 // now has an end still ahead, so it reads the balance projected there; any other month, and a
@@ -28,11 +29,16 @@ import type { MonthSummary } from "../-lib/month-summary.ts";
 /** The balance at the month's end by what is planned, and the arithmetic behind it. */
 export function ProjectedCard({
   end,
+  days,
+  today,
   date,
   currency,
   dated,
 }: {
   end: PeriodEnd;
+  /** The balance day by day to `date` (`balancePath`). */
+  days: readonly BalanceDay[];
+  today: string;
   /** The month's last day. */
   date: string;
   currency: CurrencyInfo;
@@ -43,6 +49,7 @@ export function ProjectedCard({
   // with the cards and accounts hidden, as the panel hides their balance
   const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("accounts"));
   const tone = end.free.units < 0 && !hidden ? "negative" : "plain";
+  const lowest = lowestAhead(days, today);
   const parts: [string, Money, TypeValue][] = [
     [m.period_end_income(), end.income, "income"],
     [m.period_end_expenses(), end.expenses, "expense"],
@@ -59,10 +66,32 @@ export function ProjectedCard({
         <PopoverTrigger
           render={<StatAction opens="detail" aria-label={m.period_end_explain()} />}
         />
-        <PopoverContent align="end" className="w-88 max-w-[calc(100vw-2rem)]">
+        <PopoverContent
+          align="end"
+          className="w-96 max-w-[calc(100vw-2rem)]"
+          // the chart is the first stop, and focus on it opens its tooltip: only a keyboard asks
+          initialFocus={(type) => type === "keyboard"}
+        >
           <PopoverHeader>
             <PopoverTitle>{m.overview_adds_up()}</PopoverTitle>
           </PopoverHeader>
+          {/* the line hides with the figures it is drawn from */}
+          {!hidden && (
+            <div className="flex flex-col gap-2">
+              <BalancePathChart days={days} today={today} lowest={lowest} currency={currency} />
+              {lowest && (
+                <Sum>
+                  <Line label={m.period_end_lowest({ date: formatShortDate(lowest.date, locale) })}>
+                    <Amount
+                      value={lowest.balance}
+                      currency={currency}
+                      tone={lowest.balance.units < 0 ? "negative" : "plain"}
+                    />
+                  </Line>
+                </Sum>
+              )}
+            </div>
+          )}
           <Sum>
             <Line label={m.period_end_now()}>
               <Amount value={end.now.money} currency={currency} hidden={hidden} />

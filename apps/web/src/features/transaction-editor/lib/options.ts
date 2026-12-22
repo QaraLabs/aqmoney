@@ -1,6 +1,6 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { topCategoryOf } from "#/lib/ledger.ts";
-import { otherHolder, type Account } from "#/shared/api/zenmoney/accounts.ts";
+import { accountGroup, otherHolder, type Account } from "#/shared/api/zenmoney/accounts.ts";
 
 import type { EditorKind } from "./draft.ts";
 
@@ -13,6 +13,8 @@ export interface AccountOption {
   readonly label: string;
   /** Undefined for an id the replica no longer shows: a deleted account, or another client's data. */
   readonly account: Account | undefined;
+  /** One of the few accounts this payee or category usually goes through: listed first, apart. */
+  readonly frequent?: boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ export function accountOptions(
   current: string,
   unknown: string,
   receiving = false,
+  frequent: readonly string[] = [],
 ): AccountOption[] {
   const mine = (a: Account) => otherHolder(a, ledger.users, ledger.user.id) === undefined;
   const offered = ledger.accounts.filter(
@@ -37,10 +40,25 @@ export function accountOptions(
     label: a.title,
     account: a,
   }));
-  if (current === "" || offered.some((a) => a.id === current)) return options;
-  const account = ledger.accountsById.get(current);
-  return [...options, { value: current, label: account?.title ?? unknown, account }];
+  if (current !== "" && !offered.some((a) => a.id === current)) {
+    const account = ledger.accountsById.get(current);
+    options.push({ value: current, label: account?.title ?? unknown, account });
+  }
+  // The likeliest few lead, when there are more accounts than that to look through. Then cards
+  // and accounts, savings, loans; the sort is stable, so each keeps its order.
+  const likely = options.length > FREQUENT ? frequent.slice(0, FREQUENT) : [];
+  const ranked = options.map((o) => (likely.includes(o.value) ? { ...o, frequent: true } : o));
+  return ranked.sort((a, b) => rank(a) - rank(b) || likelyOrder(a, b, likely));
 }
+
+const GROUPS = ["accounts", "savings", "loans", "debts"] as const;
+
+/** The group an option sits in; an account that is gone is a plain account. */
+export const groupOf = (o: AccountOption) => (o.account ? accountGroup(o.account) : "accounts");
+const rank = (o: AccountOption) => (o.frequent ? -1 : GROUPS.indexOf(groupOf(o)));
+const likelyOrder = (a: AccountOption, b: AccountOption, likely: readonly string[]) =>
+  likely.indexOf(a.value) - likely.indexOf(b.value);
+const FREQUENT = 3;
 
 export interface CategoryOption {
   readonly value: string;

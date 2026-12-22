@@ -137,6 +137,12 @@ const poll = (
 
 const slow = { timeout: 60_000 };
 
+/** Answers a plugin's question for statements with one file of these lines. */
+const uploading = (lines: string) => ({
+  ask: () => Effect.succeed(JSON.stringify([Buffer.from(lines).toString("base64")])),
+  alert: () => Effect.void,
+});
+
 // Real processes and real time: no test clock.
 it.layer(layerServer, { excludeTestServices: true })("bank sync", (it) => {
   it.effect("lists the plugins of the checkout with their settings forms", () =>
@@ -146,7 +152,7 @@ it.layer(layerServer, { excludeTestServices: true })("bank sync", (it) => {
       // `helpers` has no manifest: it is not a plugin.
       assert.deepStrictEqual(
         plugins.map((plugin) => plugin.id),
-        ["fakebank", "nosybank"],
+        ["fakebank", "nosybank", "pdfbank"],
       );
       const [fake, nosy] = plugins;
       assert.strictEqual(fake?.company, 4624);
@@ -458,6 +464,102 @@ it.layer(layerServer, { excludeTestServices: true })("bank sync", (it) => {
         assert.strictEqual(removed.status, 204);
         const gone = yield* call("DELETE", `/v1/banks/connections/${connection.id}`);
         assert.strictEqual(gone.status, 404);
+      }),
+    slow,
+  );
+
+  it.effect(
+    "gives a hand-typed operation the bank's id, so it is not imported again once deleted",
+    () =>
+      Effect.gen(function* () {
+        const banks = yield* Banks.Banks;
+        const sync = yield* Sync.Sync;
+        const encode = Schema.encodeEffect(
+          Schema.Struct({ transaction: Schema.Array(Entities.Transaction) }),
+        );
+        const cafe = (yield* transactionsOf).find((t) => t.outcomeBankID === "op2");
+        if (cafe === undefined) return assert.fail("no cafe from the tests above");
+        const rewrite = (change: Partial<Entities.Transaction>) =>
+          Effect.flatMap(
+            encode({ transaction: [{ ...cafe, ...change, changed: cafe.changed + 10 }] }),
+            (writes) => sync.push(probeUser, writes),
+          );
+        // As if typed by hand: no bank id.
+        yield* rewrite({ outcomeBankID: null });
+        const connection = yield* banks.connect(probeUser, "fakebank", credentials);
+        yield* banks.sync(probeUser, connection.id, interaction().hooks);
+        const matched = (yield* transactionsOf).find((t) => t.id === cafe.id);
+        assert.strictEqual(matched?.outcomeBankID, "op2");
+        yield* banks.disconnect(probeUser, connection.id);
+      }),
+    slow,
+  );
+
+  it.effect(
+    "syncs by itself, and stops once the bank needs its user",
+    () =>
+      Effect.gen(function* () {
+        const banks = yield* Banks.Banks;
+        const connection = yield* banks.connect(probeUser, "fakebank", credentials);
+        yield* banks.setAuto(probeUser, connection.id, true);
+        // A first run asks for an SMS code, and nobody is there.
+        yield* banks.syncDue;
+        const [stopped] = yield* banks.connections(probeUser);
+        assert.deepStrictEqual([stopped?.auto, stopped?.lastSync], [false, null]);
+        yield* banks.disconnect(probeUser, connection.id);
+      }),
+    slow,
+  );
+
+  it.effect(
+    "imports statement files: equal purchases stay two, the same file again adds nothing",
+    () =>
+      Effect.gen(function* () {
+        const banks = yield* Banks.Banks;
+        const connection = yield* banks.connect(probeUser, "pdfbank", {});
+        const upload = uploading("2026-10-27 -200 7777\n2026-10-27 -200 7777\n");
+        const first = yield* banks.sync(probeUser, connection.id, upload);
+        const again = yield* banks.sync(probeUser, connection.id, upload);
+        assert.deepStrictEqual(
+          [first.transactionsCreated, again.transactionsCreated, again.duplicates],
+          [2, 0, 2],
+        );
+        yield* banks.disconnect(probeUser, connection.id);
+      }),
+    slow,
+  );
+
+  it.effect(
+    "joins a transfer between two banks, whichever is synced first, and only once",
+    () =>
+      Effect.gen(function* () {
+        const banks = yield* Banks.Banks;
+        const one = yield* banks.connect(probeUser, "pdfbank", {});
+        const two = yield* banks.connect(probeUser, "pdfbank", {});
+        // The second line is a purchase and someone's payment of the same sum: no bank calls
+        // either a transfer.
+        const sent = uploading("2026-10-28 -5000 1111 transfer\n2026-10-28 -900 1111\n");
+        const got = uploading("2026-10-28 5000 2222\n2026-10-28 900 2222\n");
+        yield* banks.sync(probeUser, one.id, sent);
+        const joining = yield* banks.sync(probeUser, two.id, got);
+        assert.deepStrictEqual([joining.transactionsCreated, joining.transactionsUpdated], [1, 1]);
+        const again = [
+          yield* banks.sync(probeUser, one.id, sent),
+          yield* banks.sync(probeUser, two.id, got),
+        ];
+        assert.deepStrictEqual(
+          again.map((summary) => summary.transactionsCreated + summary.transactionsUpdated),
+          [0, 0],
+        );
+        const added = (yield* transactionsOf).filter((t) => t.date === "2026-10-28");
+        assert.lengthOf(added, 3);
+        const transfers = added.filter((t) => t.incomeAccount !== t.outcomeAccount);
+        assert.deepStrictEqual(
+          transfers.map((t) => [t.income, t.outcome]),
+          [[money("5000"), money("5000")]],
+        );
+        yield* banks.disconnect(probeUser, one.id);
+        yield* banks.disconnect(probeUser, two.id);
       }),
     slow,
   );

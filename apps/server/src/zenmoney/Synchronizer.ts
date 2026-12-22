@@ -165,6 +165,8 @@ const make = Effect.gen(function* () {
                 }
                 continue;
               }
+              // Deleted here: a deletion beats an edit, and it goes to ZenMoney below.
+              if (mine?.object["deleted"] === true) continue;
               const mapped = mapInstruments(theirs, toOurs);
               if (mapped.missing.length > 0 || accountMissing(theirs, accounts)) {
                 report.skipped++;
@@ -209,7 +211,12 @@ const make = Effect.gen(function* () {
             readonly hash: string;
             readonly object: Json.Members;
           }> = [];
-          const deletions: Array<{ readonly object: string; readonly id: string }> = [];
+          // `kept`: a transaction deleted here, which stays as a document.
+          const deletions: Array<{
+            readonly object: string;
+            readonly id: string;
+            readonly kept?: true;
+          }> = [];
           for (const kind of synced) {
             for (const [at, mine] of ours) {
               if (
@@ -220,8 +227,10 @@ const make = Effect.gen(function* () {
               ) {
                 continue;
               }
+              // Sent even when it was never in step: deleted before a run saw it, it may still be
+              // in ZenMoney, and a deletion of an id ZenMoney lacks is accepted (probe 208).
               if (mine.object["deleted"] === true) {
-                if (inStep.has(at)) deletions.push({ object: kind, id: mine.id });
+                deletions.push({ object: kind, id: mine.id, kept: true });
                 continue;
               }
               const mapped = mapInstruments(mine.object, toTheirs);
@@ -296,12 +305,22 @@ const make = Effect.gen(function* () {
         yield* client.diff(token, {
           currentClientTimestamp: plan.now,
           serverTimestamp: pull.serverTimestamp,
-          deletion: plan.deletions.map((deletion) => ({ ...deletion, user, stamp: plan.now })),
+          deletion: plan.deletions.map(({ object, id }) => ({ object, id, user, stamp: plan.now })),
         });
+        // A deleted transaction is kept in step as deleted, so the next run does not send it again.
+        // Its hash is read now: this run's pull may have changed it (a tag ZenMoney deleted).
         yield* documents.transaction(
-          Effect.forEach(plan.deletions, ({ id, object }) => links.clear(space, object, id), {
-            discard: true,
-          }),
+          Effect.forEach(
+            plan.deletions,
+            ({ id, object, kept }) =>
+              Effect.gen(function* () {
+                const data = kept ? yield* documents.get(space, object, id) : undefined;
+                yield* data === undefined
+                  ? links.clear(space, object, id)
+                  : links.mark(space, object, id, Links.hash(data));
+              }),
+            { discard: true },
+          ),
         );
       }
       return plan.report;

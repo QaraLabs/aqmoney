@@ -4,10 +4,11 @@ import { useMemo, useState } from "react";
 
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
 import { comparedName, comparedPhrase } from "#/components/compare-picker.tsx";
+import { PageBlocks, useBlocks } from "#/components/page-blocks.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
-import { CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
@@ -40,6 +41,7 @@ import { ViewMenu } from "./view-menu.tsx";
 const route = getRouteApi("/(app)/analytics/");
 
 export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instrument }) {
+  const { custom } = useBlocks("analytics");
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const locale = useSelector(localeAtom);
@@ -150,122 +152,136 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   // more spending is not good news; more income is
   const better = (delta: number) => (kind === "income" ? delta > 0 : delta < 0);
 
-  return (
-    <BreakdownLayout
-      summary={
-        <CardContent className="grid items-center gap-x-8 gap-y-4 @3xl:grid-cols-[minmax(14rem,auto)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-2">
-            <div className="type-body text-muted-foreground">{title}</div>
-            <div className="flex flex-wrap items-center gap-3">
-              <ValuedAmount
-                value={b.total}
-                rates={b.rates}
-                currency={currency}
-                tone={tone}
-                size="headline"
-              />
-              {b.change !== null && (
-                <DeltaPill tone={better(b.change) ? "income" : "neutral"}>
-                  {formatChange(b.change, locale)}
-                </DeltaPill>
-              )}
-            </div>
-            {/* what it is compared with; nothing when the ledger does not reach back to it */}
-            {phrase !== undefined && (
-              <div className="type-label font-normal text-muted-foreground">
-                <Amount value={b.previous} currency={currency} tone="muted" size="label" /> {phrase}
-              </div>
+  const blocks = {
+    summary: (
+      <CardContent className="grid items-center gap-x-8 gap-y-4 @3xl:grid-cols-[minmax(14rem,auto)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="type-body text-muted-foreground">{title}</div>
+          <div className="flex flex-wrap items-center gap-3">
+            <ValuedAmount
+              value={b.total}
+              rates={b.rates}
+              currency={currency}
+              tone={tone}
+              size="headline"
+            />
+            {b.change !== null && (
+              <DeltaPill tone={better(b.change) ? "income" : "neutral"}>
+                {formatChange(b.change, locale)}
+              </DeltaPill>
             )}
           </div>
-          <MonthStrip
-            strip={data.strip}
-            unit={unit}
-            selected={selected}
-            tone={tone}
-            currency={currency}
-            onPick={show}
+          {/* what it is compared with; nothing when the ledger does not reach back to it */}
+          {phrase !== undefined && (
+            <div className="type-label font-normal text-muted-foreground">
+              <Amount value={b.previous} currency={currency} tone="muted" size="label" /> {phrase}
+            </div>
+          )}
+        </div>
+        <MonthStrip
+          strip={data.strip}
+          unit={unit}
+          selected={selected}
+          tone={tone}
+          currency={currency}
+          onPick={show}
+        />
+      </CardContent>
+    ),
+    chart: (
+      <>
+        <CardHeader className="items-center">
+          <CardTitle className="min-w-0 truncate">
+            {by === "category"
+              ? m.analytics_by_category_title({ kind: title })
+              : m.analytics_by_payee_title({ kind: title })}
+          </CardTitle>
+          {/* it changes only this card, so it lives here, the same in every chart type */}
+          <CardAction className="self-center">
+            <ViewMenu
+              chart={chart}
+              by={by}
+              unit={unit}
+              onChartChange={(next) => set({ chart: next === "donut" ? undefined : next })}
+              onGroupingChange={(next) => set({ by: next === "category" ? undefined : next })}
+            />
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          <BreakdownBlock
+            breakdown={b}
+            ledger={ledger}
+            title={title}
+            detail={unitName(selected, unit, locale)}
+            chart={chart === "trend" ? "donut" : chart}
+            // as tall as the trend, tiles and bubbles (300px), so switching the chart type moves
+            // nothing
+            donutSize={300}
+            showChange={compared !== undefined}
+            steady
+            replacement={
+              chart === "trend" ? (
+                <CategoryTrend
+                  months={data.months}
+                  since={since}
+                  selected={selected}
+                  focusedGroup={focusedGroup}
+                  ledger={ledger}
+                />
+              ) : undefined
+            }
           />
         </CardContent>
-      }
-      chart={
-        <>
-          <CardHeader className="items-center">
-            <CardTitle className="min-w-0 truncate">
-              {by === "category"
-                ? m.analytics_by_category_title({ kind: title })
-                : m.analytics_by_payee_title({ kind: title })}
-            </CardTitle>
-            {/* it changes only this card, so it lives here, the same in every chart type */}
-            <CardAction className="self-center">
-              <ViewMenu
-                chart={chart}
-                by={by}
-                unit={unit}
-                onChartChange={(next) => set({ chart: next === "donut" ? undefined : next })}
-                onGroupingChange={(next) => set({ by: next === "category" ? undefined : next })}
-              />
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            <BreakdownBlock
-              breakdown={b}
-              ledger={ledger}
-              title={title}
-              detail={unitName(selected, unit, locale)}
-              chart={chart === "trend" ? "donut" : chart}
-              // as tall as the trend, tiles and bubbles (300px), so switching the chart type moves
-              // nothing
-              donutSize={300}
-              showChange={compared !== undefined}
-              steady
-              replacement={
-                chart === "trend" ? (
-                  <CategoryTrend
-                    months={data.months}
-                    since={since}
-                    selected={selected}
-                    focusedGroup={focusedGroup}
-                    ledger={ledger}
-                  />
-                ) : undefined
-              }
-            />
-          </CardContent>
-        </>
-      }
-      changes={
-        compared && (
-          <MonthChanges
-            months={data.changes.filter((b) => since === undefined || b.month >= since)}
-            selected={selected}
-            breakdown={b}
-            compared={data.compared}
-            sameDays={days !== undefined}
-            comparedName={comparedName(month, compared, locale)}
-            selectedGroup={focusedGroup}
-            onSelectGroup={(key) => {
-              const next = focusedGroup === key ? null : key;
-              setFocusedGroup(next);
-              if (next !== null && chart !== "trend") set({ chart: "trend" });
-            }}
-            ledger={ledger}
-          />
-        )
-      }
-      largest={
-        <Largest
-          largest={b.largest}
-          transactionsById={byId}
-          count={b.groups.reduce((n, g) => n + g.transactionIds.length, 0)}
-          monthCount={
-            (transactions ?? []).filter((t) => t.date >= range.from && t.date < range.to).length
-          }
-          unit={unit}
-          range={range}
-          filters={filters}
-          ledger={ledger}
-        />
-      }
+      </>
+    ),
+    changes: compared && (
+      <MonthChanges
+        months={data.changes.filter((b) => since === undefined || b.month >= since)}
+        selected={selected}
+        breakdown={b}
+        compared={data.compared}
+        sameDays={days !== undefined}
+        comparedName={comparedName(month, compared, locale)}
+        selectedGroup={focusedGroup}
+        onSelectGroup={(key) => {
+          const next = focusedGroup === key ? null : key;
+          setFocusedGroup(next);
+          if (next !== null && chart !== "trend") set({ chart: "trend" });
+        }}
+        ledger={ledger}
+      />
+    ),
+    largest: (
+      <Largest
+        largest={b.largest}
+        transactionsById={byId}
+        count={b.groups.reduce((n, g) => n + g.transactionIds.length, 0)}
+        monthCount={
+          (transactions ?? []).filter((t) => t.date >= range.from && t.date < range.to).length
+        }
+        unit={unit}
+        range={range}
+        filters={filters}
+        ledger={ledger}
+      />
+    ),
+  };
+  // the wide layout places the cards as designed; a reader's own order is a plain column
+  if (!custom) return <BreakdownLayout {...blocks} />;
+  return (
+    <PageBlocks
+      page="analytics"
+      beside={{ changes: "even", largest: "even" }}
+      blocks={{
+        summary: (
+          <div className="@container">
+            <Card>{blocks.summary}</Card>
+          </div>
+        ),
+        chart: <Card>{blocks.chart}</Card>,
+        changes: blocks.changes,
+        largest: blocks.largest,
+      }}
     />
   );
 }

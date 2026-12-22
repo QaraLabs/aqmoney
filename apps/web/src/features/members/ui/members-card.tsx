@@ -24,6 +24,7 @@ import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { shownError } from "#/lib/field-error.ts";
 import type { Member, MemberAccounts } from "#/shared/api/aqmoney/account.ts";
 import { useManageMembers, useMembers } from "#/shared/api/zenmoney/session.ts";
+import { useUsers, userName } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { memberErrorMessage } from "../lib/error-message.ts";
@@ -91,6 +92,34 @@ export function MembersCard() {
       {adding && <AddDialog onClose={() => setAdding(false)} />}
       {password && <PasswordDialog member={password} onClose={() => setPassword(undefined)} />}
       {removing && <RemoveDialog member={removing} onClose={() => setRemoving(undefined)} />}
+    </Card>
+  );
+}
+
+export function ZenMoneyMembersCard() {
+  const { data: users } = useUsers();
+  if (!users || users.length < 2) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{m.settings_members()}</CardTitle>
+      </CardHeader>
+      <div className="flex flex-col px-3 max-sm:px-1">
+        {users.map((user, index) => (
+          <Row key={user.id}>
+            <RowContent>
+              <RowTitle>{user.login || userName(user)}</RowTitle>
+            </RowContent>
+            <RowTrailing className="flex-row items-center gap-1">
+              {user.parent === null && <Badge variant="secondary">{m.members_main()}</Badge>}
+              {index === 0 && <Badge variant="outline">{m.members_you()}</Badge>}
+            </RowTrailing>
+          </Row>
+        ))}
+      </div>
+      <CardContent>
+        <p className="text-muted-foreground">{m.members_zenmoney_description()}</p>
+      </CardContent>
     </Card>
   );
 }

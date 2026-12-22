@@ -33,6 +33,7 @@ import {
 } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { DayGroup } from "#/lib/day-groups.ts";
+import { shortcuts } from "#/lib/shortcuts.ts";
 import { transactionColumns } from "#/lib/device-preferences.ts";
 import { counterAmount, movementTone, originalAmount, shownAmount } from "#/lib/ledger.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -164,8 +165,8 @@ export function TransactionTable({
     },
   });
 
-  useHotkey("J", () => move(1));
-  useHotkey("K", () => move(-1));
+  useHotkey(shortcuts.moveDown, () => move(1));
+  useHotkey(shortcuts.moveUp, () => move(-1));
 
   // the column being dragged onto another, by id
   const [dragged, setDragged] = useState<string | null>(null);

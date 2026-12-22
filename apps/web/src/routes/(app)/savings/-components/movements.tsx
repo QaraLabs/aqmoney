@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { ArrowDownLeftIcon, ArrowUpRightIcon, TrayIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -35,6 +36,7 @@ export function Movements({
   ledger,
   currency,
   hidden,
+  beside,
 }: {
   movements: readonly SavingsMovement[];
   /** The search a row opens the transaction list with (`savingsFilters`). */
@@ -42,6 +44,8 @@ export function Movements({
   ledger: Ledger;
   currency: number;
   hidden: boolean;
+  /** In the default layout, beside the two other cards. */
+  beside: boolean;
 }) {
   const locale = useSelector(localeAtom);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -58,7 +62,7 @@ export function Movements({
   return (
     // Beside What changed (xl), the card takes that card's height rather than setting the row's: its
     // own size is contained, and the list scrolls inside it.
-    <Card className="min-h-0 xl:contain-size">
+    <Card className={cn("min-h-0", beside && "xl:contain-size")}>
       <CardHeader>
         <CardTitle>{m.savings_movements()}</CardTitle>
         <CardAction className="type-label font-normal text-muted-foreground">
@@ -78,7 +82,10 @@ export function Movements({
         ) : (
           <div
             ref={scrollRef}
-            className="max-h-[35rem] min-h-0 flex-1 overflow-y-auto xl:max-h-none"
+            className={cn(
+              "max-h-[35rem] min-h-0 flex-1 overflow-y-auto",
+              beside && "xl:max-h-none",
+            )}
           >
             <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
               {virtualizer.getVirtualItems().map((item) => {

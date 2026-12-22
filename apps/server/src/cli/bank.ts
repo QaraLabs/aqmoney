@@ -1,5 +1,6 @@
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stdio from "effect/Stdio";
@@ -166,9 +167,19 @@ const syncCommand = Command.make(
     Effect.gen(function* () {
       const banks = yield* Banks.Banks;
       const ask = yield* asking;
+      const fs = yield* FileSystem.FileSystem;
+      /** The statements at the typed paths, as the plugin host takes them. */
+      const files = Effect.fnUntraced(function* () {
+        const paths = yield* ask("Statement files (PDF), separated by commas");
+        const read = Effect.forEach(paths?.split(",") ?? [], (path) =>
+          Effect.map(fs.readFile(path.trim()), (bytes) => Buffer.from(bytes).toString("base64")),
+        );
+        return JSON.stringify(yield* read.pipe(Effect.orDie));
+      });
       const summary = yield* banks
         .sync(yield* userOf(email), id, {
-          ask: ({ message }) => Effect.map(ask(message), (answer) => answer ?? null),
+          ask: ({ inputType, message }) =>
+            inputType === "files" ? files() : Effect.map(ask(message), (answer) => answer ?? null),
           alert: (message) => Console.error(message),
         })
         .pipe(

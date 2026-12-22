@@ -1,34 +1,23 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { describe, expect, it } from "vite-plus/test";
 
-import { hideGroupShortcut, shortcutCaps, shortcuts } from "./shortcuts.ts";
+import {
+  hideGroupShortcut,
+  screenShortcuts,
+  shortcutCaps,
+  shortcuts,
+  type Shortcut,
+} from "./shortcuts.ts";
 
 describe("shortcuts", () => {
-  it("goes to the screens with Option or Alt and the digit keys, in the rail's order", () => {
-    expect([
-      shortcuts.overview,
-      shortcuts.transactions,
-      shortcuts.plan,
-      shortcuts.breakdown,
-      shortcuts.savings,
-      shortcuts.trends,
-    ]).toEqual([
-      "Alt+[Digit1]",
-      "Alt+[Digit2]",
-      "Alt+[Digit3]",
-      "Alt+[Digit4]",
-      "Alt+[Digit5]",
-      "Alt+[Digit6]",
-    ]);
-  });
-
   it("gives every action its own keys", () => {
-    const all = Object.values(shortcuts);
+    const all = Object.values(shortcuts).flatMap(({ hotkey }) => hotkey ?? []);
     expect(new Set(all).size).toBe(all.length);
   });
 
   it("hides each account group with Shift and a letter, Savings keeping H", () => {
-    expect(hideGroupShortcut).toEqual({
+    const keys = Object.entries(hideGroupShortcut).map(([group, { hotkey }]) => [group, hotkey]);
+    expect(Object.fromEntries(keys)).toEqual({
       accounts: "Shift+A",
       savings: "Shift+H",
       debts: "Shift+D",
@@ -37,12 +26,10 @@ describe("shortcuts", () => {
   });
 
   it("writes one cap per key: symbols on a Mac, names elsewhere", () => {
-    const caps = (
-      shortcut: (typeof shortcuts)[keyof typeof shortcuts],
-      platform: "mac" | "windows" | "linux",
-    ) => shortcutCaps(shortcut, formatForDisplay, platform);
-    expect(caps(shortcuts.overview, "mac")).toEqual(["⌥", "1"]);
-    expect(caps(shortcuts.trends, "windows")).toEqual(["Alt", "6"]);
+    const caps = (shortcut: Shortcut, platform: "mac" | "windows" | "linux") =>
+      shortcutCaps(shortcut.defaultHotkey!, formatForDisplay, platform);
+    expect(caps(screenShortcuts[0], "mac")).toEqual(["⌥", "1"]);
+    expect(caps(screenShortcuts[5], "windows")).toEqual(["Alt", "6"]);
     expect(caps(shortcuts.save, "mac")).toEqual(["⌘", "↵"]);
     expect(caps(shortcuts.save, "linux")).toEqual(["Ctrl", "Enter"]);
     expect(caps(shortcuts.hideSavings, "windows")).toEqual(["Shift", "H"]);

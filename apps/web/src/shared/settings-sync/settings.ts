@@ -1,14 +1,18 @@
 // Which settings sync, in the groups the reader chooses from, and the device's side of the sync. The choice of groups
 // is each device's own. The reader's server address is left out: a device needs it before it can read anything.
 import {
+  accountIcons,
   archivedShown,
   characterKeyShortcuts,
   collapsedGroups,
   currencyFormat,
+  customShortcuts,
   hiddenGroups,
   homePage,
+  pageBlocks,
   panelCollapsed,
   savingsSet,
+  screenOrder,
   syncGroupsOff,
   transactionAccount,
   transactionColumns,
@@ -63,17 +67,21 @@ const groups: Record<SettingGroup, readonly SyncItem[]> = {
   entry: [
     stored("transaction-account", transactionAccount),
     stored("character-key-shortcuts", characterKeyShortcuts),
+    stored("custom-shortcuts", customShortcuts),
   ],
   accounts: [
     stored("hidden-groups", hiddenGroups),
     stored("savings-set", savingsSet),
     stored("collapsed-groups", collapsedGroups),
     stored("archived-shown", archivedShown),
+    stored("account-icons", accountIcons),
   ],
   layout: [
     stored("panel-collapsed", panelCollapsed),
     stored("transactions-view", transactionsView),
     stored("transaction-columns", transactionColumns),
+    stored("screen-order", screenOrder),
+    stored("page-blocks", pageBlocks),
   ],
 };
 

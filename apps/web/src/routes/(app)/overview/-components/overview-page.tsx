@@ -12,6 +12,7 @@ import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import { CompareOptions, comparedLabel, comparedName } from "#/components/compare-picker.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
+import { CustomizeBlocks, PageBlocks } from "#/components/page-blocks.tsx";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
 import {
   StatAction,
@@ -65,7 +66,7 @@ import { flowsOf } from "#/lib/ledger.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { currentMonth, isoDate, monthRange, shiftMonth, type Month } from "#/lib/month.ts";
-import { periodEnd } from "#/lib/period-end.ts";
+import { balancePath, periodEnd } from "#/lib/period-end.ts";
 import { transactionOf } from "#/lib/schedule.ts";
 import { subtractMoney, type CurrencyInfo, type Money } from "#/lib/money.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
@@ -187,6 +188,15 @@ function OverviewHeader({
           className="max-sm:min-w-0 max-sm:flex-1"
         />
       </PageHeaderControls>
+      <CustomizeBlocks
+        page="overview"
+        labels={{
+          figures: m.block_figures(),
+          spending: m.overview_spending(),
+          transactions: m.nav_transactions(),
+          coming: m.overview_coming_up(),
+        }}
+      />
     </PageHeader>
   );
 }
@@ -313,6 +323,21 @@ function Month({
         : null,
     [markers, filtered, month, startDay, ledger],
   );
+  // the same figure day by day, for the line in its popover
+  const days = useMemo(
+    () =>
+      end && markers && monthRows
+        ? balancePath(
+            end,
+            monthRows,
+            markers,
+            monthRange(month, startDay),
+            today,
+            ledger.instruments,
+          )
+        : null,
+    [end, markers, monthRows, month, startDay, today, ledger],
+  );
   const charts = useMemo(() => {
     if (!current || !actual || !earlier) return null;
     const spending = spendingByDay(actual, month, analytics, today);
@@ -436,228 +461,238 @@ function Month({
 
   return (
     <>
-      {/* the month's figures, a card each (DESIGN.md, Overview) */}
-      <StatCards>
-        {(
-          [
-            ["income", m.overview_income(), m.overview_income_by(), summary.income],
-            [undefined, m.overview_expenses(), m.overview_expenses_by(), summary.expenses],
-          ] as const
-        ).map(([kind, label, action, stat]) => (
-          <StatCard key={label}>
-            <StatLabel>{label}</StatLabel>
-            <StatValue>
-              <Amount
-                value={stat.total}
-                currency={main}
-                tone={kind === "income" ? "income" : "plain"}
-                size="headline"
-              />
-            </StatValue>
-            {compared && <StatDetail>{comparison(stat)}</StatDetail>}
-            <StatAction
-              opens="page"
-              aria-label={action}
-              render={
-                <Link
-                  to="/analytics"
-                  search={{ ...pickFilters(search), month: search.month, compare, kind }}
-                />
-              }
-            />
-          </StatCard>
-        ))}
-        {end ? (
-          <ProjectedCard end={end} date={monthEnd} currency={main} dated={compared !== undefined} />
-        ) : (
-          <NetCard summary={summary} loans={hasLoans} currency={main} />
-        )}
-      </StatCards>
-
-      <Card className="gap-2">
-        <CardHeader>
-          <CardTitle>{m.overview_spending()}</CardTitle>
-          <CardAction className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 type-label font-normal text-muted-foreground">
-            <span className="flex items-center gap-2">
-              <ChartSwatch color="var(--on-surface)" />
-              {formatMonth(month, locale)}
-            </span>
-            {charts.planned.length > 0 && (
-              <span className="flex items-center gap-2">
-                <ChartSwatch color="var(--on-surface)" shape="dashed" />
-                {m.overview_planned()}
-              </span>
-            )}
-            {/* a phone has no room for it here: the tooltip names it */}
-            {baseLabel !== undefined && (
-              <span className="flex items-center gap-2 max-sm:hidden">
-                <ChartSwatch color="var(--on-surface-variant)" shape="dashed" />
-                {baseLabel}
-              </span>
-            )}
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {categoryLines && categoryLines.all.length > 0 && (
-            <ChartLegend aria-label={m.overview_spending_categories()}>
-              {categoryLines.all.map((c) => (
-                <Toggle
-                  key={c.key}
-                  variant="outline"
-                  size="sm"
-                  pressed={series?.includes(c.key) ?? false}
-                  onPressedChange={(on) => toggleCategory(c.key, on)}
-                >
-                  <ChartSwatch color={c.color} />
-                  {c.label}
-                </Toggle>
-              ))}
-            </ChartLegend>
-          )}
-          <SpendingChart
-            categories={categoryLines?.shown ?? []}
-            periodEnd={end}
-            current={charts.spending}
-            planned={charts.planned}
-            previous={charts.before}
-            daysInMonth={daysInMonth}
-            currency={main}
-            monthName={monthName}
-            previousName={baseLabel}
-            day={day}
-            to={to}
-            onDayChange={pickDay}
-            onRangeChange={pickRange}
-            onPlannedDay={openPlanned}
-          />
-        </CardContent>
-      </Card>
-
-      <div className="@container">
-        <div
-          className="grid gap-3 max-sm:gap-2 @3xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] @3xl:data-alone:grid-cols-1"
-          data-alone={running ? undefined : ""}
-        >
-          <Card className="gap-2">
-            <CardHeader>
-              <CardTitle>
-                {day && to
-                  ? `${formatShortDate(day, locale)} – ${formatShortDate(to, locale)}`
-                  : day
-                    ? formatDay(day, locale)
-                    : m.nav_transactions()}
-              </CardTitle>
-              {dayFlows && (
-                <CardDescription>
-                  <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 type-label font-normal">
-                    <div className="flex items-center gap-1.5">
-                      <dt>{m.overview_day_spent()}</dt>
-                      <dd>
-                        <Amount value={dayFlows.expenses.money} currency={main} size="label" />
-                      </dd>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <dt>{m.overview_day_earned()}</dt>
-                      <dd>
-                        <Amount
-                          value={dayFlows.income.money}
-                          currency={main}
-                          tone="income"
-                          size="label"
-                        />
-                      </dd>
-                    </div>
-                    {/* earned minus spent: transfers and debts are in neither */}
-                    <div className="flex items-center gap-1.5">
-                      <dt>{m.overview_day_net()}</dt>
-                      <dd>
-                        <DayNet
-                          value={subtractMoney(dayFlows.income.money, dayFlows.expenses.money)}
-                          currency={main}
-                        />
-                      </dd>
-                    </div>
-                  </dl>
-                </CardDescription>
-              )}
-              <CardAction>
-                {/* Pulled out by the button's own padding, so its label ends on the amounts' edge
-                and the header keeps the title's height. */}
-                {day ? (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="-my-1.5 -mr-3.5"
-                    onClick={() =>
-                      void navigate({
-                        search: (prev) => ({ ...prev, day: undefined, to: undefined }),
-                      })
-                    }
-                  >
-                    <XIcon data-icon="inline-start" />
-                    {m.overview_clear_day()}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="-my-1.5 -mr-3.5"
+      <PageBlocks
+        page="overview"
+        beside={{ transactions: "wide", coming: "even" }}
+        blocks={{
+          // the month's figures, a card each (DESIGN.md, Overview)
+          figures: (
+            <StatCards>
+              {(
+                [
+                  ["income", m.overview_income(), m.overview_income_by(), summary.income],
+                  [undefined, m.overview_expenses(), m.overview_expenses_by(), summary.expenses],
+                ] as const
+              ).map(([kind, label, action, stat]) => (
+                <StatCard key={label}>
+                  <StatLabel>{label}</StatLabel>
+                  <StatValue>
+                    <Amount
+                      value={stat.total}
+                      currency={main}
+                      tone={kind === "income" ? "income" : "plain"}
+                      size="headline"
+                    />
+                  </StatValue>
+                  {compared && <StatDetail>{comparison(stat)}</StatDetail>}
+                  <StatAction
+                    opens="page"
+                    aria-label={action}
                     render={
                       <Link
-                        to="/transactions"
-                        search={{ ...pickFilters(search), ...monthToSearch(month, startDay) }}
+                        to="/analytics"
+                        search={{ ...pickFilters(search), month: search.month, compare, kind }}
                       />
                     }
-                    nativeButton={false}
-                  >
-                    {m.overview_all_transactions()}
-                  </Button>
+                  />
+                </StatCard>
+              ))}
+              {end && days ? (
+                <ProjectedCard
+                  end={end}
+                  days={days}
+                  today={today}
+                  date={monthEnd}
+                  currency={main}
+                  dated={compared !== undefined}
+                />
+              ) : (
+                <NetCard summary={summary} loans={hasLoans} currency={main} />
+              )}
+            </StatCards>
+          ),
+          spending: (
+            <Card className="gap-2">
+              <CardHeader>
+                <CardTitle>{m.overview_spending()}</CardTitle>
+                <CardAction className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 type-label font-normal text-muted-foreground">
+                  <span className="flex items-center gap-2">
+                    <ChartSwatch color="var(--on-surface)" />
+                    {formatMonth(month, locale)}
+                  </span>
+                  {charts.planned.length > 0 && (
+                    <span className="flex items-center gap-2">
+                      <ChartSwatch color="var(--on-surface)" shape="dashed" />
+                      {m.overview_planned()}
+                    </span>
+                  )}
+                  {/* a phone has no room for it here: the tooltip names it */}
+                  {baseLabel !== undefined && (
+                    <span className="flex items-center gap-2 max-sm:hidden">
+                      <ChartSwatch color="var(--on-surface-variant)" shape="dashed" />
+                      {baseLabel}
+                    </span>
+                  )}
+                </CardAction>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                {categoryLines && categoryLines.all.length > 0 && (
+                  <ChartLegend aria-label={m.overview_spending_categories()}>
+                    {categoryLines.all.map((c) => (
+                      <Toggle
+                        key={c.key}
+                        variant="outline"
+                        size="sm"
+                        pressed={series?.includes(c.key) ?? false}
+                        onPressedChange={(on) => toggleCategory(c.key, on)}
+                      >
+                        <ChartSwatch color={c.color} />
+                        {c.label}
+                      </Toggle>
+                    ))}
+                  </ChartLegend>
                 )}
-              </CardAction>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-2 px-0">
-              <OverviewTransactions
-                key={`${month}:${day ?? ""}:${to ?? ""}`}
-                groups={groups}
-                days={!day || to !== undefined}
-                ledger={ledger}
-                search={{ ...pickFilters(search), ...monthToSearch(month, startDay) }}
-                monthCount={current.length}
-                empty={
-                  <Empty className="py-0">
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <TrayIcon />
-                      </EmptyMedia>
-                      <EmptyTitle>
-                        {day
-                          ? m.overview_empty_day_title()
-                          : m.tx_empty_month_title({ month: monthName })}
-                      </EmptyTitle>
-                      <EmptyDescription>
-                        {day ? m.overview_empty_day_description() : m.tx_empty_description()}
-                      </EmptyDescription>
-                    </EmptyHeader>
-                    <EmptyContent>
-                      <Button onClick={newTransaction}>
-                        <PlusIcon data-icon="inline-start" />
-                        {m.transactions_new()}
-                      </Button>
-                    </EmptyContent>
-                  </Empty>
-                }
-              />
-            </CardContent>
-          </Card>
-          {running && (
+                <SpendingChart
+                  categories={categoryLines?.shown ?? []}
+                  periodEnd={end}
+                  current={charts.spending}
+                  planned={charts.planned}
+                  previous={charts.before}
+                  daysInMonth={daysInMonth}
+                  currency={main}
+                  monthName={monthName}
+                  previousName={baseLabel}
+                  day={day}
+                  to={to}
+                  onDayChange={pickDay}
+                  onRangeChange={pickRange}
+                  onPlannedDay={openPlanned}
+                />
+              </CardContent>
+            </Card>
+          ),
+          transactions: (
+            <Card className="gap-2">
+              <CardHeader>
+                <CardTitle>
+                  {day && to
+                    ? `${formatShortDate(day, locale)} – ${formatShortDate(to, locale)}`
+                    : day
+                      ? formatDay(day, locale)
+                      : m.nav_transactions()}
+                </CardTitle>
+                {dayFlows && (
+                  <CardDescription>
+                    <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 type-label font-normal">
+                      <div className="flex items-center gap-1.5">
+                        <dt>{m.overview_day_spent()}</dt>
+                        <dd>
+                          <Amount value={dayFlows.expenses.money} currency={main} size="label" />
+                        </dd>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <dt>{m.overview_day_earned()}</dt>
+                        <dd>
+                          <Amount
+                            value={dayFlows.income.money}
+                            currency={main}
+                            tone="income"
+                            size="label"
+                          />
+                        </dd>
+                      </div>
+                      {/* earned minus spent: transfers and debts are in neither */}
+                      <div className="flex items-center gap-1.5">
+                        <dt>{m.overview_day_net()}</dt>
+                        <dd>
+                          <DayNet
+                            value={subtractMoney(dayFlows.income.money, dayFlows.expenses.money)}
+                            currency={main}
+                          />
+                        </dd>
+                      </div>
+                    </dl>
+                  </CardDescription>
+                )}
+                <CardAction>
+                  {/* Pulled out by the button's own padding, so its label ends on the amounts' edge
+                and the header keeps the title's height. */}
+                  {day ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="-my-1.5 -mr-3.5"
+                      onClick={() =>
+                        void navigate({
+                          search: (prev) => ({ ...prev, day: undefined, to: undefined }),
+                        })
+                      }
+                    >
+                      <XIcon data-icon="inline-start" />
+                      {m.overview_clear_day()}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="-my-1.5 -mr-3.5"
+                      render={
+                        <Link
+                          to="/transactions"
+                          search={{ ...pickFilters(search), ...monthToSearch(month, startDay) }}
+                        />
+                      }
+                      nativeButton={false}
+                    >
+                      {m.overview_all_transactions()}
+                    </Button>
+                  )}
+                </CardAction>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2 px-0">
+                <OverviewTransactions
+                  key={`${month}:${day ?? ""}:${to ?? ""}`}
+                  groups={groups}
+                  days={!day || to !== undefined}
+                  ledger={ledger}
+                  search={{ ...pickFilters(search), ...monthToSearch(month, startDay) }}
+                  monthCount={current.length}
+                  empty={
+                    <Empty className="py-0">
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <TrayIcon />
+                        </EmptyMedia>
+                        <EmptyTitle>
+                          {day
+                            ? m.overview_empty_day_title()
+                            : m.tx_empty_month_title({ month: monthName })}
+                        </EmptyTitle>
+                        <EmptyDescription>
+                          {day ? m.overview_empty_day_description() : m.tx_empty_description()}
+                        </EmptyDescription>
+                      </EmptyHeader>
+                      <EmptyContent>
+                        <Button onClick={newTransaction}>
+                          <PlusIcon data-icon="inline-start" />
+                          {m.transactions_new()}
+                        </Button>
+                      </EmptyContent>
+                    </Empty>
+                  }
+                />
+              </CardContent>
+            </Card>
+          ),
+          coming: running && (
             <ComingUp
               ledger={ledger}
               matches={keep}
               filters={{ accounts, categories, excludeAccounts, excludeCategories }}
             />
-          )}
-        </div>
-      </div>
+          ),
+        }}
+      />
 
       {/* A row opens its transaction here, in the editor as a sheet, rather than leaving for
           Transactions; `open` is a detail in history, so Back closes it too. */}

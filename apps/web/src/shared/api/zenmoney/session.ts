@@ -26,6 +26,7 @@
 // - Signing out deletes the token and every cached row from this device and signs out every tab.
 // - Auto-sync (start, focus, visibility, every 60 s while visible) and cross-tab catch-up start with the session and
 //   stop with it. Nothing to mount.
+import type { BanksApi } from "#/shared/api/aqmoney/banks.ts";
 import {
   queryOptions,
   useMutation,
@@ -36,6 +37,7 @@ import {
 import { createAtom, useSelector } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
+import type { BackupPreview } from "#/lib/backup-file.ts";
 import { DEMO_FLAG_KEY } from "#/lib/boot.ts";
 import { clearCaches } from "#/lib/pwa.ts";
 import { deviceSettingsSync, type SettingsSync } from "#/shared/settings-sync/settings.ts";
@@ -378,6 +380,13 @@ export class Session {
     return report;
   }
 
+  /** Bank sync on the open AqMoney account's server. Throws without an AqMoney session. */
+  banks(): BanksApi {
+    const banks = this.active?.source.banks;
+    if (!banks) throw new NoSessionError();
+    return banks;
+  }
+
   /** The open AqMoney account's members (docs/internals/shared-access.md). Throws without an AqMoney session. */
   members(): MembersApi {
     const members = this.active?.source.members;
@@ -394,18 +403,17 @@ export class Session {
     await this.active?.replica.sync().catch(() => {});
   }
 
-  /**
-   * Writes a backup file into this AqMoney account, which must be new, then pulls what the server wrote. The server
-   * refuses a file as a whole, and the refusal rejects here.
-   */
-  async restoreBackup(file: unknown): Promise<ImportSummary> {
+  /** Restores on the active backend and refreshes the local copy. */
+  async restoreBackup(file: BackupPreview["file"]): Promise<ImportSummary> {
     const active = this.active;
-    const run = active?.source.restoreBackup;
-    if (!active || !run) throw new Error("No AqMoney session to restore a backup into");
-    const imported = await run(file);
-    // a failure lands in the sync status; the server holds the data either way
-    await active.replica.sync().catch(() => {});
-    return imported;
+    if (active?.mode !== "ready") throw new NoSessionError();
+    if (active.source.restoreBackup) {
+      const imported = await active.source.restoreBackup(file);
+      // A pull failure lands in sync status. The server already holds the restored data.
+      await active.replica.sync().catch(() => {});
+      return imported;
+    }
+    return active.replica.restoreBackup(file);
   }
 
   private mirrorOf(): ZenMoneyMirror {
@@ -784,10 +792,10 @@ export function useSyncWithZenMoney() {
   });
 }
 
-/** Writes a backup file into the open AqMoney account; see `Session.restoreBackup`. */
+/** Writes a backup file into the open account. */
 export function useRestoreBackup() {
   const session = sessionFor(useQueryClient());
-  return useMutation({ mutationFn: (file: unknown) => session.restoreBackup(file) });
+  return useMutation({ mutationFn: (file: BackupPreview["file"]) => session.restoreBackup(file) });
 }
 
 /** The people who share the open AqMoney account, the main user first; nothing for any other session. */
@@ -830,6 +838,73 @@ export function useManageMembers() {
       onSuccess,
     }),
   };
+}
+
+/** Bank sync of the open AqMoney account; its queries stay idle for any other session. */
+export function useBanks() {
+  const queryClient = useQueryClient();
+  const session = sessionFor(queryClient);
+  const aqmoney = useBackend() === "aqmoney";
+  const refresh = () => queryClient.invalidateQueries({ queryKey: zenmoneyKeys.bankConnections() });
+  return {
+    connections: useQuery({
+      queryKey: zenmoneyKeys.bankConnections(),
+      queryFn: () => session.banks().connections(),
+      enabled: aqmoney,
+      // the server syncs by itself and can turn that off
+      staleTime: 0,
+    }),
+    plugins: useQuery({
+      queryKey: zenmoneyKeys.bankPlugins(),
+      queryFn: () => session.banks().plugins(),
+      enabled: aqmoney,
+    }),
+    connect: useMutation({
+      mutationFn: (input: { plugin: string; preferences: Record<string, string | boolean> }) =>
+        session.banks().connect(input.plugin, input.preferences),
+      onSuccess: refresh,
+    }),
+    disconnect: useMutation({
+      mutationFn: async (ids: readonly string[]) => {
+        for (const id of ids) await session.banks().disconnect(id);
+      },
+      onSettled: refresh,
+    }),
+    setAuto: useMutation({
+      mutationFn: (input: { id: string; auto: boolean }) =>
+        session.banks().setAuto(input.id, input.auto),
+      onSettled: refresh,
+    }),
+  };
+}
+
+/** One connection's sync: starts it, follows the job, answers the bank's questions. */
+export function useBankSync(connection: string) {
+  const queryClient = useQueryClient();
+  const session = sessionFor(queryClient);
+  const start = useMutation({ mutationFn: () => session.banks().sync(connection) });
+  const id = start.data?.id;
+  const job = useQuery({
+    queryKey: zenmoneyKeys.bankJob(id ?? ""),
+    queryFn: async () => {
+      const job = await session.banks().job(id ?? "");
+      if (job.state === "done") {
+        // what was imported, and the connection's last sync
+        void session.syncNow();
+        void queryClient.invalidateQueries({ queryKey: zenmoneyKeys.bankConnections() });
+      }
+      return job;
+    },
+    enabled: id !== undefined,
+    refetchInterval: ({ state }) =>
+      state.data?.state === "done" || state.data?.state === "failed" ? false : 1000,
+  });
+  const answer = useMutation({
+    mutationFn: (input: { promptId: number; value: string | null }) =>
+      session.banks().answer(id ?? "", input.promptId, input.value),
+    onSettled: () => job.refetch(),
+  });
+  return { start, job: id === undefined ? undefined : job.data, jobError: job.error, answer };
 }
 
 /** Signs out, deleting everything this device stored; in the demo, ends the demo. */

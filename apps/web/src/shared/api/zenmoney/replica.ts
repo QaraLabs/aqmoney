@@ -22,6 +22,11 @@ import {
   type SyncConfig,
 } from "@tanstack/react-db";
 
+import type { ImportSummary } from "#/shared/api/aqmoney/account.ts";
+
+import type { BackupPreview } from "#/lib/backup-file.ts";
+
+import { prepareRestore, ZenMoneyRestoreError } from "./restore-backup";
 import { entityKey, InvalidResponseError, PartialPushError, ZenMoneyError } from "./client";
 import {
   ENTITY_NAMES,
@@ -30,6 +35,7 @@ import {
   type DiffPayload,
   type Reminder,
   type ReminderMarker,
+  type Transaction,
   type DiffResponse,
   type Entities,
   type EntityName,
@@ -144,6 +150,7 @@ export interface Replica {
   status(): SyncStatus;
   /** Pulls changes since the cursor (full sync when there is none). Concurrent calls share one run. */
   sync(): Promise<void>;
+  restoreBackup(file: BackupPreview["file"]): Promise<ImportSummary>;
   /**
    * Stamps `changed` with now (or the shown copy's + 1 if that is not older) and deletion `stamp` with now, shows the
    * change at once, then pushes (after any running sync) and applies the server's answer. Rows are whole objects; DB's
@@ -509,6 +516,16 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       for (const [key, row] of tables[name].current())
         if (orphaned(name, row)) tables[name].remove(key);
     }
+    // A plan stopped or deleted before the server sent tombstones for its payments (#170) leaves planned ones no
+    // deletion will ever name. A payment a plan cannot hold is dropped, so no one has to sign out to clear it.
+    const reminders = tables.reminder.current();
+    for (const [key, marker] of tables.reminderMarker.current()) {
+      if (marker.state !== "planned") continue;
+      const owner = reminders.get(marker.reminder);
+      if (owner === undefined || (owner.endDate !== null && marker.date > owner.endDate)) {
+        tables.reminderMarker.remove(key);
+      }
+    }
     const changed = new Set<EntityName>();
     for (const name of ENTITY_NAMES) if (tables[name].commit()) changed.add(name);
     for (const name of changed) unpersisted.add(name);
@@ -779,8 +796,44 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       });
       return running;
     },
+    restoreBackup(file) {
+      return enqueue(async () => {
+        if (disposed || outbox.length > 0) throw new ZenMoneyRestoreError("account_not_empty");
+        const target = await source.pull(0);
+        if (disposed || outbox.length > 0) throw new ZenMoneyRestoreError("account_not_empty");
+        const changes = prepareRestore(file, target);
+        const markers = new Map(target.reminderMarker?.map((row) => [row.id, row]));
+        assertNoServiceWrite(
+          changes,
+          serviceIds(target.reminder ?? [], target.account ?? []),
+          markers,
+        );
+        await received(target, false);
+        if (disposed || outbox.length > 0) throw new ZenMoneyRestoreError("account_not_empty");
+
+        const stamped: DiffPayload = {};
+        const now = Math.floor(Date.now() / 1000);
+        for (const name of ENTITY_NAMES) stamp(stamped, changes, name, now);
+        try {
+          // Restore needs a server acknowledgement and must never enter the offline outbox.
+          await pushNow(stamped);
+        } catch {
+          throw new ZenMoneyRestoreError("unconfirmed");
+        }
+        return {
+          account: changes.account.length,
+          tag: changes.tag.length,
+          merchant: changes.merchant.length,
+          reminder: changes.reminder.length,
+          reminderMarker: changes.reminderMarker.length,
+          transaction: changes.transaction.length,
+          budget: changes.budget.length,
+        };
+      });
+    },
     async save(changes) {
       assertNoServiceWrite(changes, serviceIdsNow(), tables.reminderMarker.rows);
+      assertPlanNotRecorded(changes.transaction ?? []);
       const now = Math.floor(Date.now() / 1000);
       const stamped: DiffPayload = {};
       for (const name of ENTITY_NAMES) stamp(stamped, changes, name, now);
@@ -830,6 +883,25 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       for (const name of ENTITY_NAMES) tables[name].close();
     },
   };
+
+  /**
+   * A planned payment records one transaction. Another client (the MCP tools) may have recorded it since the screen
+   * that offers "done" last drew, so a new row tied to a marker that already has a live one is refused, not doubled.
+   */
+  function assertPlanNotRecorded(rows: readonly Transaction[]) {
+    for (const t of rows) {
+      const marker = t.reminderMarker;
+      if (
+        t.deleted ||
+        marker === null ||
+        tables.transaction.rows.get(t.id)?.reminderMarker === marker
+      )
+        continue;
+      for (const other of tables.transaction.rows.values())
+        if (other.id !== t.id && !other.deleted && other.reminderMarker === marker)
+          throw new Error("The planned payment is already recorded by another transaction");
+    }
+  }
 
   function missingFromEcho<K extends EntityName>(
     stamped: Slice<K>,

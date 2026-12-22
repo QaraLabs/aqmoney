@@ -56,8 +56,8 @@ export type PluginAccount = typeof PluginAccount.Type;
 const Movement = Schema.Struct({
   /** The bank's id of the operation. */
   id: maybe(Json.Verbatim),
-  /** `{id}` for an account of the same result; a counterparty's has no id. */
-  account: maybe(Schema.Struct({ id: maybe(Schema.String) })),
+  /** `{id}` for an account of the same result; a counterparty's has no id, and a `type`. */
+  account: maybe(Schema.Struct({ id: maybe(Schema.String), type: maybe(Schema.String) })),
   /** The amount in the operation's own currency. */
   invoice: maybe(Schema.Struct({ sum: maybe(Amount), instrument: maybe(Schema.String) })),
   sum: maybe(Amount),

@@ -37,6 +37,7 @@ import {
   StripDivider,
   StripItem,
 } from "#/components/blocks/accounts-panel/index.ts";
+import { ArrangeDialog } from "#/components/arrange-dialog.tsx";
 import { RailItem } from "#/components/blocks/app-rail/index.ts";
 import {
   FilterChip,
@@ -110,7 +111,7 @@ import {
 import { currentMonth, isoDate, type Month } from "#/lib/month.ts";
 import { resolvePeriod, type Period } from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
-import { shortcuts } from "#/lib/shortcuts.ts";
+import { screenShortcuts, shortcuts } from "#/lib/shortcuts.ts";
 
 import { KZT, USDT, accounts, categories, currencyOf, transactions } from "./fixtures.ts";
 import { Charts } from "./charts.tsx";
@@ -234,6 +235,8 @@ function Amounts() {
               <AccountGlyph type="cash" company={logoSamples[0]} />
               <AccountGlyph type="ccard" company={1} />
               <AccountGlyph type="deposit" savings />
+              <AccountGlyph type="deposit" icon={15492} savings />
+              <AccountGlyph type="deposit" icon="star" savings />
               <AccountGlyph type="debt" />
             </div>
             {(["default", "sm"] as const).map((size) => (
@@ -472,6 +475,11 @@ function Rows() {
 }
 
 function Controls() {
+  const [arranging, setArranging] = useState(false);
+  const [blocks, setBlocks] = useState([
+    { id: "spending", label: "Spending", shown: true },
+    { id: "transactions", label: "Transactions", shown: true },
+  ]);
   const [period, setPeriod] = useState<(typeof periods)[number]>("1y");
   const [month, setMonth] = useState<Month>(currentMonth());
   const [year, setYear] = useState(() => new Date().getFullYear());
@@ -484,6 +492,23 @@ function Controls() {
       title="Product controls"
       description="Composed from the primitives: the page header, the period controls (a month, a year, a span of days), chips, the segmented control and shortcut keys."
     >
+      <Button variant="secondary" className="self-start" onClick={() => setArranging(true)}>
+        Customize page
+      </Button>
+      <ArrangeDialog
+        open={arranging}
+        onOpenChange={setArranging}
+        title="Customize page"
+        description="Choose which blocks to show and in what order."
+        items={blocks}
+        onOrderChange={(order) =>
+          setBlocks((prev) => order.flatMap((id) => prev.filter((b) => b.id === id)))
+        }
+        onShownChange={(id, shown) =>
+          setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, shown } : b)))
+        }
+        onReset={() => setBlocks((prev) => prev.map((b) => ({ ...b, shown: true })))}
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <Example title="Page header" className="lg:col-span-2" stage="page">
           <PageHeader className="w-full">
@@ -786,12 +811,12 @@ function Screen() {
           <div className="flex h-14 items-center">
             <Logo className="h-4.5" aria-label="AqMoney" />
           </div>
-          <RailItem label="Overview" shortcut={shortcuts.overview} side="right" active>
+          <RailItem label="Overview" shortcut={screenShortcuts[0]} side="right" active>
             <Button variant="quiet" size="icon-lg">
               <SquaresFourIcon />
             </Button>
           </RailItem>
-          <RailItem label="Transactions" shortcut={shortcuts.transactions} side="right">
+          <RailItem label="Transactions" shortcut={screenShortcuts[1]} side="right">
             <Button variant="quiet" size="icon-lg">
               <ArrowsLeftRightIcon />
             </Button>
