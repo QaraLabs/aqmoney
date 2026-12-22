@@ -20,7 +20,7 @@ export function phoneBar(saved: readonly string[]): readonly Screen[] {
 
 export const PAGE_BLOCKS = {
   overview: ["figures", "spending", "transactions", "coming"],
-  plan: ["trajectory", "budget"],
+  plan: ["safe", "budget", "trajectory"],
   analytics: ["summary", "chart", "changes", "largest"],
   savings: ["growth", "accounts", "changes", "movements"],
   trends: ["networth", "cashflow", "forecast", "balances", "loans"],

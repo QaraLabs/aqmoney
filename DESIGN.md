@@ -967,11 +967,11 @@ balance and the month-end figure, the lowest day gets a ringed dot (red when bel
 under the chart, "Lowest ahead, 28 Dec", with its amount: a month that ends well can still run out
 before its income arrives. The line hides with Cards and accounts. Under it the popover sets out
 the sum: balance now, planned income, planned expenses, planned transfers (each a link to those
-plans in the schedule), then the total on the month's last day. The spending tooltip calls this same estimate
-“Safe to spend by month end”. It does not reserve money for unplanned purchases. A
+plans in the schedule), then the total on the month's last day. The spending tooltip shows
+the same figure from today on. It is a balance, not Plans' Safe to spend. A
 transfer between two accounts in the balance changes nothing; one to or from an account outside it
 (a deposit, a loan) is a planned transfer. The figure is plain ink, red when negative, and dots
-while Cards and accounts are hidden. Plans shows the same figure under its trajectory.
+while Cards and accounts are hidden. Plans shows the same figure over its trajectory.
 
 Any other month, and any filtered one, reads **Net**, as a projection is about the whole balance:
 income minus expenses minus loans, plain ink with its sign, red when negative. The popover leaves income and expenses on their cards and shows loan payments, the net and where it sits, "Saved", what reached savings accounts less what left them, and
@@ -1230,24 +1230,34 @@ Archived categories start folded in the monthly cards and year table. Show archi
 their rows, marked Archived. Budget totals include the same historical amounts with those rows
 folded.
 
-- **Budget.** Expenses or income and the month, as Breakdown has them. Planned, spent and left for
-  the month count only the categories that have a plan; what the others took is one line under the
-  figures. A category with plans on only some of its subcategories shows its sum, with no plan and no
-  bar. Then each category with a bar of what it took of its plan, its subcategories indented
-  under it and a line for what was recorded on the category itself. A plan is typed in the field
-  at the end of its row and saved on Enter or on leaving it. An empty field means ZenMoney's
-  unlocked plan: the month's planned operations in that category, shown as the placeholder. Every
-  field in the card is as wide as its longest plan, and widens while a longer one is typed. Over
-  the plan, the figure turns negative. Income short of its plan is not overspending: its third
-  figure is To go, in plain ink, and Above plan in green once more came in.
+- **Safe to spend.** The first card, for the month running now: the month's income, planned income
+  included, less what was spent and what plans and limits still hold, until the month's last day,
+  and that over the days left. One bar is the income: spent in ink, still planned in the transfer
+  colour, the rest in the income colour, with the figures under it. When nothing is left it reads
+  Short, in the negative colour, with no daily figure. Transfers are in none of the parts. A filter
+  hides it.
+- **Budget.** Expenses or income, as Breakdown has them. Planned, spent and left for the month
+  count only the categories that have a plan; what the others took is one line under the figures. A
+  category with plans on only some of its subcategories shows its sum, with no plan and no bar.
+  Then each category, its subcategories indented under it and a line for what was recorded on the
+  category itself. A row's name opens the month's transactions in it. At its end is what was spent
+  and, after a slash, its limit, which is a field that reads as text until it is used (`Input`
+  `quiet`): typed in place, saved on Enter or on leaving it. An empty field means ZenMoney's
+  unlocked plan, the month's planned operations in that category, shown as the placeholder; with
+  none, it says Set limit. Under it the bar is what was taken of the limit, and a line says how much
+  is left. Over the limit, the bar is what was spent, the part past the limit in red, and the line
+  says how much over. A category without a limit has no bar. Income short of its plan is not
+  overspending: its third figure is To go, in plain ink, and Above plan in green once more came in.
+- **Month trajectory.** Income and spending day by day, solid to today and dotted through the plans,
+  after the limits, with the projected balance.
 - **Year.** The year's budget as one table, the year stepped in the title row (`year`, `←` `→`).
   Income, then expenses, each a total row that folds its categories away, and income less
   expenses at the foot; the twelve months across. A month up to this one has Plan, Actual and
   Left; a month ahead has Plan only. Left shows only against a plan: what is left of it in
   expenses, negative when overspent; in income, what is still to come in plain ink, or what came
   in over it in green. Left counts only what the plans cover, as in Budget, so a total's Left is not
-  its Plan less its Actual while something has no plan. A rule opens each month, this month's in the primary colour, and the table
-  opens on last month and this one. The category column stays put while the months scroll. No
+  its Plan less its Actual while something has no plan. A rule opens each month, this month's in the
+  primary colour, and the table opens on last month and this one. The category column stays put while the months scroll. No
   figure is ever cut: the figure columns share the width of the year's longest figure, the
   category column takes the width left over after the whole columns that fit, and the months snap
   to a column as they scroll. Figures leave the currency out; the card

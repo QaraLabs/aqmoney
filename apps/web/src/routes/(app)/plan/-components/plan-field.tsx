@@ -15,8 +15,8 @@ import { budgetRow } from "../-lib/budget.ts";
 // A category's plan for a month, typed in place (DESIGN.md, Plans): saved on Enter or on leaving
 // the field. A typed plan shows as typed; an unlocked one (the month's planned operations) is the
 // placeholder, and an empty field goes back to it. Budget's rows and the year's cells both use it.
-// A field is never narrower than its amount: Budget's fields share the width of the longest plan
-// (`chars`) and grow while a longer one is typed; a year cell fills its column, sized by the table.
+// A field is never narrower than its amount: in a budget row (`quiet`) it reads as the row's limit and
+// grows while a longer one is typed; a year cell fills its column, sized by the table.
 
 export function PlanField({
   plan,
@@ -28,7 +28,6 @@ export function PlanField({
   user,
   label,
   variant,
-  chars = 0,
   className,
 }: {
   plan: Money;
@@ -40,9 +39,7 @@ export function PlanField({
   kind: BreakdownKind;
   user: number;
   label: string;
-  variant?: "default" | "cell";
-  /** The characters the field makes room for at least, so fields in a list line up. */
-  chars?: number;
+  variant: "quiet" | "cell";
   className?: string;
 }) {
   const locale = useSelector(localeAtom);
@@ -50,7 +47,13 @@ export function PlanField({
   const shown = locked ? amountInputText(plan.units, locale) : "";
   const [text, setText] = useState(shown);
   const [editing, setEditing] = useState(false);
-  const placeholder = locked ? undefined : amountInputText(plan.units, locale);
+  const placeholder = locked
+    ? undefined
+    : variant === "quiet" && plan.units === 0
+      ? kind === "expense"
+        ? m.plan_budget_set_limit()
+        : m.plan_budget_set_plan()
+      : amountInputText(plan.units, locale);
   const value = editing ? text : shown;
 
   const commit = () => {
@@ -86,13 +89,12 @@ export function PlanField({
         aria-label={label}
         inputMode="decimal"
         autoComplete="off"
-        className={variant === "cell" ? undefined : "text-right tabular-nums"}
         // a digit is 1ch in tabular numerals; the rest is the field's padding and border
         style={
           variant === "cell"
             ? undefined
             : {
-                width: `calc(${Math.max(7, chars, value.length, placeholder?.length ?? 0)}ch + 2rem + 2px)`,
+                width: `calc(${Math.max(3, value.length, placeholder?.length ?? 0)}ch + 1.25rem + 2px)`,
               }
         }
         placeholder={placeholder}

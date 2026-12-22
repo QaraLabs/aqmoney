@@ -520,7 +520,7 @@ export function SpendingChart({
               </ChartTooltipSummary>
               {periodEnd && date >= isoDate(new Date()) && (
                 <ChartTooltipRow>
-                  <ChartTooltipLabel>{m.plan_safe_to_spend()}</ChartTooltipLabel>
+                  <ChartTooltipLabel>{m.period_end_title()}</ChartTooltipLabel>
                   <Amount
                     value={periodEnd.free}
                     currency={currency}
