@@ -63,6 +63,7 @@ import {
   type ReplicaOptions,
 } from "./replica";
 import type { ReceiptDetails } from "./receipts";
+import type { DiffPayload } from "./schema";
 import {
   aqmoneySource,
   demoSource,
@@ -243,19 +244,33 @@ export class Session {
       throw error;
     }
     this.assertCurrent(generation, replica);
+    const unsent = await this.unsent(signIn, replica);
+    this.assertCurrent(generation, replica);
     const stored = await LocalData.create(this.deps.storage, latest.token, latest.aqmoney);
     data = stored;
     // before the other tabs hear of the sign-in, so they reopen with it
     if (link) await stored.writeLink(link);
     this.post({ type: "signed-in-or-out" });
     this.assertCurrent(generation, replica);
+    if (unsent.length > 0) replica.load({ ...replica.snapshot(), outbox: unsent });
     await replica.attachPersistence((changes) => stored.writeCache(changes));
-    this.assertCurrent(generation, replica);
     this.assertCurrent(generation, replica);
     // another account: its server's settings win over what was last agreed with another
     this.deps.settings?.reset();
     this.activate("ready", replica, source, mirror, stored, link, signIn);
     void this.syncSettings();
+    // the error lands in the sync status
+    if (unsent.length > 0) replica.sync().catch(() => {});
+  }
+
+  /** The saves still waiting on this device, when the stored sign-in is of the account `replica` just synced. */
+  private async unsent(signIn: SignIn, replica: Replica): Promise<readonly DiffPayload[]> {
+    const stored = await LocalData.open(this.deps.storage);
+    if (!stored || stored.aqmoney?.server !== signIn.aqmoney?.server) return [];
+    const cache = await stored.data.loadCache();
+    // the signed-in user comes first
+    const user = cache?.collections.user?.[0]?.id;
+    return user !== undefined && user === replica.list("user")[0]?.id ? (cache?.outbox ?? []) : [];
   }
 
   /** The synthetic dataset, in memory only; this tab remembers that the demo is on. */

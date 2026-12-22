@@ -1003,6 +1003,16 @@
   "sign_out": "Sign out",
   "sign_out_title": "Sign out?",
   "sign_out_description": "The sign-in and the copy of your data are deleted from this browser. Your account on the server stays as it is.",
+  "sign_out_unsent": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} change has not been sent yet and will be lost.",
+        "countPlural=*": "{count} changes have not been sent yet and will be lost."
+      }
+    }
+  ],
   "sign_out_failed": "Could not sign out",
   "token_title": "ZenMoney token",
   "token_settings_description": "See or copy the token this browser keeps",

@@ -1,7 +1,7 @@
 import { createLiveQueryCollection } from "@tanstack/react-db";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { PartialPushError } from "./client";
+import { PartialPushError, ZenMoneyError } from "./client";
 import { demoDiff, demoIds } from "./fixture";
 import {
   createReplica,
@@ -595,6 +595,29 @@ describe("replica (offline outbox)", () => {
     expect(replica.status().queued).toBe(0);
     expect(replica.status().error?.code).toBe("not-accepted");
     expect(shown(replica, t.id)?.comment).toBe(t.comment);
+  });
+
+  it.each([401, 429, 502])("a waiting save stays when the server answers %i", async (status) => {
+    const base = fixtureSource(d);
+    let answer: Error | null = unreachable();
+    const replica = createReplica({
+      pull: base.pull,
+      push: async (changes, ts) => {
+        if (answer) throw answer;
+        return base.push(changes, ts);
+      },
+    });
+    await replica.sync();
+    const t = tx(4);
+    await replica.save({ transaction: [{ ...t, comment: "kept" }] });
+    answer = new ZenMoneyError(status, null);
+    await replica.sync();
+    expect(replica.status().queued).toBe(1);
+    expect(shown(replica, t.id)?.comment).toBe("kept");
+    answer = null;
+    await replica.sync();
+    expect(replica.status().queued).toBe(0);
+    expect(replica.get("transaction").get(t.id)?.comment).toBe("kept");
   });
 
   it("is in the cache while it is still being sent, so a reload then loses nothing", async () => {
