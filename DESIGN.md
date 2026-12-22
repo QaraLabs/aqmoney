@@ -483,6 +483,7 @@ and the tenge sign must render; verify both when changing fonts.
 
 | Style      | Size / line, weight                 | Use                                          |
 | ---------- | ----------------------------------- | -------------------------------------------- |
+| `poster`   | 36 to 88 / 1.05, 600, −4%           | Year Wrapped only: a card's one figure.      |
 | `display`  | 40 / 44, 500, −3%                   | The one headline number of a screen.         |
 | `headline` | 26 / 32, 500, −2% (20px on a phone) | Screen titles, stat values, the balance.     |
 | `title`    | 17 / 24, 600, −1%                   | Card titles and dialog titles.               |
@@ -935,6 +936,7 @@ TanStack Charts. Load its Intent skills before building one.
 | Savings      | How much have I saved, where did it come from, and where did it go? |
 | Breakdown    | Where did the money go this period, by category or payee?           |
 | Trends       | How are my net worth, income and expenses moving over months?       |
+| Year Wrapped | What was this year like?                                            |
 | Plans        | Am I within this month's plan?                                      |
 | Account      | What happened on this account?                                      |
 | Categories   | Which categories do I sort by, and how do they look?                |
@@ -1091,7 +1093,45 @@ Money in reach is the panel's Balance plus open savings outside it, at the curre
 by the average month's expenses over the last 12 complete months (no transfers, savings moves or
 debts), whatever the period. Its tooltip gives both inputs and the months averaged. It is left out
 until a whole month has been recorded, and is dots while cards and accounts or savings are hidden.
-Year in review is not designed yet.
+
+### Year Wrapped
+
+The year as a short run of full-screen cards, one finding each, over the app (`/wrapped`, `year` in
+the URL, this year without it). It is for the pleasure of looking back; the exact reports are
+Breakdown's and Trends'. "2026 Wrapped", an outline button after the title of the Overview and Trends,
+opens it in December and January only, in January the year that has just ended. The rest of the year
+nothing in the app offers it, and its address still works.
+
+- **The cards**, in order: the cover with the year; what was kept (or overspent) with what was earned and spent; the biggest
+  category and its share; the favourite place, which is the one gone to most and not the one paid
+  most, or rent would win every year; the largest purchase; the month spent most in and the quietest;
+  the weekday with the most purchases and the longest run of days without one; how net worth and
+  savings moved; then all the main figures together. A card with nothing to say is left out: fewer
+  than three visits make no favourite, fewer than twenty purchases no habit, and months are ranked
+  only when three whole ones have spending.
+- **A card** is a line in `headline`, one figure or name in `poster`, and at most three facts under
+  it, exact. The poster figure is in whole units, since it is read at a glance. A category's
+  card is tinted with its own colour at 12%, and one where money was kept or lost with green or red;
+  the other cards are plain. Each card rises into place once, and not at all under reduced motion.
+- **The pictures.** Every card but the last has one, drawn from its own data and in the petal of the mark wherever
+  it counts things, so four petals make the tört qulaq: the mark repeated on the cover; a hundred
+  petals for the income, the kept ones green (overspent, a hundred for the spending, what no income
+  covered red); a petal for every visit; the categories as circles, the biggest in its full colour;
+  the largest purchase as a torn receipt; the twelve months as columns, the busiest solid and the
+  quietest an outline; every day of the year as a square, the favourite weekday in ink and the quiet
+  run ringed in gold; net worth as a line across the foot of the screen. The picture sits beside the
+  words from `lg` and under them below it, and says nothing they do not, so screen readers skip it.
+  Its pieces come in one after another within a second.
+- **Moving.** A tap on the first third goes back and on the rest goes on, as do a swipe and `←` `→`;
+  a bar of segments at the top says how far along it is. The year steps beside it, down to the
+  ledger's first. Esc, × and Back leave to the screen it was opened from. The app's other shortcuts
+  are off while it is open.
+- **Comparisons** are with the year before, a running year with the same days of it, and only when
+  that year was recorded from its start: against half a year everything would seem to have doubled.
+- **Hidden groups** stay hidden: net worth is dots when any group in it is hidden, and then the
+  words do not say which way it went and its line is not drawn.
+- **Save as image** draws the last card as a PNG in the browser, in the theme on screen, and nothing
+  is uploaded. Hide amounts turns its figures into dots, on the card and in the picture alike.
 
 ### Savings
 
@@ -1362,6 +1402,8 @@ springs, glides or bounces, and no animation is added by hand. Motion is there s
 where a layer came from, and nowhere else.
 
 - Amounts never animate. Motion is for controls, not for money.
+- Year Wrapped is the one exception to restraint: a card rises into place in half a second and its
+  picture builds up piece by piece.
 - The animation utilities come from `tw-animate-css`, which shadcn's styles import.
 - App shortcuts go through TanStack Hotkeys; a `useHotkey("Mod+K")` opens the command menu.
 

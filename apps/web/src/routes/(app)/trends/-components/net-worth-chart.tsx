@@ -33,7 +33,7 @@ import { fromUnits, type CurrencyInfo, type Money } from "#/lib/money.ts";
 import { ACCOUNT_GROUPS, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import type { NetWorthMonth } from "../-lib/trends.ts";
+import type { NetWorthMonth } from "#/lib/net-worth.ts";
 import { groupLabel } from "./trends-page.tsx";
 
 // Net worth by month (DESIGN.md, Trends): one bar per month's end, stacked by account group:

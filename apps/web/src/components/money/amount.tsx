@@ -30,6 +30,8 @@ const amountVariants = cva("inline-block whitespace-nowrap tabular-nums", {
       title: "type-title",
       headline: "type-headline",
       display: "type-display",
+      // Year Wrapped's one figure to a card
+      poster: "type-poster",
     },
     // An amount that counts nowhere, as a deleted transaction's. The row says so in words too.
     struck: { true: "line-through" },

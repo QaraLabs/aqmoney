@@ -1,6 +1,6 @@
 import { balanceHistory, flowOf } from "#/lib/ledger.ts";
 import { subtractMoney, sumMoney, type Money } from "#/lib/money.ts";
-import { monthOf, shiftMonth, type Month } from "#/lib/month.ts";
+import { monthOf, type Month } from "#/lib/month.ts";
 import {
   convertAt,
   eachDay,
@@ -10,79 +10,14 @@ import {
   type RateTable,
   type Valued,
 } from "#/lib/rates.ts";
-import {
-  ACCOUNT_GROUPS,
-  accountGroup,
-  type Account,
-  type AccountGroup,
-} from "#/shared/api/zenmoney/accounts.ts";
+import { accountGroup, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { monthEnd, type AnalyticsContext } from "#/lib/breakdown.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
 
-// Trends (DESIGN.md, Trends): net worth by month stacked by account group, income against
-// expenses per month with the amount kept, and balance history by day. Balances are rebuilt backwards from today's
+// Trends (DESIGN.md, Trends): income against expenses per month with the amount kept, and balance
+// history by day; net worth by month is `lib/net-worth.ts`. Balances are rebuilt backwards from today's
 // (`balanceHistory`, which documents the limits) and converted at the rate of their own date.
-
-/** The months `first`..`last`, oldest first. */
-export function monthsBetween(first: Month, last: Month): Month[] {
-  const out: Month[] = [];
-  for (let m = first; m <= last; m = shiftMonth(m, 1)) out.push(m);
-  return out;
-}
-
-// ---- net worth ----
-
-export interface NetWorthMonth {
-  readonly month: Month;
-  /** The balances are at the end of this day. */
-  readonly date: string;
-  /** Converted value per account group, every group present (zero when empty). Loans and owed debts are negative. */
-  readonly byGroup: ReadonlyMap<AccountGroup, Money>;
-  readonly total: Money;
-  readonly rates: RateNote;
-}
-
-/**
- * Net worth at each month's end, by account group (`accountGroup`: Cards and accounts, Savings, Debts, Loans).
- * Pass every account but service ones, archived too: an archived account held money while it was in use, and counts
- * as zero after its last transaction (`balanceHistory`), so today's total is the accounts panel's.
- * `end` is the last day read, today or a period's earlier last day: a month running past it is read on it.
- */
-export function netWorthByMonth(
-  accounts: readonly Account[],
-  transactions: readonly Transaction[],
-  months: readonly Month[],
-  rates: RateTable,
-  end: string,
-  startDay: number,
-): NetWorthMonth[] {
-  const dates = months.map((m) => monthEnd(m, end, startDay));
-  const history = balanceHistory(accounts, transactions, dates);
-  return months.map((month, i) => {
-    const date = dates[i] ?? end;
-    const byGroup = new Map<AccountGroup, Money>(
-      ACCOUNT_GROUPS.map((g) => [g, { units: 0, instrument: rates.base }]),
-    );
-    const used: Valued[] = [];
-    for (const a of accounts) {
-      const balance = history.get(a.id)?.[i];
-      if (!balance || balance.units === 0) continue;
-      const valued = convertAt(balance, date, rates);
-      used.push(valued);
-      const group = accountGroup(a);
-      const sum = byGroup.get(group)?.units ?? 0;
-      byGroup.set(group, { units: sum + valued.money.units, instrument: rates.base });
-    }
-    return {
-      month,
-      date,
-      byGroup,
-      total: sumMoney(rates.base, byGroup.values()),
-      rates: noteOf(used),
-    };
-  });
-}
 
 // ---- income against expenses ----
 

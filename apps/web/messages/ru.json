@@ -1308,5 +1308,67 @@
   "banks_files_description": "Скачайте её в приложении банка. Сервер читает файл и не сохраняет его.",
   "account_digits": "Последние 4 цифры карты или счёта",
   "account_digits_description": "По ним синхронизация банка находит этот счёт. Несколько — через запятую.",
-  "account_digits_invalid": "Введите по четыре цифры"
+  "account_digits_invalid": "Введите по четыре цифры",
+  "wrapped_title": "Итоги {year}",
+  "wrapped_progress": "Карточка {current} из {total}",
+  "wrapped_next": "Следующая карточка",
+  "wrapped_previous": "Предыдущая карточка",
+  "wrapped_you_kept": "За год вы сохранили",
+  "wrapped_overspent": "Вы потратили больше, чем заработали, на",
+  "wrapped_even": "Вы потратили ровно столько, сколько заработали",
+  "wrapped_earned": "Заработано",
+  "wrapped_spent": "Потрачено",
+  "wrapped_kept": "Сохранено",
+  "wrapped_compared": "В сравнении с {year} годом",
+  "wrapped_compared_days": "В сравнении с теми же днями {year} года",
+  "wrapped_category": "Больше всего вы потратили на категорию",
+  "wrapped_category_share": "Доля в расходах",
+  "wrapped_category_before": "Доля в {year} году",
+  "wrapped_payee": "Ваше любимое место",
+  "wrapped_visits": "Визитов",
+  "wrapped_average": "Средний чек",
+  "wrapped_purchase": "Ваша самая крупная покупка",
+  "wrapped_busiest": "Больше всего трат пришлось на",
+  "wrapped_quietest": "Самый спокойный месяц: {month}",
+  "wrapped_weekday": "Чаще всего вы тратите в этот день недели",
+  "wrapped_weekday_count": "Покупок в этот день",
+  "wrapped_quiet_run": "Дольше всего без трат",
+  "wrapped_worth_up": "Ваш капитал вырос на",
+  "wrapped_worth_down": "Ваш капитал уменьшился на",
+  "wrapped_worth_changed": "Ваш капитал изменился на",
+  "wrapped_worth_on": "На {date}",
+  "wrapped_summary": "Ваш {year} в цифрах",
+  "wrapped_top_category": "Главная категория",
+  "wrapped_hide_amounts": "Скрыть суммы",
+  "wrapped_save_image": "Сохранить картинкой",
+  "wrapped_save_failed": "Не удалось сделать картинку",
+  "wrapped_empty_title": "За {year} год подводить нечего",
+  "wrapped_empty_description": "В нём пока нет ни доходов, ни расходов.",
+  "wrapped_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} день",
+        "countPlural=few": "{count} дня",
+        "countPlural=many": "{count} дней",
+        "countPlural=*": "{count} дня"
+      }
+    }
+  ],
+  "wrapped_cover": "Ваш год в деньгах",
+  "wrapped_cover_hint": "Нажимайте, листайте или используйте стрелки",
+  "wrapped_kept_share": "Доля от дохода",
+  "wrapped_times": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Как {count} обычная покупка",
+        "countPlural=few": "Как {count} обычные покупки",
+        "countPlural=many": "Как {count} обычных покупок",
+        "countPlural=*": "Как {count} обычной покупки"
+      }
+    }
+  ]
 }

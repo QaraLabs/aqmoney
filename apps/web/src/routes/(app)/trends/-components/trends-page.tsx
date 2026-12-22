@@ -13,6 +13,7 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/u
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
+import { WrappedLink } from "#/components/wrapped-link.tsx";
 import {
   FilterChips,
   FilterMenu,
@@ -29,7 +30,8 @@ import { formatDate } from "#/lib/format-date.ts";
 import { formatPercent } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { ratio, subtractMoney, sumMoney } from "#/lib/money.ts";
-import { currentMonth, isoDate, monthOf, shiftMonth } from "#/lib/month.ts";
+import { currentMonth, isoDate, monthOf, monthsBetween, shiftMonth } from "#/lib/month.ts";
+import { netWorthByMonth } from "#/lib/net-worth.ts";
 import {
   periodFromSearch,
   periodToSearch,
@@ -48,12 +50,7 @@ import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import {
-  balanceHistoryRows,
-  cashflowByMonth,
-  monthsBetween,
-  netWorthByMonth,
-} from "../-lib/trends.ts";
+import { balanceHistoryRows, cashflowByMonth } from "../-lib/trends.ts";
 import { forecastOf } from "../-lib/forecast.ts";
 import { loanProgress } from "../-lib/loans.ts";
 import { RUNWAY_MONTHS, runwayMonths, runwayOf } from "../-lib/runway.ts";
@@ -97,6 +94,7 @@ export function TrendsPage() {
     <Page>
       <PageHeader>
         <PageHeaderTitle>{m.nav_trends()}</PageHeaderTitle>
+        <WrappedLink />
         <PageHeaderControls>
           {state.ledger && <FilterMenu filters={filters} ledger={state.ledger} />}
           <PeriodPicker

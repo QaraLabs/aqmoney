@@ -58,6 +58,7 @@ import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
 import { PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
+import { WrappedLink } from "#/components/wrapped-link.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "#/components/ui/popover.tsx";
@@ -513,6 +514,7 @@ function Controls() {
         <Example title="Page header" className="lg:col-span-2" stage="page">
           <PageHeader className="w-full">
             <PageHeaderTitle>Overview</PageHeaderTitle>
+            <WrappedLink />
             <PageHeaderControls>
               <MonthPicker month={month} onMonthChange={setMonth} className="max-sm:w-full" />
             </PageHeaderControls>
