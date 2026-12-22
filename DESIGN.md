@@ -1231,7 +1231,9 @@ their rows, marked Archived. Budget totals include the same historical amounts w
 folded.
 
 - **Budget.** Expenses or income and the month, as Breakdown has them. Planned, spent and left for
-  the month, then each category with a bar of what it took of its plan, its subcategories indented
+  the month count only the categories that have a plan; what the others took is one line under the
+  figures. A category with plans on only some of its subcategories shows its sum, with no plan and no
+  bar. Then each category with a bar of what it took of its plan, its subcategories indented
   under it and a line for what was recorded on the category itself. A plan is typed in the field
   at the end of its row and saved on Enter or on leaving it. An empty field means ZenMoney's
   unlocked plan: the month's planned operations in that category, shown as the placeholder. Every
@@ -1243,7 +1245,8 @@ folded.
   expenses at the foot; the twelve months across. A month up to this one has Plan, Actual and
   Left; a month ahead has Plan only. Left shows only against a plan: what is left of it in
   expenses, negative when overspent; in income, what is still to come in plain ink, or what came
-  in over it in green. A rule opens each month, this month's in the primary colour, and the table
+  in over it in green. Left counts only what the plans cover, as in Budget, so a total's Left is not
+  its Plan less its Actual while something has no plan. A rule opens each month, this month's in the primary colour, and the table
   opens on last month and this one. The category column stays put while the months scroll. No
   figure is ever cut: the figure columns share the width of the year's longest figure, the
   category column takes the width left over after the whole columns that fit, and the months snap

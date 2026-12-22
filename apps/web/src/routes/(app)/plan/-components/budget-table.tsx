@@ -77,7 +77,8 @@ import { PlanField } from "./plan-field.tsx";
 // (CSS `mod()` against the container's width); the months snap to a column's edge as they scroll.
 // So at rest the card shows whole columns only, at any width.
 
-type Figures = Pick<YearCell, "plan" | "actual">;
+type Figures = Pick<YearCell, "plan" | "actual" | "inPlan">;
+type NetFigures = Omit<Figures, "inPlan">;
 type Part = "plan" | "actual" | "left";
 
 type Row =
@@ -94,7 +95,7 @@ type Row =
       readonly line: YearLine;
       readonly cells: readonly YearCell[];
     }
-  | { readonly id: string; readonly type: "net"; readonly cells: readonly Figures[] };
+  | { readonly id: string; readonly type: "net"; readonly cells: readonly NetFigures[] };
 
 const features = tableFeatures({});
 const helper = createColumnHelper<typeof features, Row>();
@@ -223,17 +224,20 @@ export function BudgetTable({
       return width(parts.sign + parts.integer + parts.fraction);
     };
     // a plan is also typed in its field, with every decimal it has
-    const figures = (cells: readonly Figures[], kind: BreakdownKind | null) =>
+    const figures = (cells: readonly NetFigures[]) =>
       cells.flatMap((cell) => [
         Math.max(shown(cell.plan), width(amountInputText(cell.plan.units, locale))),
         shown(cell.actual),
-        ...(kind ? [shown(leftOfPlan(kind, cell).value)] : []),
       ]);
-    const side = (kind: BreakdownKind) => [
-      ...figures(view[kind].totals, kind),
-      ...view[kind].lines.flatMap((line) => figures(line.cells, kind)),
+    const withLeft = (cells: readonly Figures[], kind: BreakdownKind) => [
+      ...figures(cells),
+      ...cells.map((cell) => shown(leftOfPlan(kind, cell).value)),
     ];
-    return Math.max(...side("income"), ...side("expense"), ...figures(view.net, null));
+    const side = (kind: BreakdownKind) => [
+      ...withLeft(view[kind].totals, kind),
+      ...view[kind].lines.flatMap((line) => withLeft(line.cells, kind)),
+    ];
+    return Math.max(...side("income"), ...side("expense"), ...figures(view.net));
   }, [view, ledger, locale, format]);
   const table = useTable({ features, columns, data: rows, getRowId: (row) => row.id });
   const context = useMemo(
@@ -475,11 +479,13 @@ function FigureCell({
   // what is left, and spending over the plan, mean something only against a plan
   const planned = cell.plan.units !== 0;
   if (part === "left" && (row.type === "net" || !planned)) return null;
+  // null in the net, which has no plan of its own to be over
+  const figures = row.type === "net" ? null : row.cells[index];
 
   // what is left: an expense's plan less what was spent, negative when overspent; an income's
   // still to come, plain (falling short is not overspending), or what came in over it, in green
   const kind = row.type === "net" ? null : row.kind;
-  const left = kind && part === "left" ? leftOfPlan(kind, cell) : null;
+  const left = kind && figures && part === "left" ? leftOfPlan(kind, figures) : null;
   const value = left ? left.value : part === "plan" ? cell.plan : cell.actual;
   const tone =
     value.units === 0
@@ -495,7 +501,8 @@ function FigureCell({
           : kind === "expense" &&
               part === "actual" &&
               planned &&
-              cell.actual.units > cell.plan.units
+              figures &&
+              figures.inPlan.units > figures.plan.units
             ? "negative"
             : "plain";
   return <Amount value={value} currency={ledger.currencyOf(ledger.currency)} tone={tone} bare />;

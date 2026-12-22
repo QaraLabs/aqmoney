@@ -892,6 +892,8 @@
   "plan_budget_spent": "Жұмсалды",
   "plan_budget_received": "Түсті",
   "plan_budget_left": "Қалды",
+  "plan_budget_spent_outside": "Лимиті жоқ санаттарда тағы {amount} жұмсалды.",
+  "plan_budget_received_outside": "Жоспары жоқ санаттардан тағы {amount} түсті.",
   "plan_budget_to_go": "Күтілуде",
   "plan_budget_above_plan": "Жоспардан тыс",
   "plan_budget_own": "{name}, ішкі санатсыз",

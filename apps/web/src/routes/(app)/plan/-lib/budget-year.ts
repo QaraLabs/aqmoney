@@ -17,6 +17,8 @@ import { budgetView, type BudgetGroup, type BudgetLine } from "./budget.ts";
 export interface YearCell {
   readonly plan: Money;
   readonly actual: Money;
+  /** The part of `actual` the plan covers (`BudgetLine`). */
+  readonly inPlan: Money;
   /** The plan was typed; false when it comes from planned operations (or there is none). */
   readonly locked: boolean;
   /** The month's stored row, to keep its other side on save; undefined when there is none. */
@@ -37,7 +39,7 @@ export interface YearLine {
 export interface YearSection {
   readonly kind: BreakdownKind;
   /** The side's totals per month: every category's plan, and the month's whole side as actual. */
-  readonly totals: readonly Pick<YearCell, "plan" | "actual">[];
+  readonly totals: readonly Pick<YearCell, "plan" | "actual" | "inPlan">[];
   readonly lines: readonly YearLine[];
 }
 
@@ -112,11 +114,12 @@ export function budgetYear(input: {
       const row = views[index]?.budgets.find((b) => b.tag === id);
       const own = row === undefined ? 0 : kind === "expense" ? row.outcome : row.income;
       const locked = row !== undefined && (kind === "expense" ? row.outcomeLock : row.incomeLock);
-      return { plan: money(own, input.currency), actual: zero, locked, row };
+      return { plan: money(own, input.currency), actual: zero, inPlan: zero, locked, row };
     };
     const cellOf = (line: BudgetLine): YearCell => ({
       plan: line.plan,
       actual: line.actual,
+      inPlan: line.inPlan,
       locked: line.locked,
       row: line.row,
     });
@@ -181,6 +184,7 @@ export function budgetYear(input: {
         cells: views.map((v) => ({
           plan: zero,
           actual: v.uncategorised,
+          inPlan: zero,
           locked: false,
           row: undefined,
         })),
@@ -188,7 +192,11 @@ export function budgetYear(input: {
 
     return {
       kind,
-      totals: views.map(({ view }) => ({ plan: view.plan, actual: view.actual })),
+      totals: views.map(({ view }) => ({
+        plan: view.plan,
+        actual: view.actual,
+        inPlan: view.inPlan,
+      })),
       lines,
     };
   };

@@ -58,6 +58,15 @@ describe("budget year", () => {
     expect(year.expense.totals[10]?.plan.units).toBe(toUnits(285000));
   });
 
+  it("compares each month's total with what was recorded in planned categories only", () => {
+    const nov = year.expense.totals[10];
+    const planned = year.expense.lines
+      .filter((l) => l.role !== "sum" && (l.cells[10]?.plan.units ?? 0) > 0)
+      .reduce((sum, l) => sum + (l.cells[10]?.actual.units ?? 0), 0);
+    expect(nov?.inPlan.units).toBe(planned);
+    expect(nov?.actual.units).toBeGreaterThan(planned);
+  });
+
   it("keeps a category's row in a month without a plan, at its stored plan or nothing", () => {
     const groceries = year.expense.lines.find((l) => l.id === T.groceries);
     expect(groceries?.cells[11]).toMatchObject({ plan: { units: 0 }, actual: { units: 0 } });

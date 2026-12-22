@@ -933,6 +933,8 @@
   "plan_budget_spent": "Потрачено",
   "plan_budget_received": "Получено",
   "plan_budget_left": "Осталось",
+  "plan_budget_spent_outside": "Ещё {amount} потрачено в категориях без лимита.",
+  "plan_budget_received_outside": "Ещё {amount} получено по категориям без плана.",
   "plan_budget_to_go": "Осталось получить",
   "plan_budget_above_plan": "Сверх плана",
   "plan_budget_own": "{name} без подкатегории",

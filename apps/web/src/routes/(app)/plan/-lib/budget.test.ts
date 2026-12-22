@@ -4,6 +4,7 @@ import { monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
 import { money, toUnits } from "#/lib/money.ts";
 import { monthSchema } from "#/lib/month.ts";
 import { buildRateTable } from "#/lib/rates.ts";
+import { buildBudget } from "#/shared/api/zenmoney/budgets.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 
 import { budgetRow, budgetView, leftOfPlan } from "./budget.ts";
@@ -27,7 +28,10 @@ const ctx: AnalyticsContext = {
   }),
 };
 
-const view = (kind: "expense" | "income") =>
+const sumUnits = (values: readonly { units: number }[]) =>
+  values.reduce((sum, value) => sum + value.units, 0);
+
+const view = (kind: "expense" | "income", budgets = d.budget ?? []) =>
   budgetView({
     month: NOV,
     monthStartDay: 1,
@@ -37,7 +41,7 @@ const view = (kind: "expense" | "income") =>
     tags,
     tagsById: ctx.tagsById,
     accountsById: ctx.accountsById,
-    budgets: (d.budget ?? []).filter((b) => b.date === "2026-11-01"),
+    budgets: budgets.filter((b) => b.date === "2026-11-01"),
     markers: d.reminderMarker ?? [],
     breakdown: monthBreakdown(d.transaction ?? [], NOV, kind, "category", ctx),
   });
@@ -78,11 +82,32 @@ describe("budget", () => {
   });
 
   it("reads what is left by side: overspending is negative, income short of plan is still to come", () => {
-    const short = { plan: money(100, KZT), actual: money(70, KZT) };
-    const over = { plan: money(100, KZT), actual: money(130, KZT) };
+    const short = { plan: money(100, KZT), inPlan: money(70, KZT) };
+    const over = { plan: money(100, KZT), inPlan: money(130, KZT) };
     expect(leftOfPlan("expense", short)).toEqual({ value: money(30, KZT), over: false });
     expect(leftOfPlan("expense", over)).toEqual({ value: money(-30, KZT), over: true });
     expect(leftOfPlan("income", short)).toEqual({ value: money(30, KZT), over: false });
     expect(leftOfPlan("income", over)).toEqual({ value: money(30, KZT), over: true });
+  });
+
+  it("counts against the plans only what was recorded in the categories that have one", () => {
+    const { groups, inPlan, actual } = view("expense");
+    const line = (id: string) =>
+      groups.flatMap((g) => [g, ...g.lines]).find((l) => l.tag.id === id)?.inPlan.units ?? 0;
+    // food has plans on two of its subcategories, home on rent alone
+    const food = groups.find((g) => g.tag.id === T.food);
+    expect(food?.inPlan.units).toBe(line(T.groceries) + line(T.cafe));
+    expect(inPlan.units).toBe(sumUnits(groups.map((g) => g.inPlan)));
+    expect(inPlan.units).toBeLessThan(actual.units);
+    for (const group of groups.filter((g) => g.plan.units === 0))
+      expect(group.inPlan.units).toBe(0);
+  });
+
+  it("lets a plan on a category cover everything under it", () => {
+    const budgets = [
+      buildBudget({ month: NOV, tag: T.food, outcome: money(90000, KZT) }, { user: 1 }),
+    ].map((b) => ({ ...b, outcomeLock: true }));
+    const food = view("expense", budgets).groups.find((g) => g.tag.id === T.food);
+    expect(food?.inPlan).toEqual(food?.actual);
   });
 });
