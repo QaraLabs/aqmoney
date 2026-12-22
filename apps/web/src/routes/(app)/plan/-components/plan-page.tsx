@@ -35,7 +35,7 @@ import { m } from "#/shared/i18n/messages.js";
 import { agendaOf } from "../-lib/agenda.ts";
 import { BudgetCard } from "./budget-card.tsx";
 import { BudgetTable } from "./budget-table.tsx";
-import { PlanTrajectoryChart } from "./plan-trajectory-chart.tsx";
+import { PlanTrajectoryChart, SafeToSpendCard } from "./plan-trajectory-chart.tsx";
 import { ScheduleCalendarButton } from "./schedule-calendar.tsx";
 import { Schedule } from "./schedule.tsx";
 
@@ -157,7 +157,11 @@ function Plans({ ledger }: { ledger: Ledger }) {
         {!scheduled && view !== "year" && (
           <CustomizeBlocks
             page="plan"
-            labels={{ trajectory: m.plan_trajectory_title(), budget: m.plan_budget() }}
+            labels={{
+              safe: m.plan_safe(),
+              budget: m.plan_budget(),
+              trajectory: m.plan_trajectory_title(),
+            }}
           />
         )}
       </PageHeader>
@@ -182,6 +186,7 @@ function Plans({ ledger }: { ledger: Ledger }) {
             <PageBlocks
               page="plan"
               blocks={{
+                safe: !narrowed && <SafeToSpendCard ledger={ledger} base={base} month={month} />,
                 trajectory: !narrowed && (
                   <PlanTrajectoryChart ledger={ledger} base={base} month={month} />
                 ),

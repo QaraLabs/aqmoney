@@ -1,4 +1,6 @@
+import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
+import { cn } from "cn";
 import { useMemo, useState } from "react";
 
 import { ArchivedToggle } from "#/components/archived-toggle.tsx";
@@ -13,9 +15,11 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import { monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
 import { categoryColor } from "#/lib/category.ts";
 import { currencyFormat } from "#/lib/device-preferences.ts";
+import { formatPercent } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { amountInputText, formatMoney, subtractMoney } from "#/lib/money.ts";
+import { formatMoney, negate, subtractMoney } from "#/lib/money.ts";
 import { currentMonth, isoDate, monthRange, type Month } from "#/lib/month.ts";
+import { monthToSearch } from "#/lib/period.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
@@ -97,13 +101,6 @@ export function BudgetCard({
         .map((group) => ({ ...group, lines: group.lines.filter((l) => l.actual.units !== 0) }))
     : view.groups;
   const archived = groups.some((g) => g.tag.archive || g.lines.some((line) => line.tag.archive));
-  // every plan field is as wide as the longest plan, so the fields and bars line up
-  const chars = Math.max(
-    0,
-    ...view.groups
-      .flatMap((group) => [group, ...group.lines])
-      .map((line) => amountInputText(line.plan.units, locale).length),
-  );
 
   return (
     <Card>
@@ -185,7 +182,6 @@ export function BudgetCard({
                     editable={!filtered && group.lines.length === 0}
                     // plans on some subcategories say nothing of the category's whole sum
                     planned={!filtered && group.inPlan.units === group.actual.units}
-                    chars={chars}
                     pace={pace}
                   />
                 )}
@@ -204,7 +200,6 @@ export function BudgetCard({
                         kind={kind}
                         editable={!filtered}
                         planned={!filtered}
-                        chars={chars}
                         pace={pace}
                         own={line.tag.id === group.tag.id}
                       />
@@ -220,7 +215,8 @@ export function BudgetCard({
   );
 }
 
-// One category: its chip and name, the bar, spent of planned, and the plan field.
+// One category: its chip and name, what was spent of its limit (typed in place), the bar, and what is
+// left of it or how far over it is.
 function BudgetRow({
   line,
   ledger,
@@ -228,7 +224,6 @@ function BudgetRow({
   kind,
   editable,
   planned,
-  chars,
   pace,
   own = false,
 }: {
@@ -240,20 +235,21 @@ function BudgetRow({
   editable: boolean;
   /** What it took is measured against its plan. */
   planned: boolean;
-  /** The width every plan field in the card makes room for (`PlanField`). */
-  chars: number;
   /** Today's position in the current month (0–100), or undefined for other months. */
   pace: number | undefined;
   /** The category's own part, beside its subcategories. */
   own?: boolean;
 }) {
+  const locale = useSelector(localeAtom);
+  const format = useSelector(currencyFormat.atom);
   const currency = ledger.currencyOf(ledger.currency);
-  const share = usedShare(line);
+  const share = planned ? usedShare(line) : null;
   const over = share !== null && share > 1 && kind === "expense";
+  const left = leftOfPlan(kind, line).value;
   const name = own ? m.plan_budget_own({ name: line.tag.title }) : line.tag.title;
 
   return (
-    <div className="flex items-center gap-3">
+    <div className={cn("flex gap-3", share === null ? "items-center" : "items-start")}>
       {!own && (
         <IconChip
           size={line.tag.parent === null ? undefined : "sm"}
@@ -262,51 +258,94 @@ function BudgetRow({
           <CategoryGlyph tag={line.tag} tagsById={ledger.tagsById} label={line.tag.title} />
         </IconChip>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <div className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate">
-            {name}
-            {line.tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-h-7 items-center gap-1">
+          <span className="flex min-w-0 flex-1">
+            <Link
+              to="/transactions"
+              search={{
+                categories: [line.tag.id],
+                ...monthToSearch(month, ledger.user.monthStartDay),
+              }}
+              className="truncate rounded-md outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              {name}
+              {line.tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
+            </Link>
           </span>
-          <span className="shrink-0 type-label text-muted-foreground tabular-nums">
-            <Amount
-              value={line.actual}
-              currency={currency}
-              size="label"
-              tone={over ? "negative" : "muted"}
+          <Amount value={line.actual} currency={currency} tone={over ? "negative" : "plain"} />
+          {planned && line.plan.units > 0 && (
+            <span aria-hidden className="type-label text-muted-foreground">
+              /
+            </span>
+          )}
+          {editable ? (
+            <PlanField
+              variant="quiet"
+              plan={line.plan}
+              locked={line.locked}
+              row={line.row}
+              month={month}
+              tag={line.tag.id}
+              kind={kind}
+              user={ledger.user.id}
+              label={m.plan_budget_field({ name })}
+              className="-mr-2 -ml-1 shrink-0"
             />
-            {planned && line.plan.units > 0 && (
-              <>
-                {" / "}
-                <Amount value={line.plan} currency={currency} size="label" tone="muted" />
-              </>
-            )}
-          </span>
+          ) : (
+            planned &&
+            line.plan.units > 0 && (
+              <Amount value={line.plan} currency={currency} size="label" tone="muted" />
+            )
+          )}
         </div>
-        {planned && (
-          <Progress
-            value={share === null ? 0 : Math.min(share, 1) * 100}
-            marker={line.plan.units > 0 ? pace : undefined}
-            markerLabel={m.plan_pace_today()}
-            tone={over ? "negative" : "default"}
-            aria-label={m.plan_budget_progress({ name })}
-          />
+        {share !== null && <LimitBar share={share} over={over} pace={pace} name={name} />}
+        {share !== null && kind === "expense" && left.units !== 0 && (
+          <p className={over ? "type-label text-negative" : "type-label text-muted-foreground"}>
+            {over
+              ? m.plan_budget_row_over({
+                  amount: formatMoney(negate(left), currency, locale, { format }),
+                })
+              : m.plan_budget_row_left({ amount: formatMoney(left, currency, locale, { format }) })}
+          </p>
         )}
       </div>
-      {editable && (
-        <PlanField
-          plan={line.plan}
-          locked={line.locked}
-          row={line.row}
-          month={month}
-          tag={line.tag.id}
-          kind={kind}
-          user={ledger.user.id}
-          label={m.plan_budget_field({ name })}
-          chars={chars}
-          className="shrink-0"
-        />
-      )}
+    </div>
+  );
+}
+
+// The whole bar is the limit; past it, the whole bar is what was spent, the part over it in red.
+function LimitBar({
+  share,
+  over,
+  pace,
+  name,
+}: {
+  share: number;
+  over: boolean;
+  pace: number | undefined;
+  name: string;
+}) {
+  const locale = useSelector(localeAtom);
+  if (!over)
+    return (
+      <Progress
+        value={Math.min(share, 1) * 100}
+        marker={pace}
+        markerLabel={m.plan_pace_today()}
+        aria-label={m.plan_budget_progress({ name })}
+      />
+    );
+  return (
+    <div
+      role="progressbar"
+      aria-label={m.plan_budget_progress({ name })}
+      aria-valuenow={100}
+      aria-valuetext={formatPercent(share, locale)}
+      className="flex h-3 gap-0.5 overflow-hidden rounded-full"
+    >
+      <span className="bg-primary" style={{ width: `${100 / share}%` }} />
+      <span className="flex-1 bg-negative" />
     </div>
   );
 }

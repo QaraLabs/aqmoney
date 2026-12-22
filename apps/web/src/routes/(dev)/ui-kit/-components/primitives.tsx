@@ -336,7 +336,7 @@ export function Primitives() {
           caption="Every field state. In an input group the group is the field: its hover wash runs under the addons, edge to edge."
         >
           <StateMatrix
-            rows={["input", "cell", "input group"] as const}
+            rows={["input", "cell", "quiet", "input group"] as const}
             states={fieldStates}
             render={(row, state) =>
               row === "input" ? (
@@ -346,9 +346,9 @@ export function Primitives() {
                   aria-invalid={state === "invalid" || undefined}
                   {...previewState(state)}
                 />
-              ) : row === "cell" ? (
+              ) : row === "cell" || row === "quiet" ? (
                 <Input
-                  variant="cell"
+                  variant={row}
                   className="w-28"
                   aria-label="Plan"
                   defaultValue="60 000"

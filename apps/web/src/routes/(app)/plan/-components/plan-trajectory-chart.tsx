@@ -38,12 +38,14 @@ import { localeAtom } from "#/lib/locale.ts";
 import { fromUnits, sumMoney, type Money } from "#/lib/money.ts";
 import { currentMonth, isoDate, monthRange, type Month } from "#/lib/month.ts";
 import { periodEnd } from "#/lib/period-end.ts";
+import { safeToSpend } from "#/lib/safe-to-spend.ts";
 import { convertAt, eachDay, shiftDate } from "#/lib/rates.ts";
 import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { SafeCard } from "./safe-card.tsx";
 import { plannedByDay, spendingByDay } from "../../overview/-lib/spending.ts";
 
 interface TrajectoryPoint {
@@ -59,21 +61,16 @@ interface TrajectoryPoint {
 
 const PLAN_DASH = "3 4";
 
-// Monthly plan trajectory (burn-up): solid actual income and spending up to today, continuing as
-// dotted lines through the rest of the month from planned operations and remaining category budgets,
-// paired with the balance projected at month end.
-export function PlanTrajectoryChart({
-  ledger,
-  base,
-  month,
-}: {
+interface TrajectoryProps {
   ledger: Ledger;
   base: Instrument;
   month: Month;
-}) {
-  const locale = useSelector(localeAtom);
-  // the projected balance hides with the cards and accounts it starts from
-  const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("accounts"));
+}
+
+// Monthly plan trajectory (burn-up): solid actual income and spending up to today, continuing as
+// dotted lines through the rest of the month from planned operations and remaining category budgets,
+// paired with the balance projected at month end.
+function useTrajectory({ ledger, base, month }: TrajectoryProps) {
   const today = isoDate(new Date());
   const startDay = ledger.user.monthStartDay;
   const isCurrent = month === currentMonth(startDay);
@@ -179,8 +176,35 @@ export function PlanTrajectoryChart({
       todayDay: isCurrent ? actualPoints.at(-1)?.day : undefined,
       spentSoFar,
       stillPlanned,
+      figures: isCurrent
+        ? safeToSpend({ received: runningIncome, spent: spentSoFar, ahead: plannedDays })
+        : null,
+      last: shiftDate(range.to, -1),
     };
   }, [transactions, markers, budgets, month, startDay, today, ctx, isCurrent]);
+  return { series, end, isCurrent };
+}
+
+/** The month running now only: another has nothing left to spend. */
+export function SafeToSpendCard(props: TrajectoryProps) {
+  const locale = useSelector(localeAtom);
+  const { series } = useTrajectory(props);
+  if (!series?.figures) return null;
+  return (
+    <SafeCard
+      figures={series.figures}
+      until={formatShortDate(series.last, locale)}
+      currency={props.ledger.currencyOf(props.ledger.currency)}
+    />
+  );
+}
+
+export function PlanTrajectoryChart(props: TrajectoryProps) {
+  const { ledger } = props;
+  const locale = useSelector(localeAtom);
+  // the projected balance hides with the cards and accounts it starts from
+  const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("accounts"));
+  const { series, end, isCurrent } = useTrajectory(props);
 
   const currency = ledger.currencyOf(ledger.currency);
   const definition = useMemo(() => {
@@ -312,25 +336,16 @@ export function PlanTrajectoryChart({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <div>
-            <dt className="type-label text-muted-foreground">{m.plan_spent_so_far()}</dt>
-            <dd>
-              <Amount value={series.spentSoFar} currency={currency} size="title" />
-            </dd>
-          </div>
-          <div>
-            <dt className="type-label text-muted-foreground">{m.plan_still_in_plans()}</dt>
-            <dd>
-              <Amount
-                value={series.stillPlanned}
-                currency={currency}
-                tone="transfer"
-                size="title"
-              />
-            </dd>
-          </div>
+          {!isCurrent && (
+            <div>
+              <dt className="type-label text-muted-foreground">{m.plan_spent_so_far()}</dt>
+              <dd>
+                <Amount value={series.spentSoFar} currency={currency} size="title" />
+              </dd>
+            </div>
+          )}
           {end && (
-            <div className="col-span-2 rounded-xl bg-muted px-3 py-2 sm:col-span-1">
+            <div>
               <dt className="type-label text-muted-foreground">{m.period_end_title()}</dt>
               <dd>
                 <Amount
