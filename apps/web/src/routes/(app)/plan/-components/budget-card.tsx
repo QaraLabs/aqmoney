@@ -12,8 +12,9 @@ import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
 import { categoryColor } from "#/lib/category.ts";
+import { currencyFormat } from "#/lib/device-preferences.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { amountInputText } from "#/lib/money.ts";
+import { amountInputText, formatMoney, subtractMoney } from "#/lib/money.ts";
 import { currentMonth, isoDate, monthRange, type Month } from "#/lib/month.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 import type { TransactionFilters } from "#/lib/transaction-filters.ts";
@@ -62,6 +63,7 @@ export function BudgetCard({
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers().data;
   const locale = useSelector(localeAtom);
+  const format = useSelector(currencyFormat.atom);
 
   const view = useMemo(
     () =>
@@ -86,6 +88,8 @@ export function BudgetCard({
   if (!view) return null;
   const currency = ledger.currencyOf(ledger.currency);
   const left = leftOfPlan(kind, view);
+  const outside = subtractMoney(view.actual, view.inPlan);
+  const outsideText = formatMoney(outside, currency, locale, { format });
   // without its plan, a category with nothing recorded has nothing to say
   const groups = filtered
     ? view.groups
@@ -131,7 +135,11 @@ export function BudgetCard({
               {kind === "expense" ? m.plan_budget_spent() : m.plan_budget_received()}
             </dt>
             <dd>
-              <Amount value={view.actual} currency={currency} size="title" />
+              <Amount
+                value={filtered ? view.actual : view.inPlan}
+                currency={currency}
+                size="title"
+              />
             </dd>
           </div>
           {!filtered && (
@@ -154,6 +162,13 @@ export function BudgetCard({
             </div>
           )}
         </dl>
+        {!filtered && outside.units > 0 && (
+          <p className="-mt-3 type-label text-muted-foreground">
+            {kind === "expense"
+              ? m.plan_budget_spent_outside({ amount: outsideText })
+              : m.plan_budget_received_outside({ amount: outsideText })}
+          </p>
+        )}
         <div className="flex flex-col gap-5">
           {groups.map((group) => {
             const showGroup = showArchived || !group.tag.archive;
@@ -168,7 +183,8 @@ export function BudgetCard({
                     month={month}
                     kind={kind}
                     editable={!filtered && group.lines.length === 0}
-                    planned={!filtered}
+                    // plans on some subcategories say nothing of the category's whole sum
+                    planned={!filtered && group.inPlan.units === group.actual.units}
                     chars={chars}
                     pace={pace}
                   />
@@ -259,7 +275,7 @@ function BudgetRow({
               size="label"
               tone={over ? "negative" : "muted"}
             />
-            {line.plan.units > 0 && (
+            {planned && line.plan.units > 0 && (
               <>
                 {" / "}
                 <Amount value={line.plan} currency={currency} size="label" tone="muted" />

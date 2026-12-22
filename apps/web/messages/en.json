@@ -892,6 +892,8 @@
   "plan_budget_spent": "Spent",
   "plan_budget_received": "Received",
   "plan_budget_left": "Left",
+  "plan_budget_spent_outside": "Another {amount} was spent in categories without a limit.",
+  "plan_budget_received_outside": "Another {amount} came in from categories without a plan.",
   "plan_budget_to_go": "To go",
   "plan_budget_above_plan": "Above plan",
   "plan_budget_own": "{name}, not in a subcategory",

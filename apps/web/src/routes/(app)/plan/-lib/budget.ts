@@ -30,6 +30,11 @@ export interface BudgetLine {
   readonly tag: Tag;
   readonly plan: Money;
   readonly actual: Money;
+  /**
+   * The part of `actual` the plan covers, the only part it can be compared with: nothing without a
+   * plan, and in a category with plans on some subcategories only what was recorded in those.
+   */
+  readonly inPlan: Money;
   /** The plan was typed; false when it comes from planned operations (or there is none). */
   readonly locked: boolean;
   /** The row as stored, to keep its other side on save; undefined when there is none. */
@@ -44,6 +49,8 @@ export interface BudgetGroup extends BudgetLine {
 export interface BudgetView {
   readonly groups: readonly BudgetGroup[];
   readonly plan: Money;
+  /** What was recorded in the categories that have a plan. */
+  readonly inPlan: Money;
   /** The month's whole side, uncategorised included. */
   readonly actual: Money;
 }
@@ -97,7 +104,7 @@ export function budgetView(input: {
     const plan = locked
       ? money(own, currency)
       : sumMoney(currency, [money(own, currency), ...(planned.get(tag.id) ?? [])]);
-    return { tag, plan, actual, locked, row };
+    return { tag, plan, actual, inPlan: plan.units > 0 ? actual : zero, locked, row };
   };
 
   const groups = input.tags
@@ -113,6 +120,7 @@ export function budgetView(input: {
       const self = line(top, actualOf(top.id));
       const lines =
         children.length === 0 ? [] : [...children.map((c) => line(c, actualOf(c.id))), self];
+      const total = recorded?.total ?? zero;
       return {
         ...self,
         plan:
@@ -122,7 +130,15 @@ export function budgetView(input: {
                 currency,
                 lines.map((l) => l.plan),
               ),
-        actual: recorded?.total ?? zero,
+        actual: total,
+        // a plan on the category itself covers everything under it
+        inPlan:
+          self.plan.units > 0
+            ? total
+            : sumMoney(
+                currency,
+                lines.map((l) => l.inPlan),
+              ),
         lines,
       };
     })
@@ -139,6 +155,10 @@ export function budgetView(input: {
     plan: sumMoney(
       currency,
       groups.map((g) => g.plan),
+    ),
+    inPlan: sumMoney(
+      currency,
+      groups.map((g) => g.inPlan),
     ),
     actual: input.breakdown.total,
   };
@@ -184,8 +204,8 @@ export function copiedRow(
 }
 
 /** The share of the plan used, for the bar; null with no plan. */
-export const usedShare = (line: Pick<BudgetLine, "plan" | "actual">): number | null =>
-  line.plan.units <= 0 ? null : Math.max(0, line.actual.units) / line.plan.units;
+export const usedShare = (line: Pick<BudgetLine, "plan" | "inPlan">): number | null =>
+  line.plan.units <= 0 ? null : Math.max(0, line.inPlan.units) / line.plan.units;
 
 /**
  * What is left of a plan, read by side. An expense's is the plan less what was spent, negative and
@@ -194,9 +214,9 @@ export const usedShare = (line: Pick<BudgetLine, "plan" | "actual">): number | n
  */
 export function leftOfPlan(
   kind: BreakdownKind,
-  line: Pick<BudgetLine, "plan" | "actual">,
+  line: Pick<BudgetLine, "plan" | "inPlan">,
 ): { readonly value: Money; readonly over: boolean } {
-  const left = subtractMoney(line.plan, line.actual);
+  const left = subtractMoney(line.plan, line.inPlan);
   const over = left.units < 0;
   return { value: kind === "income" && over ? negate(left) : left, over };
 }
