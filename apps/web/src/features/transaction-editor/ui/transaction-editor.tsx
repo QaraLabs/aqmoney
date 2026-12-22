@@ -94,14 +94,12 @@ import { toast } from "#/components/ui/toast.tsx";
 import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { categorySide, isUndated } from "#/lib/ledger.ts";
 import { currencyFormat, hiddenGroups, transactionAccount } from "#/lib/device-preferences.ts";
 import { formatDate, formatDateTime, formatTime } from "#/lib/format-date.ts";
 import type { KeypadKey } from "#/lib/keypad.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { foldPayee, payeeMatch, websiteDomain } from "#/lib/merchant-usage.ts";
 import {
   amountInputText,
   decimalMark,
@@ -117,11 +115,9 @@ import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
 import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import {
-  useReceiptDetails,
   useRestoreTransaction,
   useSaveTransactionWithPayee,
   useTransaction,
-  useTransactions,
   type Transaction,
 } from "#/shared/api/zenmoney/transactions.ts";
 import { useSavePlan, type ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
@@ -138,7 +134,6 @@ import {
   newValues,
   originalCurrency,
   payeeOf,
-  payeeValue,
   suggestedCharged,
   suggestedReceived,
   toDraft,
@@ -153,7 +148,7 @@ import { canSplit } from "../lib/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
 import { EditorCategories } from "./editor-categories.tsx";
 import { EditorDebtSide, EditorKind } from "./editor-kind.tsx";
-import { frequentAccounts, payeeScores, suggestCategories } from "../lib/suggest.ts";
+import { labelOf, useSuggestions } from "../lib/use-suggestions.ts";
 import { ReceiptScanner } from "./receipt-scanner.tsx";
 import { ReceiptDialog, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
 import { SplitDialog } from "./split-dialog.tsx";
@@ -185,12 +180,6 @@ export function problemMessage(problem: EditorProblem): string {
 const categoriesBlock = "flex flex-col gap-1 py-1 max-sm:px-4 max-sm:py-3";
 /** The amount every kind starts with: what the keypad types in first. */
 const AMOUNT_ID = "editor-amount";
-/** As many suggestions as the pills can ever show. */
-const SUGGESTIONS = 8;
-/** History older than a year no longer says what the reader buys: its votes have faded to nothing. */
-const suggestionsSince = (now: Date) =>
-  new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
-
 /** Whether a typed amount is a sum to work out rather than a plain number. */
 const isExpression = (text: string) => /[+\-−*/×÷()]/.test(text.trim().replace(/^[-−]/, ""));
 
@@ -513,128 +502,28 @@ function EditorForm({
     [ledger, side, values.categories, locale],
   );
 
-  // the pills under the amount: this reader's usual categories, re-ranked by what has been typed
   const now = useMemo(() => new Date(), []);
-  const history = useTransactions({ from: isoDate(suggestionsSince(now)) }).data;
-  // a shop's last receipt may be older than what the reader still buys
-  const everything = useTransactions().data;
   const typed = evaluateAmount(values.amount);
-  const [payeeQuery, setPayeeQuery] = useState("");
-  const query = payeeQuery.trim();
-  const payeeLabel = values.payee.startsWith("merchant:")
-    ? ledger.merchantsById.get(values.payee.slice("merchant:".length))?.title
-    : values.payee.slice("payee:".length);
-  const context = useMemo(
-    () => ({
-      kind: side === "income" || side === "expense" ? side : ("debt" as const),
-      amount: typed !== null && typed > 0 ? { units: typed, instrument: amountInstrument } : null,
-      account: values.account,
-      today: now,
-    }),
-    [side, typed, amountInstrument, values.account, now],
-  );
-  const suggestionPayee = query && query !== payeeLabel ? payeeValue.text(query) : values.payee;
-  const likely = useMemo(
-    () =>
-      history && (side === "expense" || side === "income")
-        ? suggestCategories(history, ledger, { ...context, payee: suggestionPayee }, SUGGESTIONS)
-        : [],
-    [history, ledger, side, context, suggestionPayee],
-  );
-  const category = values.categories[0];
-  // the accounts this payee or category usually goes through, for the account list to lead with
-  const usual = useMemo(
-    () =>
-      history && (kind === "expense" || kind === "income")
-        ? frequentAccounts(
-            history,
-            ledger,
-            { kind, today: now },
-            { payee: suggestionPayee, category },
-          )
-        : [],
-    [history, ledger, kind, now, suggestionPayee, category],
-  );
-  const scores = useMemo(
-    () => payeeScores(history ?? [], ledger, context, category),
-    [history, ledger, context, category],
-  );
+  const {
+    everything,
+    isPerson,
+    likely,
+    payeeDomain,
+    payeeItems,
+    payees,
+    setPayeeQuery,
+    suggestedPayee,
+    usual,
+  } = useSuggestions({
+    ledger,
+    values,
+    side,
+    amount: typed !== null && typed > 0 ? { units: typed, instrument: amountInstrument } : null,
+    receiptCode: receipt?.code ?? null,
+    now,
+  });
   const today = isoDate(now);
   const yesterday = isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
-
-  const payees = useMemo(() => {
-    const list = ledger.merchants
-      .map((merchant) => ({ value: payeeValue.merchant(merchant.id), label: merchant.title }))
-      .sort((a, b) => a.label.localeCompare(b.label, locale));
-    if (values.payee.startsWith("payee:")) {
-      list.unshift({ value: values.payee, label: values.payee.slice("payee:".length) });
-    }
-    return list;
-  }, [ledger, values.payee, locale]);
-
-  // The payee list as the reader types. A payee is found by its name first, then by how the bank
-  // words it on its transactions; a name that is neither is offered as a new one, last, so Enter
-  // takes a match. With nothing typed the ones that fit the kind come first: people owed for a
-  // debt, everyone else otherwise.
-  const { usage } = useMerchantUsage(ledger);
-  const usageOf = (value: string) =>
-    value.startsWith("merchant:") ? usage.get(value.slice("merchant:".length)) : undefined;
-  /** A payee only ever named on debts, or a name typed for one: drawn as a person. */
-  const isPerson = (value: string) => {
-    const used = usageOf(value);
-    return used ? used.person && !used.place : debt;
-  };
-  const payeeItems = useMemo(() => {
-    // The field displays the selected name until the reader types over it.
-    const folded = foldPayee(query);
-    const words = query === payeeLabel ? [] : folded.split(" ").filter(Boolean);
-    const score = (value: string) => scores.get(value.slice("merchant:".length)) ?? 0;
-    const byScore = (a: string, b: string) => score(b) - score(a);
-    if (words.length === 0) {
-      // Keep the current payee first, then favor the payees that fit this transaction.
-      const fits = (value: string) =>
-        !value.startsWith("merchant:") ||
-        (debt ? usageOf(value)?.person === true : !isPerson(value));
-      return payees
-        .map((p) => p.value)
-        .sort(
-          (a, b) =>
-            Number(b === values.payee) - Number(a === values.payee) ||
-            Number(fits(b)) - Number(fits(a)) ||
-            byScore(a, b),
-        );
-    }
-    const matches = payees
-      .flatMap((p) => {
-        const rank = payeeMatch(p.label, usageOf(p.value), words);
-        if (rank === null) return [];
-        return [{ value: p.value, rank, exact: foldPayee(p.label) === folded }];
-      })
-      .sort(
-        (a, b) => Number(b.exact) - Number(a.exact) || a.rank - b.rank || byScore(a.value, b.value),
-      );
-    const matched = matches.map((match) => match.value);
-    return matches[0]?.exact ? matched : [...matched, payeeValue.text(query)];
-  }, [payees, query, payeeLabel, values.payee, usage, debt, scores]);
-  // the seller a receipt names, by its legal name; the items under the form come with it
-  const seller = useReceiptDetails(receipt?.code ?? null).data?.payee?.trim();
-  /** One-tap suggested payee when the field is blank: a receipt's seller, else the likeliest here. */
-  const suggestedPayee = useMemo(() => {
-    if (debt || values.payee || query) return null;
-    if (receipt) {
-      if (!seller) return null;
-      const known = payees.find((p) => foldPayee(p.label) === foldPayee(seller));
-      return known ?? { value: payeeValue.text(seller), label: seller };
-    }
-    const top = payeeItems.find(
-      (id) => id.startsWith("merchant:") && (scores.get(id.slice("merchant:".length)) ?? 0) > 0,
-    );
-    return top ? { value: top, label: labelOf(payees, top) } : null;
-  }, [debt, values.payee, query, receipt, seller, payeeItems, scores, payees]);
-
-  /** The website a payee option's logo comes from: the record's, or one a typed text names. */
-  const payeeDomain = (value: string) =>
-    value.startsWith("merchant:") ? usageOf(value)?.domain : websiteDomain(labelOf(payees, value));
 
   /** What the edit leaves on an account, muted at its row's end; dots when its group is hidden. */
   const balanceAfterOn = (accountId: string) => {
@@ -1803,13 +1692,3 @@ const repeatLabel: Record<Repeat, () => string> = {
   month: m.plan_repeat_month,
   year: m.plan_repeat_year,
 };
-
-interface Option {
-  value: string;
-  label: string;
-}
-
-/** An option's label; a payee typed by hand (`payee:<text>`) is its own text. */
-const labelOf = (options: readonly Option[], value: string) =>
-  options.find((option) => option.value === value)?.label ??
-  (value.startsWith("payee:") ? value.slice("payee:".length) : "");
