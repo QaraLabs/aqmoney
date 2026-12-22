@@ -1,6 +1,6 @@
 # Deploying your own
 
-The app runs on Cloudflare's free plan as one Worker, `aqmoney`. [Alchemy](https://alchemy.run) deploys it from `apps/web/alchemy.run.ts`; what the Worker is (its entry, compatibility settings, routing and the receipt rate limit) lives in `apps/web/worker.config.ts`, which `vp dev` and `vp build` read too. `.github/workflows/deploy-web.yml` deploys `main` to production and uploads every pull request as a preview (or, run by hand, the chosen branch) at `https://<branch>-aqmoney.<your-subdomain>.workers.dev`.
+The app runs on Cloudflare's free plan as one Worker, `aqmoney`. [Alchemy](https://alchemy.run) deploys it from `apps/web/alchemy.run.ts`; what the Worker is (its entry, compatibility settings, routing and the receipt rate limit) lives in `apps/web/worker.config.ts`, which `vp dev` and `vp build` read too. `.github/workflows/deploy-web.yml` deploys `main` to production, once the checks in `ci.yml` pass, and uploads every pull request as a preview (or, run by hand, the chosen branch) at `https://<branch>-aqmoney.<your-subdomain>.workers.dev`.
 
 Alchemy keeps what it deployed in a state store inside the Cloudflare account, created on the first deploy. CI and a maintainer's machine therefore see the same state. The stage `prod` is the Worker itself. Any other stage is a pull request's preview: a version of the production Worker that takes no traffic, named after the branch. Deploy `prod` once before the first preview.
 
