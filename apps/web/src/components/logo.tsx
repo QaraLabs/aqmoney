@@ -4,6 +4,13 @@ import { cn } from "cn";
 // points. Two are the logo gold, which does not change with the theme, and two the text colour,
 // with no tile behind it. The view box is the mark's own bounds, a square, so a height class sizes
 // the whole mark and nothing is cut.
+/** The petals' paths, for a picture drawn outside the DOM. */
+export const LOGO_VIEW = { origin: 16, size: 68 } as const;
+export const GOLD_PETALS =
+  "M46 46H31A15 15 0 0 1 16 31A15 15 0 0 1 31 16A15 15 0 0 1 46 31ZM54 54H69A15 15 0 0 1 84 69A15 15 0 0 1 69 84A15 15 0 0 1 54 69Z";
+export const INK_PETALS =
+  "M54 46V31A15 15 0 0 1 69 16A15 15 0 0 1 84 31A15 15 0 0 1 69 46ZM46 54V69A15 15 0 0 1 31 84A15 15 0 0 1 16 69A15 15 0 0 1 31 54Z";
+
 function Logo({ className, ...props }: React.ComponentProps<"svg">) {
   return (
     <svg
@@ -13,14 +20,8 @@ function Logo({ className, ...props }: React.ComponentProps<"svg">) {
       className={cn("h-5 w-auto shrink-0", className)}
       {...props}
     >
-      <path
-        className="fill-brand"
-        d="M46 46H31A15 15 0 0 1 16 31A15 15 0 0 1 31 16A15 15 0 0 1 46 31ZM54 54H69A15 15 0 0 1 84 69A15 15 0 0 1 69 84A15 15 0 0 1 54 69Z"
-      />
-      <path
-        className="fill-foreground"
-        d="M54 46V31A15 15 0 0 1 69 16A15 15 0 0 1 84 31A15 15 0 0 1 69 46ZM46 54V69A15 15 0 0 1 31 84A15 15 0 0 1 16 69A15 15 0 0 1 31 54Z"
-      />
+      <path className="fill-brand" d={GOLD_PETALS} />
+      <path className="fill-foreground" d={INK_PETALS} />
     </svg>
   );
 }

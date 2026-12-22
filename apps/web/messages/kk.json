@@ -1257,5 +1257,63 @@
   "banks_files_description": "Оны банк қосымшасынан жүктеп алыңыз. Сервер файлды оқиды, бірақ сақтамайды.",
   "account_digits": "Картаның не шоттың соңғы 4 саны",
   "account_digits_description": "Банкті синхрондау бұл шотты сол арқылы табады. Бірнешеуін үтірмен бөліңіз.",
-  "account_digits_invalid": "Әрқайсысына төрт сан енгізіңіз"
+  "account_digits_invalid": "Әрқайсысына төрт сан енгізіңіз",
+  "wrapped_title": "{year} қорытындысы",
+  "wrapped_progress": "{total} карточканың {current}-сі",
+  "wrapped_next": "Келесі карточка",
+  "wrapped_previous": "Алдыңғы карточка",
+  "wrapped_you_kept": "Бір жылда сақтап қалғаныңыз",
+  "wrapped_overspent": "Табыстан артық жұмсағаныңыз",
+  "wrapped_even": "Қанша тапсаңыз, сонша жұмсадыңыз",
+  "wrapped_earned": "Табылды",
+  "wrapped_spent": "Жұмсалды",
+  "wrapped_kept": "Сақталды",
+  "wrapped_compared": "{year} жылмен салыстырғанда",
+  "wrapped_compared_days": "{year} жылдың осы күндерімен салыстырғанда",
+  "wrapped_category": "Ең көп жұмсаған санатыңыз",
+  "wrapped_category_share": "Шығыстардағы үлесі",
+  "wrapped_category_before": "{year} жылғы үлесі",
+  "wrapped_payee": "Сүйікті орныңыз",
+  "wrapped_visits": "Барған саны",
+  "wrapped_average": "Орташа чек",
+  "wrapped_purchase": "Ең ірі сатып алуыңыз",
+  "wrapped_busiest": "Ең көп жұмсалған ай",
+  "wrapped_quietest": "Ең тыныш ай: {month}",
+  "wrapped_weekday": "Ең көп сатып алатын күніңіз",
+  "wrapped_weekday_count": "Сол күнгі сатып алулар",
+  "wrapped_quiet_run": "Шығынсыз ең ұзақ кезең",
+  "wrapped_worth_up": "Капиталыңыздың өсімі",
+  "wrapped_worth_down": "Капиталыңыздың азаюы",
+  "wrapped_worth_changed": "Капиталыңыздың өзгеруі",
+  "wrapped_worth_on": "{date}",
+  "wrapped_summary": "{year} жылыңыз сандармен",
+  "wrapped_top_category": "Басты санат",
+  "wrapped_hide_amounts": "Сомаларды жасыру",
+  "wrapped_save_image": "Сурет етіп сақтау",
+  "wrapped_save_failed": "Сурет жасау мүмкін болмады",
+  "wrapped_empty_title": "{year} жылы қорытындылайтын ештеңе жоқ",
+  "wrapped_empty_description": "Онда әзірге кіріс те, шығыс та жоқ.",
+  "wrapped_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} күн",
+        "countPlural=*": "{count} күн"
+      }
+    }
+  ],
+  "wrapped_cover": "Жылыңыз ақшамен",
+  "wrapped_cover_hint": "Түртіңіз, сырғытыңыз немесе көрсеткілерді басыңыз",
+  "wrapped_kept_share": "Табыстағы үлесі",
+  "wrapped_times": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} әдеттегі сатып алуға тең",
+        "countPlural=*": "{count} әдеттегі сатып алуға тең"
+      }
+    }
+  ]
 }

@@ -1257,5 +1257,63 @@
   "banks_files_description": "Download it in your bank’s app. The server reads the file and does not keep it.",
   "account_digits": "Last 4 digits of the card or account",
   "account_digits_description": "Bank sync finds this account by them. Separate several with commas.",
-  "account_digits_invalid": "Enter four digits for each"
+  "account_digits_invalid": "Enter four digits for each",
+  "wrapped_title": "{year} Wrapped",
+  "wrapped_progress": "Card {current} of {total}",
+  "wrapped_next": "Next card",
+  "wrapped_previous": "Previous card",
+  "wrapped_you_kept": "This year you kept",
+  "wrapped_overspent": "You spent more than you earned by",
+  "wrapped_even": "You spent exactly what you earned",
+  "wrapped_earned": "Earned",
+  "wrapped_spent": "Spent",
+  "wrapped_kept": "Kept",
+  "wrapped_compared": "Compared with {year}",
+  "wrapped_compared_days": "Compared with the same days of {year}",
+  "wrapped_category": "Most of all you spent on",
+  "wrapped_category_share": "Share of your spending",
+  "wrapped_category_before": "Share in {year}",
+  "wrapped_payee": "Your favourite place",
+  "wrapped_visits": "Visits",
+  "wrapped_average": "Average receipt",
+  "wrapped_purchase": "Your largest purchase",
+  "wrapped_busiest": "You spent the most in",
+  "wrapped_quietest": "The quietest month: {month}",
+  "wrapped_weekday": "Your spending day is",
+  "wrapped_weekday_count": "Purchases on it",
+  "wrapped_quiet_run": "Longest run without spending",
+  "wrapped_worth_up": "Your net worth grew by",
+  "wrapped_worth_down": "Your net worth fell by",
+  "wrapped_worth_changed": "Your net worth changed by",
+  "wrapped_worth_on": "On {date}",
+  "wrapped_summary": "Your {year} in figures",
+  "wrapped_top_category": "Top category",
+  "wrapped_hide_amounts": "Hide amounts",
+  "wrapped_save_image": "Save as image",
+  "wrapped_save_failed": "Could not make the image",
+  "wrapped_empty_title": "Nothing to look back on in {year}",
+  "wrapped_empty_description": "There is no income or spending in it yet.",
+  "wrapped_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} day",
+        "countPlural=*": "{count} days"
+      }
+    }
+  ],
+  "wrapped_cover": "Your year in money",
+  "wrapped_cover_hint": "Tap, swipe or use the arrow keys",
+  "wrapped_kept_share": "Share of income kept",
+  "wrapped_times": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "As much as one ordinary purchase",
+        "countPlural=*": "As much as {count} ordinary purchases"
+      }
+    }
+  ]
 }

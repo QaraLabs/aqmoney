@@ -166,6 +166,13 @@
   font-weight: var(--tw-font-weight, 500);
   letter-spacing: -0.03em;
 }
+@utility type-poster {
+  /* Year Wrapped only: one figure or name filling a full-screen card */
+  font-size: clamp(36px, 8vw, 88px);
+  line-height: 1.05;
+  font-weight: var(--tw-font-weight, 600);
+  letter-spacing: -0.04em;
+}
 @utility type-headline {
   /* 26px from a tablet up; it steps down on a phone, where two stats share a row, and wherever a
      parent sets `--headline-fit` to what its width leaves (stat cards four to a row). */

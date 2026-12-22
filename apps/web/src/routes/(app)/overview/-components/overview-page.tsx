@@ -41,6 +41,7 @@ import {
   EmptyTitle,
 } from "#/components/ui/empty.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
+import { WrappedLink } from "#/components/wrapped-link.tsx";
 import {
   FilterChips,
   FilterMenu,
@@ -168,6 +169,7 @@ function OverviewHeader({
   return (
     <PageHeader>
       <PageHeaderTitle>{m.nav_overview()}</PageHeaderTitle>
+      <WrappedLink />
       <PageHeaderControls>
         {ledger && <FilterMenu filters={filters} ledger={ledger} />}
         <MonthPicker

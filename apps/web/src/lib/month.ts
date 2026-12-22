@@ -60,6 +60,13 @@ export function shiftMonth(month: Month, count: number): Month {
   return monthSchema.parse(`${Math.floor(index / 12)}-${pad((index % 12) + 1)}`);
 }
 
+/** The months `first`..`last`, oldest first. */
+export function monthsBetween(first: Month, last: Month): Month[] {
+  const out: Month[] = [];
+  for (let m = first; m <= last; m = shiftMonth(m, 1)) out.push(m);
+  return out;
+}
+
 /** What a screen's period can be: a month, or three or twelve of them by the calendar's names. */
 export const PERIOD_UNITS = ["month", "quarter", "year"] as const;
 export type PeriodUnit = (typeof PERIOD_UNITS)[number];

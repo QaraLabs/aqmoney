@@ -21,6 +21,7 @@ import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/in
 import { Route as appTokenIndexRouteImport } from './routes/(app)/token/index'
 import { Route as appTransactionsIndexRouteImport } from './routes/(app)/transactions/index'
 import { Route as appTrendsIndexRouteImport } from './routes/(app)/trends/index'
+import { Route as appWrappedIndexRouteImport } from './routes/(app)/wrapped/index'
 import { Route as authConnectIndexRouteImport } from './routes/(auth)/connect/index'
 import { Route as authDemoIndexRouteImport } from './routes/(auth)/demo/index'
 import { Route as devUiKitIndexRouteImport } from './routes/(dev)/ui-kit/index'
@@ -89,6 +90,11 @@ const appTrendsIndexRoute = appTrendsIndexRouteImport.update({
   path: '/trends/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appWrappedIndexRoute = appWrappedIndexRouteImport.update({
+  id: '/wrapped/',
+  path: '/wrapped/',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const authConnectIndexRoute = authConnectIndexRouteImport.update({
   id: '/connect/',
   path: '/connect/',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/token/': typeof appTokenIndexRoute
   '/transactions/': typeof appTransactionsIndexRoute
   '/trends/': typeof appTrendsIndexRoute
+  '/wrapped/': typeof appWrappedIndexRoute
   '/connect/': typeof authConnectIndexRoute
   '/demo/': typeof authDemoIndexRoute
   '/ui-kit/': typeof devUiKitIndexRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/token': typeof appTokenIndexRoute
   '/transactions': typeof appTransactionsIndexRoute
   '/trends': typeof appTrendsIndexRoute
+  '/wrapped': typeof appWrappedIndexRoute
   '/connect': typeof authConnectIndexRoute
   '/demo': typeof authDemoIndexRoute
   '/ui-kit': typeof devUiKitIndexRoute
@@ -193,6 +201,7 @@ export interface FileRoutesById {
   '/(app)/token/': typeof appTokenIndexRoute
   '/(app)/transactions/': typeof appTransactionsIndexRoute
   '/(app)/trends/': typeof appTrendsIndexRoute
+  '/(app)/wrapped/': typeof appWrappedIndexRoute
   '/(auth)/connect/': typeof authConnectIndexRoute
   '/(auth)/demo/': typeof authDemoIndexRoute
   '/(dev)/ui-kit/': typeof devUiKitIndexRoute
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/token/'
     | '/transactions/'
     | '/trends/'
+    | '/wrapped/'
     | '/connect/'
     | '/demo/'
     | '/ui-kit/'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/token'
     | '/transactions'
     | '/trends'
+    | '/wrapped'
     | '/connect'
     | '/demo'
     | '/ui-kit'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/(app)/token/'
     | '/(app)/transactions/'
     | '/(app)/trends/'
+    | '/(app)/wrapped/'
     | '/(auth)/connect/'
     | '/(auth)/demo/'
     | '/(dev)/ui-kit/'
@@ -366,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appTrendsIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/wrapped/': {
+      id: '/(app)/wrapped/'
+      path: '/wrapped'
+      fullPath: '/wrapped/'
+      preLoaderRoute: typeof appWrappedIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(auth)/connect/': {
       id: '/(auth)/connect/'
       path: '/connect'
@@ -442,6 +461,7 @@ interface appRouteRouteChildren {
   appTokenIndexRoute: typeof appTokenIndexRoute
   appTransactionsIndexRoute: typeof appTransactionsIndexRoute
   appTrendsIndexRoute: typeof appTrendsIndexRoute
+  appWrappedIndexRoute: typeof appWrappedIndexRoute
   appSettingsBanksIndexRoute: typeof appSettingsBanksIndexRoute
   appSettingsCategoriesIndexRoute: typeof appSettingsCategoriesIndexRoute
   appSettingsPayeesIndexRoute: typeof appSettingsPayeesIndexRoute
@@ -457,6 +477,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appTokenIndexRoute: appTokenIndexRoute,
   appTransactionsIndexRoute: appTransactionsIndexRoute,
   appTrendsIndexRoute: appTrendsIndexRoute,
+  appWrappedIndexRoute: appWrappedIndexRoute,
   appSettingsBanksIndexRoute: appSettingsBanksIndexRoute,
   appSettingsCategoriesIndexRoute: appSettingsCategoriesIndexRoute,
   appSettingsPayeesIndexRoute: appSettingsPayeesIndexRoute,

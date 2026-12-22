@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { sumMoney } from "#/lib/money.ts";
-import { monthSchema } from "#/lib/month.ts";
+import { monthsBetween, monthSchema } from "#/lib/month.ts";
 import { buildRateTable } from "#/lib/rates.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import { demoDiff } from "#/shared/api/zenmoney/fixture.ts";
@@ -17,7 +17,8 @@ import {
   monthStrip,
   type AnalyticsContext,
 } from "#/lib/breakdown.ts";
-import { balanceHistoryRows, cashflowByMonth, monthsBetween, netWorthByMonth } from "./trends";
+import { netWorthByMonth } from "#/lib/net-worth.ts";
+import { balanceHistoryRows, cashflowByMonth } from "./trends";
 
 const USD = 1;
 const RUB = 2;
