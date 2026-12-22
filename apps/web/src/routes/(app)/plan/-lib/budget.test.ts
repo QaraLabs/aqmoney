@@ -105,7 +105,7 @@ describe("budget", () => {
 
   it("lets a plan on a category cover everything under it", () => {
     const budgets = [
-      buildBudget({ month: NOV, tag: T.food, outcome: money(toUnits(90000), KZT) }, { user: 1 }),
+      buildBudget({ month: NOV, tag: T.food, outcome: money(90000, KZT) }, { user: 1 }),
     ].map((b) => ({ ...b, outcomeLock: true }));
     const food = view("expense", budgets).groups.find((g) => g.tag.id === T.food);
     expect(food?.inPlan).toEqual(food?.actual);
