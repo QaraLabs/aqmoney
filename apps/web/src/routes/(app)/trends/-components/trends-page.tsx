@@ -9,11 +9,12 @@ import { ValuedAmount } from "#/components/money/valued-amount.tsx";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
 import { CustomizeBlocks, PageBlocks, useBlocks } from "#/components/page-blocks.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
+import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
+import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { WrappedLink } from "#/components/wrapped-link.tsx";
 import {
   FilterChips,
   FilterMenu,
@@ -54,7 +55,13 @@ import { balanceHistoryRows, cashflowByMonth } from "../-lib/trends.ts";
 import { forecastOf } from "../-lib/forecast.ts";
 import { loanProgress } from "../-lib/loans.ts";
 import { RUNWAY_MONTHS, runwayMonths, runwayOf } from "../-lib/runway.ts";
-import { FORECAST_AHEAD, FORECAST_DEFAULT, type ForecastAhead } from "../-lib/view.ts";
+import {
+  FORECAST_AHEAD,
+  FORECAST_DEFAULT,
+  TREND_TABS,
+  type ForecastAhead,
+  type TrendTab,
+} from "../-lib/view.ts";
 import { BalanceHistory } from "./balance-history.tsx";
 import { CashflowChart } from "./cashflow-chart.tsx";
 import { ForecastCard } from "./forecast-card.tsx";
@@ -89,33 +96,58 @@ export function TrendsPage() {
   // everything is valued in the main currency, which always has its instrument row
   const base = state.ledger?.instruments.get(state.ledger.currency);
   const filters = useFilters(REPORT_FILTERS);
+  // a filter leaves only the chart that adds up rows, which is on the first tab
+  const narrowed = activeFilters(search) > 0;
+  const tab = narrowed ? "summary" : (search.tab ?? "summary");
 
   return (
     <Page>
       <PageHeader>
-        <PageHeaderTitle>{m.nav_trends()}</PageHeaderTitle>
-        <WrappedLink />
-        <PageHeaderControls>
-          {state.ledger && <FilterMenu filters={filters} ledger={state.ledger} />}
-          <PeriodPicker
-            className="max-sm:min-w-0 max-sm:flex-1"
-            period={period}
-            resolve={resolve}
-            presets={RANGE_PRESETS}
-            first={oldest}
-            today={today}
-            startDay={startDay}
-            hotkeys
-            onPeriodChange={(next) =>
+        {/* the switch follows the title, so the title does not push it to the end */}
+        <PageHeaderTitle className="mr-0">{m.nav_trends()}</PageHeaderTitle>
+        {!narrowed && (
+          <SegmentedControl
+            aria-label={m.trends_view()}
+            values={TREND_TABS}
+            value={tab}
+            onValueChange={(next) =>
               void navigate({
-                search: (prev) => ({ ...prev, ...periodToSearch(next, TRENDS_DEFAULT_PERIOD) }),
-                replace: true,
+                search: (prev) => ({ ...prev, tab: next === "summary" ? undefined : next }),
               })
             }
-          />
-        </PageHeaderControls>
+          >
+            <ToggleGroupItem value="summary">{m.trends_summary()}</ToggleGroupItem>
+            <ToggleGroupItem value="accounts">{m.trends_accounts()}</ToggleGroupItem>
+            <ToggleGroupItem value="ahead">{m.block_forecast()}</ToggleGroupItem>
+          </SegmentedControl>
+        )}
+        {/* the forecast and the loans start from today, whatever the period */}
+        {tab !== "ahead" && (
+          <PageHeaderControls className="sm:ml-auto">
+            {tab === "summary" && state.ledger && (
+              <FilterMenu filters={filters} ledger={state.ledger} />
+            )}
+            <PeriodPicker
+              className="max-sm:min-w-0 max-sm:flex-1"
+              period={period}
+              resolve={resolve}
+              presets={RANGE_PRESETS}
+              first={oldest}
+              today={today}
+              startDay={startDay}
+              hotkeys
+              onPeriodChange={(next) =>
+                void navigate({
+                  search: (prev) => ({ ...prev, ...periodToSearch(next, TRENDS_DEFAULT_PERIOD) }),
+                  replace: true,
+                })
+              }
+            />
+          </PageHeaderControls>
+        )}
         <CustomizeBlocks
           page="trends"
+          className="ml-auto"
           labels={{
             networth: m.block_net_worth(),
             cashflow: m.analytics_cashflow(),
@@ -137,6 +169,7 @@ export function TrendsPage() {
           base={base}
           range={range}
           search={search}
+          tab={tab}
           ahead={search.ahead ?? FORECAST_DEFAULT}
           onAheadChange={(next) =>
             void navigate({
@@ -198,6 +231,7 @@ function TrendsContent({
   base,
   range,
   search,
+  tab,
   ahead,
   onAheadChange,
 }: {
@@ -205,6 +239,7 @@ function TrendsContent({
   base: Instrument;
   range: DateRange;
   search: TransactionFilters;
+  tab: TrendTab;
   ahead: ForecastAhead;
   onAheadChange: (next: ForecastAhead) => void;
 }) {
@@ -358,7 +393,7 @@ function TrendsContent({
     <PageBlocks
       page="trends"
       blocks={{
-        networth: (
+        networth: tab === "summary" && (
           <Card>
             <CardContent className="flex flex-col gap-6">
               <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
@@ -413,8 +448,8 @@ function TrendsContent({
             </CardContent>
           </Card>
         ),
-        cashflow,
-        forecast: forecast && !forecastHidden && (
+        cashflow: tab === "summary" && cashflow,
+        forecast: tab === "ahead" && forecast && !forecastHidden && (
           <ForecastCard
             forecast={forecast}
             ahead={ahead}
@@ -422,7 +457,7 @@ function TrendsContent({
             currency={currency}
           />
         ),
-        balances: (
+        balances: tab === "accounts" && (
           <BalanceHistory
             history={data.history}
             ledger={ledger}
@@ -430,7 +465,7 @@ function TrendsContent({
             concealed={concealed}
           />
         ),
-        loans: <LoansCard loans={loans} ledger={ledger} hidden={loansHidden} />,
+        loans: tab === "ahead" && <LoansCard loans={loans} ledger={ledger} hidden={loansHidden} />,
       }}
     />
   );
