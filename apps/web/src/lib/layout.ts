@@ -5,17 +5,20 @@ export const SCREENS = [
   "overview",
   "transactions",
   "plan",
-  "analytics",
   "savings",
+  "analytics",
   "trends",
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 
-/** A phone's bottom bar holds four screens, the rest are under More: these until the reader reorders. */
-const DEFAULT_PHONE_BAR: readonly Screen[] = ["overview", "transactions", "analytics", "savings"];
+/** Where the sidebar's second group, Look back, starts in the default order. */
+export const LOOK_BACK_FIRST: Screen = "analytics";
+
+/** A phone's bottom bar holds three screens beside Accounts, the rest are under More: these until the reader reorders. */
+const DEFAULT_PHONE_BAR: readonly Screen[] = ["overview", "transactions", "savings"];
 
 export function phoneBar(saved: readonly string[]): readonly Screen[] {
-  return saved.length === 0 ? DEFAULT_PHONE_BAR : arrange(saved, SCREENS).slice(0, 4);
+  return saved.length === 0 ? DEFAULT_PHONE_BAR : arrange(saved, SCREENS).slice(0, 3);
 }
 
 export const PAGE_BLOCKS = {

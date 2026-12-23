@@ -1,4 +1,4 @@
-import { Link, useSearch } from "@tanstack/react-router";
+import { Link, useMatchRoute, useSearch } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
   CaretDownIcon,
@@ -41,6 +41,7 @@ import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { otherHolder, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { userName } from "#/shared/api/zenmoney/user.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
+import { roundUnits, SCALE, type Money } from "#/lib/money.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import {
@@ -75,6 +76,10 @@ const groupTitle: Record<AccountGroup, () => string> = {
   debts: m.accounts_group_debts,
   loans: m.accounts_group_loans,
 };
+
+/** The panel reads at a glance: whole units, except where the cents are much of the figure. */
+const glance = (value: Money): Money =>
+  Math.abs(value.units) >= 100 * SCALE ? { ...value, units: roundUnits(value.units, 0) } : value;
 
 export function AccountsPanel({
   onSelect,
@@ -138,6 +143,7 @@ function PanelContent({
   onCollapse?: () => void;
 }) {
   const hidden = useSelector(hiddenGroups.atom);
+  const touch = useTouchPrimary();
   const collapsed = useSelector(collapsedGroups.atom);
   const shown = useSelector(archivedShown.atom);
   const { balance, groups, debts } = useAccountsPanel(ledger);
@@ -152,7 +158,7 @@ function PanelContent({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="relative flex flex-col gap-1 px-5">
+      <div className="group/balance relative flex flex-col gap-1 px-5">
         <span className="type-body text-muted-foreground">{m.accounts_balance()}</span>
         <Amount
           value={balance.money}
@@ -170,6 +176,10 @@ function PanelContent({
               render={
                 <Button
                   type="button"
+                  className={cn(
+                    "transition-opacity duration-150 motion-reduce:transition-none",
+                    !touch && "opacity-0 group-hover/balance:opacity-100 focus-visible:opacity-100",
+                  )}
                   variant="quiet"
                   size="icon-sm"
                   aria-label={m.accounts_report_title()}
@@ -254,6 +264,12 @@ function PanelContent({
   );
 }
 
+/** Savings and Settings do not filter by an account, so a row there opens its transactions. */
+export function useUnfilteredPage(): boolean {
+  const matchRoute = useMatchRoute();
+  return Boolean(matchRoute({ to: "/savings" }) || matchRoute({ to: "/settings", fuzzy: true }));
+}
+
 function AccountRow({
   account,
   ledger,
@@ -279,7 +295,9 @@ function AccountRow({
   const { accounts: selected } = useSearch({ strict: false });
   const value = balanceOf(account);
   const isSelected = selected?.includes(account.id) ?? false;
+  const unfiltered = useUnfilteredPage();
   const [editing, setEditing] = useState(false);
+  const touch = useTouchPrimary();
   // another member's personal account is theirs: the server sends its name and nothing to change
   const holder = otherHolder(account, ledger.users, ledger.user.id);
   const holderName = ledger.users.find((user) => user.id === holder);
@@ -287,9 +305,9 @@ function AccountRow({
   const editableBalance = !hidden && !archived && holder === undefined;
   const amount = (
     <Amount
-      value={value}
+      value={glance(value)}
       currency={ledger.currencyOf(account.instrument)}
-      tone={value.units < 0 && !hidden ? "negative" : "plain"}
+      tone={value.units < 0 && !hidden ? "negative" : "muted"}
       hidden={hidden}
     />
   );
@@ -300,7 +318,7 @@ function AccountRow({
       selected={isSelected}
       aria-current={isSelected ? "true" : undefined}
       render={
-        history && !isSelected ? (
+        unfiltered || (history && !isSelected) ? (
           <Link to="/transactions" search={{ accounts: [account.id] }} onClick={onSelect} />
         ) : (
           <Link to="." search={(prev) => selectAccount(prev, account.id)} onClick={onSelect} />
@@ -318,29 +336,40 @@ function AccountRow({
           <RowDescription>{m.account_personal_mark({ name: userName(holderName) })}</RowDescription>
         )}
       </RowContent>
-      {/* under the button below it only keeps the amount's room */}
-      <RowTrailing className={editableBalance ? "invisible" : undefined}>{amount}</RowTrailing>
+      {/* under the button below it only keeps the amount's room, and the pencil's while it shows */}
+      <RowTrailing
+        className={cn(
+          editableBalance && "invisible",
+          touch ? "pl-9" : "group-hover/account:pl-9 group-has-focus-visible/account:pl-9",
+        )}
+      >
+        {amount}
+      </RowTrailing>
     </Row>
   );
   if (holder !== undefined) return row;
   // The amount is a button of its own, laid over the row: a button cannot sit inside the row's link.
   return (
-    <div className="flex items-center">
-      <div className="relative flex min-w-0 flex-1">
-        {row}
-        {editableBalance && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="absolute inset-y-0 -right-0.5 my-auto max-sm:right-0"
-            onClick={() => setEditing(true)}
-          >
+    <div className="group/account relative flex min-w-0">
+      {row}
+      <div className="absolute inset-y-0 -right-0.5 flex items-center">
+        <AccountEditDialog
+          account={account}
+          className={cn(
+            "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
+            !touch &&
+              "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
+          )}
+        />
+        {editableBalance ? (
+          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
             <span className="sr-only">{m.balance_update({ account: account.title })}</span>
             <span className="type-body">{amount}</span>
           </Button>
+        ) : (
+          <span className="invisible px-3.5">{amount}</span>
         )}
       </div>
-      <AccountEditDialog account={account} />
       {editing && (
         <BalanceDialog account={account} ledger={ledger} onClose={() => setEditing(false)} />
       )}
@@ -389,6 +418,41 @@ function ArchivedToggle({ open }: { open: boolean }) {
   );
 }
 
+/** Hides a group's balances on this device. It shows while the group's header (`group/header`) is hovered. */
+function GroupEye({ group, hidden }: { group: AccountGroup; hidden: boolean }) {
+  const caps = useShortcutCaps();
+  const touch = useTouchPrimary();
+  return (
+    <span
+      className={cn(
+        "flex transition-opacity duration-150 motion-reduce:transition-none",
+        !hidden &&
+          !touch &&
+          "opacity-0 group-focus-within/header:opacity-100 group-hover/header:opacity-100",
+      )}
+    >
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Toggle
+              size="icon-xs"
+              pressed={hidden}
+              onPressedChange={(pressed) => setGroupHidden(group, pressed)}
+              aria-label={hideLabel[group].hide()}
+            />
+          }
+        >
+          {hidden ? <EyeSlashIcon /> : <EyeIcon />}
+        </TooltipTrigger>
+        <TooltipContent>
+          {hidden ? hideLabel[group].show() : hideLabel[group].hide()}
+          <ShortcutKeys keys={caps(hideGroupShortcut[group])} />
+        </TooltipContent>
+      </Tooltip>
+    </span>
+  );
+}
+
 function GroupHeader({
   group,
   ledger,
@@ -400,8 +464,6 @@ function GroupHeader({
   hidden: boolean;
   debts: Debts | null;
 }) {
-  const caps = useShortcutCaps();
-  const touch = useTouchPrimary();
   const main = ledger.currencyOf(ledger.currency);
   const title = groupTitle[group.group]();
 
@@ -422,50 +484,30 @@ function GroupHeader({
             className="transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none"
           />
         </CollapsibleTrigger>
-        <span
-          className={cn(
-            "flex transition-opacity duration-150 motion-reduce:transition-none",
-            !hidden &&
-              !touch &&
-              "opacity-0 group-focus-within/header:opacity-100 group-hover/header:opacity-100",
-          )}
-        >
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Toggle
-                  size="icon-xs"
-                  pressed={hidden}
-                  onPressedChange={(pressed) => setGroupHidden(group.group, pressed)}
-                  aria-label={hideLabel[group.group].hide()}
-                />
-              }
-            >
-              {hidden ? <EyeSlashIcon /> : <EyeIcon />}
-            </TooltipTrigger>
-            <TooltipContent>
-              {hidden ? hideLabel[group.group].show() : hideLabel[group.group].hide()}
-              <ShortcutKeys keys={caps(hideGroupShortcut[group.group])} />
-            </TooltipContent>
-          </Tooltip>
-        </span>
+        <GroupEye group={group.group} hidden={hidden} />
       </span>
       <span className="ml-auto flex h-7 items-center pl-2">
         {debts ? (
           <span className="type-label text-muted-foreground tabular-nums">
             <Amount
-              value={debts.owedToMe}
+              value={glance(debts.owedToMe)}
               currency={main}
               tone="muted"
               size="label"
               hidden={hidden}
             />
             {" / "}
-            <Amount value={debts.iOwe} currency={main} tone="muted" size="label" hidden={hidden} />
+            <Amount
+              value={glance(debts.iOwe)}
+              currency={main}
+              tone="muted"
+              size="label"
+              hidden={hidden}
+            />
           </span>
         ) : (
           <Amount
-            value={group.total.money}
+            value={glance(group.total.money)}
             currency={main}
             size="label"
             // a negative balance is red wherever it shows (DESIGN.md, Amounts)
@@ -529,7 +571,7 @@ function DebtAmount({ debt, ledger, hidden }: { debt: Debt; ledger: Ledger; hidd
   const locale = useSelector(localeAtom);
   const main = ledger.currencyOf(ledger.currency);
   if (hidden || debt.native.every((value) => value.instrument === ledger.currency)) {
-    return <Amount value={debt.amount} currency={main} hidden={hidden} />;
+    return <Amount value={glance(debt.amount)} currency={main} tone="muted" hidden={hidden} />;
   }
   return (
     <Tooltip>

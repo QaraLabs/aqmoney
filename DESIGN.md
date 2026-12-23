@@ -119,8 +119,7 @@ meet at their points. The top-left and bottom-right petals are gold `#E9B949`, t
 text colour. It is a symbol only, with no letters. Gold is the logo's one fixed colour and does not
 change with the theme. Sources are in `design/logo/`.
 
-- In the app the mark sits at the top of the rail with no tile behind it, 20px tall, centred in
-  the rail's width and level with the main zone's first line. It is a link home: the Overview with
+- In the app the mark sits at the top of the sidebar with no tile behind it, 20px tall, level with the main zone's first line. It is a link home: the Overview with
   no filters, named for screen readers and focusable like any action. On the sign-in
   screen it is 36px tall above the title. The component's view box is the mark's own
   bounds, a square, so a height sizes the whole mark, and the gaps between the petals are open,
@@ -153,16 +152,19 @@ change with the theme. Sources are in `design/logo/`.
 
 Three zones, left to right:
 
-- **Rail, 72px.** Logo, then the screens that exist: Overview, Transactions, Plan, Breakdown,
-  Savings and Trends; Budgets joins when it is built, never as a placeholder. Under them a short
-  rule and New transaction, a 48px `secondary` square with a plus, its tooltip naming `N`: the one
-  action in the rail, set apart from the places. At the bottom: the accounts
-  sheet (only below `lg`, where the panel is a sheet), the command menu, sync state (sync now on press, the last sync or the
-  error in the tooltip) and Settings. 48px buttons with 24px icons and tooltips that name the
-  shortcut; the active item sits on `selected` in full ink with its icon filled, the rest are
-  outlined in muted ink.
-  That is the default order: the reader changes it in Settings (Menu), and the rail, the phone
-  bar, the command menu and the digit shortcuts all follow.
+- **Sidebar, 224px.** From `lg`, every item is an icon and its name, so nothing has to be learned
+  from pictures. The mark with sync at its end; New transaction, full width; then the screens:
+  Overview, Accounts, Transactions, Plans and Savings, and under a "Look back" label Breakdown and
+  Trends. At the bottom, Search (the command menu) and Settings. The active item sits on `selected`
+  in full ink with its icon filled, the rest are outlined in muted ink; an item's shortcut shows
+  while it is pointed at or focused. Accounts is not a screen: it opens and folds the accounts panel
+  beside the one you are on, and a small sidebar icon at its end is filled while the panel is open.
+  That is the default order: the reader changes it in Settings (Menu), and the sidebar, the phone
+  bar, the command menu and the digit shortcuts all follow. Accounts stays after the first screen,
+  and a changed order has no "Look back" label.
+- **Rail of icons, 72px.** Between `sm` and `lg` the names do not fit: the same items are 48px
+  buttons with 24px icons and tooltips that name the shortcut, New transaction a `secondary` square
+  under a short rule.
 - **Arranging pages.** Overview, Breakdown, the month's budget, Savings and Trends have a quiet
   sliders button on the title's row. It opens a dialog listing the page's blocks: a switch shows or
   hides each, arrows move it, Reset returns the default. Arrows rather than dragging, so it works
@@ -171,10 +173,10 @@ Three zones, left to right:
   are kept on the device. They reach a server only through
   settings sync (the Layout group): an AqMoney account, or ZenMoney with a server connected.
 - **Accounts panel, 340px, collapsible to a 64px strip.** Named and grouped as in ZenMoney, so
-  nothing needs relearning. From `lg` it has two states, remembered on the device: expanded
+  nothing needs relearning. It is beside every screen. From 1280px it has two states, remembered on the device: expanded
   (`w-panel`) and collapsed to the strip (`w-strip`). Its own toggle switches them, a quiet
   sidebar icon button at the top right of the Balance block and at the top of the strip, as do
-  `⌘B` and the command menu; the width change is quick (200ms), not animated under reduced
+  `⌘B`, Accounts in the sidebar and the command menu; narrower than 1280px they open it as a sheet; the width change is quick (200ms), not animated under reduced
   motion, and the main zone reflows. The strip holds one 48px button per account with its 32px
   logo or glyph, in the panel's groups and order, a short rule between groups and no titles or
   totals; the selected account sits on the `selected` square, and Debts
@@ -208,12 +210,17 @@ Three zones, left to right:
   totals stay whole whatever is selected. A loan opens Transactions filtered to it over all time instead, as
   a person in Debts opens their rows: a loan moves a few
   times a month at most, so one month of another screen would be nearly empty.
+  Savings and Settings have no account filter, so there every account opens its transactions.
+  The panel is read at a glance, so its rows and group totals are whole units in muted ink, with
+  cents only under 100; Balance, the strip's cards and the editor are exact. Until the reader opens
+  them, only Cards and accounts is unfolded.
   The balance itself is a button of its own: it opens a dialog that sets the account to what it
   actually holds, either with an adjustment (an income or expense for the difference, dated
   today, with a category) or without one (the opening balance takes the difference; loans and
   deposits have no such choice). A hidden or archived account's balance is not a button. When the
   account is shared, the dialog also has a General / Personal switch, saved at once. A pencil
-  at the end of the row opens the account editor for its name, bank logo or symbol, inclusion
+  before the balance, shown while the row is hovered or holds focus and always on a touch screen,
+  opens the account editor for its name, bank logo or symbol, inclusion
   in Balance, savings flag where applicable, and archive status. Another
   member's personal account shows by name with "Personal account of …" under it, and opens
   nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
@@ -236,7 +243,7 @@ Three zones, left to right:
   that includes it (net worth). Balance history keeps a hidden group's card and rows, with dots
   for figures and empty plots, so the page does not move. The Savings screen is the exception: it
   is about savings alone, so it keeps its shape and makes every figure and axis label dots.
-- **Main zone.** One purpose per screen. The shell is exactly the viewport: the rail and the
+- **Main zone.** One purpose per screen. The shell is exactly the viewport: the sidebar and the
   panel never move, the document never scrolls, and only the screen's page scrolls, ending on its
   last card. Everything in it shares one left and one right edge:
   the page title and the header controls, rows of filters and segmented controls, and the cards'
@@ -249,11 +256,11 @@ Three zones, left to right:
   the panel becomes a sheet; on phones the transaction editor takes the whole screen, and a
   plan's rises as a bottom sheet, at most 94% of it. On phones Accounts and the transaction's account picker also open
   from the bottom, with a scrollable list and a close button.
-- **Phones (below 640px).** The rail becomes a bar along the bottom of the screen, in thumb reach,
-  of at most five 48px targets, so it fits a 320px screen with room between them: Overview,
-  Transactions, Breakdown and Savings until the reader reorders the menu, then the first four in
-  their order; then More.
-  More opens a sheet from the bottom with the other screens, Accounts and Settings, 48px rows above
+- **Phones (below 640px).** The sidebar becomes a bar along the bottom of the screen, in thumb reach,
+  of five targets of equal width, each an icon over its name (`Button`, `bar`), so it fits a 320px
+  screen: Overview, Accounts, Transactions and Savings until the reader reorders the menu, then the
+  first three in their order with Accounts after the first; then More.
+  More opens a sheet from the bottom with the other screens and Settings, 48px rows above
   the home indicator; it sits on `selected` with its icon filled while one of its pages is open,
   and that row is on `selected` inside it. The active item is on `selected`.
   The bar sits above the home indicator (`env(safe-area-inset-bottom)`, with `viewport-fit=cover`), and
@@ -315,7 +322,7 @@ two-finger swipe, a phone's edge swipe, a mouse's side buttons, reload, a link o
 tab, a copied URL. The policy lives in one place, the history the router writes through
 (`lib/navigation.ts`), so call sites only link and navigate.
 
-- **Screens push.** The rail, the phone bar, More, the palette, Option and a digit, the logo:
+- **Screens push.** The sidebar, the phone bar, More, the palette, Option and a digit, the logo:
   each move is an entry, and Back returns to the screen before.
 - **A detail pushes when it opens.** An open transaction (`open`, new or a copy), the day picked
   on the Overview chart (`day`) and a transaction opened from its list, a Savings waterfall bar's sheet (`bucket`) or account (`open`), a category or payee
@@ -459,7 +466,7 @@ on a phone, whatever it holds, so the title and the controls on its row sit at t
 screen; a row that wraps under it is one control tall, 8px below.
 
 Focus is one ring: a 2px `brand` outline, 2px out, on every action (buttons, links, tabs, rows,
-the rail, segments, chips, chart hosts), set once in `styles.css` for keyboard focus only; fields
+the sidebar, segments, chips, chart hosts), set once in `styles.css` for keyboard focus only; fields
 show a gold border and a soft gold ring instead, also when clicked into. Browsers call a clicked
 control's focus visible at the next key press, Shift or ⌘ alone included, so the app tracks how
 focus last moved (`lib/focus-modality.ts`): after a pointer press no control shows a ring until a
@@ -526,11 +533,11 @@ dialog, sheet, popover, tooltip, dropdown menu, context menu and command. An inp
 is a field that reads as a figure in a table: no outline at rest, right-aligned tabular numerals. Primitives live in
 `apps/web/src/components/ui`; the product components below live in `apps/web/src/components` as
 compound slots. `/ui-kit` renders all of them; it is a technical page, public by URL and
-not linked from the app. shadcn's sidebar is not used: the rail is narrower and simpler than what
+not linked from the app. shadcn's sidebar is not used: the sidebar is narrower and simpler than what
 it provides.
 
-Icons are Phosphor at regular weight, 18px in controls and 24px in the rail; inside a tinted chip
-and for the active rail item they are filled. Key caps are shadcn `Kbd` at its stock small size
+Icons are Phosphor at regular weight, 18px in controls and 24px in the sidebar; inside a tinted chip
+and for the active sidebar item they are filled. Key caps are shadcn `Kbd` at its stock small size
 (20px, 12px text, small corners), one per key, through `ShortcutKeys` and `useShortcutCaps`,
 which ask TanStack Hotkeys how the platform writes a key: ⌥ ⌘ ⇧ ↵ on a Mac, Alt, Ctrl, Shift and
 Enter elsewhere. A cap is a tint of the ink it sits on, never a fill of its own: 8% ink with 80%
@@ -555,7 +562,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   `SegmentedControl`, on the outline ToggleGroup with no spacing: an outlined group of joined
   segments, the chosen one on `selected`.
 - **Switches above the content.** Prefer a separate page to a tab switch, and a compact menu to a
-  second row of switches. Two views that answer different questions are two pages in the rail,
+  second row of switches. Two views that answer different questions are two pages in the sidebar,
   not tabs. Choices that change how the content is drawn rather than which figures it shows (a
   chart type, a grouping) share one `DropdownMenu` of radio groups whose trigger names the
   current choice ("Donut · Categories"). A screen has at most one row of switches above its first
@@ -659,7 +666,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   (Expenses or Income, Budget or Schedule) follows the title, and what changes one card (a chart
   type, the currency a total is shown in) sits in that card.
 
-  The period follows the reader between screens, by the rail, a screen's shortcut and the command
+  The period follows the reader between screens, by the sidebar, a screen's shortcut and the command
   menu alike: the month between Overview, Breakdown and Plans, with what it is compared with, and
   the span between Savings and Trends. Transactions keeps its own, all time unless narrowed.
 
@@ -827,12 +834,12 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   Account. One section shows at a time and is kept in the URL (`section`).
 - **Command palette.** shadcn `Command` in a dialog. `⌘K` for navigation, actions (new transaction, sync, hide a group's balances, the
   panel, leaving the demo), theme and language. The dialog ships with the app and opens at once; its commands
-  load on their own once the browser is idle or the pointer or focus reaches the rail's button, and
+  load on their own once the browser is idle or the pointer or focus reaches the sidebar's button, and
   a spinner holds their place if they have not arrived.
 - **Shortcuts.** Shown as key caps beside their action, except in the phone layout and on a
   touch-first device. `⌘K`
-  menu; `⌥1` Overview, `⌥2` Transactions, `⌥3` Plan, `⌥4` Breakdown, `⌥5` Savings,
-  `⌥6` Trends (Alt and the digit on Windows and Linux), in the rail's order and named in each rail tooltip, the menu and
+  menu; `⌥1` Overview, `⌥2` Transactions, `⌥3` Plan, `⌥4` Savings, `⌥5` Breakdown,
+  `⌥6` Trends (Alt and the digit on Windows and Linux), in the sidebar's order and named in each item of it, the menu and
   Settings; `N` new transaction, `/` search, `F` the filter menu, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
   `→` previous and next month (unless a focused control such as a chart moves with them), `T` switches between expenses and income on Breakdown and the budget, `⇧A` `⇧H` `⇧D` `⇧L` hide cards and accounts, savings, debts or
   loans, `⌘B` accounts panel, `⌥0` Settings, `⇧S` sync now, `⇧N` scan a receipt, `⌘↵` save, `Esc` close.
@@ -846,7 +853,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     Edge and Firefox, and Ctrl and a digit switches Spaces on a Mac when Mission Control's
     "Switch to Desktop" shortcuts are on. Option or Alt and a digit has no browser shortcut in
     Chrome, Safari or Edge on macOS and Windows. Firefox on Linux uses Alt and 1 to 9 for its
-    tabs, so there the menu and the rail are the way to a screen.
+    tabs, so there the menu and the sidebar are the way to a screen.
   - The digit is matched by its physical key (`Alt+[Digit1]`): on a Mac, Option and 1 reports the
     character it types (¡), not 1. In a focused text field the chord is left to the field, as
     every Alt chord is, because Option and a digit types characters some layouts need (`#` on a
@@ -1282,9 +1289,9 @@ screen follows at once, and a change ZenMoney refuses is undone with a toast.
 ### Categories and payees
 
 ZenMoney's category and payee lists, edited in place, so its apps see the same. They are kept
-rarely, so they are not in the rail: two screens under Settings, `/settings/categories` and
+rarely, so they are not in the sidebar: two screens under Settings, `/settings/categories` and
 `/settings/payees`, linked from a "Categories and payees" card on Settings (one row each, with how
-many there are) and from the command menu. Settings stays lit in the rail on both. Each title has a
+many there are) and from the command menu. Settings stays lit in the sidebar on both. Each title has a
 back link to Settings before it, and the column is Settings' width.
 
 - **Categories.** One card listing active categories as ZenMoney nests them, one level deep: top-level
@@ -1344,7 +1351,7 @@ choice's sign-in, then the demo as a quiet line.
 ### Token
 
 `/token` shows the ZenMoney token this browser keeps, for signing in to another client. It is not
-in the rail: Settings links to it from its Account card, and the command menu has it. One card at
+in the sidebar: Settings links to it from its Account card, and the command menu has it. One card at
 Settings' width: a warning first (a `negative` chip with a warning icon and the heading
 "Attention", then a muted paragraph: the token opens the account with no time limit, apps use it in
 place of a login and password, keep it safe and share it with no one), then Show token. Show token
@@ -1381,8 +1388,8 @@ description (this account is a copy of the ZenMoney one). Two rows:
 While Also write to ZenMoney is on, the app's sync also brings ZenMoney's changes here without a
 dialog. When ZenMoney deleted something that is still here nothing is applied: the card opens with a
 default Alert (warning icon, the line that ZenMoney deleted something, a `secondary` small Review
-button that opens Sync with ZenMoney), and the sync status (Settings' Sync card, the rail button's
-tooltip) carries the same line. The rail's sync button also takes a `caution` dot, and pressing it
+button that opens Sync with ZenMoney), and the sync status (Settings' Sync card, the sidebar button's
+tooltip) carries the same line. The sidebar's sync button also takes a `caution` dot, and pressing it
 opens Sync with ZenMoney instead of syncing (a failed sync keeps Retry). When ZenMoney missed a
 change the status adds a quiet muted line: ZenMoney is behind, use Sync with ZenMoney. If ZenMoney
 refuses the token the line says writing stopped and the checkbox is off.

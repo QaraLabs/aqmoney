@@ -46,7 +46,7 @@ export function AppShell() {
   // Settings, its Categories and Payees, and the token hold no transactions to add to.
   const floatNew = !matchRoute({ to: "/settings", fuzzy: true }) && !matchRoute({ to: "/token" });
   const phone = useMediaQuery("(max-width: 639px)");
-  const wide = useMediaQuery("(min-width: 1024px)");
+  const wide = useMediaQuery("(min-width: 1280px)");
   const collapsed = useSelector(panelCollapsed.atom);
   const hidden = useSelector(hiddenGroups.atom);
   // Back closes the accounts sheet and the palette (lib/navigation.ts, overlays).

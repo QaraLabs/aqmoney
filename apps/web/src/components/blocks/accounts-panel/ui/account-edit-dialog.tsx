@@ -58,12 +58,18 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { parseSyncIds } from "../lib/sync-ids.ts";
 
-export function AccountEditDialog({ account }: { account: Account }) {
+export function AccountEditDialog({
+  account,
+  className,
+}: {
+  account: Account;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={<Button variant="quiet" size="icon-sm" />}
+        render={<Button variant="quiet" size="icon-sm" className={className} />}
         aria-label={m.account_edit_named({ account: account.title })}
         title={m.account_edit()}
       >

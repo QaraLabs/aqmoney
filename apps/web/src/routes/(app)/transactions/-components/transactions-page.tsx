@@ -13,15 +13,8 @@ import {
 import { useMemo, useState } from "react";
 
 import { ScrollRow } from "#/components/scroll-row.tsx";
-import {
-  Page,
-  PageHeader,
-  PageHeaderActions,
-  PageHeaderTitle,
-  PageToolbar,
-} from "#/components/page.tsx";
+import { Page, PageHeader, PageHeaderTitle, PageToolbar } from "#/components/page.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
-import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card } from "#/components/ui/card.tsx";
@@ -47,7 +40,7 @@ import { groupByDay } from "#/lib/day-groups.ts";
 import { firstDatedDay } from "#/lib/ledger.ts";
 import { isoDate } from "#/lib/month.ts";
 import { periodFromSearch, periodToSearch, type Period } from "#/lib/period.ts";
-import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
+import { shortcuts } from "#/lib/shortcuts.ts";
 import { matchesFilters } from "#/lib/transaction-filters.ts";
 import { matchesSearch } from "#/lib/transaction-query.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
@@ -146,41 +139,10 @@ function useAdvanced() {
 
 /** The title, then New at the end. On a phone the shell floats New. */
 function Header() {
-  const advanced = useAdvanced();
   return (
     <PageHeader>
       <PageHeaderTitle>{m.nav_transactions()}</PageHeaderTitle>
-      {/* the advanced view's form is always open */}
-      <PageHeaderActions>{!advanced && <NewTransaction />}</PageHeaderActions>
     </PageHeader>
-  );
-}
-
-/**
- * New transaction, a link so it opens in a new tab too; it ends the search's row. Not on a phone,
- * where the shell floats it over every screen.
- */
-function NewTransaction() {
-  const caps = useShortcutCaps();
-  return (
-    <Button
-      render={
-        <Link
-          to="/transactions"
-          search={(prev) => ({
-            ...prev,
-            open: "new",
-            copy: undefined,
-          })}
-        />
-      }
-      nativeButton={false}
-      className="shrink-0 max-sm:hidden"
-    >
-      <PlusIcon data-icon="inline-start" />
-      {m.tx_new_short()}
-      <ShortcutKeys keys={caps(shortcuts.newTransaction)} />
-    </Button>
   );
 }
 
