@@ -1,5 +1,17 @@
 # @aqmoney/server
 
+## 1.11.0
+
+### Minor Changes
+
+- 874465b: Connect banks on an AqMoney server from Settings: sync them by hand or daily, import PDF statements, and see a transfer between two banks as one transfer.
+- 1adfca0: Your settings can follow you between devices through an AqMoney server, and if you choose, your ZenMoney token too, so there is nothing to paste. Pick what each device syncs in Settings → Sync between devices.
+
+### Patch Changes
+
+- d7e2683: A transaction dated ahead is saved as a plan instead of being recorded.
+- 89eaa55: Sync with ZenMoney now deletes there a transaction deleted here before any sync saw it, so ZenMoney and apps that read it show the same balances.
+
 ## 1.10.0
 
 ### Minor Changes

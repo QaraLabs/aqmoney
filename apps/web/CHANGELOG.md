@@ -1,5 +1,30 @@
 # @aqmoney/web
 
+## 1.11.0
+
+### Minor Changes
+
+- 65436cc: Edit account names, choose bank logos or symbols, and manage balance, savings and archive settings from the accounts panel.
+- bdf271e: Right-click the sidebar, the accounts panel or a page (press and hold on a touch screen) to choose what is there and in what order. The digit shortcuts and the phone bar follow the menu's order.
+- 874465b: Connect banks on an AqMoney server from Settings: sync them by hand or daily, import PDF statements, and see a transfer between two banks as one transfer.
+- cc9ec40: The menu names every screen, and Accounts has a place in it and on the phone bar: it opens the accounts panel beside the page you are on. The panel is calmer: whole amounts, the edit pencil on hover, and only cards and accounts unfolded. Savings is now shortcut 4 and Breakdown 5.
+- 0b90a08: The projected balance on the Overview now shows the month's balance day by day, through the plans to its last day, and the lowest point ahead when the plans dip below what the month ends with.
+- 5988f55: The Overview shows where the month's money went, by category. The day-by-day chart it replaces is one right-click away.
+- 9c122bc: Plans opens with what is safe to spend until the month ends, in total and per day. Limits are typed in the row itself, and each row says how much is left or how far over it is.
+- 1adfca0: Your settings can follow you between devices through an AqMoney server, and if you choose, your ZenMoney token too, so there is nothing to paste. Pick what each device syncs in Settings → Sync between devices.
+- fb15e0e: Settings are a list of sections with the open one beside it, and Layout gathers what each page shows. Keyboard shortcuts can be reassigned or removed, with new ones for Settings, sync and receipt scanning.
+- e0ed248: Trends is split into tabs: Summary, By account and Forecast.
+- 75ee67d: Year Wrapped: look back on a year in a few full-screen cards, and save the summary as an image, with or without the amounts.
+- 80ebfe2: Show existing ZenMoney family members and restore AqMoney backups directly into a new ZenMoney account.
+
+### Patch Changes
+
+- 0b21bce: What is left of a budget counts only the categories that have a limit, in the month and in the year. Spending without a limit is shown on its own line.
+- d7e2683: A transaction dated ahead is saved as a plan instead of being recorded.
+- 55fa7a3: Hiding savings now masks transaction amounts in What changed and hides the change percentage, account share and deposit rate.
+- ea5aa57: Changes made offline are no longer lost when the server is briefly unavailable, the sign-in expires, or the app is open in another tab. Signing out says how many changes have not been sent.
+- f7c8cc6: Planned payments left behind by a plan that was stopped or deleted now clear on their own at the next sync, with no need to sign out and in.
+
 ## 1.10.0
 
 ### Minor Changes
