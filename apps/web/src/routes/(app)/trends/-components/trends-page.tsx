@@ -7,7 +7,8 @@ import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
-import { CustomizeBlocks, PageBlocks, useBlocks } from "#/components/page-blocks.tsx";
+import { useBlocks } from "#/components/layout-parts.ts";
+import { BlocksMenu, PageBlocks } from "#/components/page-blocks.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
@@ -49,6 +50,7 @@ import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers, useReminders } from "#/shared/api/zenmoney/reminders.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
+import type { BlockId } from "#/lib/layout.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { balanceHistoryRows, cashflowByMonth } from "../-lib/trends.ts";
@@ -74,6 +76,12 @@ import { RunwayStat } from "./runway-stat.tsx";
 // draw the months it touches (from the user's month start day), and count only its days.
 
 const route = getRouteApi("/(app)/trends/");
+
+const TAB_BLOCKS = {
+  summary: ["networth", "cashflow"],
+  accounts: ["balances"],
+  ahead: ["forecast", "loans"],
+} as const satisfies Record<TrendTab, readonly BlockId<"trends">[]>;
 
 export function TrendsPage() {
   const search = route.useSearch();
@@ -145,17 +153,6 @@ export function TrendsPage() {
             />
           </PageHeaderControls>
         )}
-        <CustomizeBlocks
-          page="trends"
-          className="ml-auto"
-          labels={{
-            networth: m.block_net_worth(),
-            cashflow: m.analytics_cashflow(),
-            forecast: m.block_forecast(),
-            balances: m.block_balance_history(),
-            loans: m.accounts_group_loans(),
-          }}
-        />
       </PageHeader>
       {state.ledger && (
         <>
@@ -390,83 +387,87 @@ function TrendsContent({
     );
 
   return (
-    <PageBlocks
-      page="trends"
-      blocks={{
-        networth: tab === "summary" && (
-          <Card>
-            <CardContent className="flex flex-col gap-6">
-              <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-                <div className="flex flex-col gap-2">
-                  <div className="type-body text-muted-foreground">
-                    {m.analytics_net_worth_on({
-                      date: formatDate(lastWorth?.date ?? today, locale),
-                    })}
-                  </div>
-                  {lastWorth && (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <ValuedAmount
-                        value={lastWorth.total}
-                        rates={lastWorth.rates}
-                        currency={currency}
-                        tone={lastWorth.total.units < 0 ? "negative" : "plain"}
-                        size="display"
-                        hidden={hidden}
-                      />
-                      {change && (
-                        <DeltaPill tone={change.units < 0 ? "negative" : "income"}>
-                          <Amount
-                            value={change}
-                            currency={currency}
-                            tone={change.units < 0 ? "negative" : "income"}
-                            size="label"
-                            hidden={hidden}
-                          />
-                        </DeltaPill>
-                      )}
+    <BlocksMenu page="trends" only={TAB_BLOCKS[tab]}>
+      <PageBlocks
+        page="trends"
+        blocks={{
+          networth: tab === "summary" && (
+            <Card>
+              <CardContent className="flex flex-col gap-6">
+                <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+                  <div className="flex flex-col gap-2">
+                    <div className="type-body text-muted-foreground">
+                      {m.analytics_net_worth_on({
+                        date: formatDate(lastWorth?.date ?? today, locale),
+                      })}
                     </div>
+                    {lastWorth && (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <ValuedAmount
+                          value={lastWorth.total}
+                          rates={lastWorth.rates}
+                          currency={currency}
+                          tone={lastWorth.total.units < 0 ? "negative" : "plain"}
+                          size="display"
+                          hidden={hidden}
+                        />
+                        {change && (
+                          <DeltaPill tone={change.units < 0 ? "negative" : "income"}>
+                            <Amount
+                              value={change}
+                              currency={currency}
+                              tone={change.units < 0 ? "negative" : "income"}
+                              size="label"
+                              hidden={hidden}
+                            />
+                          </DeltaPill>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {data.runway && (
+                    <RunwayStat runway={data.runway} currency={currency} hidden={runwayHidden} />
                   )}
                 </div>
-                {data.runway && (
-                  <RunwayStat runway={data.runway} currency={currency} hidden={runwayHidden} />
-                )}
-              </div>
-              <NetWorthChart
-                worth={data.worth}
-                currency={currency}
-                concealed={concealed}
-                off={offGroups}
-                onToggle={(group, on) =>
-                  setOffGroups((prev) => {
-                    const next = new Set(prev);
-                    if (on) next.delete(group);
-                    else next.add(group);
-                    return next;
-                  })
-                }
-              />
-            </CardContent>
-          </Card>
-        ),
-        cashflow: tab === "summary" && cashflow,
-        forecast: tab === "ahead" && forecast && !forecastHidden && (
-          <ForecastCard
-            forecast={forecast}
-            ahead={ahead}
-            onAheadChange={onAheadChange}
-            currency={currency}
-          />
-        ),
-        balances: tab === "accounts" && (
-          <BalanceHistory
-            history={data.history}
-            ledger={ledger}
-            currency={currency}
-            concealed={concealed}
-          />
-        ),
-        loans: tab === "ahead" && <LoansCard loans={loans} ledger={ledger} hidden={loansHidden} />,
-      }}
-    />
+                <NetWorthChart
+                  worth={data.worth}
+                  currency={currency}
+                  concealed={concealed}
+                  off={offGroups}
+                  onToggle={(group, on) =>
+                    setOffGroups((prev) => {
+                      const next = new Set(prev);
+                      if (on) next.delete(group);
+                      else next.add(group);
+                      return next;
+                    })
+                  }
+                />
+              </CardContent>
+            </Card>
+          ),
+          cashflow: tab === "summary" && cashflow,
+          forecast: tab === "ahead" && forecast && !forecastHidden && (
+            <ForecastCard
+              forecast={forecast}
+              ahead={ahead}
+              onAheadChange={onAheadChange}
+              currency={currency}
+            />
+          ),
+          balances: tab === "accounts" && (
+            <BalanceHistory
+              history={data.history}
+              ledger={ledger}
+              currency={currency}
+              concealed={concealed}
+            />
+          ),
+          loans: tab === "ahead" && (
+            <LoansCard loans={loans} ledger={ledger} hidden={loansHidden} />
+          ),
+        }}
+      />
+    </BlocksMenu>
   );
 }

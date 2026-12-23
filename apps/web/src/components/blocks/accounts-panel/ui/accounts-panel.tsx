@@ -21,6 +21,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "#/components/ui/collapsible.tsx";
+import { LayoutMenu } from "#/components/layout-menu.tsx";
+import { usePanelParts, useShown } from "#/components/layout-parts.ts";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
@@ -89,6 +91,7 @@ export function AccountsPanel({
   /** Inline on a wide screen: the panel then has the toggle that collapses it to the strip. */
   onCollapse?: () => void;
 }) {
+  const layout = usePanelParts();
   const state = useLedger();
   const syncNow = useSyncNow();
 
@@ -107,7 +110,11 @@ export function AccountsPanel({
     );
   }
   if (state.status === "pending") return <PanelSkeleton />;
-  return <PanelContent ledger={state.ledger} onSelect={onSelect} onCollapse={onCollapse} />;
+  return (
+    <LayoutMenu title={m.layout_panel()} layout={layout} accounts className="min-h-full">
+      <PanelContent ledger={state.ledger} onSelect={onSelect} onCollapse={onCollapse} />
+    </LayoutMenu>
+  );
 }
 
 function PanelSkeleton() {
@@ -146,6 +153,7 @@ function PanelContent({
   const touch = useTouchPrimary();
   const collapsed = useSelector(collapsedGroups.atom);
   const shown = useSelector(archivedShown.atom);
+  const isShown = useShown("panel");
   const { balance, groups, debts } = useAccountsPanel(ledger);
   const main = ledger.currencyOf(ledger.currency);
 
@@ -158,18 +166,22 @@ function PanelContent({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="group/balance relative flex flex-col gap-1 px-5">
-        <span className="type-body text-muted-foreground">{m.accounts_balance()}</span>
-        <Amount
-          value={balance.money}
-          currency={main}
-          size="headline"
-          // dots keep no sign, so no red either
-          tone={balance.money.units < 0 && !hidden.includes("accounts") ? "negative" : "plain"}
-          // Balance is mostly cards and accounts: hiding them hides it too
-          hidden={hidden.includes("accounts")}
-          className="w-fit"
-        />
+      <div className="group/balance relative flex min-h-control-sm flex-col gap-1 px-5">
+        {isShown("balance") && (
+          <>
+            <span className="type-body text-muted-foreground">{m.accounts_balance()}</span>
+            <Amount
+              value={balance.money}
+              currency={main}
+              size="headline"
+              // dots keep no sign, so no red either
+              tone={balance.money.units < 0 && !hidden.includes("accounts") ? "negative" : "plain"}
+              // Balance is mostly cards and accounts: hiding them hides it too
+              hidden={hidden.includes("accounts")}
+              className="w-fit"
+            />
+          </>
+        )}
         <div className="absolute -top-1 right-3 flex items-center gap-0.5">
           <Tooltip>
             <TooltipTrigger
@@ -200,66 +212,68 @@ function PanelContent({
         open={reportOpen}
         onOpenChange={setReportOpen}
       />
-      {groups.map((group) => {
-        const secret = hidden.includes(group.group);
-        return (
-          <Collapsible
-            key={group.group}
-            open={!collapsed.includes(group.group)}
-            onOpenChange={(open) => toggleGroup(group.group, open)}
-            className="flex flex-col"
-          >
-            <GroupHeader
-              group={group}
-              ledger={ledger}
-              hidden={secret}
-              debts={group.group === "debts" ? debts : null}
-            />
-            <CollapsibleContent className="flex flex-col px-2">
-              {group.group === "debts" ? (
-                <DebtRows ledger={ledger} debts={debts} hidden={secret} onSelect={onSelect} />
-              ) : (
-                <>
-                  {group.accounts.map((account) => (
-                    <AccountRow
-                      key={account.id}
-                      account={account}
-                      ledger={ledger}
-                      savings={group.group === "savings"}
-                      history={group.group === "loans"}
-                      hidden={secret}
-                      onSelect={onSelect}
-                    />
-                  ))}
-                  {group.archived.length > 0 && (
-                    <Collapsible
-                      open={shown.includes(group.group)}
-                      onOpenChange={(open) => toggleArchived(group.group, open)}
-                      className="flex flex-col"
-                    >
-                      <CollapsibleContent className="flex flex-col">
-                        {group.archived.map((account) => (
-                          <AccountRow
-                            key={account.id}
-                            account={account}
-                            ledger={ledger}
-                            savings={group.group === "savings"}
-                            history={group.group === "loans"}
-                            hidden={secret}
-                            archived
-                            onSelect={onSelect}
-                          />
-                        ))}
-                      </CollapsibleContent>
-                      <ArchivedToggle open={shown.includes(group.group)} />
-                    </Collapsible>
-                  )}
-                </>
-              )}
-            </CollapsibleContent>
-          </Collapsible>
-        );
-      })}
+      {groups
+        .filter((group) => isShown(group.group))
+        .map((group) => {
+          const secret = hidden.includes(group.group);
+          return (
+            <Collapsible
+              key={group.group}
+              open={!collapsed.includes(group.group)}
+              onOpenChange={(open) => toggleGroup(group.group, open)}
+              className="flex flex-col"
+            >
+              <GroupHeader
+                group={group}
+                ledger={ledger}
+                hidden={secret}
+                debts={group.group === "debts" ? debts : null}
+              />
+              <CollapsibleContent className="flex flex-col px-2">
+                {group.group === "debts" ? (
+                  <DebtRows ledger={ledger} debts={debts} hidden={secret} onSelect={onSelect} />
+                ) : (
+                  <>
+                    {group.accounts.map((account) => (
+                      <AccountRow
+                        key={account.id}
+                        account={account}
+                        ledger={ledger}
+                        savings={group.group === "savings"}
+                        history={group.group === "loans"}
+                        hidden={secret}
+                        onSelect={onSelect}
+                      />
+                    ))}
+                    {group.archived.length > 0 && (
+                      <Collapsible
+                        open={shown.includes(group.group)}
+                        onOpenChange={(open) => toggleArchived(group.group, open)}
+                        className="flex flex-col"
+                      >
+                        <CollapsibleContent className="flex flex-col">
+                          {group.archived.map((account) => (
+                            <AccountRow
+                              key={account.id}
+                              account={account}
+                              ledger={ledger}
+                              savings={group.group === "savings"}
+                              history={group.group === "loans"}
+                              hidden={secret}
+                              archived
+                              onSelect={onSelect}
+                            />
+                          ))}
+                        </CollapsibleContent>
+                        <ArchivedToggle open={shown.includes(group.group)} />
+                      </Collapsible>
+                    )}
+                  </>
+                )}
+              </CollapsibleContent>
+            </Collapsible>
+          );
+        })}
     </div>
   );
 }

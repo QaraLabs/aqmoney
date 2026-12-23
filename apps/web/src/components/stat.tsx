@@ -128,14 +128,14 @@ function StatFactValue({ className, ...props }: React.ComponentProps<"dd">) {
 }
 
 // A row of stat cards. It goes by its own width, not the screen's, as a panel beside it opens and
-// closes: three to a row, one per line when narrow. Each card is a container, and a headline value
-// steps down to what a narrow card leaves (its width less the padding), so a seven-figure amount
-// with its cents stays on one line. One per line, a card is one line itself: the label on the left
-// and the figure on the right.
+// closes: all in one row, sharing it evenly, one per line when narrow. Each card is a container,
+// and a headline value steps down to what a narrow card leaves (its width less the padding), so a
+// seven-figure amount with its cents stays on one line. One per line, a card is one line itself:
+// the label on the left and the figure on the right.
 function StatCards({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <div data-slot="stat-cards" className={cn("@container/stats", className)} {...props}>
-      <div className="grid gap-3 [--headline-fit:max(20px,(100cqw_-_48px)_*_0.11)] *:@container max-sm:gap-2 @2xl/stats:grid-cols-3">
+      <div className="grid gap-3 [--headline-fit:max(20px,(100cqw_-_48px)_*_0.11)] *:@container max-sm:gap-2 @2xl/stats:auto-cols-fr @2xl/stats:grid-flow-col">
         {children}
       </div>
     </div>

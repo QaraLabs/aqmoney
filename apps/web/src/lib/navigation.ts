@@ -38,6 +38,7 @@ export const OVERLAYS = [
   "new-transaction",
   "scan-receipt",
   "arrange",
+  "arrange-menu",
 ] as const;
 export type Overlay = (typeof OVERLAYS)[number];
 

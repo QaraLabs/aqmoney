@@ -59,6 +59,7 @@ export function BreakdownBlock({
   donutSize = 240,
   showChange = false,
   steady = false,
+  short = false,
   className,
 }: {
   breakdown: MonthBreakdown;
@@ -75,6 +76,8 @@ export function BreakdownBlock({
   showChange?: boolean;
   /** One size whatever the chart, the month or the open categories (see above). */
   steady?: boolean;
+  /** The steady list is five lines before it scrolls, not eight: the Overview's glance. */
+  short?: boolean;
   className?: string;
 }) {
   const locale = useSelector(localeAtom);
@@ -190,7 +193,14 @@ export function BreakdownBlock({
         {steady ? (
           // the hover wash runs 12px past the text either side, so the box does too; an edge with
           // more beyond it fades
-          <ScrollArea className="-mx-3 [--fade-end:0px] [--fade-start:0px] data-overflow-y-end:[--fade-end:--spacing(6)] data-overflow-y-start:[--fade-start:--spacing(6)] sm:h-[calc(var(--spacing-row-compact)*8)] sm:[mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)]">
+          <ScrollArea
+            className={cn(
+              "-mx-3 [--fade-end:0px] [--fade-start:0px] data-overflow-y-end:[--fade-end:--spacing(6)] data-overflow-y-start:[--fade-start:--spacing(6)] sm:[mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)]",
+              short
+                ? "sm:h-[calc(var(--spacing-row-compact)*5)]"
+                : "sm:h-[calc(var(--spacing-row-compact)*8)]",
+            )}
+          >
             {/* beside the chart a short list sits level with it, as the donut sits in its box */}
             <div className="flex min-h-full flex-col @3xl:justify-center">{list}</div>
           </ScrollArea>

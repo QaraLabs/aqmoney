@@ -12,6 +12,7 @@ import {
   CommandPalette,
   preloadCommandPalette,
 } from "#/components/blocks/command-palette/index.ts";
+import { MenuOrderDialog } from "#/components/menu-order-dialog.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "#/components/ui/sheet.tsx";
 import {
@@ -21,7 +22,12 @@ import {
 } from "#/features/transaction-editor/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useScreens } from "#/hooks/use-screens.ts";
-import { hiddenGroups, setGroupHidden, panelCollapsed } from "#/lib/device-preferences.ts";
+import {
+  hiddenGroups,
+  panelCollapsed,
+  panelEverywhere,
+  setGroupHidden,
+} from "#/lib/device-preferences.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { changeTheme, themeAtom, themePreferences } from "#/lib/theme.ts";
@@ -55,12 +61,22 @@ export function AppShell() {
   // The sheet takes focus itself, so no row or figure inside it lights up as focused on open.
   const sheetRef = useRef<HTMLDivElement>(null);
 
-  const panelOpen = wide ? !collapsed : sheetOpen;
-  const togglePanel = () => (wide ? panelCollapsed.set(!collapsed) : setSheetOpen((o) => !o));
+  // off, the panel is beside the two pages it filters most (Settings, Layout)
+  const everywhere = useSelector(panelEverywhere.atom);
+  const beside =
+    everywhere || Boolean(matchRoute({ to: "/overview" }) || matchRoute({ to: "/transactions" }));
+  const panelOpen = wide ? beside && !collapsed : sheetOpen;
+  const togglePanel = () => {
+    if (!wide) return setSheetOpen((open) => !open);
+    if (beside) return panelCollapsed.set(!collapsed);
+    // asked for on a page that leaves it out: it comes back to every page
+    panelEverywhere.set(true);
+    panelCollapsed.set(false);
+  };
   const panelLabel = wide
-    ? collapsed
-      ? m.accounts_expand()
-      : m.accounts_collapse()
+    ? panelOpen
+      ? m.accounts_collapse()
+      : m.accounts_expand()
     : sheetOpen
       ? m.rail_hide_accounts()
       : m.rail_show_accounts();
@@ -132,7 +148,7 @@ export function AppShell() {
           sides and the bar: the page keeps the gutter and the gap above the bar inside its own
           scroll (Page), so the scroll indicator sits in the gutter and nothing scrolls under the bar. */}
       <div className="flex min-h-0 min-w-0 flex-1 gap-3 py-3 pr-3 max-sm:gap-2 max-sm:px-0 max-sm:pt-[max(0.5rem,env(safe-area-inset-top))] max-sm:pb-0">
-        {wide && (
+        {wide && beside && (
           <aside
             aria-label={m.accounts_title()}
             className={cn(
@@ -214,6 +230,7 @@ export function AppShell() {
         panelLabel={panelLabel}
         onTogglePanel={togglePanel}
       />
+      <MenuOrderDialog />
       <NewTransactionSheet />
     </div>
   );

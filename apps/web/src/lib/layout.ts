@@ -11,8 +11,8 @@ export const SCREENS = [
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 
-/** Where the sidebar's second group, Look back, starts in the default order. */
-export const LOOK_BACK_FIRST: Screen = "analytics";
+/** The sidebar's second group in the default order. */
+export const LOOK_BACK: readonly Screen[] = ["analytics", "trends"];
 
 /** A phone's bottom bar holds three screens beside Accounts, the rest are under More: these until the reader reorders. */
 const DEFAULT_PHONE_BAR: readonly Screen[] = ["overview", "transactions", "savings"];
@@ -22,13 +22,18 @@ export function phoneBar(saved: readonly string[]): readonly Screen[] {
 }
 
 export const PAGE_BLOCKS = {
-  overview: ["figures", "spending", "transactions", "coming"],
+  overview: ["figures", "spending", "daily", "transactions", "coming"],
   plan: ["safe", "budget", "trajectory"],
   analytics: ["summary", "chart", "changes", "largest"],
   savings: ["growth", "accounts", "changes", "movements"],
   trends: ["networth", "cashflow", "forecast", "balances", "loans"],
 } as const;
 export type BlockPage = keyof typeof PAGE_BLOCKS;
+
+/** Blocks a page has but shows only once the reader turns them on. */
+export const DEFAULT_HIDDEN: { readonly [P in BlockPage]?: readonly BlockId<P>[] } = {
+  overview: ["daily"],
+};
 export type BlockId<P extends BlockPage> = (typeof PAGE_BLOCKS)[P][number];
 
 export function arrange<T extends string>(saved: readonly string[], all: readonly T[]): T[] {

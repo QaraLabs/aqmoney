@@ -1,65 +1,90 @@
-import { SlidersHorizontalIcon } from "@phosphor-icons/react";
-import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { Fragment } from "react";
 
 import { ArrangeDialog } from "#/components/arrange-dialog.tsx";
-import { PageHeaderActions } from "#/components/page.tsx";
+import { LayoutMenu } from "#/components/layout-menu.tsx";
+import { blockLabels, saveBlocks, useBlockParts, useBlocks } from "#/components/layout-parts.ts";
 import { Button } from "#/components/ui/button.tsx";
-import { pageBlocks, resetPageBlocks } from "#/lib/device-preferences.ts";
-import { arrange, PAGE_BLOCKS, type BlockId, type BlockPage } from "#/lib/layout.ts";
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "#/components/ui/empty.tsx";
+import { resetPageBlocks } from "#/lib/device-preferences.ts";
+import type { BlockId, BlockPage } from "#/lib/layout.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-/** A page's blocks as the reader arranged them. `custom` is false until they change something. */
-export function useBlocks<P extends BlockPage>(page: P) {
-  const saved = useSelector(pageBlocks.atom, (all) => all[page]);
-  const all: readonly BlockId<P>[] = PAGE_BLOCKS[page];
-  const order = arrange(saved?.order ?? [], all);
-  const hidden = all.filter((id) => saved?.hidden.includes(id));
-  const visible = order.filter((id) => !hidden.includes(id));
-  const custom = hidden.length > 0 || order.some((id, i) => id !== all[i]);
-  return { order, hidden, visible, custom };
-}
-
-/** The header's button that opens the list of the page's blocks. */
-export function CustomizeBlocks<P extends BlockPage>({
+/** What a page shows, under the menu that arranges it (`LayoutMenu`). */
+export function BlocksMenu<P extends BlockPage>({
   page,
-  labels,
-  className,
+  only,
+  children,
 }: {
   page: P;
-  labels: Record<BlockId<P>, string>;
-  className?: string;
+  /** The blocks on the open tab of a page that has tabs. */
+  only?: readonly BlockId<P>[];
+  children: React.ReactNode;
 }) {
   const [open, setOpen] = useOverlay("arrange");
-  const { order, hidden } = useBlocks(page);
-  const save = (next: { order: string[]; hidden: string[] }) =>
-    pageBlocks.set({ ...pageBlocks.atom.get(), [page]: next });
+  const layout = useBlockParts(page, only);
   return (
-    <PageHeaderActions className={className}>
-      <Button
-        variant="quiet"
-        size="icon"
-        aria-label={m.arrange_page()}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+    <>
+      <LayoutMenu
+        title={m.layout_page()}
+        layout={layout}
+        onArrange={() => setOpen(true)}
+        className="flex shrink-0 grow flex-col gap-3 *:shrink-0 max-sm:gap-2"
       >
-        <SlidersHorizontalIcon />
-      </Button>
-      <ArrangeDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={m.arrange_page()}
-        description={m.arrange_page_description()}
-        items={order.map((id) => ({ id, label: labels[id], shown: !hidden.includes(id) }))}
-        onOrderChange={(next) => save({ order: next, hidden })}
-        onShownChange={(id, shown) =>
-          save({ order, hidden: shown ? hidden.filter((h) => h !== id) : [...hidden, id] })
-        }
-        onReset={() => resetPageBlocks(page)}
-      />
-    </PageHeaderActions>
+        {layout.parts.some((part) => part.shown) ? (
+          children
+        ) : (
+          <Empty className="py-16">
+            <EmptyHeader>
+              <EmptyTitle>{m.layout_empty()}</EmptyTitle>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button variant="secondary" onClick={layout.reset}>
+                {m.layout_reset()}
+              </Button>
+            </EmptyContent>
+          </Empty>
+        )}
+      </LayoutMenu>
+      <ArrangeBlocks page={page} open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+/** The window that orders a page's blocks and turns them on and off. */
+export function ArrangeBlocks<P extends BlockPage>({
+  page,
+  open,
+  onOpenChange,
+}: {
+  page: P;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { order, hidden } = useBlocks(page);
+  const labels = blockLabels[page]();
+  return (
+    <ArrangeDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={m.arrange_page()}
+      description={m.arrange_page_description()}
+      items={order.map((id) => ({
+        id,
+        label: labels[id],
+        // Overview's figures turn off one by one, in the menu
+        shown: id === "figures" ? undefined : !hidden.includes(id),
+      }))}
+      onOrderChange={(next) => saveBlocks(page, { order: next, hidden })}
+      onShownChange={(id, shown) =>
+        saveBlocks(page, {
+          order,
+          hidden: shown ? hidden.filter((h) => h !== id) : [...hidden, id],
+        })
+      }
+      onReset={() => resetPageBlocks(page)}
+    />
   );
 }
 

@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
 import { comparedName, comparedPhrase } from "#/components/compare-picker.tsx";
-import { PageBlocks, useBlocks } from "#/components/page-blocks.tsx";
+import { useBlocks } from "#/components/layout-parts.ts";
+import { PageBlocks } from "#/components/page-blocks.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
