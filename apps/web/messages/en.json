@@ -285,9 +285,18 @@
   "settings_rates_list": "Rates below: today’s, from ZenMoney.",
   "settings_rates_source": "Source",
   "settings_rates_none": "Every account is in {currency}.",
-  "settings_section_general": "General",
   "settings_section_data": "Data",
   "settings_sections": "Settings sections",
+  "settings_section_files": "Export and backup",
+  "settings_group_app": "App",
+  "settings_group_money": "Money",
+  "settings_layout_shown": "What each page shows",
+  "settings_layout_shown_description": "The same menus open with a right-click on the page, or press and hold on a touch screen.",
+  "settings_layout_sidebar": "Sidebar",
+  "settings_layout_default": "Default",
+  "settings_layout_all": "Everything",
+  "settings_layout_hidden": "Hidden: {count}",
+  "layout_accounts_everywhere_description": "Off, the accounts panel shows on Overview and Transactions.",
   "settings_shortcuts_description": "Select a shortcut and press new keys. Esc cancels, Backspace removes the shortcut.",
   "settings_shortcuts_screens": "Screens",
   "settings_shortcuts_general": "General",
@@ -925,19 +934,8 @@
   "not_found_title": "Page not found",
   "not_found_description": "Nothing lives at this address. The link may be mistyped, or the page has moved.",
   "not_found_home": "Go to Overview",
-  "settings_lists": "Categories and payees",
   "settings_back": "Back to Settings",
   "categories_title": "Categories",
-  "categories_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} category",
-        "countPlural=*": "{count} categories"
-      }
-    }
-  ],
   "categories_new": "New category",
   "categories_new_short": "New",
   "categories_empty_title": "No categories yet",
@@ -946,16 +944,6 @@
   "categories_offered_income": "Income",
   "categories_offered_none": "Not offered",
   "payees_title": "Payees",
-  "payees_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} payee",
-        "countPlural=*": "{count} payees"
-      }
-    }
-  ],
   "payees_search_label": "Search payees",
   "payees_search_placeholder": "Search by name",
   "payees_empty_title": "No payees yet",
@@ -1029,10 +1017,8 @@
   "token_hide": "Hide token",
   "token_demo": "The demo has no token: it runs on made-up data and never signs in to ZenMoney.",
   "token_read_failed": "Could not read the token",
-  "settings_experiments": "Experiments",
-  "settings_experiments_description": "Ideas being tried out. They may change or go away.",
   "settings_transactions_view": "Transactions screen",
-  "settings_transactions_view_description": "Advanced puts every transaction on a full-width table and keeps the new-transaction form beside it, for entering many in a row. It needs a wide window; on a narrower one the standard list is shown.",
+  "settings_transactions_view_description": "Advanced puts every transaction on a full-width table and keeps the new-transaction form beside it, for entering many in a row.",
   "settings_transactions_view_standard": "Standard",
   "settings_transactions_view_advanced": "Advanced",
   "tx_columns": "Columns",

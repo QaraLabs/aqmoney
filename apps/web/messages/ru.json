@@ -287,9 +287,18 @@
   "settings_rates_list": "Ниже — курсы на сегодня из ZenMoney.",
   "settings_rates_source": "Источник",
   "settings_rates_none": "Все счета в {currency}.",
-  "settings_section_general": "Общие",
   "settings_section_data": "Данные",
   "settings_sections": "Разделы настроек",
+  "settings_section_files": "Экспорт и копии",
+  "settings_group_app": "Приложение",
+  "settings_group_money": "Деньги",
+  "settings_layout_shown": "Что показывать",
+  "settings_layout_shown_description": "Эти же меню открываются правой кнопкой мыши на самой странице или долгим нажатием на сенсорном экране.",
+  "settings_layout_sidebar": "Боковое меню",
+  "settings_layout_default": "По умолчанию",
+  "settings_layout_all": "Всё",
+  "settings_layout_hidden": "Скрыто: {count}",
+  "layout_accounts_everywhere_description": "Если выключить, счета останутся на Обзоре и в Операциях.",
   "settings_shortcuts_description": "Выберите сочетание и нажмите новые клавиши. Esc отменяет, Backspace убирает сочетание.",
   "settings_shortcuts_screens": "Экраны",
   "settings_shortcuts_general": "Общие",
@@ -966,21 +975,8 @@
   "not_found_title": "Страница не найдена",
   "not_found_description": "По этому адресу ничего нет. Возможно, в ссылке опечатка или страница переехала.",
   "not_found_home": "Перейти к обзору",
-  "settings_lists": "Категории и получатели",
   "settings_back": "Назад к настройкам",
   "categories_title": "Категории",
-  "categories_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} категория",
-        "countPlural=few": "{count} категории",
-        "countPlural=many": "{count} категорий",
-        "countPlural=*": "{count} категории"
-      }
-    }
-  ],
   "categories_new": "Новая категория",
   "categories_new_short": "Новая",
   "categories_empty_title": "Категорий пока нет",
@@ -989,18 +985,6 @@
   "categories_offered_income": "Доходы",
   "categories_offered_none": "Нигде не предлагается",
   "payees_title": "Получатели",
-  "payees_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} получатель",
-        "countPlural=few": "{count} получателя",
-        "countPlural=many": "{count} получателей",
-        "countPlural=*": "{count} получателя"
-      }
-    }
-  ],
   "payees_search_label": "Поиск получателей",
   "payees_search_placeholder": "Найти по названию",
   "payees_empty_title": "Получателей пока нет",
@@ -1078,10 +1062,8 @@
   "token_hide": "Скрыть токен",
   "token_demo": "В демо нет токена: оно работает на выдуманных данных и не входит в ZenMoney.",
   "token_read_failed": "Не удалось прочитать токен",
-  "settings_experiments": "Эксперименты",
-  "settings_experiments_description": "То, что мы пока пробуем. Может измениться или исчезнуть.",
   "settings_transactions_view": "Раздел операций",
-  "settings_transactions_view_description": "В продвинутом виде операции идут таблицей на всю ширину, а форма новой операции всегда под рукой — удобно, когда вносишь много операций подряд. Нужно широкое окно; в узком остаётся обычный список.",
+  "settings_transactions_view_description": "В продвинутом виде операции идут таблицей на всю ширину, а форма новой операции всегда под рукой — удобно, когда вносишь много операций подряд.",
   "settings_transactions_view_standard": "Обычный",
   "settings_transactions_view_advanced": "Продвинутый",
   "tx_columns": "Колонки",

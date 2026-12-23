@@ -285,9 +285,18 @@
   "settings_rates_list": "Төмендегі бағамдар: бүгінгі, ZenMoney-ден.",
   "settings_rates_source": "Дереккөз",
   "settings_rates_none": "Барлық шот {currency} валютасында.",
-  "settings_section_general": "Жалпы",
   "settings_section_data": "Деректер",
   "settings_sections": "Параметрлер бөлімдері",
+  "settings_section_files": "Экспорт, көшірме",
+  "settings_group_app": "Қолданба",
+  "settings_group_money": "Ақша",
+  "settings_layout_shown": "Әр бетте не көрсетіледі",
+  "settings_layout_shown_description": "Осы мәзірлер беттің өзінде тінтуірдің оң жағымен немесе сенсорлы экранда ұзақ басқанда ашылады.",
+  "settings_layout_sidebar": "Бүйірлік мәзір",
+  "settings_layout_default": "Әдепкі",
+  "settings_layout_all": "Барлығы",
+  "settings_layout_hidden": "Жасырылған: {count}",
+  "layout_accounts_everywhere_description": "Өшірсеңіз, шоттар Шолу мен Операцияларда ғана қалады.",
   "settings_shortcuts_description": "Тіркесімді таңдап, жаңа пернелерді басыңыз. Esc бас тартады, Backspace тіркесімді алып тастайды.",
   "settings_shortcuts_screens": "Экрандар",
   "settings_shortcuts_general": "Жалпы",
@@ -925,19 +934,8 @@
   "not_found_title": "Бет табылмады",
   "not_found_description": "Бұл мекенжайда ештеңе жоқ. Сілтеме қате жазылған немесе бет көшірілген болуы мүмкін.",
   "not_found_home": "Шолуға өту",
-  "settings_lists": "Санаттар мен алушылар",
   "settings_back": "Параметрлерге оралу",
   "categories_title": "Санаттар",
-  "categories_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} санат",
-        "countPlural=*": "{count} санат"
-      }
-    }
-  ],
   "categories_new": "Жаңа санат",
   "categories_new_short": "Жаңа",
   "categories_empty_title": "Әзірге санат жоқ",
@@ -946,16 +944,6 @@
   "categories_offered_income": "Кіріс",
   "categories_offered_none": "Ұсынылмайды",
   "payees_title": "Алушылар",
-  "payees_count": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{count} алушы",
-        "countPlural=*": "{count} алушы"
-      }
-    }
-  ],
   "payees_search_label": "Алушыларды іздеу",
   "payees_search_placeholder": "Атауы бойынша іздеу",
   "payees_empty_title": "Әзірге алушы жоқ",
@@ -1029,10 +1017,8 @@
   "token_hide": "Токенді жасыру",
   "token_demo": "Демода токен жоқ: ол ойдан алынған деректермен жұмыс істейді және ZenMoney-ге кірмейді.",
   "token_read_failed": "Токенді оқу мүмкін болмады",
-  "settings_experiments": "Эксперименттер",
-  "settings_experiments_description": "Сынақтан өтіп жатқан идеялар. Олар өзгеруі не жойылуы мүмкін.",
   "settings_transactions_view": "Операциялар экраны",
-  "settings_transactions_view_description": "Кеңейтілген режим барлық операцияны толық ені бар кестеге шығарады және қатарынан көп енгізу үшін жаңа операция формасын қасында ұстайды. Ол кең терезені қажет етеді; тар терезеде стандартты тізім көрсетіледі.",
+  "settings_transactions_view_description": "Кеңейтілген режим барлық операцияны толық ені бар кестеге шығарады және қатарынан көп енгізу үшін жаңа операция формасын қасында ұстайды.",
   "settings_transactions_view_standard": "Стандартты",
   "settings_transactions_view_advanced": "Кеңейтілген",
   "tx_columns": "Бағандар",

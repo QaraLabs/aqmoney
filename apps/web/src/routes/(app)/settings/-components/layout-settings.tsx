@@ -1,0 +1,207 @@
+import { CaretDownIcon } from "@phosphor-icons/react";
+import { useSelector } from "@tanstack/react-store";
+import { useId, useState } from "react";
+
+import {
+  useBlockParts,
+  usePanelParts,
+  useSidebarParts,
+  type LayoutParts,
+} from "#/components/layout-parts.ts";
+import { ArrangeBlocks } from "#/components/page-blocks.tsx";
+import { SegmentedControl } from "#/components/segmented-control.tsx";
+import { Button } from "#/components/ui/button.tsx";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "#/components/ui/card.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu.tsx";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "#/components/ui/field.tsx";
+import { Switch } from "#/components/ui/switch.tsx";
+import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
+import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { panelEverywhere, transactionsView } from "#/lib/device-preferences.ts";
+import type { BlockPage } from "#/lib/layout.ts";
+import { m } from "#/shared/i18n/messages.js";
+
+import { HomePageField } from "./home-page-field.tsx";
+import { MenuOrderField } from "./menu-order-field.tsx";
+
+// How the screens are laid out. The second card is every right-click menu in one place, for a reader
+// who has not found them, or has no right button to press.
+
+const VIEWS = ["standard", "advanced"] as const;
+
+export function LayoutSettings() {
+  const wide = useMediaQuery("(min-width: 1280px)");
+  const phone = useMediaQuery("(max-width: 639px)");
+  const everywhere = useSelector(panelEverywhere.atom);
+  const view = useSelector(transactionsView.atom);
+  const viewId = useId();
+  const viewDescriptionId = useId();
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{m.setup_group_layout()}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup className="gap-5">
+            <HomePageField />
+            <MenuOrderField />
+            {wide && (
+              <Field orientation="horizontal">
+                <FieldContent>
+                  <FieldLabel htmlFor="panel-everywhere">
+                    {m.layout_accounts_everywhere()}
+                  </FieldLabel>
+                  <FieldDescription>{m.layout_accounts_everywhere_description()}</FieldDescription>
+                </FieldContent>
+                <Switch
+                  id="panel-everywhere"
+                  checked={everywhere}
+                  onCheckedChange={panelEverywhere.set}
+                />
+              </Field>
+            )}
+            {wide && (
+              <Field orientation="horizontal" className="flex-wrap justify-between">
+                <FieldContent>
+                  <FieldTitle id={viewId}>{m.settings_transactions_view()}</FieldTitle>
+                  <FieldDescription id={viewDescriptionId}>
+                    {m.settings_transactions_view_description()}
+                  </FieldDescription>
+                </FieldContent>
+                <SegmentedControl
+                  aria-labelledby={viewId}
+                  aria-describedby={viewDescriptionId}
+                  value={view}
+                  values={VIEWS}
+                  onValueChange={transactionsView.set}
+                >
+                  <ToggleGroupItem value="standard">
+                    {m.settings_transactions_view_standard()}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="advanced">
+                    {m.settings_transactions_view_advanced()}
+                  </ToggleGroupItem>
+                </SegmentedControl>
+              </Field>
+            )}
+          </FieldGroup>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>{m.settings_layout_shown()}</CardTitle>
+          <CardDescription>{m.settings_layout_shown_description()}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup className="gap-3">
+            {/* a phone has the bottom bar instead */}
+            {!phone && <SidebarField />}
+            <PanelField />
+            <PageField page="overview" label={m.nav_overview()} />
+            <PageField page="plan" label={m.nav_plan()} />
+            <PageField page="savings" label={m.nav_savings()} />
+            <PageField page="analytics" label={m.nav_breakdown()} />
+            <PageField page="trends" label={m.nav_trends()} />
+          </FieldGroup>
+        </CardContent>
+      </Card>
+    </>
+  );
+}
+
+const SidebarField = () => (
+  <PartsField label={m.settings_layout_sidebar()} layout={useSidebarParts()} />
+);
+
+const PanelField = () => <PartsField label={m.accounts_title()} layout={usePanelParts()} />;
+
+function PageField({ page, label }: { page: BlockPage; label: string }) {
+  const [arranging, setArranging] = useState(false);
+  return (
+    <>
+      <PartsField label={label} layout={useBlockParts(page)} onArrange={() => setArranging(true)} />
+      <ArrangeBlocks page={page} open={arranging} onOpenChange={setArranging} />
+    </>
+  );
+}
+
+/** The parts of one area under a button that says how many are off. */
+function PartsField({
+  label,
+  layout: { parts, changed, reset },
+  onArrange,
+}: {
+  label: string;
+  layout: LayoutParts;
+  onArrange?: () => void;
+}) {
+  const id = useId();
+  const hidden = parts.filter((part) => !part.shown).length;
+  return (
+    <Field orientation="horizontal" className="justify-between">
+      <FieldTitle id={id}>{label}</FieldTitle>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              id={`${id}-shown`}
+              variant="quiet"
+              className="-mr-3.5"
+              aria-labelledby={`${id} ${id}-shown`}
+            />
+          }
+        >
+          {!changed
+            ? m.settings_layout_default()
+            : hidden > 0
+              ? m.settings_layout_hidden({ count: hidden })
+              : m.settings_layout_all()}
+          <CaretDownIcon data-icon="inline-end" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-56">
+          <DropdownMenuGroup>
+            {parts.map((part) => (
+              <DropdownMenuCheckboxItem
+                key={part.id}
+                checked={part.shown}
+                closeOnClick={false}
+                onCheckedChange={part.show}
+              >
+                {part.label}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          {onArrange && (
+            <DropdownMenuItem onClick={onArrange}>{m.layout_change_order()}</DropdownMenuItem>
+          )}
+          <DropdownMenuItem disabled={!changed} onClick={reset}>
+            {m.layout_reset()}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </Field>
+  );
+}
