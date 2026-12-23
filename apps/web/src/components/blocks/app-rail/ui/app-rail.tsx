@@ -13,6 +13,8 @@ import { useSelector } from "@tanstack/react-store";
 import { Fragment } from "react";
 
 import { preloadCommandPalette } from "#/components/blocks/command-palette/index.ts";
+import { LayoutMenu } from "#/components/layout-menu.tsx";
+import { useShown, useSidebarParts } from "#/components/layout-parts.ts";
 import { Logo } from "#/components/logo.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -24,7 +26,7 @@ import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { useScreens } from "#/hooks/use-screens.ts";
 import { homePage, screenOrder } from "#/lib/device-preferences.ts";
-import { LOOK_BACK_FIRST } from "#/lib/layout.ts";
+import { LOOK_BACK, type Screen } from "#/lib/layout.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { shortcuts, useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -46,8 +48,20 @@ import { m } from "#/shared/i18n/messages.js";
 export function AppRail(props: RailProps) {
   const phone = !useMediaQuery("(min-width: 640px)");
   const labelled = useMediaQuery("(min-width: 1024px)");
+  const layout = useSidebarParts();
+  const [, setArranging] = useOverlay("arrange-menu");
   if (phone) return <PhoneBar {...props} />;
-  return labelled ? <Sidebar {...props} /> : <IconRail {...props} />;
+  return (
+    <LayoutMenu
+      title={m.layout_sidebar()}
+      layout={layout}
+      accounts
+      onArrange={() => setArranging(true)}
+      className="flex shrink-0"
+    >
+      {labelled ? <Sidebar {...props} /> : <IconRail {...props} />}
+    </LayoutMenu>
+  );
 }
 
 interface RailProps {
@@ -61,6 +75,14 @@ interface RailProps {
 /** The screens with Accounts after the first, as every form lists them. */
 function withAccounts<T>(screens: readonly T[]): (T | "accounts")[] {
   return [...screens.slice(0, 1), "accounts", ...screens.slice(1)];
+}
+
+/** Those the reader kept (`LayoutMenu`); Overview always stays. */
+function useKept<T extends { id: Screen }>(screens: readonly T[]): (T | "accounts")[] {
+  const shown = useShown("sidebar");
+  return withAccounts(screens).filter((screen) =>
+    screen === "accounts" ? shown(screen) : screen.id === "overview" || shown(screen.id),
+  );
 }
 
 function useRail() {
@@ -82,6 +104,9 @@ function Sidebar({ panelOpen, onTogglePanel, onOpenPalette, onNewTransaction }: 
   const caps = useShortcutCaps();
   // the reader's own order has no groups: a heading would split it where they did not
   const grouped = useSelector(screenOrder.atom, (order) => order.length === 0);
+  const kept = useKept(screens);
+  const lookBack = LOOK_BACK.find((id) => kept.some((s) => s !== "accounts" && s.id === id));
+  const shown = useShown("sidebar");
   return (
     <nav
       aria-label={m.rail_label()}
@@ -96,7 +121,7 @@ function Sidebar({ panelOpen, onTogglePanel, onOpenPalette, onNewTransaction }: 
         {m.transactions_new()}
         <ShortcutKeys keys={caps(shortcuts.newTransaction)} className="ml-auto" />
       </Button>
-      {withAccounts(screens).map((screen) =>
+      {kept.map((screen) =>
         screen === "accounts" ? (
           <SideItem
             key={screen}
@@ -108,7 +133,7 @@ function Sidebar({ panelOpen, onTogglePanel, onOpenPalette, onNewTransaction }: 
           />
         ) : (
           <Fragment key={screen.id}>
-            {grouped && screen.id === LOOK_BACK_FIRST && (
+            {grouped && screen.id === lookBack && (
               <span className="px-3 pt-5 pb-1.5 type-label text-muted-foreground">
                 {m.nav_look_back()}
               </span>
@@ -124,15 +149,17 @@ function Sidebar({ panelOpen, onTogglePanel, onOpenPalette, onNewTransaction }: 
         ),
       )}
       <span className="min-h-4 flex-1" />
-      {/* about to be opened: fetch the palette's commands now if the idle preload has not */}
-      <SideItem
-        icon={MagnifyingGlassIcon}
-        label={m.shortcut_search()}
-        shortcut={shortcuts.palette}
-        onClick={onOpenPalette}
-        onPointerEnter={preloadCommandPalette}
-        onFocus={preloadCommandPalette}
-      />
+      {shown("search") && (
+        // about to be opened: fetch the palette's commands now if the idle preload has not
+        <SideItem
+          icon={MagnifyingGlassIcon}
+          label={m.shortcut_search()}
+          shortcut={shortcuts.palette}
+          onClick={onOpenPalette}
+          onPointerEnter={preloadCommandPalette}
+          onFocus={preloadCommandPalette}
+        />
+      )}
       <SideItem
         icon={GearSixIcon}
         label={m.nav_settings()}
@@ -202,13 +229,15 @@ function IconRail({
   onNewTransaction,
 }: RailProps) {
   const { screens, accounts, settingsActive } = useRail();
+  const kept = useKept(screens);
+  const shown = useShown("sidebar");
   return (
     <nav
       aria-label={m.rail_label()}
       className="flex w-rail shrink-0 flex-col items-center gap-2 overflow-y-auto pb-4"
     >
       <RailMark />
-      {withAccounts(screens).map((screen) =>
+      {kept.map((screen) =>
         screen === "accounts" ? (
           <RailItem key={screen} label={panelLabel} shortcut={shortcuts.togglePanel} side="right">
             <Button
@@ -246,18 +275,20 @@ function IconRail({
         </Button>
       </RailItem>
       <span className="flex-1" />
-      <RailItem label={m.palette_title()} shortcut={shortcuts.palette} side="right">
-        {/* about to be opened: fetch the palette's commands now if the idle preload has not */}
-        <Button
-          variant="quiet"
-          size="icon-lg"
-          onClick={onOpenPalette}
-          onPointerEnter={preloadCommandPalette}
-          onFocus={preloadCommandPalette}
-        >
-          <MagnifyingGlassIcon />
-        </Button>
-      </RailItem>
+      {shown("search") && (
+        <RailItem label={m.palette_title()} shortcut={shortcuts.palette} side="right">
+          {/* about to be opened: fetch the palette's commands now if the idle preload has not */}
+          <Button
+            variant="quiet"
+            size="icon-lg"
+            onClick={onOpenPalette}
+            onPointerEnter={preloadCommandPalette}
+            onFocus={preloadCommandPalette}
+          >
+            <MagnifyingGlassIcon />
+          </Button>
+        </RailItem>
+      )}
       <SyncButton side="right" />
       <RailItem
         label={m.nav_settings()}

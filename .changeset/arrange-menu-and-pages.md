@@ -2,4 +2,4 @@
 "@aqmoney/web": minor
 ---
 
-Reorder the menu (the digit shortcuts and the phone bar follow) and show, hide or move the blocks on each page.
+Right-click the sidebar, the accounts panel or a page (press and hold on a touch screen) to choose what is there and in what order. The digit shortcuts and the phone bar follow the menu's order.

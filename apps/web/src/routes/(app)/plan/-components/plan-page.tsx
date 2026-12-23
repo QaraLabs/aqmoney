@@ -4,7 +4,7 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
-import { CustomizeBlocks, PageBlocks } from "#/components/page-blocks.tsx";
+import { BlocksMenu, PageBlocks } from "#/components/page-blocks.tsx";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
@@ -153,17 +153,6 @@ function Plans({ ledger }: { ledger: Ledger }) {
             </Button>
           )}
         </PageHeaderControls>
-        {/* the schedule and the year's table are one block each: nothing to arrange */}
-        {!scheduled && view !== "year" && (
-          <CustomizeBlocks
-            page="plan"
-            labels={{
-              safe: m.plan_safe(),
-              budget: m.plan_budget(),
-              trajectory: m.plan_trajectory_title(),
-            }}
-          />
-        )}
       </PageHeader>
       <FilterChips filters={filters} ledger={ledger} />
       {!base || !agenda ? (
@@ -183,33 +172,35 @@ function Plans({ ledger }: { ledger: Ledger }) {
               filters={narrowed}
             />
           ) : (
-            <PageBlocks
-              page="plan"
-              blocks={{
-                safe: !narrowed && <SafeToSpendCard ledger={ledger} base={base} month={month} />,
-                trajectory: !narrowed && (
-                  <PlanTrajectoryChart ledger={ledger} base={base} month={month} />
-                ),
-                budget: (
-                  <BudgetCard
-                    ledger={ledger}
-                    base={base}
-                    month={month}
-                    kind={search.kind ?? "expense"}
-                    filters={narrowed}
-                    onKindChange={(next) =>
-                      void navigate({
-                        search: (prev) => ({
-                          ...prev,
-                          kind: next === "income" ? "income" : undefined,
-                        }),
-                        replace: true,
-                      })
-                    }
-                  />
-                ),
-              }}
-            />
+            <BlocksMenu page="plan">
+              <PageBlocks
+                page="plan"
+                blocks={{
+                  safe: !narrowed && <SafeToSpendCard ledger={ledger} base={base} month={month} />,
+                  trajectory: !narrowed && (
+                    <PlanTrajectoryChart ledger={ledger} base={base} month={month} />
+                  ),
+                  budget: (
+                    <BudgetCard
+                      ledger={ledger}
+                      base={base}
+                      month={month}
+                      kind={search.kind ?? "expense"}
+                      filters={narrowed}
+                      onKindChange={(next) =>
+                        void navigate({
+                          search: (prev) => ({
+                            ...prev,
+                            kind: next === "income" ? "income" : undefined,
+                          }),
+                          replace: true,
+                        })
+                      }
+                    />
+                  ),
+                }}
+              />
+            </BlocksMenu>
           )}
         </>
       )}

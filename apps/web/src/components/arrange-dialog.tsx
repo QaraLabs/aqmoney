@@ -44,7 +44,7 @@ export function ArrangeDialog<T extends string>({
         <ul className="flex flex-col gap-1">
           {items.map(({ id, label, shown }, index) => (
             <li key={id} className="flex items-center gap-2">
-              {onShownChange && (
+              {onShownChange && shown !== undefined && (
                 <Switch
                   aria-label={label}
                   checked={shown}

@@ -165,15 +165,22 @@ Three zones, left to right:
 - **Rail of icons, 72px.** Between `sm` and `lg` the names do not fit: the same items are 48px
   buttons with 24px icons and tooltips that name the shortcut, New transaction a `secondary` square
   under a short rule.
-- **Arranging pages.** Overview, Breakdown, the month's budget, Savings and Trends have a quiet
-  sliders button on the title's row. It opens a dialog listing the page's blocks: a switch shows or
-  hides each, arrows move it, Reset returns the default. Arrows rather than dragging, so it works
-  by touch and keyboard alike. Until a page is changed it keeps its designed layout; a changed
-  Breakdown or Savings is one column (`components/page-blocks.tsx`). Both the menu and the blocks
-  are kept on the device. They reach a server only through
+- **Arranging pages.** Right-click (press and hold on a touch screen) the sidebar, the accounts panel
+  or an empty part of Overview, Breakdown, the month's budget, Savings or Trends to choose what is
+  there: a menu ticks each part on or off and stays open while you do, then "Change order…" and
+  "Reset to default" (`components/layout-menu.tsx`). No page carries a button for it. On Overview
+  the figures turn off one card at a time; on Trends the menu lists the open tab. A transaction or a
+  category keeps the menu of its own, and a text field the browser's. In the sidebar, Overview, New
+  transaction and Settings always stay, and hiding an item there leaves the phone bar as it is. A
+  page with everything off says so and offers the default. "Change order…" opens a dialog with
+  arrows rather than dragging, so it works by touch and keyboard alike. Until a page is changed it
+  keeps its designed layout; a changed Breakdown or Savings is one column
+  (`components/page-blocks.tsx`). All of it is kept on the device and reaches a server only through
   settings sync (the Layout group): an AqMoney account, or ZenMoney with a server connected.
 - **Accounts panel, 340px, collapsible to a 64px strip.** Named and grouped as in ZenMoney, so
-  nothing needs relearning. It is beside every screen. From 1280px it has two states, remembered on the device: expanded
+  nothing needs relearning. It is beside every screen; with "Keep accounts on every page" off (the
+  sidebar's and the panel's own menus), beside Overview and Transactions only, and Accounts in the
+  sidebar brings it back to every page. From 1280px it has two states, remembered on the device: expanded
   (`w-panel`) and collapsed to the strip (`w-strip`). Its own toggle switches them, a quiet
   sidebar icon button at the top right of the Balance block and at the top of the strip, as do
   `⌘B`, Accounts in the sidebar and the command menu; narrower than 1280px they open it as a sheet; the width change is quick (200ms), not animated under reduced
@@ -953,7 +960,7 @@ TanStack Charts. Load its Intent skills before building one.
 
 One figure per question, then the line that led there. Top to bottom: what came in, what went out
 and where that leaves the money; the month's spending; its transactions beside what is planned
-next. Where the money went by category is Breakdown's, and longer history is Trends'.
+next. Every category's detail is Breakdown's, and longer history is Trends'.
 
 **Figures.** Three cards (`StatCards`), one per line on a phone with the figure on the label's
 line. Each card opens what its figure is made of, with a caret at the right saying which way:
@@ -987,7 +994,10 @@ net, and exchange-rate change is in neither. "Loans" is what reached loan accoun
 them, a payment not being an expense though the money is gone; a month that borrowed more than it
 repaid reads "Borrowed". It shows once the ledger has had a loan, whatever the month.
 
-**Spending.** One line, the running total of expenses, over a dashed one for the comparison once the
+**Spending.** Where the month's money went: Breakdown's ring and ranked list (Charts), five lines
+before it scrolls, with "Breakdown" at the card's title for the same month, filters and comparison.
+
+**Spending by day.** Off until the reader turns it on in the page's menu. One line, the running total of expenses, over a dashed one for the comparison once the
 reader picks a base. The legend sits at the card's title. The line stops at today, its end a filled
 dot over a "Today" tick, and goes on dotted through the plans still ahead and the part of each
 entered budget that spending and known payments have yet to cover, spread over the days left.

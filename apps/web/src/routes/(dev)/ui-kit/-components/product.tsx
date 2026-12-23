@@ -38,6 +38,7 @@ import {
   StripItem,
 } from "#/components/blocks/accounts-panel/index.ts";
 import { ArrangeDialog } from "#/components/arrange-dialog.tsx";
+import { LayoutMenu } from "#/components/layout-menu.tsx";
 import { RailItem } from "#/components/blocks/app-rail/index.ts";
 import {
   FilterChip,
@@ -493,9 +494,25 @@ function Controls() {
       title="Product controls"
       description="Composed from the primitives: the page header, the period controls (a month, a year, a span of days), chips, the segmented control and shortcut keys."
     >
-      <Button variant="secondary" className="self-start" onClick={() => setArranging(true)}>
-        Customize page
-      </Button>
+      <LayoutMenu
+        title="Show on this page"
+        layout={{
+          parts: blocks.map((block) => ({
+            ...block,
+            show: (shown) =>
+              setBlocks((prev) => prev.map((b) => (b.id === block.id ? { ...b, shown } : b))),
+          })),
+          changed: blocks.some((b) => !b.shown),
+          reset: () => setBlocks((prev) => prev.map((b) => ({ ...b, shown: true }))),
+        }}
+        onArrange={() => setArranging(true)}
+      >
+        <Card>
+          <CardContent className="text-muted-foreground">
+            Right-click here to choose what a page shows.
+          </CardContent>
+        </Card>
+      </LayoutMenu>
       <ArrangeDialog
         open={arranging}
         onOpenChange={setArranging}

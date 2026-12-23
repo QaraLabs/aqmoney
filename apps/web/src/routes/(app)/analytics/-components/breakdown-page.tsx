@@ -7,7 +7,7 @@ import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
-import { CustomizeBlocks } from "#/components/page-blocks.tsx";
+import { BlocksMenu } from "#/components/page-blocks.tsx";
 import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -62,16 +62,6 @@ export function BreakdownPage() {
         {/* the switch follows the title, so the title does not push it to the end */}
         <PageHeaderTitle className="mr-0">{m.nav_breakdown()}</PageHeaderTitle>
         <BreakdownControls filters={filters} />
-        <CustomizeBlocks
-          page="analytics"
-          className="max-sm:ml-auto"
-          labels={{
-            summary: m.block_total(),
-            chart: m.block_breakdown_chart(),
-            changes: m.block_changes(),
-            largest: m.block_largest(),
-          }}
-        />
       </PageHeader>
       {state.ledger && (
         <>
@@ -80,7 +70,9 @@ export function BreakdownPage() {
         </>
       )}
       {base && state.status === "ready" ? (
-        <BreakdownContent ledger={state.ledger} base={base} />
+        <BlocksMenu page="analytics">
+          <BreakdownContent ledger={state.ledger} base={base} />
+        </BlocksMenu>
       ) : state.status === "error" ? (
         <Card>
           <CardContent>

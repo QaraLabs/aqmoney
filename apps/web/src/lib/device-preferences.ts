@@ -3,6 +3,7 @@ import { createAtom } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
 import { HOME_PAGES } from "#/lib/boot.ts";
+import { DEFAULT_HIDDEN, type BlockPage } from "#/lib/layout.ts";
 import { CURRENCY_FORMATS } from "#/lib/money.ts";
 import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 
@@ -149,10 +150,24 @@ export const pageBlocks = persistedAtom(
   {},
 );
 
-/** Back to the default: an empty entry, so the reset syncs like any other change. */
-export function resetPageBlocks(page: string) {
-  pageBlocks.set({ ...pageBlocks.atom.get(), [page]: { order: [], hidden: [] } });
+/** Back to the default: an entry of its own, so the reset syncs like any other change. */
+export function resetPageBlocks(page: BlockPage) {
+  const hidden = [...(DEFAULT_HIDDEN[page] ?? [])];
+  pageBlocks.set({ ...pageBlocks.atom.get(), [page]: { order: [], hidden } });
 }
+
+/** The areas whose parts turn off one by one (`components/layout-parts.ts`). */
+export type PartsArea = "figures" | "sidebar" | "panel";
+
+/** What the reader turned off in each area, by part. */
+export const hiddenParts = persistedAtom(
+  "hidden-parts",
+  z.record(z.string(), z.array(z.string())),
+  {},
+);
+
+/** The accounts panel stays beside every page; off, beside Overview and Transactions only. */
+export const panelEverywhere = persistedAtom("panel-everywhere", z.boolean(), true);
 
 /** How amounts are written (Settings, Currency format): automatic by language, or a fixed format. */
 export const currencyFormat = persistedAtom("currency-format", z.enum(CURRENCY_FORMATS), "auto");
