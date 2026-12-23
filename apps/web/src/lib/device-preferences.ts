@@ -182,7 +182,7 @@ export const syncGroupsOff = persistedAtom("sync-groups-off", z.array(z.string()
 export const transactionAccount = persistedAtom("transaction-account", z.string(), "");
 
 /**
- * Experiments (Settings, Experiments): which Transactions screen this device shows. The advanced
+ * Which Transactions screen this device shows. The advanced
  * view is a full-width table with the new-transaction form always beside it, for entering many
  * transactions in a row; it needs a wide screen and falls back to the standard list below one.
  */

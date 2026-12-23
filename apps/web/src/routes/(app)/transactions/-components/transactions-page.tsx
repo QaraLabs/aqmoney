@@ -130,7 +130,7 @@ function usePeriod() {
   };
 }
 
-/** The advanced view (Settings, Experiments) needs the room for its form, its columns and a pane. */
+/** The advanced view (Settings, Layout) needs the room for its form, its columns and a pane. */
 function useAdvanced() {
   const view = useSelector(transactionsView.atom);
   const wide = useMediaQuery("(min-width: 1280px)");

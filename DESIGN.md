@@ -159,7 +159,7 @@ Three zones, left to right:
   in full ink with its icon filled, the rest are outlined in muted ink; an item's shortcut shows
   while it is pointed at or focused. Accounts is not a screen: it opens and folds the accounts panel
   beside the one you are on, and a small sidebar icon at its end is filled while the panel is open.
-  That is the default order: the reader changes it in Settings (Menu), and the sidebar, the phone
+  That is the default order: the reader changes it from the sidebar's own menu or in Settings (Layout, Menu), and the sidebar, the phone
   bar, the command menu and the digit shortcuts all follow. Accounts stays after the first screen,
   and a changed order has no "Look back" label.
 - **Rail of icons, 72px.** Between `sm` and `lg` the names do not fit: the same items are 48px
@@ -654,7 +654,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **A date ahead is a plan.** Saving an expense, income or transfer dated after today, new or
   edited, writes a planned operation and no transaction (an edited row is deleted), and the toast
   says so. It has no Split. A debt stays a transaction.
-- **Advanced transactions view (experiment).** Settings → Experiments → Transactions screen,
+- **Advanced transactions view.** Settings → Layout → Transactions screen,
   Standard or Advanced, remembered on the device; from 1280px only, the standard list below. The
   new-transaction form is the right pane, where the editor opens in the standard view, and it never closes: a save starts the next
   one on the same kind, accounts and date with its amount focused, and `N` focuses it. Opening a
@@ -837,8 +837,13 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   a 2 880 ₸ expense) on the largest row of the side that wins, which keeps its category, payee and
   date and takes what it lacks from the others; the others are deleted. Transfers, debts, two
   accounts or amounts that cancel out say why in place of the result.
-- **Settings sections.** A segmented control under the title: General, Data, Sync, Keyboard,
-  Account. One section shows at a time and is kept in the URL (`section`).
+- **Settings sections.** A list down the left, 208px, in three groups: App (Appearance, Layout,
+  Keyboard), Money (Currency and month, Categories, Payees, Banks) and Data (Sync, Export and
+  backup, Account). The open section is beside it and in the URL (`section`). Categories, Payees and
+  Banks are screens of their own, so they carry a caret. Where the two do not fit (a phone, or a
+  small window with the accounts panel open) the list is the first screen, each group a card, and a
+  section opens over it with a back link before its title. Layout also lists what the right-click
+  menus change (Arranging pages), area by area, for a reader who has not found them.
 - **Command palette.** shadcn `Command` in a dialog. `⌘K` for navigation, actions (new transaction, sync, hide a group's balances, the
   panel, leaving the demo), theme and language. The dialog ships with the app and opens at once; its commands
   load on their own once the browser is idle or the pointer or focus reaches the sidebar's button, and
@@ -1289,7 +1294,7 @@ folded.
 ### Currency and month
 
 ZenMoney's main currency and the day months start on are settings of the ZenMoney user, so they
-sit on Settings in a "Currency and month" card of their own, under Appearance, and its description
+sit on Settings in a "Currency and month" card of their own, first in its section, and its description
 says they are saved in ZenMoney. Main currency is a combobox over ZenMoney's currencies, each "KZT ·
 Kazakhstani Tenge", typed to filter. Month starts on day is a stepper, − and + around the day
 (1–31), which can also be typed; its description says a month too short for the day starts on its
@@ -1300,8 +1305,7 @@ screen follows at once, and a change ZenMoney refuses is undone with a toast.
 
 ZenMoney's category and payee lists, edited in place, so its apps see the same. They are kept
 rarely, so they are not in the sidebar: two screens under Settings, `/settings/categories` and
-`/settings/payees`, linked from a "Categories and payees" card on Settings (one row each, with how
-many there are) and from the command menu. Settings stays lit in the sidebar on both. Each title has a
+`/settings/payees`, linked from Settings' list of sections and from the command menu. Settings stays lit in the sidebar on both. Each title has a
 back link to Settings before it, and the column is Settings' width.
 
 - **Categories.** One card listing active categories as ZenMoney nests them, one level deep: top-level
