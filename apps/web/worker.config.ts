@@ -8,10 +8,11 @@ export const compatibilityDate = "2026-11-01";
 export const compatibilityFlags = ["nodejs_compat"];
 
 /**
- * Only /api/* and the landing page (`/`, rendered in the reader's language) run the worker. Every
- * other path is a file, or else the prerendered shell (index.html), served without running the
- * worker; the app routes in the browser. So the worker never renders an app page, and a deep link
- * boots the app.
+ * `/api/*` and the landing page (`/`, rendered in the reader's language) always run the worker.
+ * Every other path tries the static assets first (served directly without running the worker);
+ * unmatched paths fall through to the worker (`src/server.ts`), which returns 404 (`no-store`)
+ * for missing files (`/assets/*` or paths with a file extension) and serves `/app-shell` from the
+ * `ASSETS` binding for app page routes.
  */
 export const runWorkerFirst = ["/api/*", "/"];
 

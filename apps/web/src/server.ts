@@ -1,9 +1,12 @@
-// The worker: the receipt call (/api/*) and the landing page (`/`), which it renders for each
-// request in the reader's language. Every other page is the prerendered shell, served as a static
-// file without the worker (worker.config.ts).
+// The worker: the receipt and OAuth client routes (/api/*), the landing page (`/`), and fallback
+// handling for requests that match no static asset (404 for missing files, `/app-shell` for app
+// routes). Existing static files are served directly without running the worker (worker.config.ts).
+import { env } from "cloudflare:workers";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
 import { paraglideMiddleware } from "#/shared/i18n/server.js";
+
+import { handleWorkerRequest } from "./server-routing.ts";
 
 // The same headers public/_headers gives the static files; Cloudflare does not apply that file to
 // the worker's responses. Keep the two in step.
@@ -19,13 +22,10 @@ const securityHeaders = {
 export default createServerEntry({
   // Paraglide reads the locale from the request (the stored cookie, else Accept-Language) for the
   // messages rendered during it.
-  fetch: async (request, opts) => {
-    const response = await paraglideMiddleware(request, ({ request }) =>
-      handler.fetch(request, opts),
-    );
-    for (const [name, value] of Object.entries(securityHeaders)) {
-      response.headers.set(name, value);
-    }
-    return response;
-  },
+  fetch: (request, opts) =>
+    handleWorkerRequest(request, {
+      assets: env.ASSETS,
+      securityHeaders,
+      handleApp: (req) => paraglideMiddleware(req, ({ request }) => handler.fetch(request, opts)),
+    }),
 });

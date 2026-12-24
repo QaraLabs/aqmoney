@@ -1,5 +1,10 @@
 import { WarningIcon } from "@phosphor-icons/react";
-import { createRouter as createTanStackRouter, useRouter } from "@tanstack/react-router";
+import {
+  createRouter as createTanStackRouter,
+  useRouter,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
+import { useEffect } from "react";
 import { routeTree } from "./routeTree.gen";
 
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -10,6 +15,7 @@ import { m } from "#/shared/i18n/messages.js";
 import { getContext } from "./integrations/tanstack-query/root-provider";
 import { localeAtom } from "./lib/locale";
 import { createAppHistory } from "./lib/navigation";
+import { applyUpdate, isChunkLoadError, recoverChunkLoadError } from "./lib/pwa";
 
 export function getRouter() {
   const context = getContext();
@@ -53,15 +59,31 @@ export function getRouter() {
   return router;
 }
 
-function RouteFailure() {
+function RouteFailure({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
+  const chunkError = isChunkLoadError(error);
+  useEffect(() => {
+    if (chunkError) recoverChunkLoadError(error);
+  }, [chunkError, error]);
+
+  // A failed ES module import stays cached as failed in the browser's module map for the lifetime
+  // of the page, so `router.invalidate()` cannot recover it; reload into the latest build instead.
+  const retry = () => {
+    if (chunkError) {
+      applyUpdate();
+      return;
+    }
+    reset();
+    void router.invalidate();
+  };
+
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-start gap-3 p-4">
       <Alert variant="destructive">
         <WarningIcon />
         <AlertTitle>{m.region_error_title()}</AlertTitle>
       </Alert>
-      <Button size="sm" variant="outline" onClick={() => void router.invalidate()}>
+      <Button size="sm" variant="outline" onClick={retry}>
         {m.retry()}
       </Button>
     </div>

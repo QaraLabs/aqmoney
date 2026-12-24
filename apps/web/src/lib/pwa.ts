@@ -9,6 +9,26 @@ const RELOAD_STORAGE_KEY = "aqmoney:reloaded-for";
 const UPDATE_CHECK_COOLDOWN_MS = 10_000;
 const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 const WORKER_VERSION_TIMEOUT_MS = 1_500;
+const CHUNK_LOAD_ERROR =
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i;
+
+/** True when an error came from a lazy JS or CSS chunk that failed to load (e.g. after a deploy). */
+export function isChunkLoadError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  return CHUNK_LOAD_ERROR.test(message);
+}
+
+/**
+ * Reloads once while online to recover from a stale lazy chunk URL that failed to import. Returns
+ * true when a reload was triggered.
+ */
+export function recoverChunkLoadError(error: unknown): boolean {
+  if (!isChunkLoadError(error) || typeof navigator === "undefined" || !navigator.onLine) {
+    return false;
+  }
+  const key = `preload:${currentBuildId() ?? "unknown"}`;
+  return reloadOnce(key);
+}
 
 /** A new build is ready and waiting for the reader to reload (shown when an edit blocks auto-reload). */
 const updateReady = createAtom(false);

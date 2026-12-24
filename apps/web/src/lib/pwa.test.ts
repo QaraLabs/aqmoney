@@ -1,7 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { __test, applyUpdate, canAutoReload } from "./pwa.ts";
+import {
+  __test,
+  applyUpdate,
+  canAutoReload,
+  isChunkLoadError,
+  recoverChunkLoadError,
+} from "./pwa.ts";
 
 function setBuildMeta(build: string | null) {
   document.head.querySelector('meta[name="app-build"]')?.remove();
@@ -193,6 +199,33 @@ describe("pwa release updates", () => {
     const second = new Event("vite:preloadError", { cancelable: true });
     window.dispatchEvent(second);
     expect(second.defaultPrevented).toBe(false);
+    expect(reloads).toBe(1);
+  });
+
+  it("detects dynamic import chunk errors and reloads once while online", () => {
+    expect(isChunkLoadError(new TypeError("Failed to fetch dynamically imported module"))).toBe(
+      true,
+    );
+    expect(isChunkLoadError(new TypeError("Importing a module script failed."))).toBe(true);
+    expect(isChunkLoadError(new Error("error loading dynamically imported module"))).toBe(true);
+    expect(isChunkLoadError(new Error("Something else broke"))).toBe(false);
+
+    vi.stubGlobal("navigator", { onLine: false });
+    expect(
+      recoverChunkLoadError(new TypeError("Failed to fetch dynamically imported module")),
+    ).toBe(false);
+    expect(reloads).toBe(0);
+
+    vi.stubGlobal("navigator", { onLine: true });
+    expect(
+      recoverChunkLoadError(new TypeError("Failed to fetch dynamically imported module")),
+    ).toBe(true);
+    expect(reloads).toBe(1);
+
+    // Same build guard prevents reload loops if the error persists.
+    expect(
+      recoverChunkLoadError(new TypeError("Failed to fetch dynamically imported module")),
+    ).toBe(false);
     expect(reloads).toBe(1);
   });
 });
