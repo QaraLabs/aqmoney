@@ -5,13 +5,17 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
   # Not github.workflow: called from ci.yml that is CI, whose own group would cancel this.
-  group: deploy-web-${{ github.ref }}
+  group: deploy-web-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -21,7 +25,7 @@ jobs:
       contents: read
       pull-requests: write
     environment:
-      name: ${{ github.event_name != 'pull_request' && github.ref_name == 'main' && 'production' || 'preview' }}
+      name: ${{ github.event_name != 'pull_request' && (inputs.ref == 'main' || github.ref_name == 'main') && 'production' || 'preview' }}
       url: ${{ steps.deploy.outputs.url }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -32,6 +36,7 @@ jobs:
       - uses: actions/checkout@v7
         if: env.CLOUDFLARE_API_TOKEN != ''
         with:
+          ref: ${{ inputs.ref || '' }}
           fetch-depth: 0
           submodules: true
       - uses: voidzero-dev/setup-vp@v1.22.0
@@ -48,24 +53,24 @@ jobs:
         working-directory: apps/web
         env:
           APP_DOMAIN: ${{ vars.APP_DOMAIN }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRANCH: ${{ inputs.ref || github.head_ref || github.ref_name }}
         run: |
+          SHA=$(git rev-parse --short=7 HEAD)
           if [ "$BRANCH" = main ]; then
             stage=prod
             version=$({ git describe --tags --match 'v[0-9]*' 2>/dev/null || true; } \
               | sed -E 's|^v||; s|-([0-9]+)-g([0-9a-f]+)$|+\1.\2|')
-            export AQMONEY_DEPLOY_MESSAGE="${version:-${SHA::7}}"
+            export AQMONEY_DEPLOY_MESSAGE="${version:-$SHA}"
           else
             stage=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-40)
             if [ "$stage" = prod ]; then echo "A branch named prod would deploy to production." >&2; exit 1; fi
-            export AQMONEY_DEPLOY_MESSAGE="$BRANCH ${SHA::7}"
+            export AQMONEY_DEPLOY_MESSAGE="$BRANCH $SHA"
           fi
           vp exec alchemy deploy --stage "$stage" --yes --no-input
           url=$(vp exec alchemy state read "AqMoneyWeb/$stage/output" --backend cloudflare --log-level error --no-input \
             | sed -n '/^{/,$p' | jq -r .url)
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "sha=${SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
       - uses: marocchino/sticky-pull-request-comment@v3.0.5
         if: env.CLOUDFLARE_API_TOKEN != '' && github.event_name == 'pull_request'
         with:

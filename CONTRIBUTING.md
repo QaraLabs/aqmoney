@@ -43,8 +43,11 @@ with [Changesets](https://github.com/changesets/changesets) and always carry the
   git push origin main "v$version"
   ```
 
-  The tag publishes the server image as `ghcr.io/qaralabs/aqmoney-server:x.y.z` and `latest`, then
-  a GitHub release with that version's changelogs (`.github/workflows/release.yml`).
+  The tag publishes the server image as `ghcr.io/qaralabs/aqmoney-server:x.y.z` and `latest`,
+  refreshes the landing and `design/screens/` screenshots from the demo onto `main` (redeploying
+  the web assets when they change), and creates a GitHub release with that version's changelogs
+  (`.github/workflows/release.yml`). To regenerate them locally after building `@aqmoney/web`, run
+  `vp run screenshots`.
 
 - `main` deploys the app and publishes the server image as `main` on every push, release or not. An
   app build names itself after the last release and the commits on top of it, `1.0.0+3.ab12cd3`;

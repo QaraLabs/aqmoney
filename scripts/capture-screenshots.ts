@@ -1,0 +1,431 @@
+// Captures the demo screenshots used on the landing page, in the README, and in design/screens/.
+// Boots `vp -C apps/web preview` against the built web app (or uses BASE_URL when provided) and
+// drives headless Chromium through `/demo` in English and Russian, dark and light themes.
+import { execFileSync, spawn } from "node:child_process";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { chromium, type Locator, type Page } from "playwright-core";
+
+const ROOT = path.resolve(import.meta.dirname, "..");
+const LANDING_DIR = path.join(ROOT, "apps/web/public/landing");
+const DESIGN_DIR = path.join(ROOT, "design/screens");
+
+const LOCALES = ["en", "ru"] as const;
+const THEMES = ["dark", "light"] as const;
+const PORT = Number(process.env.SCREENSHOTS_PORT ?? 4189);
+// Demo transaction #22 (Magnum, 5 320 KZT, with a fiscal receipt) in apps/web/src/shared/api/zenmoney/fixture.ts.
+const RECEIPT_TX_ID = "60000000-0000-4000-8000-000000000022";
+
+function previousMonth(now = new Date()): string {
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function hasCommand(cmd: string): boolean {
+  try {
+    execFileSync("which", [cmd], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const useCwebp = hasCommand("cwebp");
+
+function toWebp(pngPath: string, webpPath: string, width?: number, height?: number) {
+  if (useCwebp) {
+    const args = ["-quiet", "-q", "90"];
+    if (width && height) args.push("-resize", String(width), String(height));
+    args.push(pngPath, "-o", webpPath);
+    execFileSync("cwebp", args);
+    return;
+  }
+  const args = ["-y", "-loglevel", "error", "-i", pngPath];
+  if (width && height) args.push("-vf", `scale=${width}:${height}:flags=lanczos`);
+  args.push("-c:v", "libwebp", "-quality", "90", webpPath);
+  execFileSync("ffmpeg", args);
+}
+
+async function startPreviewServer(): Promise<{ url: string; stop: () => void }> {
+  if (process.env.BASE_URL) {
+    return { url: process.env.BASE_URL.replace(/\/$/, ""), stop: () => {} };
+  }
+  const url = `http://127.0.0.1:${PORT}`;
+  const child = spawn(
+    "vp",
+    ["-C", "apps/web", "preview", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"],
+    { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], detached: true },
+  );
+  let logs = "";
+  child.stdout.on("data", (chunk) => {
+    logs += chunk;
+  });
+  child.stderr.on("data", (chunk) => {
+    logs += chunk;
+  });
+
+  const stop = () => {
+    if (child.pid) {
+      try {
+        process.kill(-child.pid, "SIGTERM");
+      } catch {
+        child.kill("SIGTERM");
+      }
+    }
+  };
+
+  for (let i = 0; i < 80; i++) {
+    try {
+      const res = await fetch(`${url}/api/oauth-client`);
+      if (res.ok) return { url, stop };
+    } catch {
+      // Waiting for preview server to bind.
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  stop();
+  throw new Error(`Preview server did not start on ${url}:\n${logs}`);
+}
+
+const HIDE_DEMO_BANNER_CSS = `
+  [data-slot="app-shell"] [role="note"] { display: none !important; }
+`;
+
+const HIDE_CHROME_CSS = `
+  [data-slot="app-shell"] > :first-child,
+  [data-slot="app-shell"] aside { display: none !important; }
+`;
+
+const BLEND_CARD_CSS = `
+  :root, .dark { --surface: var(--background); }
+  [data-slot="card"] { box-shadow: none !important; }
+`;
+
+async function settle(page: Page, extraMs = 450) {
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(
+    () => document.querySelectorAll('[aria-busy="true"]').length === 0,
+    undefined,
+    { timeout: 20_000 },
+  );
+  await page.waitForTimeout(extraMs);
+}
+
+async function clipLocator(
+  page: Page,
+  locator: Locator,
+  targetPng: string,
+  { width, height, inset = 0 }: { width?: number; height?: number; inset?: number } = {},
+) {
+  await locator.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(250);
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("Target locator has no bounding box");
+  const clip = {
+    x: Math.max(0, box.x + inset),
+    y: Math.max(0, box.y + inset),
+    width: Math.min(width ?? box.width - inset * 2, box.width - inset * 2),
+    height: Math.min(height ?? box.height - inset * 2, box.height - inset * 2),
+  };
+  await page.screenshot({ path: targetPng, clip });
+}
+
+async function openContext(
+  browser: Awaited<ReturnType<typeof chromium.launch>>,
+  baseUrl: string,
+  {
+    locale,
+    theme,
+    viewport,
+  }: {
+    locale: (typeof LOCALES)[number];
+    theme: (typeof THEMES)[number];
+    viewport: { width: number; height: number };
+  },
+) {
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor: 2,
+    locale: locale === "ru" ? "ru-RU" : "en-US",
+    colorScheme: theme,
+    reducedMotion: "reduce",
+  });
+  const origin = new URL(baseUrl);
+  await context.addCookies([
+    {
+      name: "PARAGLIDE_LOCALE",
+      value: locale,
+      domain: origin.hostname,
+      path: "/",
+    },
+  ]);
+  await context.addInitScript((chosenTheme: string) => {
+    localStorage.setItem("qaramoney-theme", chosenTheme);
+    // Keep screenshots deterministic without the optional "collapse" state or hidden groups.
+    localStorage.removeItem("qaramoney-panel-collapsed");
+    localStorage.removeItem("qaramoney-hidden-groups");
+    localStorage.removeItem("qaramoney-panel-everywhere");
+  }, theme);
+  const page = await context.newPage();
+  await page.addStyleTag({ content: HIDE_DEMO_BANNER_CSS }).catch(() => {});
+  return { context, page };
+}
+
+async function openDemo(page: Page, baseUrl: string, redirect: string) {
+  await page.goto(`${baseUrl}/demo?redirect=${encodeURIComponent(redirect)}`, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  await page.waitForSelector('[data-slot="app-shell"]', { timeout: 20_000 });
+  await page.addStyleTag({ content: HIDE_DEMO_BANNER_CSS });
+  await settle(page, 600);
+}
+
+async function gotoRoute(page: Page, baseUrl: string, routePath: string) {
+  await page.goto(`${baseUrl}${routePath}`, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  await page.waitForSelector('[data-slot="app-shell"]', { timeout: 20_000 });
+  await page.addStyleTag({ content: HIDE_DEMO_BANNER_CSS });
+  await settle(page, 600);
+}
+
+async function captureLocaleTheme(
+  browser: Awaited<ReturnType<typeof chromium.launch>>,
+  baseUrl: string,
+  tmpDir: string,
+  locale: (typeof LOCALES)[number],
+  theme: (typeof THEMES)[number],
+  month: string,
+) {
+  const outDir = path.join(LANDING_DIR, locale);
+  await mkdir(outDir, { recursive: true });
+  const shot = (name: string) => path.join(outDir, `${name}-${theme}.webp`);
+  const tmp = (name: string) => path.join(tmpDir, `${locale}-${theme}-${name}.png`);
+  const saveDesign = locale === "en" && theme === "dark";
+
+  // 1. Desktop full screens + editor + savings/trends/breakdown card shots
+  {
+    const { context, page } = await openContext(browser, baseUrl, {
+      locale,
+      theme,
+      viewport: { width: 1440, height: 900 },
+    });
+    try {
+      // Overview
+      await openDemo(page, baseUrl, `/overview?month=${month}&compare=typical`);
+      const overviewPng = saveDesign ? path.join(DESIGN_DIR, "overview.png") : tmp("overview");
+      await page.screenshot({ path: overviewPng });
+      toWebp(overviewPng, shot("overview"), 2112, 1320);
+
+      // Transactions + Editor (Magnum 5 320 KZT row with receipt)
+      await gotoRoute(page, baseUrl, `/transactions?open=${RECEIPT_TX_ID}`);
+      await settle(page, 600);
+      if (saveDesign) {
+        await page.screenshot({ path: path.join(DESIGN_DIR, "transactions.png") });
+      }
+      // Editor panel keeps its own surface color.
+      const editorPanel = page.locator("form").first();
+      const editorBox = await editorPanel.boundingBox();
+      if (!editorBox) throw new Error("Editor panel not found");
+      const editorPng = tmp("editor");
+      await page.screenshot({
+        path: editorPng,
+        clip: {
+          x: Math.max(0, editorBox.x),
+          y: Math.max(0, editorBox.y),
+          width: Math.min(420, editorBox.width),
+          height: Math.min(440, editorBox.height),
+        },
+      });
+      toWebp(editorPng, shot("editor"), 840, 880);
+
+      // Savings (design full screen first, then blended hero + changes cards)
+      await gotoRoute(page, baseUrl, "/savings");
+      if (saveDesign) {
+        await page.screenshot({ path: path.join(DESIGN_DIR, "savings.png") });
+      }
+
+      // Trends (design full screen first)
+      await gotoRoute(page, baseUrl, "/trends");
+      if (saveDesign) {
+        await page.screenshot({ path: path.join(DESIGN_DIR, "trends.png") });
+      }
+
+      // Breakdown (design full screen without compare pill)
+      if (saveDesign) {
+        await gotoRoute(page, baseUrl, `/analytics?month=${month}`);
+        await page.screenshot({ path: path.join(DESIGN_DIR, "breakdown.png") });
+      }
+    } finally {
+      await context.close();
+    }
+  }
+
+  // 2. Blended card crops at their target card widths so charts and layouts measure natively.
+  // 2a. Savings hero card (2008x1020 -> wide enough for @4xl single-row headline and full legend)
+  {
+    const { context, page } = await openContext(browser, baseUrl, {
+      locale,
+      theme,
+      viewport: { width: 1240, height: 1100 },
+    });
+    try {
+      await openDemo(page, baseUrl, "/savings");
+      await page.addStyleTag({
+        content: `
+          ${BLEND_CARD_CSS}
+          ${HIDE_CHROME_CSS}
+          [data-slot="page"] { max-width: 1180px !important; margin: 0 auto !important; }
+        `,
+      });
+      await page.waitForTimeout(600);
+      const heroCard = page.locator('[data-slot="page"] [data-slot="card"]').first();
+      const savingsPng = tmp("savings");
+      await clipLocator(page, heroCard, savingsPng);
+      toWebp(savingsPng, shot("savings"), 2008, 1020);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // 2b. Narrow card crops (~496px CSS width): changes, networth, breakdown, trends, month
+  {
+    const { context, page } = await openContext(browser, baseUrl, {
+      locale,
+      theme,
+      viewport: { width: 512, height: 1800 },
+    });
+    try {
+      // What changed (992x960 -> 496x480 CSS px)
+      await openDemo(page, baseUrl, "/savings");
+      await page.addStyleTag({
+        content: `
+          ${BLEND_CARD_CSS}
+          ${HIDE_CHROME_CSS}
+          [data-slot="card-header"] { display: none !important; }
+        `,
+      });
+      await page.waitForTimeout(500);
+      // Card 0: Total savings, Card 1: Accounts, Card 2: What changed (waterfall + breakdown rows).
+      const changesCard = page
+        .locator('[data-slot="page"] [data-slot="card"]')
+        .nth(2)
+        .locator('[data-slot="card-content"]');
+      const changesPng = tmp("changes");
+      await clipLocator(page, changesCard, changesPng, { width: 496, height: 480 });
+      toWebp(changesPng, shot("changes"), 992, 960);
+
+      // Net worth (912x708 -> 456x354 CSS px, without legend and runway line)
+      await page.setViewportSize({ width: 488, height: 1800 });
+      await gotoRoute(page, baseUrl, "/trends");
+      await page.addStyleTag({
+        content: `
+          ${BLEND_CARD_CSS}
+          ${HIDE_CHROME_CSS}
+          [data-slot="page"] [data-slot="card"]:first-of-type [data-slot="chart-legend"],
+          [data-slot="page"] [data-slot="card"]:first-of-type [role="group"] { display: none !important; }
+        `,
+      });
+      // Hide the runway stat beside the Net worth headline so the tile stays focused on the chart.
+      await page.evaluate(() => {
+        const card = document.querySelector('[data-slot="page"] [data-slot="card"]');
+        const headerRow = card?.querySelector('[data-slot="card-content"] > div:first-child');
+        if (headerRow && headerRow.children.length > 1) {
+          const runway = headerRow.children[1];
+          if (runway instanceof HTMLElement) runway.style.display = "none";
+        }
+      });
+      await page.waitForTimeout(500);
+      const networthContent = page
+        .locator('[data-slot="page"] [data-slot="card"]')
+        .first()
+        .locator('[data-slot="card-content"]');
+      const networthPng = tmp("networth");
+      await clipLocator(page, networthContent, networthPng, { height: 354 });
+      toWebp(networthPng, shot("networth"), 912, 708);
+
+      // Breakdown + Category trends (both 992x880 -> 496x440 CSS px)
+      await page.setViewportSize({ width: 512, height: 1800 });
+      await gotoRoute(page, baseUrl, `/analytics?month=${month}&compare=typical`);
+      await page.addStyleTag({
+        content: `
+          ${BLEND_CARD_CSS}
+          ${HIDE_CHROME_CSS}
+          [data-slot="card-header"] { display: none !important; }
+        `,
+      });
+      await page.waitForTimeout(500);
+      // Card 0: summary strip, Card 1: Expenses by category (donut + rows), Card 2: MonthChanges (Steadily growing)
+      const cards = page.locator('[data-slot="page"] [data-slot="card"]');
+      const breakdownContent = cards.nth(1).locator('[data-slot="card-content"]');
+      const breakdownPng = tmp("breakdown");
+      await clipLocator(page, breakdownContent, breakdownPng, { width: 496, height: 440 });
+      toWebp(breakdownPng, shot("breakdown"), 992, 880);
+
+      const trendsContent = cards.nth(2).locator('[data-slot="card-content"]');
+      const trendsPng = tmp("trends");
+      await clipLocator(page, trendsContent, trendsPng, { width: 496, height: 440 });
+      toWebp(trendsPng, shot("trends"), 992, 880);
+
+      // Month totals (992x484 -> 496x242 CSS px, keeps each summary card's surface tint)
+      await gotoRoute(page, baseUrl, `/overview?month=${month}&compare=typical`);
+      await page.addStyleTag({
+        content: HIDE_CHROME_CSS,
+      });
+      await page.waitForTimeout(450);
+      const summaryCards = page.locator('[data-slot="stat-cards"]').first();
+      const monthPng = tmp("month");
+      await clipLocator(page, summaryCards, monthPng, { width: 496, height: 242 });
+      toWebp(monthPng, shot("month"), 992, 484);
+    } finally {
+      await context.close();
+    }
+  }
+
+  // 3. Phone Overview (600x1298 WebP; 780x1688 PNG for design/screens/overview-mobile.png)
+  {
+    const { context, page } = await openContext(browser, baseUrl, {
+      locale,
+      theme,
+      viewport: { width: 390, height: 844 },
+    });
+    try {
+      await openDemo(page, baseUrl, `/overview?month=${month}&compare=typical`);
+      const phonePng = saveDesign ? path.join(DESIGN_DIR, "overview-mobile.png") : tmp("phone");
+      await page.screenshot({ path: phonePng });
+      toWebp(phonePng, shot("phone"), 600, 1298);
+    } finally {
+      await context.close();
+    }
+  }
+}
+
+async function main() {
+  const month = process.env.SCREENSHOTS_MONTH ?? previousMonth();
+  await mkdir(DESIGN_DIR, { recursive: true });
+  const tmpDir = await mkdtemp(path.join(tmpdir(), "aqmoney-shots-"));
+  const server = await startPreviewServer();
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME || undefined,
+  });
+
+  try {
+    for (const locale of LOCALES) {
+      for (const theme of THEMES) {
+        console.log(`Capturing ${locale} / ${theme} (${month})...`);
+        await captureLocaleTheme(browser, server.url, tmpDir, locale, theme, month);
+      }
+    }
+    console.log("Done capturing screenshots.");
+  } finally {
+    await browser.close();
+    server.stop();
+    await rm(tmpDir, { recursive: true, force: true });
+  }
+}
+
+await main();
