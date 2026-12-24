@@ -183,8 +183,9 @@ function workerPlugin(isPreview: boolean | undefined) {
       compatibility_date: Worker.compatibilityDate,
       compatibility_flags: Worker.compatibilityFlags,
       assets: {
+        binding: "ASSETS",
         run_worker_first: Worker.runWorkerFirst,
-        not_found_handling: "single-page-application",
+        not_found_handling: "none",
       },
       ratelimits: [
         {
@@ -211,12 +212,11 @@ const config = defineConfig(({ isPreview }) => ({
     tailwindcss(),
     // One Cloudflare Worker, `aqmoney` (worker.config.ts, src/server.ts), serves the app. Its
     // app pages are static: the build prerenders one HTML shell, and every app route renders in
-    // the browser, so finance data never passes through server rendering. Cloudflare serves the
-    // shell as an asset for every page (`not_found_handling`), for free and without running the
-    // worker, so a deep link boots the app. The worker runs for the landing page (`/`), which
-    // it renders in the reader's language, and for the receipt call (routes/api/receipt), the one
-    // request a browser cannot make itself. Tests run in Node, not in the Workers runtime the
-    // plugin starts.
+    // the browser, so finance data never passes through server rendering. Existing static files
+    // are served directly without running the worker; unmatched requests reach `src/server.ts`,
+    // which returns 404 (`no-store`) for missing files and serves `/app-shell` from `ASSETS` for
+    // app page routes. The worker also renders the landing page (`/`) in the reader's language and
+    // serves `/api/*`. Tests run in Node, not in the Workers runtime the plugin starts.
     !process.env.VITEST && workerPlugin(isPreview),
     tanstackStart({
       spa: {

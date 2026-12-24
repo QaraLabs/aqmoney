@@ -11,6 +11,18 @@ const SHELL = "/app-shell";
 const PRECACHE = []; // replaced at build time
 const NAVIGATION_TIMEOUT_MS = 4000;
 
+const isHtml = (response) => response.headers.get("content-type")?.includes("text/html") ?? false;
+const isAssetPath = (pathname) => pathname.startsWith("/assets/") || /\.[a-z0-9]+$/i.test(pathname);
+
+// Ensures a non-HTML asset (JS, CSS, font, icon, manifest) is never stored or served as HTML,
+// which can happen if a fallback page was cached under an asset URL.
+function isValidResponse(pathname, response) {
+  if (!response.ok) return false;
+  if (pathname === SHELL) return !response.redirected && isHtml(response);
+  if (isAssetPath(pathname)) return !isHtml(response);
+  return true;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(precacheAll().then(() => self.skipWaiting()));
 });
@@ -58,6 +70,8 @@ self.addEventListener("fetch", (event) => {
 
 // Precaches the build's files. Hashed /assets/* never change, so the HTTP cache is safe; unhashed
 // files (the shell, manifests, icons) bypass the HTTP cache so a new build never freezes an old shell.
+// If an /assets/* entry comes back as HTML (e.g. a poisoned immutable HTTP cache from an earlier
+// deploy), retry once with `cache: "reload"` so the browser refreshes and heals its HTTP cache.
 async function precacheAll() {
   const cache = await caches.open(CACHE);
   await Promise.all(
@@ -65,8 +79,13 @@ async function precacheAll() {
       const request = url.startsWith("/assets/")
         ? new Request(url)
         : new Request(url, { cache: "no-cache" });
-      const response = await fetch(request);
-      if (!response.ok) throw new Error(`Precache failed for ${url}: ${response.status}`);
+      let response = await fetch(request);
+      if (url.startsWith("/assets/") && !isValidResponse(url, response)) {
+        response = await fetch(new Request(url, { cache: "reload" }));
+      }
+      if (!isValidResponse(url, response)) {
+        throw new Error(`Precache failed for ${url}: ${response.status}`);
+      }
       await cache.put(url, response);
     }),
   );
@@ -87,11 +106,7 @@ async function fromNetworkFirst(shell) {
     const response = await fetch(new Request(shell, { cache: "no-cache" }), {
       signal: controller?.signal,
     });
-    if (
-      response.ok &&
-      !response.redirected &&
-      response.headers.get("content-type")?.includes("text/html")
-    ) {
+    if (isValidResponse(shell, response)) {
       if (!cached) void cache.put(shell, response.clone());
       return response;
     }
@@ -106,11 +121,19 @@ async function fromNetworkFirst(shell) {
 
 // The cached copy, else the network. A cache cleared by signing out refills here with what the page asks
 // for; `keep` says whether to store what the network gave (the hashed assets, which never change).
+// Never serves or stores HTML for a non-HTML asset path, and heals a poisoned HTTP cache on mismatch.
 async function fromCache(key, request, keep = true) {
+  const pathname = new URL(request.url).pathname;
   const cache = await caches.open(CACHE);
   const hit = await cache.match(key);
-  if (hit) return hit;
-  const response = await fetch(request);
-  if (keep && response.ok) void cache.put(key, response.clone());
+  if (hit) {
+    if (isValidResponse(pathname, hit)) return hit;
+    await cache.delete(key);
+  }
+  let response = await fetch(request);
+  if (isAssetPath(pathname) && response.ok && isHtml(response)) {
+    response = await fetch(new Request(request, { cache: "reload" }));
+  }
+  if (keep && isValidResponse(pathname, response)) void cache.put(key, response.clone());
   return response;
 }

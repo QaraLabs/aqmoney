@@ -34,7 +34,7 @@ export default Alchemy.Stack(
       compatibility: { date: Worker.compatibilityDate, flags: Worker.compatibilityFlags },
       assets: {
         runWorkerFirst: Worker.runWorkerFirst,
-        notFoundHandling: "single-page-application",
+        notFoundHandling: "none",
       },
       env: {
         RECEIPT_LIMIT: Cloudflare.RateLimit("RECEIPT_LIMIT", {

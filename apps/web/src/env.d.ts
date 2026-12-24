@@ -8,6 +8,7 @@ interface ImportMetaEnv {
 // runtime's own types would clash with the DOM types the app needs.
 declare module "cloudflare:workers" {
   export const env: {
+    readonly ASSETS?: { fetch(request: Request | string | URL): Promise<Response> };
     readonly RECEIPT_LIMIT: import("#/routes/api/receipt/-lib/relay.server").RateLimit;
   };
 }
