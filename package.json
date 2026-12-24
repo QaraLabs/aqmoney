@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vp run @aqmoney/web#dev",
     "ready": "vp check && vp run -r test && vp run -r build",
+    "screenshots": "node scripts/capture-screenshots.ts",
     "sync:repos": "node scripts/sync-reference-repos.ts"
   },
   "devDependencies": {
@@ -13,6 +14,7 @@
     "@cloudflare/oxlint-config": "catalog:",
     "@tanstack/intent": "catalog:",
     "@types/node": "catalog:",
+    "playwright-core": "catalog:",
     "vite-plus": "catalog:"
   },
   "devEngines": {

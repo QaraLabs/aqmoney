@@ -2,8 +2,8 @@ name: Release
 
 # One version for the app and the server: `vx.y.z` tags the commit where `changeset version`
 # bumped both to x.y.z (CONTRIBUTING.md#releases). The release publishes the server image as that
-# version, then the GitHub release with both changelogs. The app is not deployed here: main
-# deploys on every push (deploy-web.yml), and a build names itself after the last tag.
+# version, refreshes the landing and design screenshots from the demo onto `main` (and deploys the
+# updated web assets), and creates the GitHub release with both changelogs.
 on:
   push:
     tags:
@@ -73,3 +73,66 @@ jobs:
             echo "Server image: \`ghcr.io/qaralabs/aqmoney-server:$VERSION\`"
           } > notes.md
           gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
+
+  screenshots:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      updated: ${{ steps.commit.outputs.updated }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: true
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: "24"
+          cache: true
+          run-install: false
+      - run: vp install --frozen-lockfile
+      - name: Install Chromium and WebP encoder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends webp
+          vp exec playwright-core install chromium --with-deps
+      - name: Build web app
+        run: vp run @aqmoney/web#build
+      - name: Capture demo screenshots
+        run: vp run screenshots
+      - id: commit
+        name: Commit updated screenshots to main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p /tmp/release-shots
+          cp -R apps/web/public/landing /tmp/release-shots/landing
+          cp -R design/screens /tmp/release-shots/screens
+          git checkout -- apps/web/public/landing design/screens
+          git fetch origin main
+          git checkout -B main origin/main
+          rm -rf apps/web/public/landing design/screens
+          cp -R /tmp/release-shots/landing apps/web/public/landing
+          cp -R /tmp/release-shots/screens design/screens
+          if [ -n "$(git status --porcelain apps/web/public/landing design/screens)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add apps/web/public/landing design/screens
+            git commit -m "docs: update screenshots for $TAG"
+            git push origin main
+            echo "updated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "updated=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy-screenshots:
+    needs: [version, screenshots]
+    if: needs.screenshots.outputs.updated == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy-web.yml
+    with:
+      ref: main
+    secrets: inherit
