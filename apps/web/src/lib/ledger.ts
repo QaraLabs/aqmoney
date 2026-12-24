@@ -267,7 +267,6 @@ export function lastUse(
  *   account existed; ZenMoney records no opening date. Loans and deposits keep `startBalance` outside `balance`, so
  *   theirs is zero there.
  * - Changing `startBalance` later moves the whole history by the difference, as it does in ZenMoney.
- * - A balance the server has not recomputed yet (an unsynced edit) shifts the history until the next sync.
  *
  * An archived account counts while it was in use, up to the day of its last transaction, and as zero after that
  * (`lastUse`): it is a closed account, kept for its history, so a balance it still shows today counts nowhere, as on

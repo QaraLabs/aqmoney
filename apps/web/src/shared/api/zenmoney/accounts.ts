@@ -68,7 +68,7 @@ export function otherHolder(
 
 /**
  * Accounts with their server-computed `balance` (native currency). Archived ones only with `archived: true`.
- * `balance` updates when the server answers a save, not optimistically.
+ * `balance` already counts the saves the server has not answered yet, as the transactions shown do.
  */
 export function useAccounts({ archived = false }: { archived?: boolean } = {}) {
   const collections = useCollections();
