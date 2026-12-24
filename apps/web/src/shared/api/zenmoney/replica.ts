@@ -7,7 +7,8 @@
 // transaction's mutation function, and the server's answer lands as confirmed rows when the push settles. A failed or
 // partly refused push drops the optimistic state, leaving whatever the server confirmed. While a save is unanswered,
 // DB holds the rows a pull brings for its collections and shows them when the save settles, so an older pulled copy
-// never flashes over the edit.
+// never flashes over the edit. An account's balance moves with the unconfirmed transactions shown over it
+// (`withUnconfirmed`), so the two always agree on screen.
 //
 // A save the server cannot be reached for (offline) is not lost: it waits in an outbox, still shown, is kept in the
 // cache across reloads, and is pushed first by the next sync (or save) that reaches the server. A save the server
@@ -26,6 +27,7 @@ import {
 import type { ImportSummary } from "#/shared/api/aqmoney/account.ts";
 
 import type { BackupPreview } from "#/lib/backup-file.ts";
+import { fromUnits, toUnits } from "#/lib/money";
 
 import { prepareRestore, ZenMoneyRestoreError } from "./restore-backup";
 import { entityKey, InvalidResponseError, PartialPushError, ZenMoneyError } from "./client";
@@ -50,7 +52,7 @@ import {
   serviceIds,
   type ServiceIds,
 } from "./service";
-import type { SyncSource } from "./source";
+import { accountBalance, type SyncSource } from "./source";
 
 /** The live collections the app reads, one per entity, keyed as ZenMoney keys them (budget: `tag#date`). */
 export type Collections = { readonly [K in EntityName]: Collection<Entities[K], string> };
@@ -302,6 +304,12 @@ class Table<T extends Row> {
     this.queued = put.size > 0 || drop.size > 0 ? { put, drop } : null;
   }
 
+  /** Adds rows to the ones shown over the confirmed rows. */
+  queueMore(rows: ReadonlyMap<string, T>): void {
+    if (rows.size === 0) return;
+    this.setQueued(new Map([...(this.queued?.put ?? []), ...rows]), this.queued?.drop ?? new Set());
+  }
+
   /** Hands the visible rows to the DB collection, which is ready from the first call. */
   show(ids: ServiceIds): void {
     this.shown = this.visible(ids);
@@ -421,6 +429,34 @@ type ListSlice<K extends EntityName> = { [P in K]?: readonly Entities[P][] };
 interface RowRef {
   readonly object: EntityName;
   readonly key: string;
+}
+
+/** The transactions a save puts or deletes. */
+const transactionIds = (payload: DiffPayload): string[] => [
+  ...(payload.transaction ?? []).map((t) => t.id),
+  ...(payload.deletion ?? []).filter((d) => d.object === "transaction").map((d) => d.id),
+];
+
+/** The accounts these transactions move money on. */
+const accountsOf = (transactions: readonly Transaction[]): string[] =>
+  transactions
+    .flatMap((t) => [t.incomeAccount, t.outcomeAccount])
+    .filter((id): id is string => id !== null);
+
+const present = <T>(row: T | undefined): row is T => row !== undefined;
+
+/**
+ * `row` with the balance the server will answer: that of `base`, the copy before the change (none: a new account),
+ * moved by what changed. Only the difference is computed, so whatever else the server counted stays.
+ */
+function withUnconfirmed(
+  row: Account,
+  base: Account | undefined,
+  before: readonly Transaction[],
+  after: readonly Transaction[],
+): Account {
+  const rest = base ? toUnits(base.balance) - toUnits(accountBalance(base, before)) : 0;
+  return { ...row, balance: fromUnits(rest + toUnits(accountBalance(row, after))) };
 }
 
 /** A push the server could not be reached for (offline, a timeout): the save waits in the outbox. */
@@ -586,7 +622,8 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   async function received(res: DiffResponse, changedLocally: boolean): Promise<void> {
     const changed = apply(res);
     cursor = res.serverTimestamp;
-    publish(changed);
+    // the waiting saves show over the rows just confirmed, balances included
+    showOutbox(changed);
     setStatus({ syncing: false, lastSync: Date.now(), error: null });
     if ((changed.size > 0 || changedLocally) && !disposed) options.onChanged?.();
     await persistChanges();
@@ -615,7 +652,20 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
 
   /** Shows a stamped save; called inside its transaction. */
   function showSave(stamped: DiffPayload): void {
+    const { collection } = tables.account;
+    const after = stamped.transaction ?? [];
+    const before = transactionIds(stamped)
+      .map((id) => tables.transaction.collection.get(id))
+      .filter(present);
+    const edited = new Map(stamped.account?.map((a) => [a.id, a]));
+    const moved: Account[] = [];
+    for (const id of new Set([...accountsOf([...before, ...after]), ...edited.keys()])) {
+      const base = collection.get(id);
+      const row = edited.get(id) ?? base;
+      if (row) moved.push(withoutVirtual(withUnconfirmed(row, base, before, after)));
+    }
     for (const name of ENTITY_NAMES) putAll(stamped, name);
+    for (const row of moved) tables.account.put(row);
     for (const d of stamped.deletion ?? []) {
       if (!isEntityName(d.object)) continue;
       tables[d.object].drop(d.id);
@@ -631,7 +681,26 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   function showOutbox(touched: Iterable<EntityName>): void {
     const orphaned = orphanedBy(outbox.flatMap((payload) => payload.deletion ?? []));
     for (const name of ENTITY_NAMES) queueOf(name, orphaned);
-    publish(new Set(touched));
+    queueBalances();
+    publish(new Set([...touched, "account"]));
+  }
+
+  /** Moves the shown balances by what the outbox does to the confirmed transactions and accounts. */
+  function queueBalances(): void {
+    if (outbox.length === 0) return;
+    const ids = serviceIdsNow();
+    const transactions = tables.transaction.visible(ids);
+    const accounts = tables.account.visible(ids);
+    const changed = [...new Set(outbox.flatMap(transactionIds))];
+    const before = changed.map((id) => tables.transaction.rows.get(id)).filter(present);
+    const after = changed.map((id) => transactions.get(id)).filter(present);
+    const edited = outbox.flatMap((payload) => payload.account ?? []).map((a) => a.id);
+    const moved = new Map<string, Account>();
+    for (const id of new Set([...accountsOf([...before, ...after]), ...edited])) {
+      const row = accounts.get(id);
+      if (row) moved.set(id, withUnconfirmed(row, tables.account.rows.get(id), before, after));
+    }
+    tables.account.queueMore(moved);
   }
 
   /** What the outbox does to one table: rows put, and rows gone. */

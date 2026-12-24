@@ -545,6 +545,93 @@ describe("replica (offline outbox)", () => {
     expect(shown(replica, t.id)?.comment).toBe("offline");
   });
 
+  it("an account's balance moves with a save at once, while it waits, and once confirmed", async () => {
+    const { state, source } = offlineSource();
+    const cache = cacheSink();
+    const replica = createReplica(source, { persist: cache.persist });
+    state.offline = false;
+    await replica.sync();
+    state.offline = true;
+    const expense = d.transaction?.find((t) => !t.deleted && t.outcome > 0 && t.income === 0);
+    const id = expense?.outcomeAccount;
+    if (!expense || !id) throw new Error("fixture has an expense");
+    const balance = (of = replica) => of.collections.account.get(id)?.balance ?? NaN;
+    const start = balance();
+    const refund = {
+      ...expense,
+      id: "refund",
+      incomeAccount: id,
+      income: 93300.1,
+      outcome: 0,
+      reminderMarker: null,
+    };
+
+    const saving = replica.save({ transaction: [refund] });
+    expect(balance()).toBeCloseTo(start + 93300.1, 4);
+    await saving;
+    expect(replica.status().queued).toBe(1);
+    expect(balance()).toBeCloseTo(start + 93300.1, 4);
+    expect(replica.get("account").get(id)?.balance).toBe(start); // the confirmed row is the server's
+
+    // an edit and a deletion, waiting behind it, count from what is shown
+    await replica.save({ transaction: [{ ...refund, income: 100 }] });
+    expect(balance()).toBeCloseTo(start + 100, 4);
+    await replica.save({ transaction: [{ ...expense, deleted: true }] });
+    const end = start + 100 + expense.outcome;
+    expect(balance()).toBeCloseTo(end, 4);
+
+    await vi.waitFor(() => expect(cache.get().outbox).toHaveLength(3));
+    const reopened = createReplica(source);
+    reopened.load(cache.get());
+    expect(balance(reopened)).toBeCloseTo(end, 4);
+
+    state.offline = false;
+    await replica.sync();
+    expect(replica.get("account").get(id)?.balance).toBeCloseTo(end, 4);
+    expect(balance()).toBeCloseTo(end, 4);
+  });
+
+  it("a balance pulled while a save waits still counts that save; a refused save gives it back", async () => {
+    const base = fixtureSource(d);
+    const wallet = d.account?.find((a) => a.id === demoIds.account.wallet);
+    if (!wallet) throw new Error("fixture has a wallet");
+    let status = 401;
+    let first = true;
+    const replica = createReplica({
+      pull: async (ts) => {
+        if (first) return base.pull(ts);
+        return {
+          serverTimestamp: T0 + 5,
+          account: [{ ...wallet, balance: 5000, changed: T0 + 5 }],
+        };
+      },
+      push: async () => {
+        throw first ? unreachable() : new ZenMoneyError(status, null);
+      },
+    });
+    await replica.sync();
+    const income: Transaction = {
+      ...tx(4),
+      id: "income",
+      deleted: false,
+      reminderMarker: null,
+      incomeAccount: wallet.id,
+      outcomeAccount: wallet.id,
+      income: 250,
+      outcome: 0,
+    };
+    await replica.save({ transaction: [income] });
+    first = false;
+    await replica.sync();
+    expect(replica.status().queued).toBe(1);
+    expect(replica.collections.account.get(wallet.id)?.balance).toBe(5250);
+
+    status = 400;
+    await replica.sync();
+    expect(replica.status().queued).toBe(0);
+    expect(replica.collections.account.get(wallet.id)?.balance).toBe(5000);
+  });
+
   it("saves wait behind each other and go out in order; a new one pushes the waiting ones first", async () => {
     const { state, source } = offlineSource();
     const replica = createReplica(source);
