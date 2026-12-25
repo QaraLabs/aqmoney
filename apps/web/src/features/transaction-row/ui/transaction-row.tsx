@@ -36,6 +36,8 @@ interface TransactionRowProps extends Omit<RowProps, "children"> {
   dated?: boolean;
   /** Dots for every amount, where the row stands for a hidden group (Savings, What changed). */
   hideAmounts?: boolean;
+  /** How many transactions share this row's receipt, when more than one. */
+  receiptCount?: number;
 }
 
 export function TransactionRow({
@@ -44,6 +46,7 @@ export function TransactionRow({
   planned,
   dated = false,
   hideAmounts = false,
+  receiptCount,
   ...props
 }: TransactionRowProps) {
   const locale = useSelector(localeAtom);
@@ -66,6 +69,9 @@ export function TransactionRow({
       detail = [label];
   }
   if (t.comment) detail.push(t.comment);
+  if (receiptCount !== undefined && receiptCount > 1) {
+    detail.push(m.receipt_shared_badge({ count: receiptCount }));
+  }
   // on a shared account, who entered it
   detail.push(ledger.enteredBy(t.user) ?? null);
   if (t.deleted) detail.unshift(m.tx_deleted());

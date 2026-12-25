@@ -6,7 +6,7 @@ import { toUnits } from "#/lib/money.ts";
 
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { FRAME_HOSTS, parseReceipt, receiptFrameUrl, sameRegister } from "./receipt";
+import { FRAME_HOSTS, parseReceipt, receiptFrameUrl, sameReceipt, sameRegister } from "./receipt";
 
 describe("receipt QR", () => {
   it("reads a Kazakh operator link", () => {
@@ -63,6 +63,35 @@ describe("receipt QR", () => {
     const find = (register: string) => sameRegister(parseReceipt(qr(register, 9))!, history)?.id;
     expect(find("111")).toBe("named");
     expect(find("333")).toBeUndefined();
+  });
+
+  it("finds every live transaction that shares one receipt, largest first", () => {
+    const code = "https://ofd1.kz/t?i=1&f=2&s=11077.0&t=20261225T194222";
+    const row = (id: string, outcome: number, rest: Partial<Transaction> = {}) =>
+      ({
+        id,
+        outcome,
+        income: 0,
+        created: 1,
+        deleted: false,
+        qrCode: code,
+        ...rest,
+      }) as Transaction;
+    const history = [
+      row("snacks", 835, { created: 2 }),
+      row("groceries", 6418, { created: 1, qrCode: ` ${code} ` }),
+      row("deleted", 9999, { deleted: true }),
+      row("other", 5000, { qrCode: "https://ofd1.kz/t?i=9&f=2&s=5000.0&t=20261225T194222" }),
+      row("cats", 3299, { created: 2 }),
+      row("drinks", 525, { created: 3 }),
+    ];
+    expect(sameReceipt(code, history).map((t) => t.id)).toEqual([
+      "groceries",
+      "cats",
+      "snacks",
+      "drinks",
+    ]);
+    expect(sameReceipt("", history)).toEqual([]);
   });
 
   it("frames only the operators that allow it, over https", () => {

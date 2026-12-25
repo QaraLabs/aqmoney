@@ -848,6 +848,19 @@
   "receipt_retry": "Повторить",
   "receipt_split": "Разделить по товарам",
   "receipt_split_selected": "Разделить выбранные ({count})",
+  "receipt_shared_title": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} операция по этому чеку",
+        "countPlural=few": "{count} операции по этому чеку",
+        "countPlural=many": "{count} операций по этому чеку",
+        "countPlural=*": "{count} операции по этому чеку"
+      }
+    }
+  ],
+  "receipt_shared_badge": "{count} по чеку",
   "split_items": "Товары из чека",
   "split_items_hint": "Отметьте товары, выберите категорию и добавьте часть. Снимите галочку с распределённого товара, чтобы вернуть его.",
   "split_selected_count": "Выбрано: {count}",

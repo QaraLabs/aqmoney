@@ -840,6 +840,8 @@
   "receipt_retry": "Try again",
   "receipt_split": "Split by items",
   "receipt_split_selected": "Split selected ({count})",
+  "receipt_shared_title": "{count} transactions on this receipt",
+  "receipt_shared_badge": "{count} on receipt",
   "split_items": "Receipt items",
   "split_items_hint": "Tick items, pick a category and add a part. Untick an assigned item to take it back.",
   "split_selected_count": "{count} selected",

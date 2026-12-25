@@ -97,3 +97,18 @@ export function sameRegister(
   }
   return latest;
 }
+
+/**
+ * Every live transaction that shares the same fiscal receipt QR code, largest amount first (then
+ * earliest created, then id) so a split receipt's parts appear in one stable order.
+ */
+export function sameReceipt(code: string, history: readonly Transaction[]): Transaction[] {
+  const needle = code.trim();
+  if (needle === "") return [];
+  const magnitude = (t: Transaction) => Math.max(t.outcome, t.income);
+  return history
+    .filter((t) => !t.deleted && t.qrCode?.trim() === needle)
+    .sort(
+      (a, b) => magnitude(b) - magnitude(a) || a.created - b.created || a.id.localeCompare(b.id),
+    );
+}
