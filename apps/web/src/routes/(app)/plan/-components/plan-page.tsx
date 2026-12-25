@@ -126,7 +126,7 @@ function Plans({ ledger }: { ledger: Ledger }) {
             )
           ) : (
             agenda &&
-            (!wide || search.plan || search.record) && (
+            (!wide || search.plan || search.occurrence || search.record) && (
               <ScheduleCalendarButton
                 agenda={agenda}
                 ledger={ledger}
@@ -142,7 +142,12 @@ function Plans({ ledger }: { ledger: Ledger }) {
                 <Link
                   from="/plan/"
                   to="/plan"
-                  search={(prev) => ({ ...prev, plan: "new", record: undefined })}
+                  search={(prev) => ({
+                    ...prev,
+                    plan: "new",
+                    occurrence: undefined,
+                    record: undefined,
+                  })}
                 />
               }
               nativeButton={false}

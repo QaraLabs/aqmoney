@@ -99,7 +99,14 @@ export function saveReminderChanges(
   today: string,
 ): DiffPayload {
   const own = markers.filter((mk) => mk.reminder === reminder.id && mk.date >= today);
-  const byDate = new Map(own.map((mk) => [mk.date, mk]));
+  // If an occurrence moved off a date and later moved back, a planned marker sits beside the
+  // deleted slot marker on the same day: processed wins over planned, planned over deleted.
+  const rank = (state: string) => (state === "processed" ? 2 : state === "planned" ? 1 : 0);
+  const byDate = new Map<string, ReminderMarker>();
+  for (const mk of own) {
+    const prev = byDate.get(mk.date);
+    if (prev === undefined || rank(mk.state) > rank(prev.state)) byDate.set(mk.date, mk);
+  }
   const dates = scheduleDates(reminder, today, shiftDate(today, HORIZON_DAYS));
   const wanted = new Set(dates);
   const reminderMarker = dates.flatMap((date) => {
@@ -266,3 +273,57 @@ export const recordingOf = (marker: ReminderMarker, today: string): Transaction 
 export const skipMarkerChanges = (marker: ReminderMarker): DiffPayload => ({
   reminderMarker: [{ ...marker, state: "deleted" }],
 });
+
+/** Undoing a skipped occurrence: restores the marker to `planned`. */
+export const restoreMarkerChanges = (marker: ReminderMarker): DiffPayload => ({
+  reminderMarker: [{ ...marker, state: "planned" }],
+});
+
+/**
+ * Saving a single edited planned occurrence. For a one-off, its reminder follows the marker. For a
+ * recurring series, only this marker changes; if its date moved, the slot it left stays taken as a
+ * `deleted` marker so neither ZenMoney nor editing the series puts a planned operation back there.
+ */
+export function saveMarkerChanges(
+  marker: ReminderMarker,
+  reminder: Reminder | undefined,
+  next: ReminderMarker,
+  markers: readonly ReminderMarker[],
+  id: () => string = () => crypto.randomUUID(),
+): DiffPayload {
+  if (reminder !== undefined && repeatOf(reminder) === "once") {
+    return {
+      reminder: [
+        {
+          ...reminder,
+          incomeInstrument: next.incomeInstrument,
+          incomeAccount: next.incomeAccount,
+          income: next.income,
+          outcomeInstrument: next.outcomeInstrument,
+          outcomeAccount: next.outcomeAccount,
+          outcome: next.outcome,
+          tag: next.tag,
+          merchant: next.merchant,
+          payee: next.payee,
+          comment: next.comment,
+          startDate: next.date,
+          endDate: next.date,
+        },
+      ],
+      reminderMarker: [next],
+    };
+  }
+  const moved = next.date !== marker.date;
+  const slotTaken =
+    !moved ||
+    markers.some(
+      (mk) =>
+        mk.reminder === marker.reminder &&
+        mk.id !== marker.id &&
+        mk.date === marker.date &&
+        mk.state !== "planned",
+    );
+  return {
+    reminderMarker: slotTaken ? [next] : [next, { ...marker, id: id(), state: "deleted" }],
+  };
+}

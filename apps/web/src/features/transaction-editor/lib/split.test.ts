@@ -62,10 +62,54 @@ describe("split", () => {
     expect(soap?.opOutcome).toBe(0.9);
   });
 
-  it("refuses parts that leave nothing on the original", () => {
+  it("keeps the first part on the original when two or more parts cover the exact total", () => {
+    const result = splitTransaction(
+      purchase,
+      { category: "ignored", comment: "" },
+      [
+        { amount: toUnits(400), category: "food", comment: "toffee, chocolate" },
+        { amount: toUnits(350), category: "cats", comment: "litter" },
+        { amount: toUnits(250), category: "drinks", comment: "cola" },
+      ],
+      context,
+    );
+    if (!result.ok) throw new Error(result.problem);
+    expect(result.rows).toHaveLength(3);
+    const [kept, cats, drinks] = result.rows;
+    expect(kept).toMatchObject({
+      id: "orig",
+      outcome: 400,
+      tag: ["food"],
+      comment: "toffee, chocolate",
+      outcomeBankID: "bank-1",
+    });
+    expect(cats).toMatchObject({
+      outcome: 350,
+      tag: ["cats"],
+      comment: "litter",
+      source: "split",
+      outcomeBankID: null,
+    });
+    expect(drinks).toMatchObject({
+      outcome: 250,
+      tag: ["drinks"],
+      comment: "cola",
+      source: "split",
+    });
+    const dollars = result.rows.map((r) => toUnits(r.opOutcome ?? 0));
+    expect(dollars.reduce((a, b) => a + b, 0)).toBe(toUnits(3));
+  });
+
+  it("refuses parts that leave nothing on the original unless 2+ parts match the exact total", () => {
     expect(
       splitTransaction(purchase, { category: "", comment: "" }, [
         { amount: toUnits(1000), category: "", comment: "" },
+      ]),
+    ).toMatchObject({ ok: false, problem: "exceeds-total" });
+    expect(
+      splitTransaction(purchase, { category: "", comment: "" }, [
+        { amount: toUnits(600), category: "", comment: "" },
+        { amount: toUnits(500), category: "", comment: "" },
       ]),
     ).toMatchObject({ ok: false, problem: "exceeds-total" });
     expect(

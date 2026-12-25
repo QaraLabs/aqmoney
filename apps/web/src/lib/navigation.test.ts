@@ -61,7 +61,8 @@ describe("hrefs", () => {
   it("tell a detail apart from another that stays as it was", () => {
     const day = "/plan?view=schedule&day=2026-12-16";
     expect(detailChange(day, `${day}&plan=a`)).toBe("open");
-    expect(detailChange(`${day}&plan=a`, `${day}&record=b`)).toBe("switch");
+    expect(detailChange(`${day}&plan=a`, `${day}&occurrence=c`)).toBe("switch");
+    expect(detailChange(`${day}&occurrence=c`, `${day}&record=b`)).toBe("switch");
     expect(detailChange(`${day}&record=b`, day)).toBe("close");
     expect(detailChange(day, "/plan?view=schedule")).toBe("close");
   });

@@ -27,9 +27,11 @@ export const canSplit = (t: Transaction): boolean =>
 export const splitTotal = (t: Transaction): Units => toUnits(t.outcome > 0 ? t.outcome : t.income);
 
 /**
- * `first` is what stays on the original (its amount is the remainder, its category and comment
- * replace the original's); `parts` become new rows. Original-currency amounts are shared in
- * proportion, the remainder taking what rounding leaves, so the parts add up to the original.
+ * `first` is what stays on the original when `parts` leave a positive remainder (its category and
+ * comment replace the original's); `parts` become new rows. When two or more `parts` add up to the
+ * exact total (for example every item on a receipt was assigned to a part), the first part stays on
+ * the original and the rest become new rows. Original-currency amounts are shared in proportion,
+ * the kept row taking what rounding leaves, so the rows add up to the original.
  */
 export function splitTransaction(
   original: Transaction,
@@ -45,7 +47,9 @@ export function splitTransaction(
     taken += part.amount;
   }
   const remainder = total - taken;
-  if (remainder <= 0) return { ok: false, problem: "exceeds-total", part: 0 };
+  if (remainder < 0 || (remainder === 0 && parts.length < 2)) {
+    return { ok: false, problem: "exceeds-total", part: 0 };
+  }
 
   const now = context.now ?? Math.floor(Date.now() / 1000);
   const newId = context.id ?? (() => crypto.randomUUID());
@@ -69,7 +73,14 @@ export function splitTransaction(
       : { opIncome: opPart === null ? null : fromUnits(opPart) }),
   });
 
-  const created = parts.map((part) => {
+  // When every unit is distributed across 2+ parts, the first part keeps the original row so bank
+  // ids and the planned operation stay intact, and the rest become the split rows.
+  const [firstPart, ...restParts] = parts;
+  const exact = remainder === 0 && firstPart !== undefined;
+  const keptPart = exact ? firstPart : { ...first, amount: remainder };
+  const extraParts = exact ? restParts : parts;
+
+  const created = extraParts.map((part) => {
     const opPart = opUnits === null ? null : shareOf(opUnits, part.amount, total);
     if (opPart !== null) opTaken += opPart;
     return row(
@@ -91,6 +102,11 @@ export function splitTransaction(
       opPart,
     );
   });
-  const kept = row(original, remainder, first, opUnits === null ? null : opUnits - opTaken);
+  const kept = row(
+    original,
+    keptPart.amount,
+    keptPart,
+    opUnits === null ? null : opUnits - opTaken,
+  );
   return { ok: true, rows: [kept, ...created] };
 }

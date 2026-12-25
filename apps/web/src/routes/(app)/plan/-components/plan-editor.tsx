@@ -1,10 +1,18 @@
 import { useForm, useStore } from "@tanstack/react-form";
-import { useSelector } from "@tanstack/react-store";
-import { DotsThreeVerticalIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
+import {
+  DotsThreeVerticalIcon,
+  RepeatIcon,
+  SkipForwardIcon,
+  TrashIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { useEffect, useMemo, useState } from "react";
 
 import { DatePicker } from "#/components/date-picker.tsx";
+import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,6 +29,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu.tsx";
 import { Field, FieldError, FieldGroup, FieldLabel } from "#/components/ui/field.tsx";
@@ -39,13 +48,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { shortcuts } from "#/lib/shortcuts.ts";
+import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { dateOf, isoDate } from "#/lib/month.ts";
 import {
   useReminderMarkers,
   useReminders,
   useSavePlan,
   type Reminder,
+  type ReminderMarker,
 } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -69,7 +79,10 @@ import {
   deleteReminderChanges,
   REPEATS,
   repeatOf,
+  restoreMarkerChanges,
+  saveMarkerChanges,
   saveReminderChanges,
+  skipMarkerChanges,
   transactionOf,
   type Repeat,
 } from "#/lib/schedule.ts";
@@ -95,6 +108,43 @@ interface PlanValues extends EditorValues {
   readonly payeeText: string;
 }
 
+/** Skips a single planned occurrence and offers Undo in the toast. */
+export function useSkipOccurrence() {
+  const save = useSavePlan();
+  return {
+    isPending: save.isPending,
+    skip: (marker: ReminderMarker) =>
+      void save.mutateAsync(skipMarkerChanges(marker)).then(
+        () => {
+          const shown = toast.add({
+            title: m.plan_skipped(),
+            type: "success",
+            timeout: 10_000,
+            actionProps: {
+              children: m.undo(),
+              onClick: () => {
+                toast.close(shown);
+                save.mutateAsync(restoreMarkerChanges(marker)).catch(() =>
+                  toast.add({
+                    title: m.editor_save_failed(),
+                    description: m.editor_undone(),
+                    type: "error",
+                  }),
+                );
+              },
+            },
+          });
+        },
+        () =>
+          toast.add({
+            title: m.editor_save_failed(),
+            description: m.editor_undone(),
+            type: "error",
+          }),
+      ),
+  };
+}
+
 export function PlanEditor({
   ledger,
   id,
@@ -116,24 +166,77 @@ export function PlanEditor({
   return <TransactionEditorSheet onClose={onClose}>{form}</TransactionEditorSheet>;
 }
 
+/**
+ * Edits a single planned occurrence (a reminder marker) without touching the rest of its series:
+ * changing its date moves only this occurrence and keeps the vacated slot skipped; skipping removes
+ * only this occurrence, with Undo.
+ */
+export function OccurrenceEditor({
+  ledger,
+  marker,
+  onClose,
+}: {
+  ledger: Ledger;
+  /** None once it is recorded or skipped, here or on another device. */
+  marker: ReminderMarker | undefined;
+  onClose: () => void;
+}) {
+  const wide = useMediaQuery("(min-width: 1280px)");
+  const reminders = useReminders().data;
+  const markers = useReminderMarkers().data;
+  const gone = marker === undefined;
+  useEffect(() => {
+    if (gone) onClose();
+    // once, when it is found gone; the close handler is a new function on every render
+  }, [gone]);
+  if (gone || reminders === undefined || markers === undefined) return null;
+  const original = reminders.find((r) => r.id === marker.reminder);
+  const form = (
+    <PlanForm
+      ledger={ledger}
+      original={original}
+      occurrence={marker}
+      markers={markers}
+      onClose={onClose}
+    />
+  );
+  if (wide) return <Card className="w-pane shrink-0 gap-0 py-0">{form}</Card>;
+  return <TransactionEditorSheet onClose={onClose}>{form}</TransactionEditorSheet>;
+}
+
 function PlanForm({
   ledger,
   original,
+  occurrence,
   markers,
   onClose,
 }: {
   ledger: Ledger;
   original: Reminder | undefined;
+  /** When set, edits only this single occurrence instead of the whole series. */
+  occurrence?: ReminderMarker;
   markers: NonNullable<ReturnType<typeof useReminderMarkers>["data"]>;
   onClose: () => void;
 }) {
   const locale = useSelector(localeAtom);
+  const caps = useShortcutCaps();
   const save = useSavePlan();
+  const { skip, isPending: skipping } = useSkipOccurrence();
   const [confirming, setConfirming] = useState(false);
   const today = isoDate(new Date());
   const series = original !== undefined && repeatOf(original) !== "once";
+  const editingOccurrence = occurrence !== undefined;
 
   const initial = useMemo((): PlanValues => {
+    if (occurrence) {
+      const merchant =
+        occurrence.merchant === null ? undefined : ledger.merchantsById.get(occurrence.merchant);
+      return {
+        ...valuesOf(transactionOf(occurrence, occurrence.date), ledger, locale),
+        repeat: original ? repeatOf(original) : "once",
+        payeeText: merchant?.title ?? occurrence.payee ?? "",
+      };
+    }
     if (!original) return { ...newValues(ledger, undefined), repeat: "month", payeeText: "" };
     const merchant =
       original.merchant === null ? undefined : ledger.merchantsById.get(original.merchant);
@@ -148,9 +251,10 @@ function PlanForm({
   // the payee as typed; a known merchant's name keeps the merchant
   const withPayee = (values: PlanValues): EditorValues => {
     const text = values.payeeText.trim();
+    const baseMerchant = occurrence ? occurrence.merchant : original?.merchant;
     const merchant =
-      original?.merchant != null && ledger.merchantsById.get(original.merchant)?.title === text
-        ? original.merchant
+      baseMerchant != null && ledger.merchantsById.get(baseMerchant)?.title === text
+        ? baseMerchant
         : null;
     return {
       ...values,
@@ -175,6 +279,28 @@ function PlanForm({
       const result = toDraft(withPayee(value), ledger);
       if (!result.ok) return;
       const legs = transactionFrom(result.draft, undefined, ledger.user.id);
+      if (occurrence) {
+        const nextMarker: ReminderMarker = {
+          ...occurrence,
+          changed: 0,
+          incomeAccount: legs.incomeAccount ?? "",
+          outcomeAccount: legs.outcomeAccount ?? "",
+          incomeInstrument: legs.incomeInstrument,
+          outcomeInstrument: legs.outcomeInstrument,
+          income: legs.income,
+          outcome: legs.outcome,
+          tag: legs.tag,
+          merchant: legs.merchant,
+          payee: legs.payee,
+          comment: legs.comment,
+          date: value.date,
+        };
+        save.mutate(saveMarkerChanges(occurrence, original, nextMarker, markers), {
+          onError: () => fail(m.editor_save_failed()),
+        });
+        onClose();
+        return;
+      }
       const same = original !== undefined && repeatOf(original) === value.repeat;
       const once = value.repeat === "once";
       const reminder: Reminder = {
@@ -213,6 +339,7 @@ function PlanForm({
   const values = useStore(form.store, (state) => state.values);
   const kind = values.kind;
   const accounts = ledger.accounts.filter((a) => kind === "transfer" || a.type !== "debt");
+  useHotkey(shortcuts.save, () => void form.handleSubmit());
   useHotkey(shortcuts.close, onClose);
   // switching between expense and income keeps only the categories that side lists: a plan is
   // never a refund, an income in an expense category
@@ -242,9 +369,15 @@ function PlanForm({
       >
         <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-4">
           <h2 className="mr-auto min-w-0 truncate type-title">
-            {series ? m.plan_edit_series() : original ? m.plan_edit_title() : m.plan_new_title()}
+            {editingOccurrence
+              ? m.plan_edit_occurrence()
+              : series
+                ? m.plan_edit_series()
+                : original
+                  ? m.plan_edit_title()
+                  : m.plan_new_title()}
           </h2>
-          {original && (
+          {(editingOccurrence || original) && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
@@ -259,10 +392,48 @@ function PlanForm({
                 <DotsThreeVerticalIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-auto">
-                <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
-                  <TrashIcon />
-                  {series ? m.plan_delete_series() : m.editor_delete()}
-                </DropdownMenuItem>
+                {editingOccurrence ? (
+                  <>
+                    {series && original && (
+                      <>
+                        <DropdownMenuItem
+                          render={
+                            <Link
+                              from="/plan/"
+                              to="/plan"
+                              search={(prev) => ({
+                                ...prev,
+                                plan: original.id,
+                                occurrence: undefined,
+                                record: undefined,
+                              })}
+                            />
+                          }
+                        >
+                          <RepeatIcon />
+                          {m.plan_edit_series()}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                      </>
+                    )}
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={skipping}
+                      onClick={() => {
+                        skip(occurrence);
+                        onClose();
+                      }}
+                    >
+                      <SkipForwardIcon />
+                      {m.plan_skip()}
+                    </DropdownMenuItem>
+                  </>
+                ) : (
+                  <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
+                    <TrashIcon />
+                    {series ? m.plan_delete_series() : m.editor_delete()}
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -285,8 +456,40 @@ function PlanForm({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-3 max-sm:px-4">
           <FieldGroup className="gap-4">
-            {series && (
-              <p className="type-label text-muted-foreground">{m.plan_series_description()}</p>
+            {editingOccurrence ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="type-label text-muted-foreground">
+                  {m.plan_occurrence_description()}
+                </p>
+                {series && original && (
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="xs"
+                    nativeButton={false}
+                    className="-mx-2"
+                    render={
+                      <Link
+                        from="/plan/"
+                        to="/plan"
+                        search={(prev) => ({
+                          ...prev,
+                          plan: original.id,
+                          occurrence: undefined,
+                          record: undefined,
+                        })}
+                      />
+                    }
+                  >
+                    <RepeatIcon data-icon="inline-start" />
+                    {m.plan_edit_series()}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              series && (
+                <p className="type-label text-muted-foreground">{m.plan_series_description()}</p>
+              )
             )}
             <form.Field name="kind">
               {(field) => (
@@ -427,38 +630,11 @@ function PlanForm({
               </>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
-              <form.Field name="repeat">
-                {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor="plan-repeat">{m.plan_repeat()}</FieldLabel>
-                    <Select
-                      items={REPEATS.map((r) => ({ value: r, label: repeatNames[r]() }))}
-                      value={field.state.value}
-                      onValueChange={(next: Repeat | null) => next && field.handleChange(next)}
-                    >
-                      <SelectTrigger id="plan-repeat" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent alignItemWithTrigger={false}>
-                        <SelectGroup>
-                          {REPEATS.map((r) => (
-                            <SelectItem key={r} value={r}>
-                              {repeatNames[r]()}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                )}
-              </form.Field>
+            {editingOccurrence ? (
               <form.Field name="date">
                 {(field) => (
                   <Field>
-                    <FieldLabel htmlFor="plan-date">
-                      {values.repeat === "once" ? m.editor_date() : m.plan_start()}
-                    </FieldLabel>
+                    <FieldLabel htmlFor="plan-date">{m.editor_date()}</FieldLabel>
                     <DatePicker
                       id="plan-date"
                       value={dateOf(field.state.value)}
@@ -467,7 +643,49 @@ function PlanForm({
                   </Field>
                 )}
               </form.Field>
-            </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <form.Field name="repeat">
+                  {(field) => (
+                    <Field>
+                      <FieldLabel htmlFor="plan-repeat">{m.plan_repeat()}</FieldLabel>
+                      <Select
+                        items={REPEATS.map((r) => ({ value: r, label: repeatNames[r]() }))}
+                        value={field.state.value}
+                        onValueChange={(next: Repeat | null) => next && field.handleChange(next)}
+                      >
+                        <SelectTrigger id="plan-repeat" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                          <SelectGroup>
+                            {REPEATS.map((r) => (
+                              <SelectItem key={r} value={r}>
+                                {repeatNames[r]()}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  )}
+                </form.Field>
+                <form.Field name="date">
+                  {(field) => (
+                    <Field>
+                      <FieldLabel htmlFor="plan-date">
+                        {values.repeat === "once" ? m.editor_date() : m.plan_start()}
+                      </FieldLabel>
+                      <DatePicker
+                        id="plan-date"
+                        value={dateOf(field.state.value)}
+                        onValueChange={(date) => field.handleChange(isoDate(date))}
+                      />
+                    </Field>
+                  )}
+                </form.Field>
+              </div>
+            )}
 
             <form.Field name="comment">
               {(field) => (
@@ -486,13 +704,28 @@ function PlanForm({
           </FieldGroup>
         </div>
 
-        <div className="px-6 pt-3 pb-5 max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <Button type="submit" className="w-full">
+        <div className="flex items-center gap-2 px-6 pt-3 pb-5 max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {editingOccurrence && (
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={skipping}
+              onClick={() => {
+                skip(occurrence);
+                onClose();
+              }}
+            >
+              <SkipForwardIcon data-icon="inline-start" />
+              {m.plan_skip()}
+            </Button>
+          )}
+          <Button type="submit" className="flex-1" disabled={save.isPending}>
             {m.editor_save()}
+            <ShortcutKeys keys={caps(shortcuts.save)} />
           </Button>
         </div>
       </form>
-      {original && (
+      {original && !editingOccurrence && (
         <AlertDialog open={confirming} onOpenChange={setConfirming}>
           <AlertDialogContent>
             <AlertDialogHeader>
