@@ -144,14 +144,20 @@ import {
   type EditorValues,
 } from "../lib/draft.ts";
 import { accountOptions, categoryOptions } from "../lib/options.ts";
-import { parseReceipt, receiptFrameUrl, sameRegister } from "../lib/receipt.ts";
+import { parseReceipt, receiptFrameUrl, sameReceipt, sameRegister } from "../lib/receipt.ts";
 import { canSplit } from "../lib/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
 import { EditorCategories } from "./editor-categories.tsx";
 import { EditorDebtSide, EditorKind } from "./editor-kind.tsx";
 import { labelOf, useSuggestions } from "../lib/use-suggestions.ts";
 import { ReceiptScanner } from "./receipt-scanner.tsx";
-import { itemUnits, ReceiptDialog, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
+import {
+  itemUnits,
+  ReceiptDialog,
+  ReceiptFrame,
+  ReceiptItems,
+  SharedReceiptTransactions,
+} from "./receipt-view.tsx";
 import { SplitDialog } from "./split-dialog.tsx";
 
 export function problemMessage(problem: EditorProblem): string {
@@ -531,6 +537,10 @@ function EditorForm({
     receiptCode: receipt?.code ?? null,
     now,
   });
+  const linkedOnReceipt = useMemo(
+    () => (receipt ? sameReceipt(receipt.code, everything ?? []) : []),
+    [receipt, everything],
+  );
   const today = isoDate(now);
   const yesterday = isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
 
@@ -1342,6 +1352,11 @@ function EditorForm({
                   )}
                 </form.Field>
               </div>
+              <SharedReceiptTransactions
+                transactions={linkedOnReceipt}
+                currentId={original?.id}
+                ledger={ledger}
+              />
               <ReceiptItems
                 code={receipt.code}
                 ledger={ledger}

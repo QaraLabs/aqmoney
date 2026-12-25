@@ -840,6 +840,8 @@
   "receipt_retry": "Қайталау",
   "receipt_split": "Тауар бойынша бөлу",
   "receipt_split_selected": "Таңдалғандарын бөлу ({count})",
+  "receipt_shared_title": "Бұл чекте {count} операция",
+  "receipt_shared_badge": "чекте {count}",
   "split_items": "Чек тауарлары",
   "split_items_hint": "Тауарларды белгілеп, санат таңдап, бөлік қосыңыз. Бөлінген тауардың белгісін алып тастасаңыз, ол қайта босайды.",
   "split_selected_count": "Таңдалғаны: {count}",

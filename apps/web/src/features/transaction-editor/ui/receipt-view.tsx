@@ -1,5 +1,6 @@
 import { numberLocale } from "#/lib/intl.ts";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, LinkSimpleIcon } from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 
@@ -13,11 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "#/components/ui/dialog.tsx";
+import { CategoryChip, transactionParts } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { movementTone, shownAmount } from "#/lib/ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { toUnits, type InstrumentId } from "#/lib/money.ts";
+import { sumMoney, toUnits, type InstrumentId } from "#/lib/money.ts";
 import { ReceiptUnavailableError, type ReceiptItem } from "#/shared/api/zenmoney/receipts.ts";
-import { useReceiptDetails } from "#/shared/api/zenmoney/transactions.ts";
+import { useReceiptDetails, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { receiptFrameUrl, type Receipt } from "../lib/receipt.ts";
@@ -146,6 +149,103 @@ export function ReceiptItems({
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * Every live transaction linked to this receipt: shown when a receipt is split across two or more
+ * transactions so each part shows the whole receipt total and links to its sibling parts.
+ */
+export function SharedReceiptTransactions({
+  transactions,
+  currentId,
+  ledger,
+}: {
+  transactions: readonly Transaction[];
+  currentId: string | undefined;
+  ledger: Ledger;
+}) {
+  if (transactions.length < 2) return null;
+  const parts = transactions.map((t) => {
+    const info = transactionParts(t, ledger);
+    return { t, info, amount: shownAmount(t, info.movement) };
+  });
+  const firstInstrument = parts[0]?.amount.instrument;
+  const sameInstrument =
+    firstInstrument !== undefined && parts.every((p) => p.amount.instrument === firstInstrument);
+  const total = sameInstrument
+    ? sumMoney(
+        firstInstrument,
+        parts.map((p) => p.amount),
+      )
+    : null;
+
+  return (
+    <div className="flex flex-col gap-1.5 border-y border-border py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 type-label text-muted-foreground">
+          <LinkSimpleIcon aria-hidden className="size-3.5 shrink-0" />
+          {m.receipt_shared_title({ count: transactions.length })}
+        </span>
+        {total && (
+          <Amount
+            value={total}
+            currency={ledger.currencyOf(total.instrument)}
+            tone="muted"
+            size="label"
+          />
+        )}
+      </div>
+      <ul className="flex flex-col gap-0.5">
+        {parts.map(({ t, info, amount }) => {
+          const isCurrent = t.id === currentId;
+          const content = (
+            <>
+              <CategoryChip
+                size="sm"
+                movement={info.movement}
+                category={info.category}
+                tagsById={ledger.tagsById}
+              />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate type-label text-foreground">{info.label}</span>
+                {t.comment && (
+                  <span className="truncate type-label font-normal text-muted-foreground">
+                    {t.comment}
+                  </span>
+                )}
+              </span>
+              <Amount
+                value={amount}
+                currency={ledger.currencyOf(amount.instrument)}
+                tone={movementTone[info.movement]}
+                size="label"
+              />
+            </>
+          );
+          return (
+            <li key={t.id}>
+              {isCurrent ? (
+                <div
+                  aria-current="true"
+                  className="flex items-center gap-2.5 rounded-xl bg-selected px-2 py-1.5"
+                >
+                  {content}
+                </div>
+              ) : (
+                <Link
+                  to="/transactions"
+                  search={(prev) => ({ ...prev, open: t.id, copy: undefined })}
+                  className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-accent"
+                >
+                  {content}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

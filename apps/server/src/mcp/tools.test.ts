@@ -341,7 +341,7 @@ scenario("transactions", (mcp) =>
     assert.isUndefined(members(linked[1]?.["transaction"])["merchantId"]);
     assert.strictEqual(yield* count(mcp, "merchant"), 1);
 
-    // Receipts: only a QR code saved on the transaction, here by a diff client.
+    // Receipts: QR codes saved via diff or upsert_transactions, including shared across splits.
     const [receipted] = (yield* mcp.stored("transaction")).filter(
       (transaction) => transaction["date"] === "2026-03-10" && transaction["deleted"] === false,
     );
@@ -355,6 +355,28 @@ scenario("transactions", (mcp) =>
       notFound: [expense],
     });
     assert.lengthOf(data(yield* mcp.ok("list_transactions", { hasReceipt: true })), 1);
+
+    // Attaching the same qrCode links another transaction to the same receipt; null detaches it.
+    const sibling = text(linked[0]?.["id"]);
+    yield* mcp.ok("upsert_transactions", {
+      transactions: [{ id: sibling, qrCode: `  ${qrCode}  ` }],
+    });
+    assert.deepStrictEqual(
+      yield* mcp.ok("get_transaction_receipts", { transactionIds: [receipted?.["id"], sibling] }),
+      {
+        receipts: [
+          { transactionId: receipted?.["id"], qrCode },
+          { transactionId: sibling, qrCode },
+        ],
+        notFound: [],
+      },
+    );
+    assert.lengthOf(data(yield* mcp.ok("list_transactions", { hasReceipt: true })), 2);
+    yield* mcp.ok("upsert_transactions", {
+      transactions: [{ id: sibling, qrCode: null }],
+    });
+    assert.lengthOf(data(yield* mcp.ok("list_transactions", { hasReceipt: true })), 1);
+
     yield* mcp.bad("get_transaction_receipts", { transactionIds: [] }, "1-100");
   }),
 );

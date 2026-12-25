@@ -1,6 +1,6 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link, useElementScrollRestoration } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 
 import { Checkbox } from "#/components/ui/checkbox.tsx";
 import {
@@ -46,6 +46,20 @@ export function TransactionList({
   const navigate = route.useNavigate();
   const scrollRef = useRef<HTMLDivElement>(null);
   const main = ledger.currencyOf(ledger.currency);
+  const { receiptCounts, openQr } = useMemo(() => {
+    const counts = new Map<string, number>();
+    let currentQr: string | undefined;
+    for (const group of groups) {
+      for (const t of group.transactions) {
+        if (t.deleted) continue;
+        const qr = t.qrCode?.trim();
+        if (!qr) continue;
+        counts.set(qr, (counts.get(qr) ?? 0) + 1);
+        if (t.id === open) currentQr = qr;
+      }
+    }
+    return { receiptCounts: counts, openQr: currentQr };
+  }, [groups, open]);
 
   // Back and Forward bring the list back to the row it showed: the router keeps each history entry's
   // scroll (router.tsx), and since the rows can arrive after it restores, the list starts there itself.
@@ -103,30 +117,42 @@ export function TransactionList({
               ) : (
                 <RowMenu transaction={item.transaction} ledger={ledger}>
                   <div className="group/item relative">
-                    <TransactionRow
-                      transaction={item.transaction}
-                      ledger={ledger}
-                      selected={open === item.key || selection.has(item.key)}
-                      aria-current={open === item.key ? "true" : undefined}
-                      render={
-                        <Link
-                          to="/transactions"
-                          search={(prev) => ({
-                            ...prev,
-                            open: item.key,
-                            copy: undefined,
-                          })}
-                          tabIndex={current === item.key ? 0 : -1}
-                          onFocus={() => setCursor(item.key)}
-                          onClick={(event) => {
-                            // Shift ticks a range instead of opening a new window
-                            if (!event.shiftKey) return;
-                            event.preventDefault();
-                            onToggle(item.key, true);
-                          }}
+                    {(() => {
+                      const qr = item.transaction.deleted
+                        ? undefined
+                        : item.transaction.qrCode?.trim() || undefined;
+                      const receiptCount = qr ? receiptCounts.get(qr) : undefined;
+                      const sharedWithOpen =
+                        open !== item.key && openQr !== undefined && qr === openQr;
+                      return (
+                        <TransactionRow
+                          transaction={item.transaction}
+                          ledger={ledger}
+                          selected={open === item.key || selection.has(item.key)}
+                          highlighted={sharedWithOpen}
+                          receiptCount={receiptCount}
+                          aria-current={open === item.key ? "true" : undefined}
+                          render={
+                            <Link
+                              to="/transactions"
+                              search={(prev) => ({
+                                ...prev,
+                                open: item.key,
+                                copy: undefined,
+                              })}
+                              tabIndex={current === item.key ? 0 : -1}
+                              onFocus={() => setCursor(item.key)}
+                              onClick={(event) => {
+                                // Shift ticks a range instead of opening a new window
+                                if (!event.shiftKey) return;
+                                event.preventDefault();
+                                onToggle(item.key, true);
+                              }}
+                            />
+                          }
                         />
-                      }
-                    />
+                      );
+                    })()}
                     {/* A sibling of the link, not inside it, covering the chip in a neutral one. */}
                     <span
                       data-shown={selection.has(item.key) || undefined}

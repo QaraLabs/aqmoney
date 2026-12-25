@@ -822,7 +822,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   original, shown live (or, when two or more parts account for the whole total, the first part
   stays on the original). Items can be ticked directly in the receipt card or in the split dialog,
   assigned to a category in one step, and unticked individually; when the items cannot be read, the
-  receipt's page sits beside the parts instead.
+  receipt's page sits beside the parts instead. Every part keeps the receipt's QR code; when two or
+  more live transactions share one receipt, the list notes the count on each row and highlights its
+  siblings while one is open, and the receipt card lists all linked transactions with their combined
+  total and links between them.
   Scanning fills in the amount and the date, and the payee when an earlier receipt came from the
   same cash register, under the name it was saved with. A payee already chosen stays. For a shop not
   scanned before, the suggestion at the payee's end is the seller the receipt names, never a guess

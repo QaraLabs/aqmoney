@@ -663,6 +663,7 @@ const TransactionItem = Schema.Struct({
   date: absent(Text),
   ...operationFields,
   originalPayee: absent(Text),
+  qrCode: absent(Text),
   isReviewed: absent(Flag),
   scheduledTransactionId: absent(Text),
 });
@@ -742,6 +743,12 @@ export const upsertTransactions = Effect.fnUntraced(function* (call: Call, args:
         `${path}.date: ${on} is in the future; plan it with upsert_scheduled_transactions`,
       );
     }
+    const qrCode =
+      item.qrCode === undefined
+        ? base.qrCode
+        : item.qrCode === null || item.qrCode.trim() === ""
+          ? null
+          : item.qrCode.trim();
     written.push({
       ...base,
       ...legs,
@@ -754,6 +761,7 @@ export const upsertTransactions = Effect.fnUntraced(function* (call: Call, args:
         opOutcomeInstrument: sides.opOutcomeInstrument,
       }),
       date: on,
+      qrCode,
       // An update marks the transaction reviewed unless it says otherwise.
       viewed: item.isReviewed === undefined ? !create : (item.isReviewed ?? false),
       reminderMarker: marker === undefined ? base.reminderMarker : marker,

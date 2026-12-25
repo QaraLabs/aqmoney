@@ -396,6 +396,10 @@
                 "type": ["string", "null"],
                 "description": "Create only"
               },
+              "qrCode": {
+                "type": ["string", "null"],
+                "description": "Fiscal receipt QR code; share the same qrCode across split transactions from one receipt"
+              },
               "isReviewed": {
                 "type": "boolean",
                 "description": "Updates default to true"
