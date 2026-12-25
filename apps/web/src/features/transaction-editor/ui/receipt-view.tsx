@@ -36,8 +36,8 @@ const unavailableText: Record<ReceiptUnavailableError["reason"], () => string> =
 export const itemUnits = (item: ReceiptItem) => toUnits(item.sum);
 
 /**
- * The receipt's items, read once per code. With `selection`, each item has a checkbox, and an
- * item already in a part names that part instead.
+ * The receipt's items, read once per code. With `selection`, each item has a checkbox; an item
+ * already in a part shows that part's label and can be unticked when `onUnassign` is given.
  */
 export function ReceiptItems({
   code,
@@ -51,9 +51,13 @@ export function ReceiptItems({
   instrument: InstrumentId;
   selection?: {
     selected: ReadonlySet<number>;
-    /** Item index to the number of the part it went into. */
-    assigned: ReadonlyMap<number, number>;
+    /** Item index to a short label (category name or part number) for items already assigned. */
+    assigned?: ReadonlyMap<number, string>;
     onToggle: (index: number) => void;
+    /** Unticking an assigned item removes it from its part; without this, assigned items are disabled. */
+    onUnassign?: (index: number) => void;
+    /** Prefix for checkbox ids so two lists of the same receipt do not collide in the DOM. */
+    idPrefix?: string;
   };
   className?: string;
 }) {
@@ -85,11 +89,16 @@ export function ReceiptItems({
   return (
     <ul className={cn("flex flex-col", className)} aria-label={m.split_items()}>
       {details.data.items.map((item, index) => {
-        const part = selection?.assigned.get(index);
-        const id = `receipt-item-${index}`;
+        const assignedLabel = selection?.assigned?.get(index);
+        const isAssigned = assignedLabel !== undefined;
+        const id = `${selection?.idPrefix ?? "receipt-item"}-${index}`;
         const label = (
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="type-body text-foreground">{item.name}</span>
+            <span
+              className={cn("type-body", isAssigned ? "text-muted-foreground" : "text-foreground")}
+            >
+              {item.name}
+            </span>
             {item.quantity != null && item.price != null && item.quantity !== 1 && (
               <span className="type-label text-muted-foreground">
                 {quantity.format(item.quantity)} ×{" "}
@@ -108,26 +117,29 @@ export function ReceiptItems({
             {selection && (
               <Checkbox
                 id={id}
-                checked={part !== undefined || selection.selected.has(index)}
-                disabled={part !== undefined}
-                onCheckedChange={() => selection.onToggle(index)}
+                checked={isAssigned || selection.selected.has(index)}
+                disabled={isAssigned && !selection.onUnassign}
+                onCheckedChange={() =>
+                  isAssigned ? selection.onUnassign?.(index) : selection.onToggle(index)
+                }
               />
             )}
             {selection ? (
-              <label htmlFor={id} className="flex min-w-0 flex-1 items-center gap-3">
+              <label htmlFor={id} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
                 {label}
               </label>
             ) : (
               label
             )}
-            {part !== undefined && (
-              <span className="type-label text-muted-foreground">
-                {m.split_item_in_part({ number: part })}
+            {assignedLabel !== undefined && (
+              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 type-label text-muted-foreground">
+                {assignedLabel}
               </span>
             )}
             <Amount
               value={{ units: itemUnits(item), instrument }}
               currency={currency}
+              tone={isAssigned ? "muted" : "plain"}
               size="body"
             />
           </li>

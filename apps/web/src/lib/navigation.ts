@@ -25,7 +25,7 @@ import { z } from "zod/mini";
  * Search params that open a detail on a screen, those of one place together: what one of them opens
  * takes the place of another (`copy` rides with `open`, a duplicate's source).
  */
-const DETAILS = [["open", "copy"], ["plan", "record"], ["day", "to"], ["bucket"]];
+const DETAILS = [["open", "copy"], ["plan", "record", "occurrence"], ["day", "to"], ["bucket"]];
 /** A month change on Overview also clears the day picked in the old month. */
 const MONTH_PARAMS = ["month", "day", "to"];
 /** Month steps closer together than this make one entry. */

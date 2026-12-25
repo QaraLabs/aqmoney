@@ -31,6 +31,8 @@ export const Route = createFileRoute("/(app)/plan/")({
     day: z.catch(z.optional(z.iso.date()), undefined),
     /** The plan in the editor: a reminder id, or `new`. */
     plan: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+    /** A single planned occurrence (a reminder marker) open in its editor. */
+    occurrence: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
     /** The planned occurrence (a reminder marker) being saved as a transaction. */
     record: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
     /** An older link's `plan`. */
@@ -40,7 +42,8 @@ export const Route = createFileRoute("/(app)/plan/")({
     const plan = search.plan ?? open;
     const old = open !== undefined || search.view === "calendar" || search.view === "planned";
     // what opens in the pane opens beside the agenda
-    const detached = (plan ?? search.record) !== undefined && search.view !== "schedule";
+    const detached =
+      (plan ?? search.occurrence ?? search.record) !== undefined && search.view !== "schedule";
     if (old || detached) {
       throw redirect({ to: "/plan", search: { ...search, view: "schedule", plan }, replace: true });
     }
@@ -57,7 +60,9 @@ export const Route = createFileRoute("/(app)/plan/")({
                     ? search.plan === "new"
                       ? m.plan_new_title()
                       : m.plan_edit_title()
-                    : search.record && m.plan_record(),
+                    : search.occurrence
+                      ? m.plan_edit_occurrence()
+                      : search.record && m.plan_record(),
                   m.nav_plan(),
                   m.plan_schedule(),
                 )

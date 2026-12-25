@@ -115,6 +115,7 @@ import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
 import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import {
+  useReceiptDetails,
   useRestoreTransaction,
   useSaveTransactionWithPayee,
   useTransaction,
@@ -150,7 +151,7 @@ import { EditorCategories } from "./editor-categories.tsx";
 import { EditorDebtSide, EditorKind } from "./editor-kind.tsx";
 import { labelOf, useSuggestions } from "../lib/use-suggestions.ts";
 import { ReceiptScanner } from "./receipt-scanner.tsx";
-import { ReceiptDialog, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
+import { itemUnits, ReceiptDialog, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
 import { SplitDialog } from "./split-dialog.tsx";
 
 export function problemMessage(problem: EditorProblem): string {
@@ -365,6 +366,8 @@ function EditorForm({
   const [dialog, setDialog] = useState<"delete" | "split" | "receipt" | "scan" | null>(
     scan ? "scan" : null,
   );
+  /** Receipt items ticked directly in the receipt card before opening Split. */
+  const [receiptSelected, setReceiptSelected] = useState<ReadonlySet<number>>(new Set());
 
   const configured = useSelector(transactionAccount.atom);
   const initial = useMemo((): EditorValues => {
@@ -443,6 +446,12 @@ function EditorForm({
   const amountInstrument = opCurrency ?? instrumentOf(values.account);
   const suggestedCharge = opCurrency !== null ? suggestedCharged(values, ledger) : null;
   const receipt = values.qrCode ? parseReceipt(values.qrCode) : null;
+  const receiptDetails = useReceiptDetails(receipt?.code ?? null);
+  const receiptItems = receiptDetails.data?.items ?? [];
+  const receiptSelectedTotal = [...receiptSelected].reduce(
+    (sum, index) => sum + itemUnits(receiptItems[index] ?? { sum: 0 }),
+    0,
+  );
   // A new expense/income with a valid amount can be split straight from creation without saving first.
   const splitCandidate = useMemo(() => {
     if (original) return canSplit(original) ? original : null;
@@ -1323,15 +1332,70 @@ function EditorForm({
                       variant="quiet"
                       size="icon-sm"
                       aria-label={m.receipt_remove()}
-                      onClick={() => field.handleChange("")}
+                      onClick={() => {
+                        setReceiptSelected(new Set());
+                        field.handleChange("");
+                      }}
                     >
                       <XIcon />
                     </Button>
                   )}
                 </form.Field>
               </div>
-              <ReceiptItems code={receipt.code} ledger={ledger} instrument={amountInstrument} />
-              <div className="flex flex-wrap gap-2">
+              <ReceiptItems
+                code={receipt.code}
+                ledger={ledger}
+                instrument={amountInstrument}
+                selection={
+                  offersSplit && splitCandidate && !unsure
+                    ? {
+                        idPrefix: "editor-receipt-item",
+                        selected: receiptSelected,
+                        onToggle: (index) =>
+                          setReceiptSelected((set) => {
+                            const next = new Set(set);
+                            if (!next.delete(index)) next.add(index);
+                            return next;
+                          }),
+                      }
+                    : undefined
+                }
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                {offersSplit && splitCandidate && !unsure && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setDialog("split")}
+                    >
+                      <ArrowsSplitIcon data-icon="inline-start" />
+                      {receiptSelected.size > 0
+                        ? m.receipt_split_selected({ count: receiptSelected.size })
+                        : m.receipt_split()}
+                    </Button>
+                    {receiptSelected.size > 0 && (
+                      <>
+                        <Amount
+                          value={{ units: receiptSelectedTotal, instrument: amountInstrument }}
+                          currency={ledger.currencyOf(amountInstrument)}
+                          tone="muted"
+                          size="label"
+                        />
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          size="icon-sm"
+                          aria-label={m.cancel()}
+                          onClick={() => setReceiptSelected(new Set())}
+                        >
+                          <XIcon />
+                        </Button>
+                      </>
+                    )}
+                  </>
+                )}
                 {receipt.url &&
                   (receiptFrameUrl(receipt) ? (
                     <Button
@@ -1444,14 +1508,16 @@ function EditorForm({
           </AlertDialog>
         </>
       )}
-      {splitCandidate && (
+      {splitCandidate && dialog === "split" && (
         <SplitDialog
           ledger={ledger}
           transaction={splitCandidate}
           receipt={original ? savedReceipt : receipt}
-          open={dialog === "split"}
+          initialSelected={receiptSelected}
+          open
           onOpenChange={(next) => setDialog(next ? "split" : null)}
           onDone={() => {
+            setReceiptSelected(new Set());
             if (onSaved && !original) onSaved(values);
             else onClose();
           }}

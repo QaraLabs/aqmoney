@@ -25,13 +25,13 @@ import { localeAtom } from "#/lib/locale.ts";
 import { isoDate } from "#/lib/month.ts";
 import { money } from "#/lib/money.ts";
 import { dayNumber } from "#/lib/rates.ts";
-import { recordingOf } from "#/lib/schedule.ts";
-import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
+import { recordingOf, repeatOf } from "#/lib/schedule.ts";
+import { useReminders, type ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { agendaTarget, MISSED_SHOWN, type Agenda } from "../-lib/agenda.ts";
 import { LinkPlanDialog } from "./link-plan-dialog.tsx";
-import { PlanEditor } from "./plan-editor.tsx";
+import { OccurrenceEditor, PlanEditor } from "./plan-editor.tsx";
 import { PlannedRow } from "./planned-row.tsx";
 import { ScheduleCalendar } from "./schedule-calendar.tsx";
 
@@ -57,12 +57,14 @@ export function Schedule({
   filters: Filters;
   onDayChange: (day: string | undefined) => void;
 }) {
-  const { day, plan, record } = route.useSearch();
+  const { day, plan, occurrence, record } = route.useSearch();
   const navigate = route.useNavigate();
   const wide = useMediaQuery("(min-width: 1280px)");
   const [linking, setLinking] = useState<ReminderMarker>();
   const close = () =>
-    void navigate({ search: (prev) => ({ ...prev, plan: undefined, record: undefined }) });
+    void navigate({
+      search: (prev) => ({ ...prev, plan: undefined, occurrence: undefined, record: undefined }),
+    });
 
   return (
     <div className="flex min-h-0 flex-1 gap-3">
@@ -75,6 +77,13 @@ export function Schedule({
       </Card>
       {plan ? (
         <PlanEditor key={plan} ledger={ledger} id={plan} onClose={close} />
+      ) : occurrence ? (
+        <OccurrenceEditor
+          key={occurrence}
+          ledger={ledger}
+          marker={agenda.markers.get(occurrence)}
+          onClose={close}
+        />
       ) : record ? (
         <RecordPane
           key={record}
@@ -112,7 +121,12 @@ function AgendaList({
   ledger: Ledger;
   onLink: (marker: ReminderMarker) => void;
 }) {
-  const { day, plan, record } = route.useSearch();
+  const { day, plan, occurrence, record } = route.useSearch();
+  const reminders = useReminders().data;
+  const remindersById = useMemo(
+    () => new Map((reminders ?? []).map((r) => [r.id, r])),
+    [reminders],
+  );
   const locale = useSelector(localeAtom);
   const today = isoDate(new Date());
   const main = ledger.currencyOf(ledger.currency);
@@ -139,7 +153,7 @@ function AgendaList({
     groups,
     scrollRef,
     rowHeight: ROW_HEIGHT,
-    preferred: record,
+    preferred: record ?? occurrence,
     initialOffset: restored?.scrollY,
     overscan: 10,
   });
@@ -189,18 +203,25 @@ function AgendaList({
               aria-current={picked && item.kind === "day" ? "date" : undefined}
             >
               {item.kind === "row" ? (
-                marker && (
-                  <PlannedRow
-                    marker={marker}
-                    transaction={item.transaction}
-                    ledger={ledger}
-                    missed={missed}
-                    selected={record === marker.id || plan === marker.reminder}
-                    current={current === item.key}
-                    onFocus={() => setCursor(item.key)}
-                    onLink={onLink}
-                  />
-                )
+                marker &&
+                (() => {
+                  const reminder = remindersById.get(marker.reminder);
+                  return (
+                    <PlannedRow
+                      marker={marker}
+                      transaction={item.transaction}
+                      ledger={ledger}
+                      missed={missed}
+                      series={reminder !== undefined && repeatOf(reminder) !== "once"}
+                      selected={
+                        record === marker.id || occurrence === marker.id || plan === marker.reminder
+                      }
+                      current={current === item.key}
+                      onFocus={() => setCursor(item.key)}
+                      onLink={onLink}
+                    />
+                  );
+                })()
               ) : missed ? (
                 <GroupHeader
                   title={
@@ -265,7 +286,12 @@ function NothingPlanned({ filters }: { filters: Filters }) {
               <Link
                 from="/plan/"
                 to="/plan"
-                search={(prev) => ({ ...prev, plan: "new", record: undefined })}
+                search={(prev) => ({
+                  ...prev,
+                  plan: "new",
+                  occurrence: undefined,
+                  record: undefined,
+                })}
               />
             }
             nativeButton={false}

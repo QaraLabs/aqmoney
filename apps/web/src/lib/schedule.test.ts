@@ -8,8 +8,11 @@ import {
   recordingOf,
   aheadChanges,
   repeatChanges,
+  restoreMarkerChanges,
+  saveMarkerChanges,
   saveReminderChanges,
   scheduleDates,
+  skipMarkerChanges,
 } from "./schedule.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
@@ -119,5 +122,77 @@ describe("schedule", () => {
       { id: marker.id, date: row.date, state: "planned" },
     ]);
     expect(moved.transaction).toMatchObject([{ id: base.id, deleted: true }]);
+  });
+
+  it("edits a single occurrence without touching its series and keeps the vacated date skipped", () => {
+    if (!rent) throw new Error("no rent reminder");
+    const marker = markers.find((mk) => mk.id === demoIds.marker.rent2);
+    if (!marker) throw new Error("no marker");
+
+    // Changing only details keeps the marker on its date with no extra tombstone.
+    const repriced = saveMarkerChanges(
+      marker,
+      rent,
+      { ...marker, outcome: 195000 },
+      markers,
+      () => "tombstone-1",
+    );
+    expect(repriced.reminder).toBeUndefined();
+    expect(repriced.reminderMarker).toEqual([{ ...marker, outcome: 195000 }]);
+
+    // Moving the date marks the original slot deleted so the series does not refill it.
+    const moved = saveMarkerChanges(
+      marker,
+      rent,
+      { ...marker, date: "2026-12-28" },
+      markers,
+      () => "tombstone-2",
+    );
+    expect(moved.reminder).toBeUndefined();
+    expect(moved.reminderMarker).toEqual([
+      { ...marker, date: "2026-12-28" },
+      { ...marker, id: "tombstone-2", state: "deleted" },
+    ]);
+
+    // A second move from a slot that already has a deleted marker does not duplicate it.
+    const existing = [
+      ...markers,
+      { ...marker, id: "already-deleted", date: marker.date, state: "deleted" },
+    ];
+    const noDup = saveMarkerChanges(
+      marker,
+      rent,
+      { ...marker, date: "2026-12-29" },
+      existing,
+      () => "tombstone-3",
+    );
+    expect(noDup.reminderMarker).toEqual([{ ...marker, date: "2026-12-29" }]);
+
+    // A one-off keeps its reminder aligned with the marker.
+    const oneOff = {
+      ...rent,
+      interval: null,
+      step: 0,
+      startDate: marker.date,
+      endDate: marker.date,
+    };
+    const updatedOneOff = saveMarkerChanges(marker, oneOff, { ...marker, date: "2026-12-30" }, []);
+    expect(updatedOneOff.reminder?.[0]).toMatchObject({
+      id: oneOff.id,
+      startDate: "2026-12-30",
+      endDate: "2026-12-30",
+    });
+    expect(updatedOneOff.reminderMarker).toEqual([{ ...marker, date: "2026-12-30" }]);
+  });
+
+  it("skips and restores a single occurrence", () => {
+    const marker = markers.find((mk) => mk.id === demoIds.marker.rent2);
+    if (!marker) throw new Error("no marker");
+    expect(skipMarkerChanges(marker)).toEqual({
+      reminderMarker: [{ ...marker, state: "deleted" }],
+    });
+    expect(restoreMarkerChanges(marker)).toEqual({
+      reminderMarker: [{ ...marker, state: "planned" }],
+    });
   });
 });

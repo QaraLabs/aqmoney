@@ -816,10 +816,13 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     full-width button at the end: `⌘↵`, close `Esc`, Delete asks first, Duplicate is a link to a
     copy dated today.
 - **Receipt and split.** A transaction with a receipt QR (scanned by ZenMoney's app) shows the
-  receipt's date and time. A Kazakh receipt opens its fiscal operator's page in a frame, items and
+  receipt's date, time and items. A Kazakh receipt opens its fiscal operator's page in a frame, items and
   all, or in a new tab when the operator refuses frames; a Russian one has no page, so only its total is known. Split shares an expense or income out
   into parts with their own amount, category and comment: what the parts leave stays on the
-  original, shown live, and the receipt sits beside the parts when it has a page.
+  original, shown live (or, when two or more parts account for the whole total, the first part
+  stays on the original). Items can be ticked directly in the receipt card or in the split dialog,
+  assigned to a category in one step, and unticked individually; when the items cannot be read, the
+  receipt's page sits beside the parts instead.
   Scanning fills in the amount and the date, and the payee when an earlier receipt came from the
   same cash register, under the name it was saved with. A payee already chosen stays. For a shop not
   scanned before, the suggestion at the payee's end is the seller the receipt names, never a guess
@@ -1231,15 +1234,18 @@ was due under its amount in the caution colour.
   income, a transfer. Picking a day (`day`) scrolls the agenda to it and puts it on the selected
   fill; nothing is taken out of the agenda. Picking it again lets go of it, and paging the months or
   closing the calendar changes nothing.
-- **One occurrence.** Save as transaction, the check at a row's end, opens the transaction editor on
-  the plan's values (dated as planned, or today if that is later) to check or change them; saving
-  records the occurrence (`record`) and the agenda is there as it was. The row's menu has Link an
-  existing transaction, a searchable list of unlinked transactions of the same kind across the full
-  history (confirming records the occurrence against the one chosen, which keeps its own date and
-  details), and Skip this time.
-- **The series.** The row opens its plan, as does Edit series in the menu, with the transaction
-  editor's fields, Repeats and First date (`plan`). Its title, a line under it and Delete series all
-  say that they reach every operation still ahead. Saving writes the plan and its operations a year
+- **One occurrence.** Clicking a recurring row opens this occurrence alone (`occurrence`) to change
+  its own date or details without touching the rest of the series (moving it leaves the vacated day
+  skipped so the series does not refill it), or to skip this time with Undo. Save as transaction,
+  the check at a row's end, opens the transaction editor on the plan's values (dated as planned, or
+  today if that is later) to check or change them; saving records the occurrence (`record`) and the
+  agenda is there as it was. The row's menu has Edit this occurrence, Link an existing transaction
+  (a searchable list of unlinked transactions of the same kind across the full history; confirming
+  records the occurrence against the one chosen, which keeps its own date and details), and Skip
+  this time (with Undo).
+- **The series.** Edit series in the row's menu or in the occurrence editor (and clicking a one-off
+  row) opens the plan with the transaction editor's fields, Repeats and First date (`plan`). Its
+  title, a line under it and Delete series all say that they reach every operation still ahead. Saving writes the plan and its operations a year
   ahead, as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
   those transactions keep their plan. Switching between expense and income keeps only the categories
   that side lists: a plan is never a refund.
