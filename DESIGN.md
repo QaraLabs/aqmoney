@@ -1005,8 +1005,12 @@ net, and exchange-rate change is in neither. "Loans" is what reached loan accoun
 them, a payment not being an expense though the money is gone; a month that borrowed more than it
 repaid reads "Borrowed". It shows once the ledger has had a loan, whatever the month.
 
-**Spending.** Where the month's money went: Breakdown's ring and ranked list (Charts), five lines
-before it scrolls, with "Breakdown" at the card's title for the same month, filters and comparison.
+**Spending.** A compact card with a 200px ring and ranked list side by side when they fit. On
+narrow screens the list sits below the ring. The total sits beside the ring, and five category rows
+fit before the desktop list scrolls. "Include repayments" adds one neutral slice and row for
+transfers into loans and cards with a credit limit. Its total and shares include those payments.
+The switch starts off and is kept in the Overview URL. "Breakdown" opens the detailed expense
+report for the same month, filters and comparison.
 
 **Spending by day.** Off until the reader turns it on in the page's menu. One line, the running total of expenses, over a dashed one for the comparison once the
 reader picks a base. The legend sits at the card's title. The line stops at today, its end a filled

@@ -1,6 +1,14 @@
-import { categoryOf, flowOf, isOptional, topCategoryOf } from "#/lib/ledger.ts";
+import { categoryOf, flowOf, isOptional, isUndated, topCategoryOf } from "#/lib/ledger.ts";
 import type { DateRange } from "#/lib/compare.ts";
-import { averageMoney, change, ratio, subtractMoney, sumMoney, type Money } from "#/lib/money.ts";
+import {
+  averageMoney,
+  change,
+  ratio,
+  subtractMoney,
+  sumMoney,
+  transactionLegs,
+  type Money,
+} from "#/lib/money.ts";
 import {
   monthRange,
   shiftUnit,
@@ -11,13 +19,14 @@ import {
 } from "#/lib/month.ts";
 import {
   convertAt,
+  convertLeg,
   noteOf,
   shiftDate,
   type RateNote,
   type RateTable,
   type Valued,
 } from "#/lib/rates.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -68,6 +77,25 @@ export type BreakdownGrouping = "category" | "payee";
 /** How a payee's part of a category starts its key, apart from any tag id. */
 export const PAYEE_CHILD = "\u0000payee:";
 
+/** Synthetic category for the Overview's expenses plus credit payments. */
+export const CREDIT_PAYMENTS_KEY = "\u0000credit-payments";
+
+function isCreditAccount(account: Account): boolean {
+  return account.type === "loan" || (account.type === "ccard" && (account.creditLimit ?? 0) > 0);
+}
+
+// Use the paying leg so the chart shows the cash outflow at the actual transfer rate.
+function creditPayment(t: Transaction, ctx: AnalyticsContext): Valued | null {
+  if (t.deleted || isUndated(t) || !t.incomeAccount || !t.outcomeAccount) return null;
+  const to = ctx.accountsById.get(t.incomeAccount);
+  const from = ctx.accountsById.get(t.outcomeAccount);
+  if (!to || !from || !isCreditAccount(to) || isCreditAccount(from)) return null;
+  if (accountGroup(from) === "debts") return null;
+  const { income, outcome } = transactionLegs(t);
+  if (income.units <= 0 || outcome.units <= 0) return null;
+  return convertLeg(outcome, income, t.date, ctx.rates);
+}
+
 interface Item {
   readonly transaction: Transaction;
   readonly key: string;
@@ -95,12 +123,28 @@ function itemsOf(
   grouping: BreakdownGrouping,
   ctx: AnalyticsContext,
   optional: boolean,
+  includeCreditPayments = false,
 ): Item[] {
   const items: Item[] = [];
   for (const t of transactions) {
     if (t.date < range.from || t.date >= range.to) continue;
     if (optional && !isOptional(t, ctx.tagsById)) continue;
     const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
+    if (flow === null && includeCreditPayments && kind === "expense" && grouping === "category") {
+      const valued = creditPayment(t, ctx);
+      if (valued) {
+        items.push({
+          transaction: t,
+          key: CREDIT_PAYMENTS_KEY,
+          tag: null,
+          payee: null,
+          childKey: CREDIT_PAYMENTS_KEY,
+          childTag: null,
+          valued,
+          refund: false,
+        });
+      }
+    }
     if (flow === null || flow.side !== kind) continue;
     const valued = convertAt(flow.amount, t.date, ctx.rates);
     const category = categoryOf(t, ctx.tagsById) ?? null;
@@ -229,11 +273,15 @@ export function periodTotals(
   grouping: BreakdownGrouping,
   ctx: AnalyticsContext,
   optional = false,
+  includeCreditPayments = false,
 ): { readonly total: Money; readonly byKey: ReadonlyMap<string, Money> } {
   const base = ctx.rates.base;
   const zero: Money = { units: 0, instrument: base };
   const each = ranges.map((range) =>
-    groupTotals(itemsOf(transactions, range, kind, grouping, ctx, optional), base),
+    groupTotals(
+      itemsOf(transactions, range, kind, grouping, ctx, optional, includeCreditPayments),
+      base,
+    ),
   );
   const keys = new Set(each.flatMap((totals) => [...totals.keys()]));
   return {
@@ -267,12 +315,15 @@ export function monthBreakdown(
   ctx: AnalyticsContext,
   {
     largestLimit = 10,
+    includeCreditPayments = false,
     optional = false,
     unit = "month",
     compare = [unitRange(shiftUnit(month, -1, unit), unit, ctx.monthStartDay)],
   }: {
     unit?: PeriodUnit;
     largestLimit?: number;
+    /** Include repayments as a separate group in an expense category breakdown. */
+    includeCreditPayments?: boolean;
     /** Only what is on categories ZenMoney marks as optional (`isOptional`). */
     optional?: boolean;
     /** The days compared with (`comparison`'s ranges), averaged; none, and nothing has a change. */
@@ -288,9 +339,18 @@ export function monthBreakdown(
     grouping,
     ctx,
     optional,
+    includeCreditPayments,
   );
   const now = groupTotals(current, base);
-  const then = periodTotals(transactions, compare, kind, grouping, ctx, optional);
+  const then = periodTotals(
+    transactions,
+    compare,
+    kind,
+    grouping,
+    ctx,
+    optional,
+    includeCreditPayments,
+  );
   const total = sumMoney(
     base,
     current.map((i) => i.valued.money),

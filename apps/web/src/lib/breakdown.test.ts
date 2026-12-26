@@ -3,7 +3,12 @@ import { expect, it } from "vite-plus/test";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { monthBreakdown, PAYEE_CHILD, type AnalyticsContext } from "./breakdown.ts";
+import {
+  CREDIT_PAYMENTS_KEY,
+  monthBreakdown,
+  PAYEE_CHILD,
+  type AnalyticsContext,
+} from "./breakdown.ts";
 import { money } from "./money.ts";
 import { monthSchema } from "./month.ts";
 import { buildRateTable } from "./rates.ts";
@@ -99,4 +104,57 @@ it("keeps only optional categories when asked, in the month and the month before
   expect(b.total).toEqual(money(300, KZT));
   expect(b.previous).toEqual(money(100, KZT));
   expect(b.groups.map((g) => g.key)).toEqual([T.food]);
+});
+
+it("shows credit repayments separately when requested and excludes other transfers", () => {
+  const { card, loan, deposit, usdCard } = demoIds.account;
+  const everyday = ctx.accountsById.get(card);
+  if (!everyday) throw new Error("fixture changed");
+  const creditCard = { ...everyday, id: "credit-card", type: "ccard", creditLimit: 15000 };
+  const context = {
+    ...ctx,
+    accountsById: new Map([...ctx.accountsById, [creditCard.id, creditCard]]),
+  };
+  const transfer = (
+    id: string,
+    from: string,
+    to: string,
+    amount: number,
+    overrides: Partial<Transaction> = {},
+  ): Transaction => ({
+    ...salary(id, amount, null),
+    incomeAccount: to,
+    outcomeAccount: from,
+    outcome: amount,
+    tag: [],
+    ...overrides,
+  });
+  const rows = [
+    transfer("loan", card, loan, 350),
+    transfer("credit-card", card, creditCard.id, 250, {
+      income: 1,
+      incomeInstrument: demoIds.instrument.USD,
+    }),
+    transfer("ordinary-card", usdCard, card, 300),
+    transfer("savings", card, deposit, 400),
+    transfer("disbursement", loan, card, 700),
+    transfer("refinancing", creditCard.id, loan, 900),
+    transfer("deleted", card, loan, 100, { deleted: true }),
+    transfer("previous", card, loan, 200, { date: "2026-09-05" }),
+    transfer("purchase", card, card, 400, { income: 0, tag: [demoIds.tag.groceries] }),
+  ];
+  const ordinary = monthBreakdown(rows, OCT, "expense", "category", context);
+  const combined = monthBreakdown(rows, OCT, "expense", "category", context, {
+    includeCreditPayments: true,
+  });
+  expect(ordinary.total).toEqual(money(400, KZT));
+  expect(combined.total).toEqual(money(1000, KZT));
+  expect(combined.groups[0]).toMatchObject({
+    key: CREDIT_PAYMENTS_KEY,
+    total: money(600, KZT),
+    previous: money(200, KZT),
+    share: 0.6,
+    transactionIds: ["loan", "credit-card"],
+  });
+  expect(combined.groups[1]?.share).toBe(0.4);
 });

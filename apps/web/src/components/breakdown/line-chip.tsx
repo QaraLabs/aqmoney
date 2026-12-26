@@ -1,7 +1,8 @@
-import { DotsThreeIcon, ReceiptIcon } from "@phosphor-icons/react";
+import { CreditCardIcon, DotsThreeIcon, ReceiptIcon } from "@phosphor-icons/react";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
+import { CREDIT_PAYMENTS_KEY } from "#/lib/breakdown.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 
 import { NONE_KEY, REST_KEY, type BreakdownSlice } from "./items.ts";
@@ -16,6 +17,12 @@ export function LineChip({
   color: string;
   ledger: Ledger;
 }) {
+  if (slice.key.endsWith(CREDIT_PAYMENTS_KEY))
+    return (
+      <IconChip size="sm" color={color}>
+        <CreditCardIcon />
+      </IconChip>
+    );
   if (slice.key === REST_KEY)
     return (
       <IconChip size="sm">

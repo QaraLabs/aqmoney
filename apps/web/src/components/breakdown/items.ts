@@ -1,5 +1,6 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import {
+  CREDIT_PAYMENTS_KEY,
   foldGroups,
   PAYEE_CHILD,
   type BreakdownGroup,
@@ -68,6 +69,9 @@ export function lineOf(
   g: BreakdownGroup,
   ledger: Ledger,
 ): Pick<BreakdownSlice, "key" | "label" | "color" | "tag"> {
+  if (g.key === CREDIT_PAYMENTS_KEY) {
+    return { key: g.key, label: m.overview_credit_payments(), color: "var(--chart-2)", tag: null };
+  }
   const color =
     b.grouping === "category"
       ? g.tag

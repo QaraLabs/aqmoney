@@ -7386,13 +7386,13 @@
                               "context": "Card - div",
                               "clip": true,
                               "width": "fill_container",
-                              "height": 656,
+                              "height": 628,
                               "fill": "$surface",
                               "cornerRadius": 12,
                               "layout": "vertical",
-                              "gap": 24,
+                              "gap": 16,
                               "padding": [
-                                24,
+                                16,
                                 0
                               ],
                               "children": [
@@ -7402,30 +7402,90 @@
                                   "name": "div",
                                   "context": "CardHeader - div",
                                   "width": "fill_container",
-                                  "height": 24,
+                                  "height": 28,
                                   "cornerRadius": [
                                     8,
                                     8,
                                     0,
                                     0
                                   ],
-                                  "layout": "none",
+                                  "layout": "horizontal",
                                   "children": [
                                     {
                                       "type": "text",
                                       "id": "gQFnA",
-                                      "x": 24,
-                                      "y": 0,
-                                      "name": "Where it went",
+                                      "name": "Spending",
                                       "context": "CardTitle - div",
                                       "fill": "$on-surface",
-                                      "content": "Where it went",
+                                      "content": "Spending",
                                       "lineHeight": 1.41,
                                       "fontFamily": "Inter Variable",
                                       "fontSize": 17,
                                       "fontWeight": "600",
                                       "letterSpacing": -0.17
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "rpy0controls",
+                                      "name": "Spending controls",
+                                      "gap": 16,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "rpy0switch",
+                                          "name": "Include repayments",
+                                          "gap": 12,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "rpy0track",
+                                              "width": 36,
+                                              "height": 20,
+                                              "cornerRadius": 10,
+                                              "fill": "$outline-strong",
+                                              "layout": "none",
+                                              "children": [
+                                                {
+                                                  "type": "ellipse",
+                                                  "id": "rpy0thumb",
+                                                  "x": 2,
+                                                  "y": 2,
+                                                  "width": 16,
+                                                  "height": 16,
+                                                  "fill": "$on-surface"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "rpy0label",
+                                              "content": "Include repayments",
+                                              "fill": "$on-surface",
+                                              "fontFamily": "Inter Variable",
+                                              "fontSize": 14,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "rpy0link",
+                                          "content": "Breakdown",
+                                          "fill": "$on-surface",
+                                          "fontFamily": "Inter Variable",
+                                          "fontSize": 14,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
                                     }
+                                  ],
+                                  "alignItems": "center",
+                                  "justifyContent": "space_between",
+                                  "padding": [
+                                    0,
+                                    16
                                   ]
                                 },
                                 {
@@ -7446,14 +7506,14 @@
                                       "name": "div",
                                       "context": "div",
                                       "width": "fill_container",
-                                      "height": 560,
+                                      "height": 556,
                                       "layout": "none",
                                       "children": [
                                         {
                                           "type": "frame",
                                           "id": "ybvQw",
                                           "x": 0,
-                                          "y": 224,
+                                          "y": 220,
                                           "name": "ol",
                                           "context": "RankedList - ol",
                                           "width": "fill_container(472)",
@@ -8584,17 +8644,17 @@
                                               "name": "div",
                                               "context": "div",
                                               "width": 192,
-                                              "height": 64,
+                                              "height": 44,
                                               "layout": "vertical",
                                               "gap": 2,
                                               "children": [
                                                 {
                                                   "type": "text",
                                                   "id": "k0puls",
-                                                  "name": "Expenses",
+                                                  "name": "Total",
                                                   "context": "span",
                                                   "fill": "$on-surface-variant",
-                                                  "content": "Expenses",
+                                                  "content": "Total",
                                                   "lineHeight": 1.38,
                                                   "fontFamily": "Inter Variable",
                                                   "fontSize": 13,
@@ -8612,18 +8672,6 @@
                                                   "fontSize": 17,
                                                   "fontWeight": "600",
                                                   "letterSpacing": -0.17
-                                                },
-                                                {
-                                                  "type": "text",
-                                                  "id": "r0j7ML",
-                                                  "name": "November 2026",
-                                                  "context": "span",
-                                                  "fill": "$on-surface-variant",
-                                                  "content": "November 2026",
-                                                  "lineHeight": 1.38,
-                                                  "fontFamily": "Inter Variable",
-                                                  "fontSize": 13,
-                                                  "fontWeight": "normal"
                                                 }
                                               ]
                                             }
@@ -15629,13 +15677,13 @@
                               "context": "Card - div",
                               "clip": true,
                               "width": "fill_container",
-                              "height": 560,
+                              "height": 532,
                               "fill": "$surface",
                               "cornerRadius": 12,
                               "layout": "vertical",
-                              "gap": 24,
+                              "gap": 16,
                               "padding": [
-                                24,
+                                16,
                                 0
                               ],
                               "children": [
@@ -15645,30 +15693,90 @@
                                   "name": "div",
                                   "context": "CardHeader - div",
                                   "width": "fill_container",
-                                  "height": 24,
+                                  "height": 28,
                                   "cornerRadius": [
                                     8,
                                     8,
                                     0,
                                     0
                                   ],
-                                  "layout": "none",
+                                  "layout": "horizontal",
                                   "children": [
                                     {
                                       "type": "text",
                                       "id": "uTNsr",
-                                      "x": 24,
-                                      "y": 0,
-                                      "name": "Where it went",
+                                      "name": "Spending",
                                       "context": "CardTitle - div",
                                       "fill": "$on-surface",
-                                      "content": "Where it went",
+                                      "content": "Spending",
                                       "lineHeight": 1.41,
                                       "fontFamily": "Inter Variable",
                                       "fontSize": 17,
                                       "fontWeight": "600",
                                       "letterSpacing": -0.17
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "rpy1controls",
+                                      "name": "Spending controls",
+                                      "gap": 16,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "rpy1switch",
+                                          "name": "Include repayments",
+                                          "gap": 12,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "rpy1track",
+                                              "width": 36,
+                                              "height": 20,
+                                              "cornerRadius": 10,
+                                              "fill": "$outline-strong",
+                                              "layout": "none",
+                                              "children": [
+                                                {
+                                                  "type": "ellipse",
+                                                  "id": "rpy1thumb",
+                                                  "x": 2,
+                                                  "y": 2,
+                                                  "width": 16,
+                                                  "height": 16,
+                                                  "fill": "$on-surface"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "rpy1label",
+                                              "content": "Include repayments",
+                                              "fill": "$on-surface",
+                                              "fontFamily": "Inter Variable",
+                                              "fontSize": 14,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "rpy1link",
+                                          "content": "Breakdown",
+                                          "fill": "$on-surface",
+                                          "fontFamily": "Inter Variable",
+                                          "fontSize": 14,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
                                     }
+                                  ],
+                                  "alignItems": "center",
+                                  "justifyContent": "space_between",
+                                  "padding": [
+                                    0,
+                                    16
                                   ]
                                 },
                                 {
@@ -15689,14 +15797,14 @@
                                       "name": "div",
                                       "context": "div",
                                       "width": "fill_container",
-                                      "height": 464,
+                                      "height": 460,
                                       "layout": "none",
                                       "children": [
                                         {
                                           "type": "frame",
                                           "id": "vTtpB",
                                           "x": 0,
-                                          "y": 224,
+                                          "y": 220,
                                           "name": "ol",
                                           "context": "RankedList - ol",
                                           "width": "fill_container(472)",
@@ -16549,17 +16657,17 @@
                                               "name": "div",
                                               "context": "div",
                                               "width": 192,
-                                              "height": 64,
+                                              "height": 44,
                                               "layout": "vertical",
                                               "gap": 2,
                                               "children": [
                                                 {
                                                   "type": "text",
                                                   "id": "D9WSy",
-                                                  "name": "Expenses",
+                                                  "name": "Total",
                                                   "context": "span",
                                                   "fill": "$on-surface-variant",
-                                                  "content": "Expenses",
+                                                  "content": "Total",
                                                   "lineHeight": 1.38,
                                                   "fontFamily": "Inter Variable",
                                                   "fontSize": 13,
@@ -16577,18 +16685,6 @@
                                                   "fontSize": 17,
                                                   "fontWeight": "600",
                                                   "letterSpacing": -0.17
-                                                },
-                                                {
-                                                  "type": "text",
-                                                  "id": "rsPIW",
-                                                  "name": "December 2026",
-                                                  "context": "span",
-                                                  "fill": "$on-surface-variant",
-                                                  "content": "December 2026",
-                                                  "lineHeight": 1.38,
-                                                  "fontFamily": "Inter Variable",
-                                                  "fontSize": 13,
-                                                  "fontWeight": "normal"
                                                 }
                                               ]
                                             }
