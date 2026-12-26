@@ -94,7 +94,7 @@ export function Charts() {
     <Section
       id="charts"
       title="Charts"
-      description="TanStack Charts with the token theme: no axis lines, the grid in outline, 12px faint labels, 2px lines, a crosshair and an exact tooltip, legends as chips."
+      description="TanStack Charts with the token theme: no axis lines, the grid in outline, 12px faint labels, 2px lines, a crosshair and an exact tooltip, legends as plain names."
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <Example title="Line with crosshair" className="lg:col-span-2" stage="page">

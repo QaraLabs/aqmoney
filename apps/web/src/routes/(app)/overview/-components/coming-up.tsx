@@ -1,4 +1,4 @@
-import { CalendarCheckIcon } from "@phosphor-icons/react";
+import { CalendarCheckIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
@@ -51,22 +51,23 @@ export function ComingUp({
   }, [markers, today, ledger, matches]);
 
   return (
-    <Card className="gap-2">
+    <Card>
       <CardHeader>
         <CardTitle>{m.overview_coming_up()}</CardTitle>
         <CardAction>
           <Button
-            variant="ghost"
-            size="sm"
-            className="-my-1.5 -mr-3.5"
+            variant="quiet"
+            size="xs"
+            className="-mr-2"
             render={<Link to="/plan" search={{ ...filters, view: "schedule" }} />}
             nativeButton={false}
           >
             {m.plan_schedule()}
+            <CaretRightIcon data-icon="inline-end" />
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col px-3">
+      <CardContent className="flex flex-1 flex-col">
         {rows?.length === 0 ? (
           <Empty className="flex-1">
             <EmptyHeader>
@@ -77,7 +78,7 @@ export function ComingUp({
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul>
+          <ul className="list-bleed">
             {rows?.map((t) => (
               <li key={t.id}>
                 <TransactionRow

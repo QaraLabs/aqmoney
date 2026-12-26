@@ -1,68 +1,97 @@
 import { cn } from "cn";
+import { createContext, use } from "react";
+import { createPortal } from "react-dom";
 
-// A screen in the main zone (DESIGN.md, Layout): one column that owns the screen's scrolling and
-// the edges everything in it shares. The page title, every row of controls and every card's outer
-// edge sit on the same left and right edge; only text inside a card is inset, by the card's
-// padding. Nothing between the page and its rows adds a horizontal padding of its own.
-//
-// On a phone the page runs to the screen's edges and keeps the 8px gutter (`--page-gutter`) as
-// its own padding, so the scroll indicator draws in the gutter, not over the cards, and the
-// content scrolls right up to the bottom bar. Where the shell floats New transaction over the
-// screen it sets `--fab-clearance`, and the page ends that much lower, so the last card scrolls
-// clear of the button.
+// A screen (DESIGN.md, Layout): one soft panel on the app's ground, and in it one column of content
+// that owns the screen's scrolling and its edges. The title, every row of controls, every section
+// and every row's text start on the same left edge and end on the same right one; nothing inside
+// adds a horizontal padding of its own. The column is centred and no wider than `width`, so a line
+// reads at once from its name to its amount. Sections are set apart by space alone.
+// Where the shell floats New transaction over the screen it sets `--fab-clearance`, and the page
+// ends that much lower, so the last row scrolls clear of the button.
 //
 //   <Page>
 //     <PageHeader>
-//       <PageHeaderTitle>Transactions</PageHeaderTitle>
-//       <PageHeaderControls>…search…</PageHeaderControls>
+//       <PageHeaderTitle>Savings</PageHeaderTitle>
+//       <PageHeaderControls>…period…</PageHeaderControls>
 //       <PageHeaderActions>…New…</PageHeaderActions>
 //     </PageHeader>
 //     <PageToolbar>…filters…</PageToolbar>
 //     <Card>…</Card>
 //   </Page>
 //
-// A page whose list scrolls inside a card (Transactions) passes `scroll={false}`. The page is the
-// containing block of anything positioned inside it, so an absolutely placed element without a
-// positioned ancestor (a screen-reader-only label) scrolls and clips with the page instead of
-// stretching the document.
+// A page whose list scrolls by itself (Transactions) passes `scroll={false}` and puts `page-bleed`
+// on the list. The page is the containing block of anything positioned inside it, so an absolutely
+// placed element without a positioned ancestor (a screen-reader-only label) scrolls and clips with
+// the page instead of stretching the document.
+
+const widths = {
+  /** A list: names and amounts close enough to read as one line. */
+  list: "[--page-width:56rem]",
+  default: "[--page-width:70rem]",
+  /** A table, which uses all there is. */
+  full: "[--page-width:100cqw]",
+};
 
 function Page({
   className,
   scroll = true,
+  width = "default",
   ...props
-}: React.ComponentProps<"div"> & { scroll?: boolean }) {
+}: React.ComponentProps<"div"> & { scroll?: boolean; width?: keyof typeof widths }) {
   return (
     <div
-      data-slot="page"
-      className={cn(
-        "relative flex min-h-0 min-w-0 flex-1 flex-col gap-3 max-sm:gap-2 max-sm:px-(--page-gutter) max-sm:[--page-gutter:--spacing(2)]",
-        // a list that scrolls inside its card clears the floating button itself
-        scroll
-          ? "overflow-y-auto *:shrink-0 max-sm:pb-[calc(var(--page-gutter)+var(--fab-clearance,0px))]"
-          : "overflow-hidden max-sm:pb-(--page-gutter)",
-        className,
-      )}
-      {...props}
-    />
+      data-slot="page-panel"
+      className="@container/page flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface sm:rounded-panel"
+    >
+      <div
+        data-slot="page"
+        className={cn(
+          "relative flex min-h-0 min-w-0 flex-1 flex-col gap-10 px-(--page-gutter) [--page-gutter:max(--spacing(4),calc((100cqw_-_var(--page-width))/2))] max-sm:gap-8 @2xl/page:[--page-gutter:max(--spacing(10),calc((100cqw_-_var(--page-width))/2))]",
+          widths[width],
+          // a list that scrolls by itself clears the floating button itself
+          scroll
+            ? "overflow-y-auto pb-16 *:shrink-0 max-sm:pb-[calc(var(--fab-clearance,0px)+--spacing(4))]"
+            : "overflow-hidden",
+          className,
+        )}
+        {...props}
+      />
+    </div>
   );
 }
 
-// The top of a screen: the title in the headline style, then the screen's controls (period,
-// search, a tab switch) and actions (New). From `sm` they share the title's row, on the right,
-// and wrap under it when they do not fit. On a phone the title row holds the title and the
-// actions; the controls take full-width rows of their own under it, so every phone header has the
-// same rhythm whatever the language.
-//
-// The title's row is the same height on every screen, whatever sits in it: the title sets it (64px
-// from `sm`, one control tall on a phone) and every control in a header is one control tall
-// (`h-control`), centred in it. So the title and the row's controls are at the same y on every
-// screen, and switching screens never moves them. A row that wraps is one control tall, 8px under
-// the one above.
+// A second panel beside the page, on the right: an open transaction, a form. It is rendered where
+// it belongs in the page and drawn in the shell's slot after the page's panel.
+const PaneSlot = createContext<HTMLElement | null>(null);
+
+function Pane({ className, ...props }: React.ComponentProps<"div">) {
+  const slot = use(PaneSlot);
+  if (!slot) return null;
+  return createPortal(
+    <div
+      data-slot="pane"
+      className={cn(
+        "flex min-h-0 w-pane shrink-0 flex-col overflow-hidden rounded-panel bg-surface",
+        className,
+      )}
+      {...props}
+    />,
+    slot,
+  );
+}
+
+// The top of a screen: the title, then the screen's controls (period, a tab switch) and actions
+// (Filter, New) at the row's end. The row is one control tall on every screen, so the title and the
+// controls are at the same y wherever you go; what does not fit wraps under it.
 function PageHeader({ className, ...props }: React.ComponentProps<"header">) {
   return (
     <header
       data-slot="page-header"
-      className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:pt-2", className)}
+      className={cn(
+        "-mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 pt-10 max-sm:-mb-3 max-sm:pt-3",
+        className,
+      )}
       {...props}
     />
   );
@@ -73,7 +102,7 @@ function PageHeaderTitle({ className, ...props }: React.ComponentProps<"h1">) {
     <h1
       data-slot="page-header-title"
       className={cn(
-        "mr-auto flex min-h-control shrink-0 items-center type-headline text-foreground sm:min-h-16",
+        "mr-auto flex min-h-control min-w-0 items-center type-page text-foreground",
         className,
       )}
       {...props}
@@ -107,16 +136,26 @@ function PageHeaderActions({ className, ...props }: React.ComponentProps<"div">)
   );
 }
 
-// A row of controls under the header (filters, view switches) on the page's edges. It wraps; a
+// A row of controls under the header (filters that are on, view switches), not there while it is
+// empty. It wraps; a
 // row that should scroll sideways on a phone instead is a `ScrollRow`.
 function PageToolbar({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="page-toolbar"
-      className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}
+      className={cn("-mb-4 flex min-w-0 flex-wrap items-center gap-2 empty:hidden", className)}
       {...props}
     />
   );
 }
 
-export { Page, PageHeader, PageHeaderTitle, PageHeaderControls, PageHeaderActions, PageToolbar };
+export {
+  Page,
+  Pane,
+  PaneSlot,
+  PageHeader,
+  PageHeaderTitle,
+  PageHeaderControls,
+  PageHeaderActions,
+  PageToolbar,
+};

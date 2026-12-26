@@ -65,7 +65,7 @@ function MerchantLogo({
   );
 }
 
-// What marks a payee in a picker, in the 32px slot an account's mark takes (`AccountGlyph`): its
+// What marks a payee in a picker, in the 24px slot an account's mark takes (`AccountGlyph`): its
 // logo at 24px, else a glyph in muted ink, a shop or, for someone owed, a person. Decorative: the
 // row's text names the payee.
 function MerchantGlyph({
@@ -83,12 +83,12 @@ function MerchantGlyph({
       data-slot="merchant-glyph"
       aria-hidden
       className={cn(
-        "flex size-chip-sm shrink-0 items-center justify-center text-muted-foreground",
+        "flex size-chip shrink-0 items-center justify-center text-muted-foreground",
         className,
       )}
     >
       <MerchantLogo domain={domain} className="size-6">
-        <Glyph className="size-6" />
+        <Glyph className="size-5" />
       </MerchantLogo>
     </span>
   );

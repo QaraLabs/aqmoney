@@ -1,6 +1,6 @@
 import { getRouteApi } from "@tanstack/react-router";
 
-import { Card } from "#/components/ui/card.tsx";
+import { Pane } from "#/components/page.tsx";
 import { TransactionEditor, TransactionEditorSheet } from "#/features/transaction-editor/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { soleAccount } from "#/lib/transaction-filters.ts";
@@ -43,7 +43,7 @@ export function EditorPane({ ledger }: { ledger: Ledger }) {
   );
 
   if (wide) {
-    return <Card className="w-pane shrink-0 gap-0 py-0">{editor}</Card>;
+    return <Pane>{editor}</Pane>;
   }
   return (
     <TransactionEditorSheet fullScreen onClose={close}>

@@ -6,9 +6,10 @@ import { Button } from "#/components/ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
 
-// The frame every period control shares (DESIGN.md, Period control): an outlined pill, one control
-// tall, with the step back and the step on at its ends and, between them, the trigger that names
-// the period and opens its picker. The month, the year and a span of days all sit in it, so the
+// The frame every period control shares (DESIGN.md, Period control): one control tall and quiet, with
+// the step back and the step on at its ends and, between them, the trigger that names the period and
+// opens its picker. Where the period is what the screen is about it is the screen's title
+// (`title`): the name in the title's style, then both steps. The month, the year and a span of days all sit in it, so the
 // time a screen covers looks and steps the same on every screen. The picker in the middle is the
 // caller's: `MonthPicker`, `YearPicker` and `PeriodPicker` are the three there are.
 
@@ -25,33 +26,41 @@ function PeriodStepper({
   label,
   previous,
   next,
+  title = false,
   className,
   children,
   ...props
-}: Omit<React.ComponentProps<"div">, "aria-label"> & {
+}: Omit<React.ComponentProps<"div">, "aria-label" | "title"> & {
   /** What the group steps through: "Month", "Period". */
   label: string;
   previous: Step;
   next: Step;
+  /** It stands as the screen's title. */
+  title?: boolean;
 }) {
+  // a title with nowhere to step (all time) stands alone
+  const steps = !title || !previous.disabled || !next.disabled;
+  const back = (
+    <StepButton step={previous}>
+      <CaretLeftIcon />
+    </StepButton>
+  );
   return (
     <div
       data-slot="period-stepper"
       role="group"
       aria-label={label}
-      className={cn(
-        "flex h-control shrink-0 items-center rounded-4xl border border-input p-px",
-        className,
-      )}
+      className={cn("flex h-control min-w-0 shrink-0 items-center", className)}
       {...props}
     >
-      <StepButton step={previous}>
-        <CaretLeftIcon />
-      </StepButton>
+      {!title && back}
       {children}
-      <StepButton step={next}>
-        <CaretRightIcon />
-      </StepButton>
+      {title && steps && back}
+      {steps && (
+        <StepButton step={next}>
+          <CaretRightIcon />
+        </StepButton>
+      )}
     </div>
   );
 }

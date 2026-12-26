@@ -19,7 +19,7 @@ import { lowestAhead, type BalanceDay, type PeriodEnd } from "#/lib/period-end.t
 import type { TypeValue } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import type { MonthSummary } from "../-lib/month-summary.ts";
+import type { MonthSummary } from "#/lib/month-summary.ts";
 import { BalancePathChart } from "./balance-path-chart.tsx";
 
 // The third figure of the month (DESIGN.md, Overview): where it leaves the money. The month running

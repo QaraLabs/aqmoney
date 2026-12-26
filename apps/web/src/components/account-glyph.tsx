@@ -81,7 +81,7 @@ function AccountGlyph({
       data-slot="account-glyph"
       aria-hidden
       className={cn(
-        "flex size-chip-sm shrink-0 items-center justify-center text-muted-foreground",
+        "flex size-chip shrink-0 items-center justify-center text-muted-foreground xl:group-data-[density=sidebar]/row:size-5",
         className,
       )}
     >
@@ -89,13 +89,13 @@ function AccountGlyph({
         <img
           src={logo}
           alt=""
-          width={28}
-          height={28}
+          width={24}
+          height={24}
           loading="lazy"
           decoding="async"
           draggable={false}
           className={cn(
-            "size-7 object-contain",
+            "size-6 object-contain xl:group-data-[density=sidebar]/row:size-5",
             bank !== null &&
               darkLogos.has(bank) &&
               "[filter:drop-shadow(0_0_0.5px_var(--logo-halo))_drop-shadow(0_0_0.5px_var(--logo-halo))]",
@@ -103,7 +103,7 @@ function AccountGlyph({
           onError={() => setFailed(logo)}
         />
       ) : (
-        <Glyph className="size-6" />
+        <Glyph className="size-5 xl:group-data-[density=sidebar]/row:size-5" />
       )}
     </span>
   );

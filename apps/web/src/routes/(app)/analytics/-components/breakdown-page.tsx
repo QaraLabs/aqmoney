@@ -8,7 +8,14 @@ import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
 import { BlocksMenu } from "#/components/page-blocks.tsx";
-import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
+import {
+  Page,
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderControls,
+  PageHeaderTitle,
+  PageToolbar,
+} from "#/components/page.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
@@ -36,6 +43,7 @@ import {
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
+import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { BreakdownContent } from "./breakdown-content.tsx";
@@ -59,14 +67,14 @@ export function BreakdownPage() {
   return (
     <Page>
       <PageHeader>
-        {/* the switch follows the title, so the title does not push it to the end */}
-        <PageHeaderTitle className="mr-0">{m.nav_breakdown()}</PageHeaderTitle>
         <BreakdownControls filters={filters} />
       </PageHeader>
       {state.ledger && (
         <>
-          <FilterChips filters={filters} ledger={state.ledger} />
-          <SavedExclusions filters={filters} />
+          <PageToolbar>
+            <FilterChips filters={filters} ledger={state.ledger} />
+            <SavedExclusions filters={filters} />
+          </PageToolbar>
         </>
       )}
       {base && state.status === "ready" ? (
@@ -143,6 +151,32 @@ function BreakdownControls({ filters }: { filters: Filters }) {
   );
   return (
     <>
+      {/* the switch follows the title, so the title does not push it to the end */}
+      <PageHeaderTitle className="mr-0">
+        <span className="sr-only">{m.nav_breakdown()}</span>
+        {unit === "year" ? (
+          <YearPicker
+            title
+            year={Number(month.slice(0, 4))}
+            first={first === undefined ? undefined : Number(first.slice(0, 4))}
+            onYearChange={(year) =>
+              show(shiftMonth(month, (year - Number(month.slice(0, 4))) * 12))
+            }
+            header={unitSwitch}
+            footer={comparison}
+          />
+        ) : (
+          <MonthPicker
+            title
+            unit={unit}
+            month={month}
+            first={first}
+            onMonthChange={show}
+            header={unitSwitch}
+            footer={comparison}
+          />
+        )}
+      </PageHeaderTitle>
       <PageHeaderControls>
         <KindSwitch
           kind={search.kind ?? "expense"}
@@ -155,31 +189,10 @@ function BreakdownControls({ filters }: { filters: Filters }) {
           className="max-sm:w-full"
         />
       </PageHeaderControls>
-      <PageHeaderControls className="ml-auto">
+      <PageHeaderActions className="ml-auto">
         {ledger && <FilterMenu filters={filters} ledger={ledger} />}
-        {unit === "year" ? (
-          <YearPicker
-            year={Number(month.slice(0, 4))}
-            first={first === undefined ? undefined : Number(first.slice(0, 4))}
-            onYearChange={(year) =>
-              show(shiftMonth(month, (year - Number(month.slice(0, 4))) * 12))
-            }
-            header={unitSwitch}
-            footer={comparison}
-            className="max-sm:min-w-0 max-sm:flex-1"
-          />
-        ) : (
-          <MonthPicker
-            unit={unit}
-            month={month}
-            first={first}
-            onMonthChange={show}
-            header={unitSwitch}
-            footer={comparison}
-            className="max-sm:min-w-0 max-sm:flex-1"
-          />
-        )}
-      </PageHeaderControls>
+        <NewTransactionButton />
+      </PageHeaderActions>
     </>
   );
 }

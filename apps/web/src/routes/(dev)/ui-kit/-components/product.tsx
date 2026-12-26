@@ -5,7 +5,6 @@ import {
   CaretDownIcon,
   ChartDonutIcon,
   ChatTextIcon,
-  CommandIcon,
   GearSixIcon,
   HouseIcon,
   MagnifyingGlassIcon,
@@ -58,8 +57,12 @@ import { comparisons, type CompareBase } from "#/lib/compare.ts";
 import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
-import { PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
-import { WrappedLink } from "#/components/wrapped-link.tsx";
+import {
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderControls,
+  PageHeaderTitle,
+} from "#/components/page.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "#/components/ui/popover.tsx";
@@ -76,7 +79,7 @@ import {
   StatValue,
 } from "#/components/stat.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -113,7 +116,6 @@ import {
 import { currentMonth, isoDate, type Month } from "#/lib/month.ts";
 import { resolvePeriod, type Period } from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
-import { screenShortcuts, shortcuts } from "#/lib/shortcuts.ts";
 
 import { KZT, USDT, accounts, categories, currencyOf, transactions } from "./fixtures.ts";
 import { Charts } from "./charts.tsx";
@@ -200,8 +202,8 @@ function Amounts() {
           <DeltaPill>0%</DeltaPill>
         </Example>
         <Example
-          title="Icon chips"
-          caption="40px, or 32px in compact rows; filled icons on a 16% tint."
+          title="Category icons"
+          caption="24px, or 20px in compact rows; outlined, in their own colour, with nothing behind."
         >
           <IconChip color={categories[0].color}>
             <HouseIcon />
@@ -227,7 +229,7 @@ function Amounts() {
         </Example>
         <Example
           title="Bank logos and ZenMoney icons"
-          caption="An account's logo is drawn bare at its own shape, 28px in a 32px slot; cash, an unknown bank and a logo that fails show the type's glyph bare in muted ink, savings in gold. Category icons are ZenMoney's one-colour files drawn in the chip's colour, at 40 and 32px."
+          caption="An account's logo is drawn bare at its own shape, in the row's icon slot; cash, an unknown bank and a logo that fails show the type's glyph bare in muted ink, savings in gold. Category icons are ZenMoney's one-colour files drawn in the category's colour, at 24 and 20px, with nothing behind them."
         >
           <div className="flex w-full flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -263,7 +265,7 @@ function Amounts() {
         </Example>
         <Example
           title="Payee logos"
-          caption="A payee's logo is its website's icon, 24px in a 32px slot in a picker; a payee with no website named, or one with no icon, shows a shop, or a person for someone owed. On the Payees list the logo sits in the chip, over the initial it replaces."
+          caption="A payee's logo is its website's icon, 24px in a 32px slot in a picker; a payee with no website named, or one with no icon, shows a shop, or a person for someone owed. On the Payees list the logo stands in for the initial."
         >
           <div className="flex flex-wrap items-center gap-2">
             <MerchantGlyph domain="wolt.com" />
@@ -331,7 +333,7 @@ function Rows() {
     <Section
       id="rows"
       title="Rows"
-      description="56px rows with a 40px chip; 48px compact rows with a 32px chip in the accounts panel. Hover is the wash, selection the selected fill, both full width with 12px corners."
+      description="48px rows with a 24px icon, 40px compact rows and 36px rows in the desktop sidebar, with no line between them. Hover is the wash, selection the selected fill, both hanging 12px outside the text."
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <Example title="Transactions" stage="page">
@@ -411,11 +413,11 @@ function Rows() {
         </Example>
         <Example
           title="Accounts, collapsed"
-          caption="The panel collapsed to the 64px strip: a chip per account, groups apart by a short rule, the selected one on its square. Hover or focus a chip for its card: the name and balance, and the converted amount for another currency."
+          caption="The account section of the 72px rail. a chip per account, groups apart by a short rule, the selected one on its square. Hover or focus a chip for its card: the name and balance, and the converted amount for another currency."
           stage="page"
         >
           <div className="flex h-[26rem]">
-            <div className="w-strip shrink-0 rounded-2xl bg-surface">
+            <div className="w-rail shrink-0">
               <Strip>
                 <PanelToggle expanded={false} onToggle={() => {}} side="right" />
                 <StripDivider />
@@ -531,7 +533,6 @@ function Controls() {
         <Example title="Page header" className="lg:col-span-2" stage="page">
           <PageHeader className="w-full">
             <PageHeaderTitle>Overview</PageHeaderTitle>
-            <WrappedLink />
             <PageHeaderControls>
               <MonthPicker month={month} onMonthChange={setMonth} className="max-sm:w-full" />
             </PageHeaderControls>
@@ -823,71 +824,74 @@ function Screen() {
     <Section
       id="screen"
       title="Screen"
-      description="The rail, the accounts panel and the main zone, from the components on this page."
+      description="One sidebar for destinations and balances, and the screen on its panel."
     >
-      <div className="flex min-h-[560px] gap-3 overflow-hidden rounded-3xl bg-background p-3 ring-1 ring-border max-md:flex-col">
-        <nav className="flex shrink-0 flex-col items-center gap-2 max-md:hidden sm:w-14">
-          <div className="flex h-14 items-center">
-            <Logo className="h-4.5" aria-label="AqMoney" />
+      <div className="flex min-h-[560px] overflow-hidden rounded-panel bg-background p-2 ring-1 ring-border max-md:flex-col">
+        <aside className="flex w-sidebar shrink-0 flex-col gap-4 p-3 pl-1 max-lg:hidden">
+          <div className="flex h-10 items-center gap-2.5 px-3 type-title">
+            <Logo className="h-5" aria-hidden />
+            AqMoney
+            <span className="flex-1" />
+            <RailItem label="Sync now" side="right">
+              <Button variant="quiet" size="icon-sm">
+                <ArrowsClockwiseIcon />
+              </Button>
+            </RailItem>
+            <PanelToggle expanded onToggle={() => {}} />
           </div>
-          <RailItem label="Overview" shortcut={screenShortcuts[0]} side="right" active>
-            <Button variant="quiet" size="icon-lg">
-              <SquaresFourIcon />
+          <nav className="flex flex-col gap-0.5">
+            <Button
+              size="sidebar"
+              variant="quiet"
+              className="data-active:bg-surface-raised data-active:text-foreground"
+              data-active
+            >
+              <SquaresFourIcon weight="fill" />
+              Overview
             </Button>
-          </RailItem>
-          <RailItem label="Transactions" shortcut={screenShortcuts[1]} side="right">
-            <Button variant="quiet" size="icon-lg">
+            <Button size="sidebar" variant="quiet">
               <ArrowsLeftRightIcon />
+              Transactions
             </Button>
-          </RailItem>
-          <span className="flex-1" />
-          <RailItem label="Command menu" shortcut={shortcuts.palette} side="right">
-            <Button variant="quiet" size="icon-lg">
-              <CommandIcon />
-            </Button>
-          </RailItem>
-          <Button variant="quiet" size="icon-lg" aria-label="Sync now">
-            <ArrowsClockwiseIcon />
-          </Button>
-          <RailItem label="Settings" side="right">
-            <Button variant="quiet" size="icon-lg">
-              <GearSixIcon />
-            </Button>
-          </RailItem>
-        </nav>
-        <aside className="flex w-72 shrink-0 flex-col gap-5 rounded-2xl bg-surface py-5 max-lg:hidden">
-          <div className="relative flex flex-col gap-1 px-5">
-            <span className="text-muted-foreground">Balance</span>
-            <Amount
-              value={money(2113376.21, KZT)}
-              currency={{ shortTitle: "KZT" }}
-              size="headline"
-            />
-            <PanelToggle expanded onToggle={() => {}} className="absolute -top-1 right-3" />
+          </nav>
+          <div className="flex items-center justify-between px-3">
+            <span className="type-label text-muted-foreground">Balance</span>
+            <Amount value={money(2113376.21, KZT)} currency={{ shortTitle: "KZT" }} size="title" />
           </div>
-          <div className="flex flex-col px-2">
-            <div className="flex h-11 items-center justify-between px-3">
-              <span className="type-label text-muted-foreground">Cards and accounts</span>
-            </div>
+          <div className="flex flex-col">
+            <span className="px-3 type-label text-muted-foreground">Accounts</span>
             {accounts.slice(0, 3).map((a) => (
-              <Row key={a.value} density="compact">
-                <AccountGlyph type="ccard" />
+              <Row key={a.value} density="sidebar">
                 <RowContent>
                   <RowTitle>{a.label}</RowTitle>
                 </RowContent>
                 <RowTrailing>
-                  <Amount value={a.balance} currency={currencyOf(a.balance)} />
+                  <Amount
+                    value={a.balance}
+                    currency={currencyOf(a.balance)}
+                    size="label"
+                    tone="muted"
+                  />
                 </RowTrailing>
               </Row>
             ))}
           </div>
+          <Button className="mt-auto" variant="quiet" size="sidebar">
+            <GearSixIcon />
+            Settings
+          </Button>
         </aside>
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-10 rounded-panel bg-surface px-10 pb-10">
           <PageHeader>
-            <PageHeaderTitle>Overview</PageHeaderTitle>
-            <PageHeaderControls>
-              <MonthPicker month={month} onMonthChange={setMonth} className="max-sm:w-full" />
-            </PageHeaderControls>
+            <PageHeaderTitle>
+              <MonthPicker title month={month} onMonthChange={setMonth} />
+            </PageHeaderTitle>
+            <PageHeaderActions>
+              <Button>
+                <PlusIcon data-icon="inline-start" />
+                New
+              </Button>
+            </PageHeaderActions>
           </PageHeader>
           <Card>
             <CardContent>
@@ -933,16 +937,8 @@ function Screen() {
           <Card className="flex-1">
             <CardHeader>
               <CardTitle>Latest</CardTitle>
-              <CardAction>
-                <InputGroup className="w-52 max-sm:hidden">
-                  <InputGroupAddon>
-                    <MagnifyingGlassIcon />
-                  </InputGroupAddon>
-                  <InputGroupInput aria-label="Search" placeholder="Search" />
-                </InputGroup>
-              </CardAction>
             </CardHeader>
-            <CardContent className="flex flex-col px-3">
+            <CardContent className="list-bleed flex flex-col">
               {transactions.slice(0, 3).map((t, index) => (
                 <Row key={t.id}>
                   <IconChip color={t.category?.color} tone="transfer">
@@ -959,12 +955,6 @@ function Screen() {
               ))}
             </CardContent>
           </Card>
-          <div className="flex justify-end">
-            <Button>
-              <PlusIcon data-icon="inline-start" />
-              New transaction
-            </Button>
-          </div>
         </div>
       </div>
     </Section>

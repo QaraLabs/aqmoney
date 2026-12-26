@@ -57,7 +57,10 @@ function MonthPicker({
   footer,
   className,
   unit = "month",
+  title = false,
 }: {
+  /** The month is the screen's title. */
+  title?: boolean;
   unit?: GridUnit;
   month: Month;
   onMonthChange: (month: Month) => void;
@@ -91,6 +94,7 @@ function MonthPicker({
         onClick: () => onMonthChange(shiftUnit(month, 1, unit)),
         shortcut: shortcuts.nextMonth,
       }}
+      title={title}
       className={className}
     >
       <Popover open={open} onOpenChange={setOpen}>
@@ -98,7 +102,7 @@ function MonthPicker({
           render={
             <Button
               variant="ghost"
-              size="sm"
+              size={title ? "title" : "sm"}
               aria-label={
                 quarterly
                   ? m.quarter_picker_open({ quarter: name })
@@ -106,11 +110,11 @@ function MonthPicker({
               }
             />
           }
-          className="grow max-sm:px-2"
+          className={title ? undefined : "grow max-sm:px-2"}
         >
           {/* Every period of the year sits in the same cell, all but the shown one invisible, so
               the label is as wide as the locale's longest month and the arrows never move. */}
-          <span className="grid justify-items-center">
+          <span className={cn("grid", title ? "justify-items-start" : "justify-items-center")}>
             {periodsOf(shown.slice(0, 4), unit).map((other) => (
               <span
                 key={other}
@@ -122,12 +126,12 @@ function MonthPicker({
               </span>
             ))}
           </span>
-          <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />
+          {!title && <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />}
         </PopoverTrigger>
         <PopoverContent
-          align="end"
+          align={title ? "start" : "end"}
           initialFocus={chosen}
-          className="max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto p-3 [&>*]:shrink-0"
+          className="max-h-(--available-height) w-84 max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto p-3 [&>*]:shrink-0"
         >
           {header}
           <MonthGrid
@@ -156,7 +160,10 @@ function YearPicker({
   header,
   footer,
   className,
+  title = false,
 }: {
+  /** The year is the screen's title. */
+  title?: boolean;
   year: number;
   onYearChange: (year: number) => void;
   /** The earliest year to step or jump to; none while unknown. */
@@ -187,6 +194,7 @@ function YearPicker({
         onClick: () => onYearChange(year + 1),
         shortcut: shortcuts.nextMonth,
       }}
+      title={title}
       className={className}
     >
       <Popover open={open} onOpenChange={setOpen}>
@@ -194,21 +202,21 @@ function YearPicker({
           render={
             <Button
               variant="ghost"
-              size="sm"
+              size={title ? "title" : "sm"}
               aria-label={m.year_picker_open({ year: String(year) })}
             />
           }
-          className="grow max-sm:px-2"
+          className={title ? undefined : "grow max-sm:px-2"}
         >
-          <span className="min-w-14 text-center tabular-nums" aria-live="polite">
+          <span className={cn("tabular-nums", !title && "min-w-14 text-center")} aria-live="polite">
             {year}
           </span>
-          <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />
+          {!title && <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />}
         </PopoverTrigger>
         <PopoverContent
-          align="end"
+          align={title ? "start" : "end"}
           initialFocus={chosen}
-          className="max-h-(--available-height) w-80 max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto p-3 [&>*]:shrink-0"
+          className="max-h-(--available-height) w-84 max-w-[calc(100vw-1rem)] gap-3 overflow-y-auto p-3 [&>*]:shrink-0"
         >
           {header}
           <ToggleGroup

@@ -3,7 +3,7 @@ import { PlusIcon, QrCodeIcon, XIcon } from "@phosphor-icons/react";
 import { Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { AccountsPanel, AccountsStrip } from "#/components/blocks/accounts-panel/index.ts";
@@ -13,6 +13,7 @@ import {
   preloadCommandPalette,
 } from "#/components/blocks/command-palette/index.ts";
 import { MenuOrderDialog } from "#/components/menu-order-dialog.tsx";
+import { PaneSlot } from "#/components/page.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "#/components/ui/sheet.tsx";
 import {
@@ -37,12 +38,8 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { SessionBanner } from "./session-banner.tsx";
 
-// The three zones (DESIGN.md, Layout): rail, accounts panel, main zone. The panel is inline from
-// the `lg` breakpoint and collapses to a strip of account chips, with its toggle inside it;
-// below that it is a sheet the rail opens. On
-// a phone the rail is a bar along the bottom and the main zone takes the whole width, with New
-// transaction and Scan receipt floating over its bottom right corner, one tap away on every screen that shows
-// money. The app-wide shortcuts live here, next to the actions they run.
+// Wide screens share one sidebar for navigation and account filters. Below that the
+// accounts open in a sheet, and on phones navigation moves to the bottom bar.
 export function AppShell() {
   const navigate = useNavigate();
   const newTransaction = useNewTransaction();
@@ -60,6 +57,8 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useOverlay("palette");
   // The sheet takes focus itself, so no row or figure inside it lights up as focused on open.
   const sheetRef = useRef<HTMLDivElement>(null);
+  // where a screen's second panel is drawn (`Pane`)
+  const [paneSlot, setPaneSlot] = useState<HTMLElement | null>(null);
 
   // off, the panel is beside the two pages it filters most (Settings, Layout)
   const everywhere = useSelector(panelEverywhere.atom);
@@ -140,35 +139,23 @@ export function AppShell() {
       <AppRail
         panelOpen={panelOpen}
         panelLabel={panelLabel}
-        onTogglePanel={togglePanel}
+        inlineAccounts={
+          wide && beside ? collapsed ? <AccountsStrip /> : <AccountsPanel /> : undefined
+        }
+        onTogglePanel={wide && beside ? toggleFromButton : togglePanel}
         onOpenPalette={() => setPaletteOpen(true)}
         onNewTransaction={newTransaction}
       />
-      {/* On a phone the main zone clears the notch (viewport-fit=cover) and runs to the screen's
-          sides and the bar: the page keeps the gutter and the gap above the bar inside its own
-          scroll (Page), so the scroll indicator sits in the gutter and nothing scrolls under the bar. */}
-      <div className="flex min-h-0 min-w-0 flex-1 gap-3 py-3 pr-3 max-sm:gap-2 max-sm:px-0 max-sm:pt-[max(0.5rem,env(safe-area-inset-top))] max-sm:pb-0">
-        {wide && beside && (
-          <aside
-            aria-label={m.accounts_title()}
-            className={cn(
-              "shrink-0 overflow-hidden rounded-2xl bg-surface transition-[width] duration-200 ease-out motion-reduce:transition-none",
-              collapsed ? "w-strip" : "w-panel",
-            )}
-          >
-            {collapsed ? (
-              <AccountsStrip onExpand={toggleFromButton} />
-            ) : (
-              // at the panel's full width while the strip widens into it, so nothing reflows
-              <div className="h-full w-panel overflow-y-auto py-5">
-                <AccountsPanel onCollapse={toggleFromButton} />
-              </div>
-            )}
-          </aside>
-        )}
-        <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
-          <SessionBanner />
-          <Outlet />
+      {/* The screen's panel, and a second one beside it while something is open, 8px from the
+          window's edges and each other. On a phone the panel is the screen: it clears the notch
+          (viewport-fit=cover) and runs to the sides and the bar. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface max-sm:pt-[env(safe-area-inset-top)] sm:gap-2 sm:py-2 sm:pr-2">
+        <SessionBanner />
+        <div className="flex min-h-0 flex-1 gap-2">
+          <PaneSlot value={paneSlot}>
+            <Outlet />
+          </PaneSlot>
+          <div ref={setPaneSlot} className="contents" />
         </div>
       </div>
       {/* After the screen and before the bar in the focus order; sheets and dialogs cover it. */}

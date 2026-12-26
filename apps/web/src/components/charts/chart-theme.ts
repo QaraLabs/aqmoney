@@ -58,4 +58,4 @@ export const crosshairRule = {
 } as const;
 
 /** The dot on a hovered series: filled with the surface, ringed in the series colour. */
-export const focusRing = { radius: 4, strokeWidth: 2, fill: "var(--surface)" } as const;
+export const focusRing = { radius: 4, strokeWidth: 2, fill: "var(--card)" } as const;

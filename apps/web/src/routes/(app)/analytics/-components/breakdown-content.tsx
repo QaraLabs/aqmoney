@@ -158,7 +158,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
 
   const blocks = {
     summary: (
-      <CardContent className="grid items-center gap-x-8 gap-y-4 @3xl:grid-cols-[minmax(14rem,auto)_minmax(0,1fr)]">
+      <CardContent className="grid items-center gap-x-12 gap-y-4 @3xl:grid-cols-2 @[64rem]:grid-cols-[calc((100%_-_6rem)/3)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-2">
           <div className="type-body text-muted-foreground">{title}</div>
           <div className="flex flex-wrap items-center gap-3">
@@ -194,13 +194,13 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
     ),
     chart: (
       <>
-        <CardHeader className="items-center">
+        <CardHeader>
           <CardTitle className="min-w-0 text-balance">
             {by === "category"
               ? m.analytics_by_category_title({ kind: title })
               : m.analytics_by_payee_title({ kind: title })}
           </CardTitle>
-          <CardAction className="self-center">
+          <CardAction>
             <ViewMenu
               chart={chart}
               by={by}
@@ -211,8 +211,9 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
             />
           </CardAction>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-1 flex-col">
           <BreakdownBlock
+            className="flex-1"
             breakdown={b}
             ledger={ledger}
             title={title}
@@ -274,7 +275,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   return (
     <PageBlocks
       page="analytics"
-      beside={{ changes: "even", largest: "even" }}
+      beside={{ changes: 2, largest: 1 }}
       blocks={{
         summary: (
           <div className="@container">

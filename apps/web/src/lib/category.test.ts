@@ -48,8 +48,8 @@ describe("categoryColor", () => {
     const cafe = tag("cafe", null, "food");
     const bakery = tag("bakery", 0xff112233, "food");
     const byId = new Map([food, cafe, bakery].map((t) => [t.id, t]));
-    expect(categoryColor(cafe, byId)).toBe("rgb(232 163 61)");
-    expect(categoryColor(bakery, byId)).toBe("rgb(17 34 51)");
+    expect(categoryColor(cafe, byId)).toContain("from rgb(232 163 61) ");
+    expect(categoryColor(bakery, byId)).toContain("from rgb(17 34 51) ");
   });
 
   it("falls back to a palette token chosen by the top-level category", () => {

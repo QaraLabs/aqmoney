@@ -61,14 +61,14 @@ export function OverviewTransactions({
   const total = virtualizer.getTotalSize();
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-1 flex-col">
       <div
         ref={scrollRef}
         role="list"
         aria-label={m.nav_transactions()}
         data-more-start={offset > 1 ? "" : undefined}
         data-more-end={height > 0 && offset + height < total - 1 ? "" : undefined}
-        className="relative h-[calc(56px*7)] overflow-y-auto px-3 [--fade-end:0px] [--fade-start:0px] [mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)] data-more-end:[--fade-end:--spacing(6)] data-more-start:[--fade-start:--spacing(6)] max-sm:h-[calc(56px*6)] max-sm:overflow-hidden max-sm:[mask-image:none]"
+        className="list-bleed @container/ledger relative h-[calc(48px*8)] overflow-y-auto [--fade-end:0px] [--ledger-split:calc(50cqw+24px)] [--fade-start:0px] [mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)] data-more-end:[--fade-end:--spacing(6)] data-more-start:[--fade-start:--spacing(6)] max-sm:h-[calc(52px*6)] max-sm:overflow-hidden max-sm:[mask-image:none]"
       >
         {items.length === 0 ? (
           <div className="flex h-full items-center justify-center">{empty}</div>
@@ -87,7 +87,7 @@ export function OverviewTransactions({
                   style={{ transform: `translateY(${virtual.start}px)` }}
                 >
                   {item.kind === "day" ? (
-                    <DayHeader group={item.group} currency={main} />
+                    <DayHeader group={item.group} currency={main} first={virtual.index === 0} />
                   ) : (
                     <RowMenu transaction={item.transaction} ledger={ledger}>
                       <TransactionRow
@@ -115,7 +115,7 @@ export function OverviewTransactions({
         <Button
           variant="quiet"
           size="sm"
-          className="mt-1 self-start sm:hidden"
+          className="mx-1 my-2 self-start sm:hidden"
           render={<Link to="/transactions" search={search} />}
           nativeButton={false}
         >

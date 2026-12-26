@@ -46,18 +46,18 @@ export function SavingsAccounts({
   const hasArchived = rows.some((r) => r.account.archive);
   const shown = showArchived ? rows : rows.filter((r) => !r.account.archive);
   return (
-    <Card className="gap-2">
+    <Card>
       <CardHeader>
         <CardTitle>{m.savings_accounts()}</CardTitle>
         <CardAction>
-          <Button variant="ghost" size="sm" className="-my-1.5 -mr-3.5" onClick={onEdit}>
+          <Button variant="ghost" size="sm" className="-mr-3.5" onClick={onEdit}>
             <PencilSimpleIcon data-icon="inline-start" />
             {m.savings_set_edit()}
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="px-3">
-        <ul>
+      <CardContent>
+        <ul className="list-bleed">
           {shown.map(({ account, native }) => (
             <li key={account.id}>
               <Row
@@ -88,7 +88,7 @@ export function SavingsAccounts({
           ))}
         </ul>
         {hasArchived && (
-          <div className="mt-2">
+          <div className="px-3 py-2">
             <ArchivedToggle open={showArchived} onChange={setShowArchived} />
           </div>
         )}

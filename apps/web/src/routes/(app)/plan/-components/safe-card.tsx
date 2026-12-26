@@ -52,7 +52,7 @@ export function SafeCard({
             </p>
           )}
         </div>
-        <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+        <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
           {parts.map(({ label, value, fill }) => (
             <span
               key={label}
@@ -62,7 +62,7 @@ export function SafeCard({
           ))}
           {safe.units > 0 && <span className="flex-1 bg-income" />}
         </div>
-        <dl className="flex flex-wrap gap-x-10 gap-y-3 max-sm:gap-x-5">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 sm:gap-x-12">
           <div>
             <dt className="type-label text-muted-foreground">{m.overview_income()}</dt>
             <dd>

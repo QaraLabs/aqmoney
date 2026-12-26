@@ -33,13 +33,13 @@ const pairs = [
 ] as const;
 
 const palette = [
-  ["background", "The page (bg-background)"],
-  ["surface", "Panels and cards (bg-card, bg-surface)"],
-  ["surface-raised", "Chips, skeletons, secondary buttons (bg-muted)"],
+  ["background", "The window: the sidebar, the space around panels (bg-background)"],
+  ["surface", "The panel a screen sits on, and a pane (bg-surface, bg-card)"],
+  ["surface-raised", "The open page in the sidebar, chips, switch tracks (bg-muted)"],
   ["surface-high", "Popovers, menus, dialogs (bg-popover)"],
-  ["selected", "The chosen item: rail, row, segment (bg-selected)"],
+  ["selected", "The chosen row, segment or toggle (bg-selected)"],
   ["wash", "Hover and the highlighted menu row (bg-accent)"],
-  ["outline", "Dividers inside a surface (border-border)"],
+  ["outline", "A chart's grid, a table's rows, menus (border-border)"],
   ["outline-strong", "Field and outline-button borders (border-input)"],
   ["on-surface", "Text, expenses, primary buttons (text-foreground)"],
   ["on-surface-variant", "Secondary text (text-muted-foreground)"],
@@ -59,54 +59,55 @@ const palette = [
 const typeStyles = [
   ["type-display", "40 / 44, 500, −3%", "The one headline number of a screen", "8 519 200 ₸"],
   [
-    "type-headline",
-    "26 / 32, 500, −2%; 20px on a phone",
-    "Screen titles, stat values, the balance",
-    "Накопления · Savings",
+    "type-page",
+    "24 to 32 / 1.25, 500, −3.5%",
+    "The screen's title, often its month",
+    "Декабрь · December",
   ],
   [
-    "type-title",
-    "17 / 24, 600, −1%",
-    "Card titles, group heads, dialog titles",
-    "Карты и счета · Cards",
+    "type-headline",
+    "26 / 32, 500, −3.5%; 20px on a phone",
+    "The figures a screen opens with",
+    "Накопления · Savings",
   ],
+  ["type-title", "16 / 24, 500, −1.5%", "Section and dialog titles", "Предстоит · Coming up"],
   [
     "type-body",
     "15 / 22, 400",
     "Rows, forms, controls, most text",
     "Остаток на счёте и операции за месяц",
   ],
-  ["type-label", "13 / 18, 500", "Second lines, column heads, chips, axes", "Kaspi Gold · Магнум"],
+  ["type-label", "13 / 18, 500", "Second lines, column heads, chips, axes", "Магнум · Kaspi Gold"],
 ] as const;
 
 const radii = [
-  ["rounded-md", "6px", "Key caps, the checkbox"],
-  ["rounded-xl", "12px", "List rows, menu items, alerts' inner parts"],
-  ["rounded-2xl", "16px", "Cards, the panel, popovers, menus, toasts"],
-  ["rounded-4xl", "20px", "Buttons, fields, chips, badges, dialogs: a pill up to 40px"],
-  ["rounded-full", "999px", "Icon chips, the switch"],
+  ["rounded-md", "4px", "Key caps, the checkbox"],
+  ["rounded-xl", "6px", "Rows, menu items"],
+  ["rounded-2xl", "8px", "Popovers, menus, toasts"],
+  ["rounded-4xl", "6px", "Buttons, fields, chips, badges, dialogs"],
+  ["rounded-panel", "12px", "The screen's panel, a pane"],
 ] as const;
 
 const sizes = [
-  ["h-row", "56px", "A list row with a 40px chip"],
-  ["h-row-compact", "48px", "An account row with a 32px chip"],
-  ["size-chip", "40px", "Icon chip in a row"],
-  ["size-chip-sm", "32px", "Icon chip in a compact row"],
+  ["h-row", "48px", "A list row with a 24px icon"],
+  ["h-row-compact", "40px", "A ranked row with a 20px icon"],
+  ["size-chip", "24px", "The icon's slot in a row"],
+  ["size-chip-sm", "20px", "The icon's slot in a compact row"],
   ["h-10", "40px", "Buttons, fields, selects, tabs (default control)"],
   ["h-9", "36px", "Small controls: chips, toolbars, the month picker"],
   ["size-12", "48px", "Rail buttons, 24px icons"],
-  ["w-sidebar", "224px", "The sidebar"],
+  ["w-sidebar", "272px", "The sidebar with accounts"],
   ["w-rail", "72px", "The rail of icons"],
-  ["w-panel", "340px", "The accounts panel"],
+  ["w-panel", "340px", "The accounts sheet"],
   ["w-pane", "420px", "The detail pane"],
   ["w-sheet", "520px", "The transaction editor's sheet"],
 ] as const;
 
 const spacing = [
-  ["gap-2 · 8px", "Inside a control, between a chip's parts; the phone gutter"],
-  ["gap-3 · 12px", "Between surfaces on the page"],
-  ["p-6 · 24px", "Inside a card: content starts on its title's edge"],
-  ["gap-8 · 32px", "Between stats in a row"],
+  ["gap-2 · 8px", "Inside a control, between a chip's parts"],
+  ["gap-4 · 16px", "From a section's title to its content"],
+  ["gap-10 · 40px", "Between sections, and the panel's gutter; 16px on a phone"],
+  ["gap-12 · 48px", "Between columns"],
 ] as const;
 
 export function Foundations() {
@@ -132,7 +133,7 @@ export function Foundations() {
       <Section
         id="type"
         title="Type"
-        description="Inter for everything, with tabular numerals on amounts. Five styles; a primitive's text-sm is body and text-xs is label."
+        description="Inter for everything, with tabular numerals on amounts. Six styles; a primitive's text-sm is body and text-xs is label."
       >
         <div className="flex flex-col rounded-2xl bg-surface p-6">
           {typeStyles.map(([token, spec, use, specimen]) => (
@@ -162,7 +163,7 @@ export function Foundations() {
       <Section
         id="shape"
         title="Shape, size and space"
-        description="The maia style with the preset's small radius: controls are pills, surfaces 16px, rows 12px."
+        description="The maia style with the preset's small radius: controls 6px, floating layers 8px, and 12px on the panel alone."
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {radii.map(([token, value, use]) => (
@@ -197,16 +198,16 @@ export function Foundations() {
       <Section
         id="elevation"
         title="Elevation, icons and motion"
-        description="Depth comes from a lighter surface, not a shadow. Only floating layers take one."
+        description="One soft panel on the window, and nothing boxed inside it. Only floating layers take a shadow."
       >
         <div className="grid gap-4 md:grid-cols-4">
-          <Example title="Page" caption="background">
+          <Example title="Window" caption="background: the sidebar's ground" stage="page">
             <span className="text-muted-foreground">The canvas</span>
           </Example>
-          <Example title="Surface" caption="cards and the panel: no border, no shadow" stage="page">
-            <div className="h-20 w-full rounded-2xl bg-surface" />
+          <Example title="Panel" caption="surface, 12px corners" stage="page">
+            <div className="h-20 w-full rounded-panel bg-surface" />
           </Example>
-          <Example title="Raised" caption="chips, skeletons, secondary buttons" stage="page">
+          <Example title="Raised" caption="chips, switch tracks, skeletons" stage="page">
             <div className="h-20 w-full rounded-2xl bg-surface-raised" />
           </Example>
           <Example title="Floating" caption="popovers, menus, dialogs: shadow-2xl" stage="page">
@@ -215,7 +216,7 @@ export function Foundations() {
         </div>
         <Example
           title="Phosphor icons"
-          caption="Regular at 18 to 24px; filled in tinted chips and for the active rail item."
+          caption="Regular at 18 to 24px; filled for a movement and the open page."
         >
           {[SquaresFourIcon, ArrowsLeftRightIcon, PiggyBankIcon, HouseIcon, GearSixIcon].map(
             (Icon, index) => (

@@ -11,9 +11,6 @@ export const SCREENS = [
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 
-/** The sidebar's second group in the default order. */
-export const LOOK_BACK: readonly Screen[] = ["analytics", "trends"];
-
 /** A phone's bottom bar holds three screens beside Accounts, the rest are under More: these until the reader reorders. */
 const DEFAULT_PHONE_BAR: readonly Screen[] = ["overview", "transactions", "savings"];
 

@@ -53,7 +53,7 @@ Style with Tailwind classes in the component that renders the element.
 
 ## Icons and artwork
 
-- UI icons come from `@phosphor-icons/react`, regular weight, filled inside a tinted chip and for
+- UI icons come from `@phosphor-icons/react`, regular weight, filled for
   the active rail item.
 - Bank logos and category icons are ZenMoney's, and none is copied into this repository: the
   submodules `contrib/banks` ([zenmoney/banks](https://github.com/zenmoney/banks): logos,

@@ -57,7 +57,7 @@ export function LayoutSettings() {
   const screens = useScreens();
   const creditPayments = useSelector(includeCreditPayments.atom);
   const everywhere = useSelector(panelEverywhere.atom);
-  const sidebar = useSidebarParts();
+  const sidebar = useSidebarParts(!wide || !everywhere);
   const panel = usePanelParts();
   const view = useSelector(transactionsView.atom);
   const viewId = useId();

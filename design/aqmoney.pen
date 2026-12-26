@@ -97963,10 +97963,10 @@
                         "state": "default"
                       },
                       "width": "fill_container",
-                      "height": 48,
+                      "height": 36,
                       "fill": "#00000000",
                       "cornerRadius": 8,
-                      "gap": 12,
+                      "gap": 10,
                       "padding": [
                         0,
                         12
@@ -97977,8 +97977,8 @@
                           "type": "frame",
                           "id": "kqq92",
                           "name": "Account Mark",
-                          "width": 32,
-                          "height": 32,
+                          "width": 20,
+                          "height": 20,
                           "justifyContent": "center",
                           "alignItems": "center",
                           "children": [
@@ -97992,8 +97992,8 @@
                                 "url": "icons/banks/15416.png",
                                 "mode": "cover"
                               },
-                              "width": 28,
-                              "height": 28
+                              "width": 20,
+                              "height": 20
                             },
                             {
                               "type": "icon",
@@ -98002,8 +98002,8 @@
                               "y": 0,
                               "name": "Account Glyph",
                               "enabled": false,
-                              "width": 24,
-                              "height": 24,
+                              "width": 20,
+                              "height": 20,
                               "icon": "money",
                               "library": "phosphor",
                               "fill": "$on-surface-variant"
@@ -98020,18 +98020,18 @@
                           "content": "Kaspi Gold",
                           "lineHeight": 1.4666666666666666,
                           "fontFamily": "$font-sans",
-                          "fontSize": 15,
+                          "fontSize": 14,
                           "fontWeight": "normal"
                         },
                         {
                           "type": "text",
                           "id": "Ji2ll",
                           "name": "Account Balance",
-                          "fill": "$on-surface",
+                          "fill": "$on-surface-variant",
                           "content": "797 798.47 ₸",
                           "lineHeight": 1.4666666666666666,
                           "fontFamily": "$font-sans",
-                          "fontSize": 15,
+                          "fontSize": 13,
                           "fontWeight": "normal"
                         }
                       ]
@@ -98044,10 +98044,10 @@
                         "state": "selected"
                       },
                       "width": "fill_container",
-                      "height": 48,
+                      "height": 36,
                       "fill": "$selected",
                       "cornerRadius": 8,
-                      "gap": 12,
+                      "gap": 10,
                       "padding": [
                         0,
                         12
@@ -98058,8 +98058,8 @@
                           "type": "frame",
                           "id": "fkdMY",
                           "name": "Account Mark",
-                          "width": 32,
-                          "height": 32,
+                          "width": 20,
+                          "height": 20,
                           "justifyContent": "center",
                           "alignItems": "center",
                           "children": [
@@ -98073,8 +98073,8 @@
                                 "url": "icons/banks/15416.png",
                                 "mode": "cover"
                               },
-                              "width": 28,
-                              "height": 28
+                              "width": 20,
+                              "height": 20
                             },
                             {
                               "type": "icon",
@@ -98083,8 +98083,8 @@
                               "y": 0,
                               "name": "Account Glyph",
                               "enabled": false,
-                              "width": 24,
-                              "height": 24,
+                              "width": 20,
+                              "height": 20,
                               "icon": "money",
                               "library": "phosphor",
                               "fill": "$on-surface-variant"
@@ -98101,18 +98101,18 @@
                           "content": "Kaspi Gold",
                           "lineHeight": 1.4666666666666666,
                           "fontFamily": "$font-sans",
-                          "fontSize": 15,
+                          "fontSize": 14,
                           "fontWeight": "normal"
                         },
                         {
                           "type": "text",
                           "id": "CPDCp",
                           "name": "Account Balance",
-                          "fill": "$on-surface",
+                          "fill": "$on-surface-variant",
                           "content": "797 798.47 ₸",
                           "lineHeight": 1.4666666666666666,
                           "fontFamily": "$font-sans",
-                          "fontSize": 15,
+                          "fontSize": 13,
                           "fontWeight": "normal"
                         }
                       ]
@@ -98124,8 +98124,8 @@
                   "id": "cMLd6",
                   "name": "Panel Group Header",
                   "reusable": true,
-                  "width": 324,
-                  "height": 44,
+                  "width": 320,
+                  "height": 32,
                   "gap": 4,
                   "padding": [
                     0,
@@ -98138,7 +98138,7 @@
                       "id": "GCvgD",
                       "name": "Group Name",
                       "fill": "$on-surface-variant",
-                      "content": "Cards and accounts",
+                      "content": "Accounts",
                       "lineHeight": 1.3846153846153846,
                       "fontFamily": "$font-sans",
                       "fontSize": 13,
@@ -98952,26 +98952,428 @@
                 {
                   "type": "frame",
                   "id": "Aho0z",
-                  "name": "Accounts Panel",
+                  "name": "Desktop sidebar",
                   "reusable": true,
                   "clip": true,
-                  "width": 340,
+                  "width": 272,
                   "height": 860,
-                  "fill": "$surface",
-                  "cornerRadius": 16,
+                  "fill": "$background",
                   "layout": "vertical",
-                  "gap": 24,
+                  "gap": 4,
                   "padding": [
-                    20,
+                    0,
+                    0,
+                    12,
                     0
                   ],
                   "children": [
                     {
                       "type": "frame",
+                      "id": "aqSide35",
+                      "name": "Home and tools",
+                      "width": "fill_container",
+                      "height": 76,
+                      "gap": 10,
+                      "alignItems": "center",
+                      "padding": [
+                        0,
+                        20
+                      ],
+                      "children": [
+                        {
+                          "type": "ref",
+                          "id": "aqSide30",
+                          "name": "Logo",
+                          "ref": "m2JQ2I"
+                        },
+                        {
+                          "type": "text",
+                          "id": "aqSide31",
+                          "name": "AqMoney",
+                          "content": "AqMoney",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 17,
+                          "fontWeight": "600",
+                          "fill": "$on-surface"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide32",
+                          "name": "Spacer",
+                          "width": "fill_container",
+                          "height": 1
+                        },
+                        {
+                          "type": "icon",
+                          "id": "aqSide33",
+                          "name": "magnifying-glass",
+                          "width": 18,
+                          "height": 18,
+                          "library": "phosphor",
+                          "icon": "magnifying-glass",
+                          "fill": "$on-surface-variant"
+                        },
+                        {
+                          "type": "icon",
+                          "id": "aqSide34",
+                          "name": "arrows-clockwise",
+                          "width": 18,
+                          "height": 18,
+                          "library": "phosphor",
+                          "icon": "arrows-clockwise",
+                          "fill": "$on-surface-variant"
+                        },
+                        {
+                          "id": "jRzFn",
+                          "type": "ref",
+                          "ref": "D0LUuS",
+                          "name": "Panel Toggle"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "aqSide29",
+                      "name": "Navigation",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 2,
+                      "padding": [
+                        0,
+                        12,
+                        8,
+                        12
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "aqSide27",
+                          "name": "New transaction",
+                          "width": "fill_container",
+                          "height": 40,
+                          "gap": 12,
+                          "alignItems": "center",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "fill": "$primary",
+                          "cornerRadius": 10,
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "aqSide23",
+                              "name": "plus",
+                              "width": 20,
+                              "height": 20,
+                              "library": "phosphor",
+                              "icon": "plus",
+                              "fill": "$on-primary"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aqSide24",
+                              "name": "New transaction",
+                              "content": "New transaction",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 15,
+                              "fontWeight": "500",
+                              "fill": "$on-primary"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "aqSide25",
+                              "name": "Spacer",
+                              "width": "fill_container",
+                              "height": 1
+                            },
+                            {
+                              "type": "text",
+                              "id": "aqSide26",
+                              "name": "N",
+                              "content": "N",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 12,
+                              "fontWeight": "500",
+                              "fill": "$on-primary"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide28",
+                          "name": "Gap",
+                          "height": 6,
+                          "width": 1
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide4",
+                          "name": "Overview",
+                          "width": "fill_container",
+                          "height": 40,
+                          "gap": 12,
+                          "alignItems": "center",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "cornerRadius": 8,
+                          "fill": "$selected",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "aqSide2",
+                              "name": "squares-four-fill",
+                              "width": 20,
+                              "height": 20,
+                              "library": "phosphor",
+                              "icon": "squares-four-fill",
+                              "fill": "$on-surface"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aqSide3",
+                              "name": "Overview",
+                              "content": "Overview",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "500",
+                              "fill": "$on-surface"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide7",
+                          "name": "Transactions",
+                          "width": "fill_container",
+                          "height": 40,
+                          "gap": 12,
+                          "alignItems": "center",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "cornerRadius": 8,
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "aqSide5",
+                              "name": "arrows-left-right",
+                              "width": 20,
+                              "height": 20,
+                              "library": "phosphor",
+                              "icon": "arrows-left-right",
+                              "fill": "$on-surface-variant"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aqSide6",
+                              "name": "Transactions",
+                              "content": "Transactions",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "500",
+                              "fill": "$on-surface-variant"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide10",
+                          "name": "Plans",
+                          "width": "fill_container",
+                          "height": 40,
+                          "gap": 12,
+                          "alignItems": "center",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "cornerRadius": 8,
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "aqSide8",
+                              "name": "calendar-check",
+                              "width": 20,
+                              "height": 20,
+                              "library": "phosphor",
+                              "icon": "calendar-check",
+                              "fill": "$on-surface-variant"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aqSide9",
+                              "name": "Plans",
+                              "content": "Plans",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "500",
+                              "fill": "$on-surface-variant"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide13",
+                          "name": "Savings",
+                          "width": "fill_container",
+                          "height": 40,
+                          "gap": 12,
+                          "alignItems": "center",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "cornerRadius": 8,
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "aqSide11",
+                              "name": "piggy-bank",
+                              "width": 20,
+                              "height": 20,
+                              "library": "phosphor",
+                              "icon": "piggy-bank",
+                              "fill": "$on-surface-variant"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aqSide12",
+                              "name": "Savings",
+                              "content": "Savings",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "500",
+                              "fill": "$on-surface-variant"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide16",
+                          "name": "Breakdown",
+                          "width": "fill_container",
+                          "height": 40,
+                          "gap": 12,
+                          "alignItems": "center",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "cornerRadius": 8,
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "aqSide14",
+                              "name": "chart-pie-slice",
+                              "width": 20,
+                              "height": 20,
+                              "library": "phosphor",
+                              "icon": "chart-pie-slice",
+                              "fill": "$on-surface-variant"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aqSide15",
+                              "name": "Breakdown",
+                              "content": "Breakdown",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "500",
+                              "fill": "$on-surface-variant"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide19",
+                          "name": "Trends",
+                          "width": "fill_container",
+                          "height": 40,
+                          "gap": 12,
+                          "alignItems": "center",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "cornerRadius": 8,
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "aqSide17",
+                              "name": "chart-line-up",
+                              "width": 20,
+                              "height": 20,
+                              "library": "phosphor",
+                              "icon": "chart-line-up",
+                              "fill": "$on-surface-variant"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aqSide18",
+                              "name": "Trends",
+                              "content": "Trends",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "500",
+                              "fill": "$on-surface-variant"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide22",
+                          "name": "2026 Wrapped",
+                          "width": "fill_container",
+                          "height": 40,
+                          "gap": 12,
+                          "alignItems": "center",
+                          "padding": [
+                            0,
+                            12
+                          ],
+                          "cornerRadius": 8,
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "aqSide20",
+                              "name": "sparkle",
+                              "width": 20,
+                              "height": 20,
+                              "library": "phosphor",
+                              "icon": "sparkle",
+                              "fill": "$on-surface-variant"
+                            },
+                            {
+                              "type": "text",
+                              "id": "aqSide21",
+                              "name": "2026 Wrapped",
+                              "content": "2026 Wrapped",
+                              "fontFamily": "$font-sans",
+                              "fontSize": 14,
+                              "fontWeight": "500",
+                              "fill": "$on-surface-variant"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "aqSide36",
+                      "name": "Divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$outline"
+                    },
+                    {
+                      "type": "frame",
                       "id": "fVw7Z",
                       "name": "Balance Block",
                       "width": "fill_container",
-                      "layout": "vertical",
                       "gap": 4,
                       "padding": [
                         0,
@@ -98986,8 +99388,15 @@
                           "content": "Balance",
                           "lineHeight": 1.4666666666666666,
                           "fontFamily": "$font-sans",
-                          "fontSize": 15,
+                          "fontSize": 13,
                           "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aqSide1",
+                          "name": "Spacer",
+                          "width": "fill_container",
+                          "height": 1
                         },
                         {
                           "type": "text",
@@ -98997,20 +99406,13 @@
                           "content": "1 030 079.75 ₸",
                           "lineHeight": 1.24,
                           "fontFamily": "$font-sans",
-                          "fontSize": 26,
-                          "fontWeight": "500",
+                          "fontSize": 17,
+                          "fontWeight": "600",
                           "letterSpacing": -0.52
-                        },
-                        {
-                          "id": "jRzFn",
-                          "type": "ref",
-                          "ref": "D0LUuS",
-                          "name": "Panel Toggle",
-                          "layoutPosition": "absolute",
-                          "x": 280,
-                          "y": -6
                         }
-                      ]
+                      ],
+                      "alignItems": "center",
+                      "height": 48
                     },
                     {
                       "type": "frame",
@@ -99208,6 +99610,9 @@
                             },
                             "DAiAB": {
                               "content": "3 864 765.67 ₸"
+                            },
+                            "isKRf": {
+                              "icon": "caret-down"
                             }
                           }
                         },
@@ -99289,7 +99694,8 @@
                                 }
                               }
                             }
-                          ]
+                          ],
+                          "enabled": false
                         }
                       ]
                     },
@@ -99315,6 +99721,9 @@
                             },
                             "DAiAB": {
                               "content": "5 000 ₸ / 25 000 ₸"
+                            },
+                            "isKRf": {
+                              "icon": "caret-down"
                             }
                           }
                         },
@@ -99397,7 +99806,8 @@
                                 }
                               }
                             }
-                          ]
+                          ],
+                          "enabled": false
                         }
                       ]
                     },
@@ -99424,6 +99834,9 @@
                             "DAiAB": {
                               "content": "−270 000 ₸",
                               "fill": "$negative"
+                            },
+                            "isKRf": {
+                              "icon": "caret-down"
                             }
                           }
                         },
@@ -99462,7 +99875,58 @@
                                 }
                               }
                             }
-                          ]
+                          ],
+                          "enabled": false
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "aqSide37",
+                      "name": "Flexible space",
+                      "height": "fill_container",
+                      "width": 1
+                    },
+                    {
+                      "type": "frame",
+                      "id": "aqSide38",
+                      "name": "Divider",
+                      "width": "fill_container",
+                      "height": 1,
+                      "fill": "$outline"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "aqSide41",
+                      "name": "Preferences",
+                      "width": "fill_container",
+                      "height": 40,
+                      "gap": 12,
+                      "alignItems": "center",
+                      "padding": [
+                        0,
+                        24
+                      ],
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "aqSide39",
+                          "name": "gear-six",
+                          "width": 20,
+                          "height": 20,
+                          "library": "phosphor",
+                          "icon": "gear-six",
+                          "fill": "$on-surface-variant"
+                        },
+                        {
+                          "type": "text",
+                          "id": "aqSide40",
+                          "name": "Settings",
+                          "content": "Settings",
+                          "fontFamily": "$font-sans",
+                          "fontSize": 14,
+                          "fontWeight": "500",
+                          "fill": "$on-surface-variant"
                         }
                       ]
                     }
@@ -99471,13 +99935,12 @@
                 {
                   "type": "frame",
                   "id": "WA9kn",
-                  "name": "Accounts Strip",
+                  "name": "Account icons in collapsed rail",
                   "reusable": true,
                   "clip": true,
-                  "width": 64,
+                  "width": 72,
                   "height": 860,
-                  "fill": "$surface",
-                  "cornerRadius": 16,
+                  "fill": "$background",
                   "layout": "vertical",
                   "gap": 4,
                   "padding": [
@@ -99486,12 +99949,6 @@
                   ],
                   "alignItems": "center",
                   "children": [
-                    {
-                      "id": "n4B8f",
-                      "type": "ref",
-                      "ref": "D0LUuS",
-                      "name": "Strip Toggle"
-                    },
                     {
                       "type": "frame",
                       "id": "rW4Fr",
@@ -113266,15 +113723,15 @@
     },
     "radius-sm": {
       "type": "number",
-      "value": 6
+      "value": 4
     },
     "radius-md": {
       "type": "number",
-      "value": 8
+      "value": 6
     },
     "radius-lg": {
       "type": "number",
-      "value": 12
+      "value": 8
     },
     "control-active": {
       "type": "color",
@@ -113431,15 +113888,15 @@
     },
     "radius-control": {
       "type": "number",
-      "value": 10
+      "value": 6
     },
     "row": {
       "type": "number",
-      "value": 56
+      "value": 48
     },
     "row-compact": {
       "type": "number",
-      "value": 48
+      "value": 40
     },
     "control": {
       "type": "number",

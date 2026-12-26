@@ -43,7 +43,7 @@ export function BanksPage() {
       <PageHeader>
         <SubpageTitle>{m.banks_title()}</SubpageTitle>
       </PageHeader>
-      <div className="flex w-full max-w-2xl flex-col gap-3 max-sm:gap-2">
+      <div className="flex w-full max-w-2xl flex-col gap-10">
         {aqmoney && main ? (
           <Banks />
         ) : (

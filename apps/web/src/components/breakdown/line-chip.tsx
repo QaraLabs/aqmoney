@@ -7,7 +7,7 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 
 import { NONE_KEY, REST_KEY, type BreakdownSlice } from "./items.ts";
 
-/** A breakdown line's 32px chip: its category's icon in `color`, else its initial. */
+/** A breakdown line's 20px mark: its category's icon in `color`, else its initial. */
 export function LineChip({
   slice,
   color,
@@ -40,7 +40,7 @@ export function LineChip({
       {slice.tag ? (
         <CategoryGlyph tag={slice.tag} tagsById={ledger.tagsById} label={slice.label} />
       ) : (
-        <span className="type-label">{slice.label.trim().charAt(0).toLocaleUpperCase()}</span>
+        <span className="type-title">{slice.label.trim().charAt(0).toLocaleUpperCase()}</span>
       )}
     </IconChip>
   );

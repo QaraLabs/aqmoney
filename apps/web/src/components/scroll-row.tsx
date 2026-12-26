@@ -42,7 +42,7 @@ function ScrollRow({
       data-hscroll=""
       className={cn(
         "flex min-w-0 items-center gap-2",
-        "[--bleed:--spacing(1)] max-sm:[--bleed:var(--card-spacing,var(--page-gutter,0px))]",
+        "[--bleed:--spacing(1)] max-sm:[--bleed:var(--page-gutter,0px)]",
         "[--fade-end:var(--bleed)] [--fade-start:var(--bleed)] data-more-end:[--fade-end:max(var(--bleed),--spacing(6))] data-more-start:[--fade-start:max(var(--bleed),--spacing(6))]",
         wrap
           ? [

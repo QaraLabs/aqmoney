@@ -106,22 +106,19 @@ export function SettingsNav({
     <nav
       aria-label={m.settings_sections()}
       className={cn(
-        "flex w-full shrink-0 flex-col gap-4 @2xl:sticky @2xl:top-0 @2xl:w-52",
+        "flex w-full shrink-0 flex-col gap-4 @max-2xl:-mx-3 @max-2xl:w-[calc(100%+--spacing(6))] @2xl:sticky @2xl:top-0 @2xl:-ml-3 @2xl:w-56 @2xl:self-start",
         chosen && "@max-2xl:hidden",
       )}
     >
       {groups.map(({ title, items }) => (
-        <div
-          key={title}
-          className="flex flex-col gap-0.5 @max-2xl:rounded-2xl @max-2xl:bg-surface @max-2xl:p-2"
-        >
+        <div key={title} className="flex flex-col gap-0.5">
           <span className="px-3 py-1.5 type-label text-muted-foreground">{title}</span>
           {items.map(({ id, label, icon: Icon, link, page }) => (
             <Button
               key={id}
               variant="quiet"
               // narrow, nothing is open yet, so nothing is marked
-              className="w-full justify-start gap-3 @2xl:data-active:bg-selected @2xl:data-active:text-foreground"
+              className="w-full justify-start gap-3 @2xl:data-active:bg-surface-raised @2xl:data-active:text-foreground"
               data-active={id === open || undefined}
               aria-current={chosen && id === open ? "page" : undefined}
               nativeButton={false}

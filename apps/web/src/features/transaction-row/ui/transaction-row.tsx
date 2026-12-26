@@ -1,4 +1,4 @@
-import { CalendarXIcon } from "@phosphor-icons/react";
+import { CalendarXIcon, ReceiptIcon } from "@phosphor-icons/react";
 import { useSelector } from "@tanstack/react-store";
 
 import { Amount } from "#/components/money/amount.tsx";
@@ -12,6 +12,7 @@ import {
 } from "#/components/row.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { formatShortDate } from "#/lib/format-date.ts";
+import { dateOf } from "#/lib/month.ts";
 import { counterAmount, movementTone, originalAmount, shownAmount } from "#/lib/ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -25,7 +26,7 @@ import { CategoryChip } from "./category-chip.tsx";
 // A cross-currency transfer shows both sides; a purchase in another currency shows what it cost there.
 // Navigation is the caller's, through `render`. A deleted row (listed with `deleted=true`) is faded,
 // its second line starts with "Deleted" and its amounts are struck through: it counts in no total.
-// A planned operation has a dashed ring for its chip; a missed one has the day it was due under its amount. `dated` puts the day first in the second line.
+// A planned operation has its icon in outline; a missed one has the day it was due under its amount. `dated` puts the day first in the second line.
 
 interface TransactionRowProps extends Omit<RowProps, "children"> {
   transaction: Transaction;
@@ -58,7 +59,8 @@ export function TransactionRow({
     case "income":
     case "expense":
       title = label;
-      detail = [account, payee];
+      // a dated row stands in a narrow column: the date and the payee say which one it is
+      detail = dated && payee ? [payee] : [payee, account];
       break;
     case "debt":
       title = payee ?? label;
@@ -76,6 +78,8 @@ export function TransactionRow({
   detail.push(ledger.enteredBy(t.user) ?? null);
   if (t.deleted) detail.unshift(m.tx_deleted());
 
+  // the next months' plans: the year would only push the payee out
+  const day = formatShortDate(t.date, locale, dateOf(t.date));
   const description = detail.filter(Boolean).join(" · ");
   const amount = shownAmount(t, movement);
   const counter = counterAmount(t, movement);
@@ -88,20 +92,26 @@ export function TransactionRow({
         category={category}
         tagsById={ledger.tagsById}
         planned={planned !== undefined}
-        receipt={Boolean(t.qrCode)}
       />
-      <RowContent>
+      {/* in a wide list the details are a column of their own, at 45% of the list or where the list
+          puts it (52px is what stands before the title) */}
+      <RowContent className="@2xl/ledger:grid @2xl/ledger:grid-cols-[calc(var(--ledger-split,45cqw)-52px-1rem)_minmax(0,1fr)] @2xl/ledger:items-center @2xl/ledger:gap-4">
         {/* both truncate in a narrow card; a pointer reads the rest on hover, a tap opens it all */}
-        <RowTitle title={title}>{title}</RowTitle>
+        <RowTitle title={title}>
+          {title}
+          {t.qrCode && (
+            <ReceiptIcon aria-hidden className="ml-2 inline size-3.5 align-[-2px] text-faint" />
+          )}
+        </RowTitle>
         <RowDescription title={description}>
           {dated && (
             <>
               {planned === "missed" ? (
                 <span className="text-caution">
-                  {m.tx_planned_missed()} {formatShortDate(t.date, locale)}
+                  {m.tx_planned_missed()} {day}
                 </span>
               ) : (
-                formatShortDate(t.date, locale)
+                day
               )}
               {description && " · "}
             </>
@@ -143,7 +153,7 @@ export function TransactionRow({
         {planned === "missed" && !dated ? (
           <span className="type-label inline-flex items-center gap-1 text-caution">
             <span className="sr-only">{m.tx_planned_missed()}</span>
-            {formatShortDate(t.date, locale)}
+            {day}
             <CalendarXIcon aria-hidden className="size-4" />
           </span>
         ) : (

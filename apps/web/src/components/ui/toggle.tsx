@@ -11,6 +11,8 @@ const toggleVariants = cva(
         outline: "border border-input bg-transparent hover:bg-accent",
         // a choice among a few, fully rounded: a category in the transaction editor
         chip: "rounded-full border border-input bg-transparent text-foreground aria-pressed:border-outline-strong",
+        // a series in a chart's legend: its swatch and name, with nothing behind them
+        legend: "bg-transparent font-normal aria-pressed:bg-transparent",
         // a segment of a rounded track: the chosen one is cut out of it
         pill: "rounded-full border border-transparent aria-pressed:border-border aria-pressed:bg-card",
       },
@@ -20,6 +22,8 @@ const toggleVariants = cva(
         sm: "h-control-sm min-w-control-sm px-3.5 type-control has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 max-sm:px-3",
         // a pill as tall as `sm` in the label size, where a few names share a narrow row
         xs: "h-control-sm px-2.5 type-label has-data-[icon=inline-start]:pl-2",
+        // text that starts on its column's edge, its hover fill hanging outside it
+        text: "h-7 px-2 type-label",
         lg: "h-12 min-w-12 px-5 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         // an icon alone, one control square: a choice in a grid of icons or colours
         icon: "size-control",

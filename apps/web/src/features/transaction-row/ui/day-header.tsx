@@ -10,17 +10,23 @@ import type { CurrencyInfo } from "#/lib/money.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // The heading over a group of transactions in a list: a muted title and, at its end, the group's
-// figures (children). 44px, its text on the baseline of the rows' 12px inset.
+// figures (children). It stands clear of the group before it, close to its own; the first one in a
+// list (`first`) has no group to clear.
 export function GroupHeader({
   title,
+  first = false,
   className,
   children,
   ...props
-}: { title: React.ReactNode } & Omit<React.ComponentProps<"div">, "title">) {
+}: { title: React.ReactNode; first?: boolean } & Omit<React.ComponentProps<"div">, "title">) {
   return (
     <div
       data-slot="group-header"
-      className={cn("flex h-11 items-end justify-between gap-3 px-3 pb-2", className)}
+      className={cn(
+        "flex items-end justify-between gap-3 px-3 pb-1.5",
+        first ? "h-7" : "h-13",
+        className,
+      )}
       {...props}
     >
       <h3 className="truncate type-label text-muted-foreground">{title}</h3>
@@ -44,6 +50,7 @@ export function DayHeader({
   currency: CurrencyInfo;
   /** After the day, how far off it is: "in 3 days". */
   note?: string | undefined;
+  first?: boolean;
 } & Omit<React.ComponentProps<"div">, "title">) {
   const locale = useSelector(localeAtom);
   const spent = group.expenses.money.units !== 0;

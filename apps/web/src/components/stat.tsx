@@ -7,8 +7,8 @@ import { Card, CardContent } from "#/components/ui/card.tsx";
 
 // A headline figure (DESIGN.md, Stat): a label, the value in the headline style, and an optional
 // line or delta under it. Stats that share one surface sit in a `StatGroup` inside one Card,
-// separated by spacing. A screen's own headline figures (the Overview's month) take a Card each,
-// which opens what the figure is made of.
+// separated by spacing. A screen's own headline figures (the Overview's month) each open what
+// they are made of.
 //
 //   <StatGroup>
 //     <Stat>
@@ -28,7 +28,8 @@ import { Card, CardContent } from "#/components/ui/card.tsx";
 
 // On a phone the stats sit two to a row (`grid`), where one column would stack four stats into a
 // tall strip; a group of three would leave the third alone on its row, so it takes `rows`: one
-// line per stat, the label on the left and the figure on the right.
+// line per stat, the label on the left and the figure on the right. From `sm` columns are 48px apart,
+// as the page's own columns are.
 function StatGroup({
   className,
   layout = "grid",
@@ -39,7 +40,7 @@ function StatGroup({
       data-slot="stat-group"
       data-layout={layout}
       className={cn(
-        "group/stat-group grid grid-cols-2 gap-x-4 gap-y-6 data-[layout=rows]:max-sm:grid-cols-1 data-[layout=rows]:max-sm:gap-y-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:gap-8",
+        "group/stat-group grid grid-cols-2 gap-x-4 gap-y-6 data-[layout=rows]:max-sm:grid-cols-1 data-[layout=rows]:max-sm:gap-y-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:gap-x-12 sm:gap-y-8",
         className,
       )}
       {...props}
@@ -127,27 +128,24 @@ function StatFactValue({ className, ...props }: React.ComponentProps<"dd">) {
   return <dd data-slot="stat-fact-value" className={cn("shrink-0", className)} {...props} />;
 }
 
-// A row of stat cards. It goes by its own width, not the screen's, as a panel beside it opens and
-// closes: all in one row, sharing it evenly, one per line when narrow. Each card is a container,
-// and a headline value steps down to what a narrow card leaves (its width less the padding), so a
-// seven-figure amount with its cents stays on one line. One per line, a card is one line itself:
-// the label on the left and the figure on the right.
+// A row of a screen's figures, each as wide as it is and 48px from the next; where the row is narrow
+// they stand one per line, the label on the left and the figure on the right.
 function StatCards({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <div data-slot="stat-cards" className={cn("@container/stats", className)} {...props}>
-      <div className="grid gap-3 [--headline-fit:max(20px,(100cqw_-_48px)_*_0.11)] *:@container max-sm:gap-2 @2xl/stats:auto-cols-fr @2xl/stats:grid-flow-col">
+      <div className="flex flex-col gap-5 @2xl/stats:flex-row @2xl/stats:flex-wrap @2xl/stats:gap-x-12">
         {children}
       </div>
     </div>
   );
 }
 
-/** A stat in a card of its own. With a `StatAction` in it, the whole card is that action. */
+/** One of them. With a `StatAction` in it, all of it is that action, its caret showing on hover. */
 function StatCard({ className, children, ...props }: React.ComponentProps<typeof Card>) {
   return (
     <Card data-slot="stat-card" className={cn("group/stat-card relative", className)} {...props}>
       <CardContent className="flex-1">
-        <Stat className="h-full group-has-data-opens/stat-card:pr-6 @max-2xl/stats:flex-row @max-2xl/stats:flex-wrap @max-2xl/stats:items-center @max-2xl/stats:justify-between @max-2xl/stats:*:data-[slot=stat-detail]:basis-full">
+        <Stat className="h-full @max-2xl/stats:flex-row @max-2xl/stats:flex-wrap @max-2xl/stats:items-center @max-2xl/stats:justify-between @max-2xl/stats:*:data-[slot=stat-detail]:basis-full">
           {children}
         </Stat>
       </CardContent>
@@ -173,13 +171,13 @@ function StatAction({
       {
         ...dataAttributes,
         className: cn(
-          "absolute inset-0 cursor-pointer rounded-2xl text-muted-foreground transition-colors duration-100 outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          "group/stat-action absolute -inset-x-3 -inset-y-2 cursor-pointer rounded-lg text-muted-foreground transition-colors duration-100 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           className,
         ),
         children: (
           <Caret
             aria-hidden
-            className="absolute top-6 right-5 size-4 max-sm:right-3.5 @max-2xl/stats:top-1/2 @max-2xl/stats:-translate-y-1/2"
+            className="absolute top-2.5 right-2 size-4 opacity-0 transition-opacity duration-100 group-hover/stat-action:opacity-100 group-focus-visible/stat-action:opacity-100"
           />
         ),
       },

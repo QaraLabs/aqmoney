@@ -6,7 +6,13 @@ import { useMemo, useState } from "react";
 import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
-import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
+import {
+  Page,
+  PageHeader,
+  PageHeaderControls,
+  PageHeaderTitle,
+  PageToolbar,
+} from "#/components/page.tsx";
 import { useBlocks } from "#/components/layout-parts.ts";
 import { BlocksMenu, PageBlocks } from "#/components/page-blocks.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
@@ -156,8 +162,10 @@ export function TrendsPage() {
       </PageHeader>
       {state.ledger && (
         <>
-          <FilterChips filters={filters} ledger={state.ledger} />
-          <SavedExclusions filters={filters} />
+          <PageToolbar>
+            <FilterChips filters={filters} ledger={state.ledger} />
+            <SavedExclusions filters={filters} />
+          </PageToolbar>
         </>
       )}
       {base && state.status === "ready" ? (
@@ -199,7 +207,7 @@ export function TrendsPage() {
 
 function TrendsSkeleton() {
   return (
-    <div className="flex flex-col gap-3 max-sm:gap-2" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10" aria-busy aria-label={m.status_loading()}>
       <Card>
         <CardContent className="flex flex-col gap-6">
           <Skeleton className="h-8 w-56" />
