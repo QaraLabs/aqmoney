@@ -1131,8 +1131,9 @@ until a whole month has been recorded, and is dots while cards and accounts or s
 
 The year as a short run of full-screen cards, one finding each, over the app (`/wrapped`, `year` in
 the URL, this year without it). It is for the pleasure of looking back; the exact reports are
-Breakdown's and Trends'. "2026 Wrapped", an outline button after the title of the Overview, opens it in December and January only, in January the year that has just ended. The rest of the year
-nothing in the app offers it, and its address still works.
+Breakdown's and Trends'. "2026 Wrapped", a secondary button beside the Overview title, appears
+from 21 December through 14 January in the reader's local calendar. It opens the year that just
+ended in January. The address works year-round.
 
 - **The cards**, in order: the cover with the year; what was kept (or overspent) with what was earned and spent; the biggest
   category and its share; the favourite place, which is the one gone to most and not the one paid
@@ -1142,7 +1143,7 @@ nothing in the app offers it, and its address still works.
   than three visits make no favourite, fewer than twenty purchases no habit, and months are ranked
   only when three whole ones have spending.
 - **A card** is a line in `headline`, one figure or name in `poster`, and at most three facts under
-  it, exact. The poster figure is in whole units, since it is read at a glance. A category's
+  it, exact. The story sits on a rounded surface. The poster figure is in whole units, since it is read at a glance. A category's
   card is tinted with its own colour at 12%, and one where money was kept or lost with green or red;
   the other cards are plain. Each card rises into place once, and not at all under reduced motion.
 - **The pictures.** Every card but the last has one, drawn from its own data and in the petal of the mark wherever
@@ -1154,10 +1155,11 @@ nothing in the app offers it, and its address still works.
   run ringed in gold; net worth as a line across the foot of the screen. The picture sits beside the
   words from `lg` and under them below it, and says nothing they do not, so screen readers skip it.
   Its pieces come in one after another within a second.
-- **Moving.** A tap on the first third goes back and on the rest goes on, as do a swipe and `←` `→`;
-  a bar of segments at the top says how far along it is. The year steps beside it, down to the
-  ledger's first. Esc, × and Back leave to the screen it was opened from. The app's other shortcuts
-  are off while it is open.
+- **Moving.** Previous and next buttons sit below the story around a card counter. A tap on the
+  first third of the story goes back and on the rest goes on, as do a swipe and `←` `→`. The
+  progress bar uses gold for the current card. The year steps above it, down to the ledger's first.
+  Esc, × and Back leave to the screen it was opened from. The app's other shortcuts are off while
+  it is open.
 - **Comparisons** are with the year before, a running year with the same days of it, and only when
   that year was recorded from its start: against half a year everything would seem to have doubled.
 - **Hidden groups** stay hidden: net worth is dots when any group in it is hidden, and then the

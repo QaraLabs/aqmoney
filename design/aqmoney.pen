@@ -112352,6 +112352,314 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "wytrack",
+          "x": 0,
+          "y": 17214,
+          "width": 1280,
+          "height": 800,
+          "layout": "none",
+          "name": "Track · Year Wrapped",
+          "children": [
+            {
+              "type": "frame",
+              "id": "wydesktop",
+              "x": 0,
+              "y": 0,
+              "width": 1280,
+              "height": 800,
+              "layout": "none",
+              "fill": "$background",
+              "name": "Year Wrapped · Cover",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "wypicker",
+                  "x": 64,
+                  "y": 12,
+                  "width": 130,
+                  "height": 40,
+                  "layout": "none",
+                  "cornerRadius": 20,
+                  "stroke": "$outline-strong",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "wylastYear",
+                      "x": 15,
+                      "y": 9,
+                      "content": "‹",
+                      "fontSize": 17,
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "Inter Variable",
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "text",
+                      "id": "wypickedYear",
+                      "x": 47,
+                      "y": 11,
+                      "content": "2026",
+                      "fontSize": 15,
+                      "fill": "$on-surface",
+                      "fontFamily": "Inter Variable",
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "text",
+                      "id": "wynextYear",
+                      "x": 108,
+                      "y": 9,
+                      "content": "›",
+                      "fontSize": 17,
+                      "fill": "$on-surface-faint",
+                      "fontFamily": "Inter Variable",
+                      "fontWeight": "500"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "wyclose",
+                  "x": 1190,
+                  "y": 20,
+                  "content": "×",
+                  "fontSize": 18,
+                  "fill": "$on-surface-variant",
+                  "fontFamily": "Inter Variable",
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprogress0",
+                  "x": 64.0,
+                  "y": 64,
+                  "width": 124,
+                  "height": 4,
+                  "layout": "none",
+                  "fill": "$brand",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprogress1",
+                  "x": 192.5,
+                  "y": 64,
+                  "width": 124,
+                  "height": 4,
+                  "layout": "none",
+                  "fill": "$outline",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprogress2",
+                  "x": 321.0,
+                  "y": 64,
+                  "width": 124,
+                  "height": 4,
+                  "layout": "none",
+                  "fill": "$outline",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprogress3",
+                  "x": 449.5,
+                  "y": 64,
+                  "width": 124,
+                  "height": 4,
+                  "layout": "none",
+                  "fill": "$outline",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprogress4",
+                  "x": 578.0,
+                  "y": 64,
+                  "width": 124,
+                  "height": 4,
+                  "layout": "none",
+                  "fill": "$outline",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprogress5",
+                  "x": 706.5,
+                  "y": 64,
+                  "width": 124,
+                  "height": 4,
+                  "layout": "none",
+                  "fill": "$outline",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprogress6",
+                  "x": 835.0,
+                  "y": 64,
+                  "width": 124,
+                  "height": 4,
+                  "layout": "none",
+                  "fill": "$outline",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprogress7",
+                  "x": 963.5,
+                  "y": 64,
+                  "width": 124,
+                  "height": 4,
+                  "layout": "none",
+                  "fill": "$outline",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprogress8",
+                  "x": 1092.0,
+                  "y": 64,
+                  "width": 124,
+                  "height": 4,
+                  "layout": "none",
+                  "fill": "$outline",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "frame",
+                  "id": "wyslide",
+                  "x": 64,
+                  "y": 80,
+                  "width": 1152,
+                  "height": 656,
+                  "layout": "none",
+                  "fill": "$surface",
+                  "cornerRadius": 24,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "wyheadline",
+                      "x": 56,
+                      "y": 251,
+                      "content": "Your year in money",
+                      "fontSize": 26,
+                      "fill": "$on-surface",
+                      "fontFamily": "Inter Variable",
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "wyyear",
+                      "x": 56,
+                      "y": 300,
+                      "content": "2026",
+                      "fontSize": 88,
+                      "fill": "$on-surface",
+                      "fontFamily": "Inter Variable",
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "wyart",
+                      "x": 600,
+                      "y": 84,
+                      "width": 488,
+                      "height": 488,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "path",
+                          "id": "wy0",
+                          "x": 0,
+                          "y": 0,
+                          "width": 488,
+                          "height": 488,
+                          "fill": "$brand",
+                          "geometry": "M32 32L17 32A15 15 0 1 1 32 17Z M100 32L85 32A15 15 0 1 1 100 17Z M168 32L153 32A15 15 0 1 1 168 17Z M236 32L221 32A15 15 0 1 1 236 17Z M304 32L289 32A15 15 0 1 1 304 17Z M36 36L51 36A15 15 0 1 1 36 51Z M104 36L119 36A15 15 0 1 1 104 51Z M172 36L187 36A15 15 0 1 1 172 51Z M240 36L255 36A15 15 0 1 1 240 51Z M308 36L323 36A15 15 0 1 1 308 51Z M32 100L17 100A15 15 0 1 1 32 85Z M100 100L85 100A15 15 0 1 1 100 85Z M168 100L153 100A15 15 0 1 1 168 85Z M236 100L221 100A15 15 0 1 1 236 85Z M304 100L289 100A15 15 0 1 1 304 85Z M36 104L51 104A15 15 0 1 1 36 119Z M104 104L119 104A15 15 0 1 1 104 119Z M172 104L187 104A15 15 0 1 1 172 119Z M240 104L255 104A15 15 0 1 1 240 119Z M308 104L323 104A15 15 0 1 1 308 119Z M32 168L17 168A15 15 0 1 1 32 153Z M100 168L85 168A15 15 0 1 1 100 153Z M168 168L153 168A15 15 0 1 1 168 153Z M236 168L221 168A15 15 0 1 1 236 153Z M304 168L289 168A15 15 0 1 1 304 153Z M36 172L51 172A15 15 0 1 1 36 187Z M104 172L119 172A15 15 0 1 1 104 187Z M172 172L187 172A15 15 0 1 1 172 187Z M240 172L255 172A15 15 0 1 1 240 187Z M308 172L323 172A15 15 0 1 1 308 187Z M32 236L17 236A15 15 0 1 1 32 221Z M100 236L85 236A15 15 0 1 1 100 221Z M168 236L153 236A15 15 0 1 1 168 221Z M236 236L221 236A15 15 0 1 1 236 221Z M304 236L289 236A15 15 0 1 1 304 221Z M36 240L51 240A15 15 0 1 1 36 255Z M104 240L119 240A15 15 0 1 1 104 255Z M172 240L187 240A15 15 0 1 1 172 255Z M240 240L255 240A15 15 0 1 1 240 255Z M308 240L323 240A15 15 0 1 1 308 255Z M32 304L17 304A15 15 0 1 1 32 289Z M100 304L85 304A15 15 0 1 1 100 289Z M168 304L153 304A15 15 0 1 1 168 289Z M236 304L221 304A15 15 0 1 1 236 289Z M304 304L289 304A15 15 0 1 1 304 289Z M36 308L51 308A15 15 0 1 1 36 323Z M104 308L119 308A15 15 0 1 1 104 323Z M172 308L187 308A15 15 0 1 1 172 323Z M240 308L255 308A15 15 0 1 1 240 323Z M308 308L323 308A15 15 0 1 1 308 323Z"
+                        },
+                        {
+                          "type": "path",
+                          "id": "wy1",
+                          "x": 0,
+                          "y": 0,
+                          "width": 488,
+                          "height": 488,
+                          "fill": "$on-surface",
+                          "geometry": "M36 32L36 17A15 15 0 1 1 51 32Z M104 32L104 17A15 15 0 1 1 119 32Z M172 32L172 17A15 15 0 1 1 187 32Z M240 32L240 17A15 15 0 1 1 255 32Z M308 32L308 17A15 15 0 1 1 323 32Z M32 36L32 51A15 15 0 1 1 17 36Z M100 36L100 51A15 15 0 1 1 85 36Z M168 36L168 51A15 15 0 1 1 153 36Z M236 36L236 51A15 15 0 1 1 221 36Z M304 36L304 51A15 15 0 1 1 289 36Z M36 100L36 85A15 15 0 1 1 51 100Z M104 100L104 85A15 15 0 1 1 119 100Z M172 100L172 85A15 15 0 1 1 187 100Z M240 100L240 85A15 15 0 1 1 255 100Z M308 100L308 85A15 15 0 1 1 323 100Z M32 104L32 119A15 15 0 1 1 17 104Z M100 104L100 119A15 15 0 1 1 85 104Z M168 104L168 119A15 15 0 1 1 153 104Z M236 104L236 119A15 15 0 1 1 221 104Z M304 104L304 119A15 15 0 1 1 289 104Z M36 168L36 153A15 15 0 1 1 51 168Z M104 168L104 153A15 15 0 1 1 119 168Z M172 168L172 153A15 15 0 1 1 187 168Z M240 168L240 153A15 15 0 1 1 255 168Z M308 168L308 153A15 15 0 1 1 323 168Z M32 172L32 187A15 15 0 1 1 17 172Z M100 172L100 187A15 15 0 1 1 85 172Z M168 172L168 187A15 15 0 1 1 153 172Z M236 172L236 187A15 15 0 1 1 221 172Z M304 172L304 187A15 15 0 1 1 289 172Z M36 236L36 221A15 15 0 1 1 51 236Z M104 236L104 221A15 15 0 1 1 119 236Z M172 236L172 221A15 15 0 1 1 187 236Z M240 236L240 221A15 15 0 1 1 255 236Z M308 236L308 221A15 15 0 1 1 323 236Z M32 240L32 255A15 15 0 1 1 17 240Z M100 240L100 255A15 15 0 1 1 85 240Z M168 240L168 255A15 15 0 1 1 153 240Z M236 240L236 255A15 15 0 1 1 221 240Z M304 240L304 255A15 15 0 1 1 289 240Z M36 304L36 289A15 15 0 1 1 51 304Z M104 304L104 289A15 15 0 1 1 119 304Z M172 304L172 289A15 15 0 1 1 187 304Z M240 304L240 289A15 15 0 1 1 255 304Z M308 304L308 289A15 15 0 1 1 323 304Z M32 308L32 323A15 15 0 1 1 17 308Z M100 308L100 323A15 15 0 1 1 85 308Z M168 308L168 323A15 15 0 1 1 153 308Z M236 308L236 323A15 15 0 1 1 221 308Z M304 308L304 323A15 15 0 1 1 289 308Z"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "wyprevious",
+                  "x": 548,
+                  "y": 748,
+                  "width": 40,
+                  "height": 40,
+                  "layout": "none",
+                  "cornerRadius": 12,
+                  "stroke": "$outline-strong",
+                  "strokeWidth": 1,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "wyback",
+                      "x": 12,
+                      "y": 8,
+                      "content": "←",
+                      "fontSize": 18,
+                      "fill": "$on-surface-faint",
+                      "fontFamily": "Inter Variable",
+                      "fontWeight": "500"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "wycounter",
+                  "x": 605,
+                  "y": 760,
+                  "content": "Card 1 of 9",
+                  "fontSize": 13,
+                  "fill": "$on-surface-variant",
+                  "fontFamily": "Inter Variable",
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "frame",
+                  "id": "wynext",
+                  "x": 692,
+                  "y": 748,
+                  "width": 40,
+                  "height": 40,
+                  "layout": "none",
+                  "fill": "$on-surface",
+                  "cornerRadius": 12,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "wyforward",
+                      "x": 12,
+                      "y": 8,
+                      "content": "→",
+                      "fontSize": 18,
+                      "fill": "$background",
+                      "fontFamily": "Inter Variable",
+                      "fontWeight": "500"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }
