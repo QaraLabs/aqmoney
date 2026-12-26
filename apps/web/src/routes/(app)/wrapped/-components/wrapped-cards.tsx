@@ -60,17 +60,16 @@ function CardFrame({
       {tint && (
         <span
           aria-hidden
-          // the whole screen, under the bar too
           className="absolute inset-0 -z-10 opacity-12"
           style={{ background: tint }}
         />
       )}
       {backdrop}
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6 sm:px-12">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6 sm:px-10 lg:px-14">
         <div
           className={cn(
-            "mx-auto grid w-full max-w-6xl items-center gap-x-16 gap-y-8",
-            backdrop ? "mt-[4dvh] lg:mt-[8dvh]" : "my-auto",
+            "mx-auto grid w-full max-w-6xl items-center gap-x-12 gap-y-6",
+            backdrop ? "mt-[2dvh] lg:mt-[5dvh]" : "my-auto",
             art && "lg:grid-cols-2",
           )}
         >
@@ -173,7 +172,6 @@ export function CoverCard({ year }: { year: number }) {
   return (
     <CardFrame headline={m.wrapped_cover()} art={<OrnamentArt />}>
       <Poster>{year}</Poster>
-      <p className="text-muted-foreground">{m.wrapped_cover_hint()}</p>
     </CardFrame>
   );
 }
@@ -501,7 +499,7 @@ export function SummaryCard({ wrapped, ledger }: { wrapped: YearWrapped; ledger:
           </div>
         ))}
       </dl>
-      <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <Label htmlFor={switchId} className="flex items-center gap-3">
           <Switch id={switchId} checked={hideAmounts} onCheckedChange={setHideAmounts} />
           {m.wrapped_hide_amounts()}

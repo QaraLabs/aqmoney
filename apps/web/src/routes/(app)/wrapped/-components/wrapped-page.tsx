@@ -1,5 +1,5 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { WarningIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowRightIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { HotkeysProvider, useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { cn } from "cn";
@@ -13,7 +13,7 @@ import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
-import { currentMonth, isoDate, shiftMonth, type Month } from "#/lib/month.ts";
+import { currentYear, isoDate, shiftMonth, type Month } from "#/lib/month.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -43,7 +43,7 @@ export function WrappedPage() {
           // focus rests on the cards, not on the first control in the bar
           initialFocus={popup}
           data-slot="wrapped"
-          className="fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none"
+          className="fixed inset-0 z-50 flex flex-col bg-background text-foreground outline-none sm:px-6"
         >
           <HotkeysProvider scope="wrapped" exclusive>
             <Wrapped />
@@ -58,7 +58,7 @@ function Wrapped() {
   const state = useLedger();
   const first = useFirstMonth();
   const { year: asked } = route.useSearch();
-  const now = yearOf(currentMonth(state.ledger?.user.monthStartDay));
+  const now = currentYear();
   const year = Math.min(asked ?? now, now);
   const base = state.ledger?.instruments.get(state.ledger.currency);
 
@@ -128,9 +128,7 @@ function Cards({
   useHotkey("ArrowRight", () => turn(1), { capture: true });
   useHotkey("ArrowLeft", () => turn(-1), { capture: true });
 
-  // A drag ends in a click on the turn button under it, which must not turn the card again.
   const drag = useRef<{ x: number; y: number } | null>(null);
-  const swiped = useRef(false);
 
   if (!wrapped) {
     return (
@@ -156,49 +154,29 @@ function Cards({
   return (
     <Frame year={year} now={now} first={first} progress={{ index, count }}>
       <div
-        className="flex min-h-0 flex-1 touch-pan-y"
+        className="relative isolate mx-auto flex min-h-0 w-full max-w-6xl flex-1 touch-pan-y overflow-hidden rounded-2xl bg-card sm:rounded-3xl"
         onPointerDown={(event) => {
+          if (!event.isPrimary || event.button !== 0) return;
+          if (event.target instanceof Element && event.target.closest("button, a, input, label"))
+            return;
           drag.current = { x: event.clientX, y: event.clientY };
-          swiped.current = false;
         }}
         onPointerUp={(event) => {
           const from = drag.current;
           drag.current = null;
           if (!from) return;
           const [x, y] = [event.clientX - from.x, event.clientY - from.y];
-          if (Math.abs(x) < SWIPE_PX || Math.abs(x) < Math.abs(y)) return;
-          swiped.current = true;
-          turn(x < 0 ? 1 : -1);
+          if (Math.abs(x) >= SWIPE_PX && Math.abs(x) > Math.abs(y)) {
+            turn(x < 0 ? 1 : -1);
+          } else if (Math.abs(x) < 8 && Math.abs(y) < 8 && !window.getSelection()?.toString()) {
+            const { left, width } = event.currentTarget.getBoundingClientRect();
+            turn(event.clientX - left < width / 3 ? -1 : 1);
+          }
         }}
         onPointerCancel={() => (drag.current = null)}
-        onClickCapture={(event) => {
-          if (!swiped.current) return;
-          swiped.current = false;
-          event.preventDefault();
-          event.stopPropagation();
-        }}
+        onPointerLeave={() => (drag.current = null)}
       >
-        {/* A tap turns the card: the first third goes back, the rest on. They lie under the bar
-            and the card, whose own controls take their presses first. */}
-        <button
-          type="button"
-          aria-label={m.wrapped_previous()}
-          disabled={index === 0}
-          className="absolute inset-y-0 left-0 w-1/3 outline-offset-[-4px]"
-          onClick={() => turn(-1)}
-        />
-        <button
-          type="button"
-          aria-label={m.wrapped_next()}
-          disabled={index === count - 1}
-          className="absolute inset-y-0 right-0 w-2/3 outline-offset-[-4px]"
-          onClick={() => turn(1)}
-        />
-        <div
-          key={index}
-          aria-live="polite"
-          className="pointer-events-none flex min-h-0 flex-1 flex-col"
-        >
+        <div key={index} aria-live="polite" className="flex min-h-0 flex-1 flex-col">
           {index === 0 ? (
             <CoverCard year={year} />
           ) : card ? (
@@ -207,6 +185,29 @@ function Cards({
             <SummaryCard wrapped={wrapped} ledger={ledger} />
           )}
         </div>
+      </div>
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-center gap-4 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-0">
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={m.wrapped_previous()}
+          disabled={index === 0}
+          onClick={() => turn(-1)}
+        >
+          <ArrowLeftIcon />
+        </Button>
+        <span className="text-center type-label font-normal text-muted-foreground tabular-nums">
+          {m.wrapped_progress({ current: index + 1, total: count })}
+        </span>
+        <Button
+          variant="default"
+          size="icon"
+          aria-label={m.wrapped_next()}
+          disabled={index === count - 1}
+          onClick={() => turn(1)}
+        >
+          <ArrowRightIcon />
+        </Button>
       </div>
     </Frame>
   );
@@ -231,20 +232,7 @@ function Frame({
     void navigate({ search: { year: next === now ? undefined : next }, replace: true });
   return (
     <>
-      <div className="relative z-10 flex shrink-0 flex-col gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
-        <div className="flex h-1 gap-1">
-          {progress &&
-            Array.from({ length: progress.count }, (_, i) => (
-              <span
-                key={i}
-                aria-hidden
-                className={cn(
-                  "flex-1 rounded-full transition-colors",
-                  i <= progress.index ? "bg-foreground" : "bg-selected",
-                )}
-              />
-            ))}
-        </div>
+      <div className="mx-auto flex w-full max-w-6xl shrink-0 flex-col gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 sm:px-0">
         <div className="flex items-center justify-between gap-2">
           <PeriodStepper
             label={m.calendar_year()}
@@ -261,17 +249,30 @@ function Frame({
           >
             <span className="px-2 type-control font-medium tabular-nums">{year}</span>
           </PeriodStepper>
-          {progress && (
-            <span className="sr-only">
-              {m.wrapped_progress({ current: progress.index + 1, total: progress.count })}
-            </span>
-          )}
           <DialogPrimitive.Close
             render={<Button variant="quiet" size="icon" aria-label={m.close()} />}
           >
             <XIcon />
           </DialogPrimitive.Close>
         </div>
+        {progress && (
+          <div className="flex h-1 gap-1" aria-hidden>
+            {Array.from({ length: progress.count }, (_, i) => (
+              <span
+                key={i}
+                aria-hidden
+                className={cn(
+                  "flex-1 rounded-full transition-colors",
+                  i === progress.index
+                    ? "bg-brand"
+                    : i < progress.index
+                      ? "bg-foreground"
+                      : "bg-selected",
+                )}
+              />
+            ))}
+          </div>
+        )}
       </div>
       {children}
     </>
