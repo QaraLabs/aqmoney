@@ -114,13 +114,15 @@ export function BreakdownBlock({
       <div
         className={cn(
           "grid items-center gap-6",
-          steady
-            ? // one split whatever the chart, so switching it moves neither the list nor the
-              // chart's edge: the list no wider than its rows read well, the chart the rest
-              "@3xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]"
-            : wide
-              ? "@3xl:grid-cols-[minmax(0,1fr)_26rem]"
-              : "@[44rem]:grid-cols-[auto_minmax(0,1fr)]",
+          short
+            ? "gap-4 @[38rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @[72rem]:grid-cols-[minmax(0,1fr)_28rem]"
+            : steady
+              ? // one split whatever the chart, so switching it moves neither the list nor the
+                // chart's edge: the list no wider than its rows read well, the chart the rest
+                "@3xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]"
+              : wide
+                ? "@3xl:grid-cols-[minmax(0,1fr)_26rem]"
+                : "@[44rem]:grid-cols-[auto_minmax(0,1fr)]",
         )}
       >
         {replacement ??
@@ -155,20 +157,28 @@ export function BreakdownBlock({
               <div
                 className={cn(
                   "flex flex-wrap items-center gap-6",
-                  steady && "@3xl/block:justify-center",
+                  short ? "gap-3 justify-center" : steady && "@3xl/block:justify-center",
                 )}
               >
                 <div
                   // grows from 10rem to `donutSize`; its intrinsic width is `donutSize`, so an `auto`
                   // grid column sizes to a full ring rather than to whatever the chart last measured
-                  className="min-w-40 grow basis-40 contain-inline-size"
+                  className={cn(
+                    "grow contain-inline-size",
+                    short ? "min-w-28 basis-28" : "min-w-40 basis-40",
+                  )}
                   style={{ maxWidth: donutSize, containIntrinsicInlineSize: donutSize }}
                 >
                   <Donut items={items} label={label} onActiveChange={setChartActive} link={link} />
                 </div>
                 <div
                   aria-live="polite"
-                  className="flex min-w-48 flex-col gap-0.5 @3xl/block:@max-[23.5rem]/donut:items-center @3xl/block:@max-[23.5rem]/donut:text-center"
+                  className={cn(
+                    "flex flex-col gap-0.5",
+                    short
+                      ? "min-w-36"
+                      : "min-w-48 @3xl/block:@max-[23.5rem]/donut:items-center @3xl/block:@max-[23.5rem]/donut:text-center",
+                  )}
                 >
                   <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
                     {hovered?.label ?? title}
@@ -184,7 +194,9 @@ export function BreakdownBlock({
                       ? hovered.share === null
                         ? ""
                         : formatPercent(hovered.share, locale)
-                      : (detail ?? "")}
+                      : short
+                        ? ""
+                        : (detail ?? "")}
                   </span>
                 </div>
               </div>

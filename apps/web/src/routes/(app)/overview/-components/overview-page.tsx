@@ -6,7 +6,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { PlusIcon, TrayIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useId, useMemo } from "react";
 
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import { CompareOptions, comparedLabel, comparedName } from "#/components/compare-picker.tsx";
@@ -42,6 +42,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "#/components/ui/empty.tsx";
+import { Label } from "#/components/ui/label.tsx";
+import { Switch } from "#/components/ui/switch.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { WrappedLink } from "#/components/wrapped-link.tsx";
 import {
@@ -213,7 +215,8 @@ function Month({
   filtered: boolean;
 }) {
   const search = route.useSearch();
-  const { day, to, open, series, compare } = search;
+  const { day, to, open, series, compare, creditPayments } = search;
+  const creditPaymentsLabel = useId();
   // the days picked on the chart: one, a range, or none
   const last = to ?? day;
   const picked = (date: string) =>
@@ -376,6 +379,16 @@ function Month({
     analytics,
     today,
   ]);
+  const expensesWithCredit = useMemo(
+    () =>
+      creditPayments && actual
+        ? monthBreakdown(actual, month, "expense", "category", analytics, {
+            includeCreditPayments: true,
+            compare: [],
+          })
+        : null,
+    [creditPayments, actual, month, analytics],
+  );
   // The categories to draw beside the month's line: every one the month or its base spent on,
   // this month's largest first, and the lines of those picked. Uncategorised spending is not one.
   const categoryLines = useMemo(() => {
@@ -526,14 +539,27 @@ function Month({
               </StatCards>
             ),
             spending: (
-              <Card>
-                <CardHeader>
+              <Card size="sm">
+                <CardHeader className="flex flex-wrap items-center justify-between gap-x-4">
                   <CardTitle>{m.overview_spending()}</CardTitle>
-                  <CardAction>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Label className="gap-3">
+                      <Switch
+                        size="sm"
+                        aria-labelledby={creditPaymentsLabel}
+                        checked={creditPayments === true}
+                        onCheckedChange={(checked) =>
+                          void navigate({
+                            search: (prev) => ({ ...prev, creditPayments: checked || undefined }),
+                            replace: true,
+                          })
+                        }
+                      />
+                      <span id={creditPaymentsLabel}>{m.overview_include_credit_payments()}</span>
+                    </Label>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="-my-1.5 -mr-3.5"
                       render={
                         <Link
                           to="/analytics"
@@ -544,17 +570,19 @@ function Month({
                     >
                       {m.nav_breakdown()}
                     </Button>
-                  </CardAction>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   <BreakdownBlock
-                    breakdown={charts.expenses}
+                    breakdown={expensesWithCredit ?? charts.expenses}
                     ledger={ledger}
-                    title={m.overview_expenses()}
+                    title={
+                      creditPayments ? m.overview_expenses_with_credit() : m.overview_expenses()
+                    }
                     detail={formatMonth(month, locale)}
                     steady
                     short
-                    donutSize={220}
+                    donutSize={200}
                   />
                 </CardContent>
               </Card>

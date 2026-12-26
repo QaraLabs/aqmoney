@@ -19,6 +19,7 @@ export const Route = createFileRoute("/(app)/overview/")({
     month: z.catch(z.optional(monthSchema), undefined),
     // what the month is compared with; without it, nothing (`#/lib/compare.ts`)
     compare: compareSearch,
+    creditPayments: z.catch(z.optional(z.literal(true)), undefined),
     // a day picked on the spending chart: the list shows its transactions
     day: z.catch(z.optional(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))), undefined),
     // the last day of a range dragged on the chart; `day` is its first
