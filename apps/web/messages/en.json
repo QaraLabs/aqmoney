@@ -200,6 +200,7 @@
   "account_edit": "Edit account",
   "account_edit_named": "Edit {account}",
   "account_name": "Account name",
+  "account_bank_deposits": "Deposits at {bank}",
   "account_currencies_show": "Currencies of {account}",
   "account_currencies_description": "Ticked accounts become part of this one. Other apps still show them separately, named like “{example}”.",
   "account_currencies": "Other currencies of this account",

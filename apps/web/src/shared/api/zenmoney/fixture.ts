@@ -44,6 +44,7 @@ export const demoIds = {
     businessCard: "10000000-0000-4000-8000-00000000000c",
     /** The tenge side of the card whose dollar side is `usdCard`: one card in two currencies. */
     freedomCard: "10000000-0000-4000-8000-00000000000d",
+    depositUsd: "10000000-0000-4000-8000-00000000000e",
     /** Another client's data account: hidden and never written. */
     service: "10000000-0000-4000-8000-0000000000ff",
   },
@@ -925,6 +926,17 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       endDateOffsetInterval: "month",
       payoffInterval: "month",
       payoffStep: 1,
+    }),
+    account({
+      id: A.depositUsd,
+      type: "deposit",
+      title: "Kaspi USD Deposit",
+      instrument: USD,
+      company: KASPI,
+      inBalance: false,
+      savings: true,
+      startBalance: 1200,
+      percent: 1,
     }),
     account({
       id: A.savingsUsd,

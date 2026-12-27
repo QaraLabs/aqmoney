@@ -200,6 +200,7 @@
   "account_edit": "Шотты өңдеу",
   "account_edit_named": "«{account}» шотын өңдеу",
   "account_name": "Шот атауы",
+  "account_bank_deposits": "Депозиттер · {bank}",
   "account_currencies_show": "«{account}» шотының валюталары",
   "account_currencies_description": "Белгіленген шоттар осы шотқа біріктіріледі. Басқа қолданбаларда олар бөлек шот болып қала береді, атауы «{example}» түрінде болады.",
   "account_currencies": "Осы шоттың басқа валюталары",

@@ -242,7 +242,11 @@ A sidebar and a page share the viewport.
   the total in its main currency, with the rate date in the tooltip when something was converted.
   The balance has a caret before it and unfolds a muted row per currency: the code in the glyph's
   slot, the currency's name, and its balance, which is set there. The row filters by every currency,
-  a currency's row by that one alone. The strip's card lists the currencies under the total. Another
+  a currency's row by that one alone. The strip's card lists the currencies under the total.
+  In the sidebar and Accounts sheet, two or more deposits at the same bank share a row in Savings.
+  Its name filters by all those deposits and its total in the main currency unfolds the individual
+  deposit rows. Open and archived deposits have their own groups.
+  Another
   member's personal account shows by name with "Personal account of …" under it, and opens
   nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
   row each with Main and You badges and, for the main user, reset-password and remove buttons.

@@ -1,4 +1,5 @@
 import { Link, useMatchRoute, useSearch } from "@tanstack/react-router";
+import { not, useLiveQuery } from "@tanstack/react-db";
 import { useSelector } from "@tanstack/react-store";
 import {
   CaretDownIcon,
@@ -43,9 +44,10 @@ import { hideGroupShortcut, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { otherHolder, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { shownAccounts, type JoinedAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
+import { useCollections } from "#/shared/api/zenmoney/session.ts";
 import { userName } from "#/shared/api/zenmoney/user.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { roundUnits, SCALE, type Money } from "#/lib/money.ts";
+import { roundUnits, SCALE, totalConverted, type Money } from "#/lib/money.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import {
@@ -142,6 +144,14 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
   const shown = useSelector(archivedShown.atom);
   const isShown = useShown("panel");
   const { balance, groups, debts } = useAccountsPanel(ledger);
+  const collections = useCollections();
+  const banks = useLiveQuery({
+    query: (q) =>
+      collections
+        ? q.from({ company: collections.company }).where(({ company }) => not(company.deleted))
+        : undefined,
+  }).data;
+  const bankTitles = new Map(banks?.map((bank) => [bank.id, bank.title]));
   const main = ledger.currencyOf(ledger.currency);
 
   const [reportOpen, setReportOpen] = useState(false);
@@ -224,6 +234,7 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
                   <>
                     <AccountRows
                       accounts={group.accounts}
+                      bankTitles={bankTitles}
                       ledger={ledger}
                       savings={group.group === "savings"}
                       history={group.group === "loans"}
@@ -239,6 +250,7 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
                         <CollapsibleContent className="flex flex-col">
                           <AccountRows
                             accounts={group.archived}
+                            bankTitles={bankTitles}
                             ledger={ledger}
                             savings={group.group === "savings"}
                             history={group.group === "loans"}
@@ -284,35 +296,73 @@ interface AccountRowProps {
   onSelect?: () => void;
 }
 
-/** A row per account, a joined one once. */
+type AccountGroupRow =
+  | { kind: "currencies"; whole: JoinedAccount }
+  | { kind: "deposits"; lead: Account; accounts: readonly Account[]; bank: string };
+
+/** A row per standalone account, joined card or bank with several deposits. */
 function AccountRows({
   accounts,
+  bankTitles,
   ...props
 }: AccountRowProps & {
   accounts: readonly Account[];
+  bankTitles: ReadonlyMap<number, string>;
 }) {
-  return shownAccounts(accounts, props.ledger.joined).map((account) => {
-    const whole = props.ledger.joined.get(account.id);
+  const { ledger, savings } = props;
+  const deposits = new Map<number, Account[]>();
+  if (savings) {
+    for (const account of accounts) {
+      const { company } = account;
+      if (
+        account.type === "deposit" &&
+        company !== null &&
+        bankTitles.has(company) &&
+        otherHolder(account, ledger.users, ledger.user.id) === undefined
+      ) {
+        const atBank = deposits.get(company);
+        if (atBank) atBank.push(account);
+        else deposits.set(company, [account]);
+      }
+    }
+  }
+
+  return shownAccounts(accounts, ledger.joined).map((account) => {
+    const { company } = account;
+    const bank = company === null ? undefined : bankTitles.get(company);
+    const atBank = company === null ? undefined : deposits.get(company);
+    if (bank && atBank && atBank.length > 1 && atBank.includes(account)) {
+      return atBank[0] === account ? (
+        <GroupedAccountRow
+          key={company}
+          group={{ kind: "deposits", lead: account, accounts: atBank, bank }}
+          {...props}
+        />
+      ) : null;
+    }
+    const whole = ledger.joined.get(account.id);
     return whole ? (
-      <JoinedAccountRow key={account.id} whole={whole} {...props} />
+      <GroupedAccountRow key={account.id} group={{ kind: "currencies", whole }} {...props} />
     ) : (
       <AccountRow key={account.id} account={account} {...props} />
     );
   });
 }
 
-/**
- * An account in several currencies: one row with all it holds in the main one, which filters by every currency at
- * once. Its balance is the button that unfolds a row per currency, where each is read, filtered by and corrected.
- */
-function JoinedAccountRow({
-  whole,
+/** The name filters by the whole group. The amount opens the individual accounts. */
+function GroupedAccountRow({
+  group,
   ...props
 }: AccountRowProps & {
-  whole: JoinedAccount;
+  group: AccountGroupRow;
 }) {
   const { ledger, savings, hidden, archived = false, onSelect } = props;
-  const { main, accounts } = whole;
+  const lead = group.kind === "currencies" ? group.whole.main : group.lead;
+  const accounts = group.kind === "currencies" ? group.whole.accounts : group.accounts;
+  const title =
+    group.kind === "currencies" ? lead.title : m.account_bank_deposits({ bank: group.bank });
+  const disclosure =
+    group.kind === "currencies" ? m.account_currencies_show({ account: title }) : title;
   const { accounts: selected = [] } = useSearch({ strict: false });
   const unfiltered = useUnfilteredPage();
   const locale = useSelector(localeAtom);
@@ -320,13 +370,17 @@ function JoinedAccountRow({
   const compact = !onSelect && !touch;
   const [open, setOpen] = useState(false);
   const ids = accounts.map((account) => account.id);
-  // folded, the row stands for whichever of its currencies is selected
+  // Folded, the row stands for whichever of its accounts is selected.
   const isSelected = open
     ? ids.every((id) => selected.includes(id))
     : ids.some((id) => selected.includes(id));
-  const total = joinedBalance(whole, ledger.instruments);
-  const currency = ledger.currencyOf(main.instrument);
-  const own = otherHolder(main, ledger.users, ledger.user.id) === undefined;
+  const total =
+    group.kind === "currencies"
+      ? joinedBalance(group.whole, ledger.instruments)
+      : totalConverted(ledger.currency, accounts.map(balanceOf), ledger.instruments);
+  const currency = ledger.currencyOf(total.money.instrument);
+  const editable =
+    group.kind === "currencies" && otherHolder(lead, ledger.users, ledger.user.id) === undefined;
   const amount = (
     <Amount
       value={glance(total.money)}
@@ -352,10 +406,10 @@ function JoinedAccountRow({
             )
           }
         >
-          <AccountGlyph account={main} savings={savings} className="xl:hidden" />
+          <AccountGlyph account={lead} savings={savings} className="xl:hidden" />
           <RowContent>
             <div className="flex min-w-0 items-center gap-1.5">
-              <RowTitle title={main.title}>{main.title}</RowTitle>
+              <RowTitle title={title}>{title}</RowTitle>
               {accounts.some(outOfBalance) && <NotInBalanceMark className={sidebarBalanceMark} />}
             </div>
             {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
@@ -364,9 +418,12 @@ function JoinedAccountRow({
           <RowTrailing
             className={cn(
               "invisible",
-              touch
+              editable && touch
                 ? "pl-15"
-                : "pl-6 group-hover/account:pl-15 group-has-focus-visible/account:pl-15",
+                : cn(
+                    "pl-6",
+                    editable && "group-hover/account:pl-15 group-has-focus-visible/account:pl-15",
+                  ),
             )}
           >
             {amount}
@@ -378,9 +435,9 @@ function JoinedAccountRow({
             compact ? "right-px" : "-right-0.5",
           )}
         >
-          {own && (
+          {editable && (
             <AccountEditDialog
-              account={main}
+              account={lead}
               ledger={ledger}
               compact={compact}
               className={cn(
@@ -398,13 +455,13 @@ function JoinedAccountRow({
                 />
               }
             >
-              <span className="sr-only">{m.account_currencies_show({ account: main.title })}</span>
+              <span className="sr-only">{disclosure}</span>
               <CaretDownIcon className="text-muted-foreground transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
               {amount}
             </TooltipTrigger>
             <TooltipContent>
               {total.rateDate === null
-                ? m.account_currencies_show({ account: main.title })
+                ? disclosure
                 : m.accounts_strip_rate({
                     currency: currency.shortTitle,
                     date: formatDate(total.rateDate, locale),
@@ -413,9 +470,14 @@ function JoinedAccountRow({
           </Tooltip>
         </div>
       </div>
-      <CollapsibleContent className="flex flex-col">
+      <CollapsibleContent className={cn("flex flex-col", group.kind === "deposits" && "pl-4")}>
         {accounts.map((account) => (
-          <AccountRow key={account.id} account={account} side {...props} />
+          <AccountRow
+            key={account.id}
+            account={account}
+            side={group.kind === "currencies"}
+            {...props}
+          />
         ))}
       </CollapsibleContent>
     </Collapsible>
