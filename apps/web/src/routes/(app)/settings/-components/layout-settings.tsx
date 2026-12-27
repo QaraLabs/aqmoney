@@ -38,22 +38,27 @@ import {
 import { Switch } from "#/components/ui/switch.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { panelEverywhere, transactionsView } from "#/lib/device-preferences.ts";
+import { useScreens } from "#/hooks/use-screens.ts";
+import {
+  includeCreditPayments,
+  panelEverywhere,
+  transactionsView,
+} from "#/lib/device-preferences.ts";
 import type { BlockPage } from "#/lib/layout.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { HomePageField } from "./home-page-field.tsx";
 import { MenuOrderField } from "./menu-order-field.tsx";
-
-// How the screens are laid out. The second card is every right-click menu in one place, for a reader
-// who has not found them, or has no right button to press.
 
 const VIEWS = ["standard", "advanced"] as const;
 
 export function LayoutSettings() {
   const wide = useMediaQuery("(min-width: 1280px)");
   const phone = useMediaQuery("(max-width: 639px)");
+  const screens = useScreens();
+  const creditPayments = useSelector(includeCreditPayments.atom);
   const everywhere = useSelector(panelEverywhere.atom);
+  const sidebar = useSidebarParts();
+  const panel = usePanelParts();
   const view = useSelector(transactionsView.atom);
   const viewId = useId();
   const viewDescriptionId = useId();
@@ -61,12 +66,13 @@ export function LayoutSettings() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle>{m.setup_group_layout()}</CardTitle>
+          <CardTitle>{m.settings_layout_navigation()}</CardTitle>
         </CardHeader>
         <CardContent>
-          <FieldGroup className="gap-5">
-            <HomePageField />
+          <FieldGroup className="gap-3">
             <MenuOrderField />
+            {!phone && <PartsField label={m.settings_layout_sidebar()} layout={sidebar} />}
+            <PartsField label={m.accounts_title()} layout={panel} />
             {wide && (
               <Field orientation="horizontal">
                 <FieldContent>
@@ -82,6 +88,33 @@ export function LayoutSettings() {
                 />
               </Field>
             )}
+          </FieldGroup>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            {wide ? m.settings_layout_reports_transactions() : m.settings_layout_reports()}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup className="gap-5">
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldLabel htmlFor="include-credit-payments">
+                  {m.overview_include_credit_payments()}
+                </FieldLabel>
+                <FieldDescription id="credit-payments-description">
+                  {m.settings_layout_repayments_description()}
+                </FieldDescription>
+              </FieldContent>
+              <Switch
+                id="include-credit-payments"
+                aria-describedby="credit-payments-description"
+                checked={creditPayments}
+                onCheckedChange={includeCreditPayments.set}
+              />
+            </Field>
             {wide && (
               <Field orientation="horizontal" className="flex-wrap justify-between">
                 <FieldContent>
@@ -116,26 +149,15 @@ export function LayoutSettings() {
         </CardHeader>
         <CardContent>
           <FieldGroup className="gap-3">
-            {/* a phone has the bottom bar instead */}
-            {!phone && <SidebarField />}
-            <PanelField />
-            <PageField page="overview" label={m.nav_overview()} />
-            <PageField page="plan" label={m.nav_plan()} />
-            <PageField page="savings" label={m.nav_savings()} />
-            <PageField page="analytics" label={m.nav_breakdown()} />
-            <PageField page="trends" label={m.nav_trends()} />
+            {screens.map(({ id, label }) =>
+              id === "transactions" ? null : <PageField key={id} page={id} label={label} />,
+            )}
           </FieldGroup>
         </CardContent>
       </Card>
     </>
   );
 }
-
-const SidebarField = () => (
-  <PartsField label={m.settings_layout_sidebar()} layout={useSidebarParts()} />
-);
-
-const PanelField = () => <PartsField label={m.accounts_title()} layout={usePanelParts()} />;
 
 function PageField({ page, label }: { page: BlockPage; label: string }) {
   const [arranging, setArranging] = useState(false);

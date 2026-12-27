@@ -64,6 +64,7 @@ import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { groupByDay } from "#/lib/day-groups.ts";
 import { analyticsRange, monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
 import { comparisons } from "#/lib/compare.ts";
+import { includeCreditPayments } from "#/lib/device-preferences.ts";
 import { formatDay, formatMonth, formatShortDate, formatMonthInText } from "#/lib/format-date.ts";
 import { formatChange } from "#/lib/format-percent.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
@@ -215,7 +216,8 @@ function Month({
   filtered: boolean;
 }) {
   const search = route.useSearch();
-  const { day, to, open, series, compare, creditPayments } = search;
+  const { day, to, open, series, compare } = search;
+  const creditPayments = useSelector(includeCreditPayments.atom);
   const creditPaymentsLabel = useId();
   // the days picked on the chart: one, a range, or none
   const last = to ?? day;
@@ -547,13 +549,8 @@ function Month({
                       <Switch
                         size="sm"
                         aria-labelledby={creditPaymentsLabel}
-                        checked={creditPayments === true}
-                        onCheckedChange={(checked) =>
-                          void navigate({
-                            search: (prev) => ({ ...prev, creditPayments: checked || undefined }),
-                            replace: true,
-                          })
-                        }
+                        checked={creditPayments}
+                        onCheckedChange={includeCreditPayments.set}
                       />
                       <span id={creditPaymentsLabel}>{m.overview_include_credit_payments()}</span>
                     </Label>

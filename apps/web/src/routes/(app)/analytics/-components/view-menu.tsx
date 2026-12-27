@@ -12,6 +12,7 @@ import {
 import { Button } from "#/components/ui/button.tsx";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -19,15 +20,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu.tsx";
+import { includeCreditPayments } from "#/lib/device-preferences.ts";
 import type { PeriodUnit } from "#/lib/month.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { BREAKDOWN_CHARTS, BREAKDOWN_GROUPINGS } from "../-lib/view.ts";
 
-// How the breakdown is drawn and what it is grouped by (DESIGN.md, Breakdown): two choices that
-// change the picture, not the figures, so they share one compact menu instead of two rows of
-// switches, in the header of the chart's card. The trigger names both ("Donut · Categories"); the
-// menu is two radio groups.
+// The trigger names the chart and grouping. Expenses also offer the shared repayment switch.
 
 type Chart = (typeof BREAKDOWN_CHARTS)[number];
 type Grouping = (typeof BREAKDOWN_GROUPINGS)[number];
@@ -48,6 +47,7 @@ export function ViewMenu({
   chart,
   by,
   unit,
+  creditPayments,
   onChartChange,
   onGroupingChange,
   className,
@@ -55,6 +55,7 @@ export function ViewMenu({
   chart: Chart;
   by: Grouping;
   unit: PeriodUnit;
+  creditPayments?: boolean;
   onChartChange: (chart: Chart) => void;
   onGroupingChange: (by: Grouping) => void;
   className?: string;
@@ -111,6 +112,18 @@ export function ViewMenu({
             );
           })}
         </DropdownMenuRadioGroup>
+        {creditPayments !== undefined && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuCheckboxItem
+              variant="box"
+              checked={creditPayments}
+              onCheckedChange={includeCreditPayments.set}
+            >
+              {m.overview_include_credit_payments()}
+            </DropdownMenuCheckboxItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

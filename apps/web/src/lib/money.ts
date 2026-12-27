@@ -468,11 +468,12 @@ const MINUS = "−";
 /** DESIGN.md: a space groups thousands in every locale; no-break so an amount never wraps. */
 const GROUP = "\u00a0";
 
-/**
- * Instruments whose unit is not what their code says. ZenMoney's BTC counts micro-bitcoin (its own apps show µBTC),
- * so its amounts are labelled as such; the rate side is in `#/lib/rates`.
- */
-const UNIT_LABELS: Readonly<Record<string, string>> = { BTC: "µBTC" };
+const UNIT_LABELS: Readonly<Record<string, string>> = {
+  // ZenMoney counts micro-bitcoin. The rate side is in `#/lib/rates`.
+  BTC: "µBTC",
+  // Intl returns U+20C0, missing from Inter and some system fallback fonts.
+  KGS: "KGS",
+};
 
 const formatters = new Map<string, Intl.NumberFormat>();
 

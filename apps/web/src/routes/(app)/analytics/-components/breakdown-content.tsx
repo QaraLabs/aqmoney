@@ -13,8 +13,9 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/componen
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
-import { monthBreakdown, monthStrip, periodTotals } from "#/lib/breakdown.ts";
+import { monthBreakdown } from "#/lib/breakdown.ts";
 import { comparisons, sameDays, TYPICAL_MONTHS } from "#/lib/compare.ts";
+import { includeCreditPayments } from "#/lib/device-preferences.ts";
 import { formatChange } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import {
@@ -53,6 +54,9 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const selected = unitStart(month, unit);
   const kind = search.kind ?? "expense";
   const optional = kind === "expense" && search.optional === true;
+  const creditPayments = useSelector(includeCreditPayments.atom);
+  const canIncludePayments = kind === "expense" && !optional;
+  const withPayments = canIncludePayments && creditPayments;
   const by = search.by ?? "category";
   const chart = search.chart ?? "donut";
   const [focusedGroup, setFocusedGroup] = useState<string | null>(null);
@@ -97,21 +101,18 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const days = compared?.days;
   const data = useMemo(() => {
     if (!transactions) return null;
+    const options = { optional, unit, includeCreditPayments: withPayments };
     const monthsOf = (list: typeof transactions) =>
       Array.from({ length: count }, (_, i) =>
-        monthBreakdown(list, shiftUnit(first, i, unit), kind, by, ctx, { optional, unit }),
+        monthBreakdown(list, shiftUnit(first, i, unit), kind, by, ctx, options),
       );
     const months = monthsOf(transactions);
     return {
       breakdown: monthBreakdown(transactions, month, kind, by, ctx, {
+        ...options,
         largestLimit: 20,
-        optional,
-        unit,
         compare: compared?.ranges ?? [],
       }),
-      // every line's total in the base, for What changed: lines with nothing this month too
-      compared: periodTotals(transactions, compared?.ranges ?? [], kind, by, ctx, optional).byKey,
-      strip: monthStrip(transactions, last, kind, ctx, { optional, count, unit }),
       // whole periods for the strip and the trend chart
       months,
       // What changed's six periods: while the period runs, each earlier one cut to the same days, so
@@ -127,9 +128,9 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
     kind,
     by,
     ctx,
-    last,
     first,
     optional,
+    withPayments,
     compared,
     days,
     startDay,
@@ -145,7 +146,9 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
       ? m.overview_income()
       : optional
         ? m.analytics_optional_expenses()
-        : m.overview_expenses();
+        : withPayments
+          ? m.overview_expenses_with_credit()
+          : m.overview_expenses();
   const byId = new Map((transactions ?? []).map((t) => [t.id, t]));
   const range = unitRange(month, unit, startDay);
   // periods before the ledger's first are not zeros: averages and shapes leave them out
@@ -180,7 +183,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
           )}
         </div>
         <MonthStrip
-          strip={data.strip}
+          strip={data.months}
           unit={unit}
           selected={selected}
           tone={tone}
@@ -192,17 +195,17 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
     chart: (
       <>
         <CardHeader className="items-center">
-          <CardTitle className="min-w-0 truncate">
+          <CardTitle className="min-w-0 text-balance">
             {by === "category"
               ? m.analytics_by_category_title({ kind: title })
               : m.analytics_by_payee_title({ kind: title })}
           </CardTitle>
-          {/* it changes only this card, so it lives here, the same in every chart type */}
           <CardAction className="self-center">
             <ViewMenu
               chart={chart}
               by={by}
               unit={unit}
+              creditPayments={canIncludePayments ? creditPayments : undefined}
               onChartChange={(next) => set({ chart: next === "donut" ? undefined : next })}
               onGroupingChange={(next) => set({ by: next === "category" ? undefined : next })}
             />
@@ -240,7 +243,6 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
         months={data.changes.filter((b) => since === undefined || b.month >= since)}
         selected={selected}
         breakdown={b}
-        compared={data.compared}
         sameDays={days !== undefined}
         comparedName={comparedName(month, compared, locale)}
         selectedGroup={focusedGroup}

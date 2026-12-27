@@ -16,7 +16,6 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { BreakdownGroup, MonthBreakdown } from "#/lib/breakdown.ts";
 import { formatChange } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import type { Money } from "#/lib/money.ts";
 import type { Month } from "#/lib/month.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -45,7 +44,6 @@ export function MonthChanges({
   months,
   selected,
   breakdown: b,
-  compared,
   comparedName,
   sameDays,
   selectedGroup,
@@ -57,8 +55,6 @@ export function MonthChanges({
   selected: Month;
   /** The chosen month's breakdown, which names and colours the lines. */
   breakdown: MonthBreakdown;
-  /** Each line's total in what the month is compared with (`periodTotals`). */
-  compared: ReadonlyMap<string, Money>;
   /** That base as the title names it: "November", "a typical month". */
   comparedName: string;
   /** The months are cut to the days the running month has had (`sameDays`), as the caption says. */
@@ -69,7 +65,7 @@ export function MonthChanges({
   ledger: Ledger;
 }) {
   const locale = useSelector(localeAtom);
-  const trends = lineTrends(months, selected, compared);
+  const trends = lineTrends(months, selected, b.previousByKey);
   const sections = TREND_PATTERNS.map((pattern) => ({
     pattern,
     lines: trends.filter((t) => t.pattern === pattern),

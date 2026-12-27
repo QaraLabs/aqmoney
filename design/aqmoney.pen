@@ -112451,6 +112451,206 @@
         },
         {
           "type": "frame",
+          "id": "preftrack",
+          "name": "Track · Settings",
+          "x": 0,
+          "y": 18214,
+          "gap": 80,
+          "children": [
+            {
+              "type": "frame",
+              "id": "payoptions",
+              "name": "Layout · Reports and transactions",
+              "width": 640,
+              "layout": "vertical",
+              "fill": "$surface",
+              "padding": 32,
+              "gap": 8,
+              "cornerRadius": 12,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "payheading",
+                  "content": "Reports and transactions",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "frame",
+                  "id": "payrow",
+                  "name": "Include repayments",
+                  "width": "fill_container",
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "payrowlbl",
+                      "content": "Include repayments",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "paytrack",
+                      "name": "On",
+                      "width": 36,
+                      "height": 20,
+                      "layout": "none",
+                      "fill": "$brand",
+                      "cornerRadius": 10,
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "paythumb",
+                          "x": 18,
+                          "y": 2,
+                          "width": 16,
+                          "height": 16,
+                          "fill": "$on-primary"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "payhint",
+                  "content": "Show loan and credit card repayments separately in Overview and Breakdown.",
+                  "fill": "$on-surface-variant",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 13,
+                  "fontWeight": "400"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "rateoptions",
+              "name": "Currency and month · Exchange rates",
+              "width": 680,
+              "layout": "vertical",
+              "fill": "$surface",
+              "padding": 32,
+              "gap": 8,
+              "cornerRadius": 12,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "rateheading",
+                  "content": "Exchange rates",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500"
+                },
+                {
+                  "type": "text",
+                  "id": "ratelist",
+                  "content": "Currencies used in your accounts and transactions, plus common currencies in Kazakhstan.",
+                  "fill": "$on-surface-variant",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 13,
+                  "fontWeight": "400"
+                },
+                {
+                  "type": "frame",
+                  "id": "rateusd",
+                  "name": "1 $ = 453.01 ₸",
+                  "width": "fill_container",
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "rateusdlbl",
+                      "content": "1 $ = 453.01 ₸",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "text",
+                      "id": "rateusddate",
+                      "content": "26 December 2026",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 13,
+                      "fontWeight": "400"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "rateeur",
+                  "name": "1 € = 491.84 ₸",
+                  "width": "fill_container",
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "rateeurlbl",
+                      "content": "1 € = 491.84 ₸",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "text",
+                      "id": "rateeurdate",
+                      "content": "26 December 2026",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 13,
+                      "fontWeight": "400"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "raterub",
+                  "name": "1 ₽ = 5.63 ₸",
+                  "width": "fill_container",
+                  "height": 40,
+                  "alignItems": "center",
+                  "justifyContent": "space_between",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "raterublbl",
+                      "content": "1 ₽ = 5.63 ₸",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "text",
+                      "id": "raterubdate",
+                      "content": "26 December 2026",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 13,
+                      "fontWeight": "400"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
           "id": "wytrack",
           "x": 0,
           "y": 17214,

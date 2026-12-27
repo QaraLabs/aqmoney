@@ -158,3 +158,31 @@ it("shows credit repayments separately when requested and excludes other transfe
   });
   expect(combined.groups[1]?.share).toBe(0.4);
 });
+
+it("keeps repayments in the same total across groupings and comparison periods", () => {
+  const { card, loan } = demoIds.account;
+  const payment = {
+    ...salary("payment", 120, null),
+    incomeAccount: loan,
+    outcomeAccount: card,
+    outcome: 120,
+    tag: [demoIds.tag.cafe],
+  };
+  const rows = [
+    payment,
+    { ...payment, id: "prior", date: "2026-09-10" },
+    { ...payment, id: "purchase", incomeAccount: card, income: 0, outcome: 60 },
+  ];
+  const options = { includeCreditPayments: true };
+  for (const by of ["category", "payee"] as const) {
+    const report = monthBreakdown(rows, OCT, "expense", by, ctx, options);
+    expect(report.total).toEqual(money(180, KZT));
+    expect(report.previous).toEqual(money(120, KZT));
+    expect(report.previousByKey.get(CREDIT_PAYMENTS_KEY)).toEqual(money(120, KZT));
+    expect(report.largest[0]).toMatchObject({ id: "payment", groupKey: CREDIT_PAYMENTS_KEY });
+    const optional = monthBreakdown(rows, OCT, "expense", by, ctx, { ...options, optional: true });
+    expect(optional.total).toEqual(money(60, KZT));
+    expect(optional.previous).toEqual(money(0, KZT));
+    expect(monthBreakdown(rows, OCT, "income", by, ctx, options).total).toEqual(money(0, KZT));
+  }
+});

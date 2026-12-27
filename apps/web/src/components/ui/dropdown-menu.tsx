@@ -235,8 +235,8 @@ function DropdownMenuCheckboxItem({
         className,
       )}
       checked={checked}
-      // the box shows the third state; the row says it to a screen reader
-      aria-checked={indeterminate ? "mixed" : undefined}
+      // Let Base UI announce checked and unchecked. Only the mixed state needs an override.
+      {...(indeterminate && { "aria-checked": "mixed" })}
       {...props}
     >
       {variant === "box" ? (

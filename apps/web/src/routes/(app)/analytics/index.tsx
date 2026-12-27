@@ -13,8 +13,8 @@ import { TREND_RANGES } from "../trends/-lib/view.ts";
 import { BreakdownPage } from "./-components/breakdown-page.tsx";
 import { BREAKDOWN_CHARTS, BREAKDOWN_GROUPINGS, BREAKDOWN_KINDS } from "./-lib/view.ts";
 
-// Breakdown (DESIGN.md, Breakdown): every choice on it is in the URL, so a view can be shared and
-// comes back on reload. `month` anchors the period whatever its `unit`: a quarter or a year is the
+// Breakdown keeps the view in the URL and shares the repayment preference with Overview.
+// `month` anchors the period whatever its `unit`: a quarter or a year is the
 // one that month falls in, so going back to months lands on it. Without them: this month's expenses by category as a donut.
 //
 // Breakdown and Trends were once tabs of one Analytics page, `?tab=trends`. Such a link still
