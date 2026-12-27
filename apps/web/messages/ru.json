@@ -202,6 +202,7 @@
   "account_edit": "Редактировать счёт",
   "account_edit_named": "Редактировать счёт «{account}»",
   "account_name": "Название счёта",
+  "account_bank_deposits": "Вклады · {bank}",
   "account_currencies_show": "Валюты счёта «{account}»",
   "account_currencies_description": "Отмеченные счета станут частью этого. В других приложениях они останутся отдельными, с названиями вида «{example}».",
   "account_currencies": "Другие валюты этого счёта",
