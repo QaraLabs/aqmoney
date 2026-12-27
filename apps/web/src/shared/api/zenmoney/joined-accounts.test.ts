@@ -18,14 +18,14 @@ const account = (id: string, title: string, instrument: number, more: Partial<Ac
 const code = (a: Account) => ({ [KZT]: "KZT", [USD]: "USD", [EUR]: "EUR" })[a.instrument] ?? "";
 
 const card = account("card", "Super Card", KZT);
-const usd = account("usd", "Super Card · USD", USD);
+const usd = account("usd", "Super Card - USD", USD);
 const eur = account("eur", "Super Card · EUR", EUR);
 
 describe("joinAccounts", () => {
-  it("reads one account in several currencies out of the names, the main one first", () => {
+  it("groups both separators together and puts the main currency first", () => {
     const joined = joinAccounts([usd, card, eur]);
     expect(joined.get("usd")?.main).toBe(card);
-    expect(joined.get("card")?.accounts).toEqual([card, eur, usd]);
+    expect(joined.get("card")?.accounts).toEqual([card, usd, eur]);
     expect(shownAccounts([usd, card, eur], joined)).toEqual([card]);
   });
 
@@ -62,13 +62,13 @@ describe("joinedRows", () => {
 
   it("names what is joined after the account and gives it the account's settings", () => {
     const rows = joinedRows({ ...card, title: "Freedom" }, [card], [bank], code);
-    expect(rows.map((a) => a.title)).toEqual(["Freedom", "Freedom · USD"]);
+    expect(rows.map((a) => a.title)).toEqual(["Freedom", "Freedom - USD"]);
     expect(rows[1]).toMatchObject({ id: "bank", inBalance: card.inBalance, role: card.role });
     expect(joinAccounts(rows).get("bank")?.main.id).toBe("card");
   });
 
   it("lets go of an account that is taken out", () => {
-    const rows = joinedRows(card, [card, eur, usd], [eur], code);
+    const rows = joinedRows(card, [card, usd, eur], [eur], code);
     expect(rows.find((a) => a.id === "usd")?.title).toBe("Super Card USD");
     expect(
       joinAccounts(rows)

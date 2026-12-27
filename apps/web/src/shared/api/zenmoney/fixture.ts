@@ -887,7 +887,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     account({
       id: A.usdCard,
       type: "ccard",
-      title: "Freedom Card · USD",
+      title: "Freedom Card - USD",
       instrument: USD,
       company: FREEDOM,
       syncID: ["7310"],

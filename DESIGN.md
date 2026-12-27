@@ -236,7 +236,7 @@ A sidebar and a page share the viewport.
   opens the account editor for its name, bank logo or symbol, inclusion
   in Balance, savings flag where applicable, and archive status.
   A card that holds several currencies is one account everywhere, though ZenMoney keeps an account
-  per currency: "Super Card" and "Super Card · USD", joined by those names, so it is the same on
+  per currency: "Super Card" and "Super Card - USD", joined by those names, so it is the same on
   every device and with any server. "Other currencies of this account" in the editor joins and
   separates them, and the name, Balance, savings and archive settings apply to all. Its row shows
   the total in its main currency, with the rate date in the tooltip when something was converted.
