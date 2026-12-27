@@ -1063,7 +1063,8 @@ longer. Narrow lists put percentages under amounts. The title opens Breakdown fo
 month, filters and comparison. In the card menu, "Include repayments" adds one neutral slice and row for
 transfers into loans and cards with a credit limit. Its total and shares include those payments.
 The checkbox starts off. Overview, Breakdown and Settings → Layout share the choice, saved on
-this device and synced with Layout. The month's expense figure and daily spending stay separate.
+this device and synced with Layout. The month's expense figure and its comparison include
+repayments when the checkbox is on. Daily spending counts expenses alone.
 
 **Spending by day.** Off until the reader turns it on in the page's menu. One line, the running total of expenses, over a dashed one for the comparison once the
 reader picks a base. The period legend sits above the plot. Category toggles sit below the plot. The line stops at today, its end a filled

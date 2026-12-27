@@ -403,13 +403,13 @@ function Month({
   ]);
   const expensesWithCredit = useMemo(
     () =>
-      creditPayments && actual
-        ? monthBreakdown(actual, month, "expense", "category", analytics, {
+      creditPayments && actual && earlier
+        ? monthBreakdown([...actual, ...earlier], month, "expense", "category", analytics, {
             includeCreditPayments: true,
-            compare: [],
+            compare: compared?.ranges ?? [],
           })
         : null,
-    [creditPayments, actual, month, analytics],
+    [creditPayments, actual, earlier, month, analytics, compared],
   );
   // The categories to draw beside the month's line: every one the month or its base spent on,
   // this month's largest first, and the lines of those picked. Uncategorised spending is not one.
@@ -516,7 +516,7 @@ function Month({
                       undefined,
                       m.overview_expenses(),
                       m.overview_expenses_by(),
-                      summary.expenses,
+                      expensesWithCredit ?? summary.expenses,
                     ],
                   ] as const
                 )
