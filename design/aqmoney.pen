@@ -51701,7 +51701,7 @@
               "type": "frame",
               "id": "ymTfw",
               "name": "Analytics, trends",
-              "context": "AppShell - div",
+              "context": "Forecast shows monthly balance and savings against loans. Show the average monthly change including plans and repayments. Below the figures, explain which months supply other income and expenses, or say that only plans are available.",
               "theme": {
                 "mode": "dark"
               },

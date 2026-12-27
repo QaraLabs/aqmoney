@@ -254,7 +254,7 @@ function TrendsContent({
   const all = useMemo(() => [...ledger.accountsById.values()], [ledger]);
   const [offGroups, setOffGroups] = useState<ReadonlySet<AccountGroup>>(new Set());
 
-  const markers = useReminderMarkers({ from: today }).data;
+  const markers = useReminderMarkers().data;
   const reminders = useReminders().data;
   const loansHidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("loans"));
   const { from, to } = range;
@@ -277,16 +277,13 @@ function TrendsContent({
     all: everything,
     transactions,
     ctx,
-  } = useAnalyticsData(ledger, base, ratesFrom, months.at(-1) ?? now, today, filters);
+  } = useAnalyticsData(ledger, base, ratesFrom, now, today, filters);
 
   const data = useMemo(() => {
     if (!everything || !transactions) return null;
     // the complete months runway and the forecast both average over
-    const average = cashflowByMonth(
-      everything,
-      runwayMonths(now, firstDatedDay(everything), startDay),
-      ctx,
-    );
+    const completeMonths = runwayMonths(now, firstDatedDay(everything), startDay);
+    const average = cashflowByMonth(everything, completeMonths, ctx);
     const inPeriod = transactions.filter((t) => t.date >= from && t.date < to);
     // the change is counted from the evening before the first day, so a week shows that week's
     const before = shiftDate(from, -1);
@@ -302,7 +299,7 @@ function TrendsContent({
       worth: netWorthByMonth(all, everything, months, ctx.rates, end, startDay),
       flows: cashflowByMonth(inPeriod, months, ctx),
       history: balanceHistoryRows(all, everything, { from, to }, ctx.rates),
-      average,
+      completeMonths,
       runway: runwayOf(all, ledger.currency, ledger.instruments, average),
     };
   }, [everything, transactions, all, months, ctx, from, to, end, startDay, now, ledger]);
@@ -314,18 +311,17 @@ function TrendsContent({
 
   const forecast = useMemo(
     () =>
-      data && reminders
-        ? forecastOf(
-            all,
+      tab === "ahead" && data && everything && markers && reminders
+        ? forecastOf({
+            ctx,
+            transactions: everything,
+            markers,
             reminders,
-            ledger.currency,
-            ledger.instruments,
-            data.average,
-            today,
-            FORECAST_AHEAD[ahead],
-          )
+            history: data.completeMonths,
+            months: FORECAST_AHEAD[ahead],
+          })
         : null,
-    [data, reminders, all, ledger, today, ahead],
+    [tab, data, everything, markers, reminders, ctx, ahead],
   );
 
   if (!data) return <TrendsSkeleton />;

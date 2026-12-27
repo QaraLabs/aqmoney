@@ -1131,6 +1131,18 @@ by the average month's expenses over the last 12 complete months (no transfers, 
 debts), whatever the period. Its tooltip gives both inputs and the months averaged. It is left out
 until a whole month has been recorded, and is dots while cards and accounts or savings are hidden.
 
+Forecast starts with today's balance and open savings, with loans shown separately. Each monthly
+point includes outstanding plans through that day, including missed payments at the first step.
+Saved dates and amounts take precedence over a recurring rule. Skipped and recorded payments stay
+out. A transfer within balance and savings leaves their total unchanged. A loan repayment reduces
+the debt and what is available to spend, stopping when the loan is paid off.
+
+For other income and expenses, use the same complete months as runway. Leave out transactions
+linked to plans and matching regular payments from before they were linked. With no complete month,
+show plans alone. Give the averaging period under the figures. The monthly change is the average
+change in balance and savings over the chosen horizon, including repayments. Mark the first month
+when they cover the loans, as a later expense can take them back below the amount owed.
+
 ### Year Wrapped
 
 The year as a short run of full-screen cards, one finding each, over the app (`/wrapped`, `year` in
