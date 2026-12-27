@@ -14,6 +14,7 @@ import { localeAtom } from "#/lib/locale.ts";
 import { convertAtRate, quoteAtRate, SCALE, type CurrencyInfo, type Money } from "#/lib/money.ts";
 import { noteOf, type RateQuote } from "#/lib/rates.ts";
 import type { TransactionFilters } from "#/lib/transaction-filters.ts";
+import { shownTitle } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import {
@@ -431,8 +432,7 @@ function TransferLine({
   hidden: boolean;
 }) {
   const locale = useSelector(localeAtom);
-  const title = (id: string | null) =>
-    (id === null ? undefined : ledger.accountsById.get(id)?.title) ?? m.tx_unknown_account();
+  const title = (id: string | null) => shownTitle(id, ledger) ?? m.tx_unknown_account();
   const { transaction: tx } = t;
   return (
     <Row

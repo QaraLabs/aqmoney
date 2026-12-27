@@ -11,6 +11,7 @@ import {
   type Valued,
 } from "#/lib/rates.ts";
 import { accountGroup, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { joinAccounts, shownAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import type { AnalyticsContext } from "#/lib/breakdown.ts";
@@ -78,7 +79,7 @@ export interface BalanceRow {
   readonly kind: "group" | "account";
   readonly group: AccountGroup;
   readonly account: Account | null;
-  /** Native balance per day; null for an overall row, which mixes currencies. */
+  /** Native balance per day; null for a row that mixes currencies: an overall one, an account in several. */
   readonly native: readonly Money[] | null;
   /** Converted value per day, aligned with `dates`. */
   readonly values: readonly Money[];
@@ -108,7 +109,8 @@ export interface BalanceHistoryRows {
  * Daily balances for `from`..`to` (exclusive `to`), one block per group as the accounts panel
  * groups them (`accountGroup`). An account whose balance is zero all period (typically archived) is
  * left out; an archived one that held something stays, and its row carries the account, so the
- * label can say so. A group with no account left has no block: loans show only when a loan was open.
+ * label can say so. A group with no account left has no block: loans show only when a loan was open. An account joined
+ * from several currencies is one row.
  */
 export function balanceHistoryRows(
   accounts: readonly Account[],
@@ -141,9 +143,33 @@ export function balanceHistoryRows(
     ];
   });
   const last = (r: BalanceRow) => r.values.at(-1)?.units ?? 0;
+  const together = (parts: readonly BalanceRow[]) => ({
+    native: null,
+    values: dates.map((_, i) =>
+      sumMoney(
+        rates.base,
+        parts.map((r) => r.values[i] ?? zero),
+      ),
+    ),
+    rates: noteOf(parts.map((r) => r.rates)),
+  });
+
+  const joined = joinAccounts(tracked);
+  const byAccount = new Map<Account, (typeof rows)[number][]>();
+  for (const row of rows) {
+    if (!row.account) continue;
+    const shown = shownAccount(row.account, joined);
+    byAccount.set(shown, [...(byAccount.get(shown) ?? []), row]);
+  }
+  const shownRows = [...byAccount].flatMap(([account, parts]) => {
+    const [first, ...others] = parts;
+    if (!first) return [];
+    const row = { ...first, key: account.id, account };
+    return others.length === 0 ? [row] : [{ ...row, ...together(parts) }];
+  });
 
   const blocks = BALANCE_GROUPS.flatMap((group): BalanceBlock[] => {
-    const members = rows
+    const members = shownRows
       .filter((r) => r.group === group)
       .sort(
         (a, b) =>
@@ -155,14 +181,7 @@ export function balanceHistoryRows(
       kind: "group",
       group,
       account: null,
-      native: null,
-      values: dates.map((_, i) =>
-        sumMoney(
-          rates.base,
-          members.map((r) => r.values[i] ?? zero),
-        ),
-      ),
-      rates: noteOf(members.map((r) => r.rates)),
+      ...together(members),
     };
     return [{ group, overall, accounts: members }];
   });

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import type { CurrencyInfo, InstrumentId } from "#/lib/money.ts";
 import { useAccounts, type Account } from "#/shared/api/zenmoney/accounts.ts";
+import { joinAccounts, type JoinedAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { useInstruments, type Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useMerchants, type Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import { useSyncStatus, type SyncError } from "#/shared/api/zenmoney/sync.ts";
@@ -23,6 +24,8 @@ export interface Ledger {
   readonly accounts: readonly Account[];
   /** Every account, archived too, for the names on old transactions. */
   readonly accountsById: ReadonlyMap<string, Account>;
+  /** Accounts in several currencies the reader sees as one. */
+  readonly joined: JoinedAccounts;
   readonly tags: readonly Tag[];
   readonly tagsById: ReadonlyMap<string, Tag>;
   readonly merchants: readonly Merchant[];
@@ -59,6 +62,7 @@ export function useLedger(): LedgerState {
       instruments,
       accounts: allAccounts.filter((a) => !a.archive),
       accountsById: new Map(allAccounts.map((a) => [a.id, a])),
+      joined: joinAccounts(allAccounts),
       tags,
       tagsById: new Map(tags.map((t) => [t.id, t])),
       merchants,

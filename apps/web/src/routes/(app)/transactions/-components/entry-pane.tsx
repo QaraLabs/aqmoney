@@ -14,7 +14,7 @@ const route = getRouteApi("/(app)/transactions/");
 export function EntryPane({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const { open, copy, kind } = search;
-  const account = soleAccount(search);
+  const account = soleAccount(search, ledger.joined);
   const navigate = route.useNavigate();
   const pane = useRef<HTMLDivElement>(null);
   // a new key per saved transaction starts the next one afresh

@@ -35,12 +35,14 @@ import {
   setGroupHidden,
 } from "#/lib/device-preferences.ts";
 import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
+import { currencyName } from "#/lib/currency-name.ts";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { selectAccount } from "#/lib/transaction-filters.ts";
 import { hideGroupShortcut, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
 import { otherHolder, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { shownAccounts, type JoinedAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { userName } from "#/shared/api/zenmoney/user.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { roundUnits, SCALE, type Money } from "#/lib/money.ts";
@@ -49,6 +51,7 @@ import { m } from "#/shared/i18n/messages.js";
 import {
   balanceOf,
   debtFilters,
+  joinedBalance,
   outOfBalance,
   type Debt,
   type Debts,
@@ -234,17 +237,14 @@ function PanelContent({
                   <DebtRows ledger={ledger} debts={debts} hidden={secret} onSelect={onSelect} />
                 ) : (
                   <>
-                    {group.accounts.map((account) => (
-                      <AccountRow
-                        key={account.id}
-                        account={account}
-                        ledger={ledger}
-                        savings={group.group === "savings"}
-                        history={group.group === "loans"}
-                        hidden={secret}
-                        onSelect={onSelect}
-                      />
-                    ))}
+                    <AccountRows
+                      accounts={group.accounts}
+                      ledger={ledger}
+                      savings={group.group === "savings"}
+                      history={group.group === "loans"}
+                      hidden={secret}
+                      onSelect={onSelect}
+                    />
                     {group.archived.length > 0 && (
                       <Collapsible
                         open={shown.includes(group.group)}
@@ -252,18 +252,15 @@ function PanelContent({
                         className="flex flex-col"
                       >
                         <CollapsibleContent className="flex flex-col">
-                          {group.archived.map((account) => (
-                            <AccountRow
-                              key={account.id}
-                              account={account}
-                              ledger={ledger}
-                              savings={group.group === "savings"}
-                              history={group.group === "loans"}
-                              hidden={secret}
-                              archived
-                              onSelect={onSelect}
-                            />
-                          ))}
+                          <AccountRows
+                            accounts={group.archived}
+                            ledger={ledger}
+                            savings={group.group === "savings"}
+                            history={group.group === "loans"}
+                            hidden={secret}
+                            archived
+                            onSelect={onSelect}
+                          />
                         </CollapsibleContent>
                         <ArchivedToggle open={shown.includes(group.group)} />
                       </Collapsible>
@@ -284,16 +281,7 @@ export function useUnfilteredPage(): boolean {
   return Boolean(matchRoute({ to: "/savings" }) || matchRoute({ to: "/settings", fuzzy: true }));
 }
 
-function AccountRow({
-  account,
-  ledger,
-  savings,
-  history,
-  hidden,
-  archived = false,
-  onSelect,
-}: {
-  account: Account;
+interface AccountRowProps {
   ledger: Ledger;
   savings: boolean;
   /**
@@ -305,7 +293,149 @@ function AccountRow({
   hidden: boolean;
   archived?: boolean;
   onSelect?: () => void;
+}
+
+/** A row per account, a joined one once. */
+function AccountRows({
+  accounts,
+  ...props
+}: AccountRowProps & {
+  accounts: readonly Account[];
 }) {
+  return shownAccounts(accounts, props.ledger.joined).map((account) => {
+    const whole = props.ledger.joined.get(account.id);
+    return whole ? (
+      <JoinedAccountRow key={account.id} whole={whole} {...props} />
+    ) : (
+      <AccountRow key={account.id} account={account} {...props} />
+    );
+  });
+}
+
+/**
+ * An account in several currencies: one row with all it holds in the main one, which filters by every currency at
+ * once. Its balance is the button that unfolds a row per currency, where each is read, filtered by and corrected.
+ */
+function JoinedAccountRow({
+  whole,
+  ...props
+}: AccountRowProps & {
+  whole: JoinedAccount;
+}) {
+  const { ledger, savings, hidden, archived = false, onSelect } = props;
+  const { main, accounts } = whole;
+  const { accounts: selected = [] } = useSearch({ strict: false });
+  const unfiltered = useUnfilteredPage();
+  const locale = useSelector(localeAtom);
+  const touch = useTouchPrimary();
+  const [open, setOpen] = useState(false);
+  const ids = accounts.map((account) => account.id);
+  // folded, the row stands for whichever of its currencies is selected
+  const isSelected = open
+    ? ids.every((id) => selected.includes(id))
+    : ids.some((id) => selected.includes(id));
+  const total = joinedBalance(whole, ledger.instruments);
+  const currency = ledger.currencyOf(main.instrument);
+  const own = otherHolder(main, ledger.users, ledger.user.id) === undefined;
+  const amount = (
+    <Amount
+      value={glance(total.money)}
+      currency={currency}
+      tone={total.money.units < 0 && !hidden ? "negative" : "muted"}
+      hidden={hidden}
+    />
+  );
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col">
+      <div className="group/account relative flex min-w-0">
+        <Row
+          density="compact"
+          dimmed={archived}
+          selected={isSelected}
+          aria-current={isSelected ? "true" : undefined}
+          render={
+            unfiltered ? (
+              <Link to="/transactions" search={{ accounts: ids }} onClick={onSelect} />
+            ) : (
+              <Link to="." search={(prev) => selectAccount(prev, ids)} onClick={onSelect} />
+            )
+          }
+        >
+          <AccountGlyph account={main} savings={savings} />
+          <RowContent>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <RowTitle>{main.title}</RowTitle>
+              {accounts.some(outOfBalance) && <NotInBalanceMark />}
+            </div>
+            {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
+          </RowContent>
+          {/* room for the buttons laid over it: the caret, the amount, and the pencil while it shows */}
+          <RowTrailing
+            className={cn(
+              "invisible",
+              touch
+                ? "pl-15"
+                : "pl-6 group-hover/account:pl-15 group-has-focus-visible/account:pl-15",
+            )}
+          >
+            {amount}
+          </RowTrailing>
+        </Row>
+        <div className="absolute inset-y-0 -right-0.5 flex items-center">
+          {own && (
+            <AccountEditDialog
+              account={main}
+              ledger={ledger}
+              className={cn(
+                "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
+                !touch &&
+                  "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
+              )}
+            />
+          )}
+          <Tooltip>
+            <TooltipTrigger
+              render={<CollapsibleTrigger render={<Button variant="ghost" size="sm" />} />}
+            >
+              <span className="sr-only">{m.account_currencies_show({ account: main.title })}</span>
+              <CaretDownIcon className="text-muted-foreground transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
+              <span className="type-body">{amount}</span>
+            </TooltipTrigger>
+            <TooltipContent>
+              {total.rateDate === null
+                ? m.account_currencies_show({ account: main.title })
+                : m.accounts_strip_rate({
+                    currency: currency.shortTitle,
+                    date: formatDate(total.rateDate, locale),
+                  })}
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      </div>
+      <CollapsibleContent className="flex flex-col">
+        {accounts.map((account) => (
+          <AccountRow key={account.id} account={account} side {...props} />
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+function AccountRow({
+  account,
+  side = false,
+  ledger,
+  savings,
+  history,
+  hidden,
+  archived = false,
+  onSelect,
+}: AccountRowProps & {
+  account: Account;
+  /** One currency of a joined account, under its row: named by the currency, edited with the whole. */
+  side?: boolean;
+}) {
+  const locale = useSelector(localeAtom);
   const { accounts: selected } = useSearch({ strict: false });
   const value = balanceOf(account);
   const isSelected = selected?.includes(account.id) ?? false;
@@ -315,6 +445,8 @@ function AccountRow({
   // another member's personal account is theirs: the server sends its name and nothing to change
   const holder = otherHolder(account, ledger.users, ledger.user.id);
   const holderName = ledger.users.find((user) => user.id === holder);
+  const instrument = ledger.instruments.get(account.instrument);
+  const name = side && instrument ? currencyName(instrument, locale) : account.title;
   // hidden dots stay private, and an archived account is closed
   const editableBalance = !hidden && !archived && holder === undefined;
   const amount = (
@@ -335,17 +467,25 @@ function AccountRow({
         unfiltered || (history && !isSelected) ? (
           <Link to="/transactions" search={{ accounts: [account.id] }} onClick={onSelect} />
         ) : (
-          <Link to="." search={(prev) => selectAccount(prev, account.id)} onClick={onSelect} />
+          <Link to="." search={(prev) => selectAccount(prev, [account.id])} onClick={onSelect} />
         )
       }
     >
-      <AccountGlyph account={account} savings={savings} />
+      {side ? (
+        <span className="flex size-chip-sm shrink-0 items-center justify-center type-label text-muted-foreground">
+          {ledger.currencyOf(account.instrument).shortTitle}
+        </span>
+      ) : (
+        <AccountGlyph account={account} savings={savings} />
+      )}
       <RowContent>
         <div className="flex min-w-0 items-center gap-1.5">
-          <RowTitle>{account.title}</RowTitle>
+          <RowTitle className={cn(side && "text-muted-foreground first-letter:uppercase")}>
+            {name}
+          </RowTitle>
           {outOfBalance(account) && <NotInBalanceMark />}
         </div>
-        {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
+        {archived && !side && <RowDescription>{m.accounts_archived()}</RowDescription>}
         {holderName && (
           <RowDescription>{m.account_personal_mark({ name: userName(holderName) })}</RowDescription>
         )}
@@ -354,7 +494,8 @@ function AccountRow({
       <RowTrailing
         className={cn(
           editableBalance && "invisible",
-          touch ? "pl-9" : "group-hover/account:pl-9 group-has-focus-visible/account:pl-9",
+          !side &&
+            (touch ? "pl-9" : "group-hover/account:pl-9 group-has-focus-visible/account:pl-9"),
         )}
       >
         {amount}
@@ -367,14 +508,17 @@ function AccountRow({
     <div className="group/account relative flex min-w-0">
       {row}
       <div className="absolute inset-y-0 -right-0.5 flex items-center">
-        <AccountEditDialog
-          account={account}
-          className={cn(
-            "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
-            !touch &&
-              "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
-          )}
-        />
+        {!side && (
+          <AccountEditDialog
+            account={account}
+            ledger={ledger}
+            className={cn(
+              "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
+              !touch &&
+                "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
+            )}
+          />
+        )}
         {editableBalance ? (
           <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
             <span className="sr-only">{m.balance_update({ account: account.title })}</span>

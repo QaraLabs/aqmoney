@@ -13,8 +13,8 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { exceptLabels, fieldInfo, flagLabels } from "../lib/fields.ts";
-import { accountLabel, categoryLabel, typeLabel } from "../lib/filter-labels.ts";
-import { toggleValue } from "../lib/filter-values.ts";
+import { accountEntries, categoryLabel, typeLabel } from "../lib/filter-labels.ts";
+import { pressAccount, toggleValue } from "../lib/filter-values.ts";
 import {
   EXCLUDE_KEYS,
   FLAG_FIELDS,
@@ -103,40 +103,52 @@ export function FilterChips({
 }
 
 function chipsOf({ fields, values, open }: Filters, ledger: Ledger): Chip[] {
-  const labels: Record<ValueField, (value: string) => string> = {
-    accounts: (id) => accountLabel(id, ledger),
+  const labels: Record<Exclude<ValueField, "accounts" | "types">, (value: string) => string> = {
     categories: (id) => categoryLabel(id, ledger),
     payees: (name) => name,
-    types: () => "",
   };
-  const valueChips = VALUE_FIELDS.filter((field) => fields.includes(field)).flatMap((field) => {
-    const edit = () => open(field);
-    if (field === "types")
-      return (values.types ?? []).map((type) => ({
-        key: `types:${type}`,
-        field: fieldInfo.types.label(),
-        label: typeLabel(type),
+  const valueChips = VALUE_FIELDS.filter((field) => fields.includes(field)).flatMap(
+    (field): Chip[] => {
+      const edit = () => open(field);
+      if (field === "types")
+        return (values.types ?? []).map((type) => ({
+          key: `types:${type}`,
+          field: fieldInfo.types.label(),
+          label: typeLabel(type),
+          edit,
+          off: { types: toggleValue(values.types, type) },
+        }));
+      if (field === "accounts")
+        return [false, true].flatMap((except) =>
+          accountEntries(values[except ? EXCLUDE_KEYS[field] : field] ?? [], ledger).map(
+            ({ ids, label }) => ({
+              key: `${except ? EXCLUDE_KEYS[field] : field}:${ids[0]}`,
+              field: except ? exceptLabels[field]() : fieldInfo[field].label(),
+              label,
+              edit: () => open(field, except),
+              off: pressAccount(ids, values, except),
+            }),
+          ),
+        );
+      const kept = (values[field] ?? []).map((value) => ({
+        key: `${field}:${value}`,
+        field: fieldInfo[field].label(),
+        label: labels[field](value),
         edit,
-        off: { types: toggleValue(values.types, type) },
+        off: { [field]: toggleValue(values[field], value) },
       }));
-    const kept = (values[field] ?? []).map((value) => ({
-      key: `${field}:${value}`,
-      field: fieldInfo[field].label(),
-      label: labels[field](value),
-      edit,
-      off: { [field]: toggleValue(values[field], value) },
-    }));
-    if (!isExcludable(field)) return kept;
-    const param = EXCLUDE_KEYS[field];
-    const left = (values[param] ?? []).map((value) => ({
-      key: `${param}:${value}`,
-      field: exceptLabels[field](),
-      label: labels[field](value),
-      edit: () => open(field, true),
-      off: { [param]: toggleValue(values[param], value) },
-    }));
-    return [...kept, ...left];
-  });
+      if (!isExcludable(field)) return kept;
+      const param = EXCLUDE_KEYS[field];
+      const left = (values[param] ?? []).map((value) => ({
+        key: `${param}:${value}`,
+        field: exceptLabels[field](),
+        label: labels[field](value),
+        edit: () => open(field, true),
+        off: { [param]: toggleValue(values[param], value) },
+      }));
+      return [...kept, ...left];
+    },
+  );
   const flagChips = FLAG_FIELDS.filter((flag) => fields.includes(flag) && values[flag]).map(
     (flag) => ({
       key: flag,

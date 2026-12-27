@@ -1358,24 +1358,46 @@
                                         {
                                           "type": "text",
                                           "id": "s4BEl",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "WKbsD",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "E3kGZ",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "lWVSP",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -9585,24 +9607,46 @@
                                         {
                                           "type": "text",
                                           "id": "ODLxW",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "oD9iP",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "CFdcE",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "mpVJ8",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -17607,24 +17651,46 @@
                                         {
                                           "type": "text",
                                           "id": "jIdkA",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "RFmdD",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "3nHQr",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "Vwwz9",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -29025,24 +29091,46 @@
                                         {
                                           "type": "text",
                                           "id": "AkWC1",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "roDno",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "bDQCm",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "NJ3uB",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -36793,24 +36881,46 @@
                                         {
                                           "type": "text",
                                           "id": "NBO22",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "5JUcK",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "kHnVm",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "AC9CL",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -44571,24 +44681,46 @@
                                         {
                                           "type": "text",
                                           "id": "P5kXBx",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "3uMGo",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "nrNZG",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "xojmR",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -50774,7 +50906,7 @@
                                                             {
                                                               "type": "frame",
                                                               "id": "juJHZ",
-                                                              "name": "Freedom USD · Apple · iCloud+ 2 TB",
+                                                              "name": "Freedom Card · Apple · iCloud+ 2 TB",
                                                               "context": "RowDescription - div",
                                                               "clip": true,
                                                               "width": "fill_container",
@@ -50786,7 +50918,7 @@
                                                                   "type": "text",
                                                                   "id": "F4gj50",
                                                                   "fill": "$on-surface-variant",
-                                                                  "content": "Freedom USD · Apple · iCloud+ 2 TB",
+                                                                  "content": "Freedom Card · Apple · iCloud+ 2 TB",
                                                                   "lineHeight": 1.38,
                                                                   "fontFamily": "Inter Variable",
                                                                   "fontSize": 13,
@@ -52591,24 +52723,46 @@
                                         {
                                           "type": "text",
                                           "id": "pN0vD",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "mwEnD",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "qPhuk",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "ddrqG",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -56631,10 +56785,10 @@
                                             {
                                               "type": "text",
                                               "id": "sDPEF",
-                                              "name": "Freedom USD",
+                                              "name": "Freedom Card",
                                               "context": "span",
                                               "fill": "$on-surface-variant",
-                                              "content": "Freedom USD",
+                                              "content": "Freedom Card",
                                               "lineHeight": 1.38,
                                               "fontFamily": "Inter Variable",
                                               "fontSize": 13,
@@ -56643,10 +56797,10 @@
                                             {
                                               "type": "text",
                                               "id": "pzDmU",
-                                              "name": "153.13 $",
+                                              "name": "154 370 ₸",
                                               "context": "Amount - span",
                                               "fill": "$on-surface",
-                                              "content": "153.13 $",
+                                              "content": "154 370 ₸",
                                               "lineHeight": 1.47,
                                               "fontFamily": "Inter Variable",
                                               "fontSize": 15,
@@ -64318,24 +64472,46 @@
                                         {
                                           "type": "text",
                                           "id": "fbomb",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "d0Wfo",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "fZVR1",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "LlCLd",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -99097,7 +99273,7 @@
                               "id": "L8gj1",
                               "type": "ref",
                               "ref": "bxYPn",
-                              "name": "Account Freedom USD",
+                              "name": "Account Freedom Card",
                               "descendants": {
                                 "lqgqw": {
                                   "fill": {
@@ -99108,10 +99284,10 @@
                                   }
                                 },
                                 "H15ze": {
-                                  "content": "Freedom USD"
+                                  "content": "Freedom Card"
                                 },
                                 "Ji2ll": {
-                                  "content": "153.13 $"
+                                  "content": "154 370 ₸"
                                 }
                               }
                             },
@@ -100966,24 +101142,46 @@
                                         {
                                           "type": "text",
                                           "id": "XR0Qb",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "Mv0RF",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "nVjh7",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "Z56XzW",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -106418,24 +106616,46 @@
                                         {
                                           "type": "text",
                                           "id": "jela6",
-                                          "name": "Freedom USD",
+                                          "name": "Freedom Card",
                                           "context": "RowTitle - div",
                                           "fill": "$on-surface",
                                           "textGrowth": "fixed-width",
                                           "width": "fill_container",
-                                          "content": "Freedom USD",
+                                          "content": "Freedom Card",
                                           "lineHeight": 1.47,
                                           "fontFamily": "Inter Variable",
                                           "fontSize": 15,
                                           "fontWeight": "normal"
                                         },
                                         {
+                                          "type": "frame",
+                                          "id": "XxeUp",
+                                          "name": "svg",
+                                          "context": "IconBase - svg",
+                                          "clip": true,
+                                          "width": 12,
+                                          "height": 12,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "path",
+                                              "id": "EHicL",
+                                              "x": 1.8747915029525757,
+                                              "y": 4.124791145324707,
+                                              "geometry": "M173.66446 13.66446l-80.00001 80c-1.50055 1.50221-3.53673 2.34628-5.66 2.34628-2.12328 0-4.15945-0.84407-5.66001-2.34628l-80-80c-3.12593-3.12594-3.12593-8.19407 0.00001-11.32001 3.12593-3.12593 8.19407-3.12593 11.32 0l74.34 74.35001 74.34-74.35c3.12592-3.12594 8.19406-3.12594 11.32001-0.00001 3.12591 3.12594 3.12591 8.19407 0 11.32001",
+                                              "fill": "$on-surface-variant",
+                                              "width": 8.250417351722717,
+                                              "height": 4.5005035400390625
+                                            }
+                                          ]
+                                        },
+                                        {
                                           "type": "text",
                                           "id": "xjeFw",
-                                          "name": "153.13 $",
+                                          "name": "154 370 ₸",
                                           "context": "Amount - span",
                                           "fill": "$on-surface",
-                                          "content": "153.13 $",
+                                          "content": "154 370 ₸",
                                           "lineHeight": 1.47,
                                           "textAlign": "right",
                                           "fontFamily": "Inter Variable",
@@ -108139,10 +108359,10 @@
                                                         {
                                                           "type": "text",
                                                           "id": "IAdVH",
-                                                          "name": "Freedom USD · Apple · iCloud+ 2 TB",
+                                                          "name": "Freedom Card · Apple · iCloud+ 2 TB",
                                                           "context": "RowDescription - div",
                                                           "fill": "$on-surface-variant",
-                                                          "content": "Freedom USD · Apple · iCloud+ 2 TB",
+                                                          "content": "Freedom Card · Apple · iCloud+ 2 TB",
                                                           "lineHeight": 1.38,
                                                           "fontFamily": "Inter Variable",
                                                           "fontSize": 13,

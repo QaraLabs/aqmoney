@@ -1,6 +1,7 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { categoryOf, categorySide, movementOf, type Movement } from "#/lib/ledger.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
+import { shownTitle } from "#/shared/api/zenmoney/joined-accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -19,8 +20,8 @@ export interface TransactionParts {
 export function transactionParts(t: Transaction, ledger: Ledger): TransactionParts {
   const movement = movementOf(t, ledger.accountsById);
   const category = categoryOf(t, ledger.tagsById);
-  const from = ledger.accountsById.get(t.outcomeAccount ?? "")?.title ?? m.tx_unknown_account();
-  const to = ledger.accountsById.get(t.incomeAccount ?? "")?.title ?? m.tx_unknown_account();
+  const from = shownTitle(t.outcomeAccount, ledger) ?? m.tx_unknown_account();
+  const to = shownTitle(t.incomeAccount, ledger) ?? m.tx_unknown_account();
   const merchant = t.merchant === null ? undefined : ledger.merchantsById.get(t.merchant);
   const payee = merchant?.title ?? t.payee;
 
@@ -49,7 +50,11 @@ export function transactionParts(t: Transaction, ledger: Ledger): TransactionPar
       };
     case "debt":
       return { movement, category, label: m.tx_debt(), account: `${from} → ${to}`, payee };
-    default:
+    default: {
+      // from one currency of an account to another of the same: nothing left the account
+      const whole = ledger.joined.get(t.outcomeAccount ?? "");
+      if (whole && whole === ledger.joined.get(t.incomeAccount ?? ""))
+        return { movement, category, label: m.tx_exchange(), account: from, payee };
       return {
         movement,
         category,
@@ -62,5 +67,6 @@ export function transactionParts(t: Transaction, ledger: Ledger): TransactionPar
         account: `${from} → ${to}`,
         payee,
       };
+    }
   }
 }

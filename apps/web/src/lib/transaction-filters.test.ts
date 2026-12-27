@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { joinAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -114,8 +115,8 @@ describe("filters", () => {
 
 describe("a row's filters", () => {
   it("offer its payee, its category and its account, each taking the row", () => {
-    const offered = filtersOf(groceries, lookups);
-    expect(offered.map((f) => [f.key, f.value])).toEqual([
+    const offered = filtersOf(groceries, { ...lookups, joined: new Map() });
+    expect(offered.map((f) => [f.key, ...f.values])).toEqual([
       ["payees", "Magnum"],
       ["categories", demoIds.tag.groceries],
       ["accounts", demoIds.account.card],
@@ -124,7 +125,7 @@ describe("a row's filters", () => {
   });
 
   it("clear the search and every other filter", () => {
-    expect(onlyFilter({ key: "accounts", value: "a" })).toMatchObject({
+    expect(onlyFilter({ key: "accounts", values: ["a"] })).toMatchObject({
       q: undefined,
       types: undefined,
       refunds: undefined,
@@ -135,13 +136,13 @@ describe("a row's filters", () => {
 
 describe("the accounts panel", () => {
   it("selects an account alone, and clears the one that already was", () => {
-    expect(selectAccount({}, "a").accounts).toEqual(["a"]);
-    expect(selectAccount({ accounts: ["a", "b"] }, "a").accounts).toEqual(["a"]);
-    expect(selectAccount({ accounts: ["a"] }, "a").accounts).toBeUndefined();
+    expect(selectAccount({}, ["a"]).accounts).toEqual(["a"]);
+    expect(selectAccount({ accounts: ["a", "b"] }, ["a"]).accounts).toEqual(["a"]);
+    expect(selectAccount({ accounts: ["a"] }, ["a"]).accounts).toBeUndefined();
   });
 
   it("drops an exclusion of the account it selects and keeps the rest of the search", () => {
-    expect(selectAccount({ categories: ["food"], excludeAccounts: ["a", "b"] }, "a")).toEqual({
+    expect(selectAccount({ categories: ["food"], excludeAccounts: ["a", "b"] }, ["a"])).toEqual({
       categories: ["food"],
       accounts: ["a"],
       excludeAccounts: ["b"],
@@ -149,8 +150,21 @@ describe("the accounts panel", () => {
   });
 
   it("gives a new transaction the account only when it is the one selected", () => {
-    expect(soleAccount({ accounts: ["a"] })).toBe("a");
-    expect(soleAccount({ accounts: ["a", "b"] })).toBeUndefined();
-    expect(soleAccount({})).toBeUndefined();
+    const none = new Map();
+    expect(soleAccount({ accounts: ["a"] }, none)).toBe("a");
+    expect(soleAccount({ accounts: ["a", "b"] }, none)).toBeUndefined();
+    expect(soleAccount({}, none)).toBeUndefined();
+  });
+
+  it("takes a joined account as one: selected whole, cleared whole, and new ones in its main currency", () => {
+    const { freedomCard, usdCard } = demoIds.account;
+    const joined = joinAccounts(lookups.accountsById.values());
+    const ids = [freedomCard, usdCard];
+    expect(selectAccount({}, ids).accounts).toEqual(ids);
+    expect(selectAccount({ accounts: [usdCard, freedomCard] }, ids).accounts).toBeUndefined();
+    expect(selectAccount({ accounts: [usdCard] }, ids).accounts).toEqual(ids);
+    expect(soleAccount({ accounts: [usdCard, freedomCard] }, joined)).toBe(freedomCard);
+    expect(soleAccount({ accounts: [usdCard] }, joined)).toBe(usdCard);
+    expect(soleAccount({ accounts: [...ids, demoIds.account.card] }, joined)).toBeUndefined();
   });
 });

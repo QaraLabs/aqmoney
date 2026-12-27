@@ -12,6 +12,7 @@ import {
 } from "#/components/ui/select.tsx";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { transactionAccount } from "#/lib/device-preferences.ts";
+import { shownAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 export function TransactionAccountField() {
@@ -21,7 +22,7 @@ export function TransactionAccountField() {
 
   const items = [
     { value: "", label: m.settings_transaction_account_auto() },
-    ...ledger.accounts
+    ...shownAccounts(ledger.accounts, ledger.joined)
       .filter((account) => account.type !== "debt")
       .map((account) => ({ value: account.id, label: account.title })),
   ];
