@@ -938,6 +938,8 @@
   "plan_budget_set_limit": "Set limit",
   "plan_budget_set_plan": "Set plan",
   "plan_budget_row_left": "{amount} left",
+  "plan_budget_cover": "Cover overspending",
+  "plan_budget_cover_category": "Cover overspending in {name}",
   "plan_budget_row_over": "{amount} over the limit",
   "plan_safe": "Safe to spend",
   "plan_safe_until": "Safe to spend until {date}",
