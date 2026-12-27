@@ -18,9 +18,10 @@ import { localeAtom } from "#/lib/locale.ts";
 import { convert, formatMoney, type CurrencyInfo, type Money } from "#/lib/money.ts";
 import { selectAccount } from "#/lib/transaction-filters.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
+import { shownAccounts, sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { balanceOf, debtFilters, type Debt } from "../lib/panel.ts";
+import { balanceOf, debtFilters, joinedBalance, type Debt } from "../lib/panel.ts";
 import { useUnfilteredPage } from "./accounts-panel.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
@@ -133,15 +134,20 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
             ...debtChips(m.accounts_debts_owed_to_me(), debts?.owedToMePeople ?? []),
             ...debtChips(m.accounts_debts_i_owe(), debts?.iOwePeople ?? []),
           ]
-        : group.accounts.map((account) => {
+        : shownAccounts(group.accounts, ledger.joined).map((account) => {
             const savings = group.group === "savings";
-            const value = balanceOf(account);
+            const sides = sidesOf(account, ledger.joined);
+            const ids = sides.map((side) => side.id);
+            const { money: value, rateDate } = joinedBalance(
+              { main: account, accounts: sides },
+              ledger.instruments,
+            );
             const currency = ledger.currencyOf(account.instrument);
             const converted =
               account.instrument === ledger.currency
                 ? null
                 : convert(value, ledger.currency, ledger.instruments);
-            const isSelected = selected?.includes(account.id) ?? false;
+            const isSelected = ids.some((id) => selected?.includes(id));
             const secret = hidden.includes(group.group);
             return (
               <StripItem
@@ -157,9 +163,9 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
                     render={
                       // a loan opens Transactions over all time, as its row in the panel does
                       unfiltered || (group.group === "loans" && !isSelected) ? (
-                        <Link to="/transactions" search={{ accounts: [account.id] }} />
+                        <Link to="/transactions" search={{ accounts: ids }} />
                       ) : (
-                        <Link to="." search={(prev) => selectAccount(prev, account.id)} />
+                        <Link to="." search={(prev) => selectAccount(prev, ids)} />
                       )
                     }
                   />
@@ -169,6 +175,31 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
                 <StripCardLine title={account.title}>
                   <BalanceAmount value={value} currency={currency} hidden={secret} />
                 </StripCardLine>
+                {rateDate !== null && (
+                  <StripCardLine
+                    muted
+                    title={m.accounts_strip_rate({
+                      currency: currency.shortTitle,
+                      date: formatDate(rateDate, locale),
+                    })}
+                  />
+                )}
+                {sides.length > 1 &&
+                  sides.map((side) => (
+                    <StripCardLine
+                      key={side.id}
+                      muted
+                      title={ledger.currencyOf(side.instrument).shortTitle}
+                    >
+                      <Amount
+                        value={balanceOf(side)}
+                        currency={ledger.currencyOf(side.instrument)}
+                        tone={side.balance < 0 && !secret ? "negative" : "muted"}
+                        size="label"
+                        hidden={secret}
+                      />
+                    </StripCardLine>
+                  ))}
                 {converted && (
                   <StripCardLine
                     muted
@@ -285,7 +316,7 @@ export function StripCardLine({
 }: {
   title: string;
   muted?: boolean;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
     <div

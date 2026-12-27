@@ -21,6 +21,7 @@ import { localeAtom } from "#/lib/locale.ts";
 import { amountInputText, toUnits } from "#/lib/money.ts";
 import { isoDate } from "#/lib/month.ts";
 import { useSaveAccount, type Account } from "#/shared/api/zenmoney/accounts.ts";
+import { sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { useSaveTransaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -60,7 +61,11 @@ export function BalanceDialog({
   const visibility = account.role === ledger.user.id ? "personal" : "general";
   const setVisibility = (next: (typeof VISIBILITY)[number]) =>
     saveAccount.mutate(
-      { ...account, role: next === "personal" ? ledger.user.id : null },
+      // a joined account is seen whole or not at all
+      sidesOf(account, ledger.joined).map((side) => ({
+        ...side,
+        role: next === "personal" ? ledger.user.id : null,
+      })),
       {
         onError: () =>
           toast.add({

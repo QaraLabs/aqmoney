@@ -76,7 +76,7 @@ export function RowMenu({
         <ContextMenuGroup>
           {filtersOf(t, ledger).map((filter) => (
             <ContextMenuItem
-              key={`${filter.key}:${filter.value}`}
+              key={`${filter.key}:${filter.label}`}
               render={
                 <Link
                   to="/transactions"

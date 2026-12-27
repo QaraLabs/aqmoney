@@ -387,6 +387,20 @@ describe("trends", () => {
     expect(blocks[0]?.accounts[1]?.native?.[0]).toEqual({ units: 100 * 10_000, instrument: USD });
   });
 
+  it("draws an account in several currencies as one row, converted", () => {
+    const joined = accounts.map((a) => (a.id === "usd" ? { ...a, title: "card · USD" } : a));
+    const { blocks } = balanceHistoryRows(
+      joined,
+      transactions,
+      { from: "2026-02-01", to: "2026-02-21" },
+      rates,
+    );
+    const [block] = blocks;
+    expect(block?.accounts).toMatchObject([{ key: "card", native: null }]);
+    expect(block?.accounts[0]?.values).toEqual(block?.overall.values);
+    expect(block?.overall.values.at(-1)).toEqual(kzt(345000));
+  });
+
   it("leaves out accounts that held nothing all period, and a group left empty", () => {
     const paidOff = account({ id: "old-loan", type: "loan", instrument: KZT, archive: true });
     const { blocks } = balanceHistoryRows(

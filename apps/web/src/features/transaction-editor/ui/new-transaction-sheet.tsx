@@ -11,7 +11,7 @@ import { TransactionEditorSheet } from "./transaction-editor-sheet.tsx";
 export function NewTransactionSheet() {
   const [typing, setTyping] = useOverlay("new-transaction");
   const [scanning, setScanning] = useOverlay("scan-receipt");
-  const account = soleAccount(useSearch({ strict: false }));
+  const search = useSearch({ strict: false });
   const state = useLedger();
   if (!(typing || scanning) || state.status !== "ready") return null;
 
@@ -21,7 +21,7 @@ export function NewTransactionSheet() {
       <TransactionEditor
         ledger={state.ledger}
         open="new"
-        account={account}
+        account={soleAccount(search, state.ledger.joined)}
         scan={scanning}
         onClose={close}
       />

@@ -39,19 +39,29 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
 } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { InputGroupAddon } from "#/components/ui/input-group.tsx";
 import { toast } from "#/components/ui/toast.tsx";
+import type { Ledger } from "#/hooks/use-ledger.ts";
 import { banksWithLogos } from "#/lib/bank-logo.ts";
 import { accountIcons, accountSymbolNames, type AccountIcon } from "#/lib/device-preferences.ts";
 import {
   accountGroup,
   accountInUse,
+  otherHolder,
   useDeleteAccount,
   useSaveAccount,
   type Account,
 } from "#/shared/api/zenmoney/accounts.ts";
+import {
+  joinCandidates,
+  joinedRows,
+  joinedTitle,
+  sidesOf,
+} from "#/shared/api/zenmoney/joined-accounts.ts";
 import { referrersOf } from "#/shared/api/zenmoney/references.ts";
 import { useReplica } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -60,10 +70,13 @@ import { parseSyncIds } from "../lib/sync-ids.ts";
 
 export function AccountEditDialog({
   account,
+  ledger,
   compact = false,
   className,
 }: {
+  /** A joined account's main one. */
   account: Account;
+  ledger: Ledger;
   /** The smaller button of a sidebar row. */
   compact?: boolean;
   className?: string;
@@ -84,19 +97,38 @@ export function AccountEditDialog({
         <DialogHeader>
           <DialogTitle>{m.account_edit()}</DialogTitle>
         </DialogHeader>
-        {open && <AccountEditForm account={account} onClose={() => setOpen(false)} />}
+        {open && (
+          <AccountEditForm account={account} ledger={ledger} onClose={() => setOpen(false)} />
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function AccountEditForm({ account, onClose }: { account: Account; onClose: () => void }) {
+function AccountEditForm({
+  account,
+  ledger,
+  onClose,
+}: {
+  account: Account;
+  ledger: Ledger;
+  onClose: () => void;
+}) {
   const id = useId();
   const saveAccount = useSaveAccount();
   const replica = useReplica();
-  // Read once as the editor opens: an account in use is archived, not deleted (see `accountInUse`).
+  const sides = sidesOf(account, ledger.joined);
+  const candidates = joinCandidates(account, ledger.accountsById.values(), ledger.joined).filter(
+    (a) => otherHolder(a, ledger.users, ledger.user.id) === undefined,
+  );
+  const codeOf = (a: Account) => ledger.currencyOf(a.instrument).shortTitle;
+  // Read once as the editor opens: an account in use is archived, not deleted (see `accountInUse`), and one joined
+  // with others is taken apart first.
   const [deletable] = useState(
-    () => account.type !== "debt" && !accountInUse(referrersOf(replica().collections), account.id),
+    () =>
+      account.type !== "debt" &&
+      sides.length === 1 &&
+      !accountInUse(referrersOf(replica().collections), account.id),
   );
   const savingsFlagEditable = account.type !== "deposit" && account.type !== "loan";
   // cash has no number
@@ -110,6 +142,7 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
       savings: account.savings === true,
       archive: account.archive,
       digits,
+      currencies: sides.filter((a) => a.id !== account.id).map((a) => a.id),
     },
     onSubmit: async ({ value }) => {
       const title = value.title.trim();
@@ -122,22 +155,25 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
       const ids = value.digits === digits ? undefined : parseSyncIds(value.digits);
       const syncID = ids === undefined ? account.syncID : ids.length > 0 ? ids : null;
 
-      if (
-        syncID !== account.syncID ||
-        title !== account.title ||
-        value.inBalance !== account.inBalance ||
-        savings !== account.savings ||
-        value.archive !== account.archive
-      ) {
+      const rows = joinedRows(
+        { ...account, title, savings, syncID, inBalance: value.inBalance, archive: value.archive },
+        sides,
+        candidates.filter((a) => value.currencies.includes(a.id)),
+        codeOf,
+      ).filter((row) => {
+        const saved = ledger.accountsById.get(row.id);
+        return (
+          row.syncID !== saved?.syncID ||
+          row.title !== saved.title ||
+          row.inBalance !== saved.inBalance ||
+          row.savings !== saved.savings ||
+          row.archive !== saved.archive ||
+          row.role !== saved.role
+        );
+      });
+      if (rows.length > 0) {
         try {
-          await saveAccount.mutateAsync({
-            ...account,
-            title,
-            savings,
-            syncID,
-            inBalance: value.inBalance,
-            archive: value.archive,
-          });
+          await saveAccount.mutateAsync(rows);
         } catch {
           toast.add({
             title: m.editor_save_failed(),
@@ -228,6 +264,53 @@ function AccountEditForm({ account, onClose }: { account: Account; onClose: () =
                   </FieldDescription>
                   {error && <FieldError>{error}</FieldError>}
                 </Field>
+              );
+            }}
+          </form.Field>
+        )}
+        {candidates.length > 0 && (
+          <form.Field name="currencies">
+            {(field) => {
+              const picked = candidates.filter((a) => field.state.value.includes(a.id));
+              return (
+                <FieldSet className="gap-3">
+                  <FieldLegend variant="label" className="mb-0">
+                    {m.account_currencies()}
+                  </FieldLegend>
+                  <FieldDescription>
+                    <form.Subscribe selector={(state) => state.values.title.trim()}>
+                      {(title) =>
+                        m.account_currencies_description({
+                          example: joinedTitle(title, codeOf(picked[0] ?? candidates[0]!)),
+                        })
+                      }
+                    </form.Subscribe>
+                  </FieldDescription>
+                  {candidates.map((a) => {
+                    const checked = field.state.value.includes(a.id);
+                    return (
+                      <Field key={a.id} orientation="horizontal">
+                        <Checkbox
+                          id={id + "-" + a.id}
+                          checked={checked}
+                          // an account holds each currency once
+                          disabled={!checked && picked.some((p) => p.instrument === a.instrument)}
+                          onCheckedChange={(on) =>
+                            field.handleChange(
+                              on
+                                ? [...field.state.value, a.id]
+                                : field.state.value.filter((other) => other !== a.id),
+                            )
+                          }
+                        />
+                        <FieldLabel htmlFor={id + "-" + a.id} className="min-w-0">
+                          <span className="w-12 shrink-0 text-muted-foreground">{codeOf(a)}</span>
+                          <span className="truncate">{a.title}</span>
+                        </FieldLabel>
+                      </Field>
+                    );
+                  })}
+                </FieldSet>
               );
             }}
           </form.Field>

@@ -1,6 +1,11 @@
 import { z } from "zod/mini";
 
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import {
+  shownAccount,
+  sidesOf,
+  type JoinedAccounts,
+} from "#/shared/api/zenmoney/joined-accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -94,22 +99,41 @@ export const activeFilters = (filters: TransactionFilters): number =>
 export const pickFilters = (search: TransactionFilters): TransactionFilters =>
   Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]]));
 
-/** The one account a screen is narrowed to: what a new transaction starts on. */
-export const soleAccount = ({ accounts }: TransactionFilters): string | undefined =>
-  accounts?.length === 1 ? accounts[0] : undefined;
+const sameIds = (a: readonly string[] | undefined, b: readonly string[]): boolean =>
+  a?.length === b.length && b.every((id) => a.includes(id));
+
+/**
+ * The one account a screen is narrowed to: what a new transaction starts on. A joined account counts as one, and
+ * starts in its main currency.
+ */
+export function soleAccount(
+  { accounts }: TransactionFilters,
+  joined: JoinedAccounts,
+): string | undefined {
+  if (accounts?.length === 1) return accounts[0];
+  const whole = joined.get(accounts?.[0] ?? "");
+  return whole &&
+    sameIds(
+      accounts,
+      whole.accounts.map((a) => a.id),
+    )
+    ? whole.main.id
+    : undefined;
+}
 
 /**
  * The filters after a press on an account in the panel: that account alone, or no account when it
- * already was the only one. An exclusion of it goes, as the two would leave nothing.
+ * already was the only one. An exclusion of it goes, as the two would leave nothing. `ids` are the
+ * account's own, or every currency's of a joined one.
  */
 export function selectAccount<S extends TransactionFilters>(
   search: S,
-  id: string,
+  ids: readonly string[],
 ): S & Pick<TransactionFilters, "accounts" | "excludeAccounts"> {
-  const rest = search.excludeAccounts?.filter((other) => other !== id);
+  const rest = search.excludeAccounts?.filter((other) => !ids.includes(other));
   return {
     ...search,
-    accounts: soleAccount(search) === id ? undefined : [id],
+    accounts: sameIds(search.accounts, ids) ? undefined : [...ids],
     excludeAccounts: rest?.length ? rest : undefined,
   };
 }
@@ -174,7 +198,8 @@ export function isUncategorised(
 /** One filter a transaction offers to narrow the list to its kind, with the menu's words for it. */
 export interface RowFilter {
   readonly key: "payees" | "categories" | "accounts";
-  readonly value: string;
+  /** What the filter is set to: one value, or every currency of a joined account. */
+  readonly values: readonly string[];
   readonly label: string;
 }
 
@@ -182,42 +207,47 @@ export interface RowFilter {
  * The filters a transaction offers: its payee, its category, and each of its accounts, in that
  * order. The row's menu and the editor's menu both list these.
  */
-export function filtersOf(t: Transaction, lookups: Lookups): RowFilter[] {
+export function filtersOf(
+  t: Transaction,
+  lookups: Lookups & { readonly joined: JoinedAccounts },
+): RowFilter[] {
   const merchant = t.merchant === null ? undefined : lookups.merchantsById.get(t.merchant);
   const payee = merchant?.title ?? t.payee;
   const category = categoryOf(t, lookups.tagsById);
-  const accounts = [
-    ...new Set([t.outcomeAccount, t.incomeAccount].flatMap((id) => (id === null ? [] : [id]))),
-  ].flatMap((id) => {
-    const account = lookups.accountsById.get(id);
-    return account ? [account] : [];
-  });
+  const accounts = new Set(
+    [t.outcomeAccount, t.incomeAccount].flatMap((id) => {
+      const account = lookups.accountsById.get(id ?? "");
+      return account ? [shownAccount(account, lookups.joined)] : [];
+    }),
+  );
   return [
-    ...(payee ? [{ key: "payees" as const, value: payee, label: m.tx_menu_payee({ payee }) }] : []),
+    ...(payee
+      ? [{ key: "payees" as const, values: [payee], label: m.tx_menu_payee({ payee }) }]
+      : []),
     ...(category
       ? [
           {
             key: "categories" as const,
-            value: category.id,
+            values: [category.id],
             label: m.tx_menu_category({ category: category.title }),
           },
         ]
       : []),
-    ...accounts.map((account) => ({
+    ...[...accounts].map((account) => ({
       key: "accounts" as const,
-      value: account.id,
+      values: sidesOf(account, lookups.joined).map((a) => a.id),
       label: m.tx_menu_account({ account: account.title }),
     })),
   ];
 }
 
 /** The search params that show only what one filter takes: the others and the search text off. */
-export const onlyFilter = ({ key, value }: Pick<RowFilter, "key" | "value">) => ({
+export const onlyFilter = ({ key, values }: Pick<RowFilter, "key" | "values">) => ({
   ...NO_FILTERS,
   q: undefined,
   ...(key === "payees"
-    ? { payees: [value] }
+    ? { payees: [...values] }
     : key === "categories"
-      ? { categories: [value] }
-      : { accounts: [value] }),
+      ? { categories: [...values] }
+      : { accounts: [...values] }),
 });
