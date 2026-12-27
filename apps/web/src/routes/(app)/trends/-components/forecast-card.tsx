@@ -32,7 +32,7 @@ import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Stat, StatGroup, StatLabel, StatValue } from "#/components/stat.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { formatDate } from "#/lib/format-date.ts";
+import { formatDate, formatMonthInText } from "#/lib/format-date.ts";
 import { dateFormat } from "#/lib/intl.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
@@ -43,8 +43,8 @@ import type { Forecast, ForecastPoint } from "../-lib/forecast.ts";
 import { FORECAST_AHEADS, type ForecastAhead } from "../-lib/view.ts";
 
 // The forecast (DESIGN.md, Trends): the money in reach and what is left on loans, month by month
-// over the horizon in the URL, with the month the first covers the second marked. A forecast is
-// arithmetic on an average month, so both lines are dashed: they are not what happened. Left out
+// over the horizon in the URL, with the month the first covers the second marked. Both dashed
+// lines project scheduled operations and the average of the rest. Left out
 // while the cards and accounts, the savings or the loans are hidden on this device: the lines,
 // the figures and the month would give the balances away.
 
@@ -78,10 +78,10 @@ export function ForecastCard({
   currency: CurrencyInfo;
 }) {
   const locale = useSelector(localeAtom);
-  const { points, kept, crossing } = forecast;
+  const { points, monthlyChange, history, crossing } = forecast;
   const first = points[0];
   const last = points.at(-1);
-  const hasDebt = (first?.debt.units ?? 0) > 0;
+  const hasDebt = crossing.kind !== "no-debt";
   // the lines the legend leaves on; the reach line stays as an unpainted guide, it owns the hover
   const [off, setOff] = useState<ReadonlySet<"reach" | "debt">>(new Set());
   const toggle = (series: "reach" | "debt", on: boolean) =>
@@ -186,6 +186,14 @@ export function ForecastCard({
   }, [rows, crossing, hasDebt, off, locale]);
 
   if (!first || !last) return null;
+  const start = history[0];
+  const end = history.at(-1);
+  const span =
+    start &&
+    end &&
+    (start === end
+      ? formatMonthInText(start, locale)
+      : `${formatMonthInText(start, locale)} – ${formatMonthInText(end, locale)}`);
   const verdict = {
     "no-debt": m.trends_forecast_no_debt(),
     covered: m.trends_forecast_covered(),
@@ -233,19 +241,24 @@ export function ForecastCard({
             </Stat>
           )}
           <Stat>
-            <StatLabel>{m.trends_forecast_kept()}</StatLabel>
+            <StatLabel>{m.trends_forecast_change()}</StatLabel>
             <StatValue>
               <Amount
-                value={kept}
+                value={monthlyChange}
                 currency={currency}
-                tone={kept.units < 0 ? "negative" : "income"}
+                tone={monthlyChange.units < 0 ? "negative" : "income"}
                 signed
                 size="title"
               />
             </StatValue>
           </Stat>
         </StatGroup>
-        <p className="type-body">{verdict}</p>
+        <div className="flex flex-col gap-1">
+          <p className="type-body">{verdict}</p>
+          <p className="type-label font-normal text-muted-foreground">
+            {span ? m.trends_forecast_method({ span }) : m.trends_forecast_plans_only()}
+          </p>
+        </div>
         <ChartLegend aria-label={m.chart_legend()}>
           <ChartLegendItem
             color={money.savings}
