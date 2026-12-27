@@ -1,11 +1,11 @@
 // A card that holds several currencies. ZenMoney keeps one currency per account and has no field for a group of them,
 // so such a card is several accounts, one per currency, and their names say they belong together: "Super Card" and
-// "Super Card · USD". The app shows them as one account. A name is the one thing every server stores and every client
+// "Super Card - USD". The app shows them as one account. A name is the one thing every server stores and every client
 // shows, so the link follows the reader to their other devices, with ZenMoney as with an AqMoney server, and reads
 // well in ZenMoney's own apps. An account renamed there so that it no longer fits stands on its own again.
 import { accountGroup, type Account } from "./accounts";
 
-const SEPARATOR = " · ";
+const SEPARATOR = " - ";
 
 export interface JoinedAccount {
   /** The account in the main currency, whose name, icon and settings are the whole's. */
@@ -37,7 +37,8 @@ export function joinAccounts(accounts: Iterable<Account>): JoinedAccounts {
   const all = [...accounts].sort((a, b) => a.title.localeCompare(b.title));
   const others = new Map<Account, Account[]>();
   for (const a of all) {
-    const title = /^(.+) · [A-Z]{3,5}$/.exec(a.title)?.[1];
+    // Keep cards linked when their currency names were saved with the original separator.
+    const title = /^(.+) [-·] [A-Z]{3,5}$/.exec(a.title)?.[1];
     // an account another member keeps to themselves is never part of one that everybody sees
     const main =
       title === undefined
