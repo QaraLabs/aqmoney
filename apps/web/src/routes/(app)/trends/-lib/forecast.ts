@@ -13,7 +13,7 @@ import {
 import { monthRange, type Month } from "#/lib/month.ts";
 import { convertAt, dayNumber } from "#/lib/rates.ts";
 import { addMonths, repeatOf, scheduleDates } from "#/lib/schedule.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Reminder, ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -40,6 +40,8 @@ export interface Forecast {
   readonly monthlyChange: Money;
   readonly history: readonly Month[];
   readonly crossing: Crossing;
+  /** Whether a loan's debt is its early payoff, below the instalments left. */
+  readonly early: boolean;
 }
 
 interface ForecastInput {
@@ -112,7 +114,56 @@ function cycleOf(r: Reminder, date: string) {
   );
 }
 
-function otherCashflow({ ctx, transactions, reminders, history }: ForecastInput) {
+// Income categories the plans already fill: scheduled in two or more months. Past income there
+// (an earlier salary, another employer) is replaced by the plan, not added to it. A single
+// planned bonus does not count.
+function plannedIncome(plans: ReturnType<typeof pendingPlans>) {
+  const months = new Map<string, Set<string>>();
+  for (const { date, row } of plans) {
+    const category = row.tag?.[0];
+    if (!category || row.income <= 0 || row.outcome !== 0) continue;
+    months.set(category, (months.get(category) ?? new Set()).add(date.slice(0, 7)));
+  }
+  return new Set([...months].filter(([, m]) => m.size > 1).map(([category]) => category));
+}
+
+// ZenMoney keeps a loan's balance either as the principal or with all the interest still to come.
+// The second is about the instalments left to the end of the term, the first well below them.
+// Only then is paying off early cheaper: the instalments' value on that day, interest accruing
+// daily over a 360-day year, as Kazakh bank schedules count it.
+function payoffOf(loan: Account, reminders: readonly Reminder[], today: string) {
+  const { percent, startDate, endDateOffset: offset, endDateOffsetInterval: unit } = loan;
+  if (!percent || !startDate || !offset || (unit !== "month" && unit !== "year")) return null;
+  const plan = reminders.find(
+    (r) => r.incomeAccount === loan.id && r.outcomeAccount !== loan.id && repeatOf(r) !== "once",
+  );
+  if (!plan) return null;
+  const end = addMonths(startDate, unit === "year" ? offset * 12 : offset);
+  const dates = scheduleDates(plan, today, end);
+  const payment = transactionLegs(plan).income.units;
+  const daily = 1 + percent / 36_000;
+  const value = (from: string, total: number) => {
+    let rest = total;
+    let sum = 0;
+    for (const date of dates) {
+      if (date <= from) continue;
+      const paid = Math.min(rest, payment);
+      sum += paid / daily ** (dayNumber(date) - dayNumber(from));
+      rest -= paid;
+    }
+    return Math.round(sum + rest);
+  };
+  const owed = -balanceOf(loan).units;
+  const instalments = dates.length * payment;
+  const principal = value(today, instalments);
+  if (owed <= 0 || Math.abs(owed - instalments) >= Math.abs(owed - principal)) return null;
+  return value;
+}
+
+function otherCashflow(
+  { ctx, transactions, reminders, history }: ForecastInput,
+  planned: ReadonlySet<string>,
+) {
   const first = history[0];
   const last = history.at(-1);
   if (!first || !last) return null;
@@ -140,7 +191,12 @@ function otherCashflow({ ctx, transactions, reminders, history }: ForecastInput)
   const rows = transactions.filter((t) => !t.deleted && t.date >= from && t.date < to);
   // Explicit links get first claim on a cycle regardless of transaction order.
   for (const t of rows) if (t.reminderMarker !== null) takeSlot(t);
-  const other = rows.filter((t) => t.reminderMarker === null && !takeSlot(t));
+  const other = rows.filter(
+    (t) =>
+      t.reminderMarker === null &&
+      !takeSlot(t) &&
+      !(planned.has(t.tag?.[0] ?? "") && t.income > 0 && t.outcome === 0),
+  );
   const flows = cashflowByMonth(other, history, ctx);
   return averageMoney(
     ctx.rates.base,
@@ -152,7 +208,7 @@ export function forecastOf(input: ForecastInput): Forecast | null {
   const { ctx, history, months } = input;
   const { today, base } = ctx.rates;
   const plans = pendingPlans(input, today, addMonths(today, months));
-  const other = otherCashflow(input);
+  const other = otherCashflow(input, plannedIncome(plans));
   if (!other && !plans.length) return null;
 
   // History uses each transaction's own date. Future balances and plans use today's rates.
@@ -166,12 +222,25 @@ export function forecastOf(input: ForecastInput): Forecast | null {
     const owed = negate(balanceOf(account));
     loans.set(account.id, owed.units > 0 ? owed : money(0, account.instrument));
   }
-  const debt = () => sumMoney(base, [...loans.values()].map(current));
+  const payoffs = new Map(
+    accounts.flatMap((a) => {
+      const value = loans.has(a.id) ? payoffOf(a, input.reminders, today) : null;
+      return value ? [[a.id, value] as const] : [];
+    }),
+  );
+  const debt = (date: string) =>
+    sumMoney(
+      base,
+      [...loans].map(([id, owed]) => {
+        const payoff = payoffs.get(id);
+        return current(payoff ? { ...owed, units: payoff(date, owed.units) } : owed);
+      }),
+    );
   let reach = sumMoney(
     base,
     reachable.map((account) => current(balanceOf(account))),
   );
-  const now = { date: today, reach, debt: debt() };
+  const now = { date: today, reach, debt: debt(today) };
   const points = [now];
   const changes: Money[] = [];
   let next = 0;
@@ -208,7 +277,7 @@ export function forecastOf(input: ForecastInput): Forecast | null {
     const change = sumMoney(base, delta);
     changes.push(change);
     reach = sumMoney(base, [reach, change]);
-    points.push({ date, reach, debt: debt() });
+    points.push({ date, reach, debt: debt(date) });
   }
 
   const opened = points.findIndex((p) => p.debt.units > 0);
@@ -226,5 +295,6 @@ export function forecastOf(input: ForecastInput): Forecast | null {
     monthlyChange: averageMoney(base, changes) ?? money(0, base),
     history,
     crossing,
+    early: payoffs.size > 0,
   };
 }

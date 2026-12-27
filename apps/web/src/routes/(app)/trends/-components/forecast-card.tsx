@@ -78,7 +78,7 @@ export function ForecastCard({
   currency: CurrencyInfo;
 }) {
   const locale = useSelector(localeAtom);
-  const { points, monthlyChange, history, crossing } = forecast;
+  const { points, monthlyChange, history, crossing, early } = forecast;
   const first = points[0];
   const last = points.at(-1);
   const hasDebt = crossing.kind !== "no-debt";
@@ -257,6 +257,7 @@ export function ForecastCard({
           <p className="type-body">{verdict}</p>
           <p className="type-label font-normal text-muted-foreground">
             {span ? m.trends_forecast_method({ span }) : m.trends_forecast_plans_only()}
+            {early && hasDebt && ` ${m.trends_forecast_payoff()}`}
           </p>
         </div>
         <ChartLegend aria-label={m.chart_legend()}>

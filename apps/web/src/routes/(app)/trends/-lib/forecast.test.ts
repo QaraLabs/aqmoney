@@ -278,4 +278,31 @@ describe("forecastOf", () => {
       forecastOf({ ...input, ctx: context({ ...card, balance: 900_000 }, loan) })?.crossing.kind,
     ).toBe("covered");
   });
+
+  it("replaces past income in a planned category, but not for a single planned bonus", () => {
+    const earlier = { ...income, payee: "Old employer", tag: ["pay"] };
+    const pay = { ...salary, tag: ["pay"] };
+    const next = (reminders: Parameters<typeof forecastOf>[0]["reminders"]) =>
+      forecastOf({ ...input, transactions: [earlier], reminders })?.points[1]?.reach;
+    expect(next([pay])).toEqual(money(220_000, KZT));
+    expect(next([{ ...pay, interval: null, startDate: "2026-12-01" }])).toEqual(
+      money(340_000, KZT),
+    );
+  });
+
+  it("shows the early payoff when the balance includes interest to come", () => {
+    const terms = { percent: 18, startDate: "2026-11-20", endDateOffsetInterval: "month" };
+    const gross = { ...loan, ...terms, endDateOffset: 11, balance: -600_000 };
+    const run = (balance: number) =>
+      forecastOf({ ...input, ctx: context(card, { ...gross, balance }), reminders: [payment] });
+    const f = run(-600_000);
+    // twelve instalments of 50 000 ₸ discounted daily at 18% a year
+    expect(f?.early).toBe(true);
+    expect(f?.points[0]?.debt.units).toBeGreaterThan(money(548_000, KZT).units);
+    expect(f?.points[0]?.debt.units).toBeLessThan(money(555_000, KZT).units);
+    expect(f?.points.at(-1)?.debt.units).toBe(0);
+    // a balance that is already the principal stays as it is
+    expect(run(-545_000)?.early).toBe(false);
+    expect(run(-545_000)?.points[0]?.debt).toEqual(money(545_000, KZT));
+  });
 });

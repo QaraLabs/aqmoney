@@ -1137,8 +1137,13 @@ Saved dates and amounts take precedence over a recurring rule. Skipped and recor
 out. A transfer within balance and savings leaves their total unchanged. A loan repayment reduces
 the debt and what is available to spend, stopping when the loan is paid off.
 
+When a loan's balance includes the interest still to come, show what paying it off early on each
+date would take instead, and say so under the figures.
+
 For other income and expenses, use the same complete months as runway. Leave out transactions
-linked to plans and matching regular payments from before they were linked. With no complete month,
+linked to plans and matching regular payments from before they were linked. Leave out past income
+in a category the plans fill in two or more months, so an earlier salary is not added to the
+planned one. With no complete month,
 show plans alone. Give the averaging period under the figures. The monthly change is the average
 change in balance and savings over the chosen horizon, including repayments. Mark the first month
 when they cover the loans, as a later expense can take them back below the amount owed.
