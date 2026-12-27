@@ -77,7 +77,7 @@ export type BreakdownGrouping = "category" | "payee";
 /** How a payee's part of a category starts its key, apart from any tag id. */
 export const PAYEE_CHILD = "\u0000payee:";
 
-/** Synthetic category for the Overview's expenses plus credit payments. */
+/** Separate from both real categories and payees so changing the grouping keeps the same total. */
 export const CREDIT_PAYMENTS_KEY = "\u0000credit-payments";
 
 function isCreditAccount(account: Account): boolean {
@@ -130,7 +130,7 @@ function itemsOf(
     if (t.date < range.from || t.date >= range.to) continue;
     if (optional && !isOptional(t, ctx.tagsById)) continue;
     const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
-    if (flow === null && includeCreditPayments && kind === "expense" && grouping === "category") {
+    if (flow === null && includeCreditPayments && kind === "expense" && !optional) {
       const valued = creditPayment(t, ctx);
       if (valued) {
         items.push({
@@ -236,6 +236,8 @@ export interface MonthBreakdown {
   readonly grouping: BreakdownGrouping;
   readonly total: Money;
   readonly previous: Money;
+  /** Includes groups with no activity in the selected period, for What changed. */
+  readonly previousByKey: ReadonlyMap<string, Money>;
   readonly delta: Money;
   readonly change: number | null;
   /** Groups with anything this month, largest first. */
@@ -266,7 +268,7 @@ const groupTotals = (items: readonly Item[], base: number) => {
  * The total and each group's total over `ranges`, averaged across them: what a month is compared
  * with (`comparison`). A group missing from a range counts zero there; no ranges, all zero.
  */
-export function periodTotals(
+function periodTotals(
   transactions: readonly Transaction[],
   ranges: readonly DateRange[],
   kind: BreakdownKind,
@@ -322,7 +324,7 @@ export function monthBreakdown(
   }: {
     unit?: PeriodUnit;
     largestLimit?: number;
-    /** Include repayments as a separate group in an expense category breakdown. */
+    /** Include repayments as a separate group alongside expenses. */
     includeCreditPayments?: boolean;
     /** Only what is on categories ZenMoney marks as optional (`isOptional`). */
     optional?: boolean;
@@ -445,6 +447,7 @@ export function monthBreakdown(
     grouping,
     total,
     previous,
+    previousByKey: then.byKey,
     delta: subtractMoney(total, previous),
     change: change(total, previous),
     groups,

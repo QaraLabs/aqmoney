@@ -13,12 +13,11 @@ import { isoDate } from "#/lib/month.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { rateCurrencies } from "../-lib/rate-currencies.ts";
+
 const RATES_SOURCE = "https://frankfurter.dev";
 
-// The rates the app values with (Settings): one line per source, then a row per currency the
-// accounts or transactions use other than the main one, with today's rate into the main currency
-// and that rate's date. Today's rate is ZenMoney's current one on every screen (`quoteAt`), so the
-// list shows the figures the balances, Savings and Trends use for today.
+// The same current rates as the balances. Each quote is in the main currency and has a date.
 export function ExchangeRates() {
   const state = useLedger();
   const ledger = state.status === "ready" ? state.ledger : null;
@@ -30,18 +29,10 @@ function RatesCard({ ledger }: { ledger: Ledger }) {
   const transactions = useTransactions().data;
   const locale = useSelector(localeAtom);
 
-  const used = useMemo(() => {
-    const ids = new Set<number>();
-    for (const a of ledger.accountsById.values()) ids.add(a.instrument);
-    for (const t of transactions ?? []) ids.add(t.incomeInstrument).add(t.outcomeInstrument);
-    ids.delete(ledger.currency);
-    return [...ids]
-      .flatMap((id) => {
-        const instrument = ledger.instruments.get(id);
-        return instrument ? [instrument] : [];
-      })
-      .sort((a, b) => a.shortTitle.localeCompare(b.shortTitle));
-  }, [ledger, transactions]);
+  const currencies = useMemo(
+    () => rateCurrencies(ledger, transactions ?? []),
+    [ledger, transactions],
+  );
 
   const main = ledger.currencyOf(ledger.currency);
 
@@ -67,25 +58,25 @@ function RatesCard({ ledger }: { ledger: Ledger }) {
           </p>
           <p>{m.settings_rates_list()}</p>
         </div>
-        {used.length === 0 ? (
+        {currencies.length === 0 ? (
           <p className="text-muted-foreground">
             {m.settings_rates_none({ currency: main.shortTitle })}
           </p>
         ) : (
           <ul className="flex flex-col">
-            {used.map((instrument) => {
+            {currencies.map((instrument) => {
               const quote = exchangeQuote(instrument.id, ledger.currency, ledger.instruments);
               return (
                 <li
                   key={instrument.id}
-                  className="flex min-h-row-compact items-center gap-4 border-b border-border last:border-0"
+                  className="flex min-h-row-compact flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1"
                 >
-                  <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex min-w-0 flex-1 basis-32 flex-col">
                     <span className="type-body">
                       <Amount value={quote.quantity} currency={instrument} /> ={" "}
                       <Amount value={quote.value} currency={main} />
                     </span>
-                    <span className="truncate type-label font-normal text-muted-foreground">
+                    <span className="type-label font-normal text-muted-foreground">
                       {currencyName(instrument, locale)}
                     </span>
                   </div>

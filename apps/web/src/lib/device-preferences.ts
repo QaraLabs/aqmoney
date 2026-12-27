@@ -169,6 +169,9 @@ export const hiddenParts = persistedAtom(
 /** The accounts panel stays beside every page; off, beside Overview and Transactions only. */
 export const panelEverywhere = persistedAtom("panel-everywhere", z.boolean(), true);
 
+/** Show repayments alongside expenses in Overview and Breakdown. */
+export const includeCreditPayments = persistedAtom("include-credit-payments", z.boolean(), false);
+
 /** How amounts are written (Settings, Currency format): automatic by language, or a fixed format. */
 export const currencyFormat = persistedAtom("currency-format", z.enum(CURRENCY_FORMATS), "auto");
 

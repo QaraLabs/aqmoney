@@ -207,6 +207,12 @@ describe("formatting", () => {
     expect(formatMoney(money(-2.25, USDT), { shortTitle: "USDT" }, "en")).toBe(`−2.25${NBSP}USDT`);
   });
 
+  it("uses the currency code for the Kyrgyz som across locales", () => {
+    for (const locale of ["en", "ru", "kk"]) {
+      expect(formatMoney(money(1, 417), { shortTitle: "KGS" }, locale)).toBe(`1${NBSP}KGS`);
+    }
+  });
+
   it("rounds half away from zero in integers, never through a float", () => {
     // 1.005 is 1.00499999... as a float
     expect(formatMoney(money(1.005, USD), { shortTitle: "USD" }, "en")).toBe(`1.01${NBSP}$`);

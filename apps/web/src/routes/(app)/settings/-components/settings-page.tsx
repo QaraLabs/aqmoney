@@ -34,6 +34,7 @@ import { useUser } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { LayoutSettings } from "./layout-settings.tsx";
+import { HomePageField } from "./home-page-field.tsx";
 import { SettingsNav, sectionTitle } from "./settings-nav.tsx";
 import { SubpageTitle } from "./subpage-title.tsx";
 import { TransactionAccountField } from "./transaction-account-field.tsx";
@@ -91,6 +92,7 @@ export function SettingsPage() {
                   <ThemeSwitcher className="flex-wrap justify-between" />
                   <LanguageSwitcher className="flex-wrap justify-between" />
                   <CurrencyFormatField />
+                  <HomePageField />
                 </FieldGroup>
               </CardContent>
             </Card>

@@ -10,6 +10,7 @@ import {
   hiddenGroups,
   hiddenParts,
   homePage,
+  includeCreditPayments,
   pageBlocks,
   panelCollapsed,
   panelEverywhere,
@@ -81,6 +82,7 @@ const groups: Record<SettingGroup, readonly SyncItem[]> = {
   layout: [
     stored("panel-collapsed", panelCollapsed),
     stored("panel-everywhere", panelEverywhere),
+    stored("include-credit-payments", includeCreditPayments),
     stored("hidden-parts", hiddenParts),
     stored("transactions-view", transactionsView),
     stored("transaction-columns", transactionColumns),

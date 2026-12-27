@@ -523,6 +523,7 @@ name) is muted and stays quiet; only a card's own name is a `title`.
 - Minor units appear only when they are not zero, in the same ink as the integer part:
   `623 362.47 ₸`, `61.40 USDT`. A whole amount has none: `37 300 ₸`, `0 ₸`, never `5 000.00 ₸`.
 - ZenMoney's BTC counts micro-bitcoin, as its own apps show: `100 000 µBTC`, never `BTC`.
+- Use `KGS` for the Kyrgyz som because its symbol is missing in some fonts.
 - Income has a leading `+` and the `income` color. Expenses have no sign and plain ink. A negative
   balance has a leading `−` (U+2212) and the `negative` color.
 - A converted amount is shown as an exact figure, with no `≈`. Its tooltip gives the native amount,
@@ -848,8 +849,12 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   backup, Account). The open section is beside it and in the URL (`section`). Categories, Payees and
   Banks are screens of their own, so they carry a caret. Where the two do not fit (a phone, or a
   small window with the accounts panel open) the list is the first screen, each group a card, and a
-  section opens over it with a back link before its title. Layout also lists what the right-click
-  menus change (Arranging pages), area by area, for a reader who has not found them.
+  section opens over it with a back link before its title. The home page sits in Appearance with
+  the choices it syncs with. Layout groups navigation and accounts, report and transaction
+  options, then page blocks in menu order. The same blocks appear in the right-click menus.
+- **Exchange rates.** Currency and month lists the available rates for USD, EUR, RUB, CNY, GBP,
+  KZT, KGS, UZS and TRY alongside all currencies used in accounts or transactions. Each appears
+  once against the main currency, with its rate date. The main currency has no row of its own.
 - **Command palette.** shadcn `Command` in a dialog. `⌘K` for navigation, actions (new transaction, sync, hide a group's balances, the
   panel, leaving the demo), theme and language. The dialog ships with the app and opens at once; its commands
   load on their own once the browser is idle or the pointer or focus reaches the sidebar's button, and
@@ -1009,8 +1014,9 @@ repaid reads "Borrowed". It shows once the ledger has had a loan, whatever the m
 narrow screens the list sits below the ring. The total sits beside the ring, and five category rows
 fit before the desktop list scrolls. "Include repayments" adds one neutral slice and row for
 transfers into loans and cards with a credit limit. Its total and shares include those payments.
-The switch starts off and is kept in the Overview URL. "Breakdown" opens the detailed expense
-report for the same month, filters and comparison.
+The switch starts off. Overview, Breakdown and Settings → Layout share the choice, saved on
+this device and synced with Layout. The month's expense figure and daily spending stay separate.
+"Breakdown" opens the detailed expense report for the same month, filters and comparison.
 
 **Spending by day.** Off until the reader turns it on in the page's menu. One line, the running total of expenses, over a dashed one for the comparison once the
 reader picks a base. The legend sits at the card's title. The line stops at today, its end a filled
@@ -1062,9 +1068,13 @@ next, both full width. For expenses, Filter includes "Optional only". The choice
 page to optional categories (`optional` in the URL) and appears as a removable chip.
 Filter sits before the month. The View
 menu (the chart: donut, by month, tiles or bubbles; the grouping: categories or payees, both in
-the URL as `chart` and `by`) changes only the chart, so it sits at the end of the chart card's
+the URL as `chart` and `by`) sits at the end of the chart card's
 title row ("Expenses by category"), right-aligned, the same for every chart type; on a phone it is
 its icon and chevron, the title naming the grouping.
+
+For expenses, the same menu offers "Include repayments". When on, both groupings keep credit
+repayments on a line of their own. The total, period strip, comparison, trend and largest
+transactions all include them. Income and optional expenses ignore the switch and hide it.
 
 Four cards, placed by the page's own width (the accounts panel takes a share of the window):
 
