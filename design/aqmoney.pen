@@ -7457,6 +7457,7 @@
                                           "type": "frame",
                                           "id": "rpy0switch",
                                           "name": "Include repayments",
+                                          "context": "Includes repayments in the Spending total and the Expenses figure and its comparison.",
                                           "gap": 12,
                                           "alignItems": "center",
                                           "children": [
@@ -15770,6 +15771,7 @@
                                           "type": "frame",
                                           "id": "rpy1switch",
                                           "name": "Include repayments",
+                                          "context": "Includes repayments in the Spending total and the Expenses figure and its comparison.",
                                           "gap": 12,
                                           "alignItems": "center",
                                           "children": [
