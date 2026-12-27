@@ -989,6 +989,8 @@
   "plan_budget_set_limit": "Задать лимит",
   "plan_budget_set_plan": "Задать план",
   "plan_budget_row_left": "Осталось {amount}",
+  "plan_budget_cover": "Покрыть перерасход",
+  "plan_budget_cover_category": "Покрыть перерасход в категории «{name}»",
   "plan_budget_row_over": "Сверх лимита {amount}",
   "plan_safe": "Можно потратить",
   "plan_safe_until": "Можно потратить до {date}",

@@ -937,6 +937,8 @@
   "plan_budget_set_limit": "Лимит қою",
   "plan_budget_set_plan": "Жоспар қою",
   "plan_budget_row_left": "{amount} қалды",
+  "plan_budget_cover": "Артық шығынды жабу",
+  "plan_budget_cover_category": "«{name}» санатындағы артық шығынды жабу",
   "plan_budget_row_over": "Лимиттен {amount} асты",
   "plan_safe": "Жұмсауға болады",
   "plan_safe_until": "{date} дейін жұмсауға болады",

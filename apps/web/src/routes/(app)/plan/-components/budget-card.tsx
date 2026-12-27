@@ -8,8 +8,10 @@ import { KindSwitch } from "#/components/kind-switch.tsx";
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
+import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Progress } from "#/components/ui/progress.tsx";
+import { toast } from "#/components/ui/toast.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
@@ -22,12 +24,12 @@ import { currentMonth, isoDate, monthRange, type Month } from "#/lib/month.ts";
 import { monthToSearch } from "#/lib/period.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 import type { TransactionFilters } from "#/lib/transaction-filters.ts";
-import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
+import { useBudgets, useSaveBudget } from "#/shared/api/zenmoney/budgets.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { budgetView, leftOfPlan, usedShare, type BudgetLine } from "../-lib/budget.ts";
+import { budgetRow, budgetView, leftOfPlan, usedShare, type BudgetLine } from "../-lib/budget.ts";
 import { PlanField } from "./plan-field.tsx";
 
 // The month's budget (DESIGN.md, Plans): the total planned against the total, then each category
@@ -243,6 +245,7 @@ function BudgetRow({
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
   const currency = ledger.currencyOf(ledger.currency);
+  const save = useSaveBudget();
   const share = planned ? usedShare(line) : null;
   const over = share !== null && share > 1 && kind === "expense";
   const left = leftOfPlan(kind, line).value;
@@ -305,13 +308,44 @@ function BudgetRow({
         </div>
         {share !== null && <LimitBar share={share} over={over} pace={pace} name={name} />}
         {share !== null && kind === "expense" && left.units !== 0 && (
-          <p className={over ? "type-label text-negative" : "type-label text-muted-foreground"}>
-            {over
-              ? m.plan_budget_row_over({
-                  amount: formatMoney(negate(left), currency, locale, { format }),
-                })
-              : m.plan_budget_row_left({ amount: formatMoney(left, currency, locale, { format }) })}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-2">
+            <p className={over ? "type-label text-negative" : "type-label text-muted-foreground"}>
+              {over
+                ? m.plan_budget_row_over({
+                    amount: formatMoney(negate(left), currency, locale, { format }),
+                  })
+                : m.plan_budget_row_left({
+                    amount: formatMoney(left, currency, locale, { format }),
+                  })}
+            </p>
+            {over && editable && (
+              <Button
+                variant="quiet"
+                size="xs"
+                aria-label={m.plan_budget_cover_category({ name })}
+                disabled={save.isPending}
+                onClick={() =>
+                  save.mutate(
+                    budgetRow(
+                      { month, tag: line.tag.id, kind, amount: line.actual.units },
+                      line.row,
+                      ledger.user.id,
+                    ),
+                    {
+                      onError: () =>
+                        toast.add({
+                          title: m.editor_save_failed(),
+                          description: m.editor_undone(),
+                          type: "error",
+                        }),
+                    },
+                  )
+                }
+              >
+                {m.plan_budget_cover()}
+              </Button>
+            )}
+          </div>
         )}
       </div>
     </div>

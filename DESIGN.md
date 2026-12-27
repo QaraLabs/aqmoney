@@ -1357,7 +1357,8 @@ folded.
   unlocked plan, the month's planned operations in that category, shown as the placeholder; with
   none, it says Set limit. Under it the bar is what was taken of the limit, and a line says how much
   is left. Over the limit, the bar is what was spent, the part past the limit in red, and the line
-  says how much over. A category without a limit has no bar. Income short of its plan is not
+  says how much over. Cover overspending beside that amount sets the category’s monthly limit to
+  exactly what was spent. A category without a limit has no bar. Income short of its plan is not
   overspending: its third figure is To go, in plain ink, and Above plan in green once more came in.
 - **Month trajectory.** Income and spending day by day, solid to today and dotted through the plans,
   after the limits, with the projected balance.
