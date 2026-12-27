@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { joinAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 
 import { accountOptions, categoryOptions } from "./options";
@@ -18,6 +19,7 @@ const ledger: Ledger = {
   instruments,
   accounts: all.filter((a) => !a.archive),
   accountsById: new Map(all.map((a) => [a.id, a])),
+  joined: joinAccounts(all),
   tags,
   tagsById: new Map(tags.map((t) => [t.id, t])),
   merchants: d.merchant ?? [],
@@ -80,6 +82,30 @@ describe("accountOptions", () => {
     expect(accountOptions(ledger, "", "Deleted account")).toHaveLength(
       accountOptions(ledger, A.card, "Deleted account").length,
     );
+  });
+});
+
+describe("a joined account", () => {
+  const card = (current: string, other = "") =>
+    accountOptions(ledger, current, "Deleted account", false, [], other).filter(
+      (o) => o.account?.id === A.freedomCard,
+    );
+
+  it("is one option by its own name, in its main currency until another is chosen", () => {
+    expect(card("")).toMatchObject([{ value: A.freedomCard, label: "Freedom Card" }]);
+    expect(card(A.usdCard)).toMatchObject([{ value: A.usdCard, label: "Freedom Card" }]);
+    expect(card("")[0]?.currencies?.map((c) => c.code)).toEqual(["KZT", "USD"]);
+  });
+
+  it("offers the other currency when the transfer's other side is on this one", () => {
+    expect(card("", A.freedomCard)).toMatchObject([
+      { value: A.usdCard, currencies: [{ taken: true }, { taken: false }] },
+    ]);
+  });
+
+  it("is listed as usual whichever of its currencies was used", () => {
+    const [first] = accountOptions(ledger, "", "Deleted account", false, [A.usdCard]);
+    expect(first).toMatchObject({ value: A.freedomCard, frequent: true });
   });
 });
 

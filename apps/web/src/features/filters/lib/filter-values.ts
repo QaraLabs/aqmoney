@@ -8,7 +8,7 @@ import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 
 type Node = Pick<Tag, "id" | "parent">;
 
-/** A row's checkbox: `mixed` is a category with only some of its subcategories ticked. */
+/** A row's checkbox: `mixed` is a category with only some of its subcategories ticked, or a joined account with only some of its currencies. */
 export type Tick = "on" | "off" | "mixed";
 
 export interface ValueRow {
@@ -74,17 +74,22 @@ const without = (values: readonly string[] | undefined, gone: readonly string[])
 
 /**
  * The account filters after a press on an account, where accounts are included or left out. One
- * account is never both: the press that adds it to one list takes it off the other.
+ * account is never both: the press that adds it to one list takes it off the other. `ids` are the
+ * account's own, or every currency's of a joined one, which are picked together.
  */
 export function pressAccount(
-  id: string,
+  ids: readonly string[],
   filters: TransactionFilters,
   exclude: boolean,
 ): TransactionFilters {
   const [key, other] = exclude
     ? (["excludeAccounts", "accounts"] as const)
     : (["accounts", "excludeAccounts"] as const);
-  return { [key]: toggleValue(filters[key], id), [other]: without(filters[other], [id]) };
+  const current = filters[key] ?? [];
+  const next = ids.every((id) => current.includes(id))
+    ? without(current, ids)
+    : [...new Set([...current, ...ids])];
+  return { [key]: next, [other]: without(filters[other], ids) };
 }
 
 /**

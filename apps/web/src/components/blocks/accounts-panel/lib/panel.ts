@@ -10,6 +10,7 @@ import {
   type Rate,
 } from "#/lib/money.ts";
 import { groupAccounts, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import type { JoinedAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
 import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -32,6 +33,18 @@ export interface PanelGroup {
 
 /** An account's server-computed balance, in its own currency. */
 export const balanceOf = (a: Account): Money => money(a.balance, a.instrument);
+
+/** What a joined account holds in all its currencies, in the main one's, with the date of the oldest rate used. */
+export const joinedBalance = (
+  { main, accounts }: JoinedAccount,
+  rates: ReadonlyMap<InstrumentId, Rate>,
+): ConvertedTotal =>
+  totalConverted(
+    main.instrument,
+    // an empty currency needs no rate
+    accounts.map(balanceOf).filter((balance) => balance.units !== 0),
+    rates,
+  );
 
 /**
  * An open account listed in a group, and counted in its total, but left out of "Balance": its row carries a mark. The debt account is not

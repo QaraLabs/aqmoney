@@ -776,7 +776,7 @@ function Month({
             key={open}
             ledger={ledger}
             open={open}
-            account={soleAccount(search)}
+            account={soleAccount(search, ledger.joined)}
             focusAmount
             onClose={closeEditor}
           />

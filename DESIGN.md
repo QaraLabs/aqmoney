@@ -228,7 +228,15 @@ Three zones, left to right:
   account is shared, the dialog also has a General / Personal switch, saved at once. A pencil
   before the balance, shown while the row is hovered or holds focus and always on a touch screen,
   opens the account editor for its name, bank logo or symbol, inclusion
-  in Balance, savings flag where applicable, and archive status. Another
+  in Balance, savings flag where applicable, and archive status.
+  A card that holds several currencies is one account everywhere, though ZenMoney keeps an account
+  per currency: "Super Card" and "Super Card · USD", joined by those names, so it is the same on
+  every device and with any server. "Other currencies of this account" in the editor joins and
+  separates them, and the name, Balance, savings and archive settings apply to all. Its row shows
+  the total in its main currency, with the rate date in the tooltip when something was converted.
+  The balance has a caret before it and unfolds a muted row per currency: the code in the glyph's
+  slot, the currency's name, and its balance, which is set there. The row filters by every currency,
+  a currency's row by that one alone. The strip's card lists the currencies under the total. Another
   member's personal account shows by name with "Personal account of …" under it, and opens
   nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
   row each with Main and You badges and, for the main user, reset-password and remove buttons.
@@ -619,7 +627,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   one visit and there is no Done and no Apply. Account and Category have an All except switch to exclude the ticked values. An account row shows its logo or glyph
   and a category row its icon in the category's colour. Subcategories sit under their category, their
   checkboxes in the same column and their icons under its name; ticking a category ticks its
-  subcategories, and a category with only some of them ticked shows a dash. Show archived reveals
+  subcategories, and a category with only some of them ticked shows a dash, as does an account in
+  several currencies with only some picked. Its chip then names the currency. Show archived reveals
   archived values, marked Archived; a value already applied stays listed and can be unticked. Payees
   list the first 50 until text narrows them. Clear filters is at the panel's foot while any filter is
   on: it keeps the period and the search. Esc closes the panel and returns to the button. On a phone
@@ -748,6 +757,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     row under the amount, since it decides that. Changing it to an account in another currency asks
     about the amount already typed ("This account is in USD. Is 500 $ right?" with Keep it) and
     Save waits for an answer, which typing another amount or going back gives too.
+  - An account in several currencies is one entry in the list and starts in its main one. Pills
+    under it (the `chip` toggle, `xs`) pick another. Both sides of a transfer can be the same
+    account in two currencies: the one the other side is on is off, and the row reads "Currency
+    exchange" with the account's name. The plan editor does the same.
   - On a touch screen amounts are typed on the form's own keypad (`Keypad`), edge to edge at the
     form's end. The system's would cover the fields, and has no arithmetic. A row of + − × ÷, "="
     and a key that hides it sits on `selected` over the digits on the raised fill, with lines

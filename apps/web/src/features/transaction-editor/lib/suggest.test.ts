@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { toUnits } from "#/lib/money.ts";
+import { joinAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import { buildTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -26,6 +27,7 @@ const ledger: Ledger = {
   instruments,
   accounts: all.filter((a) => !a.archive),
   accountsById: new Map(all.map((a) => [a.id, a])),
+  joined: joinAccounts(all),
   tags,
   tagsById: new Map(tags.map((t) => [t.id, t])),
   merchants: d.merchant ?? [],

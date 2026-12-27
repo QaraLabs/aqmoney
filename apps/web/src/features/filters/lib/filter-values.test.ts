@@ -100,14 +100,24 @@ it("lists every row for no text, up to the limit", () => {
 });
 
 it("keeps an account on one list: included or left out, never both", () => {
-  expect(pressAccount("a", { accounts: ["a", "b"] }, true)).toEqual({
+  expect(pressAccount(["a"], { accounts: ["a", "b"] }, true)).toEqual({
     excludeAccounts: ["a"],
     accounts: ["b"],
   });
-  expect(pressAccount("a", { excludeAccounts: ["a"] }, false)).toEqual({
+  expect(pressAccount(["a"], { excludeAccounts: ["a"] }, false)).toEqual({
     accounts: ["a"],
     excludeAccounts: undefined,
   });
+});
+
+it("picks every currency of a joined account together, the rest of a half-picked one first", () => {
+  const card = ["kzt", "usd"];
+  expect(pressAccount(card, { accounts: ["b", "usd"] }, false).accounts).toEqual([
+    "b",
+    "usd",
+    "kzt",
+  ]);
+  expect(pressAccount(card, { accounts: ["b", "usd", "kzt"] }, false).accounts).toEqual(["b"]);
 });
 
 it("takes a category's included subcategories off when it is left out", () => {

@@ -13,7 +13,7 @@ const route = getRouteApi("/(app)/transactions/");
 export function EditorPane({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const { open, copy, kind } = search;
-  const account = soleAccount(search);
+  const account = soleAccount(search, ledger.joined);
   const navigate = route.useNavigate();
   const wide = useMediaQuery("(min-width: 1280px)");
   if (!open) return null;

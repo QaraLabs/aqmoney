@@ -113,7 +113,7 @@ import { dateOf, isoDate } from "#/lib/month.ts";
 import { aheadChanges, REPEATS, repeatChanges, type Repeat } from "#/lib/schedule.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
-import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
+import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import {
   useReceiptDetails,
   useRestoreTransaction,
@@ -143,7 +143,8 @@ import {
   type EditorProblem,
   type EditorValues,
 } from "../lib/draft.ts";
-import { accountOptions, categoryOptions } from "../lib/options.ts";
+import { accountOptions, categoryOptions, groupOf, type AccountOption } from "../lib/options.ts";
+import { AccountCurrencies } from "./account-currencies.tsx";
 import { parseReceipt, receiptFrameUrl, sameReceipt, sameRegister } from "../lib/receipt.ts";
 import { canSplit } from "../lib/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
@@ -502,7 +503,7 @@ function EditorForm({
 
   // a transfer needs two different accounts, so each side leaves out the other's pick
   const optionsFor = (current: string, receiving = false, other = "") =>
-    accountOptions(ledger, current, m.tx_unknown_account(), receiving, usual).filter(
+    accountOptions(ledger, current, m.tx_unknown_account(), receiving, usual, other).filter(
       (o) => o.value !== other || o.value === current,
     );
   // A refund is income in an expense category (`flowOf` nets it against that category), so a
@@ -925,7 +926,7 @@ function EditorForm({
               <DropdownMenuSeparator />
               {filtersOf(original, ledger).map((filter) => (
                 <DropdownMenuItem
-                  key={`${filter.key}:${filter.value}`}
+                  key={`${filter.key}:${filter.label}`}
                   render={
                     <Link
                       to="/transactions"
@@ -1715,14 +1716,14 @@ function AmountRow({
 export function AccountField({
   id,
   label,
-  accounts,
+  options,
   value,
   onChange,
   error,
 }: {
   id: string;
   label: string;
-  accounts: readonly Account[];
+  options: readonly AccountOption[];
   value: string;
   onChange: (value: string) => void;
   error: string | undefined;
@@ -1731,7 +1732,7 @@ export function AccountField({
     <Field data-invalid={error ? true : undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
-        items={accounts.map((account) => ({ value: account.id, label: account.title }))}
+        items={options.map((option) => ({ value: option.value, label: option.label }))}
         value={value || null}
         onValueChange={(next: string | null) => onChange(next ?? "")}
       >
@@ -1739,12 +1740,12 @@ export function AccountField({
           {/* the chosen account with its mark, as the open list shows it */}
           <SelectValue className={value ? "-ml-1.5" : undefined}>
             {(selected: string | null) => {
-              const account = accounts.find((a) => a.id === selected);
-              if (!account) return m.editor_account_placeholder();
+              const option = options.find((o) => o.value === selected);
+              if (!option) return m.editor_account_placeholder();
               return (
                 <>
-                  <AccountGlyph account={account} savings={accountGroup(account) === "savings"} />
-                  <span className="truncate">{account.title}</span>
+                  <AccountGlyph account={option.account} savings={groupOf(option) === "savings"} />
+                  <span className="truncate">{option.label}</span>
                 </>
               );
             }}
@@ -1752,15 +1753,16 @@ export function AccountField({
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
           <SelectGroup>
-            {accounts.map((account) => (
-              <SelectItem key={account.id} value={account.id}>
-                <AccountGlyph account={account} savings={accountGroup(account) === "savings"} />
-                {account.title}
+            {options.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                <AccountGlyph account={option.account} savings={groupOf(option) === "savings"} />
+                {option.label}
               </SelectItem>
             ))}
           </SelectGroup>
         </SelectContent>
       </Select>
+      <AccountCurrencies option={options.find((o) => o.value === value)} onValueChange={onChange} />
       {error && <FieldError>{error}</FieldError>}
     </Field>
   );

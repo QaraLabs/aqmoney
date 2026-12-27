@@ -117,7 +117,12 @@ export function newValues(
   configured?: string,
 ): EditorValues {
   const first = defaultAccount(ledger, account, configured);
-  const second = ledger.accounts.find((a) => a.id !== first && a.type !== "debt")?.id ?? "";
+  // another account, not another currency of the same one
+  const whole = ledger.joined.get(first);
+  const second =
+    ledger.accounts.find(
+      (a) => a.id !== first && a.type !== "debt" && !whole?.accounts.some((s) => s.id === a.id),
+    )?.id ?? "";
   return {
     kind: "expense",
     amount: "",

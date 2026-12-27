@@ -17,6 +17,7 @@ import { movementTone } from "#/lib/ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { negate } from "#/lib/money.ts";
 import type { TransactionFilters } from "#/lib/transaction-filters.ts";
+import { shownTitle } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import type { SavingsMovement } from "../-lib/savings.ts";
@@ -56,8 +57,7 @@ export function Movements({
     overscan: 6,
   });
   const display = ledger.currencyOf(currency);
-  const title = (id: string | null) =>
-    (id === null ? undefined : ledger.accountsById.get(id)?.title) ?? m.tx_unknown_account();
+  const title = (id: string | null) => shownTitle(id, ledger) ?? m.tx_unknown_account();
 
   return (
     // Beside What changed (xl), the card takes that card's height rather than setting the row's: its

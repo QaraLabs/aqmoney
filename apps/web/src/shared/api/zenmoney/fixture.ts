@@ -42,6 +42,8 @@ export const demoIds = {
     oldCard: "10000000-0000-4000-8000-00000000000b",
     /** A business card kept out of the balance, listed with the other cards. */
     businessCard: "10000000-0000-4000-8000-00000000000c",
+    /** The tenge side of the card whose dollar side is `usdCard`: one card in two currencies. */
+    freedomCard: "10000000-0000-4000-8000-00000000000d",
     /** Another client's data account: hidden and never written. */
     service: "10000000-0000-4000-8000-0000000000ff",
   },
@@ -454,7 +456,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     }),
     transfer(7, daysAgo(44), A.card, KZT, 30000, A.wallet, KZT, 30000, { comment: "ATM" }),
     // cross-currency transfer: each leg in its own account's currency
-    transfer(8, daysAgo(40), A.card, KZT, 49500, A.usdCard, USD, 100),
+    transfer(8, daysAgo(40), A.freedomCard, KZT, 49500, A.usdCard, USD, 100),
     // card payment in EUR from a KZT card: outcome in KZT, opOutcome in EUR
     expense(9, daysAgo(38), A.card, KZT, 5940.25, [T.cafe], {
       opOutcome: 12,
@@ -874,9 +876,18 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       enableSMS: true,
     }),
     account({
+      id: A.freedomCard,
+      type: "ccard",
+      title: "Freedom Card",
+      instrument: KZT,
+      company: FREEDOM,
+      syncID: ["7310"],
+      startBalance: 134500,
+    }),
+    account({
       id: A.usdCard,
       type: "ccard",
-      title: "Freedom USD",
+      title: "Freedom Card · USD",
       instrument: USD,
       company: FREEDOM,
       syncID: ["7310"],

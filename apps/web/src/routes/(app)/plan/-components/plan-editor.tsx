@@ -61,6 +61,7 @@ import { m } from "#/shared/i18n/messages.js";
 
 import {
   AccountField,
+  optionsOf,
   CategoryCombobox,
   crossCurrency,
   EDITOR_KINDS,
@@ -537,7 +538,7 @@ function PlanForm({
                     <AccountField
                       id="plan-from"
                       label={m.editor_from()}
-                      accounts={accounts}
+                      options={optionsOf(accounts, ledger, field.state.value, values.to)}
                       value={field.state.value}
                       onChange={field.handleChange}
                       error={errorOf(field)}
@@ -549,7 +550,7 @@ function PlanForm({
                     <AccountField
                       id="plan-to"
                       label={m.editor_to()}
-                      accounts={accounts}
+                      options={optionsOf(accounts, ledger, field.state.value, values.from)}
                       value={field.state.value}
                       onChange={field.handleChange}
                       error={errorOf(field)}
@@ -588,7 +589,7 @@ function PlanForm({
                     <AccountField
                       id="plan-account"
                       label={m.editor_account()}
-                      accounts={accounts}
+                      options={optionsOf(accounts, ledger, field.state.value)}
                       value={field.state.value}
                       onChange={field.handleChange}
                       error={errorOf(field)}

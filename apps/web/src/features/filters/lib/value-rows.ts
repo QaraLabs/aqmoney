@@ -1,5 +1,6 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { TYPE_VALUES, type TransactionFilters } from "#/lib/transaction-filters.ts";
+import { shownAccounts, sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
 
 import { accountLabel, categoryLabel, typeLabel } from "./filter-labels.ts";
 import {
@@ -49,13 +50,22 @@ export function valueRows(
     case "types":
       return flat(TYPE_VALUES, typeLabel, (value) => value);
     case "accounts": {
-      const label = (id: string) => accountLabel(id, ledger);
-      const offered = showArchived ? [...ledger.accountsById.values()] : ledger.accounts;
-      return flat(
-        offered.map((account) => account.id),
-        label,
-        label,
-      );
+      const listed = showArchived ? [...ledger.accountsById.values()] : ledger.accounts;
+      const known = new Set(listed.map((account) => account.id));
+      return [
+        ...picked
+          .filter((id) => !known.has(id))
+          .map((id): ValueRow => ({ value: id, label: accountLabel(id, ledger), tick: "on" })),
+        ...shownAccounts(listed, ledger.joined).map((account): ValueRow => {
+          const sides = sidesOf(account, ledger.joined);
+          const on = sides.filter((side) => picked.includes(side.id)).length;
+          return {
+            value: account.id,
+            label: account.title,
+            tick: on === 0 ? "off" : on === sides.length ? "on" : "mixed",
+          };
+        }),
+      ];
     }
     case "payees": {
       const name = (value: string) => value;
@@ -95,8 +105,11 @@ export function pressed(
       const type = TYPE_VALUES.find((t) => t === value);
       return type ? { types: toggleValue(filters.types, type) } : {};
     }
-    case "accounts":
-      return pressAccount(value, filters, exclude);
+    case "accounts": {
+      const account = ledger.accountsById.get(value);
+      const ids = account ? sidesOf(account, ledger.joined).map((side) => side.id) : [value];
+      return pressAccount(ids, filters, exclude);
+    }
     case "payees":
       return { payees: toggleValue(filters.payees, value) };
     case "categories": {
