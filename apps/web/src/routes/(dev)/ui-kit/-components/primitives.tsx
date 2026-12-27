@@ -528,7 +528,7 @@ export function Primitives() {
           <Example title="Collapsible">
             <Collapsible defaultOpen className="flex w-full flex-col gap-2">
               <div className="flex items-center justify-between">
-                <span className="type-body font-semibold">Cards and accounts</span>
+                <span className="type-body font-semibold">Accounts</span>
                 <CollapsibleTrigger
                   render={<Button variant="quiet" size="icon-sm" aria-label="Fold" />}
                 >

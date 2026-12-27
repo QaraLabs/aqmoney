@@ -29,7 +29,7 @@ function ChartLegend({ className, ...props }: React.ComponentProps<"div">) {
       wrap={false}
       data-slot="chart-legend"
       role="group"
-      className={cn("gap-1", className)}
+      className={cn("gap-2 [--bleed:--spacing(2)]! px-0!", className)}
       {...props}
     />
   );
@@ -51,7 +51,8 @@ function ChartLegendItem({
 }) {
   return (
     <Toggle
-      size="sm"
+      variant="legend"
+      size="text"
       data-slot="chart-legend-item"
       data-concealed={concealed || undefined}
       pressed={concealed ? false : pressed}

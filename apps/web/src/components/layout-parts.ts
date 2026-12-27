@@ -57,9 +57,9 @@ function useArea(area: PartsArea, labels: Record<string, string>): LayoutParts {
 }
 
 /** The sidebar's items. Overview, New transaction and Settings always stay. */
-export const useSidebarParts = () =>
+export const useSidebarParts = (showAccountsShortcut = true) =>
   useArea("sidebar", {
-    accounts: m.accounts_title(),
+    ...(showAccountsShortcut && { accounts: m.accounts_title() }),
     transactions: m.nav_transactions(),
     plan: m.nav_plan(),
     savings: m.nav_savings(),

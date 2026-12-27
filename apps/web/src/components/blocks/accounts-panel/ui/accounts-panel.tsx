@@ -59,7 +59,6 @@ import {
 } from "../lib/panel.ts";
 import { AccountEditDialog } from "./account-edit-dialog.tsx";
 import { AccountsReportDialog } from "./accounts-report-dialog.tsx";
-import { PanelToggle } from "./accounts-strip.tsx";
 import { BalanceDialog } from "./balance-dialog.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
@@ -86,14 +85,7 @@ const groupTitle: Record<AccountGroup, () => string> = {
 const glance = (value: Money): Money =>
   Math.abs(value.units) >= 100 * SCALE ? { ...value, units: roundUnits(value.units, 0) } : value;
 
-export function AccountsPanel({
-  onSelect,
-  onCollapse,
-}: {
-  onSelect?: () => void;
-  /** Inline on a wide screen: the panel then has the toggle that collapses it to the strip. */
-  onCollapse?: () => void;
-}) {
+export function AccountsPanel({ onSelect }: { onSelect?: () => void }) {
   const layout = usePanelParts();
   const state = useLedger();
   const syncNow = useSyncNow();
@@ -115,14 +107,14 @@ export function AccountsPanel({
   if (state.status === "pending") return <PanelSkeleton />;
   return (
     <LayoutMenu title={m.layout_panel()} layout={layout} accounts className="min-h-full">
-      <PanelContent ledger={state.ledger} onSelect={onSelect} onCollapse={onCollapse} />
+      <PanelContent ledger={state.ledger} onSelect={onSelect} />
     </LayoutMenu>
   );
 }
 
 function PanelSkeleton() {
   return (
-    <div className="flex flex-col gap-7 px-5" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-7 px-6 xl:px-3" aria-busy aria-label={m.status_loading()}>
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-16" />
         <Skeleton className="h-8 w-40" />
@@ -132,7 +124,7 @@ function PanelSkeleton() {
           <Skeleton className="mb-2 h-4 w-32" />
           {[0, 1, 2].map((row) => (
             <div key={row} className="flex h-row-compact items-center gap-3">
-              <Skeleton className="size-chip-sm rounded-full" />
+              <Skeleton className="size-chip rounded-full" />
               <Skeleton className="h-4 flex-1" />
               <Skeleton className="h-4 w-16" />
             </div>
@@ -143,15 +135,7 @@ function PanelSkeleton() {
   );
 }
 
-function PanelContent({
-  ledger,
-  onSelect,
-  onCollapse,
-}: {
-  ledger: Ledger;
-  onSelect?: () => void;
-  onCollapse?: () => void;
-}) {
+function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => void }) {
   const hidden = useSelector(hiddenGroups.atom);
   const touch = useTouchPrimary();
   const collapsed = useSelector(collapsedGroups.atom);
@@ -168,24 +152,26 @@ function PanelContent({
     archivedShown.set(open ? [...shown, group] : shown.filter((g) => g !== group));
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="group/balance relative flex min-h-control-sm flex-col gap-1 px-5">
+    <div className="flex flex-col gap-6 xl:gap-0.5">
+      <div className="group/balance relative flex min-h-control-sm flex-col gap-1 px-6 xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-2 xl:px-3">
         {isShown("balance") && (
           <>
-            <span className="type-body text-muted-foreground">{m.accounts_balance()}</span>
+            <span className="type-body text-muted-foreground xl:order-first xl:type-label">
+              {m.accounts_balance()}
+            </span>
             <Amount
               value={balance.money}
               currency={main}
-              size="headline"
+              size={onSelect ? "headline" : "title"}
               // dots keep no sign, so no red either
               tone={balance.money.units < 0 && !hidden.includes("accounts") ? "negative" : "plain"}
               // Balance is mostly cards and accounts: hiding them hides it too
               hidden={hidden.includes("accounts")}
-              className="w-fit"
+              className="w-fit xl:ml-auto"
             />
           </>
         )}
-        <div className="absolute -top-1 right-3 flex items-center gap-0.5">
+        <div className="absolute -top-1 right-3 flex items-center xl:static xl:-order-1">
           <Tooltip>
             <TooltipTrigger
               render={
@@ -196,7 +182,7 @@ function PanelContent({
                     !touch && "opacity-0 group-hover/balance:opacity-100 focus-visible:opacity-100",
                   )}
                   variant="quiet"
-                  size="icon-sm"
+                  size={onSelect ? "icon-sm" : "icon-xs"}
                   aria-label={m.accounts_report_title()}
                   onClick={() => setReportOpen(true)}
                 />
@@ -206,7 +192,6 @@ function PanelContent({
             </TooltipTrigger>
             <TooltipContent>{m.accounts_report_title()}</TooltipContent>
           </Tooltip>
-          {onCollapse && <PanelToggle expanded onToggle={onCollapse} />}
         </div>
       </div>
       <AccountsReportDialog
@@ -232,7 +217,7 @@ function PanelContent({
                 hidden={secret}
                 debts={group.group === "debts" ? debts : null}
               />
-              <CollapsibleContent className="flex flex-col px-2">
+              <CollapsibleContent className="flex flex-col px-3 xl:px-0">
                 {group.group === "debts" ? (
                   <DebtRows ledger={ledger} debts={debts} hidden={secret} onSelect={onSelect} />
                 ) : (
@@ -281,6 +266,10 @@ export function useUnfilteredPage(): boolean {
   return Boolean(matchRoute({ to: "/savings" }) || matchRoute({ to: "/settings", fuzzy: true }));
 }
 
+// In the sidebar, leave room for the name until the reader points at or focuses the row.
+const sidebarBalanceMark =
+  "xl:pointer-fine:sr-only xl:pointer-fine:group-hover/account:not-sr-only xl:pointer-fine:group-has-focus-visible/account:not-sr-only";
+
 interface AccountRowProps {
   ledger: Ledger;
   savings: boolean;
@@ -328,6 +317,7 @@ function JoinedAccountRow({
   const unfiltered = useUnfilteredPage();
   const locale = useSelector(localeAtom);
   const touch = useTouchPrimary();
+  const compact = !onSelect && !touch;
   const [open, setOpen] = useState(false);
   const ids = accounts.map((account) => account.id);
   // folded, the row stands for whichever of its currencies is selected
@@ -340,6 +330,7 @@ function JoinedAccountRow({
   const amount = (
     <Amount
       value={glance(total.money)}
+      size={onSelect ? "body" : "label"}
       currency={currency}
       tone={total.money.units < 0 && !hidden ? "negative" : "muted"}
       hidden={hidden}
@@ -349,7 +340,7 @@ function JoinedAccountRow({
     <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col">
       <div className="group/account relative flex min-w-0">
         <Row
-          density="compact"
+          density="sidebar"
           dimmed={archived}
           selected={isSelected}
           aria-current={isSelected ? "true" : undefined}
@@ -361,11 +352,11 @@ function JoinedAccountRow({
             )
           }
         >
-          <AccountGlyph account={main} savings={savings} />
+          <AccountGlyph account={main} savings={savings} className="xl:hidden" />
           <RowContent>
             <div className="flex min-w-0 items-center gap-1.5">
-              <RowTitle>{main.title}</RowTitle>
-              {accounts.some(outOfBalance) && <NotInBalanceMark />}
+              <RowTitle title={main.title}>{main.title}</RowTitle>
+              {accounts.some(outOfBalance) && <NotInBalanceMark className={sidebarBalanceMark} />}
             </div>
             {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
           </RowContent>
@@ -381,11 +372,17 @@ function JoinedAccountRow({
             {amount}
           </RowTrailing>
         </Row>
-        <div className="absolute inset-y-0 -right-0.5 flex items-center">
+        <div
+          className={cn(
+            "absolute inset-y-0 flex items-center",
+            compact ? "right-px" : "-right-0.5",
+          )}
+        >
           {own && (
             <AccountEditDialog
               account={main}
               ledger={ledger}
+              compact={compact}
               className={cn(
                 "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
                 !touch &&
@@ -395,11 +392,15 @@ function JoinedAccountRow({
           )}
           <Tooltip>
             <TooltipTrigger
-              render={<CollapsibleTrigger render={<Button variant="ghost" size="sm" />} />}
+              render={
+                <CollapsibleTrigger
+                  render={<Button variant="ghost" size={compact ? "xs" : "sm"} />}
+                />
+              }
             >
               <span className="sr-only">{m.account_currencies_show({ account: main.title })}</span>
               <CaretDownIcon className="text-muted-foreground transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
-              <span className="type-body">{amount}</span>
+              {amount}
             </TooltipTrigger>
             <TooltipContent>
               {total.rateDate === null
@@ -452,6 +453,7 @@ function AccountRow({
   const amount = (
     <Amount
       value={glance(value)}
+      size={onSelect ? "body" : "label"}
       currency={ledger.currencyOf(account.instrument)}
       tone={value.units < 0 && !hidden ? "negative" : "muted"}
       hidden={hidden}
@@ -459,7 +461,7 @@ function AccountRow({
   );
   const row = (
     <Row
-      density="compact"
+      density="sidebar"
       dimmed={archived}
       selected={isSelected}
       aria-current={isSelected ? "true" : undefined}
@@ -476,14 +478,17 @@ function AccountRow({
           {ledger.currencyOf(account.instrument).shortTitle}
         </span>
       ) : (
-        <AccountGlyph account={account} savings={savings} />
+        <AccountGlyph account={account} savings={savings} className="xl:hidden" />
       )}
       <RowContent>
         <div className="flex min-w-0 items-center gap-1.5">
-          <RowTitle className={cn(side && "text-muted-foreground first-letter:uppercase")}>
+          <RowTitle
+            title={name}
+            className={cn(side && "text-muted-foreground first-letter:uppercase")}
+          >
             {name}
           </RowTitle>
-          {outOfBalance(account) && <NotInBalanceMark />}
+          {outOfBalance(account) && <NotInBalanceMark className={sidebarBalanceMark} />}
         </div>
         {archived && !side && <RowDescription>{m.accounts_archived()}</RowDescription>}
         {holderName && (
@@ -504,14 +509,19 @@ function AccountRow({
   );
   if (holder !== undefined) return row;
   // The amount is a button of its own, laid over the row: a button cannot sit inside the row's link.
+  // In the sidebar both are small, so the row's own half stays the link's.
+  const compact = !onSelect && !touch;
   return (
     <div className="group/account relative flex min-w-0">
       {row}
-      <div className="absolute inset-y-0 -right-0.5 flex items-center">
+      <div
+        className={cn("absolute inset-y-0 flex items-center", compact ? "right-px" : "-right-0.5")}
+      >
         {!side && (
           <AccountEditDialog
             account={account}
             ledger={ledger}
+            compact={compact}
             className={cn(
               "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
               !touch &&
@@ -520,12 +530,12 @@ function AccountRow({
           />
         )}
         {editableBalance ? (
-          <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>
+          <Button variant="ghost" size={compact ? "xs" : "sm"} onClick={() => setEditing(true)}>
             <span className="sr-only">{m.balance_update({ account: account.title })}</span>
-            <span className="type-body">{amount}</span>
+            {amount}
           </Button>
         ) : (
-          <span className="invisible px-3.5">{amount}</span>
+          <span className={cn("invisible", compact ? "px-2.5" : "px-3.5")}>{amount}</span>
         )}
       </div>
       {editing && (
@@ -540,7 +550,7 @@ function AccountRow({
  * in the tooltip on hover and in its label, which becomes part of the row's accessible name; it takes no focus of
  * its own, as the row it sits in is already a link.
  */
-export function NotInBalanceMark() {
+export function NotInBalanceMark({ className }: { className?: string }) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -548,7 +558,7 @@ export function NotInBalanceMark() {
           <span
             role="img"
             aria-label={m.accounts_not_in_balance()}
-            className="flex shrink-0 text-muted-foreground"
+            className={cn("flex shrink-0 text-muted-foreground", className)}
           />
         }
       >
@@ -562,9 +572,9 @@ export function NotInBalanceMark() {
 /** The quiet row under a group's open accounts that shows or folds its archived ones. */
 function ArchivedToggle({ open }: { open: boolean }) {
   return (
-    <CollapsibleTrigger render={<Row density="compact" render={<button type="button" />} />}>
-      {/* in the chip's place, so the label lines up with the account names */}
-      <span className="flex size-chip-sm shrink-0 items-center justify-center text-muted-foreground">
+    <CollapsibleTrigger render={<Row density="sidebar" render={<button type="button" />} />}>
+      {/* in the glyph's place in the sheet, at the end in the sidebar, whose rows have none */}
+      <span className="flex size-chip shrink-0 items-center justify-center text-muted-foreground xl:order-last xl:-mr-1 xl:size-5">
         <CaretDownIcon className="transition-transform duration-150 group-aria-expanded/row:rotate-180 motion-reduce:transition-none" />
       </span>
       <RowContent>
@@ -584,9 +594,10 @@ function GroupEye({ group, hidden }: { group: AccountGroup; hidden: boolean }) {
     <span
       className={cn(
         "flex transition-opacity duration-150 motion-reduce:transition-none",
+        // keyboard focus keeps it, a click does not: the name stays focused after the pointer leaves
         !hidden &&
           !touch &&
-          "opacity-0 group-focus-within/header:opacity-100 group-hover/header:opacity-100",
+          "opacity-0 group-hover/header:opacity-100 group-has-focus-visible/header:opacity-100",
       )}
     >
       <Tooltip>
@@ -625,26 +636,29 @@ function GroupHeader({
   const main = ledger.currencyOf(ledger.currency);
   const title = groupTitle[group.group]();
 
-  // The name is the button that folds the group, its caret after it; the eye follows. The total
-  // ends on the amounts' edge below it. The name never truncates: where the total does not fit
-  // beside it (a narrow sheet, a long name), the total takes a line of its own, still on that edge.
-  // The eye shows while the header is hovered or holds focus, always while the group is hidden
-  // and always on a touch screen, which has no hover. Hidden it keeps its space, so nothing moves
-  // when it appears, and it still takes focus from the keyboard.
+  // The name is the button that folds the group; the total ends on the amounts' edge. The name never
+  // truncates: where the total does not fit beside it (a narrow sheet, a long name), the total takes
+  // a line of its own, still on that edge. In the sidebar the caret hangs in the margin, so names,
+  // rows and pages start on one edge. It shows while the group is folded, and otherwise while the
+  // header is hovered or holds keyboard focus, as the eye does; the eye stays while the group is
+  // hidden, and both always show on a touch screen, which has no hover.
   return (
-    <div className="group/header flex min-h-11 flex-wrap items-center gap-x-1 px-5">
-      <span className="flex items-center gap-1">
-        {/* a quiet label over its rows, as the "Balance" label is, not a title */}
-        <CollapsibleTrigger render={<Button variant="quiet" size="xs" className="-ml-2.5" />}>
-          {title}
-          <CaretDownIcon
-            data-icon="inline-end"
-            className="transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none"
-          />
-        </CollapsibleTrigger>
+    <div
+      data-slot="group-header"
+      className="group/header flex min-h-11 flex-wrap items-center gap-x-1 px-6 xl:min-h-9 xl:px-3 xl:pointer-coarse:min-h-11"
+    >
+      {/* a quiet label over its rows, as the "Balance" label is, not a title */}
+      <CollapsibleTrigger
+        render={<Button variant="label" size="xs" className="relative -ml-2.75" />}
+      >
+        {title}
+        <CaretDownIcon
+          data-icon="inline-end"
+          className="transition-[transform,opacity] duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none xl:absolute xl:-left-1.5 xl:not-group-aria-expanded/button:-rotate-90 xl:group-aria-expanded/button:rotate-0 xl:pointer-fine:[[data-slot=group-header]:not(:hover,:has(:focus-visible))_[aria-expanded=true]_&]:opacity-0"
+        />
+      </CollapsibleTrigger>
+      <span className="relative ml-auto flex h-7 items-center gap-1">
         <GroupEye group={group.group} hidden={hidden} />
-      </span>
-      <span className="ml-auto flex h-7 items-center pl-2">
         {debts ? (
           <span className="type-label text-muted-foreground tabular-nums">
             <Amount
@@ -705,10 +719,10 @@ function DebtRows({
         // a person opens what is behind the number (`debtFilters`)
         <Row
           key={debt.key}
-          density="compact"
+          density="sidebar"
           render={<Link to="/transactions" search={debtFilters(debt)} onClick={onSelect} />}
         >
-          <AccountGlyph type="debt" />
+          <AccountGlyph type="debt" className="xl:hidden" />
           <RowContent>
             <RowTitle>{debt.name || m.accounts_someone()}</RowTitle>
           </RowContent>

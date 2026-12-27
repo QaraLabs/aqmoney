@@ -10,7 +10,13 @@ import { money as paint } from "#/components/charts/chart-theme.ts";
 import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
-import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
+import {
+  Page,
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderControls,
+  PageHeaderTitle,
+} from "#/components/page.tsx";
 import { useBlocks } from "#/components/layout-parts.ts";
 import { BlocksMenu, PageBlocks } from "#/components/page-blocks.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
@@ -62,6 +68,7 @@ import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
+import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import {
@@ -185,6 +192,9 @@ function Savings({ ledger }: { ledger: Ledger }) {
           onPeriodChange={(next) => set(periodToSearch(next, SAVINGS_DEFAULT_PERIOD))}
         />
       </PageHeaderControls>
+      <PageHeaderActions>
+        <NewTransactionButton />
+      </PageHeaderActions>
     </PageHeader>
   );
   // The currency the totals are shown in is their unit, not the screen's period: it sits with the
@@ -405,7 +415,7 @@ function SavingsBody({
       <Card>
         <CardContent className="@container flex flex-col gap-6">
           {/* the stats sit beside the total when there is room, under it when there is not */}
-          <div className="grid items-start gap-x-10 gap-y-6 @4xl:grid-cols-[auto_minmax(0,1fr)]">
+          <div className="grid items-start gap-x-12 gap-y-6 @4xl:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex flex-wrap items-center gap-3 type-body text-muted-foreground">
                 {m.savings_total_on({ date: formatDate(waterfall.closing.date, locale) })}
@@ -436,7 +446,7 @@ function SavingsBody({
                 </DeltaPill>
               </div>
             </div>
-            <StatGroup layout="rows" className="min-w-0 sm:grid-cols-3 @4xl:ml-auto @4xl:max-w-2xl">
+            <StatGroup layout="rows" className="min-w-0 sm:grid-cols-3 sm:gap-x-6">
               <Stat>
                 <StatLabel>{m.savings_net_contributions()}</StatLabel>
                 <StatValue>
@@ -617,8 +627,8 @@ function SavingsBody({
           <>
             {blocks.growth}
             {/* one row, one height: Movements fits the two cards beside it and scrolls inside it */}
-            <div className="grid gap-3 max-sm:gap-2 xl:grid-cols-2">
-              <div className="flex min-w-0 flex-col gap-3 max-sm:gap-2">
+            <div className="grid gap-x-12 gap-y-10 xl:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-10">
                 {blocks.accounts}
                 {blocks.changes}
               </div>
@@ -666,7 +676,7 @@ function SavingsBody({
 
 function SavingsSkeleton() {
   return (
-    <div className="flex flex-col gap-3 max-sm:gap-2" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10" aria-busy aria-label={m.status_loading()}>
       <Card>
         <CardContent className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
@@ -676,13 +686,13 @@ function SavingsSkeleton() {
           <Skeleton className="h-72 w-full" />
         </CardContent>
       </Card>
-      <div className="grid gap-3 max-sm:gap-2 xl:grid-cols-2">
+      <div className="grid gap-x-12 gap-y-10 xl:grid-cols-2">
         {[0, 1].map((card) => (
           <Card key={card}>
             <CardContent className="flex flex-col">
               {[0, 1, 2, 3].map((row) => (
                 <div key={row} className="flex h-row items-center gap-4">
-                  <Skeleton className="size-chip rounded-full" />
+                  <Skeleton className="size-chip" />
                   <Skeleton className="h-4 flex-1" />
                   <Skeleton className="h-4 w-20" />
                 </div>

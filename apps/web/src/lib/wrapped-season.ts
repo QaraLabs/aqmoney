@@ -1,4 +1,4 @@
-/** The year featured on Overview, based on the reader's local calendar. */
+/** The year featured in navigation, based on the reader's local calendar. */
 export function wrappedSeasonYear(today: Date): number | undefined {
   const month = today.getMonth();
   const day = today.getDate();

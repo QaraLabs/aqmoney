@@ -5,7 +5,13 @@ import { useMemo } from "react";
 
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
 import { BlocksMenu, PageBlocks } from "#/components/page-blocks.tsx";
-import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
+import {
+  Page,
+  PageHeader,
+  PageHeaderControls,
+  PageHeaderTitle,
+  PageToolbar,
+} from "#/components/page.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Badge } from "#/components/ui/badge.tsx";
@@ -159,7 +165,9 @@ function Plans({ ledger }: { ledger: Ledger }) {
           )}
         </PageHeaderControls>
       </PageHeader>
-      <FilterChips filters={filters} ledger={ledger} />
+      <PageToolbar>
+        <FilterChips filters={filters} ledger={ledger} />
+      </PageToolbar>
       {!base || !agenda ? (
         <Loading />
       ) : scheduled ? (
@@ -167,7 +175,9 @@ function Plans({ ledger }: { ledger: Ledger }) {
       ) : (
         <>
           {narrowed && (
-            <p className="px-1 type-label text-muted-foreground">{m.plan_filtered_note()}</p>
+            <PageToolbar className="type-label text-muted-foreground">
+              {m.plan_filtered_note()}
+            </PageToolbar>
           )}
           {view === "year" ? (
             <BudgetTable

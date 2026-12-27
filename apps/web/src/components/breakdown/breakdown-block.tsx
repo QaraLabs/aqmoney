@@ -76,7 +76,7 @@ export function BreakdownBlock({
   showChange?: boolean;
   /** One size whatever the chart, the month or the open categories (see above). */
   steady?: boolean;
-  /** The steady list is five lines before it scrolls, not eight: the Overview's glance. */
+  /** The Overview's glance: a smaller ring, and across a wide page the list in two columns. */
   short?: boolean;
   className?: string;
 }) {
@@ -107,22 +107,24 @@ export function BreakdownBlock({
       ledger={ledger}
       showChange={showChange}
       unit={breakdown.unit}
+      columns={short}
     />
   );
   return (
-    <div className={cn("@container/block", className)}>
+    <div className={cn("@container/block", steady && "flex flex-col", className)}>
       <div
         className={cn(
-          "grid items-center gap-6",
-          short
-            ? "gap-4 @[38rem]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] @[72rem]:grid-cols-[minmax(0,1fr)_28rem]"
-            : steady
-              ? // one split whatever the chart, so switching it moves neither the list nor the
-                // chart's edge: the list no wider than its rows read well, the chart the rest
-                "@3xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]"
-              : wide
-                ? "@3xl:grid-cols-[minmax(0,1fr)_26rem]"
-                : "@[44rem]:grid-cols-[auto_minmax(0,1fr)]",
+          steady
+            ? // Two columns, whatever the chart, so switching it moves neither the list nor the
+              // chart's edge. They are the page's own: halves of a card, or a third and two of a
+              // short one across the page.
+              "grid flex-1 items-center gap-x-12 gap-y-8 @[38rem]:grid-cols-2"
+            : "grid items-center gap-6",
+          short && "@[64rem]:grid-cols-[calc((100%_-_6rem)/3)_minmax(0,1fr)]",
+          !steady &&
+            (wide
+              ? "@3xl:grid-cols-[minmax(0,1fr)_26rem]"
+              : "@[44rem]:grid-cols-[auto_minmax(0,1fr)]"),
         )}
       >
         {replacement ??
@@ -145,8 +147,8 @@ export function BreakdownBlock({
               link={link}
             />
           ) : (
-            // The readout beside the ring, not in its hole: a total of seven figures and a long
-            // name do not fit in a hole, and beside it they need not shrink. It is as wide as the
+            // The readout sits beside the ring: a total of seven figures and a long name do not
+            // fit in a hole, and beside it they need not shrink. It is as wide as the
             // total or 12rem, whichever is more, and its names truncate inside that, so hovering
             // from line to line moves nothing. The ring takes what the readout leaves, up to
             // `donutSize`; below 10rem it gives up the row and the readout wraps under it
@@ -157,7 +159,7 @@ export function BreakdownBlock({
               <div
                 className={cn(
                   "flex flex-wrap items-center gap-6",
-                  short ? "gap-3 justify-center" : steady && "@3xl/block:justify-center",
+                  short ? "gap-4 justify-center" : steady && "@[38rem]/block:justify-center",
                 )}
               >
                 <div
@@ -176,8 +178,8 @@ export function BreakdownBlock({
                   className={cn(
                     "flex flex-col gap-0.5",
                     short
-                      ? "min-w-36"
-                      : "min-w-48 @3xl/block:@max-[23.5rem]/donut:items-center @3xl/block:@max-[23.5rem]/donut:text-center",
+                      ? "min-w-36 @max-[17rem]/donut:items-center @max-[17rem]/donut:text-center"
+                      : "min-w-48 @[38rem]/block:@max-[23.5rem]/donut:items-center @[38rem]/block:@max-[23.5rem]/donut:text-center",
                   )}
                 >
                   <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
@@ -202,22 +204,20 @@ export function BreakdownBlock({
               </div>
             </div>
           ))}
-        {steady ? (
-          // the hover wash runs 12px past the text either side, so the box does too; an edge with
-          // more beyond it fades
-          <ScrollArea
-            className={cn(
-              "-mx-3 [--fade-end:0px] [--fade-start:0px] data-overflow-y-end:[--fade-end:--spacing(6)] data-overflow-y-start:[--fade-start:--spacing(6)] sm:[mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)]",
-              short
-                ? "sm:h-[calc(var(--spacing-row-compact)*5)]"
-                : "sm:h-[calc(var(--spacing-row-compact)*8)]",
-            )}
-          >
-            {/* beside the chart a short list sits level with it, as the donut sits in its box */}
-            <div className="flex min-h-full flex-col @3xl:justify-center">{list}</div>
-          </ScrollArea>
+        {steady && !short ? (
+          // It fills its column and scrolls in it; `contain-size` keeps its rows out of the column's
+          // height. An edge with more beyond it fades.
+          <div className="list-bleed min-w-0 self-stretch">
+            <ScrollArea
+              className={cn(
+                "h-full sm:min-h-[calc(var(--spacing-row-compact)*8)] sm:contain-size [--fade-end:0px] [--fade-start:0px] data-overflow-y-end:[--fade-end:--spacing(6)] data-overflow-y-start:[--fade-start:--spacing(6)] sm:[mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)]",
+              )}
+            >
+              {list}
+            </ScrollArea>
+          </div>
         ) : (
-          <div className="-mx-3 min-w-0">{list}</div>
+          <div className={cn("list-bleed min-w-0", short && "@container/ranking")}>{list}</div>
         )}
       </div>
     </div>
@@ -232,8 +232,11 @@ function RankedList({
   ledger,
   showChange,
   unit,
+  columns,
 }: {
   unit: MonthBreakdown["unit"];
+  /** Side by side in two columns where the block has room for them (`@[64rem]/block`). */
+  columns: boolean;
   items: readonly BreakdownItem[];
   active: BreakdownSlice | undefined;
   onPoint?: (key: string | null) => void;
@@ -243,46 +246,62 @@ function RankedList({
 }) {
   if (items.length === 0)
     return <p className="px-3 py-2 text-muted-foreground">{m.overview_nothing({ unit })}</p>;
+  const half = columns ? Math.ceil(items.length / 2) : items.length;
   return (
     // One grid for the whole list, each row a subgrid of it: the name takes what is left and
     // truncates only when nothing is, and each figure column is as wide as its widest figure.
-    <ol
+    <div
       className={cn(
         "grid min-w-0",
         showChange
           ? "grid-cols-[minmax(0,1fr)_auto_auto_auto] max-sm:grid-cols-[minmax(0,1fr)_auto_auto]"
-          : "grid-cols-[minmax(0,1fr)_auto_auto]",
+          : "grid-cols-[minmax(0,1fr)_auto_auto] @max-[19rem]/ranking:grid-cols-[minmax(0,1fr)_auto]",
+        columns && "@[64rem]/block:grid-cols-2 @[64rem]/block:gap-x-6",
       )}
       onMouseLeave={() => onPoint?.(null)}
     >
-      {items.map((item) =>
-        item.children.length > 0 ? (
-          <ExpandableLine
-            key={item.key}
-            item={item}
-            active={active}
-            onPoint={onPoint}
-            tone={tone}
-            ledger={ledger}
-            showChange={showChange}
-          />
-        ) : (
-          <li key={item.key} className={subgrid}>
-            <Line
-              slice={item}
-              change={item.change}
-              highlighted={active?.key === item.key}
-              onPoint={onPoint}
-              tone={tone}
-              ledger={ledger}
-              showChange={showChange}
-              // focusable, so a keyboard reader can light up a line in the chart as a pointer does
-              render={onPoint ? <div tabIndex={0} /> : undefined}
-            />
-          </li>
+      {[items.slice(0, half), items.slice(half)].map((part, i) =>
+        part.length === 0 ? null : (
+          <ol
+            key={i}
+            start={i * half + 1}
+            className={cn(
+              subgrid,
+              columns &&
+                "@[64rem]/block:col-span-1 @[64rem]/block:content-start @[64rem]/block:grid-cols-[minmax(0,1fr)_auto_auto]",
+            )}
+          >
+            {part.map((item) =>
+              item.children.length > 0 ? (
+                <ExpandableLine
+                  key={item.key}
+                  item={item}
+                  active={active}
+                  onPoint={onPoint}
+                  tone={tone}
+                  ledger={ledger}
+                  showChange={showChange}
+                />
+              ) : (
+                <li key={item.key} className={subgrid}>
+                  <Line
+                    slice={item}
+                    change={item.change}
+                    highlighted={active?.key === item.key}
+                    onPoint={onPoint}
+                    tone={tone}
+                    ledger={ledger}
+                    showChange={showChange}
+                    // focusable, so a keyboard reader can light up a line in the chart as a pointer does
+                    render={onPoint ? <div tabIndex={0} /> : undefined}
+                  />
+                </li>
+              ),
+            )}
+          </ol>
         ),
       )}
-    </ol>
+    </div>
   );
 }
 
@@ -391,11 +410,19 @@ function Line({
       onMouseEnter={() => onPoint?.(slice.key)}
       onFocus={() => onPoint?.(slice.key)}
       onBlur={() => onPoint?.(null)}
-      className={subgrid}
+      // On a narrow Overview list, put the share under the amount to keep category names readable.
+      className={cn(subgrid, "@max-[19rem]/ranking:gap-y-0 @max-[19rem]/ranking:py-1")}
     >
-      <span className={cn("flex min-w-0 items-center gap-3", nested && "pl-11")}>
+      <span
+        className={cn(
+          "flex min-w-0 items-center gap-3 @max-[19rem]/ranking:row-span-2 @max-[19rem]/ranking:gap-1.5",
+          nested && "pl-11 @max-[19rem]/ranking:pl-3",
+        )}
+      >
         <LineChip slice={slice} color={chipColor ?? slice.color} ledger={ledger} />
-        <span className="min-w-0 truncate">{slice.label}</span>
+        <span className="min-w-0 truncate" title={slice.label}>
+          {slice.label}
+        </span>
         {open !== undefined && (
           <CaretDownIcon
             aria-hidden
@@ -411,14 +438,14 @@ function Line({
           {change === null ? "" : formatChange(change, locale)}
         </span>
       )}
-      <span className="text-right type-label font-normal text-muted-foreground tabular-nums">
+      <span className="text-right type-label font-normal text-muted-foreground tabular-nums @max-[19rem]/ranking:col-start-2 @max-[19rem]/ranking:row-start-2">
         {slice.share === null ? "" : formatPercent(slice.share, locale)}
       </span>
       <Amount
         value={slice.total}
         currency={ledger.currencyOf(slice.total.instrument)}
         tone={tone}
-        className="text-right"
+        className="text-right @max-[19rem]/ranking:col-start-2 @max-[19rem]/ranking:row-start-1"
       />
     </Row>
   );

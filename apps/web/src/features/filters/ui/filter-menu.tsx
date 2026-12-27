@@ -45,6 +45,7 @@ import { localeAtom } from "#/lib/locale.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { fold } from "#/lib/transaction-query.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { m } from "#/shared/i18n/messages.js";
 
 import { fieldInfo } from "../lib/fields.ts";
@@ -95,32 +96,25 @@ export function FilterMenu({ filters, ledger }: MenuProps) {
 
   const buttonProps = {
     ref: trigger,
-    variant: "outline",
+    variant: "quiet",
+    size: "icon",
     "aria-label": count > 0 ? m.tx_filter_count({ count }) : m.tx_filter(),
     "aria-keyshortcuts": filterKey ? formatForAria(filterKey) : undefined,
     "data-filter-trigger": "",
     className: "shrink-0",
   } as const;
-  const face = (
-    <>
-      {/* How many filters are on stands where the funnel was, so the button keeps its width and
-          the controls beside it never move. */}
-      {count > 0 ? (
-        <span
-          data-icon="inline-start"
-          aria-hidden
-          className="grid size-4 place-items-center rounded-full bg-primary text-[0.625rem] leading-none font-semibold text-primary-foreground tabular-nums"
-        >
-          {count}
-        </span>
-      ) : (
-        <FunnelSimpleIcon data-icon="inline-start" />
-      )}
-      {/* a phone keeps the row for the period or the search: the funnel, or the count, says it */}
-      <span className="max-sm:sr-only">{m.tx_filter()}</span>
-      <ShortcutKeys keys={caps(shortcuts.filter)} />
-    </>
-  );
+  // How many filters are on stands where the funnel was.
+  const face =
+    count > 0 ? (
+      <span
+        aria-hidden
+        className="grid size-5 place-items-center rounded-full bg-primary text-xs leading-none text-primary-foreground tabular-nums"
+      >
+        {count}
+      </span>
+    ) : (
+      <FunnelSimpleIcon />
+    );
   const [query, setQuery] = useState("");
   if (phone)
     return (
@@ -169,7 +163,15 @@ export function FilterMenu({ filters, ledger }: MenuProps) {
           setOpen(next);
         }}
       >
-        <DropdownMenuTrigger render={<Button {...buttonProps} />}>{face}</DropdownMenuTrigger>
+        <Tooltip>
+          <TooltipTrigger render={<DropdownMenuTrigger render={<Button {...buttonProps} />} />}>
+            {face}
+          </TooltipTrigger>
+          <TooltipContent>
+            {m.tx_filter()}
+            <ShortcutKeys keys={caps(shortcuts.filter)} />
+          </TooltipContent>
+        </Tooltip>
         <DropdownMenuContent align="end" finalFocus={trigger} className="w-66">
           <DropdownMenuInput aria-label={m.tx_filter_by()} placeholder={m.tx_filter_by()} />
           {open && <DesktopFields filters={filters} ledger={ledger} query={query} />}

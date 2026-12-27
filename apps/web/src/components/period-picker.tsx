@@ -57,6 +57,8 @@ interface PeriodPickerProps {
   /** `←` and `→` step the period: for the period a screen is about, not a field in a form. */
   hotkeys?: boolean;
   onPeriodChange: (period: Period) => void;
+  /** The period is the screen's title. */
+  title?: boolean;
   className?: string;
 }
 
@@ -69,6 +71,7 @@ function PeriodPicker({
   startDay,
   hotkeys = false,
   onPeriodChange,
+  title = false,
   className,
 }: PeriodPickerProps) {
   const locale = useSelector(localeAtom);
@@ -99,7 +102,7 @@ function PeriodPicker({
   const face = (
     <>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />
+      {!title && <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />}
     </>
   );
   const body = (
@@ -117,9 +120,9 @@ function PeriodPicker({
   const buttonProps = {
     ref: trigger,
     variant: "ghost",
-    size: "sm",
+    size: title ? "title" : "sm",
     "aria-label": m.period_picker_open({ period: label }),
-    className: "min-w-0 grow max-sm:px-2 sm:w-48",
+    className: title ? "min-w-0" : "min-w-0 grow max-sm:px-2 sm:w-54",
   } as const;
 
   return (
@@ -137,6 +140,7 @@ function PeriodPicker({
         onClick: () => after && onPeriodChange(after),
         shortcut: hotkeys ? shortcuts.nextMonth : undefined,
       }}
+      title={title}
       className={className}
     >
       {phone ? (
@@ -167,7 +171,7 @@ function PeriodPicker({
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger render={<Button {...buttonProps} />}>{face}</PopoverTrigger>
           <PopoverContent
-            align="end"
+            align={title ? "start" : "end"}
             initialFocus={chosen}
             aria-label={m.period_picker_label()}
             className="w-auto p-0"

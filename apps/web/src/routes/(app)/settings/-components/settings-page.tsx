@@ -74,11 +74,11 @@ export function SettingsPage() {
           </div>
         )}
       </PageHeader>
-      <div className="flex items-start gap-6">
+      <div className="flex flex-1 items-stretch gap-12">
         <SettingsNav open={section} chosen={chosen !== undefined} />
         <div
           className={cn(
-            "flex max-w-2xl min-w-0 flex-1 flex-col gap-3 max-sm:gap-2",
+            "flex max-w-2xl min-w-0 flex-1 flex-col gap-10",
             !chosen && "@max-2xl:hidden",
           )}
         >

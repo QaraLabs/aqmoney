@@ -101,7 +101,7 @@ export type BalanceGroup = (typeof BALANCE_GROUPS)[number];
 export interface BalanceHistoryRows {
   /** Every day of the period. */
   readonly dates: readonly string[];
-  /** Cards and accounts, savings, loans: each a block of its own, left out when no account in it held anything. */
+  /** Accounts, savings, loans: each a block of its own, left out when no account in it held anything. */
   readonly blocks: readonly BalanceBlock[];
 }
 

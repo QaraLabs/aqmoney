@@ -2,36 +2,30 @@ import { IconContext } from "@phosphor-icons/react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
-// A 40px round chip (32px at `size="sm"`): a 16% fill of its colour under the icon in the full colour (DESIGN.md,
-// Color). A category brings its own colour from ZenMoney at runtime (`color`); a money meaning
-// uses a tone. The row beside it is never coloured.
+// A category's or a movement's icon, in outline and in its colour, in a 24px slot (20px at `size="sm"`)
+// with nothing behind it (DESIGN.md, Color). A category brings its own colour from ZenMoney at
+// runtime (`color`); a money meaning uses a tone. The row beside it is never coloured.
 
 const iconChipVariants = cva(
-  "inline-flex shrink-0 items-center justify-center rounded-full [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       size: {
         default:
-          "size-chip [&_svg:not([class*='size-'])]:size-5 [&_[data-slot=icon-chip-mask]]:size-5",
+          "size-chip [&_svg:not([class*='size-'])]:size-[22px] [&_[data-slot=icon-chip-mask]]:size-[22px]",
         sm: "size-chip-sm [&_svg:not([class*='size-'])]:size-[18px] [&_[data-slot=icon-chip-mask]]:size-[18px]",
       },
       tone: {
-        neutral: "bg-surface-raised text-muted-foreground",
-        income: "bg-income/16 text-income",
-        negative: "bg-negative/16 text-negative",
-        savings: "bg-savings/16 text-savings",
-        transfer: "bg-transfer/16 text-transfer",
+        neutral: "text-muted-foreground",
+        income: "text-income",
+        negative: "text-negative",
+        savings: "text-savings",
+        transfer: "text-transfer",
         // Reads `--chip`, set from the `color` prop.
-        category: "bg-[color-mix(in_oklab,var(--chip)_16%,transparent)] text-(--chip)",
-      },
-      // Planned, not yet happened: an empty dashed ring around a muted outline icon, whatever the
-      // tone (DESIGN.md, Plans).
-      planned: {
-        true: "border border-dashed border-muted-foreground bg-transparent text-muted-foreground",
-        false: "",
+        category: "text-(--chip)",
       },
     },
-    defaultVariants: { tone: "neutral", size: "default", planned: false },
+    defaultVariants: { tone: "neutral", size: "default" },
   },
 );
 
@@ -40,10 +34,11 @@ interface IconChipProps
   /** A category colour (any CSS colour). Takes precedence over `tone`. */
   color?: string;
   tone?: Exclude<VariantProps<typeof iconChipVariants>["tone"], "category">;
+  /** Not yet happened: the icon muted, whatever the tone (DESIGN.md, Plans). */
+  planned?: boolean | undefined;
 }
 
-// Icons in a tinted chip are drawn filled: a thin outline goes wiry on a coloured ground.
-const filled = { weight: "fill" } as const;
+// Outlined, as ZenMoney's own category artwork is, so every icon in a list is of one set.
 const outlined = { weight: "regular" } as const;
 
 function IconChip({
@@ -66,13 +61,13 @@ function IconChip({
       data-slot="icon-chip"
       aria-hidden
       className={cn(
-        iconChipVariants({ tone: planned ? "neutral" : color ? "category" : tone, size, planned }),
+        iconChipVariants({ tone: planned ? "neutral" : color ? "category" : tone, size }),
         className,
       )}
       style={chipStyle}
       {...props}
     >
-      <IconContext.Provider value={planned ? outlined : filled}>{children}</IconContext.Provider>
+      <IconContext.Provider value={outlined}>{children}</IconContext.Provider>
     </span>
   );
 }

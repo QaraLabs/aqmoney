@@ -69,7 +69,7 @@ export function Movements({
           {m.savings_movements_count({ count: movements.length })}
         </CardAction>
       </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col px-3">
+      <CardContent className="flex min-h-0 flex-1 flex-col">
         {movements.length === 0 ? (
           <Empty className="py-8">
             <EmptyHeader>
@@ -83,7 +83,7 @@ export function Movements({
           <div
             ref={scrollRef}
             className={cn(
-              "max-h-[35rem] min-h-0 flex-1 overflow-y-auto",
+              "list-bleed max-h-[35rem] min-h-0 flex-1 overflow-y-auto",
               beside && "xl:max-h-none",
             )}
           >

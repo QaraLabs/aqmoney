@@ -92,7 +92,7 @@ export function BalancePathChart({
                   x: "day",
                   y: "value",
                   r: 4,
-                  fill: "var(--surface)",
+                  fill: "var(--card)",
                   stroke: low.value < 0 ? money.negative : money.ink,
                   strokeWidth: 2,
                 }),

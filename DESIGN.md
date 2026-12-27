@@ -52,13 +52,13 @@ typography:
     fontSize: 26px
     fontWeight: 500
     lineHeight: 1.24
-    letterSpacing: -0.02em
+    letterSpacing: -0.035em
   title:
     fontFamily: "Inter"
-    fontSize: 17px
-    fontWeight: 600
+    fontSize: 16px
+    fontWeight: 500
     lineHeight: 24px
-    letterSpacing: -0.01em
+    letterSpacing: -0.015em
   body:
     fontFamily: "Inter"
     fontSize: 15px
@@ -73,19 +73,20 @@ typography:
     fontFamily: "Inter"
     fontFeatureSettings: "tnum"
 rounded:
-  sm: 6px
-  md: 8px
-  lg: 12px
-  control: 10px
+  cap: 4px
+  control: 6px
+  float: 8px
+  panel: 12px
   full: 999px
 spacing:
   unit: 4px
-  row: 56px
-  row-compact: 48px
-  chip: 40px
-  chip-sm: 32px
+  row: 48px
+  row-compact: 40px
+  chip: 24px
+  chip-sm: 20px
   control: 40px
   rail: 72px
+  sidebar: 272px
   panel: 340px
   pane: 420px
   sheet: 520px
@@ -102,13 +103,18 @@ names as the tokens above.
 
 ## What we take from the analogs, and what we fix
 
-- **Zerro** has the visuals worth keeping: dark canvas, one soft panel per region,
+- **Zerro** has the visuals worth keeping: dark canvas, one soft panel,
   a balance sparkline behind every account. It has no savings breakdown, monthly-only exchange
   rates, and almost no keyboard.
-- **Budgera** has the structure worth keeping: a persistent accounts panel grouped by purpose, a
+- **Budgera** has the structure worth keeping: persistent accounts grouped by purpose, a
   month dashboard, an editor with expense, income, transfer and debt tabs. Its analytics stop at a
   category donut.
-- **Neither answers the savings question.** Money leaves a deposit, pays for something large, and
+- **Copilot Money** keeps grouped accounts below navigation and pairs related charts on the dashboard.
+  **Actual Budget** lines up group totals with individual balances. Both patterns keep the page in view.
+- **Arcanis Capital** hangs a whole site on one strict set of columns, and **Midday** does it in the dark
+  with one text weight and almost no colour. We take the strict edges and the restraint, and leave
+  their ruled lines out: on a screen full of figures, lines are one more thing to read.
+- **The savings question.** Money leaves a deposit, pays for something large, and
   comes back months later into another account in another currency. The Savings screen is the
   product's reason to exist and gets the most design attention.
 
@@ -116,7 +122,7 @@ names as the tokens above.
 
 The mark is a tört qulaq, the four-petal "four ears" of Kazakh ornament: four rounded petals that
 meet at their points. The top-left and bottom-right petals are gold `#E9B949`, the other two the
-text colour. It is a symbol only, with no letters. Gold is the logo's one fixed colour and does not
+text colour. The mark itself has no letters. The named sidebar pairs it with AqMoney. Gold is the logo's one fixed colour and does not
 change with the theme. Sources are in `design/logo/`.
 
 - In the app the mark sits at the top of the sidebar with no tile behind it, 20px tall, level with the main zone's first line. It is a link home: the Overview with
@@ -143,48 +149,44 @@ change with the theme. Sources are in `design/logo/`.
    should not shout.
 4. **Charts answer on hover.** Every chart has a crosshair and a tooltip with the exact figures and
    their breakdown. A chart that cannot be read exactly is decoration.
-5. **Roomy, not loose.** One comfortable density across the app: 15px text, 56px rows, 40px
-   controls, 24px inside a card. Separation comes from spacing and tonal surface steps, not from
-   borders around everything.
+5. **Roomy, not loose.** One comfortable density across the app: 15px text, 48px rows, 40px
+   controls. Space and alignment separate things, never a line, a box or a band of colour.
 6. **Keyboard first.** Every action has a shortcut, shown next to the action.
 
 ## Layout
 
-Three zones, left to right:
+A sidebar and a page share the viewport.
 
-- **Sidebar, 224px.** From `lg`, every item is an icon and its name, so nothing has to be learned
-  from pictures. The mark with sync at its end; New transaction, full width; then the screens:
-  Overview, Accounts, Transactions, Plans and Savings, and under a "Look back" label Breakdown and
-  Trends. At the bottom, Search (the command menu) and Settings. The active item sits on `selected`
-  in full ink with its icon filled, the rest are outlined in muted ink; an item's shortcut shows
-  while it is pointed at or focused. Accounts is not a screen: it opens and folds the accounts panel
-  beside the one you are on, and a small sidebar icon at its end is filled while the panel is open.
-  That is the default order: the reader changes it from the sidebar's own menu or in Settings (Layout, Menu), and the sidebar, the phone
-  bar, the command menu and the digit shortcuts all follow. Accounts stays after the first screen,
-  and a changed order has no "Look back" label.
-- **Rail of icons, 72px.** Between `sm` and `lg` the names do not fit: the same items are 48px
-  buttons with 24px icons and tooltips that name the shortcut, New transaction a `secondary` square
-  under a short rule.
+- **Sidebar.** At 1280px and up, navigation and account filters share one 272px column on the
+  window's own ground, with no line around it or in it. The home mark and name, Search and sync sit
+  beside the collapse control. Below are the screens in the reader's order, then Year Wrapped in season.
+  A page link is 40px tall with a 20px icon and 15px text. The
+  open page sits on `surface-raised` with a filled icon. Hover or keyboard focus reveals the shortcut.
+  Below them accounts scroll independently, starting on the links' own edge. Settings stays at the foot.
+  From 1024px to 1279px, and on pages without inline accounts, the sidebar holds the links alone.
+  An Accounts shortcut after the first page opens the sheet or restores inline accounts.
+  The menu order also sets the phone bar, command menu and digit shortcuts.
+- **New.** The one primary button, at the end of the header of Overview, Transactions, Savings and
+  Breakdown (`NewTransactionButton`, `N` anywhere). The icon rail has it as a plus, a phone as the floating button.
+- **Icon rail.** At 640px to 1023px, or when collapsed on desktop, the same links have tooltips
+  in a 72px column. Desktop uses 40px buttons above the scrollable account icons. Tablets have
+  48px buttons and open accounts in a sheet.
 - **Arranging pages.** Right-click (press and hold on a touch screen) the sidebar, the accounts panel
   or an empty part of Overview, Breakdown, the month's budget, Savings or Trends to choose what is
   there: a menu ticks each part on or off and stays open while you do, then "Change order…" and
   "Reset to default" (`components/layout-menu.tsx`). No page carries a button for it. On Overview
   the figures turn off one card at a time; on Trends the menu lists the open tab. A transaction or a
-  category keeps the menu of its own, and a text field the browser's. In the sidebar, Overview, New
-  transaction and Settings always stay, and hiding an item there leaves the phone bar as it is. A
+  category keeps the menu of its own, and a text field the browser's. In the sidebar, Overview
+  and Settings always stay, and hiding an item there leaves the phone bar as it is. A
   page with everything off says so and offers the default. "Change order…" opens a dialog with
   arrows rather than dragging, so it works by touch and keyboard alike. Until a page is changed it
   keeps its designed layout; a changed Breakdown or Savings is one column
   (`components/page-blocks.tsx`). All of it is kept on the device and reaches a server only through
   settings sync (the Layout group): an AqMoney account, or ZenMoney with a server connected.
-- **Accounts panel, 340px, collapsible to a 64px strip.** Named and grouped as in ZenMoney, so
-  nothing needs relearning. It is beside every screen; with "Keep accounts on every page" off (the
-  sidebar's and the panel's own menus), beside Overview and Transactions only, and Accounts in the
-  sidebar brings it back to every page. From 1280px it has two states, remembered on the device: expanded
-  (`w-panel`) and collapsed to the strip (`w-strip`). Its own toggle switches them, a quiet
-  sidebar icon button at the top right of the Balance block and at the top of the strip, as do
-  `⌘B`, Accounts in the sidebar and the command menu; narrower than 1280px they open it as a sheet; the width change is quick (200ms), not animated under reduced
-  motion, and the main zone reflows. The strip holds one 48px button per account with its 32px
+- **Accounts.** With "Keep accounts on every page" off, the list appears only on Overview and
+  Transactions. The sidebar toggle, `⌘B` and the command menu fold the whole sidebar to its icon
+  rail and back. The choice is remembered. Below 1280px accounts open in a sheet.
+  The strip holds one 48px button per account with its 32px
   logo or glyph, in the panel's groups and order, a short rule between groups and no titles or
   totals; the selected account sits on the `selected` square, and Debts
   show a person glyph per person. A button does what its row does. Hover or
@@ -194,23 +196,27 @@ Three zones, left to right:
   accounts; Savings (accounts marked savings, and deposits); Debts; Loans. Archived accounts stay in their group
   behind a "More accounts" / "Collapse" expander, each marked Archived, and count in neither the group total nor
   Balance. An open account ZenMoney keeps out of the balance (`inBalance: false`) stays in its place in its group, in
-  every group, with a small muted minus-circle icon after its name and no text; the tooltip and its label say it is
+  every group, with a small muted minus-circle icon after its name (in the sidebar while the row is hovered) and no text; the tooltip and its label say it is
   not in Balance and is counted in the group total. The group total still counts it, so each total adds up the rows
   listed under it, and the marks account for the difference from Balance. Each group header is one line: the group's name in the muted `label` style, which is the
-  button that folds the group (a caret after it, remembered on the device), its eye, and its
+  button that folds the group (remembered on the device), and its
   converted total on the amounts' edge, muted like every group's, Savings too, and red when
   negative. The name never truncates: where the total does not fit
-  beside it (a narrow sheet), the total takes a line of its own under it, on the same edge. Debts
+  beside it (a narrow sheet), the total takes a line of its own under it, on the same edge. In the
+  sidebar the caret hangs in the margin before the name, so names, rows and page links start on one
+  edge. It shows while the group is folded; on an open one it waits for hover or keyboard focus (always on touch). Debts
   shows owed to me / I owe in its header, and under "Owe me" and "I owe" sub-headings one row per
   person with the plain name and the amount; a person's row opens Transactions on their debt rows
-  over all time (the Debt type and their name as filters). Each row marks the account in a 32px slot: the
+  over all time (the Debt type and their name as filters). The sheet marks an account in a 32px slot with the
   bank's logo when ZenMoney has one for the account's company (ZenMoney's artwork, used with its
   permission), drawn bare at its own shape and 28px, with no circle or backing behind
   it and nothing cut away (on the dark surface the few near-black logos take a fine light
   outline, `--logo-halo`, so they read); cash, an account without a logo, a logo that fails to load and a person
   in Debts show a glyph by type, bare in muted ink (a piggy bank for savings), with no chip.
   The same mark stands for an account wherever it is listed. Then the name, and the native
-  balance, on a 48px row. "Balance" is a headline figure. Selecting an account shows it alone:
+  balance, on a 48px sheet row. The desktop sidebar has the name alone, with no mark, on a 36px row, 44px
+  on touch screens. Balance is a title-size figure aligned with the amounts on desktop and
+  a headline figure on the sheet. Selecting an account shows it alone:
   it is the Account filter (Filter menu), stored in the URL as `accounts`, kept by every screen and
   named in the chips under the header. Selecting the only selected one again clears it. Filter can add
   more accounts, and the panel, its strip and the phone's sheet highlight every one. Balances and
@@ -220,7 +226,7 @@ Three zones, left to right:
   Savings and Settings have no account filter, so there every account opens its transactions.
   The panel is read at a glance, so its rows and group totals are whole units in muted ink, with
   cents only under 100; Balance, the strip's cards and the editor are exact. Until the reader opens
-  them, only Cards and accounts is unfolded.
+  them, only Accounts is unfolded.
   The balance itself is a button of its own: it opens a dialog that sets the account to what it
   actually holds, either with an adjustment (an income or expense for the difference, dated
   today, with a category) or without one (the opening balance takes the difference; loans and
@@ -240,14 +246,14 @@ Three zones, left to right:
   member's personal account shows by name with "Personal account of …" under it, and opens
   nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
   row each with Main and You badges and, for the main user, reset-password and remove buttons.
-- **Hiding balances.** Every group header has a compact eye toggle (28px) after the group name,
-  shown while the header is hovered or holds focus, always while the group is hidden and always on
+- **Hiding balances.** Every group header has a compact eye toggle (28px) before its total,
+  shown while the header is hovered or holds keyboard focus, always while the group is hidden and always on
   a touch screen; unseen it keeps its place, so nothing moves when it appears. It is remembered on
-  the device per group, with a shortcut: `⇧A` Cards and accounts, `⇧H` Savings, `⇧D`
+  the device per group, with a shortcut: `⇧A` Accounts, `⇧H` Savings, `⇧D`
   Debts, `⇧L` Loans, named in its tooltip, the command menu and Settings. A hidden group's total and every balance in it, archived ones included,
   are replaced with dots in the panel, the strip's cards and the sheet, and wherever an account's
-  balance is stated outright (the editor's "After this"); transaction amounts stay. Hiding Cards
-  and accounts also hides Balance. Savings goes further: hidden, every savings figure is dots
+  balance is stated outright (the editor's "After this"); transaction amounts stay. Hiding
+  Accounts also hides Balance. Savings goes further: hidden, every savings figure is dots
   everywhere in the app, including chart tooltips and both sides of a transfer in What changed.
   The change pill and net contributions turn neutral, since their colour says the sign. Savings
   omits the change percentage, account share and deposit rate while hidden. Its tooltip shows the shortcut.
@@ -259,14 +265,12 @@ Three zones, left to right:
   for figures and empty plots, so the page does not move. The Savings screen is the exception: it
   is about savings alone, so it keeps its shape and makes every figure and axis label dots.
 - **Main zone.** One purpose per screen. The shell is exactly the viewport: the sidebar and the
-  panel never move, the document never scrolls, and only the screen's page scrolls, ending on its
-  last card. Everything in it shares one left and one right edge:
-  the page title and the header controls, rows of filters and segmented controls, and the cards'
-  outer edges; only text inside a card is inset, by the card's padding. The page header holds
+  panel never move, the document never scrolls, and only the screen's page scrolls, inside
+  its panel (The grid, below). The page header holds
   only controls that change the whole page (a period, a side); a control that changes one card
-  lives in that card's header, at the end of its title row, `sm` in size, on one line on a phone
-  too. A detail (a transaction, an account) opens as a right
-  pane, 420px, without leaving the list. Over any other screen the editor is a 520px sheet from the
+  lives in that section's header, at the end of its title row, `sm` in size, on one line on a phone
+  too. A detail (a transaction, an account) opens in a
+  second panel on the right, 420px, 8px from the first (`Pane`), without leaving the list. Over any other screen the editor is a 520px sheet from the
   right, wider than the pane since it covers the screen rather than sharing it. On narrow screens
   the panel becomes a sheet; on phones the transaction editor takes the whole screen, and a
   plan's rises as a bottom sheet, at most 94% of it. On phones Accounts and the transaction's account picker also open
@@ -293,12 +297,10 @@ Three zones, left to right:
   leaves the form. Both are there rather than a menu on the plus, which would cost every entry a
   tap. A page ends 108px lower under them, so the last card or row scrolls clear. Transactions does not repeat New in its own rows on a phone.
 - **The phone page.** Each screen is a `Page` (`components/page.tsx`) that runs to the screen's
-  sides and keeps the 8px gutter as its own padding, so the native scroll indicator draws in the
-  gutter, never over a card, and the content scrolls up to the bar. Everything sits on the
-  gutter's two edges: the title, every row of controls, every card; no row adds a padding of its
-  own. The rhythm is the same on every screen: the demo note, 16px, the title row (one control
-  tall, with a screen's own action at its end), then each row of controls and each card 8px
-  apart. Controls never sit beside the title on a phone (`PageHeaderControls`): they take
+  sides on `surface`, and the content scrolls up to the bar. All text sits on the 16px inset's
+  two edges: the title, every row of controls, every section. The order is the same on every screen:
+  the demo note, the title row (one control tall, with a screen's own action at its end) with its
+  controls under it, then the sections. Controls never sit beside the title on a phone (`PageHeaderControls`): they take
   full-width rows under it, so a header has the same shape in every language. A row's main
   control fills it: the period control, the search, a tab switch whose segments share the width. A row of
   switches that does not fit scrolls sideways instead of wrapping (`ScrollRow`): it starts on the
@@ -308,8 +310,8 @@ Three zones, left to right:
   Three stats on one surface sit one per line, label left and figure right; four sit two to a
   row. Stat cards stack one per line. A screen
   starts at its top, and comes back where it was left.
-- **The phone step of the scale.** One step tighter, set in tokens, not per screen: cards 16px
-  inside (24px from `sm`), rows 52px and compact rows 44px (`--spacing-row`), controls 36px and
+- **The phone step of the scale.** One step tighter for text, roomier for the thumb, set in tokens, not per screen: a 16px
+  gutter (40px from `sm`), rows 52px and compact rows 44px (`--spacing-row`), controls 36px and
   small controls 32px with 14px labels (`--spacing-control`, `type-control`), the headline 20px,
   the display 28px, body and label unchanged; fields keep 16px text so iOS does not zoom.
   Totals that sit in a line on wide screens become equal columns, label over figure.
@@ -318,14 +320,30 @@ Three zones, left to right:
 - **App updates.** If an edit postpones the reload, a note above the main zone offers Reload.
   While a dialog or sheet is open, the note appears after it closes.
 
-In both themes the cards stand out from the page: near-black cards on black in dark, white cards
-on a light gray page in light. The page background is `background`; surfaces sit 12px apart (8px
-on a phone). The accounts panel and each main region sit on `surface` with a 16px radius and no
-border. Content inside every main-zone card starts 24px in, on its title's edge, and a card's
-header action (a total, a link) ends on the same edge as the amounts below it. A list inside a
-card runs its rows the full width of the card less 12px, so the hover wash and the selection are
-wide, rounded bands. Selection uses `selected`; hover is the translucent `wash`, lighter than the
-selection. `outline` is for dividers inside a surface; `outline-strong` is for field borders.
+### The grid
+
+One soft panel on a dark window, in both themes. Inside it nothing is boxed, ruled or banded: what
+belongs together lines up, and space does the rest.
+
+- **The panel.** A screen is a panel (`Page`) on `surface`, 12px corners, 8px from the window's edges and
+  the sidebar. A pane is a second panel 8px beside it (`Pane`). On a phone the panel is the screen.
+- **The column.** The content is centred in its panel: 56rem for a list (Transactions, Categories, Payees), 70rem for a
+  screen of figures and charts, the full width for the advanced table (`width` on `Page`). The gutter is 40px, 16px on a phone.
+- **One edge.** The title, every control, every section title and every icon start on the column's left edge;
+  every amount, action and chart end on its right. A row's hover, selection and focus fill hangs 12px outside both
+  (`list-bleed`), so the text itself never moves in.
+- **Thirds.** The column has three: figures and lists sit on them, a pair takes two and one
+  (`beside` in `page-blocks.tsx`), and what is two wide splits in halves. Settings,
+  Savings and a narrow Breakdown split in two instead. Below 56rem of panel they stack.
+- **Space.** 48px between columns, 40px between sections, 16px from a section's title to its content.
+- **Sections.** A section (`Card`) is a title and its content, with no surface of its own.
+- **Lists.** Rows with no line between them. A day or group heading is muted, with its totals on the
+  amounts' edge and space above it. Where there is room, a row's details start on a column of the page, not after
+  the title.
+
+Selection uses `selected`; hover is the translucent `wash`, lighter than the selection. Lines are left to
+what cannot be read without them: a chart's grid, the year's budget table, a menu's divider.
+`outline-strong` is for field borders.
 
 The theme is the reader's choice of system, dark or light, remembered on the device and applied
 before the first paint. Dark is the design's first theme; light keeps every role.
@@ -387,13 +405,13 @@ tab, a copied URL. The policy lives in one place, the history the router writes 
 
 | Token                | Role                                                 |
 | -------------------- | ---------------------------------------------------- |
-| `background`         | The page.                                            |
-| `surface`            | Panels and cards.                                    |
-| `surface-raised`     | Chips, skeletons, secondary buttons.                 |
+| `background`         | The window: the sidebar and the space around panels. |
+| `surface`            | The panel a screen sits on, and a pane beside it.    |
+| `surface-raised`     | The open page in the sidebar, chips, switch tracks.  |
 | `surface-high`       | Popovers, menus, dialogs, the chosen tab.            |
-| `selected`           | The chosen item: rail, row, segment, toggle.         |
+| `selected`           | The chosen row, segment or toggle.                   |
 | `wash`               | Hover and the highlighted menu row (translucent).    |
-| `outline`            | Dividers inside a surface.                           |
+| `outline`            | A chart's grid, a budget table's rows, menus.        |
 | `outline-strong`     | Field and outline-button borders: one quiet step up. |
 | `on-surface`         | Text, expense amounts, primary buttons.              |
 | `on-surface-variant` | Secondary text and labels.                           |
@@ -411,13 +429,15 @@ Rules:
   accent and never fills a button: it marks focus, text selection and a checked switch or box.
 - A money color is used for text, a 2px line, or a fill at 12 to 16% opacity. Never as a solid
   panel background.
-- Category colors come from the user's ZenMoney categories. Show them as a 40px round icon chip at
-  16% fill with the icon filled in full color, in rows and in a ranked list. Do not color the row. A
+- Category colors come from the user's ZenMoney categories. Show them as a bare 24px icon in
+  full color, in rows and in a ranked list, with no chip behind it. Do not color the row. A
   ZenMoney colour is RGB in the low 24 bits of an integer; the top byte is ignored, so a category
   colour is always opaque. A category without a colour takes its parent's, else one of eight
   palette colours (`--category-1` to `--category-8`, set for each theme) picked by the top-level
-  category's id, so it keeps its colour everywhere.
-- The chip shows the category's ZenMoney icon, ZenMoney's own artwork used with its permission,
+  category's id, so it keeps its colour everywhere. Nothing stands behind the icon, so a ZenMoney
+  colour keeps its hue and has its lightness held to what reads on the theme: at least 0.7 in dark,
+  at most 0.65 in light (`--category-l-min`, `--category-l-max`, OKLCH).
+- The icon is ZenMoney's own for the category, artwork used with its permission,
   drawn in the category colour. An id ZenMoney's artwork lacks falls back to our
   reading of it as a Phosphor icon (`category-icon.ts`); a category without either takes its
   parent's, and else shows its initial. Transfers, savings moves and debts show their own icon in
@@ -451,29 +471,31 @@ use classes, never raw colours:
 ## Shape and size
 
 The kit is shadcn/ui's maia style with the preset's small radius (`bbWTBFw`): soft, round
-controls, generous spacing. Its stock pill controls were too round for a ledger, so the radii stay
-close to the pen file: 10px controls, 12px surfaces, 8px rows. The roomy feel comes from size and
-spacing, not from roundness.
+controls, generous spacing. Its stock pill controls were too round for a ledger, so the radii are
+small: 6px controls, 8px floating layers, and 12px only on the panel. The roomy feel
+comes from size and spacing, not from roundness.
 
-| Class          | Value | Use                                                          |
-| -------------- | ----- | ------------------------------------------------------------ |
-| `rounded-md`   | 6px   | Key caps, the checkbox.                                      |
-| `rounded-xl`   | 8px   | List rows, menu and select items.                            |
-| `rounded-2xl`  | 12px  | Cards, the panel, popovers, menus, toasts, the editor pane.  |
-| `rounded-4xl`  | 10px  | Buttons, fields, chips, badges, tabs, dialogs, rail buttons. |
-| `rounded-full` | 999px | Icon chips, the switch, the focus outline follows the shape. |
+| Class           | Value | Use                                                          |
+| --------------- | ----- | ------------------------------------------------------------ |
+| `rounded-md`    | 4px   | Key caps, the checkbox.                                      |
+| `rounded-lg`    | 6px   | Sidebar links, a title's hover fill.                         |
+| `rounded-xl`    | 6px   | Rows, menu and select items.                                 |
+| `rounded-2xl`   | 8px   | Popovers, menus, toasts.                                     |
+| `rounded-4xl`   | 6px   | Buttons, fields, chips, badges, tabs, dialogs, rail buttons. |
+| `rounded-panel` | 12px  | The screen's panel and a pane.                               |
+| `rounded-full`  | 999px | The switch, bars, the category pills in the editor.          |
 
-Fixed sizes: `h-row` 56px (40px chip, `size-chip`), `h-row-compact` 48px (32px chip,
+Fixed sizes: `h-row` 48px (24px icon slot, `size-chip`), `h-row-compact` 40px (20px slot,
 `size-chip-sm`), controls `h-control` 40px and `h-control-sm` 36px small (36 and 32px on a phone,
 the same token one step down), rail buttons 48px, `w-rail` 72px,
-`w-panel` 340px, `w-strip` 64px, `w-pane` 420px, `w-sheet` 520px. Surfaces have no shadow; only floating layers (menus, popovers,
+`w-sidebar` 272px, `w-panel` 340px for the accounts sheet, `w-pane` 420px, `w-sheet` 520px. Panels have no shadow; only floating layers (menus, popovers,
 toasts, dialogs, the phone's New transaction button) take `shadow-2xl`, and in dark they also step up to `surface-high`.
 
 One control height. Every control in a page header or a toolbar is exactly one `h-control` tall:
 buttons (New), the search field, segmented controls, selects, a menu's trigger, the period
 control and filter chips. The border is drawn inside that height (a filled button's fill covers its
 transparent border too), and nothing inside a control, an icon, a key cap or a chevron, makes it
-taller. They share the 10px radius and 16px side padding (12px beside a leading or trailing icon
+taller. They share the 6px radius and 16px side padding (12px beside a leading or trailing icon
 and inside a segmented control's segments), and centre their label and icons on one line.
 `h-control-sm` is for controls inside a card or a row (Sync now, Edit, a footer's language menu),
 never next to a header control. The page header's title row is 64px from `sm` and one control tall
@@ -492,8 +514,7 @@ selection are the wash and the `selected` fill.
 Contrast: in light, `income`, `negative`, `savings` and `transfer` measure 3.4 to 4.5 on `surface`
 (large-text level), and `on-surface-faint` fails in both themes by design, since it is reserved for
 disabled text, placeholders and chart axes, never for figures. The gold focus ring is 1.8:1 on white
-and 10:1 on dark. The category palette's icons measure 3.1 to 4.3 on their chip in light and 5 to
-7.7 in dark. `outline-strong` as a field border is a quiet step above `outline`: about 1.6:1 on white and
+and 10:1 on dark. The category palette's icons measure 3 or more on the panel in both themes. `outline-strong` as a field border is a quiet step above `outline`: about 1.6:1 on white and
 1.6 to 1.8 on the dark surfaces. That is below 3:1 on purpose; a brighter border read as out of
 place on the black ledger, and the field's label, placeholder and focus outline carry it.
 
@@ -503,14 +524,15 @@ Inter for everything, from Fontsource; it draws the tenge sign and Cyrillic with
 letters, so amounts set in one face. The system monospace face is only for identifiers. Cyrillic
 and the tenge sign must render; verify both when changing fonts.
 
-| Style      | Size / line, weight                 | Use                                          |
-| ---------- | ----------------------------------- | -------------------------------------------- |
-| `poster`   | 36 to 88 / 1.05, 600, −4%           | Year Wrapped only: a card's one figure.      |
-| `display`  | 40 / 44, 500, −3%                   | The one headline number of a screen.         |
-| `headline` | 26 / 32, 500, −2% (20px on a phone) | Screen titles, stat values, the balance.     |
-| `title`    | 17 / 24, 600, −1%                   | Card titles and dialog titles.               |
-| `body`     | 15 / 22, 400                        | Rows, forms, controls, most text.            |
-| `label`    | 13 / 18, 500                        | Second lines, column and group heads, chips. |
+| Style      | Size / line, weight                   | Use                                          |
+| ---------- | ------------------------------------- | -------------------------------------------- |
+| `poster`   | 36 to 88 / 1.05, 600, −4%             | Year Wrapped only: a card's one figure.      |
+| `display`  | 40 / 44, 500, −3%                     | The one headline number of a screen.         |
+| `page`     | 24 to 32 / 1.25, 500, −3.5%           | The screen's title, often its month.         |
+| `headline` | 26 / 32, 500, −3.5% (20px on a phone) | The figures a screen opens with.             |
+| `title`    | 16 / 24, 500, −1.5%                   | Section and dialog titles.                   |
+| `body`     | 15 / 22, 400                          | Rows, forms, controls, most text.            |
+| `label`    | 13 / 18, 500                          | Second lines, column and group heads, chips. |
 
 In code these are the `type-*` utilities. A `font-*` class next to one of them wins. The
 primitives' own `text-sm` and `text-xs` are moved to body and label in `styles.css`, so a shadcn
@@ -552,8 +574,8 @@ compound slots. `/ui-kit` renders all of them; it is a technical page, public by
 not linked from the app. shadcn's sidebar is not used: the sidebar is narrower and simpler than what
 it provides.
 
-Icons are Phosphor at regular weight, 18px in controls and 24px in the sidebar; inside a tinted chip
-and for the active sidebar item they are filled. Key caps are shadcn `Kbd` at its stock small size
+Icons are Phosphor at regular weight, 18px in controls and 20px in the sidebar and 24px in the tablet rail; for
+the active sidebar item they are filled. Category and movement icons are outlined, as ZenMoney's artwork is. Key caps are shadcn `Kbd` at its stock small size
 (20px, 12px text, small corners), one per key, through `ShortcutKeys` and `useShortcutCaps`,
 which ask TanStack Hotkeys how the platform writes a key: ⌥ ⌘ ⇧ ↵ on a Mac, Alt, Ctrl, Shift and
 Enter elsewhere. A cap is a tint of the ink it sits on, never a fill of its own: 8% ink with 80%
@@ -561,22 +583,24 @@ ink text on the page, cards and menus (6.4:1 or more), the button's own colour a
 button, and in the tooltip 15% of the page colour over the tooltip's ink (11:1 or more). The
 tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:1 light).
 
-- **Surface.** `Card`: `surface` fill, 16px, 24px padding, no border, no shadow. Every panel and
-  main region.
-- **Row.** 56px, a 40px icon chip, title, muted second line (account, payee), amount on the right.
-  `density="compact"` is 48px with a 32px chip, for accounts and ranked lists. Hover, and a row
+- **Section.** `Card`: a title, an optional action at the end of its row, and the content 16px under
+  it. No surface, border or padding of its own; the panel is the only box.
+- **Row.** 48px, a 24px icon, title, muted detail (payee, account), amount on the right.
+  In a transaction list 42rem and wider the detail has its own column. Elsewhere it sits below the title.
+  A receipt is a small icon after the title.
+  `density="compact"` is 40px with a 20px icon, for ranked lists. Hover, and a row
   that a linked chart points at (`highlighted`), is the wash; selection is the `selected` fill.
-  Both are 12px bands across the list. Used for transactions, accounts, movements and ranked
-  lists.
+  Used for transactions, accounts, movements and ranked lists.
+- **Bar.** A limit's bar is 6px, the month's 8px, round at its ends, on a `surface-raised` track.
 - **Stat.** Label in muted body, value in `headline`, optional delta. Stats that describe one
   thing (a deposit, a period) share one surface, separated by spacing; a screen's own headline
-  figures (the Overview's month) take a card each, and the whole card opens what the figure is made
-  of (`StatAction`): a screen, with a caret right, or the sum in a popover, with a caret down. The
+  figures (the Overview's month) stand in a row 48px apart, and each one whole opens what the figure is made
+  of (`StatAction`): a screen, with a caret right, or the sum in a popover, with a caret down, the caret shown on hover. The
   smaller figures a value breaks into are `StatFacts`: one per line, name left and figure right.
-- **Delta pill.** `+6,7%` on a 12% tint of its money color, full radius.
+- **Delta pill.** `+6,7%` on a 12% tint of its money color.
 - **Segmented control.** View switches, theme and language.
-  `SegmentedControl`, on the outline ToggleGroup with no spacing: an outlined group of joined
-  segments, the chosen one on `selected`.
+  `SegmentedControl`, on the outline ToggleGroup with no spacing: segments on one `surface-raised`
+  track with no border, the chosen one on `selected`.
 - **Switches above the content.** Prefer a separate page to a tab switch, and a compact menu to a
   second row of switches. Two views that answer different questions are two pages in the sidebar,
   not tabs. Choices that change how the content is drawn rather than which figures it shows (a
@@ -601,19 +625,19 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   its parent) or an account name, and a number may instead be the start of an amount, so words and
   an amount combine ("taxi 1500"). The text is the `q` param. It holds words only: narrowing by a
   field is Filter's, whose own search finds an account, a category or a payee by name. On
-  Transactions the search leads the toolbar, then Filter, then the period, then Summary at its end;
-  the line does not wrap (one that does not fit scrolls sideways), so a pane opening never moves the
-  list. The totals are not a line over the list: each day's heading carries its own, muted like the
-  day (income keeps its +, not its green), and Summary has the whole list's.
+  Transactions it is an icon at the header's end that widens into the field when it is pressed or
+  holds text, then Filter, then New. Each day's heading carries its own totals, muted like the
+  day (income keeps its +, not its green), and a list cut to a period opens with what it spent,
+  earned and kept, counted as the Overview counts its month.
   `/` focuses it; Esc clears the text, then leaves the field. Deleted rows stay a hidden filter,
   never a chip. Right-clicking a transaction
   row in any list (Transactions, Overview, Breakdown's largest, a Savings sheet) opens its menu:
   Duplicate, then Transactions narrowed to its payee, its category and each of its accounts, each
   of which replaces the filters and the search and keeps the period, then Delete, which ends in a
   toast with Undo and asks nothing first.
-- **Filter menu.** Filter, an outline button one control tall with a funnel and its key (`F`), is the
-  one way to narrow a screen, the same on Transactions, Overview, Breakdown and Trends: beside the
-  period (after the search on Transactions); on a phone the button shows only its icon. While filters
+- **Filter menu.** Filter, a quiet icon with its name and key (`F`) in the tooltip, is the
+  one way to narrow a screen, the same on Transactions, Overview, Breakdown and Trends: at the
+  header's end, after the search on Transactions. While filters
   are on, their count stands where the funnel was, so the button keeps its width. It opens a panel
   anchored under it, never a dialog. The panel starts with a field typed into, "Filter
   by…", over the fields the screen offers, each with its icon, how many values it has applied and a
@@ -669,17 +693,19 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   new-transaction form is the right pane, where the editor opens in the standard view, and it never closes: a save starts the next
   one on the same kind, accounts and date with its amount focused, and `N` focuses it. Opening a
   row edits it in that pane, and closing brings the form back. The list is a table on the full
-  width, a 48px row per transaction with a 32px chip, under the same day headings: Category,
+  width, a 40px row per transaction with a 20px icon and no rules, under the same day headings: Category,
   Account, Payee, Comment and Amount, each column dragged by its heading to move it and by its
-  edge to resize it (or, focused, with the arrow keys). Columns, a toolbar button,
+  edge to resize it (or, focused, with the arrow keys). Columns, an icon at the header's end,
   turns columns on and off, moves them and resets them. The columns give way to their minimum
   widths before the table scrolls sideways, so the amounts stay in view.
-- **Period control.** The time a screen covers is one control, the same on every screen: an
-  outlined pill at the end of the page header, after Filter (in the toolbar on Transactions, after Filter),
-  the step back and the step on at its ends and the period's name between them (`PeriodStepper`).
+- **Period control.** The time a screen covers is one control (`PeriodStepper`). On Overview,
+  Transactions and Breakdown it is the screen's title: "December 2026" at title size, then the step
+  back and the step on; the screen's own name stays for a screen reader, and the sidebar shows it. All
+  time has nowhere to step and stands alone. On Plans, Savings and Trends, whose name is the title, it is quiet, with no border, at
+  the end of the page header, after Filter, the steps at its ends and the period's name between them.
   `←` and `→` make the same steps on every screen, and the name opens the period's picker. It
   names a month (Overview, Breakdown, Plans), a quarter (Breakdown), a year (Breakdown, Plans' year table) or a span of days
-  (Savings, Trends, Transactions). Nothing but Filter and the period sits at the header's end: what a screen is about
+  (Savings, Trends, Transactions). Nothing but the search, Filter, the period and New sits at the header's end: what a screen is about
   (Expenses or Income, Budget or Schedule) follows the title, and what changes one card (a chart
   type, the currency a total is shown in) sits in that card.
 
@@ -844,11 +870,11 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   same cash register, under the name it was saved with. A payee already chosen stays. For a shop not
   scanned before, the suggestion at the payee's end is the seller the receipt names, never a guess
   from history.
-- **Merge.** The opposite of split: ticked transactions become one. A checkbox covers a row's
-  chip on hover or keyboard focus and stays on a ticked row; the others keep their chip (`X` ticks the current
+- **Merge.** The opposite of split: ticked transactions become one. A checkbox takes a row's
+  icon's place on hover or keyboard focus and stays on a ticked row; the others keep their icon (`X` ticks the current
   row, `Esc` clears). Shift with a click on a row or its box, or `⇧X`, ticks every row from
   the one last clicked, as a file list does; ⌘ or Ctrl and a click still open a new tab. A ticked
-  row is on `selected`. While rows are ticked, the search's row turns
+  row is on `selected`. While rows are ticked, the header turns
   into the selection's: clear ×, the count, Delete (a trash button; it deletes every ticked row
   at once, with one Undo for all of them), Change, and Merge from two rows (Restore alone when a
   ticked row is deleted). The dialog shows the rows, an
@@ -923,13 +949,14 @@ TanStack Charts. Load its Intent skills before building one.
   the whole period. So turning a series off, another period, currency or language, or hidden
   figures never move the plot or its bars sideways. Axis labels are compact, up to four
   significant digits, so a narrow range still has distinct ticks.
-- Legends are chips that toggle series, on one line at every width: when the chips do not fit,
+- Legends are names with a swatch that toggle series, with nothing behind them, on one line at every
+  width: when they do not fit,
   the line scrolls sideways (a trackpad's sideways swipe, Shift with a mouse wheel, a mouse drag,
   Tab), and an end with more
-  beyond it fades. So a legend is always one control tall, and neither its chips nor a hidden
-  series moves the plot. A chip that is on is pressed, in the series' colour; one that is off has
-  no fill, its name muted and struck through and its swatch in faint ink (a block hollow), so off
-  reads at a glance. Chips are toggle buttons (`aria-pressed`), reached with Tab and switched with
+  beyond it fades. So a legend is always 28px tall, and neither its names nor a hidden
+  series moves the plot. A name that is on is in ink, its swatch in the series' colour; one that is off is
+  muted and struck through and its swatch in faint ink (a block hollow), so off
+  reads at a glance. They are toggle buttons (`aria-pressed`), reached with Tab and switched with
   Enter or Space. A chart's own controls (a split, a range) never share a wrapping line
   with the legend: they keep one place at the end of the legend's row, or a row of their own on a
   phone. Plots have a fixed height, and a loading note floats over the plot instead of taking a
@@ -945,7 +972,7 @@ TanStack Charts. Load its Intent skills before building one.
   month is on no subcategory splits by payee instead when two or more paid or were paid (salary
   from two employers), the same way, with each payee's initial for a chip and "No payee" last; a
   category with neither has no outer arc. Grouped by payee there is no outer ring.
-- The ranked list's rows are a 32px icon chip (the category's icon in its colour), name, change,
+- The ranked list's rows are the category's icon in its colour, name, change,
   share and amount; the name takes the free width and the figures keep theirs, right-aligned in
   tabular numerals. A category with subcategories has a chevron and expands in place (click,
   Enter or Space, the right and left arrows) to indented subcategory rows, each with its own icon
@@ -991,8 +1018,8 @@ One figure per question, then the line that led there. Top to bottom: what came 
 and where that leaves the money; the month's spending; its transactions beside what is planned
 next. Every category's detail is Breakdown's, and longer history is Trends'.
 
-**Figures.** Three cards (`StatCards`), one per line on a phone with the figure on the label's
-line. Each card opens what its figure is made of, with a caret at the right saying which way:
+**Figures.** Three in a row (`StatCards`), one per line on a phone with the figure on the label's
+line. Each opens what it is made of, with a caret on hover saying which way:
 Income and Expenses open Breakdown on the same month, filters and comparison (a caret right); the
 third opens its arithmetic in a popover (a caret down). A line in words under a figure appears only
 with a comparison ("−86% vs November").
@@ -1008,13 +1035,13 @@ a line through the month: each day's end, solid up to today, dotted through the 
 day, where it is the figure. A missed plan counts today. When the plans take it below both today's
 balance and the month-end figure, the lowest day gets a ringed dot (red when below zero) and a line
 under the chart, "Lowest ahead, 28 Dec", with its amount: a month that ends well can still run out
-before its income arrives. The line hides with Cards and accounts. Under it the popover sets out
+before its income arrives. The line hides with Accounts. Under it the popover sets out
 the sum: balance now, planned income, planned expenses, planned transfers (each a link to those
 plans in the schedule), then the total on the month's last day. The spending tooltip shows
 the same figure from today on. It is a balance, not Plans' Safe to spend. A
 transfer between two accounts in the balance changes nothing; one to or from an account outside it
 (a deposit, a loan) is a planned transfer. The figure is plain ink, red when negative, and dots
-while Cards and accounts are hidden. Plans shows the same figure over its trajectory.
+while Accounts is hidden. Plans shows the same figure over its trajectory.
 
 Any other month, and any filtered one, reads **Net**, as a projection is about the whole balance:
 income minus expenses minus loans, plain ink with its sign, red when negative. The popover leaves income and expenses on their cards and shows loan payments, the net and where it sits, "Saved", what reached savings accounts less what left them, and
@@ -1023,16 +1050,19 @@ net, and exchange-rate change is in neither. "Loans" is what reached loan accoun
 them, a payment not being an expense though the money is gone; a month that borrowed more than it
 repaid reads "Borrowed". It shows once the ledger has had a loan, whatever the month.
 
-**Spending.** A compact card with a 200px ring and ranked list side by side when they fit. On
-narrow screens the list sits below the ring. The total sits beside the ring, and five category rows
-fit before the desktop list scrolls. "Include repayments" adds one neutral slice and row for
+**Spending.** From 56rem, Spending (two thirds) and Spending by day (one) share a row while they
+are neighbours. Spending is the ring with its readout beside the list, half and half. With Spending
+by day off and the page 64rem wide or more, the ring takes a third and the list the other two in two
+columns, so a name never stands far from its amount. Under 38rem the list goes below the ring. The
+ring grows to 200px. The list shows whole, eight lines at most, and an opened category makes it
+longer. Narrow lists put percentages under amounts. The title opens Breakdown for the same
+month, filters and comparison. In the card menu, "Include repayments" adds one neutral slice and row for
 transfers into loans and cards with a credit limit. Its total and shares include those payments.
-The switch starts off. Overview, Breakdown and Settings → Layout share the choice, saved on
+The checkbox starts off. Overview, Breakdown and Settings → Layout share the choice, saved on
 this device and synced with Layout. The month's expense figure and daily spending stay separate.
-"Breakdown" opens the detailed expense report for the same month, filters and comparison.
 
 **Spending by day.** Off until the reader turns it on in the page's menu. One line, the running total of expenses, over a dashed one for the comparison once the
-reader picks a base. The legend sits at the card's title. The line stops at today, its end a filled
+reader picks a base. The period legend sits above the plot. Category toggles sit below the plot. The line stops at today, its end a filled
 dot over a "Today" tick, and goes on dotted through the plans still ahead and the part of each
 entered budget that spending and known payments have yet to cover, spread over the days left.
 Budgets cover the whole ledger, so a filtered forecast counts plans alone. A transaction linked to a
@@ -1060,8 +1090,8 @@ and scrolls inside the card, virtualised, an edge with more beyond it fading; on
 order and the arrow keys move through the rest. On a phone it is six rows that do not scroll, with
 "All transactions · N" under them.
 
-**Coming up.** Beside it in the month running now, below it where the main zone is narrower than
-768px: at most seven plans, up to three missed ones first, then the soonest. The date opens a row's
+**Coming up.** Beside it, a third to its two, in the month running now; below it where the main
+zone is narrower than 56rem: at most seven plans, up to three missed ones first, then the soonest. The date opens a row's
 second line, in the caution colour when missed. A row opens its day in the schedule, where it is
 saved, skipped or changed, and "Schedule" opens all of it, with the same filters. The card is left
 out of other months.
@@ -1075,11 +1105,11 @@ transactions. Its URL is `/analytics`, so old links keep working; `?tab=trends`,
 Breakdown and Trends were tabs of one Analytics page, opens Trends with its range.
 
 The page header holds what changes the whole page: Expenses | Income (`\` flips it, named in
-the other side's tooltip) right after the title, as it says what the page is about, and the month
-at the row's end, as on every screen; on a phone the switch takes the row under the title and the month the
-next, both full width. For expenses, Filter includes "Optional only". The choice narrows the whole
+the other side's tooltip) right after the title, as it says what the page is about, and the title
+is the period itself, as on Overview; on a phone the switch takes the row under the title,
+full width. For expenses, Filter includes "Optional only". The choice narrows the whole
 page to optional categories (`optional` in the URL) and appears as a removable chip.
-Filter sits before the month. The View
+The View
 menu (the chart: donut, by month, tiles or bubbles; the grouping: categories or payees, both in
 the URL as `chart` and `by`) sits at the end of the chart card's
 title row ("Expenses by category"), right-aligned, the same for every chart type; on a phone it is
@@ -1094,10 +1124,10 @@ Four cards, placed by the page's own width (the accounts panel takes a share of 
 - On top, full width, the month's total with its change pill and the base's figure ("421 300 ₸ in November 2026", "… on average in Sep – Nov"),
   and the twelve-month strip filling the rest of the card as its context. On a phone the strip
   goes under the total.
-- From 75rem: the chart card beside Largest, one row of equal height that the chart card sets;
+- From 64rem: the chart card (two thirds) beside Largest, one row of equal height that the chart card sets;
   Largest scrolls inside it. Under them, full width, "What changed vs November", naming the base, while the period is compared with one.
 - From 56rem: the chart card full width, so the chart keeps its list beside it rather than
-  stacking into a tall card; What changed and Largest share the row under it, Largest as tall as
+  stacking into a tall card; What changed and Largest share the row under it in halves, Largest as tall as
   What changed and scrolling inside.
 - Narrower: one column, the total, the chart, What changed, then Largest (seven rows that scroll;
   on a phone the first six, not scrolling, and "All transactions · N").
@@ -1175,7 +1205,7 @@ when they cover the loans, as a later expense can take them back below the amoun
 
 The year as a short run of full-screen cards, one finding each, over the app (`/wrapped`, `year` in
 the URL, this year without it). It is for the pleasure of looking back; the exact reports are
-Breakdown's and Trends'. "2026 Wrapped", a secondary button beside the Overview title, appears
+Breakdown's and Trends'. "2026 Wrapped" appears after the page links in the sidebar, on the icon rail and in More on a phone
 from 21 December through 14 January in the reader's local calendar. It opens the year that just
 ended in January. The address works year-round.
 
@@ -1274,8 +1304,8 @@ the schedule New plan. Budgets and planned operations are ZenMoney's own, so its
 **Schedule** (`view=schedule`) is every planned operation in one agenda. The missed ones, whose day
 went by with nothing recorded or skipped, stand together on top, latest first, five of them until
 Show all; then the days to come, soonest first, each heading with how far off it is (for two weeks)
-and what it plans to spend and earn. A row is a transaction row drawn as planned: its chip is an
-empty dashed ring around the category's outline icon in muted ink, and a missed one has the day it
+and what it plans to spend and earn. A row is a transaction row drawn as planned: the category's
+icon in muted ink, and a missed one has the day it
 was due under its amount in the caution colour.
 
 - **Calendar.** A card at the agenda's right from 1280px, a button in the header below that and
@@ -1364,14 +1394,14 @@ rarely, so they are not in the sidebar: two screens under Settings, `/settings/c
 back link to Settings before it, and the column is Settings' width.
 
 - **Categories.** One card listing active categories as ZenMoney nests them, one level deep: top-level
-  categories by name, each with its subcategories by name indented under its chip. A row is the
-  category's chip, its name, and a second line with where it is offered (Expenses, Income, or Not
+  categories by name, each with its subcategories by name indented under its icon. A row is the
+  category's icon, its name, and a second line with where it is offered (Expenses, Income, or Not
   offered) and how many transactions use it. Show archived reveals archived categories with
   faded rows marked Archived. New sits at the end of the title row.
 - **Payees.** ZenMoney's payee records only: a payee typed into one transaction without a record
   is not one and is not listed. A search at the end of the title row (`q`, `/` focuses it), then a
   card with the payees by name, case aside, so duplicates sit next to each other; the search
-  matches the name and the bank's wording. Each row is a chip with the payee's logo, or its
+  matches the name and the bank's wording. Each row is the payee's logo, or its
   initial when it has none, the name and how many transactions use it. The list can run to thousands, so it is
   virtualised and scrolls inside its card, one row in the tab order and the arrows moving it.
 - **The editor** is a sheet from the right (`EditorSheet`, the pane's width, the whole screen on a
@@ -1520,7 +1550,7 @@ namespace (not the well-known project).
 
 - Do not use gradients, glows, glass, or shadows on surfaces.
 - Do not put a border and a fill on the same container.
-- Do not nest cards.
+- Do not box a section, rule a list or band a heading: the panel is the only box.
 - Do not color an expense red.
 - Do not mark amounts as approximate. A conversion at a known rate is exact.
 - Do not add a control that does nothing.

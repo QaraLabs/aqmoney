@@ -18,6 +18,8 @@ const buttonVariants = cva(
         // buttons beside content (the rail, a group's chevron, a field's clear button).
         quiet:
           "text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground",
+        // a muted name that acts, with no fill of its own: a group's name in the accounts panel
+        label: "text-muted-foreground hover:text-foreground",
         // The primary action floating over a screen (the phone's New transaction): a floating
         // layer, so it is the one button that takes the shadow.
         floating: "bg-primary text-primary-foreground shadow-2xl hover:bg-primary/90",
@@ -35,6 +37,8 @@ const buttonVariants = cva(
       size: {
         default:
           "h-control gap-2 px-4 type-control has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        sidebar:
+          "h-10 w-full justify-start gap-3 rounded-lg px-3 text-sm [&_svg:not([class*='size-'])]:size-5",
         xs: "h-7 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-control-sm gap-1.5 px-3.5 type-control has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 max-sm:px-3",
         lg: "h-12 gap-2 px-5 text-base has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
@@ -46,6 +50,8 @@ const buttonVariants = cva(
         row: "h-row w-full min-w-0 gap-4 px-4 type-title [&_svg:not([class*='size-'])]:size-5",
         // an item of a phone's bottom bar: the icon over its name
         bar: "h-14 min-w-0 flex-col gap-0.5 rounded-2xl px-0.5 text-[0.6875rem] tracking-tight [&_svg:not([class*='size-'])]:size-6",
+        // a screen's period as its title: the title's own text, its hover fill hanging outside it
+        title: "h-control -ml-2.25 gap-2 rounded-lg px-2 type-page",
         "icon-lg": "size-12 [&_svg:not([class*='size-'])]:size-6",
       },
     },

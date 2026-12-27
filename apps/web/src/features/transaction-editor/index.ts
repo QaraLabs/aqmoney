@@ -1,3 +1,4 @@
+export { NewTransactionButton } from "./ui/new-transaction-button.tsx";
 export { NewTransactionSheet } from "./ui/new-transaction-sheet.tsx";
 export { TransactionEditor, AccountField, problemMessage } from "./ui/transaction-editor.tsx";
 export { TransactionEditorSheet } from "./ui/transaction-editor-sheet.tsx";

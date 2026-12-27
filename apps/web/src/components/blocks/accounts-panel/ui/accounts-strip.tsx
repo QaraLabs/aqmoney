@@ -25,7 +25,7 @@ import { balanceOf, debtFilters, joinedBalance, type Debt } from "../lib/panel.t
 import { useUnfilteredPage } from "./accounts-panel.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
-// The accounts panel collapsed to a strip (DESIGN.md, Layout): the toggle on top, then one 48px
+// The accounts panel collapsed to a strip (DESIGN.md, Layout): one 48px
 // button per account holding its 32px glyph chip, in the panel's groups and order with a short
 // divider between groups and no titles or totals. A chip does what the panel's row does (it
 // toggles the account filter in the URL), and its hover card gives the name and balance, and for
@@ -72,14 +72,9 @@ export function PanelToggle({
   );
 }
 
-export function AccountsStrip({ onExpand }: { onExpand: () => void }) {
+export function AccountsStrip() {
   const state = useLedger();
-  return (
-    <Strip>
-      <PanelToggle expanded={false} onToggle={onExpand} side="right" />
-      {state.status === "ready" && <StripGroups ledger={state.ledger} />}
-    </Strip>
-  );
+  return <Strip>{state.status === "ready" && <StripGroups ledger={state.ledger} />}</Strip>;
 }
 
 function StripGroups({ ledger }: { ledger: Ledger }) {
@@ -261,11 +256,11 @@ function BalanceAmount({
 
 // ---- slots, shared with /ui-kit ----
 
-/** The 64px strip: a scrolling column of 48px buttons. */
+/** The account section of the icon rail: a scrolling column of 48px buttons. */
 export function Strip({ className, children, ...props }: React.ComponentProps<"div">) {
   return (
     <ScrollArea className={cn("h-full", className)} {...props}>
-      <div data-slot="strip" className="flex flex-col items-center gap-1 py-3">
+      <div data-slot="strip" className="flex flex-col items-center gap-1 pb-3">
         {children}
       </div>
     </ScrollArea>

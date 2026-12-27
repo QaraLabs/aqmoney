@@ -56,12 +56,12 @@ export function Largest({
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col">
         {largest.length === 0 ? (
-          <p className="py-2 text-muted-foreground">{m.overview_nothing({ unit })}</p>
+          <p className="text-muted-foreground">{m.overview_nothing({ unit })}</p>
         ) : (
           <>
             {/* Its height comes from the card beside it or from seven rows, never from its rows:
                 `contain-size` keeps them out of the grid row's height. */}
-            <ScrollArea className="-mx-3 [--fade-end:0px] [--fade-start:0px] data-overflow-y-end:[--fade-end:--spacing(6)] data-overflow-y-start:[--fade-start:--spacing(6)] sm:h-[calc(var(--spacing-row)*7)] sm:[mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)] @[56rem]:h-auto @[56rem]:min-h-[calc(var(--spacing-row)*4)] @[56rem]:flex-1 @[56rem]:contain-size">
+            <ScrollArea className="list-bleed [--fade-end:0px] [--fade-start:0px] data-overflow-y-end:[--fade-end:--spacing(6)] data-overflow-y-start:[--fade-start:--spacing(6)] sm:h-[calc(var(--spacing-row)*7)] sm:[mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)] @[56rem]:h-auto @[56rem]:min-h-[calc(var(--spacing-row)*4)] @[56rem]:flex-1 @[56rem]:contain-size">
               <ul className="flex flex-col max-sm:[&>li:nth-child(n+7)]:hidden">
                 {largest.map((l) => {
                   const t = transactionsById.get(l.id);
@@ -84,7 +84,7 @@ export function Largest({
             <Button
               variant="quiet"
               size="sm"
-              className="mt-1 self-start sm:hidden"
+              className="mx-1 my-2 self-start sm:hidden"
               render={<Link to="/transactions" search={search} />}
               nativeButton={false}
             >

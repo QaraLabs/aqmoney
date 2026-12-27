@@ -130,7 +130,7 @@ export function FxChart({
             x: "date",
             y: "paid",
             r: 3.5,
-            fill: "var(--surface)",
+            fill: "var(--card)",
             stroke: money.muted,
             strokeWidth: 2,
           }),

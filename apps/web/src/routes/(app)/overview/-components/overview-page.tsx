@@ -5,8 +5,15 @@ import { categorySpending } from "../-lib/category-spending.ts";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { PlusIcon, TrayIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
-import { useCallback, useId, useMemo } from "react";
+import {
+  CaretRightIcon,
+  DotsThreeIcon,
+  PlusIcon,
+  TrayIcon,
+  WarningIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { useCallback, useMemo } from "react";
 
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import { CompareOptions, comparedLabel, comparedName } from "#/components/compare-picker.tsx";
@@ -15,7 +22,13 @@ import { MonthPicker } from "#/components/month-picker.tsx";
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
 import { useShown } from "#/components/layout-parts.ts";
 import { BlocksMenu, PageBlocks } from "#/components/page-blocks.tsx";
-import { Page, PageHeader, PageHeaderControls, PageHeaderTitle } from "#/components/page.tsx";
+import {
+  Page,
+  PageHeader,
+  PageHeaderActions,
+  PageHeaderTitle,
+  PageToolbar,
+} from "#/components/page.tsx";
 import {
   StatAction,
   StatCard,
@@ -42,10 +55,13 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "#/components/ui/empty.tsx";
-import { Label } from "#/components/ui/label.tsx";
-import { Switch } from "#/components/ui/switch.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { WrappedLink } from "#/components/wrapped-link.tsx";
 import {
   FilterChips,
   FilterMenu,
@@ -56,6 +72,7 @@ import {
 } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import {
+  NewTransactionButton,
   TransactionEditor,
   TransactionEditorSheet,
   useNewTransaction,
@@ -87,7 +104,7 @@ import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useTransactions, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { monthSummary, type Stat as StatData } from "../-lib/month-summary.ts";
+import { monthSummary, type Stat as StatData } from "#/lib/month-summary.ts";
 import { averageSpending, plannedByDay, spendingByDay } from "../-lib/spending.ts";
 import { ComingUp } from "./coming-up.tsx";
 import { NetCard, ProjectedCard } from "./month-figures.tsx";
@@ -122,8 +139,10 @@ export function OverviewPage() {
       <OverviewHeader month={month} first={first} filters={filters} onMonthChange={show} />
       {state.ledger && (
         <>
-          <FilterChips filters={filters} ledger={state.ledger} />
-          <SavedExclusions filters={filters} />
+          <PageToolbar>
+            <FilterChips filters={filters} ledger={state.ledger} />
+            <SavedExclusions filters={filters} />
+          </PageToolbar>
         </>
       )}
       {base && state.status === "ready" ? (
@@ -175,11 +194,10 @@ function OverviewHeader({
   const options = comparisons(month, { today: isoDate(new Date()), startDay, first });
   return (
     <PageHeader>
-      <PageHeaderTitle>{m.nav_overview()}</PageHeaderTitle>
-      <WrappedLink />
-      <PageHeaderControls>
-        {ledger && <FilterMenu filters={filters} ledger={ledger} />}
+      <PageHeaderTitle>
+        <span className="sr-only">{m.nav_overview()}</span>
         <MonthPicker
+          title
           month={month}
           first={first}
           onMonthChange={onMonthChange}
@@ -194,9 +212,12 @@ function OverviewHeader({
               />
             )
           }
-          className="max-sm:min-w-0 max-sm:flex-1"
         />
-      </PageHeaderControls>
+      </PageHeaderTitle>
+      <PageHeaderActions>
+        {ledger && <FilterMenu filters={filters} ledger={ledger} />}
+        <NewTransactionButton />
+      </PageHeaderActions>
     </PageHeader>
   );
 }
@@ -218,7 +239,6 @@ function Month({
   const search = route.useSearch();
   const { day, to, open, series, compare } = search;
   const creditPayments = useSelector(includeCreditPayments.atom);
-  const creditPaymentsLabel = useId();
   // the days picked on the chart: one, a range, or none
   const last = to ?? day;
   const picked = (date: string) =>
@@ -413,7 +433,7 @@ function Month({
       .filter((c) => series?.includes(c.key))
       .map((c): CategoryLine => ({
         ...c,
-        previousColor: `color-mix(in oklab, ${c.color} 50%, var(--surface))`,
+        previousColor: `color-mix(in oklab, ${c.color} 50%, var(--card))`,
         ...categorySpending(both, expenses, expensesBefore, c.key, analytics, today),
       }));
     return { all, shown };
@@ -477,7 +497,7 @@ function Month({
       <BlocksMenu page="overview">
         <PageBlocks
           page="overview"
-          beside={{ transactions: "wide", coming: "even" }}
+          beside={{ spending: 2, daily: 1, transactions: 2, coming: 1 }}
           blocks={{
             // the month's figures, a card each (DESIGN.md, Overview)
             figures: FIGURES.some(shown) && (
@@ -541,35 +561,45 @@ function Month({
               </StatCards>
             ),
             spending: (
-              <Card size="sm">
-                <CardHeader className="flex flex-wrap items-center justify-between gap-x-4">
-                  <CardTitle>{m.overview_spending()}</CardTitle>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Label className="gap-3">
-                      <Switch
-                        size="sm"
-                        aria-labelledby={creditPaymentsLabel}
-                        checked={creditPayments}
-                        onCheckedChange={includeCreditPayments.set}
-                      />
-                      <span id={creditPaymentsLabel}>{m.overview_include_credit_payments()}</span>
-                    </Label>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      render={
-                        <Link
-                          to="/analytics"
-                          search={{ ...pickFilters(search), month: search.month, compare }}
-                        />
-                      }
-                      nativeButton={false}
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    <Link
+                      className="inline-flex items-center gap-1 rounded-md hover:underline"
+                      to="/analytics"
+                      search={{ ...pickFilters(search), month: search.month, compare }}
+                      title={m.nav_breakdown()}
                     >
-                      {m.nav_breakdown()}
-                    </Button>
-                  </div>
+                      {m.overview_spending()}
+                      <CaretRightIcon className="size-4 text-muted-foreground" />
+                    </Link>
+                  </CardTitle>
+                  <CardAction className="-mr-2">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            variant="quiet"
+                            size="icon-sm"
+                            aria-label={m.overview_spending_options()}
+                          />
+                        }
+                      >
+                        <DotsThreeIcon weight="bold" className="size-5" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-max">
+                        <DropdownMenuCheckboxItem
+                          variant="box"
+                          checked={creditPayments}
+                          onCheckedChange={includeCreditPayments.set}
+                        >
+                          {m.overview_include_credit_payments()}
+                        </DropdownMenuCheckboxItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </CardAction>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="flex flex-1 flex-col">
                   <BreakdownBlock
                     breakdown={expensesWithCredit ?? charts.expenses}
                     ledger={ledger}
@@ -580,15 +610,18 @@ function Month({
                     steady
                     short
                     donutSize={200}
+                    className="flex-1"
                   />
                 </CardContent>
               </Card>
             ),
             daily: (
-              <Card className="gap-2">
+              <Card>
                 <CardHeader>
                   <CardTitle>{m.block_spending_daily()}</CardTitle>
-                  <CardAction className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 type-label font-normal text-muted-foreground">
+                </CardHeader>
+                <CardContent className="flex flex-1 flex-col gap-4">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 type-label font-normal text-muted-foreground">
                     <span className="flex items-center gap-2">
                       <ChartSwatch color="var(--on-surface)" />
                       {formatMonth(month, locale)}
@@ -606,25 +639,7 @@ function Month({
                         {baseLabel}
                       </span>
                     )}
-                  </CardAction>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                  {categoryLines && categoryLines.all.length > 0 && (
-                    <ChartLegend aria-label={m.overview_spending_categories()}>
-                      {categoryLines.all.map((c) => (
-                        <Toggle
-                          key={c.key}
-                          variant="outline"
-                          size="sm"
-                          pressed={series?.includes(c.key) ?? false}
-                          onPressedChange={(on) => toggleCategory(c.key, on)}
-                        >
-                          <ChartSwatch color={c.color} />
-                          {c.label}
-                        </Toggle>
-                      ))}
-                    </ChartLegend>
-                  )}
+                  </div>
                   <SpendingChart
                     categories={categoryLines?.shown ?? []}
                     periodEnd={end}
@@ -641,11 +656,26 @@ function Month({
                     onRangeChange={pickRange}
                     onPlannedDay={openPlanned}
                   />
+                  {categoryLines && categoryLines.all.length > 0 && (
+                    <ChartLegend aria-label={m.overview_spending_categories()}>
+                      {categoryLines.all.map((c) => (
+                        <Toggle
+                          key={c.key}
+                          size="xs"
+                          pressed={series?.includes(c.key) ?? false}
+                          onPressedChange={(on) => toggleCategory(c.key, on)}
+                        >
+                          <ChartSwatch color={c.color} />
+                          {c.label}
+                        </Toggle>
+                      ))}
+                    </ChartLegend>
+                  )}
                 </CardContent>
               </Card>
             ),
             transactions: (
-              <Card className="gap-2">
+              <Card>
                 <CardHeader>
                   <CardTitle>
                     {day && to
@@ -694,7 +724,7 @@ function Month({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="-my-1.5 -mr-3.5"
+                        className="-mr-3.5"
                         onClick={() =>
                           void navigate({
                             search: (prev) => ({ ...prev, day: undefined, to: undefined }),
@@ -706,9 +736,9 @@ function Month({
                       </Button>
                     ) : (
                       <Button
-                        variant="ghost"
-                        size="sm"
-                        className="-my-1.5 -mr-3.5"
+                        variant="quiet"
+                        size="xs"
+                        className="-mr-2"
                         render={
                           <Link
                             to="/transactions"
@@ -718,11 +748,12 @@ function Month({
                         nativeButton={false}
                       >
                         {m.overview_all_transactions()}
+                        <CaretRightIcon data-icon="inline-end" />
                       </Button>
                     )}
                   </CardAction>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-2 px-0">
+                <CardContent className="flex flex-col gap-2">
                   <OverviewTransactions
                     key={`${month}:${day ?? ""}:${to ?? ""}`}
                     groups={groups}
@@ -801,7 +832,7 @@ function DayNet({ value, currency }: { value: Money; currency: CurrencyInfo }) {
 
 function OverviewSkeleton() {
   return (
-    <div className="flex flex-col gap-3 max-sm:gap-2" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10" aria-busy aria-label={m.status_loading()}>
       <StatCards>
         {[0, 1, 2].map((stat) => (
           <StatCard key={stat}>
@@ -815,7 +846,7 @@ function OverviewSkeleton() {
         <CardContent className="flex flex-col">
           {[0, 1, 2, 3].map((row) => (
             <div key={row} className="flex h-row items-center gap-4">
-              <Skeleton className="size-chip rounded-full" />
+              <Skeleton className="size-chip" />
               <Skeleton className="h-4 flex-1" />
               <Skeleton className="h-4 w-20" />
             </div>

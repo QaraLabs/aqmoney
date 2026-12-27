@@ -16,7 +16,7 @@ function ChartFrame({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="chart-frame"
       className={cn(
         "relative min-w-0 font-sans type-label text-faint tabular-nums",
-        "[--ts-chart-crosshair-label-halo:var(--surface)] [--ts-chart-crosshair-marker-fill:var(--surface)] [--ts-chart-focus-fill:var(--surface)]",
+        "[--ts-chart-crosshair-label-halo:var(--card)] [--ts-chart-crosshair-marker-fill:var(--card)] [--ts-chart-focus-fill:var(--card)]",
         className,
       )}
       {...props}

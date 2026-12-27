@@ -30,7 +30,7 @@ export function BlocksMenu<P extends BlockPage>({
         title={m.layout_page()}
         layout={layout}
         onArrange={() => setOpen(true)}
-        className="flex shrink-0 grow flex-col gap-3 *:shrink-0 max-sm:gap-2"
+        className="flex shrink-0 grow flex-col gap-10 *:shrink-0 max-sm:gap-8"
       >
         {layout.parts.some((part) => part.shown) ? (
           children
@@ -89,8 +89,8 @@ export function ArrangeBlocks<P extends BlockPage>({
 }
 
 /**
- * The page's blocks in the reader's order. Neighbours that both have a `beside` weight share a row
- * where there is room for two.
+ * The page's blocks in the reader's order, on a grid of thirds. Neighbours whose `beside` spans fill
+ * the three columns share a row where there is room, so one pair stands on the columns of the next.
  */
 export function PageBlocks<P extends BlockPage>({
   page,
@@ -99,14 +99,15 @@ export function PageBlocks<P extends BlockPage>({
 }: {
   page: P;
   blocks: Record<BlockId<P>, React.ReactNode>;
-  beside?: Partial<Record<BlockId<P>, "wide" | "even">>;
+  beside?: Partial<Record<BlockId<P>, 1 | 2>>;
 }) {
   const { visible } = useBlocks(page);
   const rows: BlockId<P>[][] = [];
   for (const id of visible) {
     if (!blocks[id]) continue;
     const row = rows.at(-1);
-    if (beside[id] && row?.length === 1 && row[0] && beside[row[0]]) row.push(id);
+    const previous = row?.length === 1 && row[0] ? beside[row[0]] : undefined;
+    if (row && previous && previous + (beside[id] ?? 0) === 3) row.push(id);
     else rows.push([id]);
   }
   return rows.map((row) => {
@@ -114,13 +115,13 @@ export function PageBlocks<P extends BlockPage>({
     if (row.length === 1) return <Fragment key={first}>{first && blocks[first]}</Fragment>;
     return (
       <div key={first} className="@container">
-        <div className="flex flex-col gap-3 max-sm:gap-2 @3xl:flex-row">
+        <div className="grid gap-x-12 gap-y-10 @[56rem]:grid-cols-3">
           {row.map((id) => (
             <div
               key={id}
               className={cn(
                 "flex min-w-0 flex-col *:flex-1",
-                beside[id] === "wide" ? "@3xl:flex-[1.5_1_0%]" : "@3xl:flex-1",
+                beside[id] === 2 && "@[56rem]:col-span-2",
               )}
             >
               {blocks[id]}

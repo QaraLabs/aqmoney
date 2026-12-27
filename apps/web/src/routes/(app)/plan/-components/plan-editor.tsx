@@ -24,7 +24,7 @@ import {
   AlertDialogTitle,
 } from "#/components/ui/alert-dialog.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Card } from "#/components/ui/card.tsx";
+import { Pane } from "#/components/page.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -163,7 +163,7 @@ export function PlanEditor({
   const original = reminders.find((r) => r.id === id);
   // a plan that is gone (deleted elsewhere) or a bad link opens a new one
   const form = <PlanForm ledger={ledger} original={original} markers={markers} onClose={onClose} />;
-  if (wide) return <Card className="w-pane shrink-0 gap-0 py-0">{form}</Card>;
+  if (wide) return <Pane>{form}</Pane>;
   return <TransactionEditorSheet onClose={onClose}>{form}</TransactionEditorSheet>;
 }
 
@@ -201,7 +201,7 @@ export function OccurrenceEditor({
       onClose={onClose}
     />
   );
-  if (wide) return <Card className="w-pane shrink-0 gap-0 py-0">{form}</Card>;
+  if (wide) return <Pane>{form}</Pane>;
   return <TransactionEditorSheet onClose={onClose}>{form}</TransactionEditorSheet>;
 }
 

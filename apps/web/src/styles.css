@@ -132,26 +132,25 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  /* Radius (DESIGN.md, Shape). The maia components name their control radius `rounded-4xl`
-     (buttons, fields, chips, badges, tabs). Stock maia makes that a pill; here it is 10px, so
-     controls read as rounded rectangles. Surfaces (cards, popovers, the panel) are 12px, menu
-     and list rows 8px. */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 12px;
-  --radius-3xl: 12px;
-  --radius-4xl: 10px;
+  /* Radius (DESIGN.md, Shape). The page's panel is 12px. The maia components name
+     their control radius `rounded-4xl` (buttons, fields, chips, badges, tabs); stock maia makes
+     that a pill, here it is 6px. Floating layers (menus, popovers, dialogs) are 8px. */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --radius-4xl: 6px;
+  --radius-panel: 12px;
 
   /* Fixed sizes from DESIGN.md: list rows, icon chips, the rail, the panel, the detail pane and
      the editor sheet. */
-  --spacing-chip: 40px;
-  --spacing-chip-sm: 32px;
+  --spacing-chip: 24px;
+  --spacing-chip-sm: 20px;
   --spacing-rail: 72px;
-  --spacing-sidebar: 224px;
+  --spacing-sidebar: 272px;
   --spacing-panel: 340px;
-  --spacing-strip: 64px;
   --spacing-pane: 420px;
   --spacing-sheet: 520px;
 }
@@ -180,18 +179,42 @@
   font-size: min(clamp(20px, 1.6vw + 14px, 26px), var(--headline-fit, 26px));
   line-height: 1.24;
   font-weight: var(--tw-font-weight, 500);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
+}
+@utility type-page {
+  /* a screen's title: 32px, 24px on a phone */
+  font-size: clamp(24px, 1.6vw + 14px, 32px);
+  line-height: 1.25;
+  font-weight: var(--tw-font-weight, 500);
+  letter-spacing: -0.035em;
 }
 @utility type-title {
-  font-size: 17px;
+  font-size: 16px;
   line-height: 24px;
-  font-weight: var(--tw-font-weight, 600);
-  letter-spacing: -0.01em;
+  font-weight: var(--tw-font-weight, 500);
+  letter-spacing: -0.015em;
 }
 @utility type-body {
   font-size: 15px;
   line-height: 22px;
   font-weight: var(--tw-font-weight, 400);
+}
+/* The inset of a page's content (page.tsx). Registered, so it resolves once, on the page, against
+   the panel's width, and not again inside a narrower container. */
+@property --page-gutter {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+/* A list of rows: its rows' own 12px inset hangs outside the text's edge, so their text starts on
+   it and the hover wash runs past it. */
+@utility list-bleed {
+  margin-inline: -12px;
+}
+/* A list that scrolls by itself, on a page that does not: its scrollbar is on the panel's edge. */
+@utility page-bleed {
+  margin-inline: calc(var(--page-gutter) * -1);
+  padding-inline: calc(var(--page-gutter) - 12px);
 }
 @utility type-label {
   font-size: 13px;
@@ -237,6 +260,8 @@
   /* Colours for ZenMoney categories that have none of their own (DESIGN.md, Color), picked by
      the category's id, so a category keeps its colour. Only for the icon chip and the dot of a
      ranked list, never for a row or an amount. */
+  --category-l-min: 0;
+  --category-l-max: 0.65;
   --category-1: #23945f;
   --category-2: #2f78c4;
   --category-3: #a8800f;
@@ -294,6 +319,8 @@
     --logo-halo: rgb(255 255 255 / 0.8);
     --wash: rgb(255 255 255 / 0.06);
 
+    --category-l-min: 0.7;
+    --category-l-max: 1;
     --category-1: #5bc489;
     --category-2: #5da9e9;
     --category-3: #e8c15a;
@@ -307,12 +334,12 @@
 
 /* Floating layers (menus, popovers, dialogs, toasts) take one shadow; surfaces take none. In dark
    the shadow barely shows, so a floating layer also steps up to `surface-high`. */
-/* List rows and controls (DESIGN.md, Shape and size): rows 56px and 48px, controls 40px and 36px
+/* List rows and controls (DESIGN.md, Shape and size): rows 48px and 40px, controls 40px and 36px
    small, all one step tighter on a phone (below). Set here rather than inline so the phone step
    can change them. `--control-text` is the label size of buttons, toggles and select triggers. */
 @theme {
-  --spacing-row: 56px;
-  --spacing-row-compact: 48px;
+  --spacing-row: 48px;
+  --spacing-row-compact: 40px;
   --spacing-control: 40px;
   --spacing-control-sm: 36px;
 }
@@ -321,7 +348,7 @@
   --control-leading: 22px;
 }
 
-/* The phone step of the scale (DESIGN.md, Layout): cards 16px inside (Card), rows 52 and 44px,
+/* The phone step of the scale (DESIGN.md, Layout): rows 52 and 44px,
    controls 36 and 32px with 14px labels. Fields keep 16px text, which stops iOS zooming in. */
 @media (width < 40rem) {
   :root {
@@ -406,6 +433,11 @@ html:has(> body [data-slot="app-shell"]) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
   --tw-ring-shadow: 0 0 #0000;
+}
+
+/* A ruled row runs to its cell's edges, so its outline is drawn inside. */
+[data-slot="row"]:is(:root:not([data-focus="pointer"]) :focus-visible, [data-preview~="focus"]) {
+  outline-offset: -2px;
 }
 
 @media (pointer: fine) {

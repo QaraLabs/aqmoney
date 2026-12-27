@@ -354,7 +354,7 @@ export function BudgetTable({
                       <TableCell
                         key={cell.id}
                         className={cn(
-                          "px-2 py-1",
+                          "h-10 px-2 py-1",
                           cell.column.id === "category"
                             ? cn(
                                 "sticky left-0 z-10 overflow-hidden",
@@ -558,7 +558,11 @@ function PlanCell({
   return (
     <ContextMenu>
       {/* the field stays selectable: the trigger's no-select would keep Safari from typing in it */}
-      <ContextMenuTrigger render={<div />} className="select-text">
+      <ContextMenuTrigger
+        render={<div />}
+        // pulled out by the field's padding and border, so its figure ends on the totals' edge
+        className="-mr-2.25 select-text"
+      >
         <PlanField
           variant="cell"
           plan={cell.plan}

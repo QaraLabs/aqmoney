@@ -45,9 +45,9 @@ export function PayeesPage() {
   const state = useLedger();
   const syncNow = useSyncNow();
   return (
-    <Page scroll={false}>
+    <Page scroll={false} width="list">
       <Header />
-      <Card className="min-h-0 w-full max-w-2xl flex-1 gap-0 px-0 py-0">
+      <Card className="min-h-0 flex-1">
         {state.status === "ready" ? (
           <PayeeList ledger={state.ledger} />
         ) : state.status === "error" ? (
@@ -80,7 +80,7 @@ function Header() {
   useHotkey(shortcuts.search, () => searchRef.current?.focus());
 
   return (
-    <PageHeader className="max-w-2xl">
+    <PageHeader>
       <SubpageTitle>{m.payees_title()}</SubpageTitle>
       <PageHeaderControls className="sm:w-64">
         <search className="w-full">
@@ -197,7 +197,7 @@ function VirtualList({
     <div
       ref={scrollRef}
       data-scroll-restoration-id="payee-list"
-      className="min-h-0 flex-1 overflow-y-auto p-3 [scrollbar-gutter:stable]"
+      className="page-bleed min-h-0 flex-1 overflow-y-auto pb-16"
       role="list"
       aria-label={m.payees_title()}
     >
@@ -251,7 +251,7 @@ function ListSkeleton() {
     <div className="flex flex-col p-3" aria-busy aria-label={m.status_loading()}>
       {[0, 1, 2, 3, 4, 5].map((row) => (
         <div key={row} className="flex h-row items-center gap-4 px-3">
-          <Skeleton className="size-chip rounded-full" />
+          <Skeleton className="size-chip" />
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-3.5 w-1/4" />

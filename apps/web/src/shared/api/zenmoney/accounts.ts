@@ -10,7 +10,7 @@ import { liveResult, toRows, useCollections, useReplica } from "./session";
 export type { Account };
 
 export type AccountGroup = "accounts" | "savings" | "debts" | "loans";
-/** The order of the accounts panel: Cards and accounts, Savings, Debts, Loans. */
+/** The order of the accounts panel: Accounts, Savings, Debts, Loans. */
 export const ACCOUNT_GROUPS: readonly AccountGroup[] = ["accounts", "savings", "debts", "loans"];
 
 /**

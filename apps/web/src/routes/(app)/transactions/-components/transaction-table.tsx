@@ -82,7 +82,7 @@ const orderOf = (stored: readonly string[]): ColumnId[] => {
   return [...known, ...COLUMN_IDS.filter((id) => !known.includes(id))];
 };
 
-const ROW_HEIGHT = 48;
+const ROW_HEIGHT = 40;
 const RESIZE_STEP = 16;
 
 export function TransactionTable({
@@ -183,7 +183,7 @@ export function TransactionTable({
     <div
       ref={scrollRef}
       data-scroll-restoration-id="transaction-table"
-      className="min-h-0 flex-1 overflow-auto pb-3 [scrollbar-gutter:stable]"
+      className="mx-[calc(var(--page-gutter)*-1)] min-h-0 flex-1 overflow-auto px-[calc(var(--page-gutter)-24px)] pb-16"
       role="table"
       aria-label={m.nav_transactions()}
       aria-rowcount={rowCount}
@@ -191,7 +191,7 @@ export function TransactionTable({
       <div style={gridStyle}>
         <div
           role="row"
-          className="sticky top-0 z-10 grid grid-cols-(--columns) border-b bg-card px-3"
+          className="sticky top-0 z-10 group/head grid grid-cols-(--columns) bg-card px-3"
         >
           {table.getHeaderGroups()[0]?.headers.map((header, index) => (
             <ColumnHeader
@@ -222,13 +222,15 @@ export function TransactionTable({
                 key={virtual.key}
                 data-index={virtual.index}
                 ref={virtualizer.measureElement}
-                className="absolute top-0 left-0 w-full px-3"
+                className="absolute top-0 left-0 w-full"
                 style={{ transform: `translateY(${virtual.start}px)` }}
               >
                 {item.kind === "day" ? (
                   <div role="row">
                     <div role="cell">
-                      <DayHeader group={item.group} currency={main} />
+                      <div className="px-3">
+                        <DayHeader group={item.group} currency={main} first={virtual.index === 0} />
+                      </div>
                     </div>
                   </div>
                 ) : (
@@ -331,7 +333,7 @@ function ColumnHeader({
         onTouchStart={resize}
         onDoubleClick={() => column.resetSize()}
         className={cn(
-          "absolute inset-y-2 -right-1 z-10 w-2 cursor-col-resize touch-none rounded-full outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:bg-border hover:after:w-0.5 hover:after:bg-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          "absolute inset-y-2 -right-1 z-10 w-2 cursor-col-resize touch-none rounded-full outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 after:bg-border after:opacity-0 group-hover/head:after:opacity-100 focus-visible:after:opacity-100 hover:after:w-0.5 hover:after:bg-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
           column.getIsResizing() && "after:w-0.5 after:bg-ring",
         )}
       />
@@ -361,8 +363,8 @@ export function ColumnsMenu() {
             <PopoverTrigger
               render={
                 <Button
-                  variant="outline"
-                  size="icon"
+                  variant="quiet"
+                  size="icon-sm"
                   aria-label={m.tx_columns()}
                   className="shrink-0"
                 />
@@ -508,7 +510,7 @@ function TableRow({
       selected={selected}
       dimmed={t.deleted}
       render={render}
-      className="grid grid-cols-(--columns) gap-0 px-0 py-0"
+      className="grid grid-cols-(--columns) gap-0 py-0"
     >
       {columns.map((id) => (
         <div

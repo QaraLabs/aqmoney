@@ -35,14 +35,23 @@ export const tagRgb = (packed: number | null): number | null =>
 export const CATEGORY_PALETTE_SIZE = 8;
 
 /**
+ * A colour picked in ZenMoney moved into the lightness that reads on the theme's ground, its hue
+ * kept: with nothing behind the icon, a deep green is lost on a dark page and a pale yellow on a
+ * light one. The bounds are the theme's (`--category-l-*`, styles.css).
+ */
+const legible = (color: string | undefined) =>
+  color && `oklch(from ${color} clamp(var(--category-l-min), l, var(--category-l-max)) c h)`;
+
+/**
  * The colour a category is shown in (DESIGN.md, Color): its own ZenMoney colour, else its
- * parent's, else one of the palette tokens picked by the top-level category's id. The pick is
+ * parent's, both kept legible, else one of the palette tokens picked by the top-level category's id. The pick is
  * stable across sessions and devices, and a subcategory shares its parent's colour.
  */
 export function categoryColor(tag: Tag, tagsById: ReadonlyMap<string, Tag>): string {
   const top = topCategoryOf(tag, tagsById);
   return (
-    tagColor(tag.color) ?? tagColor(top.color) ?? `var(--category-${paletteIndex(top.id) + 1})`
+    legible(tagColor(tag.color) ?? tagColor(top.color)) ??
+    `var(--category-${paletteIndex(top.id) + 1})`
   );
 }
 

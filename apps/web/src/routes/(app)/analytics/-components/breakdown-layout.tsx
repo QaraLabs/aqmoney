@@ -8,7 +8,7 @@ import { m } from "#/shared/i18n/messages.js";
  * Breakdown's composition (DESIGN.md, Breakdown), shared with its skeleton so loading moves
  * nothing. Its own width decides, not the window's, as the accounts panel takes a share of it:
  *
- * - wide enough for the chart and its list side by side next to a column (75rem): the total and
+ * - wide enough for the chart and its list side by side next to a column (64rem): the total and
  *   the months around it on top; the chart beside the largest transactions, one row of equal
  *   height that the chart's card sets; what changed under them, full width;
  * - narrower, from 56rem: the chart takes the full width, so it keeps its list beside it instead
@@ -33,21 +33,21 @@ export function BreakdownLayout({
 } & React.ComponentProps<"div">) {
   return (
     <div className="@container" {...props}>
-      <div className="grid gap-3 max-sm:gap-2 @[56rem]:grid-cols-[minmax(0,1fr)_clamp(22rem,30%,34rem)]">
-        <Card className="@[56rem]:col-span-2">{summary}</Card>
-        <Card className="@[56rem]:col-span-2 @[75rem]:col-span-1 @[75rem]:col-start-1 @[75rem]:row-start-2">
+      <div className="grid gap-x-12 gap-y-10 @[56rem]:grid-cols-2 @[64rem]:grid-cols-3">
+        <Card className="@[56rem]:col-span-2 @[64rem]:col-span-3">{summary}</Card>
+        <Card className="@[56rem]:col-span-2 @[64rem]:col-start-1 @[64rem]:row-start-2">
           {chart}
         </Card>
         {changes && (
-          <div className="flex min-w-0 flex-col *:flex-1 @[75rem]:col-span-2 @[75rem]:row-start-3">
+          <div className="flex min-w-0 flex-col *:flex-1 @[64rem]:col-span-3 @[64rem]:row-start-3">
             {changes}
           </div>
         )}
         {/* stretched to its row, whose height the card beside it sets; alone in it, all of it */}
         <div
           className={cn(
-            "flex min-w-0 flex-col *:flex-1 @[75rem]:col-span-1 @[75rem]:col-start-2 @[75rem]:row-start-2",
-            !changes && "@[56rem]:col-span-2",
+            "flex min-w-0 flex-col *:flex-1 @[64rem]:col-span-1 @[64rem]:col-start-3 @[64rem]:row-start-2",
+            changes ? "@[56rem]:col-span-1" : "@[56rem]:col-span-2 @[64rem]:col-span-1",
           )}
         >
           {largest}

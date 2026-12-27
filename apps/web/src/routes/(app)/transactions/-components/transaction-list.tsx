@@ -17,9 +17,9 @@ import type { DayGroup } from "#/lib/day-groups.ts";
 
 const route = getRouteApi("/(app)/transactions/");
 
-const ROW_HEIGHT = 56;
+const ROW_HEIGHT = 48;
 
-// The list, by day, virtualised, its rows 16px in from the card like every card's content: a month of a busy account or a search over every year stays
+// The list, by day, virtualised: a month of a busy account or a search over every year stays
 // fast. One row at a time is in the tab order; J and K (or the arrows inside the list) move it,
 // Enter opens it, and while a transaction is open they open the next one instead.
 //
@@ -95,7 +95,7 @@ export function TransactionList({
       ref={scrollRef}
       data-scroll-restoration-id="transaction-list"
       // on a phone the last row scrolls clear of the floating New transaction (app-shell.tsx)
-      className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-gutter:stable] max-sm:pb-[calc(--spacing(3)+var(--fab-clearance,0px))]"
+      className="page-bleed @container/ledger min-h-0 flex-1 overflow-y-auto pb-16 max-sm:pb-(--fab-clearance)"
       role="list"
       aria-label={m.nav_transactions()}
     >
@@ -113,10 +113,10 @@ export function TransactionList({
               role="listitem"
             >
               {item.kind === "day" ? (
-                <DayHeader group={item.group} currency={main} />
+                <DayHeader group={item.group} currency={main} first={virtual.index === 0} />
               ) : (
                 <RowMenu transaction={item.transaction} ledger={ledger}>
-                  <div className="group/item relative">
+                  <div className="group/item relative [&:is(:hover,:focus-within,:has([data-shown]))_[data-slot=icon-chip]]:opacity-0">
                     {(() => {
                       const qr = item.transaction.deleted
                         ? undefined
@@ -153,10 +153,10 @@ export function TransactionList({
                         />
                       );
                     })()}
-                    {/* A sibling of the link, not inside it, covering the chip in a neutral one. */}
+                    {/* A sibling of the link, not inside it, in the place of the icon. */}
                     <span
                       data-shown={selection.has(item.key) || undefined}
-                      className="pointer-events-none absolute top-1/2 left-3 grid size-chip -translate-y-1/2 place-items-center rounded-full bg-surface-raised opacity-0 transition-opacity duration-100 group-focus-within/item:pointer-events-auto group-focus-within/item:opacity-100 group-hover/item:pointer-events-auto group-hover/item:opacity-100 data-shown:pointer-events-auto data-shown:opacity-100"
+                      className="pointer-events-none absolute top-1/2 left-3 grid size-chip -translate-y-1/2 place-items-center opacity-0 transition-opacity duration-100 group-focus-within/item:pointer-events-auto group-focus-within/item:opacity-100 group-hover/item:pointer-events-auto group-hover/item:opacity-100 data-shown:pointer-events-auto data-shown:opacity-100"
                     >
                       <Checkbox
                         checked={selection.has(item.key)}

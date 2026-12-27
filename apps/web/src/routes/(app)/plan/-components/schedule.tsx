@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
+import { Pane } from "#/components/page.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import {
   Empty,
@@ -67,8 +68,8 @@ export function Schedule({
     });
 
   return (
-    <div className="flex min-h-0 flex-1 gap-3">
-      <Card className="min-h-0 min-w-0 flex-1 gap-0 py-0">
+    <div className="flex min-h-0 flex-1 gap-12">
+      <Card className="min-h-0 min-w-0 flex-1">
         {agenda.markers.size === 0 ? (
           <NothingPlanned filters={filters} />
         ) : (
@@ -93,8 +94,8 @@ export function Schedule({
         />
       ) : (
         wide && (
-          <Card className="w-85 shrink-0 gap-0 self-start py-1">
-            <CardContent className="px-0">
+          <Card className="w-80 shrink-0 self-start">
+            <CardContent>
               <ScheduleCalendar
                 agenda={agenda}
                 ledger={ledger}
@@ -173,7 +174,7 @@ function AgendaList({
     <div
       ref={scrollRef}
       data-scroll-restoration-id="agenda"
-      className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 [scrollbar-gutter:stable] max-sm:pb-[calc(--spacing(3)+var(--fab-clearance,0px))]"
+      className="page-bleed mr-0 min-h-0 flex-1 overflow-y-auto pr-0 pb-16 max-sm:pb-(--fab-clearance)"
       role="list"
       aria-label={m.plan_schedule()}
     >
@@ -192,12 +193,7 @@ function AgendaList({
               key={virtual.key}
               data-index={virtual.index}
               ref={virtualizer.measureElement}
-              className={cn(
-                "absolute top-0 left-0 w-full",
-                picked && "bg-selected",
-                picked && (missed || item.kind === "day") && "rounded-t-xl",
-                picked && (missed || items[virtual.index + 1]?.kind !== "row") && "rounded-b-xl",
-              )}
+              className={cn("absolute top-0 left-0 w-full", picked && "rounded-xl bg-selected")}
               style={{ transform: `translateY(${virtual.start}px)` }}
               role="listitem"
               aria-current={picked && item.kind === "day" ? "date" : undefined}
@@ -224,6 +220,7 @@ function AgendaList({
                 })()
               ) : missed ? (
                 <GroupHeader
+                  first={virtual.index === 0}
                   title={
                     <>
                       <span className="text-caution">{m.plan_missed_title()}</span>
@@ -244,6 +241,7 @@ function AgendaList({
                 </GroupHeader>
               ) : (
                 <DayHeader
+                  first={virtual.index === 0}
                   group={item.group}
                   currency={main}
                   note={
@@ -332,7 +330,7 @@ function RecordPane({
       onClose={onClose}
     />
   );
-  if (wide) return <Card className="w-pane shrink-0 gap-0 py-0">{editor}</Card>;
+  if (wide) return <Pane>{editor}</Pane>;
   return (
     <TransactionEditorSheet fullScreen onClose={onClose}>
       {editor}

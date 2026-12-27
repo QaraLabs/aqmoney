@@ -144,7 +144,7 @@ export function ForecastCard({
             x: "date",
             y: "reach",
             r: 5,
-            fill: "var(--surface)",
+            fill: "var(--card)",
             stroke: money.savings,
             strokeWidth: 2,
           }),

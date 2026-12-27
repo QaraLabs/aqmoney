@@ -1,16 +1,16 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useHotkey } from "@tanstack/react-hotkeys";
+import { cn } from "cn";
 import { useRef } from "react";
 
-import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "#/components/ui/input-group.tsx";
-import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
+import { shortcuts } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // The transaction search (DESIGN.md, Transaction search): free words and amounts, matched by
 // `matchesSearch`. The query is the caller's (the `q` search param); this field only edits it.
 // Narrowing by a field is a filter, not typed here. `/` focuses the field; Esc clears it, then
-// leaves it.
+// leaves it. At rest it is its icon alone, one control wide; it opens while it has focus or a query.
 
 export function TransactionSearch({
   value,
@@ -22,13 +22,16 @@ export function TransactionSearch({
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const caps = useShortcutCaps();
-  const searchCaps = caps(shortcuts.search);
   useHotkey(shortcuts.search, () => inputRef.current?.focus());
 
   return (
-    <search className={className}>
-      <InputGroup className="w-full">
+    <search
+      className={cn(
+        "w-control shrink-0 transition-[width] duration-150 ease-out focus-within:w-64 has-[input:not(:placeholder-shown)]:w-64 motion-reduce:transition-none",
+        className,
+      )}
+    >
+      <InputGroup className="w-full overflow-hidden not-focus-within:not-has-[input:not(:placeholder-shown)]:border-transparent not-focus-within:not-has-[input:not(:placeholder-shown)]:bg-transparent">
         <InputGroupAddon>
           <MagnifyingGlassIcon />
         </InputGroupAddon>
@@ -49,11 +52,6 @@ export function TransactionSearch({
           autoComplete="off"
           spellCheck={false}
         />
-        {searchCaps && (
-          <InputGroupAddon align="inline-end">
-            <ShortcutKeys keys={searchCaps} />
-          </InputGroupAddon>
-        )}
       </InputGroup>
     </search>
   );

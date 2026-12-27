@@ -41,8 +41,8 @@ export function CategoriesPage() {
   const state = useLedger();
   const syncNow = useSyncNow();
   return (
-    <Page>
-      <PageHeader className="max-w-2xl">
+    <Page width="list">
+      <PageHeader>
         <SubpageTitle>{m.categories_title()}</SubpageTitle>
         <PageHeaderActions>
           <Button
@@ -56,11 +56,11 @@ export function CategoriesPage() {
           </Button>
         </PageHeaderActions>
       </PageHeader>
-      <Card className="w-full max-w-2xl px-3 py-3">
+      <Card>
         {state.status === "ready" ? (
           <CategoryList ledger={state.ledger} />
         ) : state.status === "error" ? (
-          <Alert variant="destructive" className="mx-3 w-auto">
+          <Alert variant="destructive" className="">
             <WarningIcon />
             <AlertTitle>{m.region_error_title()}</AlertTitle>
             <AlertDescription>{syncErrorMessage(state.error.code)}</AlertDescription>
@@ -129,7 +129,7 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
   );
   return (
     <>
-      <ul aria-label={m.categories_title()} className="flex flex-col">
+      <ul aria-label={m.categories_title()} className="list-bleed flex flex-col">
         {tree.map((node) => (
           <li key={node.tag.id}>
             {row(node.tag)}
@@ -145,7 +145,9 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
         ))}
       </ul>
       {ledger.tags.some((tag) => tag.archive) && (
-        <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+        <div className="py-2">
+          <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+        </div>
       )}
     </>
   );
@@ -198,7 +200,7 @@ function ListSkeleton() {
     <div className="flex flex-col" aria-busy aria-label={m.status_loading()}>
       {[0, 1, 2, 3, 4, 5].map((row) => (
         <div key={row} className="flex h-row items-center gap-4 px-3">
-          <Skeleton className="size-chip rounded-full" />
+          <Skeleton className="size-chip" />
           <div className="flex flex-1 flex-col gap-2">
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-3.5 w-1/4" />

@@ -22,20 +22,18 @@ export function ShellSkeleton({ className, ...props }: React.ComponentProps<"div
       suppressHydrationWarning
       {...props}
     >
-      <div className="flex shrink-0 items-center gap-2 max-sm:order-last max-sm:h-16 max-sm:justify-around sm:w-rail sm:flex-col sm:pb-4 lg:w-sidebar lg:items-start lg:px-3">
+      <div className="flex shrink-0 items-center gap-2 max-sm:order-last max-sm:h-16 max-sm:justify-around sm:w-rail sm:flex-col sm:pt-4 sm:pb-4 lg:w-sidebar lg:items-start lg:px-3">
         {/* The rail's mark (RailMark) in its place, without the rail's code: the prerendered
             page and the connect screen never need that. */}
-        <div className="flex h-20 items-center max-sm:hidden lg:pl-1">
-          <Logo className="mx-2 h-5" aria-hidden />
+        <div className="flex h-10 w-full items-center max-sm:hidden sm:justify-center lg:justify-start">
+          <Logo className="mx-3 h-5" aria-hidden />
         </div>
-        <Skeleton className="size-12 rounded-4xl lg:h-control lg:w-full" />
-        <Skeleton className="size-12 rounded-4xl lg:h-control lg:w-full" />
+        <Skeleton className="size-12 rounded-4xl lg:mt-3 lg:h-10 lg:w-full" />
+        <Skeleton className="size-12 rounded-4xl lg:h-10 lg:w-full" />
       </div>
-      <div className="flex min-h-0 min-w-0 flex-1 gap-3 py-3 pr-3 max-sm:gap-2 max-sm:px-2 max-sm:pt-2 max-sm:pb-2">
-        <div className="hidden w-panel shrink-0 rounded-2xl bg-surface xl:block" />
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <Skeleton className="mx-6 mt-5 h-8 w-44" />
-          <div className="flex-1 rounded-2xl bg-surface" />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col sm:py-2 sm:pr-2">
+        <div className="flex-1 bg-surface px-10 pt-10 max-sm:px-4 max-sm:pt-4 sm:rounded-panel">
+          <Skeleton className="h-9 w-44" />
         </div>
       </div>
     </div>

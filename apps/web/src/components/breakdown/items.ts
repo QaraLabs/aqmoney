@@ -60,7 +60,7 @@ export const NONE_KEY = "\u0000none";
 export function subcategoryTint(color: string, index: number, count: number): string {
   const step = count > 1 ? 40 / (count - 1) : 0;
   const weight = Math.round(75 - index * step);
-  return `color-mix(in oklab, ${color} ${weight}%, var(--surface))`;
+  return `color-mix(in oklab, ${color} ${weight}%, var(--card))`;
 }
 
 /** A group's key, name and colour, as its line, its marks and its chip show them. */

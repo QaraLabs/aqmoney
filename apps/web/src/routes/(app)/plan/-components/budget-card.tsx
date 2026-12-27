@@ -118,7 +118,7 @@ export function BudgetCard({
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        <dl className="grid grid-cols-3 gap-4">
+        <dl className="grid grid-cols-3 gap-4 sm:gap-x-12">
           {!filtered && (
             <div>
               <dt className="type-label text-muted-foreground">{m.plan_budget_planned()}</dt>
@@ -250,9 +250,13 @@ function BudgetRow({
 
   return (
     <div className={cn("flex gap-3", share === null ? "items-center" : "items-start")}>
-      {!own && (
+      {own ? (
+        <span className="w-chip-sm shrink-0" />
+      ) : (
         <IconChip
           size={line.tag.parent === null ? undefined : "sm"}
+          // on the name's line, whatever stands under it
+          className="h-7"
           color={categoryColor(line.tag, ledger.tagsById)}
         >
           <CategoryGlyph tag={line.tag} tagsById={ledger.tagsById} label={line.tag.title} />
@@ -267,7 +271,7 @@ function BudgetRow({
                 categories: [line.tag.id],
                 ...monthToSearch(month, ledger.user.monthStartDay),
               }}
-              className="truncate rounded-md outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="truncate rounded-md leading-7 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               {name}
               {line.tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
@@ -290,7 +294,7 @@ function BudgetRow({
               kind={kind}
               user={ledger.user.id}
               label={m.plan_budget_field({ name })}
-              className="-mr-2 -ml-1 shrink-0"
+              className={cn("-mr-2 shrink-0", line.plan.units > 0 ? "-ml-3" : "-ml-1")}
             />
           ) : (
             planned &&
@@ -342,7 +346,7 @@ function LimitBar({
       aria-label={m.plan_budget_progress({ name })}
       aria-valuenow={100}
       aria-valuetext={formatPercent(share, locale)}
-      className="flex h-3 gap-0.5 overflow-hidden rounded-full"
+      className="flex h-1.5 gap-0.5 overflow-hidden rounded-full"
     >
       <span className="bg-primary" style={{ width: `${100 / share}%` }} />
       <span className="flex-1 bg-negative" />

@@ -1,7 +1,7 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
-import { Card } from "#/components/ui/card.tsx";
+import { Pane } from "#/components/page.tsx";
 import { TransactionEditor, type EditorValues } from "#/features/transaction-editor/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { soleAccount } from "#/lib/transaction-filters.ts";
@@ -35,7 +35,7 @@ export function EntryPane({ ledger }: { ledger: Ledger }) {
   }, [open, navigate]);
 
   return (
-    <Card ref={pane} className="w-pane shrink-0 gap-0 py-0">
+    <Pane ref={pane}>
       {editing ? (
         <TransactionEditor
           key={`edit:${open}`}
@@ -68,6 +68,6 @@ export function EntryPane({ ledger }: { ledger: Ledger }) {
           }}
         />
       )}
-    </Card>
+    </Pane>
   );
 }

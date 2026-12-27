@@ -17,7 +17,7 @@ function CategoryGlyph({
   const glyph = categoryGlyph(tag, tagsById);
   if (glyph?.kind === "asset") return <IconChipMask src={glyph.url} />;
   if (glyph?.kind === "icon") return <glyph.icon />;
-  return <span className="type-label">{label.trim().charAt(0).toLocaleUpperCase()}</span>;
+  return <span className="type-title">{label.trim().charAt(0).toLocaleUpperCase()}</span>;
 }
 
 export { CategoryGlyph };

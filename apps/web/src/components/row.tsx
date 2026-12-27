@@ -2,11 +2,11 @@ import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 
-// A list row (DESIGN.md, Row): 56px, a 40px icon chip, a title over a muted second line, and the
-// amount on the right; `density="compact"` is the 48px row with a 32px chip, for the accounts
-// panel and ranked lists. Used for transactions, accounts and movements. Hover is the wash; the
+// A list row (DESIGN.md, Row): 48px, a 24px icon, a title over a muted second line, and the
+// amount on the right; `density="compact"` is the 40px row with a 20px icon, for the accounts
+// sheet and ranked lists. Sidebar rows use a 20px mark and a 36px minimum on desktop. Used for transactions, accounts and movements. Hover is the wash; the
 // selected row takes the `selected` fill; a row a linked chart points at (`highlighted`) takes the
-// wash too. Both run the full width of the list, 12px corners. A row that does something renders
+// wash too. Both are rounded and run 12px past the text's edges (`list-bleed` on the list). A row that does something renders
 // as that element through `render` (a router link, a button), so it is keyboard-reachable with
 // the shared focus ring, drawn only for keyboard focus. A pointer press never focuses the row:
 // a row clicked into focus would otherwise show the ring at the next key press anywhere (a
@@ -26,7 +26,7 @@ interface RowProps extends useRender.ComponentProps<"div"> {
   selected?: boolean;
   /** Lit from outside, as a chart's hovered mark lights its row in a ranked list. */
   highlighted?: boolean;
-  density?: "default" | "compact";
+  density?: "default" | "compact" | "sidebar";
   /** Kept for its history, not in use: an archived account, a deleted transaction. Its content is faded; hover and selection are not. */
   dimmed?: boolean;
 }
@@ -61,7 +61,9 @@ function Row({
       {
         ...dataAttributes,
         className: cn(
-          "group/row flex min-h-row w-full min-w-0 items-center gap-4 rounded-xl px-3 py-2 text-left type-body text-foreground outline-none data-[density=compact]:min-h-row-compact data-[density=compact]:gap-3 data-[density=compact]:py-1.5",
+          "group/row flex min-h-row w-full min-w-0 items-center gap-4 rounded-xl px-3 py-1 text-left type-body text-foreground outline-none",
+          density !== "default" && "min-h-row-compact gap-3",
+          density === "sidebar" && "xl:min-h-9 xl:gap-2.5 xl:pointer-coarse:min-h-11",
           // Only an interactive row reacts to the pointer. The wash is lighter than the
           // selected fill, so hover never reads as more selected than the selection.
           "[&:is(a,button)]:cursor-pointer [&:is(a,button)]:transition-colors [&:is(a,button)]:duration-100 [&:is(a,button)]:hover:bg-accent",
@@ -90,7 +92,10 @@ function RowTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="row-title"
-      className={cn("truncate type-body text-foreground", className)}
+      className={cn(
+        "truncate type-body text-foreground xl:group-data-[density=sidebar]/row:text-sm",
+        className,
+      )}
       {...props}
     />
   );
