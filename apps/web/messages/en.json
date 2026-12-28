@@ -298,7 +298,7 @@
   "settings_layout_navigation": "Navigation",
   "settings_layout_reports": "Reports",
   "settings_layout_reports_transactions": "Reports and transactions",
-  "settings_layout_repayments_description": "Show loan and credit card repayments separately in Overview and Breakdown.",
+  "settings_layout_repayments_description": "Include loan and credit card repayments in Overview, Breakdown, and Plans.",
   "settings_layout_shown": "Page blocks",
   "settings_layout_shown_description": "Choose which blocks to show and in what order. You can also right-click or press and hold on a page.",
   "settings_layout_sidebar": "Sidebar",

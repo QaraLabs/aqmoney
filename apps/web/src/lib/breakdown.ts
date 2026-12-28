@@ -28,6 +28,7 @@ import {
 } from "#/lib/rates.ts";
 import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
+import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -85,8 +86,12 @@ function isCreditAccount(account: Account): boolean {
 }
 
 // Use the paying leg so the chart shows the cash outflow at the actual transfer rate.
-function creditPayment(t: Transaction, ctx: AnalyticsContext): Valued | null {
-  if (t.deleted || isUndated(t) || !t.incomeAccount || !t.outcomeAccount) return null;
+export function creditPayment(
+  t: Transaction | ReminderMarker,
+  ctx: Pick<AnalyticsContext, "accountsById" | "rates">,
+): Valued | null {
+  if (("deleted" in t && t.deleted) || isUndated(t) || !t.incomeAccount || !t.outcomeAccount)
+    return null;
   const to = ctx.accountsById.get(t.incomeAccount);
   const from = ctx.accountsById.get(t.outcomeAccount);
   if (!to || !from || !isCreditAccount(to) || isCreditAccount(from)) return null;

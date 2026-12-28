@@ -30,7 +30,7 @@ import { Amount } from "#/components/money/amount.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { hiddenGroups } from "#/lib/device-preferences.ts";
+import { hiddenGroups, includeCreditPayments } from "#/lib/device-preferences.ts";
 import { formatShortDate } from "#/lib/format-date.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { flowOf } from "#/lib/ledger.ts";
@@ -77,6 +77,7 @@ function useTrajectory({ ledger, base, month }: TrajectoryProps) {
   const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today);
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers().data;
+  const withRepayments = useSelector(includeCreditPayments.atom);
 
   const end = useMemo(
     () =>
@@ -98,7 +99,7 @@ function useTrajectory({ ledger, base, month }: TrajectoryProps) {
     const allDays = eachDay(range.from, shiftDate(range.to, -1));
     const daysInMonth = allDays.length;
     const actualTx = transactions.filter((t) => !t.deleted && t.date <= today);
-    const spentActual = spendingByDay(actualTx, month, ctx, today);
+    const spentActual = spendingByDay(actualTx, month, ctx, today, withRepayments);
     const baseId = ctx.rates.base;
     const zero: Money = { units: 0, instrument: baseId };
 
@@ -131,7 +132,16 @@ function useTrajectory({ ledger, base, month }: TrajectoryProps) {
     });
 
     const lastSpent = spentActual.at(-1)?.total ?? zero;
-    const plannedDays = plannedByDay(markers, month, ctx, today, lastSpent, transactions, budgets);
+    const plannedDays = plannedByDay(
+      markers,
+      month,
+      ctx,
+      today,
+      lastSpent,
+      transactions,
+      budgets,
+      withRepayments,
+    );
     const plannedPoints: TrajectoryPoint[] = plannedDays.map((p) => {
       const incTotal = sumMoney(baseId, [runningIncome, p.income]);
       return {
@@ -181,8 +191,8 @@ function useTrajectory({ ledger, base, month }: TrajectoryProps) {
         : null,
       last: shiftDate(range.to, -1),
     };
-  }, [transactions, markers, budgets, month, startDay, today, ctx, isCurrent]);
-  return { series, end, isCurrent };
+  }, [transactions, markers, budgets, month, startDay, today, ctx, isCurrent, withRepayments]);
+  return { series, end, isCurrent, withRepayments };
 }
 
 /** The month running now only: another has nothing left to spend. */
@@ -204,7 +214,8 @@ export function PlanTrajectoryChart(props: TrajectoryProps) {
   const locale = useSelector(localeAtom);
   // the projected balance hides with the cards and accounts it starts from
   const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("accounts"));
-  const { series, end, isCurrent } = useTrajectory(props);
+  const { series, end, isCurrent, withRepayments } = useTrajectory(props);
+  const expenseLabel = withRepayments ? m.overview_expenses_with_credit() : m.overview_expenses();
 
   const currency = ledger.currencyOf(ledger.currency);
   const definition = useMemo(() => {
@@ -376,7 +387,7 @@ export function PlanTrajectoryChart(props: TrajectoryProps) {
                   </ChartTooltipTitle>
                   <ChartTooltipRow>
                     <ChartSwatch color={money.ink} />
-                    <ChartTooltipLabel>{m.overview_expenses()}</ChartTooltipLabel>
+                    <ChartTooltipLabel>{expenseLabel}</ChartTooltipLabel>
                     <Amount value={point.datum.spentMoney} currency={currency} size="label" />
                   </ChartTooltipRow>
                   <ChartTooltipRow>
@@ -402,7 +413,7 @@ export function PlanTrajectoryChart(props: TrajectoryProps) {
           </span>
           <span className="inline-flex items-center gap-1.5 px-2 type-label text-muted-foreground">
             <ChartSwatch color={money.ink} />
-            {m.overview_expenses()}
+            {expenseLabel}
           </span>
           <span className="inline-flex items-center gap-1.5 px-2 type-label text-muted-foreground">
             <ChartSwatch color={money.transfer} shape="dashed" />

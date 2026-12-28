@@ -4,6 +4,7 @@ import { monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
 import { money, toUnits } from "#/lib/money.ts";
 import { monthSchema } from "#/lib/month.ts";
 import { buildRateTable } from "#/lib/rates.ts";
+import { transactionOf } from "#/lib/schedule.ts";
 import { buildBudget } from "#/shared/api/zenmoney/budgets.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 
@@ -31,7 +32,11 @@ const ctx: AnalyticsContext = {
 const sumUnits = (values: readonly { units: number }[]) =>
   values.reduce((sum, value) => sum + value.units, 0);
 
-const view = (kind: "expense" | "income", budgets = d.budget ?? []) =>
+const view = (
+  kind: "expense" | "income",
+  budgets = d.budget ?? [],
+  options: Partial<Parameters<typeof budgetView>[0]> = {},
+) =>
   budgetView({
     month: NOV,
     monthStartDay: 1,
@@ -44,6 +49,7 @@ const view = (kind: "expense" | "income", budgets = d.budget ?? []) =>
     budgets: budgets.filter((b) => b.date === "2026-11-01"),
     markers: d.reminderMarker ?? [],
     breakdown: monthBreakdown(d.transaction ?? [], NOV, kind, "category", ctx),
+    ...options,
   });
 
 describe("budget", () => {
@@ -66,6 +72,38 @@ describe("budget", () => {
     expect(view("income").groups.find((g) => g.tag.id === T.salary)?.plan.units).toBe(
       toUnits(650000),
     );
+  });
+
+  it("adds scheduled and recorded repayments as a separate expense line", () => {
+    const [marker] = d.reminderMarker ?? [];
+    if (!marker) throw new Error("missing reminder marker");
+    const payment = {
+      ...marker,
+      date: "2026-11-20",
+      tag: null,
+      incomeAccount: demoIds.account.loan,
+      outcomeAccount: demoIds.account.card,
+      incomeInstrument: KZT,
+      outcomeInstrument: KZT,
+      income: 55000,
+      outcome: 55000,
+    };
+    const recorded = transactionOf({ ...payment, income: 45000, outcome: 45000 }, payment.date);
+    const withRepayments = view("expense", [], {
+      repaymentRates: ctx.rates,
+      markers: [payment, { ...payment, state: "deleted" }],
+      breakdown: monthBreakdown([recorded], NOV, "expense", "category", ctx, {
+        includeCreditPayments: true,
+      }),
+    });
+    expect(withRepayments.repayments).toEqual({
+      plan: money(55000, KZT),
+      actual: money(45000, KZT),
+      inPlan: money(45000, KZT),
+    });
+    expect(withRepayments.plan).toEqual(money(55000, KZT));
+    expect(leftOfPlan("expense", withRepayments).value).toEqual(money(10000, KZT));
+    expect(view("expense", [], { markers: [payment] }).repayments).toBeUndefined();
   });
 
   it("sets one side of a row and keeps the other", () => {

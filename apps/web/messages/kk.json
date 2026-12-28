@@ -298,7 +298,7 @@
   "settings_layout_navigation": "Навигация",
   "settings_layout_reports": "Есептер",
   "settings_layout_reports_transactions": "Есептер мен операциялар",
-  "settings_layout_repayments_description": "«Шолу» мен «Құрылымда» несие мен кредиттік карта бойынша төлемдер бөлек көрсетіліп, жалпы сомаға қосылады.",
+  "settings_layout_repayments_description": "Несие мен кредиттік карта төлемдерін «Шолу», «Құрылым» және «Жоспарлар» бөлімдерінде есепке алу.",
   "settings_layout_shown": "Бет блоктары",
   "settings_layout_shown_description": "Қай блоктар қандай ретпен көрсетілетінін таңдаңыз. Беттің өзінде тінтуірдің оң жақ батырмасын басуға немесе экранды ұзақ басып тұруға болады.",
   "settings_layout_sidebar": "Бүйірлік мәзір",

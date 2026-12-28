@@ -113,6 +113,36 @@ describe("planned by day", () => {
     expect(days.at(-1)?.total).toEqual(withoutMarker.at(-1)?.total);
   });
 
+  it("reserves scheduled credit repayments once when enabled", () => {
+    const [marker] = markers;
+    if (!marker) throw new Error("missing reminder marker");
+    const base = ctx.rates.base;
+    const repayment = {
+      ...marker,
+      state: "planned" as const,
+      date: "2026-12-15",
+      tag: null,
+      incomeAccount: demoIds.account.loan,
+      outcomeAccount: demoIds.account.card,
+      incomeInstrument: base,
+      outcomeInstrument: base,
+      income: 55000,
+      outcome: 55000,
+    };
+    const today = "2026-12-18";
+    const zero = money(0, base);
+    const amount = money(55000, base);
+    expect(plannedByDay([repayment], DEC, ctx, today, zero, [], [], true)[0]?.expenses).toEqual(
+      amount,
+    );
+    expect(plannedByDay([repayment], DEC, ctx, today, zero, []).at(-1)?.total).toEqual(zero);
+    const recorded = transactionOf(repayment, today);
+    expect(spendingByDay([recorded], DEC, ctx, today, true).at(-1)?.total).toEqual(amount);
+    expect(
+      plannedByDay([repayment], DEC, ctx, today, amount, [recorded], [], true).at(-1)?.total,
+    ).toEqual(amount);
+  });
+
   it("spreads the budget left after recorded and future expenses in the same category", () => {
     const marker = markers.find((m) => m.date === "2026-12-02" && m.tag?.[0] && m.outcome > 0);
     const tag = marker?.tag?.[0];

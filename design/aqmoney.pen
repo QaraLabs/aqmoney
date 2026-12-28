@@ -103535,6 +103535,120 @@
                                   "children": [
                                     {
                                       "type": "frame",
+                                      "id": "RP6aA",
+                                      "name": "Credit repayments",
+                                      "width": "fill_container",
+                                      "gap": 12,
+                                      "alignItems": "start",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "RP6aB",
+                                          "name": "Credit card",
+                                          "width": 24,
+                                          "height": 28,
+                                          "layout": "none",
+                                          "children": [
+                                            {
+                                              "type": "rectangle",
+                                              "id": "RP6aC",
+                                              "name": "Card outline",
+                                              "x": 2,
+                                              "y": 7,
+                                              "width": 20,
+                                              "height": 14,
+                                              "cornerRadius": 2,
+                                              "stroke": "$on-surface-variant",
+                                              "strokeWidth": 1.5
+                                            },
+                                            {
+                                              "type": "rectangle",
+                                              "id": "RP6aD",
+                                              "name": "Card stripe",
+                                              "x": 2,
+                                              "y": 11,
+                                              "width": 20,
+                                              "height": 1.5,
+                                              "fill": "$on-surface-variant"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "RP6aE",
+                                          "name": "Repayment plan",
+                                          "width": "fill_container",
+                                          "layout": "vertical",
+                                          "gap": 4,
+                                          "children": [
+                                            {
+                                              "type": "frame",
+                                              "id": "RP6aF",
+                                              "name": "Repayment amounts",
+                                              "width": "fill_container",
+                                              "height": 28,
+                                              "justifyContent": "space_between",
+                                              "alignItems": "center",
+                                              "children": [
+                                                {
+                                                  "type": "text",
+                                                  "id": "RP6aG",
+                                                  "name": "Credit repayments",
+                                                  "content": "Credit repayments",
+                                                  "fill": "$on-surface",
+                                                  "fontFamily": "Inter Variable",
+                                                  "fontSize": 15,
+                                                  "fontWeight": "normal"
+                                                },
+                                                {
+                                                  "type": "text",
+                                                  "id": "RP6aH",
+                                                  "name": "55 000 ₸ / 60 000 ₸",
+                                                  "content": "55 000 ₸ / 60 000 ₸",
+                                                  "fill": "$on-surface-variant",
+                                                  "fontFamily": "Inter Variable",
+                                                  "fontSize": 13,
+                                                  "fontWeight": "normal"
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "frame",
+                                              "id": "RP6aI",
+                                              "name": "Repayment progress",
+                                              "width": "fill_container",
+                                              "height": 6,
+                                              "layout": "none",
+                                              "fill": "$surface-raised",
+                                              "cornerRadius": 6,
+                                              "children": [
+                                                {
+                                                  "type": "rectangle",
+                                                  "id": "RP6aJ",
+                                                  "name": "Recorded repayments",
+                                                  "width": 829,
+                                                  "height": 6,
+                                                  "fill": "$on-surface",
+                                                  "cornerRadius": 6
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "RP6aK",
+                                              "name": "5 000 ₸ left",
+                                              "content": "5 000 ₸ left",
+                                              "fill": "$on-surface-variant",
+                                              "fontFamily": "Inter Variable",
+                                              "fontSize": 13,
+                                              "fontWeight": "normal"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
                                       "id": "Z2BFr",
                                       "name": "section",
                                       "context": "section",

@@ -1,3 +1,4 @@
+import { CreditCardIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -16,7 +17,7 @@ import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
 import { categoryColor } from "#/lib/category.ts";
-import { currencyFormat } from "#/lib/device-preferences.ts";
+import { currencyFormat, includeCreditPayments } from "#/lib/device-preferences.ts";
 import { formatPercent } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { formatMoney, negate, subtractMoney } from "#/lib/money.ts";
@@ -70,6 +71,7 @@ export function BudgetCard({
   const markers = useReminderMarkers().data;
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
+  const withRepayments = useSelector(includeCreditPayments.atom);
 
   const view = useMemo(
     () =>
@@ -85,16 +87,24 @@ export function BudgetCard({
             accountsById: ledger.accountsById,
             budgets: filtered ? [] : budgets,
             markers: filtered ? [] : markers,
-            breakdown: monthBreakdown(transactions, month, kind, "category", ctx),
+            repaymentRates: withRepayments ? ctx.rates : undefined,
+            breakdown: monthBreakdown(transactions, month, kind, "category", ctx, {
+              includeCreditPayments: withRepayments,
+            }),
           })
         : undefined,
-    [transactions, budgets, markers, month, kind, ledger, ctx, filtered],
+    [transactions, budgets, markers, month, kind, ledger, ctx, filtered, withRepayments],
   );
   const [showArchived, setShowArchived] = useState(false);
   if (!view) return null;
   const currency = ledger.currencyOf(ledger.currency);
   const left = leftOfPlan(kind, view);
-  const outside = subtractMoney(view.actual, view.inPlan);
+  const outside = view.repayments
+    ? subtractMoney(
+        subtractMoney(view.actual, view.repayments.actual),
+        subtractMoney(view.inPlan, view.repayments.inPlan),
+      )
+    : subtractMoney(view.actual, view.inPlan);
   const outsideText = formatMoney(outside, currency, locale, { format });
   // without its plan, a category with nothing recorded has nothing to say
   const groups = filtered
@@ -169,6 +179,17 @@ export function BudgetCard({
           </p>
         )}
         <div className="flex flex-col gap-5">
+          {view.repayments && (
+            <BudgetRow
+              line={{ ...view.repayments, tag: null }}
+              ledger={ledger}
+              month={month}
+              kind={kind}
+              editable={false}
+              planned={!filtered}
+              pace={pace}
+            />
+          )}
           {groups.map((group) => {
             const showGroup = showArchived || !group.tag.archive;
             const lines = group.lines.filter((line) => showArchived || !line.tag.archive);
@@ -229,7 +250,7 @@ function BudgetRow({
   pace,
   own = false,
 }: {
-  line: BudgetLine;
+  line: BudgetLine | (Pick<BudgetLine, "plan" | "actual" | "inPlan"> & { tag: null });
   ledger: Ledger;
   month: Month;
   kind: BreakdownKind;
@@ -249,36 +270,49 @@ function BudgetRow({
   const share = planned ? usedShare(line) : null;
   const over = share !== null && share > 1 && kind === "expense";
   const left = leftOfPlan(kind, line).value;
-  const name = own ? m.plan_budget_own({ name: line.tag.title }) : line.tag.title;
+  const tag = line.tag;
+  const name = !tag
+    ? m.overview_credit_payments()
+    : own
+      ? m.plan_budget_own({ name: tag.title })
+      : tag.title;
 
   return (
     <div className={cn("flex gap-3", share === null ? "items-center" : "items-start")}>
-      {own ? (
+      {!tag ? (
+        <IconChip className="h-7">
+          <CreditCardIcon aria-hidden />
+        </IconChip>
+      ) : own ? (
         <span className="w-chip-sm shrink-0" />
       ) : (
         <IconChip
-          size={line.tag.parent === null ? undefined : "sm"}
+          size={tag.parent === null ? undefined : "sm"}
           // on the name's line, whatever stands under it
           className="h-7"
-          color={categoryColor(line.tag, ledger.tagsById)}
+          color={categoryColor(tag, ledger.tagsById)}
         >
-          <CategoryGlyph tag={line.tag} tagsById={ledger.tagsById} label={line.tag.title} />
+          <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
         </IconChip>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-h-7 items-center gap-1">
           <span className="flex min-w-0 flex-1">
-            <Link
-              to="/transactions"
-              search={{
-                categories: [line.tag.id],
-                ...monthToSearch(month, ledger.user.monthStartDay),
-              }}
-              className="truncate rounded-md leading-7 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            >
-              {name}
-              {line.tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
-            </Link>
+            {tag ? (
+              <Link
+                to="/transactions"
+                search={{
+                  categories: [tag.id],
+                  ...monthToSearch(month, ledger.user.monthStartDay),
+                }}
+                className="truncate rounded-md leading-7 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              >
+                {name}
+                {tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
+              </Link>
+            ) : (
+              <span className="truncate leading-7">{name}</span>
+            )}
           </span>
           <Amount value={line.actual} currency={currency} tone={over ? "negative" : "plain"} />
           {planned && line.plan.units > 0 && (
@@ -286,7 +320,7 @@ function BudgetRow({
               /
             </span>
           )}
-          {editable ? (
+          {editable && line.tag ? (
             <PlanField
               variant="quiet"
               plan={line.plan}
@@ -318,7 +352,7 @@ function BudgetRow({
                     amount: formatMoney(left, currency, locale, { format }),
                   })}
             </p>
-            {over && editable && (
+            {over && editable && line.tag && tag && (
               <Button
                 variant="quiet"
                 size="xs"
@@ -327,7 +361,7 @@ function BudgetRow({
                 onClick={() =>
                   save.mutate(
                     budgetRow(
-                      { month, tag: line.tag.id, kind, amount: line.actual.units },
+                      { month, tag: tag.id, kind, amount: line.actual.units },
                       line.row,
                       ledger.user.id,
                     ),

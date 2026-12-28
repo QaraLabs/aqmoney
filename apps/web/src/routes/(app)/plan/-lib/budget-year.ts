@@ -1,6 +1,7 @@
-import type { BreakdownKind, MonthBreakdown } from "#/lib/breakdown.ts";
+import { CREDIT_PAYMENTS_KEY, type BreakdownKind, type MonthBreakdown } from "#/lib/breakdown.ts";
 import { money, subtractMoney, type InstrumentId, type Money, type Rate } from "#/lib/money.ts";
 import { monthSchema, type Month } from "#/lib/month.ts";
+import type { RateTable } from "#/lib/rates.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Budget } from "#/shared/api/zenmoney/budgets.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
@@ -69,6 +70,7 @@ export function budgetYear(input: {
   /** The year's budget rows. */
   readonly budgets: readonly Budget[];
   readonly markers: readonly ReminderMarker[];
+  readonly repaymentRates?: RateTable;
   /** Each month's breakdown by category, per side; a month without one (ahead) has no actuals. */
   readonly breakdown: (month: Month, kind: BreakdownKind) => MonthBreakdown | undefined;
 }): YearView {
@@ -175,6 +177,17 @@ export function budgetYear(input: {
         }),
       });
     }
+    if (views.some(({ view }) => view.repayments))
+      lines.push({
+        id: CREDIT_PAYMENTS_KEY,
+        tag: null,
+        role: "single",
+        cells: views.map(({ view }) => ({
+          ...(view.repayments ?? { plan: zero, actual: zero, inPlan: zero }),
+          locked: false,
+          row: undefined,
+        })),
+      });
     // what was recorded with no category: a figure only, ZenMoney's apps keep no plan for it here
     if (views.some((v) => v.uncategorised.units !== 0))
       lines.push({
