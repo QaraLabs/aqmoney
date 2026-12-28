@@ -534,7 +534,8 @@ export function RailItem({
 // so the mark stays put when the session opens.
 export function RailMark({ labelled = false }: { labelled?: boolean }) {
   const home = useSelector(homePage.atom);
-  const name = useSelector(qaraAqsha.atom, appName);
+  const inverted = useSelector(qaraAqsha.atom);
+  const name = appName(inverted);
   return (
     <div className="flex shrink-0 items-center max-sm:hidden">
       <Link
@@ -543,7 +544,7 @@ export function RailMark({ labelled = false }: { labelled?: boolean }) {
         aria-label={m.nav_home({ name })}
         className="flex h-10 items-center gap-2.5 rounded-xl px-3 type-title outline-none"
       >
-        <Logo className="h-5" aria-hidden />
+        <Logo inverted={inverted} className="h-5" aria-hidden />
         {labelled && name}
       </Link>
     </div>

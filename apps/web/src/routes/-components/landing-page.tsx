@@ -30,7 +30,7 @@ export function LandingPage() {
       <header>
         <Column className="flex h-18 items-center justify-between gap-4">
           <a href="/" className="flex items-center gap-2.5 rounded-md">
-            <Logo className="h-5.5" aria-label={name} />
+            <Logo inverted={enabled} className="h-5.5" aria-label={name} />
             <span className="type-title max-sm:hidden" aria-hidden>
               {name}
             </span>
@@ -144,10 +144,11 @@ export function LandingPage() {
           <div className="flex flex-col gap-1">
             <button
               type="button"
-              className="-my-2 self-start touch-manipulation py-2 type-label select-none"
+              className="-my-2 flex touch-manipulation items-center gap-1.5 self-start py-2 type-label select-none"
               aria-pressed={enabled}
               onClick={tap}
             >
+              {enabled && <Logo inverted className="h-4" aria-hidden />}
               {name}
             </button>
             <p className="type-label font-normal text-muted-foreground">

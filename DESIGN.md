@@ -128,7 +128,9 @@ change with the theme. Sources are in `design/logo/`.
 - Seven quick taps on the name in the landing footer or the version in Settings → Account → About
   switch the displayed name between AqMoney and QaraAqsha. A pause over 800 ms starts the count
   again. Both targets keep their usual typography and show no hint. The choice stays in this
-  browser and applies to the landing page, sidebar, version line and tab titles.
+  browser and applies to the landing page, sidebar, version line and tab titles. QaraAqsha puts
+  the gold petals on the opposite diagonal. A small copy of the mark appears beside the name in
+  the footer and version line so the switch is visible even when the header is out of view.
 - In the app the mark sits at the top of the sidebar with no tile behind it, 20px tall, level with the main zone's first line. It is a link home: the Overview with
   no filters, named for screen readers and focusable like any action. On the sign-in
   screen it is 36px tall above the title. The component's view box is the mark's own
