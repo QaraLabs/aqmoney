@@ -88,6 +88,9 @@ export function setGroupHidden(group: AccountGroup, hidden: boolean) {
  */
 export const savingsSet = persistedAtom("savings-set", z.nullable(z.array(z.string())), null);
 
+/** The alternate app name stays on this device, outside settings sync. */
+export const qaraAqsha = persistedAtom("qara-aqsha", z.boolean(), false);
+
 /** The accounts panel folded away on wide screens. */
 export const panelCollapsed = persistedAtom("panel-collapsed", z.boolean(), false);
 

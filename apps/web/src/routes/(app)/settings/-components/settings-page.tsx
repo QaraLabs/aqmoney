@@ -43,6 +43,7 @@ import { ExchangeRates } from "./exchange-rates.tsx";
 import { ExportData } from "./export-data.tsx";
 import { ShortcutsCard } from "./shortcuts-card.tsx";
 import { ZenMoneySettings } from "./zenmoney-settings.tsx";
+import { AppVersion } from "./app-version.tsx";
 
 const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
 
@@ -194,9 +195,7 @@ export function SettingsPage() {
                   <CardTitle>{m.settings_about()}</CardTitle>
                 </CardHeader>
                 <CardContent className="flex flex-wrap items-center gap-2">
-                  <span className="mr-auto text-muted-foreground">
-                    {m.settings_version({ version: import.meta.env.APP_VERSION })}
-                  </span>
+                  <AppVersion />
                   {installPrompt && (
                     <Button variant="ghost" onClick={() => void install(installPrompt)}>
                       <DownloadSimpleIcon data-icon="inline-start" />

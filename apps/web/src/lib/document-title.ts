@@ -1,4 +1,9 @@
+import { qaraAqsha } from "#/lib/device-preferences.ts";
 import { m } from "#/shared/i18n/messages.js";
+
+export function appName(qara: boolean) {
+  return qara ? m.app_name_qara() : m.app_name();
+}
 
 /**
  * A page's title, for the tab and for the browser's history list: what is open, then the screen,
@@ -6,5 +11,5 @@ import { m } from "#/shared/i18n/messages.js";
  * "Transactions · December 2026 · AqMoney". Parts that do not apply are left out.
  */
 export function documentTitle(...parts: (string | false | undefined)[]): string {
-  return [...parts, m.app_name()].filter(Boolean).join(" · ");
+  return [...parts, appName(qaraAqsha.atom.get())].filter(Boolean).join(" · ");
 }

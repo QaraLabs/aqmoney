@@ -1,11 +1,13 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { ClientOnly, Link } from "@tanstack/react-router";
 import { cn } from "cn";
+import { useEffect } from "react";
 
 import { Logo } from "#/components/logo.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
+import { useAppNameToggle } from "#/hooks/use-app-name-toggle.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { LandingShot } from "./landing-shot.tsx";
@@ -18,14 +20,19 @@ const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
 // of cards for spending and transactions. A reader with a stored token or the demo on never sees
 // it (the `/` route sends them on). The page holds still: no entrance animations.
 export function LandingPage() {
+  const { name, enabled, tap } = useAppNameToggle();
+  useEffect(() => {
+    document.title = name;
+  }, [name]);
+
   return (
     <div className="min-h-dvh bg-background">
       <header>
         <Column className="flex h-18 items-center justify-between gap-4">
           <a href="/" className="flex items-center gap-2.5 rounded-md">
-            <Logo className="h-5.5" aria-label={m.app_name()} />
+            <Logo inverted={enabled} className="h-5.5" aria-label={name} />
             <span className="type-title max-sm:hidden" aria-hidden>
-              {m.app_name()}
+              {name}
             </span>
           </a>
           {/* Pulled out by its padding on the right, so the GitHub link's text lines up with the
@@ -66,7 +73,7 @@ export function LandingPage() {
           </Column>
           <Column
             role="img"
-            aria-label={m.landing_hero_alt()}
+            aria-label={m.landing_hero_alt({ name })}
             className="relative mt-16 pb-8 sm:mt-20 sm:pb-16"
           >
             {/* The laptop window with the phone overlapping its right edge; on a phone screen,
@@ -135,7 +142,15 @@ export function LandingPage() {
       <footer className="border-t border-border">
         <Column className="flex flex-wrap items-center justify-between gap-4 py-8">
           <div className="flex flex-col gap-1">
-            <p className="type-label">{m.app_name()}</p>
+            <button
+              type="button"
+              className="-my-2 flex touch-manipulation items-center gap-1.5 self-start py-2 type-label select-none"
+              aria-pressed={enabled}
+              onClick={tap}
+            >
+              {enabled && <Logo inverted className="h-4" aria-hidden />}
+              {name}
+            </button>
             <p className="type-label font-normal text-muted-foreground">
               {m.landing_footer_note()}
             </p>

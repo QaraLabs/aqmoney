@@ -25,7 +25,8 @@ import { SyncButton } from "#/features/sync-status/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { useScreens } from "#/hooks/use-screens.ts";
-import { homePage } from "#/lib/device-preferences.ts";
+import { homePage, qaraAqsha } from "#/lib/device-preferences.ts";
+import { appName } from "#/lib/document-title.ts";
 import type { Screen } from "#/lib/layout.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { shortcuts, useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
@@ -533,16 +534,18 @@ export function RailItem({
 // so the mark stays put when the session opens.
 export function RailMark({ labelled = false }: { labelled?: boolean }) {
   const home = useSelector(homePage.atom);
+  const inverted = useSelector(qaraAqsha.atom);
+  const name = appName(inverted);
   return (
     <div className="flex shrink-0 items-center max-sm:hidden">
       <Link
         to={home}
         search={{}}
-        aria-label={m.nav_home()}
+        aria-label={m.nav_home({ name })}
         className="flex h-10 items-center gap-2.5 rounded-xl px-3 type-title outline-none"
       >
-        <Logo className="h-5" aria-hidden />
-        {labelled && m.app_name()}
+        <Logo inverted={inverted} className="h-5" aria-hidden />
+        {labelled && name}
       </Link>
     </div>
   );

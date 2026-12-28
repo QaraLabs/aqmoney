@@ -11,7 +11,11 @@ export const GOLD_PETALS =
 export const INK_PETALS =
   "M54 46V31A15 15 0 0 1 69 16A15 15 0 0 1 84 31A15 15 0 0 1 69 46ZM46 54V69A15 15 0 0 1 31 84A15 15 0 0 1 16 69A15 15 0 0 1 31 54Z";
 
-function Logo({ className, ...props }: React.ComponentProps<"svg">) {
+function Logo({
+  inverted = false,
+  className,
+  ...props
+}: React.ComponentProps<"svg"> & { inverted?: boolean }) {
   return (
     <svg
       data-slot="logo"
@@ -20,8 +24,8 @@ function Logo({ className, ...props }: React.ComponentProps<"svg">) {
       className={cn("h-5 w-auto shrink-0", className)}
       {...props}
     >
-      <path className="fill-brand" d={GOLD_PETALS} />
-      <path className="fill-foreground" d={INK_PETALS} />
+      <path className="fill-brand" d={inverted ? INK_PETALS : GOLD_PETALS} />
+      <path className="fill-foreground" d={inverted ? GOLD_PETALS : INK_PETALS} />
     </svg>
   );
 }
