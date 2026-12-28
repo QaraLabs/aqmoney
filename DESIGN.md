@@ -125,6 +125,10 @@ meet at their points. The top-left and bottom-right petals are gold `#E9B949`, t
 text colour. The mark itself has no letters. The named sidebar pairs it with AqMoney. Gold is the logo's one fixed colour and does not
 change with the theme. Sources are in `design/logo/`.
 
+- Seven quick taps on the name in the landing footer or the version in Settings → Account → About
+  switch the displayed name between AqMoney and QaraAqsha. A pause over 800 ms starts the count
+  again. Both targets keep their usual typography and show no hint. The choice stays in this
+  browser and applies to the landing page, sidebar, version line and tab titles.
 - In the app the mark sits at the top of the sidebar with no tile behind it, 20px tall, level with the main zone's first line. It is a link home: the Overview with
   no filters, named for screen readers and focusable like any action. On the sign-in
   screen it is 36px tall above the title. The component's view box is the mark's own
