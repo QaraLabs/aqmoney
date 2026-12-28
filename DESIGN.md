@@ -1342,6 +1342,10 @@ control names and steps the month or the year. The month's side, Expenses | Inco
 the year's table shows both. A limit covers every account, so while a filter is on the budget shows
 only what was recorded, and a line over it says why: no limit, no bar, nothing left.
 
+With Include repayments on, the monthly and yearly budgets show credit repayments on their own
+row. Its plan comes from transfers in Schedule, and its actual comes from recorded repayments.
+Safe to spend and Month trajectory reserve the cash for the repayments still ahead.
+
 Archived categories start folded in the monthly cards and year table. Show archived reveals
 their rows, marked Archived. Budget totals include the same historical amounts with those rows
 folded.
@@ -1350,8 +1354,7 @@ folded.
   included, less what was spent and what plans and limits still hold, until the month's last day,
   and that over the days left. One bar is the income: spent in ink, still planned in the transfer
   colour, the rest in the income colour, with the figures under it. When nothing is left it reads
-  Short, in the negative colour, with no daily figure. Transfers are in none of the parts. A filter
-  hides it.
+  Short, in the negative colour, with no daily figure. A filter hides it.
 - **Budget.** Expenses or income, as Breakdown has them. Planned, spent and left for the month
   count only the categories that have a plan; what the others took is one line under the figures. A
   category with plans on only some of its subcategories shows its sum, with no plan and no bar.

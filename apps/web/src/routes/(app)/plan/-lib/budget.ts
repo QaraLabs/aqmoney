@@ -1,4 +1,9 @@
-import type { BreakdownKind, MonthBreakdown } from "#/lib/breakdown.ts";
+import {
+  CREDIT_PAYMENTS_KEY,
+  creditPayment,
+  type BreakdownKind,
+  type MonthBreakdown,
+} from "#/lib/breakdown.ts";
 import { categoryOf, flowOf } from "#/lib/ledger.ts";
 import {
   convert,
@@ -13,6 +18,7 @@ import {
   type Units,
 } from "#/lib/money.ts";
 import { monthRange, type Month } from "#/lib/month.ts";
+import type { RateTable } from "#/lib/rates.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import { buildBudget, type Budget } from "#/shared/api/zenmoney/budgets.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
@@ -48,6 +54,7 @@ export interface BudgetGroup extends BudgetLine {
 
 export interface BudgetView {
   readonly groups: readonly BudgetGroup[];
+  readonly repayments: Pick<BudgetLine, "plan" | "actual" | "inPlan"> | undefined;
   readonly plan: Money;
   /** What was recorded in the categories that have a plan. */
   readonly inPlan: Money;
@@ -67,6 +74,8 @@ export function budgetView(input: {
   readonly accountsById: ReadonlyMap<string, Account>;
   readonly budgets: readonly Budget[];
   readonly markers: readonly ReminderMarker[];
+  /** When set, include scheduled repayments alongside the ordinary category plans. */
+  readonly repaymentRates?: RateTable;
   /** The month's breakdown by category on the same side, in `currency`. */
   readonly breakdown: Pick<MonthBreakdown, "groups" | "total">;
 }): BudgetView {
@@ -77,8 +86,20 @@ export function budgetView(input: {
   // the month's planned operations by category, in the main currency at today's rate
   const { from, to } = monthRange(input.month, input.monthStartDay);
   const planned = new Map<string, Money[]>();
+  const repaymentRates = kind === "expense" ? input.repaymentRates : undefined;
+  const plannedRepayments: Money[] = [];
   for (const mk of input.markers) {
     if (mk.state === "deleted" || mk.date < from || mk.date >= to) continue;
+    if (repaymentRates) {
+      const payment = creditPayment(mk, {
+        accountsById: input.accountsById,
+        rates: repaymentRates,
+      });
+      if (payment) {
+        plannedRepayments.push(payment.money);
+        continue;
+      }
+    }
     const flow = flowOf(mk, input.accountsById, input.tagsById);
     const tag = categoryOf(mk, input.tagsById);
     if (flow?.side !== kind || !tag) continue;
@@ -89,6 +110,16 @@ export function budgetView(input: {
   }
 
   const groupsByKey = new Map(input.breakdown.groups.map((g) => [g.key, g]));
+  const repaymentPlan = sumMoney(currency, plannedRepayments);
+  const repaymentActual = groupsByKey.get(CREDIT_PAYMENTS_KEY)?.total ?? zero;
+  const repayments =
+    repaymentPlan.units > 0 || repaymentActual.units !== 0
+      ? {
+          plan: repaymentPlan,
+          actual: repaymentActual,
+          inPlan: repaymentPlan.units > 0 ? repaymentActual : zero,
+        }
+      : undefined;
   // a category of the other side shows only when it has a plan on this one
   const hasPlan = (row: Budget | undefined) =>
     row !== undefined && (kind === "expense" ? row.outcome > 0 : row.income > 0);
@@ -152,14 +183,9 @@ export function budgetView(input: {
 
   return {
     groups,
-    plan: sumMoney(
-      currency,
-      groups.map((g) => g.plan),
-    ),
-    inPlan: sumMoney(
-      currency,
-      groups.map((g) => g.inPlan),
-    ),
+    repayments,
+    plan: sumMoney(currency, [repaymentPlan, ...groups.map((g) => g.plan)]),
+    inPlan: sumMoney(currency, [repayments?.inPlan ?? zero, ...groups.map((g) => g.inPlan)]),
     actual: input.breakdown.total,
   };
 }

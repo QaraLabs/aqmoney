@@ -300,7 +300,7 @@
   "settings_layout_navigation": "Навигация",
   "settings_layout_reports": "Отчёты",
   "settings_layout_reports_transactions": "Отчёты и операции",
-  "settings_layout_repayments_description": "В «Обзоре» и «Структуре» платежи по кредитам и кредитным картам идут отдельной строкой и входят в итог.",
+  "settings_layout_repayments_description": "Учитывать платежи по кредитам и кредитным картам в «Обзоре», «Структуре» и «Планах».",
   "settings_layout_shown": "Блоки страниц",
   "settings_layout_shown_description": "Выберите блоки и их порядок. На самой странице это можно сделать правой кнопкой мыши или долгим нажатием.",
   "settings_layout_sidebar": "Боковое меню",

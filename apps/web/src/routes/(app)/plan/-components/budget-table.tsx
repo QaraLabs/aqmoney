@@ -34,12 +34,12 @@ import {
 import { toast } from "#/components/ui/toast.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
+import { CREDIT_PAYMENTS_KEY, monthBreakdown, type BreakdownKind } from "#/lib/breakdown.ts";
 import { categoryColor } from "#/lib/category.ts";
 import { formatMonth } from "#/lib/format-date.ts";
 import { dateFormat } from "#/lib/intl.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { currencyFormat } from "#/lib/device-preferences.ts";
+import { currencyFormat, includeCreditPayments } from "#/lib/device-preferences.ts";
 import { amountInputText, formatMoneyParts, type Money } from "#/lib/money.ts";
 import {
   currentMonth,
@@ -180,6 +180,7 @@ export function BudgetTable({
   }).data;
   const [showArchived, setShowArchived] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<BreakdownKind>>(new Set());
+  const withRepayments = useSelector(includeCreditPayments.atom);
 
   const view = useMemo(
     () =>
@@ -194,11 +195,16 @@ export function BudgetTable({
             accountsById: ledger.accountsById,
             budgets: filtered ? [] : budgets,
             markers: filtered ? [] : markers,
+            repaymentRates: withRepayments ? ctx.rates : undefined,
             breakdown: (month, kind) =>
-              month > now ? undefined : monthBreakdown(transactions, month, kind, "category", ctx),
+              month > now
+                ? undefined
+                : monthBreakdown(transactions, month, kind, "category", ctx, {
+                    includeCreditPayments: withRepayments,
+                  }),
           })
         : undefined,
-    [transactions, budgets, markers, year, startDay, now, ledger, ctx, filtered],
+    [transactions, budgets, markers, year, startDay, now, ledger, ctx, filtered, withRepayments],
   );
   const rows = useMemo(
     () =>
@@ -436,7 +442,12 @@ function CategoryCell({ row }: { row: Row }) {
     );
   }
   const { tag, role } = row.line;
-  if (!tag) return <span className="block pl-11 text-muted-foreground">{m.tx_no_category()}</span>;
+  if (!tag)
+    return (
+      <span className="block truncate pl-11 text-muted-foreground">
+        {row.line.id === CREDIT_PAYMENTS_KEY ? m.overview_credit_payments() : m.tx_no_category()}
+      </span>
+    );
   const archived = tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>;
   if (role === "own")
     return (

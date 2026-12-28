@@ -1,4 +1,4 @@
-import type { AnalyticsContext } from "#/lib/breakdown.ts";
+import { creditPayment, type AnalyticsContext } from "#/lib/breakdown.ts";
 import { categoryOf, flowOf, movementOf } from "#/lib/ledger.ts";
 import {
   averageMoney,
@@ -37,6 +37,7 @@ export function spendingByDay(
   month: Month,
   ctx: AnalyticsContext,
   through?: string,
+  withRepayments = false,
 ): SpendingDay[] {
   const { from, to } = monthRange(month, ctx.monthStartDay);
   const last = through !== undefined && through < to ? through : shiftDate(to, -1);
@@ -45,11 +46,13 @@ export function spendingByDay(
   for (const t of transactions) {
     if (t.date < from || t.date > last) continue;
     const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
-    if (flow === null || flow.side !== "expense") continue;
-    byDate.set(t.date, [
-      ...(byDate.get(t.date) ?? []),
-      convertAt(flow.amount, t.date, ctx.rates).money,
-    ]);
+    const amount =
+      flow?.side === "expense"
+        ? convertAt(flow.amount, t.date, ctx.rates).money
+        : flow === null && withRepayments
+          ? creditPayment(t, ctx)?.money
+          : undefined;
+    if (amount) byDate.set(t.date, [...(byDate.get(t.date) ?? []), amount]);
   }
   let running: Money = { units: 0, instrument: base };
   return eachDay(from, last).map((date, i) => {
@@ -106,7 +109,7 @@ export interface PlannedDay {
  * that has not happened yet is still ahead) to the month's end, on top of `spent`, what was spent through `from`.
  * Unrecorded plans overdue in this period are due today. Future-dated transactions count on their date.
  * A transaction linked to a marker replaces it, even when the marker still says planned.
- * As everywhere, transfers are not spending, and savings moves count only as saved.
+ * Savings moves count as saved. Plans can also reserve cash for credit repayments.
  */
 export function plannedByDay(
   markers: readonly ReminderMarker[],
@@ -116,6 +119,7 @@ export function plannedByDay(
   spent: Money,
   transactions: readonly Transaction[],
   budgets: readonly Budget[] = [],
+  withRepayments = false,
 ): PlannedDay[] {
   const range = monthRange(month, ctx.monthStartDay);
   const first = from > range.from ? from : range.from;
@@ -153,6 +157,8 @@ export function plannedByDay(
       day[flow.side === "expense" ? "expenses" : "income"].push(convert(flow.amount));
       continue;
     }
+    const repayment = withRepayments ? creditPayment(operation, ctx) : null;
+    if (repayment) day.expenses.push(repayment.money);
     const movement = movementOf(operation, ctx.accountsById);
     const legs = transactionLegs(operation);
     if (movement === "to-savings") day.saved.push(convert(legs.income));
