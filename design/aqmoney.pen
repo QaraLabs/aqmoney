@@ -51835,7 +51835,7 @@
               "type": "frame",
               "id": "ymTfw",
               "name": "Analytics, trends",
-              "context": "Forecast shows monthly balance and savings against loans, with the balance before and on each payday. Mark the first payoff date that keeps the balance nonnegative until the next regular income. Give the minimum balance and the last day checked. Show the average monthly change including plans and repayments. Below the figures, explain which months supply other income and expenses, or say that only plans are available.",
+              "context": "Forecast shows monthly balance and savings against loans, with the balance before and on each payday. Check today, paydays and monthly points. Mark the first payoff date that keeps the balance nonnegative until the next regular income or the end of the forecast. Give the minimum balance and the last day checked. Show the average monthly change including plans and repayments. Below the figures, explain which months supply other income and expenses, or say that only plans are available.",
               "theme": {
                 "mode": "dark"
               },
