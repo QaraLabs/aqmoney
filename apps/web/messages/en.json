@@ -298,6 +298,8 @@
   "settings_transaction_account_auto": "Automatic",
   "settings_appearance": "Appearance",
   "settings_keyboard": "Keyboard",
+  "settings_labs": "Labs",
+  "settings_labs_projections": "Forecast of accounts and savings, and how long they last without income.",
   "settings_character_keys": "Single-key shortcuts",
   "settings_sync": "Sync",
   "settings_export_download": "Download",
@@ -544,6 +546,78 @@
   "period_next": "Next period",
   "nav_home": "{name}, go to the home page",
   "nav_networth": "Net worth",
+  "nav_projections": "Projections",
+  "projection_years": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} year",
+        "countPlural=*": "{count} years"
+      }
+    }
+  ],
+  "projection_months": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} month",
+        "countPlural=*": "{count} months"
+      }
+    }
+  ],
+  "projection_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} day",
+        "countPlural=*": "{count} days"
+      }
+    }
+  ],
+  "projection_experimental": "Experimental",
+  "projection_title": "Accounts and savings",
+  "projection_span": "Forecast period",
+  "projection_expected_on": "By {date}",
+  "projection_about": "Uses today’s exchange rates.",
+  "projection_chart_label": "Accounts and savings forecast",
+  "projection_expected": "Expected",
+  "projection_high": "High",
+  "projection_low": "Low",
+  "projection_lasts": "Enough for {length}",
+  "projection_left": "Left each month",
+  "projection_left_past": "{amount} average over {months}",
+  "projection_growth": "Annual savings return",
+  "projection_growth_past": "Past year: {rate}",
+  "projection_out": "Runs out in {month}",
+  "projection_plans": "What if",
+  "projection_plans_about": "Add a raise or big purchase.",
+  "projection_plan_add": "Add",
+  "projection_plan_new": "New event",
+  "projection_plan_edit": "Edit event",
+  "projection_plan_in": "Income",
+  "projection_plan_out": "Expense",
+  "projection_plan_direction": "Type",
+  "projection_plan_name_hint": "New car, raise, trip",
+  "projection_plan_month": "Month",
+  "projection_plan_from": "First month",
+  "projection_plan_monthly": "Monthly from {month}",
+  "projection_plan_past": "{month}, past",
+  "projection_plan_count": "Include “{name}”",
+  "projection_loan_repaid": "{name} paid off",
+  "projection_runway": "If income stops",
+  "projection_runway_today": "Today’s balance lasts",
+  "projection_runway_later": "Balance on {date} lasts",
+  "projection_runway_until": "Until {date} at {amount} a month",
+  "projection_runway_label": "Time covered without income",
+  "projection_dot_day": "1 dot = 1 day",
+  "projection_dot_week": "1 dot = 1 week",
+  "projection_dot_month": "1 dot = 1 month",
+  "projection_dots_lost": "Faded dots are gone by {date}",
+  "projection_short": "Not enough data yet",
+  "projection_short_about": "Needs at least 3 full months of transactions.",
   "chart_series_hidden": "hidden",
   "valued_at": "In {currency} at the rates of {date}",
   "valued_current": "In {currency} at today’s rate of {date}: no rate was published for the day",

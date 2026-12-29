@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { arrange, moved, phoneBar } from "./layout.ts";
+import { arrange, moved, phoneBar, shownScreens } from "./layout.ts";
 
 describe("layout", () => {
   it("keeps the saved order, drops unknown ids and appends new ones", () => {
@@ -8,8 +8,16 @@ describe("layout", () => {
   });
 
   it("keeps the designed phone bar until the reader reorders the menu", () => {
-    expect(phoneBar([])).toEqual(["overview", "transactions", "networth"]);
-    expect(phoneBar(["analytics"])).toEqual(["analytics", "overview", "transactions"]);
+    expect(phoneBar([], [])).toEqual(["overview", "transactions", "networth"]);
+    expect(phoneBar(["analytics"], [])).toEqual(["analytics", "overview", "transactions"]);
+  });
+
+  it("leaves an experimental screen out until it is on, in the menu and the phone bar", () => {
+    const saved = ["projections", "budget"];
+    expect(shownScreens(saved, [])).not.toContain("projections");
+    expect(shownScreens(saved, ["projections"])[0]).toBe("projections");
+    expect(phoneBar(saved, [])).toEqual(["budget", "overview", "transactions"]);
+    expect(phoneBar(saved, ["projections"])).toEqual(["projections", "budget", "overview"]);
   });
 
   it("moves an item one step and stops at the ends", () => {

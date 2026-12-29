@@ -34,6 +34,7 @@ import { z } from "zod/mini";
 
 import type { BackupPreview } from "#/lib/backup-file.ts";
 import { DEMO_FLAG_KEY } from "#/lib/boot.ts";
+import { forgetProjection } from "#/lib/device-preferences.ts";
 import { clearCaches } from "#/lib/pwa.ts";
 import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
 import type { SettingsSync } from "#/shared/settings-sync/settings.ts";
@@ -294,6 +295,7 @@ export class Session {
       await this.active.sync?.revoke().catch(() => {});
     }
     await this.close();
+    forgetProjection();
     if (!demo) {
       this.deps.settings?.reset();
       await this.deps.storage.destroy();
@@ -716,7 +718,11 @@ export class Session {
     }
     // reopen what is stored now: the new sign-in, or nothing after a sign-out
     await this.close();
-    this.setState(await this.probe());
+    const state = await this.probe();
+    if (state === "empty") {
+      forgetProjection();
+    }
+    this.setState(state);
   }
 }
 

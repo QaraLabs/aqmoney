@@ -300,6 +300,8 @@
   "settings_transaction_account_auto": "Автоматически",
   "settings_appearance": "Оформление",
   "settings_keyboard": "Клавиатура",
+  "settings_labs": "Эксперименты",
+  "settings_labs_projections": "Прогноз счетов и сбережений и запас денег без доходов.",
   "settings_character_keys": "Сочетания из одной клавиши",
   "settings_sync": "Синхронизация",
   "settings_export_download": "Скачать",
@@ -546,6 +548,84 @@
   "period_next": "Следующий период",
   "nav_home": "{name}, перейти на главную",
   "nav_networth": "Капитал",
+  "nav_projections": "Прогноз",
+  "projection_years": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} год",
+        "countPlural=few": "{count} года",
+        "countPlural=many": "{count} лет",
+        "countPlural=*": "{count} года"
+      }
+    }
+  ],
+  "projection_months": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} месяц",
+        "countPlural=few": "{count} месяца",
+        "countPlural=many": "{count} месяцев",
+        "countPlural=*": "{count} месяца"
+      }
+    }
+  ],
+  "projection_days": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} день",
+        "countPlural=few": "{count} дня",
+        "countPlural=many": "{count} дней",
+        "countPlural=*": "{count} дня"
+      }
+    }
+  ],
+  "projection_experimental": "Эксперимент",
+  "projection_title": "Счета и сбережения",
+  "projection_span": "Срок прогноза",
+  "projection_expected_on": "К {date}",
+  "projection_about": "По сегодняшним курсам валют.",
+  "projection_chart_label": "Прогноз счетов и сбережений",
+  "projection_expected": "Прогноз",
+  "projection_high": "Верхняя граница",
+  "projection_low": "Нижняя граница",
+  "projection_lasts": "Хватит на {length}",
+  "projection_left": "Остаётся в месяц",
+  "projection_left_past": "{amount} в среднем за {months}",
+  "projection_growth": "Годовая доходность сбережений",
+  "projection_growth_past": "За год: {rate}",
+  "projection_out": "Деньги закончатся: {month}",
+  "projection_plans": "Что, если",
+  "projection_plans_about": "Добавьте прибавку или крупную покупку.",
+  "projection_plan_add": "Добавить",
+  "projection_plan_new": "Новое событие",
+  "projection_plan_edit": "Изменить событие",
+  "projection_plan_in": "Доход",
+  "projection_plan_out": "Расход",
+  "projection_plan_direction": "Тип",
+  "projection_plan_name_hint": "Машина, прибавка, поездка",
+  "projection_plan_month": "Месяц",
+  "projection_plan_from": "Первый месяц",
+  "projection_plan_monthly": "Ежемесячно, {month}",
+  "projection_plan_past": "{month}, прошло",
+  "projection_plan_count": "Учитывать «{name}»",
+  "projection_loan_repaid": "{name} погашен",
+  "projection_runway": "Запас без доходов",
+  "projection_runway_today": "С текущим балансом",
+  "projection_runway_later": "С балансом на {date}",
+  "projection_runway_until": "До {date} при расходах {amount} в месяц",
+  "projection_runway_label": "Запас без доходов",
+  "projection_dot_day": "1 точка = 1 день",
+  "projection_dot_week": "1 точка = 1 неделя",
+  "projection_dot_month": "1 точка = 1 месяц",
+  "projection_dots_lost": "Бледные пропадут к {date}",
+  "projection_short": "Пока мало данных",
+  "projection_short_about": "Нужны операции хотя бы за 3 полных месяца.",
   "chart_series_hidden": "скрыты",
   "valued_at": "В {currency} по курсу на {date}",
   "valued_current": "В {currency} по сегодняшнему курсу от {date}: на тот день курса нет",

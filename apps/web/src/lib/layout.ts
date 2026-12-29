@@ -8,14 +8,30 @@ export const SCREENS = [
   "budget",
   "analytics",
   "networth",
+  "projections",
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 
 /** A phone's bottom bar holds three screens beside Accounts, the rest are under More: these until the reader reorders. */
 const DEFAULT_PHONE_BAR: ReadonlyArray<Screen> = ["overview", "transactions", "networth"];
 
-export function phoneBar(saved: ReadonlyArray<string>): ReadonlyArray<Screen> {
-  return saved.length === 0 ? DEFAULT_PHONE_BAR : arrange(saved, SCREENS).slice(0, 3);
+export function phoneBar(
+  saved: ReadonlyArray<string>,
+  labs: ReadonlyArray<string>,
+): ReadonlyArray<Screen> {
+  return saved.length === 0 ? DEFAULT_PHONE_BAR : shownScreens(saved, labs).slice(0, 3);
+}
+
+/** Experimental screens, which appear once the reader turns them on in Settings, Labs. */
+export const LABS = ["projections"] as const satisfies ReadonlyArray<Screen>;
+export type Lab = (typeof LABS)[number];
+
+/** The screens in the reader's order, without the experimental ones that are off. */
+export function shownScreens(
+  saved: ReadonlyArray<string>,
+  labs: ReadonlyArray<string>,
+): Array<Screen> {
+  return arrange(saved, SCREENS).filter((id) => labs.includes(id) || !LABS.some((l) => l === id));
 }
 
 export const PAGE_BLOCKS = {
@@ -24,6 +40,7 @@ export const PAGE_BLOCKS = {
   analytics: ["summary", "chart", "changes", "largest"],
   // the savings block keeps the id readers' arrangements were saved with
   networth: ["networth", "growth", "flow", "loans", "balances"],
+  projections: ["projection", "plans", "runway"],
 } as const;
 export type BlockPage = keyof typeof PAGE_BLOCKS;
 

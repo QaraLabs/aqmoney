@@ -5,6 +5,7 @@ import {
   IoChevronForward,
   IoColorPalette,
   IoDownload,
+  IoFlask,
   IoKeypad,
   IoPerson,
   IoPricetag,
@@ -37,6 +38,7 @@ export const sectionTitle: Record<SettingsSection, () => string> = {
   sync: m.settings_sync,
   files: m.settings_section_files,
   account: m.settings_account,
+  labs: m.settings_labs,
 };
 
 const icons = {
@@ -50,6 +52,7 @@ const icons = {
   sync: IoSync,
   files: IoDownload,
   account: IoPerson,
+  labs: IoFlask,
 } satisfies Record<SettingsSection, IconType>;
 
 const isRoute = (id: SettingsSection): id is (typeof SETTINGS_ROUTES)[number] =>
@@ -69,7 +72,7 @@ export function SettingsNav({
   const groups: Array<{ title: string; sections: Array<SettingsSection> }> = [
     {
       title: m.settings_group_app(),
-      sections: ["appearance", "layout", ...(shortcuts ? (["keyboard"] as const) : [])],
+      sections: ["appearance", "layout", ...(shortcuts ? (["keyboard"] as const) : []), "labs"],
     },
     {
       title: m.settings_group_money(),

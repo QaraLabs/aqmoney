@@ -11,6 +11,7 @@ import {
   hiddenParts,
   homePage,
   includeCreditPayments,
+  labs,
   pageBlocks,
   panelCollapsed,
   panelEverywhere,
@@ -99,6 +100,7 @@ const groups: Record<SettingGroup, ReadonlyArray<SyncItem>> = {
     stored("transaction-columns", transactionColumns),
     stored("screen-order", screenOrder),
     stored("page-blocks", pageBlocks),
+    stored("labs", labs),
   ],
 };
 
