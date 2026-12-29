@@ -240,7 +240,7 @@ describe("forecastOf", () => {
     });
     expect(f?.points[1]?.reach).toEqual(money(150_000, KZT));
     expect(f?.points[1]?.debt).toEqual(money(50_000, KZT));
-    expect(f?.crossing).toEqual({ kind: "reaches", point: f?.points[1] });
+    expect(f?.crossing).toMatchObject({ kind: "reaches", point: f?.points[1] });
   });
 
   it("uses the paying leg of a cross-currency loan and caps the last payment on both sides", () => {
@@ -266,9 +266,124 @@ describe("forecastOf", () => {
     expect(f?.points).toHaveLength(13);
     expect(f?.points[1]?.reach).toEqual(money(170_000, KZT));
     expect(f?.points[1]?.debt).toEqual(money(150_000, KZT));
-    expect(f?.crossing).toEqual({ kind: "reaches", point: f?.points[1] });
+    expect(f?.crossing).toMatchObject({ kind: "reaches", point: f?.points[1] });
     expect(f?.points[4]?.debt.units).toBe(0);
     expect(f?.points[12]?.reach).toEqual(money(1_340_000, KZT));
+  });
+
+  it("marks the actual payday and keeps monthly totals independent of chart samples", () => {
+    const f = forecastOf({
+      ...input,
+      ctx: context(card, loan),
+      reminders: [salary, payment],
+      months: 2,
+    });
+    // The instalment due on payday reduces both sides. Paying off the rest cancels the next one.
+    const point = { date: salary.startDate, reach: money(170_000, KZT), debt: money(150_000, KZT) };
+    expect(f?.crossing).toMatchObject({ kind: "reaches", point });
+    expect(f?.points.filter((p) => p.date === point.date)).toEqual([point]);
+    expect(f?.points.at(-1)?.reach).toEqual(money(240_000, KZT));
+    expect(f?.monthlyChange).toEqual(money(70_000, KZT));
+  });
+
+  it("waits for the next salary if rent would overdraw the balance on or after payday", () => {
+    for (const startDate of [salary.startDate, "2026-12-01"]) {
+      const f = forecastOf({
+        ...input,
+        ctx: context(card, loan),
+        reminders: [salary, { ...rent, startDate }],
+      });
+      expect(f?.crossing).toMatchObject({ kind: "reaches", point: { date: "2026-12-20" } });
+    }
+  });
+
+  it("reserves average spending through the day before the next salary, without rounding drift", () => {
+    const f = forecastOf({
+      ...input,
+      ctx: context(card, loan),
+      reminders: [salary],
+      transactions: [transactionOf({ ...rent, outcome: 30_000 }, "2026-10-01")],
+      months: 2,
+    });
+    expect(f?.points.find((p) => p.date === salary.startDate)?.reach).toEqual(money(218_000, KZT));
+    expect(f?.crossing).toMatchObject({ kind: "reaches", point: { date: "2026-12-20" } });
+    expect(f?.points.at(-1)?.reach).toEqual(money(280_000, KZT));
+  });
+
+  it("uses the moved payday, skips a cancelled one and ignores transfers between own accounts", () => {
+    const dep = account({ id: "dep", type: "deposit" });
+    const f = forecastOf({
+      ...input,
+      ctx: context(card, dep, loan),
+      reminders: [salary],
+      markers: [
+        { ...markerOf(salary, salary.startDate), state: "deleted" },
+        { ...markerOf(salary, "2026-12-20"), state: "deleted" },
+        markerOf(salary, "2026-12-22"),
+        markerOf({ ...payment, incomeAccount: dep.id }, "2026-11-25"),
+      ],
+    });
+    expect(f?.crossing).toMatchObject({ kind: "reaches", point: { date: "2026-12-22" } });
+  });
+
+  it("does not mark today as covered when pending expenses would leave a shortfall", () => {
+    const f = forecastOf({
+      ...input,
+      ctx: context({ ...card, balance: 210_000 }, loan),
+      reminders: [salary],
+      markers: [markerOf(rent, TODAY)],
+    });
+    expect(f?.crossing).toMatchObject({ kind: "reaches", point: { date: salary.startDate } });
+  });
+
+  it("looks past the chart edge for bills and skipped paydays without changing the totals", () => {
+    const pay = { ...salary, startDate: "2026-12-18" };
+    const f = forecastOf({
+      ...input,
+      months: 1,
+      ctx: context(card, loan),
+      reminders: [pay, { ...once, outcome: 25_000, startDate: "2027-01-19" }],
+      markers: [{ ...markerOf(pay, "2027-01-18"), state: "deleted" }],
+    });
+    expect(f?.crossing.kind).toBe("not-yet");
+    expect(f?.points.at(-1)).toEqual({
+      date: pay.startDate,
+      reach: money(220_000, KZT),
+      debt: money(200_000, KZT),
+    });
+    expect(f?.monthlyChange).toEqual(money(120_000, KZT));
+  });
+
+  it("allows an exact zero before the next salary and cancels intervening loan payments", () => {
+    const f = forecastOf({
+      ...input,
+      ctx: context(card, loan),
+      reminders: [salary, once, { ...payment, startDate: "2026-11-24" }],
+    });
+    expect(f?.crossing).toMatchObject({
+      kind: "reaches",
+      point: { date: salary.startDate },
+      minimum: money(0, KZT),
+      through: "2026-12-19",
+    });
+  });
+
+  it("shows today's planned salary only after the day's bills are counted", () => {
+    const f = forecastOf({
+      ...input,
+      ctx: context(card, loan),
+      reminders: [
+        { ...salary, startDate: TODAY },
+        { ...rent, startDate: TODAY, outcome: 15_000 },
+      ],
+    });
+    expect(f?.crossing).toMatchObject({
+      kind: "reaches",
+      point: { date: TODAY, reach: money(205_000, KZT) },
+      minimum: money(5_000, KZT),
+      through: "2026-12-17",
+    });
+    expect(f?.points[0]?.reach).toEqual(money(205_000, KZT));
   });
 
   it("distinguishes no loan, already covered and still short", () => {

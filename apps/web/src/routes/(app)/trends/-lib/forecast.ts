@@ -11,8 +11,8 @@ import {
   type Money,
 } from "#/lib/money.ts";
 import { monthRange, type Month } from "#/lib/month.ts";
-import { convertAt, dayNumber } from "#/lib/rates.ts";
-import { addMonths, repeatOf, scheduleDates } from "#/lib/schedule.ts";
+import { convertAt, dateOfDay, dayNumber, shiftDate } from "#/lib/rates.ts";
+import { addMonths, HORIZON_DAYS, repeatOf, scheduleDates } from "#/lib/schedule.ts";
 import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Reminder, ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -21,7 +21,7 @@ import { isReachable } from "./runway.ts";
 import { cashflowByMonth } from "./trends.ts";
 
 export interface ForecastPoint {
-  /** Today's actual balances, then the same day of each following month. */
+  /** Monthly snapshots and the dates of planned income. */
   readonly date: string;
   readonly reach: Money;
   /** What is still owed on open loans, never below zero. */
@@ -30,8 +30,12 @@ export interface ForecastPoint {
 
 export type Crossing =
   | { readonly kind: "no-debt" }
-  | { readonly kind: "covered" }
-  | { readonly kind: "reaches"; readonly point: ForecastPoint }
+  | {
+      readonly kind: "covered" | "reaches";
+      readonly point: ForecastPoint;
+      readonly minimum: Money;
+      readonly through: string;
+    }
   | { readonly kind: "not-yet" };
 
 export interface Forecast {
@@ -64,20 +68,20 @@ function pendingPlans(
 ) {
   const recorded = new Set(transactions.filter((t) => !t.deleted).map((t) => t.reminderMarker));
   const slots = new Map<string, Set<string>>();
-  const plans: { date: string; row: Reminder | ReminderMarker }[] = [];
+  const plans: { date: string; reminder: string; row: Reminder | ReminderMarker }[] = [];
   for (const marker of markers) {
     const dates = slots.get(marker.reminder) ?? new Set<string>();
     dates.add(marker.date);
     slots.set(marker.reminder, dates);
     if (marker.date <= until && marker.state === "planned" && !recorded.has(marker.id)) {
-      plans.push({ date: marker.date, row: marker });
+      plans.push({ date: marker.date, reminder: marker.reminder, row: marker });
     }
   }
   for (const reminder of reminders) {
     const saved = slots.get(reminder.id);
     if (saved && repeatOf(reminder) === "once") continue;
     for (const date of scheduleDates(reminder, today, until)) {
-      if (!saved?.has(date)) plans.push({ date, row: reminder });
+      if (!saved?.has(date)) plans.push({ date, reminder: reminder.id, row: reminder });
     }
   }
   return plans.sort((a, b) => a.date.localeCompare(b.date));
@@ -204,12 +208,68 @@ function otherCashflow(
   );
 }
 
+// The average belongs to a whole forecast month. Differencing cumulative shares keeps
+// the monthly total exact, including across February and the 31st.
+function* forecastDays(today: string, through: string, average: Money) {
+  const last = dayNumber(through);
+  let start = dayNumber(today);
+  yield { date: today, monthly: false, change: money(0, average.instrument) };
+  for (let month = 1; start < last; month++) {
+    const end = dayNumber(addMonths(today, month));
+    let accrued = money(0, average.instrument);
+    for (let day = start + 1; day <= Math.min(end, last); day++) {
+      const share = { ...average, units: shareOf(average.units, day - start, end - start) };
+      yield { date: dateOfDay(day), monthly: day === end, change: subtractMoney(share, accrued) };
+      accrued = share;
+    }
+    start = end;
+  }
+}
+
+interface PayoffDay {
+  readonly date: string;
+  readonly payday: boolean;
+  /** Change if the loans had already been paid off. */
+  readonly change: Money;
+  readonly candidate?: ForecastPoint;
+}
+
+function firstPayoff(days: readonly PayoffDay[], now: ForecastPoint): Crossing {
+  let trial:
+    | { point: ForecastPoint; remaining: Money; minimum: Money; through: string }
+    | undefined;
+  for (const { date, payday, change, candidate } of days) {
+    if (trial && payday) break;
+    if (trial) {
+      trial.remaining = sumMoney(change.instrument, [trial.remaining, change]);
+      if (trial.remaining.units < 0) trial = undefined;
+      else {
+        if (trial.remaining.units < trial.minimum.units) trial.minimum = trial.remaining;
+        trial.through = date;
+      }
+    }
+    if (!trial && candidate) {
+      const remaining = subtractMoney(candidate.reach, candidate.debt);
+      if (remaining.units >= 0)
+        trial = { point: candidate, remaining, minimum: remaining, through: date };
+    }
+  }
+  if (!trial) return { kind: "not-yet" };
+  const { point, minimum, through } = trial;
+  const covered =
+    point.date === now.date && now.debt.units > 0 && now.reach.units >= now.debt.units;
+  return { kind: covered ? "covered" : "reaches", point, minimum, through };
+}
+
 export function forecastOf(input: ForecastInput): Forecast | null {
   const { ctx, history, months } = input;
   const { today, base } = ctx.rates;
-  const plans = pendingPlans(input, today, addMonths(today, months));
-  const other = otherCashflow(input, plannedIncome(plans));
-  if (!other && !plans.length) return null;
+  const until = addMonths(today, months);
+  // The last payday on the chart still needs to cover bills beyond its right edge.
+  const plans = pendingPlans(input, today, shiftDate(until, HORIZON_DAYS));
+  const visible = plans.filter((p) => p.date <= until);
+  const other = otherCashflow(input, plannedIncome(visible));
+  if (!other && !visible.length) return null;
 
   // History uses each transaction's own date. Future balances and plans use today's rates.
   const current = (value: Money) => convertAt(value, today, ctx.rates).money;
@@ -242,11 +302,31 @@ export function forecastOf(input: ForecastInput): Forecast | null {
   );
   const now = { date: today, reach, debt: debt(today) };
   const points = [now];
+  const recurring = new Set(input.reminders.filter((r) => repeatOf(r) !== "once").map((r) => r.id));
+  const paydays = new Set(
+    plans
+      .filter(
+        ({ date, reminder, row }) =>
+          date >= today &&
+          recurring.has(reminder) &&
+          row.incomeAccount === row.outcomeAccount &&
+          ids.has(row.incomeAccount) &&
+          row.income > 0 &&
+          row.outcome === 0,
+      )
+      .map(({ date }) => date),
+  );
+  const nextPayday = [...paydays].find((date) => date > until);
+  const through = nextPayday ? shiftDate(nextPayday, -1) : until;
+  const beforePaydays = new Set([...paydays].map((date) => shiftDate(date, -1)));
+  const days: PayoffDay[] = [];
   const changes: Money[] = [];
+  let opening = reach;
   let next = 0;
-  for (let i = 1; i <= months; i++) {
-    const date = addMonths(today, i);
-    const delta = other ? [other] : [];
+  let opened = now.debt.units > 0;
+  for (const { date, monthly, change } of forecastDays(today, through, other ?? money(0, base))) {
+    const delta = [change];
+    const repayments: Money[] = [];
     // Include overdue and today's unpaid operations once, after the actual opening balance.
     while (plans[next] && plans[next].date <= date) {
       const { row } = plans[next++];
@@ -272,24 +352,34 @@ export function forecastOf(input: ForecastInput): Forecast | null {
       }
       const borrowed = loans.get(row.outcomeAccount);
       if (borrowed) loans.set(row.outcomeAccount, sumMoney(borrowed.instrument, [borrowed, spent]));
-      if (into !== from) delta.push(into ? current(income) : negate(current(spent)));
+      if (into !== from) {
+        const amount = into ? current(income) : negate(current(spent));
+        delta.push(amount);
+        if (owed && from) repayments.push(negate(amount));
+      }
     }
-    const change = sumMoney(base, delta);
-    changes.push(change);
-    reach = sumMoney(base, [reach, change]);
-    points.push({ date, reach, debt: debt(date) });
+    reach = sumMoney(base, [reach, ...delta]);
+    const payday = paydays.has(date);
+    let candidate: ForecastPoint | undefined;
+    if (date <= until) {
+      if (monthly) {
+        changes.push(subtractMoney(reach, opening));
+        opening = reach;
+      }
+      // Show both sides of a payday jump. Without a known payday keep monthly estimates.
+      if (date === today || monthly || (loans.size && (payday || beforePaydays.has(date)))) {
+        const point = { date, reach, debt: debt(date) };
+        if (date !== today) points.push(point);
+        const eligible = date === today ? opened || payday : payday || (monthly && !paydays.size);
+        opened ||= point.debt.units > 0;
+        if (opened && eligible) candidate = point;
+      }
+    }
+    // Do not charge instalments again after a hypothetical early payoff.
+    days.push({ date, payday, change: sumMoney(base, [...delta, ...repayments]), candidate });
   }
-
-  const opened = points.findIndex((p) => p.debt.units > 0);
-  const first = points.find((p, index) => index >= opened && p.reach.units >= p.debt.units);
-  const crossing: Crossing =
-    opened === -1
-      ? { kind: "no-debt" }
-      : first === now
-        ? { kind: "covered" }
-        : first
-          ? { kind: "reaches", point: first }
-          : { kind: "not-yet" };
+  const crossing: Crossing = opened ? firstPayoff(days, now) : { kind: "no-debt" };
+  if (crossing.kind === "reaches" && crossing.point.date === today) points[0] = crossing.point;
   return {
     points,
     monthlyChange: averageMoney(base, changes) ?? money(0, base),

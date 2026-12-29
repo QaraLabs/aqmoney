@@ -1209,8 +1209,12 @@ linked to plans and matching regular payments from before they were linked. Leav
 in a category the plans fill in two or more months, so an earlier salary is not added to the
 planned one. With no complete month,
 show plans alone. Give the averaging period under the figures. The monthly change is the average
-change in balance and savings over the chosen horizon, including repayments. Mark the first month
-when they cover the loans, as a later expense can take them back below the amount owed.
+change in balance and savings over the chosen horizon, including repayments. Show the balance just before and on each planned
+regular income date. Mark the first payday when paying off the loans leaves enough for every day
+until the next regular income. Check today too. Spread the other cash flow evenly over each forecast
+month and leave out instalments after payoff. Give the lowest remaining balance and the last day
+checked, even when it falls beyond the chart. Without a scheduled payday, check monthly dates
+through the end of the forecast.
 
 ### Year Wrapped
 
