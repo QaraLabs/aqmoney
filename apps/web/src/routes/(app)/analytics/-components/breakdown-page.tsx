@@ -53,8 +53,21 @@ export function BreakdownPage() {
   const syncNow = useSyncNow();
   // everything is valued in the main currency, which always has its instrument row
   const base = state.ledger?.instruments.get(state.ledger.currency);
-  const { kind } = route.useSearch();
+  const { kind = "expense" } = route.useSearch();
+  const navigate = route.useNavigate();
   const filters = useFilters(kind === "income" ? REPORT_FILTERS : expenseFilters);
+
+  const kindSwitch = (
+    <KindSwitch
+      kind={kind}
+      onKindChange={(next) =>
+        void navigate({
+          search: (prev) => ({ ...prev, kind: next === "expense" ? undefined : next }),
+          replace: true,
+        })
+      }
+    />
+  );
 
   return (
     <Page>
@@ -63,13 +76,15 @@ export function BreakdownPage() {
       </PageHeader>
       {state.ledger ? (
         <PageToolbar>
-          <FilterBar filters={filters} ledger={state.ledger} />
+          <FilterBar filters={filters} ledger={state.ledger}>
+            {kindSwitch}
+          </FilterBar>
           <SavedExclusions filters={filters} />
         </PageToolbar>
       ) : (
         state.status !== "error" && (
           <PageToolbar>
-            <FilterBarLoading fields={filters.fields} />
+            <FilterBarLoading fields={filters.fields}>{kindSwitch}</FilterBarLoading>
           </PageToolbar>
         )
       )}
@@ -172,17 +187,6 @@ function BreakdownControls() {
           />
         )}
       </PageHeaderTitle>
-      <KindSwitch
-        kind={search.kind ?? "expense"}
-        onKindChange={(next) =>
-          void navigate({
-            search: (prev) => ({ ...prev, kind: next === "expense" ? undefined : next }),
-            replace: true,
-          })
-        }
-        // a row of its own on a phone
-        className="max-sm:order-last max-sm:w-full"
-      />
       <PageHeaderActions>
         <NewTransactionButton />
       </PageHeaderActions>

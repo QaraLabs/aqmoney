@@ -16,7 +16,6 @@ import {
   Page,
   PageHeader,
   PageHeaderActions,
-  PageHeaderControls,
   PageHeaderTitle,
   PageToolbar,
 } from "#/components/page.tsx";
@@ -317,6 +316,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
               <span className="sr-only">{m.nav_transactions()}</span>
               <PeriodPicker
                 title
+                steps={false}
                 period={period}
                 resolve={resolve}
                 presets={TRANSACTIONS_PRESETS}
@@ -327,7 +327,9 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 onPeriodChange={setPeriod}
               />
             </PageHeaderTitle>
-            <PageHeaderControls>
+            {/* The search gives way first, so New stays on the title's row; on a phone, where New
+                floats, it is a row of its own over the filters. */}
+            <PageHeaderActions className="shrink grow justify-end max-sm:w-full sm:basis-44">
               <TransactionSearch
                 value={search.q ?? ""}
                 onChange={(q) =>
@@ -336,9 +338,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                     replace: true,
                   })
                 }
+                className="flex-1 sm:max-w-72"
               />
-            </PageHeaderControls>
-            <PageHeaderActions>
               {/* the advanced view has the form open beside it */}
               {advanced ? <ColumnsMenu /> : <NewTransactionButton />}
             </PageHeaderActions>

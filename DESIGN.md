@@ -636,7 +636,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   shows (a chart type, a grouping) are segmented controls at that section's head, in place of its
   title, every option in sight with its icon, so each is one press. A screen has at most one row of
   switches above its first section on desktop, and two compact rows on a phone; the period control
-  and the switch beside the title (Breakdown's) count as that row.
+  and the filter row under the header, with Breakdown's switch in it, do not count.
 - **Corner menus.** The sign-in screen puts language and theme in its top-right corner, each a
   compact quiet select (`variant="quiet"`, no border, muted ink until
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
@@ -644,8 +644,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   its parent) or an account name, and a number may instead be the start of an amount, so words and
   an amount combine ("taxi 1500"). The text is the `q` param. It holds words only: narrowing by a
   field is the filter bar's. On
-  Transactions it is an icon beside the title that widens into the field when it is pressed or
-  holds text. Each day's heading carries its own totals, muted like the
+  Transactions it is a field always in sight, up to 288px at the header's end before New, narrower before New would wrap, showing its key
+  while it is empty; on a phone it is a row of its own over the filter bar. Each day's heading carries its own totals, muted like the
   day (income keeps its +, not its green), and a list cut to a period opens with what it spent,
   earned and kept, counted as the Overview counts its month.
   `/` focuses it; Esc clears the text, then leaves the field. Deleted rows stay a hidden filter,
@@ -723,13 +723,14 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Period control.** The time a screen covers is one control (`PeriodStepper`). It is
   the screen's title: "December 2026" at title size, then the step
   back and the step on; the screen's own name stays for a screen reader, and the sidebar shows it. The name
-  keeps the width of the longest month or preset, so the search after it stays put. All
-  time has nowhere to step: its steps are disabled, and left out on a phone.
+  keeps the width of the longest month or preset, so what follows it stays put. All
+  time has nowhere to step: its steps are disabled, and left out on a phone. Transactions, which opens
+  on all time, has no step buttons: a caret after the name shows that it opens the picker.
   `←` and `→` make the same steps on every screen, and the name opens the period's picker. It
   names a month (Overview, Breakdown, Budget), a quarter (Breakdown), a year (Breakdown, Budget's year table) or a span of days
-  (Net worth, Transactions). What narrows the page follows the title: the search on Transactions and
-  the calendar on Schedule, or Net worth's currency, and then what a screen is about (Expenses or Income on Breakdown). Only New sits
-  at the header's end, and what changes one card (a chart
+  (Net worth, Transactions). Schedule's calendar follows the title; what else narrows the page is in the row
+  under the header: the filters, Breakdown's Expenses or Income, Net worth's currency. Only New sits
+  at the header's end, after Transactions' search, and what changes one card (a chart
   type) sits in that card.
 
   The period follows the reader between screens, by the sidebar, a screen's shortcut and the command
@@ -1128,10 +1129,9 @@ or bubbles, with a strip of the periods around it, the change against what it is
 (Compare with), what grew and fell, and the largest
 transactions. Its URL is `/analytics`, so old links keep working.
 
-The page header holds what changes the whole page: Expenses | Income (`T` flips it, named in
-the other side's tooltip) after the title, as it says what the page is about, and the title
-is the period itself, as on Overview; on a phone the switch takes the row under the title,
-full width. For expenses, the filter bar includes "Optional only", a pill of its own. It narrows the whole
+The title is the period itself, as on Overview. Under it the filter row starts with Expenses | Income
+(`T` flips it, named in the other side's tooltip), as tall as the pills after it, so all that narrows the page is
+in one row. For expenses, the filter bar includes "Optional only", a pill of its own. It narrows the whole
 page to optional categories (`optional` in the URL).
 
 The chart's section has no title: its head is two segmented controls, the chart (Donut, By month,
@@ -1224,7 +1224,8 @@ ended in January. The address works year-round.
 
 `/net-worth` is one page, no tabs: everything owned and owed, then the money set aside, then loans and each balance's history. The
 title is the period (the past 12 months when the URL names none), and it covers all of
-the page. One currency covers all of it too, picked in the header. There is no account
+the page. One currency covers all of it too, picked from a pill in the row under the header, which is there when the
+savings are in more than one. There is no account
 filter: the page covers the whole ledger. A figure is stated once. In order: Net worth, Income and expenses,
 Savings, What changed, Accounts beside Movements, Loan payoff, Balance history.
 

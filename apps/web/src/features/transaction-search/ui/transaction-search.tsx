@@ -3,14 +3,16 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
 import { useRef } from "react";
 
+import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "#/components/ui/input-group.tsx";
-import { shortcuts } from "#/lib/shortcuts.ts";
+import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // The transaction search (DESIGN.md, Transaction search): free words and amounts, matched by
 // `matchesSearch`. The query is the caller's (the `q` search param); this field only edits it.
 // Narrowing by a field is a filter, not typed here. `/` focuses the field; Esc clears it, then
-// leaves it. At rest it is its icon alone, one control wide; it opens while it has focus or a query.
+// leaves it. It is a whole field at rest, so it is found without knowing its icon, and shows its key
+// while it is empty.
 
 export function TransactionSearch({
   value,
@@ -22,19 +24,14 @@ export function TransactionSearch({
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const caps = useShortcutCaps();
   useHotkey(shortcuts.search, () => inputRef.current?.focus());
 
   return (
-    <search
-      className={cn(
-        "w-control shrink-0 transition-[width] duration-150 ease-out focus-within:w-44 has-[input:not(:placeholder-shown)]:w-44 sm:focus-within:w-64 sm:has-[input:not(:placeholder-shown)]:w-64 motion-reduce:transition-none",
-        className,
-      )}
-    >
-      <InputGroup className="w-full overflow-hidden not-focus-within:not-has-[input:not(:placeholder-shown)]:border-transparent not-focus-within:not-has-[input:not(:placeholder-shown)]:bg-transparent">
+    <search className={cn("@container min-w-0", className)}>
+      <InputGroup>
         <InputGroupAddon>
-          {/* as large as the icons beside it */}
-          <IoSearch className="-ml-px size-4.5" />
+          <IoSearch />
         </InputGroupAddon>
         <InputGroupInput
           ref={inputRef}
@@ -56,7 +53,16 @@ export function TransactionSearch({
           placeholder={m.tx_search_placeholder()}
           autoComplete="off"
           spellCheck={false}
+          className="text-ellipsis"
         />
+        {value === "" && (
+          <InputGroupAddon
+            align="inline-end"
+            className="group-focus-within/input-group:hidden @max-[12rem]:hidden"
+          >
+            <ShortcutKeys keys={caps(shortcuts.search)} />
+          </InputGroupAddon>
+        )}
       </InputGroup>
     </search>
   );

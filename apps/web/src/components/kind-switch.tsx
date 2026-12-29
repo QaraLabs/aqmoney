@@ -8,8 +8,8 @@ import type { BreakdownKind } from "#/lib/breakdown.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// Expenses or income (DESIGN.md, Breakdown): the side a page shows, in its header. One
-// key, `T`, toggles it. The tooltip of the side that is not showing names the key, since that is
+// Expenses or income (DESIGN.md, Breakdown): the side a page shows, first in its filter row and as
+// tall as the pills there. One key, `T`, toggles it. The tooltip of the side that is not showing names the key, since that is
 // where a press goes.
 
 const KINDS = ["expense", "income"] as const;
@@ -17,11 +17,9 @@ const KINDS = ["expense", "income"] as const;
 function KindSwitch({
   kind,
   onKindChange,
-  className,
 }: {
   kind: BreakdownKind;
   onKindChange: (kind: BreakdownKind) => void;
-  className?: string;
 }) {
   const caps = useShortcutCaps();
   useHotkey(shortcuts.switchKind, () => onKindChange(kind === "expense" ? "income" : "expense"));
@@ -31,7 +29,8 @@ function KindSwitch({
       values={KINDS}
       value={kind}
       onValueChange={onKindChange}
-      className={className}
+      size="xs"
+      className="h-8 shrink-0"
     >
       <Tooltip>
         <TooltipTrigger render={<ToggleGroupItem value="expense" />}>

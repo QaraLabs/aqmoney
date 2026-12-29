@@ -52,7 +52,14 @@ interface BarProps {
 const valueFieldsOf = (fields: Filters["fields"]) => VALUE_FIELDS.filter((f) => fields.includes(f));
 const flagsOf = (fields: Filters["fields"]) => FLAG_FIELDS.filter((f) => fields.includes(f));
 
-export function FilterBar({ filters, ledger }: BarProps) {
+export function FilterBar({
+  filters,
+  ledger,
+  children,
+}: BarProps & {
+  /** What stands first in the row: Breakdown's Expenses or Income. */
+  children?: React.ReactNode;
+}) {
   const bar = useRef<HTMLDivElement>(null);
   const valueFields = valueFieldsOf(filters.fields);
   const flags = flagsOf(filters.fields);
@@ -72,6 +79,7 @@ export function FilterBar({ filters, ledger }: BarProps) {
   return (
     <div ref={bar} className="min-w-0 grow basis-full">
       <ScrollRow role="group" aria-label={m.filter_bar()}>
+        {children}
         {valueFields.map((field) => (
           <ValuePill
             key={field}
@@ -117,12 +125,19 @@ export function FilterBar({ filters, ledger }: BarProps) {
 }
 
 /** The bar while the ledger loads: the same pills, not yet to be pressed, so nothing moves after. */
-export function FilterBarLoading({ fields }: { fields: Filters["fields"] }) {
+export function FilterBarLoading({
+  fields,
+  children,
+}: {
+  fields: Filters["fields"];
+  children?: React.ReactNode;
+}) {
   const flags = flagsOf(fields);
   const [only] = flags;
   return (
     <div inert className="min-w-0 grow basis-full">
       <ScrollRow>
+        {children}
         {valueFieldsOf(fields).map((field) => (
           <FilterPill key={field}>
             <FilterPillTrigger>{fieldInfo[field].label()}</FilterPillTrigger>

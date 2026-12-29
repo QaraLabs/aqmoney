@@ -53,6 +53,8 @@ interface PeriodPickerProps {
   onPeriodChange: (period: Period) => void;
   /** The period is the screen's title. */
   title?: boolean;
+  /** Buttons for the step back and on. Without them the title has a caret, so it still reads as a menu. */
+  steps?: boolean;
   className?: string;
 }
 
@@ -66,6 +68,7 @@ function PeriodPicker({
   hotkeys = false,
   onPeriodChange,
   title = false,
+  steps = true,
   className,
 }: PeriodPickerProps) {
   const locale = useSelector(localeAtom);
@@ -95,7 +98,12 @@ function PeriodPicker({
   };
   const face = (
     <>
-      {title ? (
+      {title && !steps ? (
+        <>
+          <span className="min-w-0 truncate">{label}</span>
+          <IoChevronDown className="text-muted-foreground" />
+        </>
+      ) : title ? (
         // the presets sit unseen in the same cell, so the name is as wide as the longest of them and
         // what follows the title does not move; a phone has no room to spare
         <span className="grid min-w-0 justify-items-start">
@@ -134,6 +142,47 @@ function PeriodPicker({
     className: title ? "min-w-0" : "min-w-0 grow max-sm:px-2 sm:w-54",
   } as const;
 
+  const control = phone ? (
+    <>
+      <Button
+        {...buttonProps}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        {face}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          side="bottom"
+          initialFocus={chosen}
+          finalFocus={trigger}
+          className="max-h-[90dvh] overflow-y-auto rounded-t-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        >
+          <SheetHeader className="pb-2">
+            <SheetTitle>{m.period_picker_label()}</SheetTitle>
+          </SheetHeader>
+          {body}
+        </SheetContent>
+      </Sheet>
+    </>
+  ) : (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<Button {...buttonProps} />}>{face}</PopoverTrigger>
+      <PopoverContent
+        align={title ? "start" : "end"}
+        initialFocus={chosen}
+        aria-label={m.period_picker_label()}
+        className="w-auto p-0"
+      >
+        {body}
+      </PopoverContent>
+    </Popover>
+  );
+  if (!steps) {
+    return control;
+  }
+
   return (
     <PeriodStepper
       label={m.period_picker_label()}
@@ -152,43 +201,7 @@ function PeriodPicker({
       title={title}
       className={className}
     >
-      {phone ? (
-        <>
-          <Button
-            {...buttonProps}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            onClick={() => setOpen(true)}
-          >
-            {face}
-          </Button>
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetContent
-              side="bottom"
-              initialFocus={chosen}
-              finalFocus={trigger}
-              className="max-h-[90dvh] overflow-y-auto rounded-t-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-            >
-              <SheetHeader className="pb-2">
-                <SheetTitle>{m.period_picker_label()}</SheetTitle>
-              </SheetHeader>
-              {body}
-            </SheetContent>
-          </Sheet>
-        </>
-      ) : (
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger render={<Button {...buttonProps} />}>{face}</PopoverTrigger>
-          <PopoverContent
-            align={title ? "start" : "end"}
-            initialFocus={chosen}
-            aria-label={m.period_picker_label()}
-            className="w-auto p-0"
-          >
-            {body}
-          </PopoverContent>
-        </Popover>
-      )}
+      {control}
     </PeriodStepper>
   );
 }
