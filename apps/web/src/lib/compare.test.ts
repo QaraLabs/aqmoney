@@ -50,6 +50,8 @@ describe("comparison", () => {
   });
 });
 
+const on = (id: string, date: string) => ({ id, date });
+
 describe("same days", () => {
   it("cuts a month to its first days, or keeps a shorter one whole", () => {
     const FEB = month("2026-02");
@@ -59,7 +61,6 @@ describe("same days", () => {
   });
 
   it("cuts the months before a running one and keeps it whole", () => {
-    const on = (id: string, date: string) => ({ id, date });
     const kept = sameDays(
       [
         on("a", "2026-01-03"),

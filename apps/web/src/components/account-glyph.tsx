@@ -1,21 +1,12 @@
-import {
-  BankIcon,
-  CreditCardIcon,
-  HandCoinsIcon,
-  HouseIcon,
-  MoneyIcon,
-  PiggyBankIcon,
-  StarIcon,
-  UserIcon,
-  WalletIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { IoBusiness, IoCard, IoCash, IoHome, IoPerson, IoStar, IoWallet } from "react-icons/io5";
+import { HandCoinsIcon, PiggyBankIcon } from "#/components/icons.tsx";
 import { cn } from "cn";
 import { useState } from "react";
 import { useSelector } from "@tanstack/react-store";
 
 import { bankLogoUrl, namedBankLogo } from "#/lib/bank-logo.ts";
-import { accountIcons, type AccountIcon } from "#/lib/device-preferences.ts";
+import { accountIcons } from "#/lib/device-preferences.ts";
+import type { AccountIcon } from "#/lib/device-preferences.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 
 // What marks an account in a compact row, the strip and the pickers: in the 32px slot a chip
@@ -30,19 +21,20 @@ import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 // Logos drawn in near-black with no ground of their own, which vanish on the dark surface: they
 // take a fine light outline there (`--logo-halo`, nothing in the light theme). Logos in dark
 // navy, grey or brown (15380, 15511, 15626, 15628, 15654, 15749, 4785) read as they are.
-const darkLogos = new Set([15371, 15936, 5152]);
+const darkLogos = new Set([15_371, 15_936, 5152]);
 
-const glyphs: Record<string, Icon> = {
-  cash: MoneyIcon,
-  ccard: CreditCardIcon,
-  checking: BankIcon,
+const glyphs = {
+  cash: IoCash,
+  ccard: IoCard,
+  checking: IoBusiness,
   deposit: PiggyBankIcon,
   loan: HandCoinsIcon,
-  debt: UserIcon,
-  emoney: WalletIcon,
-  house: HouseIcon,
-  star: StarIcon,
+  debt: IoPerson,
+  emoney: IoWallet,
+  house: IoHome,
+  star: IoStar,
 };
+const isGlyph = (name: string): name is keyof typeof glyphs => name in glyphs;
 
 function AccountGlyph({
   account,
@@ -71,17 +63,14 @@ function AccountGlyph({
   const logo = bankLogoUrl(bank);
   // The logo that failed to load, so a different logo for the same row is tried afresh.
   const [failed, setFailed] = useState<string>();
-  const defaultGlyph = savings ? PiggyBankIcon : (glyphs[type] ?? WalletIcon);
-  const Glyph =
-    typeof selected === "string" && selected !== "auto"
-      ? (glyphs[selected] ?? defaultGlyph)
-      : defaultGlyph;
+  const automatic = savings ? "deposit" : isGlyph(type) ? type : "emoney";
+  const Glyph = glyphs[typeof selected === "string" && isGlyph(selected) ? selected : automatic];
   return (
     <span
       data-slot="account-glyph"
       aria-hidden
       className={cn(
-        "flex size-chip shrink-0 items-center justify-center text-muted-foreground xl:group-data-[density=sidebar]/row:size-5",
+        "flex size-chip-sm shrink-0 items-center justify-center text-muted-foreground group-data-[density=default]/row:size-chip lg:group-data-[density=sidebar]/row:size-6",
         className,
       )}
     >
@@ -89,13 +78,13 @@ function AccountGlyph({
         <img
           src={logo}
           alt=""
-          width={24}
-          height={24}
+          width={28}
+          height={28}
           loading="lazy"
           decoding="async"
           draggable={false}
           className={cn(
-            "size-6 object-contain xl:group-data-[density=sidebar]/row:size-5",
+            "size-7 object-contain group-data-[density=default]/row:size-8 lg:group-data-[density=sidebar]/row:size-5",
             bank !== null &&
               darkLogos.has(bank) &&
               "[filter:drop-shadow(0_0_0.5px_var(--logo-halo))_drop-shadow(0_0_0.5px_var(--logo-halo))]",
@@ -103,7 +92,7 @@ function AccountGlyph({
           onError={() => setFailed(logo)}
         />
       ) : (
-        <Glyph className="size-5 xl:group-data-[density=sidebar]/row:size-5" />
+        <Glyph className="size-5 group-data-[density=default]/row:size-6 lg:group-data-[density=sidebar]/row:size-5" />
       )}
     </span>
   );

@@ -21,7 +21,9 @@ describe("accounts", () => {
     await replica.sync();
     const id = demoIds.account.deposit;
     const deposit = replica.get("account").get(id);
-    if (!deposit) throw new Error("fixture has a deposit");
+    if (!deposit) {
+      throw new Error("fixture has a deposit");
+    }
     expect(deposit.startBalance).toBeGreaterThan(0);
     const history = structuredClone(replica.list("transaction"));
     await replica.save({ account: [depositToChecking(deposit)] });
@@ -110,13 +112,13 @@ describe("builders", () => {
     expect(merchantSchema.parse(merchant)).toEqual(merchant);
 
     const budget = buildBudget(
-      { month: "2026-11", tag: demoIds.tag.cafe, outcome: money(25000.5, demoIds.instrument.KZT) },
+      { month: "2026-11", tag: demoIds.tag.cafe, outcome: money(25_000.5, demoIds.instrument.KZT) },
       context,
     );
     expect(budgetSchema.parse(budget)).toEqual(budget);
     expect(budget).toMatchObject({
       date: "2026-11-01",
-      outcome: 25000.5,
+      outcome: 25_000.5,
       outcomeLock: true,
       income: 0,
       incomeLock: false,

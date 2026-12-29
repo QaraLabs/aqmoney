@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { money, type InstrumentId } from "./money.ts";
+import { money } from "./money.ts";
+import type { InstrumentId } from "./money.ts";
 import { safeToSpend } from "./safe-to-spend.ts";
 import { demoIds } from "#/shared/api/zenmoney/fixture.ts";
 

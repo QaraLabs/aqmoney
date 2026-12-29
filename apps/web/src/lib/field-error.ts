@@ -3,10 +3,12 @@
  * they are still typing for the first time.
  */
 export function shownError(
-  meta: { readonly errors: readonly unknown[]; readonly isBlurred: boolean },
+  meta: { readonly errors: ReadonlyArray<unknown>; readonly isBlurred: boolean },
   submissionAttempts: number,
 ): string | undefined {
-  if (!meta.isBlurred && submissionAttempts === 0) return undefined;
+  if (!meta.isBlurred && submissionAttempts === 0) {
+    return undefined;
+  }
   const [first] = meta.errors;
   return typeof first === "string" ? first : undefined;
 }

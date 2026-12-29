@@ -73,13 +73,17 @@ export const mapInstruments = (
   object: Json.Members,
   to: (id: number) => number | undefined,
   isKey: (name: string) => boolean = isInstrument,
-): { readonly object: Json.Members; readonly missing: ReadonlyArray<number> } => {
+) => {
   const missing: Array<number> = [];
-  const mapped = Object.entries(object).map(([name, value]) => {
+  const mapped = Object.entries(object).map(([name, value]): [string, unknown] => {
     const id = isKey(name) ? Json.integer(value) : undefined;
-    if (id === undefined) return [name, value];
+    if (id === undefined) {
+      return [name, value];
+    }
     const target = to(id);
-    if (target === undefined) missing.push(id);
+    if (target === undefined) {
+      missing.push(id);
+    }
     return [name, target === undefined ? value : new Json.Num(String(target))];
   });
   return { object: Object.fromEntries(mapped), missing };

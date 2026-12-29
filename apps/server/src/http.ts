@@ -17,7 +17,7 @@ export const layerHealthRoute = HttpRouter.add(
     const db = yield* Database.Database;
     yield* db.run(sql`SELECT 1`);
     return HttpServerResponse.text("ok");
-  }).pipe(Effect.catch(() => Effect.succeed(HttpServerResponse.empty({ status: 503 })))),
+  }).pipe(Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 503 }))),
 );
 
 /**

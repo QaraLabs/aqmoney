@@ -21,9 +21,9 @@ export interface ValueRow {
 
 /** The values with one added, or taken out if it was there; undefined once none are left. */
 export function toggleValue<T extends string>(
-  values: readonly T[] | undefined,
+  values: ReadonlyArray<T> | undefined,
   value: T,
-): T[] | undefined {
+): Array<T> | undefined {
   const current = values ?? [];
   const next = current.includes(value)
     ? current.filter((other) => other !== value)
@@ -36,9 +36,17 @@ export function toggleValue<T extends string>(
  * ticks each of them; one whose subcategories alone are picked is `mixed`, all of them too, since
  * its own transactions are still left out.
  */
-export function categoryTick(tag: Node, picked: readonly string[], tags: readonly Node[]): Tick {
-  if (picked.includes(tag.id)) return "on";
-  if (tag.parent !== null) return picked.includes(tag.parent) ? "on" : "off";
+export function categoryTick(
+  tag: Node,
+  picked: ReadonlyArray<string>,
+  tags: ReadonlyArray<Node>,
+): Tick {
+  if (picked.includes(tag.id)) {
+    return "on";
+  }
+  if (tag.parent !== null) {
+    return picked.includes(tag.parent) ? "on" : "off";
+  }
   return tags.some((t) => t.parent === tag.id && picked.includes(t.id)) ? "mixed" : "off";
 }
 
@@ -49,12 +57,12 @@ export function categoryTick(tag: Node, picked: readonly string[], tags: readonl
  */
 export function toggleCategory(
   tag: Node,
-  picked: readonly string[] | undefined,
-  tags: readonly Node[],
-): string[] | undefined {
+  picked: ReadonlyArray<string> | undefined,
+  tags: ReadonlyArray<Node>,
+): Array<string> | undefined {
   const current = picked ?? [];
-  const family = tags.filter((t) => t.parent === (tag.parent ?? tag.id)).map((t) => t.id);
-  let next: string[];
+  const family = tags.flatMap((t) => (t.parent === (tag.parent ?? tag.id) ? [t.id] : []));
+  let next: Array<string>;
   if (tag.parent === null) {
     const rest = current.filter((id) => id !== tag.id && !family.includes(id));
     next = current.includes(tag.id) ? rest : [...rest, tag.id];
@@ -67,7 +75,7 @@ export function toggleCategory(
   return next.length ? next : undefined;
 }
 
-const without = (values: readonly string[] | undefined, gone: readonly string[]) => {
+const without = (values: ReadonlyArray<string> | undefined, gone: ReadonlyArray<string>) => {
   const rest = values?.filter((value) => !gone.includes(value));
   return rest?.length ? rest : undefined;
 };
@@ -78,7 +86,7 @@ const without = (values: readonly string[] | undefined, gone: readonly string[])
  * account's own, or every currency's of a joined one, which are picked together.
  */
 export function pressAccount(
-  ids: readonly string[],
+  ids: ReadonlyArray<string>,
   filters: TransactionFilters,
   exclude: boolean,
 ): TransactionFilters {
@@ -101,14 +109,14 @@ export function pressAccount(
 export function pressCategory(
   tag: Node,
   filters: TransactionFilters,
-  tags: readonly Node[],
+  tags: ReadonlyArray<Node>,
   exclude: boolean,
 ): TransactionFilters {
   const [key, other] = exclude
     ? (["excludeCategories", "categories"] as const)
     : (["categories", "excludeCategories"] as const);
   const conflicts = exclude
-    ? [tag.id, ...tags.filter((t) => t.parent === tag.id).map((t) => t.id)]
+    ? [tag.id, ...tags.flatMap((t) => (t.parent === tag.id ? [t.id] : []))]
     : [tag.id, ...(tag.parent === null ? [] : [tag.parent])];
   return {
     [key]: toggleCategory(tag, filters[key], tags),
@@ -118,9 +126,9 @@ export function pressCategory(
 
 /** The categories by name, each followed by its subcategories. */
 export function categoryTree<T extends Node & Pick<Tag, "title">>(
-  tags: readonly T[],
+  tags: ReadonlyArray<T>,
   locale: string,
-): T[] {
+): Array<T> {
   const byTitle = (a: T, b: T) => a.title.localeCompare(b.title, locale);
   const ids = new Set(tags.map((t) => t.id));
   return (
@@ -138,13 +146,15 @@ export function categoryTree<T extends Node & Pick<Tag, "title">>(
  * its category.
  */
 export function matchingRows<R extends Pick<ValueRow, "value" | "label" | "parent">>(
-  rows: readonly R[],
+  rows: ReadonlyArray<R>,
   query: string,
   limit = Infinity,
-): R[] {
+): Array<R> {
   const text = fold(query.trim());
-  if (!text) return rows.slice(0, limit);
-  const hits = new Set(rows.filter((r) => fold(r.label).includes(text)).map((r) => r.value));
+  if (!text) {
+    return rows.slice(0, limit);
+  }
+  const hits = new Set(rows.flatMap((r) => (fold(r.label).includes(text) ? [r.value] : [])));
   const above = new Set(rows.flatMap((r) => (hits.has(r.value) && r.parent ? [r.parent] : [])));
   return rows
     .filter(

@@ -60,7 +60,9 @@ const make = Effect.gen(function* () {
   ) =>
     Effect.gen(function* () {
       const response = yield* client.get(url, { headers: { "user-agent": "aqmoney-server" } });
-      if (response.status !== 200) return yield* Effect.fail("status");
+      if (response.status !== 200) {
+        return yield* Effect.fail("status");
+      }
       let size = 0;
       const body = yield* response.stream.pipe(
         Stream.mapEffect((chunk) => {
@@ -104,7 +106,9 @@ const make = Effect.gen(function* () {
       if (fallback !== undefined && Result.isSuccess(fallback)) {
         for (const { code } of missing) {
           const rate = fallback.success.get(code);
-          if (rate !== undefined) rates.set(code, rate);
+          if (rate !== undefined) {
+            rates.set(code, rate);
+          }
         }
       }
       const stored = yield* dictionary.storeRates(date, rates);
@@ -126,7 +130,9 @@ export const layer = Layer.effect(Rates, make);
 export const layerRefresh = Layer.effectDiscard(
   Effect.gen(function* () {
     const { ratesEvery } = yield* ServerConfig.ServerConfig;
-    if (Duration.isZero(ratesEvery)) return;
+    if (Duration.isZero(ratesEvery)) {
+      return;
+    }
     const rates = yield* Rates;
     const once = rates.refresh.pipe(
       Effect.andThen(Effect.logInfo("Exchange rates refreshed")),

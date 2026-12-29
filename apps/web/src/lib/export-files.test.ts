@@ -12,7 +12,7 @@ const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
 const accounts = d.account ?? [];
 const tags = d.tag ?? [];
 const ledger: Ledger = {
-  user: (d.user ?? [])[0]!,
+  user: (d.user ?? [])[0],
   users: d.user ?? [],
   enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,
@@ -80,7 +80,11 @@ describe("backupJson", () => {
   });
 
   it("reads back through the row parsers", () => {
-    for (const row of backup.entities.account) rowParsers.account(row);
-    for (const row of backup.entities.transaction) rowParsers.transaction(row);
+    for (const row of backup.entities.account) {
+      rowParsers.account(row);
+    }
+    for (const row of backup.entities.transaction) {
+      rowParsers.transaction(row);
+    }
   });
 });

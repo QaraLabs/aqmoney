@@ -2,31 +2,32 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
-  ArrowCounterClockwiseIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-  TrashIcon,
-  TrayIcon,
-  WarningIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+  IoAdd,
+  IoArrowUndo,
+  IoClose,
+  IoFileTray,
+  IoSearch,
+  IoTrash,
+  IoWarning,
+} from "react-icons/io5";
 import { useMemo, useState } from "react";
 
 import {
   Page,
   PageHeader,
   PageHeaderActions,
+  PageHeaderControls,
   PageHeaderTitle,
   PageToolbar,
 } from "#/components/page.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
+import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card } from "#/components/ui/card.tsx";
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -39,22 +40,21 @@ import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { TransactionSearch } from "#/features/transaction-search/index.ts";
 import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
-import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { useToday } from "#/hooks/use-today.ts";
 import { transactionsView } from "#/lib/device-preferences.ts";
 import { groupByDay } from "#/lib/day-groups.ts";
 import { firstDatedDay } from "#/lib/ledger.ts";
-import { isoDate } from "#/lib/month.ts";
-import { periodFromSearch, periodToSearch, rangeDays, type Period } from "#/lib/period.ts";
+import { periodFromSearch, periodToSearch, rangeDays } from "#/lib/period.ts";
+import type { Period } from "#/lib/period.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
 import { matchesFilters } from "#/lib/transaction-filters.ts";
 import { matchesSearch } from "#/lib/transaction-query.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import {
-  useRestoreTransaction,
-  useTransactions,
-  type Transaction,
-} from "#/shared/api/zenmoney/transactions.ts";
+import { useRestoreTransaction, useTransactions } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -79,7 +79,7 @@ export function TransactionsPage() {
   const syncNow = useSyncNow();
   return (
     // the list scrolls inside its card, so the header and filters stay in place
-    <Page scroll={false} width={useAdvanced() ? "full" : "list"}>
+    <Page scroll={false} width={useAdvanced() ? "full" : "default"}>
       {state.status === "ready" ? (
         <Ledgered ledger={state.ledger} />
       ) : (
@@ -88,7 +88,7 @@ export function TransactionsPage() {
           <Card className="min-h-0 flex-1">
             {state.status === "error" ? (
               <Alert variant="destructive">
-                <WarningIcon />
+                <IoWarning />
                 <AlertTitle>{m.region_error_title()}</AlertTitle>
                 <AlertDescription>{syncErrorMessage(state.error.code)}</AlertDescription>
                 <AlertAction>
@@ -113,7 +113,7 @@ export function TransactionsPage() {
  */
 function usePeriod() {
   const search = route.useSearch();
-  const today = isoDate(new Date());
+  const today = useToday();
   const period = periodFromSearch(search, {
     presets: TRANSACTIONS_PRESETS,
     fallback: TRANSACTIONS_DEFAULT_PERIOD,
@@ -212,7 +212,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   // the open transaction's Esc closes it first
   useHotkey(shortcuts.close, clearSelection, { enabled: selection.size > 0 && !search.open });
   // the rows as Merge was pressed, so the dialog keeps them while it closes
-  const [merging, setMerging] = useState<readonly Transaction[]>([]);
+  const [merging, setMerging] = useState<ReadonlyArray<Transaction>>([]);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const restore = useRestoreTransaction();
@@ -240,7 +240,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   />
                 }
               >
-                <XIcon />
+                <IoClose />
               </TooltipTrigger>
               <TooltipContent>{m.tx_clear_selection()}</TooltipContent>
             </Tooltip>
@@ -261,7 +261,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   clearSelection();
                 }}
               >
-                <ArrowCounterClockwiseIcon data-icon="inline-start" />
+                <IoArrowUndo data-icon="inline-start" />
                 {m.tx_restore()}
               </Button>
             ) : (
@@ -281,7 +281,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                       />
                     }
                   >
-                    <TrashIcon />
+                    <IoTrash />
                   </TooltipTrigger>
                   <TooltipContent>{m.editor_delete()}</TooltipContent>
                 </Tooltip>
@@ -322,7 +322,9 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 onPeriodChange={setPeriod}
               />
             </PageHeaderTitle>
-            <PageHeaderActions className="gap-0">
+            <PageHeaderControls>
+              {/* before the search, which would push it away as it widens */}
+              <FilterMenu filters={filters} ledger={ledger} />
               <TransactionSearch
                 value={search.q ?? ""}
                 onChange={(q) =>
@@ -332,7 +334,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   })
                 }
               />
-              <FilterMenu filters={filters} ledger={ledger} />
+            </PageHeaderControls>
+            <PageHeaderActions>
               {/* the advanced view has the form open beside it */}
               {advanced ? <ColumnsMenu /> : <NewTransactionButton />}
             </PageHeaderActions>
@@ -357,7 +360,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
           <Empty className="flex-1">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                {search.q || filtered ? <MagnifyingGlassIcon /> : <TrayIcon />}
+                {search.q || filtered ? <IoSearch /> : <IoFileTray />}
               </EmptyMedia>
               <EmptyTitle>
                 {search.q
@@ -368,15 +371,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                       ? m.tx_empty_all_title()
                       : m.tx_empty_period_title()}
               </EmptyTitle>
-              {(search.q || filtered || period !== "all") && (
-                <EmptyDescription>
-                  {search.q
-                    ? m.tx_empty_search_description()
-                    : filtered
-                      ? m.tx_empty_filters_description()
-                      : m.tx_empty_period_description()}
-                </EmptyDescription>
-              )}
             </EmptyHeader>
             <EmptyContent className="flex-row flex-wrap justify-center gap-2">
               {search.q || filtered ? (
@@ -411,7 +405,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                   }
                   nativeButton={false}
                 >
-                  <PlusIcon data-icon="inline-start" />
+                  <IoAdd data-icon="inline-start" />
                   {m.transactions_new()}
                 </Button>
               )}
@@ -476,22 +470,14 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
 
 function ListSkeleton() {
   return (
-    <div className="flex flex-col" aria-busy aria-label={m.status_loading()}>
-      {[0, 1].map((group) => (
-        <div key={group} className="flex flex-col">
-          <div className="flex h-11 items-center">
+    <div className="flex flex-col gap-6" aria-busy aria-label={m.status_loading()}>
+      {[2, 4, 3].map((rows, day) => (
+        <div key={day} className="flex flex-col">
+          <div className="flex h-11 items-center justify-between">
             <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-4 w-16" />
           </div>
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="flex h-row items-center gap-4">
-              <Skeleton className="size-chip" />
-              <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-4 w-1/3" />
-                <Skeleton className="h-3.5 w-1/4" />
-              </div>
-              <Skeleton className="h-4 w-20" />
-            </div>
-          ))}
+          <RowsSkeleton count={rows} described />
         </div>
       ))}
     </div>

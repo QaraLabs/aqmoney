@@ -1,11 +1,5 @@
-import {
-  type AnySQLiteColumn,
-  blob,
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-} from "drizzle-orm/sqlite-core";
+import { blob, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth.ts";
 

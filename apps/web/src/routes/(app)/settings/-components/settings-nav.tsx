@@ -1,48 +1,59 @@
 import {
-  ArrowsClockwiseIcon,
-  BankIcon,
-  CaretRightIcon,
-  CoinsIcon,
-  DownloadSimpleIcon,
-  KeyboardIcon,
-  LayoutIcon,
-  PaletteIcon,
-  StorefrontIcon,
-  TagIcon,
-  UserIcon,
-} from "@phosphor-icons/react";
+  IoBrowsers,
+  IoBusiness,
+  IoCash,
+  IoChevronForward,
+  IoColorPalette,
+  IoDownload,
+  IoKeypad,
+  IoPerson,
+  IoPricetag,
+  IoStorefront,
+  IoSync,
+} from "react-icons/io5";
 import { Link, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
+import { useShortcutsShown } from "#/lib/shortcuts.ts";
 import { useSession } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
+import type { IconType } from "react-icons";
 
+import { SETTINGS_ROUTES } from "../-lib/sections.ts";
 import type { SettingsSection } from "../-lib/sections.ts";
 
-// The list of Settings' sections, with the three screens of their own (categories, payees, banks)
-// among them. Beside the open section where there is room; narrower, it is the first screen of
-// Settings and a section opens over it.
+// The list of Settings' sections. Beside the open section where there is room; narrower, it is the
+// first screen of Settings and a section opens over it.
 
 export const sectionTitle: Record<SettingsSection, () => string> = {
   appearance: m.settings_appearance,
   layout: m.setup_group_layout,
   keyboard: m.settings_keyboard,
   money: m.settings_zenmoney,
+  categories: m.categories_title,
+  payees: m.payees_title,
+  banks: m.banks_title,
   sync: m.settings_sync,
   files: m.settings_section_files,
   account: m.settings_account,
 };
 
 const icons = {
-  appearance: PaletteIcon,
-  layout: LayoutIcon,
-  keyboard: KeyboardIcon,
-  money: CoinsIcon,
-  sync: ArrowsClockwiseIcon,
-  files: DownloadSimpleIcon,
-  account: UserIcon,
-} satisfies Record<SettingsSection, unknown>;
+  appearance: IoColorPalette,
+  layout: IoBrowsers,
+  keyboard: IoKeypad,
+  money: IoCash,
+  categories: IoPricetag,
+  payees: IoStorefront,
+  banks: IoBusiness,
+  sync: IoSync,
+  files: IoDownload,
+  account: IoPerson,
+} satisfies Record<SettingsSection, IconType>;
+
+const isRoute = (id: SettingsSection): id is (typeof SETTINGS_ROUTES)[number] =>
+  SETTINGS_ROUTES.some((route) => route === id);
 
 export function SettingsNav({
   open,
@@ -54,53 +65,17 @@ export function SettingsNav({
 }) {
   const { accounts } = useSearch({ strict: false });
   const demo = useSession() === "demo";
-  const section = (id: SettingsSection) => ({
-    id,
-    label: sectionTitle[id](),
-    icon: icons[id],
-    link: <Link to="/settings" search={{ accounts, section: id }} />,
-    page: false,
-  });
-  const groups = [
+  const shortcuts = useShortcutsShown();
+  const groups: Array<{ title: string; sections: Array<SettingsSection> }> = [
     {
       title: m.settings_group_app(),
-      items: [section("appearance"), section("layout"), section("keyboard")],
+      sections: ["appearance", "layout", ...(shortcuts ? (["keyboard"] as const) : [])],
     },
     {
       title: m.settings_group_money(),
-      items: [
-        section("money"),
-        {
-          id: "categories",
-          label: m.categories_title(),
-          icon: TagIcon,
-          link: <Link to="/settings/categories" search={{ accounts }} />,
-          page: true,
-        },
-        {
-          id: "payees",
-          label: m.payees_title(),
-          icon: StorefrontIcon,
-          link: <Link to="/settings/payees" search={{ accounts }} />,
-          page: true,
-        },
-        ...(demo
-          ? []
-          : [
-              {
-                id: "banks",
-                label: m.banks_title(),
-                icon: BankIcon,
-                link: <Link to="/settings/banks" search={{ accounts }} />,
-                page: true,
-              },
-            ]),
-      ],
+      sections: ["money", "categories", "payees", ...(demo ? [] : (["banks"] as const))],
     },
-    {
-      title: m.settings_section_data(),
-      items: [section("sync"), section("files"), section("account")],
-    },
+    { title: m.settings_section_data(), sections: ["sync", "files", "account"] },
   ];
   return (
     <nav
@@ -110,28 +85,37 @@ export function SettingsNav({
         chosen && "@max-2xl:hidden",
       )}
     >
-      {groups.map(({ title, items }) => (
+      {groups.map(({ title, sections }) => (
         <div key={title} className="flex flex-col gap-0.5">
           <span className="px-3 py-1.5 type-label text-muted-foreground">{title}</span>
-          {items.map(({ id, label, icon: Icon, link, page }) => (
-            <Button
-              key={id}
-              variant="quiet"
-              // narrow, nothing is open yet, so nothing is marked
-              className="w-full justify-start gap-3 @2xl:data-active:bg-surface-raised @2xl:data-active:text-foreground"
-              data-active={id === open || undefined}
-              aria-current={chosen && id === open ? "page" : undefined}
-              nativeButton={false}
-              render={link}
-            >
-              <Icon data-icon="inline-start" className="size-5" />
-              <span className="truncate">{label}</span>
-              <CaretRightIcon
-                data-icon="inline-end"
-                className={cn("ml-auto text-faint", !page && "@2xl:hidden")}
-              />
-            </Button>
-          ))}
+          {sections.map((id) => {
+            const Icon = icons[id];
+            return (
+              <Button
+                key={id}
+                variant="quiet"
+                // narrow, nothing is open yet, so nothing is marked
+                className="w-full justify-start gap-3 @2xl:data-active:bg-surface-raised @2xl:data-active:text-foreground"
+                data-active={id === open || undefined}
+                aria-current={chosen && id === open ? "page" : undefined}
+                nativeButton={false}
+                render={
+                  isRoute(id) ? (
+                    <Link to={`/settings/${id}`} search={{ accounts }} />
+                  ) : (
+                    <Link to="/settings" search={{ accounts, section: id }} />
+                  )
+                }
+              >
+                <Icon data-icon="inline-start" className="size-5" />
+                <span className="truncate">{sectionTitle[id]()}</span>
+                <IoChevronForward
+                  data-icon="inline-end"
+                  className="ml-auto text-faint @2xl:hidden"
+                />
+              </Button>
+            );
+          })}
         </div>
       ))}
     </nav>

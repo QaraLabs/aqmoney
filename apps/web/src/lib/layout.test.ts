@@ -8,8 +8,8 @@ describe("layout", () => {
   });
 
   it("keeps the designed phone bar until the reader reorders the menu", () => {
-    expect(phoneBar([])).toEqual(["overview", "transactions", "savings"]);
-    expect(phoneBar(["trends"])).toEqual(["trends", "overview", "transactions"]);
+    expect(phoneBar([])).toEqual(["overview", "transactions", "networth"]);
+    expect(phoneBar(["analytics"])).toEqual(["analytics", "overview", "transactions"]);
   });
 
   it("moves an item one step and stops at the ends", () => {

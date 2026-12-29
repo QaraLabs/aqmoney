@@ -8,6 +8,7 @@
 // ffmpeg: <video-dir>/<name>.mp4 (h264, yuv420p) and outro.png at the outro's hold.
 // With --probe it renders only those seconds to probe/<t>.png and tiles them into sheet.png.
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdirSync, rmSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
@@ -33,9 +34,9 @@ function ffmpeg(ffArgs, input) {
   const child = spawn("ffmpeg", ["-loglevel", "error", "-y", ...ffArgs], {
     stdio: [input ? "pipe" : "ignore", "inherit", "inherit"],
   });
-  const done = new Promise((ok, fail) =>
-    child.on("exit", (code) => (code === 0 ? ok() : fail(new Error(`ffmpeg exited ${code}`)))),
-  );
+  const done = new Promise((ok, fail) => {
+    child.on("exit", (code) => (code === 0 ? ok() : fail(new Error(`ffmpeg exited ${code}`))));
+  });
   return { stdin: child.stdin, done };
 }
 
@@ -114,8 +115,12 @@ try {
     const started = Date.now();
     for (let f = 0; f < frames; f++) {
       const png = await shot(f / FPS);
-      if (!stdin.write(png)) await new Promise((ok) => stdin.once("drain", ok));
-      if (f % FPS === 0) process.stdout.write(`\r${(f / FPS).toFixed(0)}/${duration.toFixed(1)} s`);
+      if (!stdin.write(png)) {
+        await once(stdin, "drain");
+      }
+      if (f % FPS === 0) {
+        process.stdout.write(`\r${(f / FPS).toFixed(0)}/${duration.toFixed(1)} s`);
+      }
     }
     stdin.end();
     await done;

@@ -3,6 +3,7 @@ import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
 import { periodSearchSchema } from "#/lib/period.ts";
+import { optionalParam } from "#/lib/search-param.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { SETTINGS_SECTIONS } from "./-lib/sections.ts";
@@ -13,7 +14,7 @@ import { SettingsPage } from "./-components/settings-page.tsx";
 export const Route = createFileRoute("/(app)/settings/")({
   validateSearch: z.object({
     ...periodSearchSchema,
-    section: z.catch(z.optional(z.enum(SETTINGS_SECTIONS)), undefined),
+    section: optionalParam(z.enum(SETTINGS_SECTIONS)),
   }),
   head: () => ({ meta: [{ title: documentTitle(m.nav_settings()) }] }),
   component: SettingsPage,

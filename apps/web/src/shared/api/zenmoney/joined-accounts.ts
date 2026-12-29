@@ -3,7 +3,8 @@
 // "Super Card - USD". The app shows them as one account. A name is the one thing every server stores and every client
 // shows, so the link follows the reader to their other devices, with ZenMoney as with an AqMoney server, and reads
 // well in ZenMoney's own apps. An account renamed there so that it no longer fits stands on its own again.
-import { accountGroup, type Account } from "./accounts";
+import { accountGroup } from "./accounts";
+import type { Account } from "./accounts";
 
 const SEPARATOR = " - ";
 
@@ -11,7 +12,7 @@ export interface JoinedAccount {
   /** The account in the main currency, whose name, icon and settings are the whole's. */
   readonly main: Account;
   /** One per currency: the main one, then the others by title. */
-  readonly accounts: readonly Account[];
+  readonly accounts: ReadonlyArray<Account>;
 }
 
 /** Every joined account by the id of each account in it; an account on its own is not here. */
@@ -35,7 +36,7 @@ const fits = (main: Account, a: Account): boolean =>
 /** Reads the joined accounts out of the names. */
 export function joinAccounts(accounts: Iterable<Account>): JoinedAccounts {
   const all = [...accounts].sort((a, b) => a.title.localeCompare(b.title));
-  const others = new Map<Account, Account[]>();
+  const others = new Map<Account, Array<Account>>();
   for (const a of all) {
     // Keep cards linked when their currency names were saved with the original separator.
     const title = /^(.+) [-·] [A-Z]{3,5}$/.exec(a.title)?.[1];
@@ -44,21 +45,27 @@ export function joinAccounts(accounts: Iterable<Account>): JoinedAccounts {
       title === undefined
         ? undefined
         : all.find((m) => m.title === title && m.role === a.role && fits(m, a));
-    if (!main) continue;
+    if (!main) {
+      continue;
+    }
     const sides = others.get(main) ?? [];
     // a second account in the same currency stays on its own
-    if (!sides.some((side) => side.instrument === a.instrument)) others.set(main, [...sides, a]);
+    if (!sides.some((side) => side.instrument === a.instrument)) {
+      others.set(main, [...sides, a]);
+    }
   }
   const joined = new Map<string, JoinedAccount>();
   for (const [main, sides] of others) {
     const whole = { main, accounts: [main, ...sides] };
-    for (const a of whole.accounts) joined.set(a.id, whole);
+    for (const a of whole.accounts) {
+      joined.set(a.id, whole);
+    }
   }
   return joined;
 }
 
 /** The accounts `account` stands for: every currency of a joined one, else itself. */
-export const sidesOf = (account: Account, joined: JoinedAccounts): readonly Account[] =>
+export const sidesOf = (account: Account, joined: JoinedAccounts): ReadonlyArray<Account> =>
   joined.get(account.id)?.accounts ?? [account];
 
 /** The account the reader sees for this one: a joined one's main account, else itself. */
@@ -76,16 +83,16 @@ export function shownTitle(
 
 /** The accounts as the reader sees them, a joined one once. */
 export const shownAccounts = (
-  accounts: readonly Account[],
+  accounts: ReadonlyArray<Account>,
   joined: JoinedAccounts,
-): readonly Account[] => accounts.filter((a) => shownAccount(a, joined) === a);
+): ReadonlyArray<Account> => accounts.filter((a) => shownAccount(a, joined) === a);
 
 /** The accounts that can be joined to `main`: those already with it, and ones on their own in another currency. */
 export const joinCandidates = (
   main: Account,
   accounts: Iterable<Account>,
   joined: JoinedAccounts,
-): Account[] =>
+): Array<Account> =>
   [...accounts].filter((a) => {
     const whole = joined.get(a.id);
     return fits(main, a) && (whole === undefined || whole.main.id === main.id);
@@ -98,10 +105,10 @@ export const joinCandidates = (
  */
 export function joinedRows(
   edited: Account,
-  before: readonly Account[],
-  picked: readonly Account[],
+  before: ReadonlyArray<Account>,
+  picked: ReadonlyArray<Account>,
   codeOf: (account: Account) => string,
-): Account[] {
+): Array<Account> {
   const rows = [
     ...picked.map((a) => ({
       ...a,
@@ -112,9 +119,11 @@ export function joinedRows(
       archive: edited.archive,
       role: edited.role,
     })),
-    ...before
-      .filter((a) => a.id !== edited.id && !picked.some((p) => p.id === a.id))
-      .map((a) => ({ ...a, title: `${edited.title} ${codeOf(a)}` })),
+    ...before.flatMap((a) =>
+      a.id !== edited.id && !picked.some((p) => p.id === a.id)
+        ? [{ ...a, title: `${edited.title} ${codeOf(a)}` }]
+        : [],
+    ),
   ];
   return [edited, ...rows];
 }

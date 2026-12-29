@@ -6,8 +6,8 @@ behaviour. This page covers how those rules are implemented in `apps/web`.
 ## Primitives
 
 Controls come from [`components/ui`](../../apps/web/src/components/ui) (shadcn/ui on Base UI,
-`base-maia` style, preset `bbWTBFw`: Inter, Phosphor icons) and direct extensions. Those exports
-own their look.
+`base-maia` style, preset `bbWTBFw`: Inter, with Ionicons in place of its Phosphor icons) and direct
+extensions. Those exports own their look.
 
 - Pick a `variant` or `size`; do not restyle a primitive with `className`. If none fits and the
   look is generic, add a variant to the component; a look that belongs to one feature stays in
@@ -41,7 +41,7 @@ Style with Tailwind classes in the component that renders the element.
 
 - Components are small compound slots. Each slot owns its classes, accepts `className`, spreads
   the remaining props, and merges classes with `cn`. Variants and density are props on the root
-  (such as `density="compact"` on `Row` or `layout="rows"` on `StatGroup`).
+  (such as `density="compact"` on `Row`).
 - Prefer children for visible content. Keep navigation at the call site — interactive components
   accept a `render` prop via Base UI's `useRender` (such as `<Row render={<Link to="…" />}>`)
   rather than taking route paths or importing router primitives.
@@ -53,16 +53,18 @@ Style with Tailwind classes in the component that renders the element.
 
 ## Icons and artwork
 
-- UI icons come from `@phosphor-icons/react`, regular weight, filled for
-  the active rail item.
-- Bank logos and category icons are ZenMoney's, and none is copied into this repository: the
-  submodules `contrib/banks` ([zenmoney/banks](https://github.com/zenmoney/banks): logos,
-  `<name>_<company id>-<cc>/icon.svg`) and `contrib/zerro`
-  ([Zerro](https://github.com/ardov/zerro): category icons, which ZenMoney does not publish) pin
-  them. [`lib/bank-logo.ts`](../../apps/web/src/lib/bank-logo.ts) and
-  [`lib/category-icon.ts`](../../apps/web/src/lib/category-icon.ts) glob them. They are rendered
-  through [`AccountGlyph`](../../apps/web/src/components/account-glyph.tsx) and
-  [`CategoryGlyph`](../../apps/web/src/components/category-glyph.tsx).
+- Icons come from `react-icons/io5` (Ionicons), the filled drawing (`IoCard`, not `IoCardOutline`).
+  The few it has no filled drawing of are in
+  [`components/icons.tsx`](../../apps/web/src/components/icons.tsx). The shadcn CLI does not know
+  this set: a primitive it adds comes with Phosphor imports, to be swapped by hand.
+- A category stores ZenMoney's icon id. [`lib/category-icon.ts`](../../apps/web/src/lib/category-icon.ts)
+  maps every id to a glyph of our set, drawn through
+  [`CategoryGlyph`](../../apps/web/src/components/category-glyph.tsx); the editor offers one id per
+  glyph and saves the id, so ZenMoney's apps show their own drawing of it.
+- Bank logos are ZenMoney's and none is copied into this repository: the submodule `contrib/banks`
+  ([zenmoney/banks](https://github.com/zenmoney/banks), `<name>_<company id>-<cc>/icon.svg`) pins
+  them, [`lib/bank-logo.ts`](../../apps/web/src/lib/bank-logo.ts) globs them, and
+  [`AccountGlyph`](../../apps/web/src/components/account-glyph.tsx) draws them.
 - ZenMoney has no artwork for payees. A payee's logo is its website's icon from Google's favicon
   service, rendered through
   [`MerchantGlyph` and `MerchantLogo`](../../apps/web/src/components/merchant-glyph.tsx); the

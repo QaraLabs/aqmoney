@@ -5,6 +5,7 @@ import { documentTitle } from "#/lib/document-title.ts";
 import { isoDate } from "#/lib/month.ts";
 import { periodFromSearch, periodSearchSchema } from "#/lib/period.ts";
 import { periodLabel } from "#/lib/period-label.ts";
+import { optionalParam } from "#/lib/search-param.ts";
 import { pickFilters, transactionFiltersSchema } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 import { getLocale } from "#/shared/i18n/runtime.js";
@@ -21,29 +22,32 @@ import {
 // (`lib/transaction-filters.ts`), the search text, whether deleted rows are shown and the
 // open transaction ("new" for a new one, `copy` to start from another).
 //
-// Planned operations are in Plans: an older link to one (`planned`, `plan`, `record`) lands there.
+// Planned operations are in Schedule: an older link to one (`planned`, `plan`, `record`) lands there.
 export const Route = createFileRoute("/(app)/transactions/")({
   validateSearch: z.object({
     ...periodSearchSchema,
     ...transactionFiltersSchema,
-    q: z.catch(z.optional(z.string()), undefined),
-    open: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
-    copy: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+    q: optionalParam(z.string()),
+    open: optionalParam(z.string().check(z.minLength(1))),
+    copy: optionalParam(z.string().check(z.minLength(1))),
     // with `open=new`, the kind the new transaction starts as (the install's Add expense and Add income shortcuts)
-    kind: z.catch(z.optional(z.enum(["expense", "income"])), undefined),
+    kind: optionalParam(z.enum(["expense", "income"])),
     // deleted rows in the list too (`deleted=true`), struck through and in no total
-    deleted: z.catch(z.optional(z.boolean()), undefined),
-    planned: z.catch(z.optional(z.string()), undefined),
-    record: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
-    plan: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+    deleted: optionalParam(z.boolean()),
+    planned: optionalParam(z.string()),
+    record: optionalParam(z.string().check(z.minLength(1))),
+    plan: optionalParam(z.string().check(z.minLength(1))),
   }),
   beforeLoad: ({ search }) => {
     const { planned, plan, record } = search;
-    if ((planned ?? plan ?? record) === undefined) return;
-    throw redirect({
-      to: "/plan",
-      search: { ...pickFilters(search), view: "schedule", plan, record },
+    if ((planned ?? plan ?? record) === undefined) {
+      return;
+    }
+    redirect({
+      to: "/schedule",
+      search: { ...pickFilters(search), plan, record },
       replace: true,
+      throw: true,
     });
   },
   head: ({ match: { search } }) => {

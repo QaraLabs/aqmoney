@@ -61,9 +61,11 @@ export function shiftMonth(month: Month, count: number): Month {
 }
 
 /** The months `first`..`last`, oldest first. */
-export function monthsBetween(first: Month, last: Month): Month[] {
-  const out: Month[] = [];
-  for (let m = first; m <= last; m = shiftMonth(m, 1)) out.push(m);
+export function monthsBetween(first: Month, last: Month): Array<Month> {
+  const out: Array<Month> = [];
+  for (let m = first; m <= last; m = shiftMonth(m, 1)) {
+    out.push(m);
+  }
   return out;
 }
 
@@ -99,7 +101,7 @@ function firstDay(month: Month, startDay: number): string {
 }
 
 /** The dates of a month as a filter takes them: inclusive `from`, exclusive `to`. */
-export function monthRange(month: Month, startDay = 1): { from: string; to: string } {
+export function monthRange(month: Month, startDay = 1) {
   return { from: firstDay(month, startDay), to: firstDay(shiftMonth(month, 1), startDay) };
 }
 

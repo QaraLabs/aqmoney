@@ -1,4 +1,4 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
@@ -22,7 +22,7 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { aqmoneyErrorMessage } from "../../-lib/error-message.ts";
 
-class Unreachable extends Error {}
+class UnreachableError extends Error {}
 
 // Sign in to the reader's own AqMoney server: its address, then that server's own page. The address
 // is asked whether it answers first, so a typo shows here and not as the browser's error page.
@@ -30,7 +30,9 @@ export function OwnServerSignIn() {
   const saved = useSelector(ownServer.atom);
   const go = useMutation({
     mutationFn: async ({ server, page }: { server: string; page: "login" | "create" }) => {
-      if (!(await serverAnswers(server))) throw new Unreachable();
+      if (!(await serverAnswers(server))) {
+        throw new UnreachableError();
+      }
       ownServer.set(server);
       await goToServer({ server, page });
     },
@@ -41,7 +43,9 @@ export function OwnServerSignIn() {
     onSubmit: async ({ value, meta }) => {
       const server = parseServerAddress(value.server);
       // a failure shows below the form
-      if (server) await go.mutateAsync({ server, page: meta.page }).catch(() => {});
+      if (server) {
+        await go.mutateAsync({ server, page: meta.page }).catch(() => {});
+      }
     },
   });
 
@@ -92,10 +96,10 @@ export function OwnServerSignIn() {
         </form.Field>
         {go.error && (
           <Alert variant="destructive" role="alert">
-            <WarningIcon />
+            <IoWarning />
             <AlertTitle>{m.connect_failed()}</AlertTitle>
             <AlertDescription>
-              {go.error instanceof Unreachable
+              {go.error instanceof UnreachableError
                 ? m.connect_server_unreachable({ origin: location.origin })
                 : aqmoneyErrorMessage(go.error)}
             </AlertDescription>

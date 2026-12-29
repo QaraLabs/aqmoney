@@ -12,7 +12,9 @@ type DateFormat = Pick<Intl.DateTimeFormat, "format" | "formatRange">;
 
 /** A date formatter. English dates read day first, as the British write them. */
 export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): DateFormat {
-  if (missingKazakh(locale)) return kazakhDateFormat(options);
+  if (missingKazakh(locale)) {
+    return kazakhDateFormat(options);
+  }
   return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, options);
 }
 
@@ -58,12 +60,17 @@ export function kazakhDateFormat(options: Intl.DateTimeFormatOptions): DateForma
 
   const format = (value: Date | number = Date.now()) => {
     const p = parts(value);
-    if (month === undefined) return timeStyle === undefined ? weekdayName(p) : p.time;
+    if (month === undefined) {
+      return timeStyle === undefined ? weekdayName(p) : p.time;
+    }
     let text = withYear(p, dayMonth(p));
     // a month standing alone is capitalised
-    if (!has.day && !has.year && month === "long")
+    if (!has.day && !has.year && month === "long") {
       text = text.charAt(0).toLocaleUpperCase("kk") + text.slice(1);
-    if (has.weekday) text += `, ${weekdayName(p)}`;
+    }
+    if (has.weekday) {
+      text += `, ${weekdayName(p)}`;
+    }
     return timeStyle === undefined ? text : `${text}, ${p.time}`;
   };
 
@@ -72,10 +79,18 @@ export function kazakhDateFormat(options: Intl.DateTimeFormatOptions): DateForma
     formatRange(from: Date | number | bigint, to: Date | number | bigint) {
       const [a, b] = [parts(Number(from)), parts(Number(to))];
       const first = format(Number(from));
-      if (first === format(Number(to))) return first;
-      if (!has.day && !has.year) return `${monthName(a)} - ${monthName(b)}`;
-      if (a.year !== b.year) return `${a.year} ж. ${dayMonth(a)} – ${b.year} ж. ${dayMonth(b)}`;
-      if (a.month === b.month) return withYear(a, `${a.day}–${b.day} ${monthName(a)}`);
+      if (first === format(Number(to))) {
+        return first;
+      }
+      if (!has.day && !has.year) {
+        return `${monthName(a)} - ${monthName(b)}`;
+      }
+      if (a.year !== b.year) {
+        return `${a.year} ж. ${dayMonth(a)} – ${b.year} ж. ${dayMonth(b)}`;
+      }
+      if (a.month === b.month) {
+        return withYear(a, `${a.day}–${b.day} ${monthName(a)}`);
+      }
       return withYear(a, `${dayMonth(a)} – ${dayMonth(b)}`);
     },
   };
@@ -85,7 +100,9 @@ type RelativeFormat = Pick<Intl.RelativeTimeFormat, "format">;
 
 /** "3 minutes ago", "yesterday". */
 export function relativeFormat(locale: string): RelativeFormat {
-  if (missingKazakh(locale)) return kazakhRelativeFormat;
+  if (missingKazakh(locale)) {
+    return kazakhRelativeFormat;
+  }
   return new Intl.RelativeTimeFormat(locale === "en" ? "en-GB" : locale, { numeric: "auto" });
 }
 
@@ -95,18 +112,21 @@ const UNITS: Partial<Record<Intl.RelativeTimeFormatUnit, [past: string, future: 
   hour: ["сағат", "сағаттан"],
   day: ["күн", "күннен"],
 };
-const DAYS: Record<number, string> = {
-  [-2]: "алдыңгүні",
-  [-1]: "кеше",
-  0: "бүгін",
-  1: "ертең",
-  2: "бүрсігүні",
-};
+const DAYS = new Map([
+  [-2, "алдыңгүні"],
+  [-1, "кеше"],
+  [0, "бүгін"],
+  [1, "ертең"],
+  [2, "бүрсігүні"],
+]);
 
 export const kazakhRelativeFormat: RelativeFormat = {
   format(value, unit) {
-    const named = unit === "day" ? DAYS[value] : unit === "second" && value === 0 ? "қазір" : null;
-    if (named) return named;
+    const named =
+      unit === "day" ? DAYS.get(value) : unit === "second" && value === 0 ? "қазір" : null;
+    if (named) {
+      return named;
+    }
     const [past, future] = UNITS[unit] ?? [unit, unit];
     return value < 0 ? `${-value} ${past} бұрын` : `${value} ${future} кейін`;
   },

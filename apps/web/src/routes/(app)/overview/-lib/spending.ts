@@ -1,4 +1,5 @@
-import { creditPayment, type AnalyticsContext } from "#/lib/breakdown.ts";
+import { creditPayment } from "#/lib/breakdown.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
 import { categoryOf, flowOf, movementOf } from "#/lib/ledger.ts";
 import {
   averageMoney,
@@ -8,12 +9,13 @@ import {
   negate,
   sumMoney,
   transactionLegs,
-  type InstrumentId,
-  type Money,
 } from "#/lib/money.ts";
-import { monthRange, type Month } from "#/lib/month.ts";
+import type { InstrumentId, Money } from "#/lib/money.ts";
+import { monthRange } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
 import { convertAt, eachDay, shiftDate } from "#/lib/rates.ts";
-import { GLOBAL_BUDGET_TAG, type Budget } from "#/shared/api/zenmoney/budgets.ts";
+import { GLOBAL_BUDGET_TAG } from "#/shared/api/zenmoney/budgets.ts";
+import type { Budget } from "#/shared/api/zenmoney/budgets.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -33,18 +35,20 @@ export interface SpendingDay {
 
 /** Every day of `month` up to `through` (inclusive, when it falls inside the month), in `ctx.rates.base`. */
 export function spendingByDay(
-  transactions: readonly Transaction[],
+  transactions: ReadonlyArray<Transaction>,
   month: Month,
   ctx: AnalyticsContext,
   through?: string,
   withRepayments = false,
-): SpendingDay[] {
+): Array<SpendingDay> {
   const { from, to } = monthRange(month, ctx.monthStartDay);
   const last = through !== undefined && through < to ? through : shiftDate(to, -1);
   const base = ctx.rates.base;
-  const byDate = new Map<string, Money[]>();
+  const byDate = new Map<string, Array<Money>>();
   for (const t of transactions) {
-    if (t.date < from || t.date > last) continue;
+    if (t.date < from || t.date > last) {
+      continue;
+    }
     const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
     const amount =
       flow?.side === "expense"
@@ -52,7 +56,9 @@ export function spendingByDay(
         : flow === null && withRepayments
           ? creditPayment(t, ctx)?.money
           : undefined;
-    if (amount) byDate.set(t.date, [...(byDate.get(t.date) ?? []), amount]);
+    if (amount) {
+      byDate.set(t.date, [...(byDate.get(t.date) ?? []), amount]);
+    }
   }
   let running: Money = { units: 0, instrument: base };
   return eachDay(from, last).map((date, i) => {
@@ -68,10 +74,13 @@ export function spendingByDay(
  * longest month; no lines, no days.
  */
 export function averageSpending(
-  lines: readonly (readonly SpendingDay[])[],
+  lines: ReadonlyArray<ReadonlyArray<SpendingDay>>,
   instrument: InstrumentId,
-): SpendingDay[] {
-  const longest = lines.reduce<readonly SpendingDay[]>((a, l) => (l.length > a.length ? l : a), []);
+): Array<SpendingDay> {
+  const longest = lines.reduce<ReadonlyArray<SpendingDay>>(
+    (a, l) => (l.length > a.length ? l : a),
+    [],
+  );
   const zero: Money = { units: 0, instrument };
   return longest.map(({ day, date }, i) => ({
     day,
@@ -112,29 +121,36 @@ export interface PlannedDay {
  * Savings moves count as saved. Plans can also reserve cash for credit repayments.
  */
 export function plannedByDay(
-  markers: readonly ReminderMarker[],
+  markers: ReadonlyArray<ReminderMarker>,
   month: Month,
   ctx: AnalyticsContext,
   from: string,
   spent: Money,
-  transactions: readonly Transaction[],
-  budgets: readonly Budget[] = [],
+  transactions: ReadonlyArray<Transaction>,
+  budgets: ReadonlyArray<Budget> = [],
   withRepayments = false,
-): PlannedDay[] {
+): Array<PlannedDay> {
   const range = monthRange(month, ctx.monthStartDay);
   const first = from > range.from ? from : range.from;
   const last = shiftDate(range.to, -1);
-  if (first > last) return [];
+  if (first > last) {
+    return [];
+  }
   const base = ctx.rates.base;
   const zero: Money = { units: 0, instrument: base };
-  const byDate = new Map<string, { expenses: Money[]; income: Money[]; saved: Money[] }>();
-  const recorded = new Set(transactions.filter((t) => !t.deleted).map((t) => t.reminderMarker));
+  const byDate = new Map<
+    string,
+    { expenses: Array<Money>; income: Array<Money>; saved: Array<Money> }
+  >();
+  const recorded = new Set(transactions.flatMap((t) => (!t.deleted ? [t.reminderMarker] : [])));
   const upcoming = [
     ...markers.filter((m) => m.state === "planned" && m.date >= range.from && !recorded.has(m.id)),
     ...transactions.filter((t) => !t.deleted && t.date > from && t.date >= first),
-  ]
-    .filter((operation) => operation.date <= last)
-    .map((operation) => (operation.date < first ? { ...operation, date: first } : operation));
+  ].flatMap((operation) =>
+    operation.date <= last
+      ? [operation.date < first ? { ...operation, date: first } : operation]
+      : [],
+  );
   const budgetLeft = remainingBudget(
     budgets,
     [...transactions.filter((t) => t.date <= from), ...upcoming],
@@ -158,11 +174,17 @@ export function plannedByDay(
       continue;
     }
     const repayment = withRepayments ? creditPayment(operation, ctx) : null;
-    if (repayment) day.expenses.push(repayment.money);
+    if (repayment) {
+      day.expenses.push(repayment.money);
+    }
     const movement = movementOf(operation, ctx.accountsById);
     const legs = transactionLegs(operation);
-    if (movement === "to-savings") day.saved.push(convert(legs.income));
-    if (movement === "from-savings") day.saved.push(convert(negate(legs.outcome)));
+    if (movement === "to-savings") {
+      day.saved.push(convert(legs.income));
+    }
+    if (movement === "from-savings") {
+      day.saved.push(convert(negate(legs.outcome)));
+    }
   }
   let total = spent;
   let income = zero;
@@ -185,24 +207,40 @@ export function plannedByDay(
   });
 }
 
-/** A typed expense budget covers already recorded and known upcoming expenses in its category. */
+/**
+ * What typed expense budgets still hold: one covers the recorded and known upcoming expenses in its
+ * category, and on a category with subcategories it covers theirs too, together with their own
+ * budgets, as its row in Budget counts it.
+ */
 function remainingBudget(
-  budgets: readonly Budget[],
-  operations: readonly (Transaction | ReminderMarker)[],
+  budgets: ReadonlyArray<Budget>,
+  operations: ReadonlyArray<Transaction | ReminderMarker>,
   range: { from: string; to: string },
   ctx: AnalyticsContext,
 ): Money {
   const base = ctx.rates.base;
   const zero = money(0, base);
   const entered = budgets.filter((b) => b.outcomeLock && b.outcome > 0);
-  if (entered.length === 0) return zero;
+  if (entered.length === 0) {
+    return zero;
+  }
 
+  const limited = new Set(entered.map((b) => b.tag));
+  /** The category whose budget covers this one: its parent's, when that has one. */
+  const coveredBy = (tag: string | null) => {
+    const parent = tag === null ? null : (ctx.tagsById.get(tag)?.parent ?? null);
+    return parent !== null && limited.has(parent) ? parent : tag;
+  };
   const byCategory = new Map<string | null, Money>();
   for (const operation of operations) {
-    if (operation.date < range.from || operation.date >= range.to) continue;
+    if (operation.date < range.from || operation.date >= range.to) {
+      continue;
+    }
     const flow = flowOf(operation, ctx.accountsById, ctx.tagsById);
-    if (flow?.side !== "expense") continue;
-    const category = categoryOf(operation, ctx.tagsById)?.id ?? null;
+    if (flow?.side !== "expense") {
+      continue;
+    }
+    const category = coveredBy(categoryOf(operation, ctx.tagsById)?.id ?? null);
     const amount = convertAt(flow.amount, operation.date, ctx.rates).money;
     byCategory.set(category, sumMoney(base, [byCategory.get(category) ?? zero, amount]));
   }
@@ -212,14 +250,23 @@ function remainingBudget(
     const difference = subtractMoney(budget, covered);
     return difference.units > 0 ? difference : zero;
   };
+  const limits = new Map<string | null, Money>();
+  for (const b of entered) {
+    if (b.tag !== GLOBAL_BUDGET_TAG) {
+      const category = coveredBy(b.tag);
+      limits.set(category, sumMoney(base, [limits.get(category) ?? zero, limit(b)]));
+    }
+  }
   const categoryLeft = sumMoney(
     base,
-    entered
-      .filter((b) => b.tag !== GLOBAL_BUDGET_TAG)
-      .map((b) => positiveDifference(limit(b), byCategory.get(b.tag) ?? zero)),
+    [...limits].map(([category, held]) =>
+      positiveDifference(held, byCategory.get(category) ?? zero),
+    ),
   );
   const global = entered.find((b) => b.tag === GLOBAL_BUDGET_TAG);
-  if (!global) return categoryLeft;
+  if (!global) {
+    return categoryLeft;
+  }
   const covered = sumMoney(base, [sumMoney(base, byCategory.values()), categoryLeft]);
   return sumMoney(base, [categoryLeft, positiveDifference(limit(global), covered)]);
 }

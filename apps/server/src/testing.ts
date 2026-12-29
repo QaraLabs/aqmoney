@@ -122,7 +122,7 @@ export const loadProbes = Effect.fn("testing.loadProbes")(function* (
   );
 });
 
-export const probeUser = 1000001;
+export const probeUser = 1_000_001;
 const probeAuthUser = "probe-user";
 export const probeToken = "the-recorded-token";
 
@@ -172,18 +172,24 @@ export const layerProbeAuth = Layer.succeed(
 
 /** Sends a recording's request to the server the HttpClient reaches. */
 export const sendProbe = Effect.fn("testing.sendProbe")(function* (probe: Probe) {
-  const headers = {
-    ...(probe.contentType === null ? {} : { "content-type": probe.contentType }),
-    ...(probe.method === "OPTIONS"
-      ? {
-          origin: "http://localhost",
-          "access-control-request-method": "POST",
-          "access-control-request-headers": probe.headers["Access-Control-Allow-Headers"] ?? "",
-        }
-      : {}),
-    ...(probe.auth === "test" ? { authorization: `Bearer ${probeToken}` } : {}),
-    ...(probe.auth === "invalid" ? { authorization: "Bearer not-a-real-token" } : {}),
-  };
+  const headers = new Map<string, string>();
+  if (probe.contentType !== null) {
+    headers.set("content-type", probe.contentType);
+  }
+  if (probe.method === "OPTIONS") {
+    headers.set("origin", "http://localhost");
+    headers.set("access-control-request-method", "POST");
+    headers.set(
+      "access-control-request-headers",
+      probe.headers["Access-Control-Allow-Headers"] ?? "",
+    );
+  }
+  if (probe.auth === "test") {
+    headers.set("authorization", `Bearer ${probeToken}`);
+  }
+  if (probe.auth === "invalid") {
+    headers.set("authorization", "Bearer not-a-real-token");
+  }
   const request = HttpClientRequest.make(probe.method)(probe.path, { headers });
   const text = typeof probe.body === "string" ? probe.body : Json.stringify(probe.body);
   const response = yield* HttpClient.execute(

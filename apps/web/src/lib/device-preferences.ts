@@ -3,7 +3,7 @@ import { createAtom } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
 import { HOME_PAGES } from "#/lib/boot.ts";
-import { DEFAULT_HIDDEN, type BlockPage } from "#/lib/layout.ts";
+import type { BlockPage } from "#/lib/layout.ts";
 import { CURRENCY_FORMATS } from "#/lib/money.ts";
 import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 
@@ -17,8 +17,8 @@ const PREFIX = "qaramoney-";
 /** A choice as the settings sync sees it (shared/settings-sync), whatever its type. */
 export interface PersistedAtom {
   readonly atom: { subscribe(listener: () => void): { unsubscribe(): void } };
-  /** The value stored on this device; undefined when it was never chosen. */
-  readonly stored: () => unknown;
+  /** The value stored on this device, as JSON; undefined when it was never chosen. */
+  readonly stored: () => string | undefined;
   /** Takes a value from elsewhere, if it fits. */
   readonly adopt: (value: unknown) => void;
 }
@@ -29,7 +29,9 @@ function persistedAtom<T>(key: string, schema: z.ZodMiniType<T>, fallback: T) {
     try {
       const raw = localStorage.getItem(PREFIX + key);
       const parsed = raw === null ? null : schema.safeParse(JSON.parse(raw));
-      if (parsed?.success) initial = parsed.data;
+      if (parsed?.success) {
+        initial = parsed.data;
+      }
     } catch {
       // unreadable or blocked: keep the fallback
     }
@@ -45,14 +47,16 @@ function persistedAtom<T>(key: string, schema: z.ZodMiniType<T>, fallback: T) {
   };
   const stored = () => {
     try {
-      return localStorage.getItem(PREFIX + key) === null ? undefined : atom.get();
+      return localStorage.getItem(PREFIX + key) === null ? undefined : JSON.stringify(atom.get());
     } catch {
       return undefined;
     }
   };
   const adopt = (value: unknown) => {
     const parsed = schema.safeParse(value);
-    if (parsed.success) set(parsed.data);
+    if (parsed.success) {
+      set(parsed.data);
+    }
   };
   return { atom, set, stored, adopt };
 }
@@ -62,8 +66,9 @@ if (typeof window !== "undefined") {
   try {
     const legacy = localStorage.getItem(PREFIX + "hide-savings");
     if (legacy !== null) {
-      if (localStorage.getItem(PREFIX + "hidden-groups") === null)
+      if (localStorage.getItem(PREFIX + "hidden-groups") === null) {
         localStorage.setItem(PREFIX + "hidden-groups", legacy === "true" ? '["savings"]' : "[]");
+      }
       localStorage.removeItem(PREFIX + "hide-savings");
     }
   } catch {
@@ -83,7 +88,7 @@ export function setGroupHidden(group: AccountGroup, hidden: boolean) {
 }
 
 /**
- * The accounts the Savings screen counts, by id; null for the default set (`savingsAccountIds`:
+ * The accounts the Net worth screen counts, by id; null for the default set (`savingsAccountIds`:
  * accounts marked as savings and unreserved deposits), so a new savings account joins without a visit here.
  */
 export const savingsSet = persistedAtom("savings-set", z.nullable(z.array(z.string())), null);
@@ -156,8 +161,7 @@ export const pageBlocks = persistedAtom(
 
 /** Back to the default: an entry of its own, so the reset syncs like any other change. */
 export function resetPageBlocks(page: BlockPage) {
-  const hidden = [...(DEFAULT_HIDDEN[page] ?? [])];
-  pageBlocks.set({ ...pageBlocks.atom.get(), [page]: { order: [], hidden } });
+  pageBlocks.set({ ...pageBlocks.atom.get(), [page]: { order: [], hidden: [] } });
 }
 
 /** The areas whose parts turn off one by one (`components/layout-parts.ts`). */

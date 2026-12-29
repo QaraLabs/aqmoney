@@ -36,7 +36,9 @@ export const hiddenAccounts = (
 ): Set<string> => {
   const hidden = new Set<string>();
   for (const { id, role } of accounts) {
-    if (role !== null && role !== viewer && users.has(role)) hidden.add(id);
+    if (role !== null && role !== viewer && users.has(role)) {
+      hidden.add(id);
+    }
   }
   return hidden;
 };
@@ -101,16 +103,21 @@ export const view = (
   kind: string,
   data: string,
 ): string | undefined => {
-  if (hidden.size === 0) return data;
+  if (hidden.size === 0) {
+    return data;
+  }
   if (
     kind !== "account" &&
     kind !== "transaction" &&
     kind !== "reminder" &&
     kind !== "reminderMarker"
-  )
+  ) {
     return data;
+  }
   const document = Json.parse(data);
-  if (!Json.isMembers(document)) return data;
+  if (!Json.isMembers(document)) {
+    return data;
+  }
   if (kind === "account") {
     return hidden.has(Json.label(document["id"])) ? Json.stringify(stub(document)) : data;
   }
@@ -118,7 +125,11 @@ export const view = (
     incomeAccount: document["incomeAccount"],
     outcomeAccount: document["outcomeAccount"],
   });
-  if (seen === "open") return data;
-  if (seen === "partial" && kind === "transaction") return Json.stringify(blanked(document));
+  if (seen === "open") {
+    return data;
+  }
+  if (seen === "partial" && kind === "transaction") {
+    return Json.stringify(blanked(document));
+  }
   return undefined;
 };

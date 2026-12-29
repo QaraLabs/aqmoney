@@ -1,5 +1,6 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { ENTITY_NAMES, type EntityName } from "#/shared/api/zenmoney/schema.ts";
+import { ENTITY_NAMES } from "#/shared/api/zenmoney/schema.ts";
+import type { EntityName } from "#/shared/api/zenmoney/schema.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { csvText } from "./csv.ts";
@@ -70,7 +71,7 @@ export function payeesCsv(ledger: Ledger): string {
  * ZenMoney's two public dictionaries are left out: every ZenMoney account has the same ones. The
  * currencies stay, because an account refers to one by an id that only means something with them.
  */
-const dictionaries: readonly EntityName[] = ["country", "company"];
+const dictionaries = new Set<EntityName>(["country", "company"]);
 
 /**
  * The whole replica as one JSON file, each row as ZenMoney stores it (unknown fields included), so
@@ -78,7 +79,7 @@ const dictionaries: readonly EntityName[] = ["country", "company"];
  * when this layout does.
  */
 export function backupJson(
-  rows: (name: EntityName) => readonly unknown[],
+  rows: (name: EntityName) => ReadonlyArray<unknown>,
   exportedAt: Date,
 ): string {
   return JSON.stringify({
@@ -86,7 +87,7 @@ export function backupJson(
     version: 1,
     exportedAt: exportedAt.toISOString(),
     entities: Object.fromEntries(
-      ENTITY_NAMES.filter((name) => !dictionaries.includes(name)).map((name) => [name, rows(name)]),
+      ENTITY_NAMES.filter((name) => !dictionaries.has(name)).map((name) => [name, rows(name)]),
     ),
   });
 }

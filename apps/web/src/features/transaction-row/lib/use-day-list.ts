@@ -28,7 +28,7 @@ export function useDayList({
   overscan,
   onMove,
 }: {
-  groups: readonly DayGroup[];
+  groups: ReadonlyArray<DayGroup>;
   /** Each day under its own heading. */
   days?: boolean;
   scrollRef: React.RefObject<HTMLDivElement | null>;
@@ -43,7 +43,7 @@ export function useDayList({
 }) {
   const items = useMemo(
     () =>
-      groups.flatMap((group): DayListItem[] => [
+      groups.flatMap((group): Array<DayListItem> => [
         ...(days ? [{ kind: "day", key: `day-${group.date}`, group } as const] : []),
         ...group.transactions.map((t): DayListItem => ({ kind: "row", key: t.id, transaction: t })),
       ]),
@@ -60,6 +60,7 @@ export function useDayList({
     (preferred && shown.has(preferred) ? preferred : undefined) ??
     (cursor && shown.has(cursor) ? cursor : rowIds[0]);
 
+  // oxlint-disable-next-line react/incompatible-library -- its functions read the scroll position, so the compiler rightly skips this component
   const virtualizer = useVirtualizer({
     count: items.length,
     initialOffset,
@@ -72,7 +73,9 @@ export function useDayList({
   const move = (step: 1 | -1) => {
     const at = current === undefined ? -1 : rowIds.indexOf(current);
     const next = rowIds[Math.min(Math.max(at + step, 0), rowIds.length - 1)];
-    if (next === undefined) return;
+    if (next === undefined) {
+      return;
+    }
     setCursor(next);
     virtualizer.scrollToIndex(
       items.findIndex((item) => item.key === next),

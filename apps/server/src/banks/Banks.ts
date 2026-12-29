@@ -73,6 +73,19 @@ export class NotWaiting extends Schema.TaggedError<NotWaiting>()("NotWaiting", {
   }
 }
 
+const isPluginFailed = Schema.is(PluginHost.PluginFailed);
+const isHostFailed = Schema.is(PluginHost.HostFailed);
+/** The failures whose message says all there is to say. */
+const isPlainFailure = Schema.is(
+  Schema.Union([
+    SyncTimedOut,
+    UnknownPlugin,
+    Connections.ConnectionUnreadable,
+    Statements.UnknownCurrency,
+    Statements.IncompleteAccount,
+  ]),
+);
+
 /** Why a sync failed, as its user is told. */
 export interface JobError {
   /** The class of ZenPlugins' error, or "Error" for a failure that is not the plugin's. */
@@ -198,20 +211,32 @@ export const checkPreferences = (
   const settings: { [key: string]: string | boolean } = {};
   for (const [key, value] of Object.entries(input)) {
     const field = fields.get(key);
-    if (field === undefined) return Effect.fail(new InvalidPreferences({ key, reason: "unknown" }));
-    if (value === null) continue;
-    if (typeof value === "boolean") settings[key] = value;
-    else if (typeof value === "string")
+    if (field === undefined) {
+      return Effect.fail(new InvalidPreferences({ key, reason: "unknown" }));
+    }
+    if (value === null) {
+      continue;
+    }
+    if (typeof value === "boolean") {
+      settings[key] = value;
+    } else if (typeof value === "string") {
       settings[key] = field.kind === "checkbox" ? value === "true" : value;
-    else if (value instanceof Json.Num) settings[key] = value.source;
-    else return Effect.fail(new InvalidPreferences({ key, reason: "type" }));
+    } else if (Json.isNum(value)) {
+      settings[key] = value.source;
+    } else {
+      return Effect.fail(new InvalidPreferences({ key, reason: "type" }));
+    }
   }
   for (const field of form) {
     const value = settings[field.key];
-    if (value !== undefined && value !== "") continue;
-    if (field.kind === "checkbox") settings[field.key] = field.default === "true";
-    else if (field.default !== "") settings[field.key] = field.default;
-    else if (field.required) {
+    if (value !== undefined && value !== "") {
+      continue;
+    }
+    if (field.kind === "checkbox") {
+      settings[field.key] = field.default === "true";
+    } else if (field.default !== "") {
+      settings[field.key] = field.default;
+    } else if (field.required) {
       return Effect.fail(new InvalidPreferences({ key: field.key, reason: "required" }));
     }
   }
@@ -310,16 +335,20 @@ const make = Effect.gen(function* () {
     }).pipe(
       Effect.ensuring(
         Effect.sync(() => {
-          if (job.prompt?.id !== prompt.id) return;
+          if (job.prompt?.id !== prompt.id) {
+            return;
+          }
           job.prompt = undefined;
           job.answer = undefined;
-          if (job.state === "input") job.state = "running";
+          if (job.state === "input") {
+            job.state = "running";
+          }
         }),
       ),
     );
 
   /** What the job says of a failure that is not the plugin's, and the log beside it. */
-  const failure = (job: Running, tag: string, message: string, detail?: object) =>
+  const failure = (job: Running, tag: string, message: string, detail?: Json.Members) =>
     // Which connection failed and how; never a setting, a question or an amount.
     Effect.as(
       Effect.logError("Bank sync failed", { connection: job.connection, failure: tag, ...detail }),
@@ -327,19 +356,13 @@ const make = Effect.gen(function* () {
     );
 
   const explain = (job: Running, error: unknown): Effect.Effect<JobError> => {
-    if (error instanceof PluginHost.PluginFailed) {
+    if (isPluginFailed(error)) {
       return Effect.succeed({ name: error.kind, message: error.detail, fatal: error.fatal });
     }
-    if (error instanceof PluginHost.HostFailed) {
+    if (isHostFailed(error)) {
       return failure(job, error._tag, error.message, { reason: error.reason });
     }
-    if (
-      error instanceof SyncTimedOut ||
-      error instanceof UnknownPlugin ||
-      error instanceof Connections.ConnectionUnreadable ||
-      error instanceof Statements.UnknownCurrency ||
-      error instanceof Statements.IncompleteAccount
-    ) {
+    if (isPlainFailure(error)) {
       return failure(job, error._tag, error.message);
     }
     // Anything else can quote a document: it is named, not shown.
@@ -375,9 +398,11 @@ const make = Effect.gen(function* () {
           }),
       }),
       Effect.andThen(seconds),
-      Effect.map((finished) => {
-        job.finished = finished;
-      }),
+      Effect.flatMap((finished) =>
+        Effect.sync(() => {
+          job.finished = finished;
+        }),
+      ),
       Effect.ensuring(Effect.sync(() => busy.delete(job.connection))),
     );
 
@@ -398,7 +423,7 @@ const make = Effect.gen(function* () {
       }),
       Effect.catchCause((cause) => {
         const error = Cause.squash(cause);
-        const needsUser = asked || (error instanceof PluginHost.PluginFailed && error.fatal);
+        const needsUser = asked || (isPluginFailed(error) && error.fatal);
         // The connection only: an error can quote the bank.
         return Effect.logWarning("Daily bank sync failed", { connection: id, needsUser }).pipe(
           Effect.andThen(needsUser ? connections.setAuto(space, id, false) : Effect.void),
@@ -409,10 +434,14 @@ const make = Effect.gen(function* () {
   });
 
   const syncDue = Effect.gen(function* () {
-    if (!connections.configured) return;
+    if (!connections.configured) {
+      return;
+    }
     const now = yield* seconds;
     for (const { id, space } of yield* connections.due(now - day)) {
-      if (busy.has(id) || now - (tried.get(id) ?? 0) < day) continue;
+      if (busy.has(id) || now - (tried.get(id) ?? 0) < day) {
+        continue;
+      }
       tried.set(id, now);
       yield* unattended(space, id);
     }
@@ -431,7 +460,9 @@ const make = Effect.gen(function* () {
       yield* host.check((yield* pluginOf(id)).entry);
     }),
     connect: Effect.fn("Banks.connect")(function* (space, id, preferences) {
-      if (!connections.configured) return yield* new Connections.BanksNotConfigured();
+      if (!connections.configured) {
+        return yield* new Connections.BanksNotConfigured();
+      }
       const plugin = yield* pluginOf(id);
       const settings = yield* checkPreferences(plugin.preferences ?? [], preferences);
       return yield* connections.create(space, plugin.id, settings);
@@ -441,7 +472,9 @@ const make = Effect.gen(function* () {
     setAuto: connections.setAuto,
     syncDue,
     sync: Effect.fn("Banks.sync")(function* (space, id, interaction) {
-      if (busy.has(id)) return yield* new ConnectionBusy();
+      if (busy.has(id)) {
+        return yield* new ConnectionBusy();
+      }
       busy.add(id);
       return yield* run(space, id, interaction).pipe(
         Effect.ensuring(Effect.sync(() => busy.delete(id))),
@@ -450,10 +483,14 @@ const make = Effect.gen(function* () {
     startSync: Effect.fn("Banks.startSync")(function* (space, id) {
       yield* connections.open(space, id);
       const started = yield* seconds;
-      if (busy.has(id)) return yield* new ConnectionBusy();
+      if (busy.has(id)) {
+        return yield* new ConnectionBusy();
+      }
       busy.add(id);
       for (const [key, old] of jobs) {
-        if (old.finished !== undefined && started - old.finished > jobKept) jobs.delete(key);
+        if (old.finished !== undefined && started - old.finished > jobKept) {
+          jobs.delete(key);
+        }
       }
       const job: Running = {
         id: randomUUID(),

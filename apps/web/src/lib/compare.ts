@@ -1,15 +1,9 @@
 import { z } from "zod/mini";
 
-import {
-  monthOf,
-  shiftMonth,
-  shiftUnit,
-  unitRange,
-  unitStart,
-  type Month,
-  type PeriodUnit,
-} from "#/lib/month.ts";
+import { monthOf, shiftMonth, shiftUnit, unitRange, unitStart } from "#/lib/month.ts";
+import type { Month, PeriodUnit } from "#/lib/month.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
+import { optionalParam } from "#/lib/search-param.ts";
 
 // What a period (a month; on Breakdown also a quarter or a year) is compared with on Overview and
 // Breakdown (DESIGN.md, Compare with), as the `compare` search param spells it: the period before,
@@ -20,7 +14,7 @@ export const COMPARE_BASES = ["previous", "year", "typical"] as const;
 export type CompareBase = (typeof COMPARE_BASES)[number];
 
 /** The `compare` search param; anything else reads as no comparison. */
-export const compareSearch = z.catch(z.optional(z.enum(COMPARE_BASES)), undefined);
+export const compareSearch = optionalParam(z.enum(COMPARE_BASES));
 
 /** How many periods before a typical one averages. */
 export const TYPICAL_MONTHS = 3;
@@ -35,9 +29,9 @@ export interface Comparison {
   readonly base: CompareBase;
   readonly unit: PeriodUnit;
   /** The periods compared with (their first months), oldest first; none when the ledger has nothing that early. */
-  readonly months: readonly Month[];
+  readonly months: ReadonlyArray<Month>;
   /** The days read of each of `months`: all of it, or its first `days` while the period runs. */
-  readonly ranges: readonly DateRange[];
+  readonly ranges: ReadonlyArray<DateRange>;
   /** While the period runs, how many of its days have gone by, today included; else undefined. */
   readonly days: number | undefined;
 }
@@ -98,16 +92,18 @@ export function firstDays(
  * itself and anything after it stay whole.
  */
 export function sameDays<T extends { readonly date: string }>(
-  transactions: readonly T[],
+  transactions: ReadonlyArray<T>,
   month: Month,
   days: number,
   startDay: number,
   unit: PeriodUnit = "month",
-): T[] {
+): Array<T> {
   const start = unitRange(month, unit, startDay).from;
   const ends = new Map<Month, string>();
   return transactions.filter((t) => {
-    if (t.date >= start) return true;
+    if (t.date >= start) {
+      return true;
+    }
     const of = unitStart(monthOf(t.date, startDay), unit);
     let end = ends.get(of);
     if (end === undefined) {

@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
 import * as PluginHost from "../banks/PluginHost.ts";
@@ -75,7 +76,7 @@ const decodeReceipt = Schema.decodeUnknownEffect(FetchedReceipt);
 
 const number = (amount: Money.Money) => new Json.Num(Money.format(amount));
 const numberOrNull = (amount: Money.Money | null | undefined) =>
-  amount == null ? null : number(amount);
+  Predicate.isNullish(amount) ? null : number(amount);
 
 /**
  * ZenMoney's answer, its keys in ZenMoney's order (answers of December 2026 to two receipts of
@@ -142,7 +143,9 @@ const make = Effect.gen(function* () {
   const moduleOf = Effect.fnUntraced(function* (directory: string, name: string) {
     for (const file of [`${name}.ts`, `${name}.js`]) {
       const candidate = path.join(root, directory, file);
-      if (yield* Effect.orElseSucceed(fs.exists(candidate), () => false)) return candidate;
+      if (yield* Effect.orElseSucceed(fs.exists(candidate), () => false)) {
+        return candidate;
+      }
     }
     return undefined;
   });
@@ -154,7 +157,9 @@ const make = Effect.gen(function* () {
     for (const name of names.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
       const manifest = yield* moduleOf(name, "ZenmoneyManifest");
       const entry = yield* moduleOf(name, "index");
-      if (manifest !== undefined && entry !== undefined) found.push({ name, manifest, entry });
+      if (manifest !== undefined && entry !== undefined) {
+        found.push({ name, manifest, entry });
+      }
     }
     return found;
   });
@@ -177,8 +182,12 @@ const make = Effect.gen(function* () {
         }),
       );
       // No fetcher takes the code: ZenMoney's answer to garbage (probe 224).
-      if (status === "notApplicable") return yield* new NotAReceipt();
-      if (status !== "found") return yield* new ReceiptNotFound();
+      if (status === "notApplicable") {
+        return yield* new NotAReceipt();
+      }
+      if (status !== "found") {
+        return yield* new ReceiptNotFound();
+      }
       const fetched = yield* Effect.mapError(
         decodeReceipt(receipt),
         () => new ReceiptFailed({ reason: "shape" }),

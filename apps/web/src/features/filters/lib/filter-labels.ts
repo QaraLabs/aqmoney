@@ -25,14 +25,18 @@ export const accountLabel = (id: string, ledger: Pick<Ledger, "accountsById">): 
  * else each currency it has by name ("Super Card · USD").
  */
 export function accountEntries(
-  ids: readonly string[],
+  ids: ReadonlyArray<string>,
   ledger: Pick<Ledger, "accountsById" | "joined" | "currencyOf">,
-): { readonly ids: readonly string[]; readonly label: string }[] {
+): Array<{ readonly ids: ReadonlyArray<string>; readonly label: string }> {
   const entries = ids.map((id) => {
     const whole = ledger.joined.get(id);
-    if (!whole) return { ids: [id], label: accountLabel(id, ledger) };
+    if (!whole) {
+      return { ids: [id], label: accountLabel(id, ledger) };
+    }
     const sides = whole.accounts.map((a) => a.id);
-    if (sides.every((side) => ids.includes(side))) return { ids: sides, label: whole.main.title };
+    if (sides.every((side) => ids.includes(side))) {
+      return { ids: sides, label: whole.main.title };
+    }
     const { instrument } = ledger.accountsById.get(id) ?? whole.main;
     return {
       ids: [id],
@@ -45,7 +49,9 @@ export function accountEntries(
 /** A category's name, a subcategory under its parent's ("Food › Groceries"). */
 export function categoryLabel(id: string, ledger: Pick<Ledger, "tagsById">): string {
   const tag = ledger.tagsById.get(id);
-  if (!tag) return m.tx_filter_unknown_category();
+  if (!tag) {
+    return m.tx_filter_unknown_category();
+  }
   const parent = tag.parent === null ? undefined : ledger.tagsById.get(tag.parent);
   return parent ? `${parent.title} › ${tag.title}` : tag.title;
 }

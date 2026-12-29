@@ -13,9 +13,13 @@ const kzHosts = ["ofd1.kz", "oofd.kz", "wofd.kz", "kofd.kz", "ofd.kz", "tax.gov.
 /** YYYYMMDDTHHMM[SS] with a real date and time. */
 const isTime = (text: string): boolean => {
   const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?$/.exec(text);
-  if (match === null) return false;
+  if (match === null) {
+    return false;
+  }
   const [year, month, day, hour, minute, second] = match.slice(1).map((part) => Number(part ?? 0));
-  if (year === undefined || month === undefined || day === undefined) return false;
+  if (year === undefined || month === undefined || day === undefined) {
+    return false;
+  }
   const date = new Date(Date.UTC(year, month - 1, day));
   date.setUTCFullYear(year); // years below 100 are not 1900 + year
   return (
@@ -30,7 +34,9 @@ const isTime = (text: string): boolean => {
 
 /** Russia's format: `t=YYYYMMDDTHHMM[SS]&s=SUM&fn=..&i=..&fp=..`. */
 const isRussian = (code: string): boolean => {
-  if (code.includes(";")) return false;
+  if (code.includes(";")) {
+    return false;
+  }
   const query = new URLSearchParams(code);
   const value = (name: string) => query.get(name) ?? "";
   return (

@@ -16,7 +16,9 @@ export function EditorPane({ ledger }: { ledger: Ledger }) {
   const account = soleAccount(search, ledger.joined);
   const navigate = route.useNavigate();
   const wide = useMediaQuery("(min-width: 1280px)");
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
 
   const close = () =>
     void navigate({

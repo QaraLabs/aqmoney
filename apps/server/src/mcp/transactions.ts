@@ -19,15 +19,18 @@ import {
   fail,
   filter,
   Flag,
-  type Page,
   pageOf,
   paging,
   RawAmount,
   Text,
   Texts,
 } from "./arguments.ts";
-import { type Call, kinds } from "./Ledger.ts";
+import type { Page } from "./arguments.ts";
+import { kinds } from "./Ledger.ts";
+import type { Call } from "./Ledger.ts";
 import { compare, normalize } from "./text.ts";
+
+import type * as Json from "../json/Json.ts";
 
 // ---- money sides ----
 
@@ -198,8 +201,12 @@ const parseSide = Effect.fnUntraced(function* (
   path: string,
   item: typeof SideItem.Type | null | undefined,
 ) {
-  if (item === null || item === undefined) return undefined;
-  if (item.amount === undefined) return yield* fail(`${path}.amount: required`);
+  if (item === null || item === undefined) {
+    return undefined;
+  }
+  if (item.amount === undefined) {
+    return yield* fail(`${path}.amount: required`);
+  }
   const value = yield* amount(`${path}.amount`, item.amount);
   if ((item.accountId === undefined) === (item.account === undefined)) {
     return yield* fail(`${path}: give either accountId or account:{type:"debt", merchantId}`);
@@ -318,13 +325,17 @@ const applyTags = Effect.fnUntraced(function* (
   item: OperationItem,
   tag: Legs["tag"],
 ) {
-  if (item.categoryId === undefined && item.tagIds === undefined) return tag;
+  if (item.categoryId === undefined && item.tagIds === undefined) {
+    return tag;
+  }
   const known = yield* call.tags;
   let category = item.categoryId === undefined ? tag?.[0] : (item.categoryId ?? undefined);
   if (item.categoryId !== undefined && category !== undefined && !known.has(category)) {
     return yield* fail(`${path}.categoryId: unknown category ${category}`);
   }
-  if (category === "") category = undefined;
+  if (category === "") {
+    category = undefined;
+  }
   const extra =
     item.tagIds !== undefined
       ? (item.tagIds ?? [])
@@ -333,11 +344,15 @@ const applyTags = Effect.fnUntraced(function* (
         : (tag?.slice(1) ?? []);
   if (item.tagIds !== undefined) {
     for (const id of extra) {
-      if (!known.has(id)) return yield* fail(`${path}.tagIds: unknown tag ${id}`);
+      if (!known.has(id)) {
+        return yield* fail(`${path}.tagIds: unknown tag ${id}`);
+      }
     }
   }
   if (category === undefined) {
-    if (extra.length > 0) return yield* fail(`${path}.tagIds: need a categoryId`);
+    if (extra.length > 0) {
+      return yield* fail(`${path}.tagIds: need a categoryId`);
+    }
     return null;
   }
   return [category, ...extra];
@@ -447,7 +462,9 @@ const parseRange = Effect.fnUntraced(function* (
   name: string,
   range: typeof Range.Type | null | undefined,
 ) {
-  if (range === null || range === undefined) return undefined;
+  if (range === null || range === undefined) {
+    return undefined;
+  }
   const bound = (key: string, raw: RawAmount | null | undefined) =>
     raw === null || raw === undefined ? Effect.succeed(undefined) : amount(`${name}.${key}`, raw);
   const parsed: AmountRange = {
@@ -458,9 +475,10 @@ const parseRange = Effect.fnUntraced(function* (
   return parsed;
 });
 
+const day = (field: string, value: string | null | undefined) =>
+  value === null || value === undefined ? Effect.succeed(undefined) : date(field, value);
+
 export const parseFilter = Effect.fnUntraced(function* (input: typeof FilterItem.Type) {
-  const day = (field: string, value: string | null | undefined) =>
-    value === null || value === undefined ? Effect.succeed(undefined) : date(field, value);
   const from = yield* day("from", input.from);
   const to = yield* day("to", input.to);
   const accountIds = yield* filter("accountIds", input.accountIds);
@@ -533,28 +551,36 @@ export const references = Effect.fnUntraced(function* (
   operations: ReadonlyArray<OperationOut>,
 ) {
   const [known, tags, saved] = [yield* call.accounts, yield* call.tags, yield* call.merchants];
-  const accounts: Record<string, unknown> = {};
-  const categories: Record<string, unknown> = {};
-  const merchants: Record<string, unknown> = {};
+  const accounts = new Map<string, Json.Members>();
+  const categories = new Map<string, Json.Members>();
+  const merchants = new Map<string, Json.Members>();
   for (const operation of operations) {
     for (const side of [operation.income, operation.expense]) {
       const account = known.get(side?.accountId ?? "");
       if (account !== undefined) {
-        accounts[account.id] = {
+        accounts.set(account.id, {
           name: account.title,
           type: typeName(account.type),
           instrument: call.code(account.instrument),
-        };
+        });
       }
     }
     for (const id of [...operation.tagIds, operation.categoryId ?? ""]) {
       const tag = tags.get(id);
-      if (tag !== undefined) categories[tag.id] = { name: tag.title, parentId: tag.parent };
+      if (tag !== undefined) {
+        categories.set(tag.id, { name: tag.title, parentId: tag.parent });
+      }
     }
     const merchant = saved.get(operation.merchantId ?? "");
-    if (merchant !== undefined) merchants[merchant.id] = { name: merchant.title };
+    if (merchant !== undefined) {
+      merchants.set(merchant.id, { name: merchant.title });
+    }
   }
-  return { accounts, categories, merchants };
+  return {
+    accounts: Object.fromEntries(accounts),
+    categories: Object.fromEntries(categories),
+    merchants: Object.fromEntries(merchants),
+  };
 });
 
 // ---- list_transactions ----
@@ -625,7 +651,7 @@ export const listTransactions = Effect.fnUntraced(function* (
   const categorized = input.hasCategory ?? undefined;
   // isReviewed false: unreviewed and changed since midnight seven days ago at UTC-12, as
   // ZenMoney's description of the tool says.
-  const cutoff = (Math.floor((call.now - 12 * 3600) / 86400) - 7) * 86400 + 12 * 3600;
+  const cutoff = (Math.floor((call.now - 12 * 3600) / 86_400) - 7) * 86_400 + 12 * 3600;
   const found = (yield* call.dated(kinds.transaction, filter.from, filter.to))
     .filter(
       (transaction) =>
@@ -679,7 +705,9 @@ const upsertArguments = decode(
 /** The saved merchant whose normalised name is this text. */
 export const merchantByName = Effect.fnUntraced(function* (call: Call, name: string) {
   const wanted = normalize(name);
-  if (wanted === "") return undefined;
+  if (wanted === "") {
+    return undefined;
+  }
   return [...(yield* call.merchants).values()].find(
     (merchant) => normalize(merchant.title) === wanted,
   );
@@ -709,8 +737,12 @@ export const upsertTransactions = Effect.fnUntraced(function* (call: Call, args:
         return yield* fail(`${path}.date: required to create a transaction`);
       }
     } else {
-      if (stored === undefined) return yield* fail(`${path}.id: unknown transaction ${id}`);
-      if (stored.deleted) return yield* fail(`${path}.id: transaction ${id} is deleted`);
+      if (stored === undefined) {
+        return yield* fail(`${path}.id: unknown transaction ${id}`);
+      }
+      if (stored.deleted) {
+        return yield* fail(`${path}.id: transaction ${id} is deleted`);
+      }
       if (item.originalPayee !== undefined) {
         return yield* fail(`${path}.originalPayee: can only be set on create`);
       }
@@ -730,7 +762,9 @@ export const upsertTransactions = Effect.fnUntraced(function* (call: Call, args:
     if (create && item.merchantId === undefined && typeOf(legs) !== "transfer") {
       // A saved merchant whose name is the payee's text is linked; none is ever created.
       const named = yield* merchantByName(call, base.originalPayee || (payee ?? ""));
-      if (named !== undefined) [merchant, payee] = [named.id, payee ?? named.title];
+      if (named !== undefined) {
+        [merchant, payee] = [named.id, payee ?? named.title];
+      }
     }
     const marker = item.scheduledTransactionId;
     if (
@@ -803,7 +837,9 @@ export const deleteTransactions = Effect.fnUntraced(function* (
       return yield* fail(`transactionIds[${i}]: unknown transaction ${id}`);
     }
     const live = transaction !== undefined && !transaction.deleted;
-    if (live) deletion.push({ object: "transaction", id });
+    if (live) {
+      deletion.push({ object: "transaction", id });
+    }
     results.push({ id, status: live ? "deleted" : "already_deleted" });
   }
   yield* call.push({ deletion });
@@ -822,8 +858,11 @@ export const getTransactionReceipts = Effect.fnUntraced(function* (call: Call, a
     const qrCode =
       transaction === undefined || transaction.deleted ? "" : (transaction.qrCode ?? "");
     // There is no receipt store: only the fiscal QR code saved on the transaction is returned.
-    if (qrCode === "") notFound.push(id);
-    else receipts.push({ transactionId: id, qrCode, items: null });
+    if (qrCode === "") {
+      notFound.push(id);
+    } else {
+      receipts.push({ transactionId: id, qrCode, items: null });
+    }
   }
   return { receipts, notFound };
 });

@@ -114,9 +114,15 @@ export type Problem =
 /** The first language of `ui_locales` (space-separated) or Accept-Language that there are pages in. */
 export const localeOf = (uiLocales: string | null, acceptLanguage: string | undefined): Locale => {
   for (const tag of `${uiLocales ?? ""} ${acceptLanguage ?? ""}`.toLowerCase().split(/[\s,]+/)) {
-    if (/^ru\b/.test(tag)) return "ru";
-    if (/^kk\b/.test(tag)) return "kk";
-    if (/^en\b/.test(tag)) return "en";
+    if (/^ru\b/.test(tag)) {
+      return "ru";
+    }
+    if (/^kk\b/.test(tag)) {
+      return "kk";
+    }
+    if (/^en\b/.test(tag)) {
+      return "en";
+    }
   }
   return "en";
 };
@@ -141,7 +147,7 @@ const signUpCurrencies = [
 
 /** Escaping that holds in text and in a quoted attribute alike. */
 export const escapeHtml = (text: string): string =>
-  text.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+  text.replaceAll(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
 const style = `
 :root{color-scheme:light dark;--bg:#f4f4f2;--raised:#efefed;--line:#cfcfcb;--ink:#111113;--muted:#6b6b70;--on:#fff;--wash:rgb(0 0 0/.05);--bad:#d93f36;--brand:#e9b949}
@@ -203,7 +209,9 @@ const strong = (text: string): string => `<strong>${escapeHtml(text)}</strong>`;
 /** Who asks, for what, and where the user ends up. The web app is not a third party: just where to. */
 const request = (locale: Locale, pending: Pending): string => {
   const m = messages[locale];
-  if (pending.firstParty) return m.signInLead(strong(pending.returnsTo));
+  if (pending.firstParty) {
+    return m.signInLead(strong(pending.returnsTo));
+  }
   const who = `${strong(pending.clientName)}${
     pending.clientOrigin === undefined ? "" : ` ${m.from(escapeHtml(pending.clientOrigin))}`
   }`;

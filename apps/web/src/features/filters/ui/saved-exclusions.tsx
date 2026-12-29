@@ -1,4 +1,4 @@
-import { SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { IoOptions } from "react-icons/io5";
 import { useSelector } from "@tanstack/react-store";
 
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
@@ -8,16 +8,19 @@ import { m } from "#/shared/i18n/messages.js";
 
 import type { Filters } from "../lib/use-filters.ts";
 
+const forget = () => analyticsExclusions.set({ accounts: [], categories: [] });
+
 // Reports once left out accounts and categories kept on this device, which neither the screen nor
 // its link showed. They are filters in the URL now. A reader who had set some is told once, and can
 // open them as filters; either answer deletes the stored list, so it is never asked again.
 export function SavedExclusions({ filters }: { filters: Filters }) {
   const { accounts, categories } = useSelector(analyticsExclusions.atom);
-  if (accounts.length + categories.length === 0) return null;
-  const forget = () => analyticsExclusions.set({ accounts: [], categories: [] });
+  if (accounts.length + categories.length === 0) {
+    return null;
+  }
   return (
     <Alert>
-      <SlidersHorizontalIcon />
+      <IoOptions />
       <AlertTitle>{m.saved_exclusions_title()}</AlertTitle>
       <AlertDescription>{m.saved_exclusions_description()}</AlertDescription>
       <div className="col-start-2 mt-2 flex flex-wrap gap-2">

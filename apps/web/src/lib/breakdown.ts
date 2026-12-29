@@ -7,26 +7,14 @@ import {
   subtractMoney,
   sumMoney,
   transactionLegs,
-  type Money,
 } from "#/lib/money.ts";
-import {
-  monthRange,
-  shiftUnit,
-  unitRange,
-  unitStart,
-  type Month,
-  type PeriodUnit,
-} from "#/lib/month.ts";
-import {
-  convertAt,
-  convertLeg,
-  noteOf,
-  shiftDate,
-  type RateNote,
-  type RateTable,
-  type Valued,
-} from "#/lib/rates.ts";
-import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
+import type { Money } from "#/lib/money.ts";
+import { monthRange, shiftUnit, unitRange, unitStart } from "#/lib/month.ts";
+import type { Month, PeriodUnit } from "#/lib/month.ts";
+import { convertAt, convertLeg, noteOf, shiftDate } from "#/lib/rates.ts";
+import type { RateNote, RateTable, Valued } from "#/lib/rates.ts";
+import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
@@ -50,6 +38,8 @@ export interface AnalyticsContext {
   readonly rates: RateTable;
   /** The day the user's months start on (`user.monthStartDay`), as `monthRange` takes it. */
   readonly monthStartDay: number;
+  /** The website of a payee, for its logo (`payeeWebsites`); left out where no payee is drawn. */
+  readonly payeeDomain?: (payee: string) => string | null;
 }
 
 /** The day a month's balance is read on: its last day, or `today` for the current month. */
@@ -59,15 +49,10 @@ export const monthEnd = (month: Month, today: string, startDay: number): string 
 };
 
 /**
- * The days the Overview, Breakdown, Plan and Trends value over `first`..`last`: from the day before the first month (the
+ * The days the Overview, Breakdown, Plan and Net worth value over `first`..`last`: from the day before the first month (the
  * opening balance) to the last month's end, or today.
  */
-export const analyticsRange = (
-  first: Month,
-  last: Month,
-  today: string,
-  startDay: number,
-): { first: string; last: string } => ({
+export const analyticsRange = (first: Month, last: Month, today: string, startDay: number) => ({
   first: shiftDate(monthRange(first, startDay).from, -1),
   last: monthEnd(last, today, startDay),
 });
@@ -90,14 +75,21 @@ export function creditPayment(
   t: Transaction | ReminderMarker,
   ctx: Pick<AnalyticsContext, "accountsById" | "rates">,
 ): Valued | null {
-  if (("deleted" in t && t.deleted) || isUndated(t) || !t.incomeAccount || !t.outcomeAccount)
+  if (("deleted" in t && t.deleted) || isUndated(t) || !t.incomeAccount || !t.outcomeAccount) {
     return null;
+  }
   const to = ctx.accountsById.get(t.incomeAccount);
   const from = ctx.accountsById.get(t.outcomeAccount);
-  if (!to || !from || !isCreditAccount(to) || isCreditAccount(from)) return null;
-  if (accountGroup(from) === "debts") return null;
+  if (!to || !from || !isCreditAccount(to) || isCreditAccount(from)) {
+    return null;
+  }
+  if (accountGroup(from) === "debts") {
+    return null;
+  }
   const { income, outcome } = transactionLegs(t);
-  if (income.units <= 0 || outcome.units <= 0) return null;
+  if (income.units <= 0 || outcome.units <= 0) {
+    return null;
+  }
   return convertLeg(outcome, income, t.date, ctx.rates);
 }
 
@@ -117,23 +109,27 @@ interface Item {
 /** The key a payee groups under: the merchant's title, else the payee text, case and spacing ignored. */
 function payeeOf(t: Transaction, merchants: ReadonlyMap<string, Merchant>): string | null {
   const title = (t.merchant === null ? undefined : merchants.get(t.merchant)?.title) ?? t.payee;
-  const trimmed = title?.trim().replace(/\s+/g, " ");
+  const trimmed = title?.trim().replaceAll(/\s+/g, " ");
   return trimmed ? trimmed : null;
 }
 
 function itemsOf(
-  transactions: readonly Transaction[],
+  transactions: ReadonlyArray<Transaction>,
   range: { readonly from: string; readonly to: string },
   kind: BreakdownKind,
   grouping: BreakdownGrouping,
   ctx: AnalyticsContext,
   optional: boolean,
   includeCreditPayments = false,
-): Item[] {
-  const items: Item[] = [];
+): Array<Item> {
+  const items: Array<Item> = [];
   for (const t of transactions) {
-    if (t.date < range.from || t.date >= range.to) continue;
-    if (optional && !isOptional(t, ctx.tagsById)) continue;
+    if (t.date < range.from || t.date >= range.to) {
+      continue;
+    }
+    if (optional && !isOptional(t, ctx.tagsById)) {
+      continue;
+    }
     const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
     if (flow === null && includeCreditPayments && kind === "expense" && !optional) {
       const valued = creditPayment(t, ctx);
@@ -150,7 +146,9 @@ function itemsOf(
         });
       }
     }
-    if (flow === null || flow.side !== kind) continue;
+    if (flow === null || flow.side !== kind) {
+      continue;
+    }
     const valued = convertAt(flow.amount, t.date, ctx.rates);
     const category = categoryOf(t, ctx.tagsById) ?? null;
     if (grouping === "category") {
@@ -192,12 +190,14 @@ export interface BreakdownChild {
   readonly tag: Tag | null;
   /** A payee's part of a category split by payee, as first written; null otherwise and for none. */
   readonly payee: string | null;
+  /** The payee's website. */
+  readonly domain: string | null;
   readonly total: Money;
   /** Of the month's total; null when the total is zero. */
   readonly share: number | null;
   /** Of its category's total; null when that is zero. */
   readonly shareOfParent: number | null;
-  readonly transactionIds: readonly string[];
+  readonly transactionIds: ReadonlyArray<string>;
 }
 
 export interface BreakdownGroup {
@@ -207,6 +207,8 @@ export interface BreakdownGroup {
   readonly tag: Tag | null;
   /** Payee grouping: the payee as first written; null for no payee and for category grouping. */
   readonly payee: string | null;
+  /** The payee's website. */
+  readonly domain: string | null;
   readonly total: Money;
   readonly share: number | null;
   /** The same group in the month before. */
@@ -220,8 +222,8 @@ export interface BreakdownGroup {
    * month was on a subcategory, the payees instead, when there are two or more: salary from two
    * employers reads as two lines. Empty when there is neither to split by, and for payees.
    */
-  readonly children: readonly BreakdownChild[];
-  readonly transactionIds: readonly string[];
+  readonly children: ReadonlyArray<BreakdownChild>;
+  readonly transactionIds: ReadonlyArray<string>;
   readonly rates: RateNote;
 }
 
@@ -246,15 +248,17 @@ export interface MonthBreakdown {
   readonly delta: Money;
   readonly change: number | null;
   /** Groups with anything this month, largest first. */
-  readonly groups: readonly BreakdownGroup[];
+  readonly groups: ReadonlyArray<BreakdownGroup>;
   /** The month's largest transactions on this side, refunds left out; at most `largestLimit`. */
-  readonly largest: readonly LargestTransaction[];
+  readonly largest: ReadonlyArray<LargestTransaction>;
   readonly rates: RateNote;
 }
 
-const groupTotals = (items: readonly Item[], base: number) => {
-  const byKey = new Map<string, Item[]>();
-  for (const item of items) byKey.set(item.key, [...(byKey.get(item.key) ?? []), item]);
+const groupTotals = (items: ReadonlyArray<Item>, base: number) => {
+  const byKey = new Map<string, Array<Item>>();
+  for (const item of items) {
+    byKey.set(item.key, [...(byKey.get(item.key) ?? []), item]);
+  }
   return new Map(
     [...byKey].map(([key, list]) => [
       key,
@@ -274,14 +278,14 @@ const groupTotals = (items: readonly Item[], base: number) => {
  * with (`comparison`). A group missing from a range counts zero there; no ranges, all zero.
  */
 function periodTotals(
-  transactions: readonly Transaction[],
-  ranges: readonly DateRange[],
+  transactions: ReadonlyArray<Transaction>,
+  ranges: ReadonlyArray<DateRange>,
   kind: BreakdownKind,
   grouping: BreakdownGrouping,
   ctx: AnalyticsContext,
   optional = false,
   includeCreditPayments = false,
-): { readonly total: Money; readonly byKey: ReadonlyMap<string, Money> } {
+) {
   const base = ctx.rates.base;
   const zero: Money = { units: 0, instrument: base };
   const each = ranges.map((range) =>
@@ -315,7 +319,7 @@ function periodTotals(
 }
 
 export function monthBreakdown(
-  transactions: readonly Transaction[],
+  transactions: ReadonlyArray<Transaction>,
   month: Month,
   kind: BreakdownKind,
   grouping: BreakdownGrouping,
@@ -334,7 +338,7 @@ export function monthBreakdown(
     /** Only what is on categories ZenMoney marks as optional (`isOptional`). */
     optional?: boolean;
     /** The days compared with (`comparison`'s ranges), averaged; none, and nothing has a change. */
-    compare?: readonly DateRange[];
+    compare?: ReadonlyArray<DateRange>;
   } = {},
 ): MonthBreakdown {
   const base = ctx.rates.base;
@@ -364,9 +368,12 @@ export function monthBreakdown(
   );
   const previous = then.total;
 
+  const domainOf = (payee: string | null) =>
+    payee === null ? null : (ctx.payeeDomain?.(payee) ?? null);
+
   const childOf = (
     key: string,
-    items: readonly Item[],
+    items: ReadonlyArray<Item>,
     parentTotal: Money,
     fields: Pick<BreakdownChild, "tag" | "payee">,
   ): BreakdownChild => {
@@ -377,6 +384,7 @@ export function monthBreakdown(
     return {
       key,
       ...fields,
+      domain: domainOf(fields.payee),
       total: childTotal,
       share: ratio(childTotal, total),
       shareOfParent: ratio(childTotal, parentTotal),
@@ -385,13 +393,15 @@ export function monthBreakdown(
   };
 
   // a category with nothing on its subcategories, by payee: largest first, no payee last
-  const payeeChildren = (items: readonly Item[], parentTotal: Money): BreakdownChild[] => {
-    const byPayee = new Map<string, Item[]>();
+  const payeeChildren = (items: ReadonlyArray<Item>, parentTotal: Money): Array<BreakdownChild> => {
+    const byPayee = new Map<string, Array<Item>>();
     for (const item of items) {
       const key = PAYEE_CHILD + (item.payee?.toLocaleLowerCase() ?? "");
       byPayee.set(key, [...(byPayee.get(key) ?? []), item]);
     }
-    if (byPayee.size < 2) return [];
+    if (byPayee.size < 2) {
+      return [];
+    }
     return [...byPayee]
       .map(([key, list]) =>
         childOf(key, list, parentTotal, { tag: null, payee: list[0]?.payee ?? null }),
@@ -403,12 +413,14 @@ export function monthBreakdown(
   };
 
   const subcategories = (
-    entries: readonly (readonly [string, readonly Item[]])[],
+    entries: ReadonlyArray<readonly [string, ReadonlyArray<Item>]>,
     key: string,
     parentTotal: Money,
-  ): BreakdownChild[] => {
+  ): Array<BreakdownChild> => {
     // only the category itself: it has nothing to split
-    if (entries.every(([childKey]) => childKey === key)) return [];
+    if (entries.every(([childKey]) => childKey === key)) {
+      return [];
+    }
     const children = entries.map(([childKey, items]) =>
       childOf(childKey, items, parentTotal, { tag: items[0]?.childTag ?? null, payee: null }),
     );
@@ -424,15 +436,19 @@ export function monthBreakdown(
     const sample = list[0];
     const value = entry?.total ?? zero;
     const earlier = then.byKey.get(key) ?? zero;
-    const children = new Map<string, Item[]>();
-    if (grouping === "category")
-      for (const item of list)
+    const children = new Map<string, Array<Item>>();
+    if (grouping === "category") {
+      for (const item of list) {
         children.set(item.childKey, [...(children.get(item.childKey) ?? []), item]);
+      }
+    }
     const split = subcategories([...children], key, value);
+    const payee = grouping === "payee" ? (sample?.payee ?? null) : null;
     return {
       key,
       tag: sample?.tag ?? null,
-      payee: grouping === "payee" ? (sample?.payee ?? null) : null,
+      payee,
+      domain: domainOf(payee),
       total: value,
       share: ratio(value, total),
       previous: earlier,
@@ -484,7 +500,7 @@ export interface StripMonth {
 
 /** One side's totals for `count` periods ending with `last`'s, oldest first: the month strip. */
 export function monthStrip(
-  transactions: readonly Transaction[],
+  transactions: ReadonlyArray<Transaction>,
   last: Month,
   kind: BreakdownKind,
   ctx: AnalyticsContext,
@@ -493,7 +509,7 @@ export function monthStrip(
     optional = false,
     unit = "month",
   }: { count?: number; optional?: boolean; unit?: PeriodUnit } = {},
-): StripMonth[] {
+): Array<StripMonth> {
   return Array.from({ length: count }, (_, i) => {
     const month = shiftUnit(unitStart(last, unit), i - count + 1, unit);
     const items = itemsOf(
@@ -517,12 +533,12 @@ export function monthStrip(
 
 export interface FoldedGroups {
   /** The largest groups, in order. */
-  readonly top: readonly BreakdownGroup[];
+  readonly top: ReadonlyArray<BreakdownGroup>;
   /** Everything after them in one line, and the groups it holds; null when nothing was folded. */
   readonly rest: {
     readonly total: Money;
     readonly share: number | null;
-    readonly groups: readonly BreakdownGroup[];
+    readonly groups: ReadonlyArray<BreakdownGroup>;
   } | null;
 }
 
@@ -532,7 +548,9 @@ export interface FoldedGroups {
  * so it can open to them. Fewer groups are shown as they are.
  */
 export function foldGroups(b: MonthBreakdown, limit = 8): FoldedGroups {
-  if (b.groups.length <= limit) return { top: b.groups, rest: null };
+  if (b.groups.length <= limit) {
+    return { top: b.groups, rest: null };
+  }
   const top = b.groups.slice(0, limit - 1);
   const tail = b.groups.slice(limit - 1);
   const total = sumMoney(

@@ -6,7 +6,7 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 export interface CategoryNode {
   readonly tag: Tag;
-  readonly children: readonly Tag[];
+  readonly children: ReadonlyArray<Tag>;
 }
 
 /**
@@ -14,7 +14,7 @@ export interface CategoryNode {
  * gone (deleted on another device before it synced here) stands at the top, so it can still be
  * found and fixed.
  */
-export function categoryTree(tags: readonly Tag[], locale: string): CategoryNode[] {
+export function categoryTree(tags: ReadonlyArray<Tag>, locale: string): Array<CategoryNode> {
   const byName = (a: Tag, b: Tag) => a.title.localeCompare(b.title, locale);
   const ids = new Set(tags.map((t) => t.id));
   const isTop = (t: Tag) => t.parent === null || !ids.has(t.parent);
@@ -28,11 +28,15 @@ export function categoryTree(tags: readonly Tag[], locale: string): CategoryNode
 }
 
 /** Live transactions per tag id, a transaction counting once for each tag it carries. */
-export function tagUsage(transactions: readonly Transaction[]): Map<string, number> {
+export function tagUsage(transactions: ReadonlyArray<Transaction>): Map<string, number> {
   const usage = new Map<string, number>();
   for (const t of transactions) {
-    if (t.deleted) continue;
-    for (const id of new Set(t.tag)) usage.set(id, (usage.get(id) ?? 0) + 1);
+    if (t.deleted) {
+      continue;
+    }
+    for (const id of new Set(t.tag)) {
+      usage.set(id, (usage.get(id) ?? 0) + 1);
+    }
   }
   return usage;
 }

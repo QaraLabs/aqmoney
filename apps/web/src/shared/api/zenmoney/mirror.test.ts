@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { AqMoneyError, type ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
+import { AqMoneyError } from "#/shared/api/aqmoney/account.ts";
+import type { ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
 
 import { demoDiff } from "./fixture";
-import { mirrorPayload, ZenMoneyMirror, type MirrorStatus, type ZenMoneySyncRun } from "./mirror";
+import { mirrorPayload, ZenMoneyMirror } from "./mirror";
+import type { MirrorStatus, ZenMoneySyncRun } from "./mirror";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const sample = d.transaction?.find((t) => t.incomeInstrument !== t.outcomeInstrument);
 const row = sample ?? d.transaction?.[0];
 const account = d.account?.[0];
 const budget = d.budget?.[0];
-if (!row || !account || !budget)
+if (!row || !account || !budget) {
   throw new Error("the demo has a transaction, an account and a budget");
+}
 
 // the server's currencies, and ZenMoney's: the same codes under other ids
 const server = [
@@ -105,7 +108,7 @@ const report = (
 });
 
 function setup(dry: ZenMoneySyncReport | Error) {
-  const published: MirrorStatus[] = [];
+  const published: Array<MirrorStatus> = [];
   const saved = vi.fn(async () => {});
   const record = { token: "zm", user: 777, instruments: [], behind: true };
   const subject = new ZenMoneyMirror(record, {
@@ -116,7 +119,9 @@ function setup(dry: ZenMoneySyncReport | Error) {
     publish: (status) => published.push(status),
   });
   const run = vi.fn<ZenMoneySyncRun>(async (_token, dryRun) => {
-    if (dry instanceof Error) throw dry;
+    if (dry instanceof Error) {
+      throw dry;
+    }
     return dryRun ? dry : { ...dry, dryRun: false };
   });
   return { subject, run, published, saved };

@@ -4,9 +4,31 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { toUnits } from "#/lib/money.ts";
 
+import { demoDiff } from "#/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import { FRAME_HOSTS, parseReceipt, receiptFrameUrl, sameReceipt, sameRegister } from "./receipt";
+
+const qr = (register: string, i: number) =>
+  `https://consumer.wofd.kz/?i=${i}&f=${register}&s=100.00&t=20261103T200341`;
+
+const [demoRow] = demoDiff().transaction!;
+
+const row = (id: string, date: string, rest: Partial<Transaction>): Transaction => ({
+  ...demoRow,
+  id,
+  date,
+  created: 1,
+  deleted: false,
+  payee: null,
+  merchant: null,
+  ...rest,
+});
+
+const frame = (code: string) => {
+  const receipt = parseReceipt(code);
+  return receipt && receiptFrameUrl(receipt);
+};
 
 describe("receipt QR", () => {
   it("reads a Kazakh operator link", () => {
@@ -40,18 +62,6 @@ describe("receipt QR", () => {
   });
 
   it("finds the latest payee of the same cash register", () => {
-    const qr = (register: string, i: number) =>
-      `https://consumer.wofd.kz/?i=${i}&f=${register}&s=100.00&t=20261103T200341`;
-    const row = (id: string, date: string, rest: Partial<Transaction>) =>
-      ({
-        id,
-        date,
-        created: 1,
-        deleted: false,
-        payee: null,
-        merchant: null,
-        ...rest,
-      }) as Transaction;
     const history = [
       row("old", "2026-10-01", { qrCode: qr("111", 1), merchant: "aboba" }),
       row("named", "2026-11-01", { qrCode: qr("111", 2), merchant: "small" }),
@@ -67,23 +77,15 @@ describe("receipt QR", () => {
 
   it("finds every live transaction that shares one receipt, largest first", () => {
     const code = "https://ofd1.kz/t?i=1&f=2&s=11077.0&t=20261225T194222";
-    const row = (id: string, outcome: number, rest: Partial<Transaction> = {}) =>
-      ({
-        id,
-        outcome,
-        income: 0,
-        created: 1,
-        deleted: false,
-        qrCode: code,
-        ...rest,
-      }) as Transaction;
+    const copy = (id: string, outcome: number, rest: Partial<Transaction> = {}) =>
+      row(id, "2026-12-25", { outcome, income: 0, qrCode: code, ...rest });
     const history = [
-      row("snacks", 835, { created: 2 }),
-      row("groceries", 6418, { created: 1, qrCode: ` ${code} ` }),
-      row("deleted", 9999, { deleted: true }),
-      row("other", 5000, { qrCode: "https://ofd1.kz/t?i=9&f=2&s=5000.0&t=20261225T194222" }),
-      row("cats", 3299, { created: 2 }),
-      row("drinks", 525, { created: 3 }),
+      copy("snacks", 835, { created: 2 }),
+      copy("groceries", 6418, { created: 1, qrCode: ` ${code} ` }),
+      copy("deleted", 9999, { deleted: true }),
+      copy("other", 5000, { qrCode: "https://ofd1.kz/t?i=9&f=2&s=5000.0&t=20261225T194222" }),
+      copy("cats", 3299, { created: 2 }),
+      copy("drinks", 525, { created: 3 }),
     ];
     expect(sameReceipt(code, history).map((t) => t.id)).toEqual([
       "groceries",
@@ -95,10 +97,6 @@ describe("receipt QR", () => {
   });
 
   it("frames only the operators that allow it, over https", () => {
-    const frame = (code: string) => {
-      const receipt = parseReceipt(code);
-      return receipt && receiptFrameUrl(receipt);
-    };
     const query = "?i=1&f=2&s=4240.00&t=20261103T200341";
     expect(frame(`http://consumer.oofd.kz/${query}`)).toBe(`https://consumer.oofd.kz/${query}`);
     expect(frame(`https://ofd1.kz/t/${query}`)).toBeNull();

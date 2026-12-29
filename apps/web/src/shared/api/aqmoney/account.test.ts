@@ -5,6 +5,8 @@ import { AqMoneyError, importBackup, importZenMoney, syncZenMoney } from "./acco
 const SERVER = "https://aq.example";
 const bodyOf = (init: RequestInit | undefined) => (typeof init?.body === "string" ? init.body : "");
 
+const answering = (status: number, body: unknown) => async () => Response.json(body, { status });
+
 describe("backup restore", () => {
   it("sends the file with the access token and returns the counts", async () => {
     const imported = {
@@ -28,13 +30,19 @@ describe("backup restore", () => {
   });
 
   it("keeps the code of a refused file", async () => {
-    const fetch = async () => Response.json({ error: "invalid_backup" }, { status: 400 });
+    const fetch = answering(400, { error: "invalid_backup" });
     const error = await importBackup(SERVER, {}, { accessToken: "a", fetch }).catch(
-      (e: unknown) => e,
+      (error_: unknown) => error_,
     );
     expect(error).toMatchObject({ status: 400, code: "invalid_backup" });
   });
 });
+
+const invalid = async () =>
+  Response.json(
+    { error: "invalid_zenmoney_data", message: "transaction.tag: unknown" },
+    { status: 422 },
+  );
 
 describe("ZenMoney import", () => {
   const imported = {
@@ -59,17 +67,13 @@ describe("ZenMoney import", () => {
   });
 
   it("keeps the details of a refused import", async () => {
-    const fetch = async () =>
-      Response.json({ error: "unknown_instrument", codes: ["BTC", "XAU"] }, { status: 422 });
-    const error = await importZenMoney(SERVER, "a", "z", { fetch }).catch((e: unknown) => e);
+    const fetch = answering(422, { error: "unknown_instrument", codes: ["BTC", "XAU"] });
+    const error = await importZenMoney(SERVER, "a", "z", { fetch }).catch(
+      (error_: unknown) => error_,
+    );
     expect(error).toBeInstanceOf(AqMoneyError);
     expect(error).toMatchObject({ code: "unknown_instrument", codes: ["BTC", "XAU"] });
 
-    const invalid = async () =>
-      Response.json(
-        { error: "invalid_zenmoney_data", message: "transaction.tag: unknown" },
-        { status: 422 },
-      );
     await expect(importZenMoney(SERVER, "a", "z", { fetch: invalid })).rejects.toMatchObject({
       code: "invalid_zenmoney_data",
       detail: "transaction.tag: unknown",
@@ -77,7 +81,7 @@ describe("ZenMoney import", () => {
   });
 
   it("refuses an answer that is not a summary", async () => {
-    const fetch = async () => Response.json({ imported: { account: "3" } });
+    const fetch = answering(200, { imported: { account: "3" } });
     await expect(importZenMoney(SERVER, "a", "z", { fetch })).rejects.toBeInstanceOf(AqMoneyError);
   });
 });
@@ -103,22 +107,21 @@ describe("sync with ZenMoney", () => {
   });
 
   it("keeps the details of a refused sync", async () => {
-    const refused = (status: number, body: unknown) => async () => Response.json(body, { status });
     await expect(
-      syncZenMoney(SERVER, "z", true, { fetch: refused(409, { error: "not_linked" }) }),
+      syncZenMoney(SERVER, "z", true, { fetch: answering(409, { error: "not_linked" }) }),
     ).rejects.toMatchObject({ status: 409, code: "not_linked" });
     await expect(
       syncZenMoney(SERVER, "z", false, {
-        fetch: refused(422, { error: "zenmoney_rejected", message: "bad tag" }),
+        fetch: answering(422, { error: "zenmoney_rejected", message: "bad tag" }),
       }),
     ).rejects.toMatchObject({ code: "zenmoney_rejected", detail: "bad tag" });
     await expect(
-      syncZenMoney(SERVER, "z", false, { fetch: refused(401, null) }),
+      syncZenMoney(SERVER, "z", false, { fetch: answering(401, null) }),
     ).rejects.toMatchObject({ status: 401 });
   });
 
   it("refuses an answer that is not a report", async () => {
-    const fetch = async () => Response.json({ dryRun: true, skipped: "1" });
+    const fetch = answering(200, { dryRun: true, skipped: "1" });
     await expect(syncZenMoney(SERVER, "z", true, { fetch })).rejects.toBeInstanceOf(AqMoneyError);
   });
 });

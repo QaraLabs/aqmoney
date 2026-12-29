@@ -7,7 +7,7 @@ import { portal } from "@tanstack/charts/tooltip/portal";
 import { useSelector } from "@tanstack/react-store";
 import { useMemo } from "react";
 
-import { breakdownItems, REST_KEY } from "#/components/breakdown/items.ts";
+import { BREAKDOWN_HEIGHT, breakdownItems, REST_KEY } from "#/components/breakdown/items.ts";
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import { chartTheme, grid, plotMargin, tickLabels } from "#/components/charts/chart-theme.ts";
@@ -23,8 +23,10 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { MonthBreakdown } from "#/lib/breakdown.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits, sumMoney, type Money } from "#/lib/money.ts";
-import { monthSchema, type Month } from "#/lib/month.ts";
+import { fromUnits, sumMoney } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
+import { monthSchema } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
 import { unitName, unitTick } from "#/lib/period-label.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -51,12 +53,12 @@ export function CategoryTrend({
   focusedGroup,
   ledger,
 }: {
-  months: readonly MonthBreakdown[];
+  months: ReadonlyArray<MonthBreakdown>;
   /** The ledger's first period; earlier ones are left out of the average. */
   since: Month | undefined;
   selected: Month;
   /** Optional group key highlighted from What changed. */
-  focusedGroup?: string | null;
+  focusedGroup: string | null;
   ledger: Ledger;
 }) {
   const locale = useSelector(localeAtom);
@@ -69,8 +71,8 @@ export function CategoryTrend({
     const other = { group: REST_KEY, label: m.analytics_other(), color: "var(--chart-4)" };
     const lines = chosen.some((l) => l.group === REST_KEY) ? chosen : [...chosen, other];
     const known = new Map(lines.map((l) => [l.group, l]));
-    const segments: Segment[] = months.flatMap((b) => {
-      const sums = new Map<string, Money[]>();
+    const segments: Array<Segment> = months.flatMap((b) => {
+      const sums = new Map<string, Array<Money>>();
       for (const g of b.groups) {
         const key = g.key === "" ? "\u0000none" : g.key;
         const group = known.has(key) && key !== REST_KEY ? key : REST_KEY;
@@ -78,7 +80,9 @@ export function CategoryTrend({
       }
       return lines.flatMap((line) => {
         const parts = sums.get(line.group);
-        if (!parts) return [];
+        if (!parts) {
+          return [];
+        }
         const money = sumMoney(b.total.instrument, parts);
         return [
           {
@@ -117,13 +121,13 @@ export function CategoryTrend({
           states: [
             {
               when: (ctx) =>
-                focusedGroup != null &&
+                focusedGroup !== null &&
                 ctx.datum.group !== (focusedGroup === "" ? "\u0000none" : focusedGroup),
               style: { fillOpacity: 0.16 },
             },
             {
               when: (ctx) =>
-                focusedGroup == null &&
+                focusedGroup === null &&
                 ctx.datum.month !== selected &&
                 ctx.focus.primary.datum.month !== ctx.datum.month,
               style: { fillOpacity: 0.4 },
@@ -171,12 +175,14 @@ export function CategoryTrend({
     <ChartFrame>
       <Chart
         definition={definition}
-        height={300}
+        height={BREAKDOWN_HEIGHT}
         initialWidth={640}
         ariaLabel={m.analytics_trend_label({ unit })}
         renderTooltipBody={({ points }) => {
           const b = points[0]?.datum.breakdown;
-          if (!b) return null;
+          if (!b) {
+            return null;
+          }
           const currency = ledger.currencyOf(b.total.instrument);
           return (
             <ChartTooltip>

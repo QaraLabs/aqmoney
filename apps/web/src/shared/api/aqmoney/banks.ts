@@ -1,7 +1,8 @@
 // Bank sync, ours and not ZenMoney's: /v1/banks/* on an AqMoney server (docs/operations/server.md).
 import { z } from "zod/mini";
 
-import { AqMoneyError, call, type CallOptions } from "./account.ts";
+import { ask, send } from "./account.ts";
+import type { CallOptions } from "./account.ts";
 
 const preference = z.object({
   key: z.string(),
@@ -47,31 +48,27 @@ export type BankJob = z.infer<typeof job>;
 /** Every call goes through `options.fetch`, which signs it. Only the main user's are answered. */
 export function banksApi(server: string, options: Pick<CallOptions, "fetch">) {
   const url = `${server}/v1/banks`;
-  const read = async <T>(
+  const read = <T>(
     schema: z.ZodMiniType<T>,
     method: "GET" | "POST",
     path: string,
     body?: unknown,
-  ): Promise<T> => {
-    const parsed = schema.safeParse(await call(method, `${url}${path}`, body, options));
-    if (!parsed.success) throw new AqMoneyError(502, null);
-    return parsed.data;
-  };
+  ): Promise<T> => ask(schema, method, `${url}${path}`, body, options);
   return {
     plugins: () => read(z.array(plugin), "GET", "/plugins"),
     connections: () => read(z.array(connection), "GET", "/connections"),
     connect: (id: string, preferences: Record<string, string | boolean>) =>
       read(connection, "POST", "/connections", { plugin: id, preferences }),
     disconnect: async (id: string): Promise<void> => {
-      await call("DELETE", `${url}/connections/${id}`, undefined, options);
+      await send("DELETE", `${url}/connections/${id}`, undefined, options);
     },
     setAuto: async (id: string, auto: boolean): Promise<void> => {
-      await call("PATCH", `${url}/connections/${id}`, { auto }, options);
+      await send("PATCH", `${url}/connections/${id}`, { auto }, options);
     },
     sync: (id: string) => read(job, "POST", `/connections/${id}/sync`),
     job: (id: string) => read(job, "GET", `/jobs/${id}`),
     answer: async (id: string, promptId: number, value: string | null): Promise<void> => {
-      await call("POST", `${url}/jobs/${id}/input`, { promptId, value }, options);
+      await send("POST", `${url}/jobs/${id}/input`, { promptId, value }, options);
     },
   };
 }

@@ -12,7 +12,7 @@ const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
 const accounts = d.account ?? [];
 const tags = d.tag ?? [];
 const ledger: Ledger = {
-  user: (d.user ?? [])[0]!,
+  user: (d.user ?? [])[0],
   users: d.user ?? [],
   enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,
@@ -30,7 +30,9 @@ const A = demoIds.account;
 const name = (id: string) => ledger.accountsById.get(id)?.title;
 const row = (over: Partial<Transaction>): Transaction => {
   const base = d.transaction?.[0];
-  if (!base) throw new Error("fixture changed");
+  if (!base) {
+    throw new Error("fixture changed");
+  }
   return { ...base, tag: null, merchant: null, payee: null, comment: null, ...over };
 };
 const lines = (csv: string) => csv.replace(/^﻿/, "").trimEnd().split("\r\n");
@@ -69,7 +71,7 @@ describe("transactionsCsv", () => {
           date: "2026-11-03",
           outcomeAccount: A.card,
           incomeAccount: A.usdCard,
-          outcome: 50000,
+          outcome: 50_000,
           income: 100.25,
           outcomeInstrument: demoIds.instrument.KZT,
           incomeInstrument: demoIds.instrument.USD,

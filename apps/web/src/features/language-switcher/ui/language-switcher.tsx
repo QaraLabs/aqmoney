@@ -1,5 +1,5 @@
 import { useSelector } from "@tanstack/react-store";
-import { GlobeIcon } from "@phosphor-icons/react";
+import { IoEarth } from "react-icons/io5";
 import { useId } from "react";
 
 import { SegmentedControl } from "#/components/segmented-control.tsx";
@@ -46,7 +46,7 @@ export function LanguageSwitcher({
           aria-label={m.language_label()}
           className={className}
         >
-          <GlobeIcon />
+          <IoEarth />
           <SelectValue />
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false} align="start">

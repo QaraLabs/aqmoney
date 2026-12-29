@@ -102,8 +102,12 @@ const tooManyRequests = (headers: Record<string, string>) =>
 const authorize = Effect.fnUntraced(
   function* (request: HttpServerRequest.HttpServerRequest) {
     // Only GET is recorded. A guess: the others are the nginx 404, as on /v8/diff/ (probe 031).
-    if (request.method !== "GET") return ZenMoney.notFound();
-    if (!(yield* allow(request, "oauth"))) return tooManyRequests(secureHeaders);
+    if (request.method !== "GET") {
+      return ZenMoney.notFound();
+    }
+    if (!(yield* allow(request, "oauth"))) {
+      return tooManyRequests(secureHeaders);
+    }
     const oauth = yield* OAuth.OAuth;
     return redirect(yield* oauth.authorize(queryOf(request), request.headers["cookie"]), 302);
   },
@@ -113,10 +117,16 @@ const authorize = Effect.fnUntraced(
 
 const token = Effect.fnUntraced(
   function* (request: HttpServerRequest.HttpServerRequest) {
-    if (request.method === "OPTIONS") return ZenMoney.preflight(request);
+    if (request.method === "OPTIONS") {
+      return ZenMoney.preflight(request);
+    }
     // A guess, as for authorize.
-    if (request.method !== "POST") return ZenMoney.notFound();
-    if (!(yield* allow(request, "oauth"))) return tooManyRequests(tokenHeaders);
+    if (request.method !== "POST") {
+      return ZenMoney.notFound();
+    }
+    if (!(yield* allow(request, "oauth"))) {
+      return tooManyRequests(tokenHeaders);
+    }
     const oauth = yield* OAuth.OAuth;
     const form = yield* ZenMoney.readForm(request, maxForm);
     const tokens = yield* oauth.token(form, request.headers["authorization"]);
@@ -127,7 +137,7 @@ const token = Effect.fnUntraced(
         access_token: tokens.accessToken,
         token_type: "bearer",
         expires_in: tokens.expiresIn,
-        ...(tokens.refreshToken === undefined ? {} : { refresh_token: tokens.refreshToken }),
+        refresh_token: tokens.refreshToken,
       }),
       tokenHeaders,
     );
@@ -156,9 +166,15 @@ const token = Effect.fnUntraced(
 /** Ours: ZenMoney's discovery document names no revocation endpoint. Signing out ends the tokens. */
 const revoke = Effect.fnUntraced(
   function* (request: HttpServerRequest.HttpServerRequest) {
-    if (request.method === "OPTIONS") return ZenMoney.preflight(request);
-    if (request.method !== "POST") return ZenMoney.notFound();
-    if (!(yield* allow(request, "oauth"))) return tooManyRequests(tokenHeaders);
+    if (request.method === "OPTIONS") {
+      return ZenMoney.preflight(request);
+    }
+    if (request.method !== "POST") {
+      return ZenMoney.notFound();
+    }
+    if (!(yield* allow(request, "oauth"))) {
+      return tooManyRequests(tokenHeaders);
+    }
     const oauth = yield* OAuth.OAuth;
     const form = yield* ZenMoney.readForm(request, maxForm);
     yield* oauth.revoke(form.get("client_id") ?? "", form.get("token") ?? "");
@@ -174,13 +190,15 @@ const revoke = Effect.fnUntraced(
 );
 
 /** What better-auth refuses a sign-up with, as the page says it. */
-const signUpProblems: Readonly<Record<string, Pages.Problem>> = {
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "emailTaken",
-  INVALID_EMAIL: "invalidEmail",
-  PASSWORD_TOO_SHORT: "invalidPassword",
-  PASSWORD_TOO_LONG: "invalidPassword",
-  CURRENCY_UNAVAILABLE: "currencyUnavailable",
-};
+const signUpProblems = new Map<string, Pages.Problem>(
+  Object.entries({
+    USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "emailTaken",
+    INVALID_EMAIL: "invalidEmail",
+    PASSWORD_TOO_SHORT: "invalidPassword",
+    PASSWORD_TOO_LONG: "invalidPassword",
+    CURRENCY_UNAVAILABLE: "currencyUnavailable",
+  }),
+);
 
 /** The failures every page of ours shares. */
 const pageFailures = (request: HttpServerRequest.HttpServerRequest) => {
@@ -195,20 +213,28 @@ const pageFailures = (request: HttpServerRequest.HttpServerRequest) => {
 
 const login = Effect.fnUntraced(
   function* (request: HttpServerRequest.HttpServerRequest) {
-    if (request.method !== "GET" && request.method !== "POST") return ZenMoney.notFound();
+    if (request.method !== "GET" && request.method !== "POST") {
+      return ZenMoney.notFound();
+    }
     const oauth = yield* OAuth.OAuth;
     const config = yield* ServerConfig.ServerConfig;
     const query = queryOf(request);
     const locale = localeOf(request);
     const pending = yield* oauth.pending(query);
     const signUp = config.signUp ? `${signUpPage}?${query}` : undefined;
-    if (request.method === "GET") return page(200, Pages.login(locale, pending, { signUp }));
-    if (!(yield* fromOwnPage(request))) return page(400, Pages.expired(locale));
+    if (request.method === "GET") {
+      return page(200, Pages.login(locale, pending, { signUp }));
+    }
+    if (!(yield* fromOwnPage(request))) {
+      return page(400, Pages.expired(locale));
+    }
     const form = yield* ZenMoney.readForm(request, maxForm);
     const email = form.get("email") ?? "";
     const again = (status: number, problem: Pages.Problem) =>
       page(status, Pages.login(locale, pending, { email, problem, signUp }));
-    if (!(yield* allow(request, "signIn"))) return again(429, "tooManyAttempts");
+    if (!(yield* allow(request, "signIn"))) {
+      return again(429, "tooManyAttempts");
+    }
     return yield* oauth.signIn(query, { email, password: form.get("password") ?? "" }).pipe(
       // 303, never 307: that would post the password on to the next page (RFC 9700 §4.12).
       Effect.map((next) => redirect(next, 303)),
@@ -224,29 +250,39 @@ const login = Effect.fnUntraced(
 
 const signUp = Effect.fnUntraced(
   function* (request: HttpServerRequest.HttpServerRequest) {
-    if (request.method !== "GET" && request.method !== "POST") return ZenMoney.notFound();
+    if (request.method !== "GET" && request.method !== "POST") {
+      return ZenMoney.notFound();
+    }
     const oauth = yield* OAuth.OAuth;
     const config = yield* ServerConfig.ServerConfig;
     const query = queryOf(request);
     const locale = localeOf(request);
     const signIn = `${loginPage}?${query}`;
     yield* oauth.pending(query);
-    if (!config.signUp) return page(403, Pages.signUpClosed(locale, signIn));
-    if (request.method === "GET") return page(200, Pages.signUp(locale, { signIn }));
-    if (!(yield* fromOwnPage(request))) return page(400, Pages.expired(locale));
+    if (!config.signUp) {
+      return page(403, Pages.signUpClosed(locale, signIn));
+    }
+    if (request.method === "GET") {
+      return page(200, Pages.signUp(locale, { signIn }));
+    }
+    if (!(yield* fromOwnPage(request))) {
+      return page(400, Pages.expired(locale));
+    }
     const form = yield* ZenMoney.readForm(request, maxForm);
     const email = form.get("email") ?? "";
     const currency = form.get("currency") ?? "";
     const again = (status: number, problem: Pages.Problem) =>
       page(status, Pages.signUp(locale, { email, currency, problem, signIn }));
-    if (!(yield* allow(request, "signUp"))) return again(429, "tooManyAttempts");
+    if (!(yield* allow(request, "signUp"))) {
+      return again(429, "tooManyAttempts");
+    }
     return yield* oauth
       .signUp(query, { email, password: form.get("password") ?? "", currency })
       .pipe(
         Effect.map((next) => redirect(next, 303)),
         Effect.catchTags({
           SignUpRefused: ({ code }) =>
-            Effect.succeed(again(400, signUpProblems[code] ?? "signUpRefused")),
+            Effect.succeed(again(400, signUpProblems.get(code) ?? "signUpRefused")),
           SignUpClosed: () => Effect.succeed(page(403, Pages.signUpClosed(locale, signIn))),
           WrongCredentials: () => Effect.succeed(again(400, "signUpRefused")),
           TooManyAttempts: () => Effect.succeed(again(429, "tooManyAttempts")),
@@ -259,14 +295,18 @@ const signUp = Effect.fnUntraced(
 
 const consent = Effect.fnUntraced(
   function* (request: HttpServerRequest.HttpServerRequest) {
-    if (request.method !== "GET" && request.method !== "POST") return ZenMoney.notFound();
+    if (request.method !== "GET" && request.method !== "POST") {
+      return ZenMoney.notFound();
+    }
     const oauth = yield* OAuth.OAuth;
     const query = queryOf(request);
     const locale = localeOf(request);
     if (request.method === "GET") {
       return page(200, Pages.consent(locale, yield* oauth.pending(query)));
     }
-    if (!(yield* fromOwnPage(request))) return page(400, Pages.expired(locale));
+    if (!(yield* fromOwnPage(request))) {
+      return page(400, Pages.expired(locale));
+    }
     const form = yield* ZenMoney.readForm(request, maxForm);
     return yield* oauth
       .decide(query, request.headers["cookie"], form.get("action") === "allow")
@@ -285,7 +325,9 @@ const consent = Effect.fnUntraced(
 /** A discovery document (probes 226, 228). A guess: methods other than GET and HEAD are the 404. */
 const discovery = (document: (publicUrl: string) => object) =>
   Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
-    if (request.method !== "GET" && request.method !== "HEAD") return ZenMoney.notFound();
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return ZenMoney.notFound();
+    }
     const { publicUrl } = yield* ServerConfig.ServerConfig;
     return ZenMoney.json(200, JSON.stringify(document(publicUrl)), {
       ...ZenMoney.allowOrigin,

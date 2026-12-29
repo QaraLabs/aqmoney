@@ -7,6 +7,7 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Headers from "effect/http/Headers";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
@@ -20,6 +21,8 @@ import {
   signUpPage,
 } from "../auth/options.ts";
 import * as ServerConfig from "../config.ts";
+
+import type * as Json from "../json/Json.ts";
 
 /**
  * The client or its redirect URI is not known, so the refusal cannot be sent to the client
@@ -211,7 +214,9 @@ const basicCredentials = (
   authorization: string | undefined,
 ): { readonly user: string; readonly password: string } | undefined => {
   const match = /^basic ([A-Za-z0-9+/]*={0,2})$/i.exec(authorization ?? "");
-  if (match?.[1] === undefined || match[1].length % 4 !== 0) return undefined;
+  if (match?.[1] === undefined || match[1].length % 4 !== 0) {
+    return undefined;
+  }
   const text = Buffer.from(match[1], "base64").toString("utf8");
   const colon = text.indexOf(":");
   return colon < 0 ? undefined : { user: text.slice(0, colon), password: text.slice(colon + 1) };
@@ -270,14 +275,14 @@ const make = Effect.gen(function* () {
       .handle(
         new Request(`${publicUrl}/api/auth${path}`, {
           method: options.method,
-          headers: {
+          headers: Headers.fromInput({
             // A navigation, so the next step comes back as a redirect.
             accept: "text/html",
             origin: publicUrl,
-            ...(options.cookie === undefined ? {} : { cookie: options.cookie }),
-            ...(options.contentType === undefined ? {} : { "content-type": options.contentType }),
-          },
-          ...(options.body === undefined ? {} : { body: options.body }),
+            cookie: options.cookie,
+            "content-type": options.contentType,
+          }),
+          body: options.body ?? null,
         }),
       )
       .pipe(
@@ -297,7 +302,7 @@ const make = Effect.gen(function* () {
         ),
       );
 
-  const post = (path: string, body: object, cookie?: string) =>
+  const post = (path: string, body: Json.Members, cookie?: string) =>
     call(path, {
       method: "POST",
       cookie,
@@ -313,7 +318,9 @@ const make = Effect.gen(function* () {
         : answer.status === 200
           ? (yield* read(answer, Next))?.url
           : undefined;
-    if (location === undefined) return undefined;
+    if (location === undefined) {
+      return undefined;
+    }
     // To a page of ours, with the query better-auth signed.
     if (location.startsWith(`${loginPage}?`) || location.startsWith(`${consentPage}?`)) {
       return { location, cookies: answer.cookies };
@@ -345,7 +352,9 @@ const make = Effect.gen(function* () {
   const isFirstParty = (query: string): boolean => {
     const params = new URLSearchParams(query);
     const [client, back] = [params.get("client_id") ?? "", params.get("redirect_uri") ?? ""];
-    if (!URL.canParse(client) || !URL.canParse(back)) return false;
+    if (!URL.canParse(client) || !URL.canParse(back)) {
+      return false;
+    }
     const { origin } = new URL(client);
     return config.webOrigins.includes(origin) && new URL(back).origin === origin;
   };
@@ -357,7 +366,9 @@ const make = Effect.gen(function* () {
   ) {
     const answer = yield* post("/oauth2/consent", { accept, oauth_query: query }, cookie);
     const next = yield* destination(answer);
-    if (next !== undefined) return next;
+    if (next !== undefined) {
+      return next;
+    }
     return yield* answer.status === 401 ? new NotSignedIn() : new AuthorizationExpired();
   });
 
@@ -366,8 +377,12 @@ const make = Effect.gen(function* () {
    * session here: signing out of the app must not leave one behind.
    */
   const carryOn = Effect.fnUntraced(function* (query: string, next: Redirect) {
-    if (!isFirstParty(query)) return next;
-    if (!next.location.startsWith(`${consentPage}?`)) return { ...next, cookies: [] };
+    if (!isFirstParty(query)) {
+      return next;
+    }
+    if (!next.location.startsWith(`${consentPage}?`)) {
+      return { ...next, cookies: [] };
+    }
     const cookie = next.cookies.map((header) => header.split(";", 1)[0]).join("; ");
     const { location } = yield* decide(next.location.slice(consentPage.length + 1), cookie, true);
     return { location, cookies: [] };
@@ -383,7 +398,9 @@ const make = Effect.gen(function* () {
       oauth_query: query,
     });
     const client = answer.status === 200 ? yield* read(answer, PublicClient) : undefined;
-    if (client === undefined) return yield* new AuthorizationExpired();
+    if (client === undefined) {
+      return yield* new AuthorizationExpired();
+    }
     const clientOrigin =
       clientId.startsWith("https://") && URL.canParse(clientId)
         ? new URL(clientId).host
@@ -404,9 +421,15 @@ const make = Effect.gen(function* () {
   ) {
     const account = credentials.email.trim().toLowerCase();
     const now = yield* Clock.currentTimeMillis;
-    for (const [key, strike] of strikes) if (now >= strike.until) strikes.delete(key);
+    for (const [key, strike] of strikes) {
+      if (now >= strike.until) {
+        strikes.delete(key);
+      }
+    }
     const strike = strikes.get(account) ?? { count: 0, until: now + failureWindow };
-    if (strike.count >= maxFailures) return yield* new TooManyAttempts();
+    if (strike.count >= maxFailures) {
+      return yield* new TooManyAttempts();
+    }
     // Counted before the password is checked, so guesses sent at once cannot all get through.
     strike.count += 1;
     strikes.set(account, strike);
@@ -434,10 +457,14 @@ const make = Effect.gen(function* () {
     authorize: Effect.fn("OAuth.authorize")(function* (query, cookie) {
       const params = new URLSearchParams(query);
       // A repeated scope is left for the provider to refuse.
-      if (params.getAll("scope").length <= 1) params.set("scope", withRefresh(params.get("scope")));
+      if (params.getAll("scope").length <= 1) {
+        params.set("scope", withRefresh(params.get("scope")));
+      }
       // The provider would ask to sign up again after the sign-up; as a login it asks once.
       const create = params.get("prompt") === "create";
-      if (create) params.set("prompt", "login");
+      if (create) {
+        params.set("prompt", "login");
+      }
       const answer = yield* call(`/oauth2/authorize?${params.toString()}`, {
         method: "GET",
         cookie,
@@ -452,7 +479,9 @@ const make = Effect.gen(function* () {
     decide,
 
     signUp: Effect.fn("OAuth.signUp")(function* (query, account) {
-      if (!config.signUp) return yield* new SignUpClosed();
+      if (!config.signUp) {
+        return yield* new SignUpClosed();
+      }
       // Before anything is created: the query must be one the provider signed.
       yield* pending(query);
       const email = account.email.trim();
@@ -465,7 +494,9 @@ const make = Effect.gen(function* () {
         countryCode: undefined,
       });
       const next = yield* signIn(query, { email, password: account.password });
-      if (!isFirstParty(query) || !URL.canParse(next.location)) return next;
+      if (!isFirstParty(query) || !URL.canParse(next.location)) {
+        return next;
+      }
       const back = new URL(next.location);
       back.searchParams.set("created", "1");
       return { ...next, location: back.toString() };
@@ -476,10 +507,14 @@ const make = Effect.gen(function* () {
       const refuse = (code: string) => new TokenRefused({ code, basic: basic !== undefined });
       // A parameter is sent once (RFC 6749 §3.2).
       for (const name of new Set(form.keys())) {
-        if (form.getAll(name).length > 1) return yield* refuse("invalid_request");
+        if (form.getAll(name).length > 1) {
+          return yield* refuse("invalid_request");
+        }
       }
       // Probe 221: before the client is looked at.
-      if ((form.get("grant_type") ?? "") === "") return yield* refuse("invalid_request");
+      if ((form.get("grant_type") ?? "") === "") {
+        return yield* refuse("invalid_request");
+      }
       const fields = new URLSearchParams(form);
       if (basic !== undefined) {
         const [id, secret] = [formDecode(basic.user), formDecode(basic.password)];
@@ -494,10 +529,14 @@ const make = Effect.gen(function* () {
         }
         // The provider takes one method per client and ours are registered for the form fields.
         fields.set("client_id", id);
-        if (secret !== "") fields.set("client_secret", secret);
+        if (secret !== "") {
+          fields.set("client_secret", secret);
+        }
       }
       // A refresh that names its scope must keep the one its next refresh depends on.
-      if (fields.has("scope")) fields.set("scope", withRefresh(fields.get("scope")));
+      if (fields.has("scope")) {
+        fields.set("scope", withRefresh(fields.get("scope")));
+      }
       const answer = yield* call("/oauth2/token", {
         method: "POST",
         contentType: "application/x-www-form-urlencoded",
@@ -505,7 +544,9 @@ const make = Effect.gen(function* () {
       });
       if (answer.status === 200) {
         const issued = yield* read(answer, Issued);
-        if (issued === undefined) return yield* Effect.die(new Error("Unreadable token answer"));
+        if (issued === undefined) {
+          return yield* Effect.die(new Error("Unreadable token answer"));
+        }
         return {
           accessToken: issued.access_token,
           expiresIn: issued.expires_in,

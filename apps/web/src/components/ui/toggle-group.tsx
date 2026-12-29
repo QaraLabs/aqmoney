@@ -1,14 +1,14 @@
 "use client";
 
-import * as React from "react";
+import { createContext, useContext } from "react";
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
-import { type VariantProps } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 import { toggleVariants } from "#/components/ui/toggle.tsx";
 
-const ToggleGroupContext = React.createContext<
+const ToggleGroupContext = createContext<
   VariantProps<typeof toggleVariants> & {
     spacing?: number;
     orientation?: "horizontal" | "vertical";
@@ -33,6 +33,7 @@ function ToggleGroup({
     spacing?: number;
     orientation?: "horizontal" | "vertical";
   }) {
+  const style: React.CSSProperties & { "--gap": number } = { "--gap": spacing };
   return (
     <ToggleGroupPrimitive
       data-slot="toggle-group"
@@ -40,9 +41,9 @@ function ToggleGroup({
       data-size={size}
       data-spacing={spacing}
       data-orientation={orientation}
-      style={{ "--gap": spacing } as React.CSSProperties}
+      style={style}
       className={cn(
-        "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] data-[spacing=0]:data-[variant=outline]:rounded-4xl data-[spacing=0]:data-[variant=outline]:bg-surface-raised data-[variant=pill]:rounded-full data-[variant=pill]:bg-selected data-vertical:flex-col data-vertical:items-stretch",
+        "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] data-[spacing=0]:data-[variant=outline]:rounded-4xl data-[spacing=0]:data-[variant=outline]:bg-surface-raised data-[spacing=0]:data-[variant=outline]:p-0.5 data-[spacing=0]:data-[variant=outline]:data-[size=default]:h-control data-[spacing=0]:data-[variant=outline]:data-[size=sm]:h-control-sm data-[variant=pill]:rounded-full data-[variant=pill]:bg-selected data-vertical:flex-col data-vertical:items-stretch",
         className,
       )}
       {...props}
@@ -61,7 +62,7 @@ function ToggleGroupItem({
   size = "default",
   ...props
 }: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
-  const context = React.useContext(ToggleGroupContext);
+  const context = useContext(ToggleGroupContext);
 
   return (
     <TogglePrimitive
@@ -70,7 +71,7 @@ function ToggleGroupItem({
       data-size={context.size || size}
       data-spacing={context.spacing}
       className={cn(
-        "shrink-0 group-data-[spacing=0]/toggle-group:grow group-data-[spacing=0]/toggle-group:rounded-4xl group-data-[spacing=0]/toggle-group:px-3 group-data-[spacing=0]/toggle-group:shadow-none focus:z-10 focus-visible:z-10 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-2.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-2.5 data-pressed:bg-selected data-[variant=pill]:data-pressed:bg-card data-[spacing=0]:data-[variant=outline]:border-0",
+        "shrink-0 group-data-[spacing=0]/toggle-group:grow group-data-[spacing=0]/toggle-group:rounded-4xl group-data-[spacing=0]/toggle-group:px-3 group-data-[spacing=0]/toggle-group:shadow-none focus:z-10 focus-visible:z-10 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-2.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-2.5 data-pressed:bg-selected data-[variant=pill]:data-pressed:bg-card data-[spacing=0]:data-[variant=outline]:h-full data-[spacing=0]:data-[variant=outline]:rounded-md data-[spacing=0]:data-[variant=outline]:border-0 data-[spacing=0]:data-[variant=outline]:data-pressed:bg-segment",
         toggleVariants({
           variant: context.variant || variant,
           size: context.size || size,

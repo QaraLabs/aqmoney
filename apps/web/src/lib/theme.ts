@@ -57,8 +57,11 @@ export const themeAtom = createAtom<ThemePreference>(
 
 export function changeTheme(preference: ThemePreference) {
   try {
-    if (preference === "system") localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, preference);
+    if (preference === "system") {
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY, preference);
+    }
   } catch {
     // Not remembered, but the page still switches for this visit.
   }

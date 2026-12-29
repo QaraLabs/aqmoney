@@ -1,4 +1,4 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 
@@ -19,7 +19,8 @@ import { MirrorCheckbox, mirrorErrorMessage } from "#/features/zenmoney-link/ind
 import { shownError } from "#/lib/field-error.ts";
 import { RestoreBackup } from "#/features/restore-backup/index.ts";
 import { importBackup, importZenMoney } from "#/shared/api/aqmoney/account.ts";
-import { useConnect, useEnableMirror, type SignIn } from "#/shared/api/zenmoney/session.ts";
+import { useConnect, useEnableMirror } from "#/shared/api/zenmoney/session.ts";
+import type { SignIn } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { aqmoneyErrorMessage } from "../../../-lib/error-message.ts";
@@ -72,10 +73,7 @@ export function ImportChoice({
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <h1 className="type-headline">{m.import_title()}</h1>
-        <p className="text-muted-foreground">{m.import_lead()}</p>
-      </div>
+      <h1 className="type-headline">{m.import_title()}</h1>
       <FieldGroup>
         <form
           noValidate
@@ -129,7 +127,7 @@ export function ImportChoice({
             </form.Field>
             {error && (
               <Alert variant="destructive" role="alert">
-                <WarningIcon />
+                <IoWarning />
                 <AlertTitle>{importing.error ? m.import_failed() : m.connect_failed()}</AlertTitle>
                 <AlertDescription>{aqmoneyErrorMessage(error)}</AlertDescription>
               </Alert>
@@ -144,7 +142,9 @@ export function ImportChoice({
         <div className="flex flex-col gap-4">
           <h2 className="type-title">{m.restore_heading()}</h2>
           <RestoreBackup
-            restore={(file) => importBackup(server, file, { accessToken: signIn.token })}
+            restore={async (file) => {
+              await importBackup(server, file, { accessToken: signIn.token });
+            }}
             disabled={busy}
             onRestored={() => connect.mutate(signIn)}
           />

@@ -19,20 +19,15 @@
 import { z } from "zod/mini";
 
 import type { Snapshot } from "./replica";
-import {
-  deletionSchema,
-  ENTITY_NAMES,
-  rowParsers,
-  type DiffPayload,
-  type Entities,
-  type EntityName,
-} from "./schema";
+import { deletionSchema, ENTITY_NAMES, rowParsers } from "./schema";
+import type { DiffPayload, Entities, EntityName } from "./schema";
 
 /** Collections seen through one generic name, so `out[name]` keeps the row type of `K`. */
-type Collections<K extends EntityName> = { [P in K]?: readonly Entities[P][] };
+type Collections<K extends EntityName> = { [P in K]?: ReadonlyArray<Entities[P]> };
 
 export interface DataStorage {
-  read(key: string): Promise<unknown>;
+  /** The record under `key`, or undefined when there is none or it does not fit `schema`. */
+  read<T>(key: string, schema: z.ZodMiniType<T>): Promise<T | undefined>;
   readAll(): Promise<ReadonlyMap<string, unknown>>;
   /**
    * Writes `records` in one atomic transaction: all of them or none. With `replace`, every other record is deleted
@@ -43,7 +38,7 @@ export interface DataStorage {
     records: ReadonlyMap<string, unknown>,
     options?: {
       replace?: boolean;
-      remove?: readonly string[];
+      remove?: ReadonlyArray<string>;
       guard?: { key: string; accept: (value: unknown) => boolean };
     },
   ): Promise<boolean>;
@@ -123,7 +118,10 @@ const cursorSchema = z.int().check(z.nonnegative());
 const PARSE_BATCH = 2000;
 
 /** Lets the page handle input and paint before the next piece of work. */
-const yieldToPage = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const yieldToPage = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 /** The signed-in account's data on this device. */
 export class LocalData {
@@ -157,25 +155,28 @@ export class LocalData {
   ): Promise<
     ({ data: LocalData; mirror: MirrorRecord | null; link: ServerLink | null } & SignIn) | undefined
   > {
-    const parsed = signInSchema.safeParse(await storage.read(SIGN_IN));
-    if (!parsed.success) return undefined;
-    const { id, token, aqmoney } = parsed.data;
-    const mirror = mirrorSchema.safeParse(await storage.read(MIRROR));
+    const signIn = await storage.read(SIGN_IN, signInSchema);
+    if (!signIn) {
+      return undefined;
+    }
+    const { id, token, aqmoney } = signIn;
     const data = new LocalData(storage, id);
     return {
       data,
       link: await data.readLink(),
-      mirror: mirror.success ? mirror.data : null,
+      mirror: (await storage.read(MIRROR, mirrorSchema)) ?? null,
       token,
-      ...(aqmoney ? { aqmoney } : {}),
+      aqmoney,
     };
   }
 
   /** This sign-in as stored now; undefined once it was signed out or replaced. */
   async readSignIn(): Promise<SignIn | undefined> {
-    const parsed = signInSchema.safeParse(await this.storage.read(SIGN_IN));
-    if (parsed.data?.id !== this.id) return undefined;
-    const { token, aqmoney } = parsed.data;
+    const signIn = await this.storage.read(SIGN_IN, signInSchema);
+    if (signIn?.id !== this.id) {
+      return undefined;
+    }
+    const { token, aqmoney } = signIn;
     return aqmoney ? { token, aqmoney } : { token };
   }
 
@@ -186,28 +187,31 @@ export class LocalData {
         !(await this.storage.commit(new Map([[SIGN_IN, signInRecord(this.id, signIn)]]), {
           guard: this.guard(),
         }))
-      )
+      ) {
         throw new SignedOutError();
+      }
     });
   }
 
   /** Keeps the mirror's token and mapping, or (null) overwrites them with nothing, unless this sign-in was replaced meanwhile. */
   writeMirror(mirror: MirrorRecord | null): Promise<void> {
     return this.serial(async () => {
-      if (!(await this.storage.commit(new Map([[MIRROR, mirror]]), { guard: this.guard() })))
+      if (!(await this.storage.commit(new Map([[MIRROR, mirror]]), { guard: this.guard() }))) {
         throw new SignedOutError();
+      }
     });
   }
 
   async readLink(): Promise<ServerLink | null> {
-    return linkSchema.safeParse(await this.storage.read(LINK)).data ?? null;
+    return (await this.storage.read(LINK, linkSchema)) ?? null;
   }
 
   /** Keeps the server link, or (null) drops it, unless this sign-in was replaced meanwhile. */
   writeLink(link: ServerLink | null): Promise<void> {
     return this.serial(async () => {
-      if (!(await this.storage.commit(new Map([[LINK, link]]), { guard: this.guard() })))
+      if (!(await this.storage.commit(new Map([[LINK, link]]), { guard: this.guard() }))) {
         throw new SignedOutError();
+      }
     });
   }
 
@@ -236,13 +240,17 @@ export class LocalData {
    */
   async loadCache(): Promise<Snapshot | undefined> {
     const records = await this.storage.readAll();
-    if (signInSchema.safeParse(records.get(SIGN_IN)).data?.id !== this.id) return undefined;
+    if (signInSchema.safeParse(records.get(SIGN_IN)).data?.id !== this.id) {
+      return undefined;
+    }
     try {
       const cursor = cursorSchema.parse(records.get(CURSOR));
       const collections: Collections<EntityName> = {};
       for (const name of ENTITY_NAMES) {
         const record = records.get(collectionKey(name));
-        if (record !== undefined) await readCollection(collections, name, record);
+        if (record !== undefined) {
+          await readCollection(collections, name, record);
+        }
       }
       const outbox = readOutbox(records);
       this.outbox = new Map(outbox.filter(([, key]) => key !== OUTBOX));
@@ -259,25 +267,35 @@ export class LocalData {
   writeCache(changes: Snapshot): Promise<void> {
     return this.serial(async () => {
       const records = new Map<string, unknown>([[CURSOR, changes.cursor]]);
-      const remove: string[] = [];
+      const remove: Array<string> = [];
       let outbox = this.outbox;
       if (changes.outbox) {
         const waiting = changes.outbox;
         outbox = new Map(
           waiting.map((payload) => [payload, this.outbox.get(payload) ?? this.outboxKey()]),
         );
-        for (const [payload, key] of outbox)
-          if (!this.outbox.has(payload)) records.set(key, payload);
-        for (const [payload, key] of this.outbox) if (!outbox.has(payload)) remove.push(key);
+        for (const [payload, key] of outbox) {
+          if (!this.outbox.has(payload)) {
+            records.set(key, payload);
+          }
+        }
+        for (const [payload, key] of this.outbox) {
+          if (!outbox.has(payload)) {
+            remove.push(key);
+          }
+        }
         // what it held was read into this outbox, and is under its own keys now
         remove.push(OUTBOX);
       }
       for (const name of ENTITY_NAMES) {
         const rows = changes.collections[name];
-        if (rows) records.set(collectionKey(name), rows);
+        if (rows) {
+          records.set(collectionKey(name), rows);
+        }
       }
-      if (!(await this.storage.commit(records, { remove, guard: this.guard() })))
+      if (!(await this.storage.commit(records, { remove, guard: this.guard() }))) {
         throw new SignedOutError();
+      }
       this.outbox = outbox;
     });
   }
@@ -293,36 +311,48 @@ export class LocalData {
  * The waiting saves with their records' keys, oldest first. One that no longer matches the schemas (an older version
  * wrote it) is left out, not the cache.
  */
-function readOutbox(records: ReadonlyMap<string, unknown>): [DiffPayload, string][] {
+function readOutbox(records: ReadonlyMap<string, unknown>): Array<[DiffPayload, string]> {
   const earlier = records.get(OUTBOX);
-  const saved: [unknown, string][] = Array.isArray(earlier)
+  const saved: Array<[unknown, string]> = Array.isArray(earlier)
     ? earlier.map((raw: unknown) => [raw, OUTBOX])
     : [];
   const keys = [...records.keys()].filter((key) => key.startsWith(`${OUTBOX}:`)).sort();
-  for (const key of keys) saved.push([records.get(key), key]);
-  return saved.flatMap(([raw, key]): [DiffPayload, string][] => {
+  for (const key of keys) {
+    saved.push([records.get(key), key]);
+  }
+  return saved.flatMap(([raw, key]): Array<[DiffPayload, string]> => {
     try {
-      return [[readPayload(z.record(z.string(), z.unknown()).parse(raw)), key]];
+      return [[readPayload(recordSchema.parse(raw)), key]];
     } catch {
       return [];
     }
   });
 }
 
-function readPayload(raw: Readonly<Record<string, unknown>>): DiffPayload {
+/** A stored record whose rows are not checked yet. */
+const recordSchema = z.record(z.string(), z.unknown());
+type StoredRecord = z.infer<typeof recordSchema>;
+
+function readPayload(raw: StoredRecord): DiffPayload {
   const payload: DiffPayload = {};
-  for (const name of ENTITY_NAMES) readPayloadRows(payload, name, raw);
-  if (raw.deletion !== undefined) payload.deletion = z.array(deletionSchema).parse(raw.deletion);
+  for (const name of ENTITY_NAMES) {
+    readPayloadRows(payload, name, raw);
+  }
+  if (raw.deletion !== undefined) {
+    payload.deletion = z.array(deletionSchema).parse(raw.deletion);
+  }
   return payload;
 }
 
 function readPayloadRows<K extends EntityName>(
-  out: { [P in K]?: Entities[P][] },
+  out: { [P in K]?: Array<Entities[P]> },
   name: K,
-  raw: Readonly<Record<string, unknown>>,
+  raw: StoredRecord,
 ): void {
   const rows = raw[name];
-  if (rows !== undefined) out[name] = z.array(z.unknown()).parse(rows).map(rowParsers[name]);
+  if (rows !== undefined) {
+    out[name] = z.array(z.unknown()).parse(rows).map(rowParsers[name]);
+  }
 }
 
 async function readCollection<K extends EntityName>(
@@ -331,10 +361,14 @@ async function readCollection<K extends EntityName>(
   record: unknown,
 ): Promise<void> {
   const raw = z.array(z.unknown()).parse(record);
-  const rows: Entities[K][] = [];
+  const rows: Array<Entities[K]> = [];
   for (let start = 0; start < raw.length; start += PARSE_BATCH) {
-    if (start > 0) await yieldToPage();
-    for (const row of raw.slice(start, start + PARSE_BATCH)) rows.push(rowParsers[name](row));
+    if (start > 0) {
+      await yieldToPage();
+    }
+    for (const row of raw.slice(start, start + PARSE_BATCH)) {
+      rows.push(rowParsers[name](row));
+    }
   }
   out[name] = rows;
 }
@@ -346,16 +380,22 @@ export function memoryStorage(): DataStorage & { readonly records: Map<string, u
   const records = new Map<string, unknown>();
   return {
     records,
-    read: async (key) => structuredClone(records.get(key)),
+    read: async (key, schema) => schema.safeParse(structuredClone(records.get(key))).data,
     readAll: async () => new Map([...records].map(([k, v]) => [k, structuredClone(v)])),
     async commit(next, options = {}) {
       if (options.guard && !options.guard.accept(structuredClone(records.get(options.guard.key)))) {
         return false;
       }
       const cloned = [...next].map(([k, v]): [string, unknown] => [k, structuredClone(v)]);
-      if (options.replace) records.clear();
-      for (const key of options.remove ?? []) records.delete(key);
-      for (const [k, v] of cloned) records.set(k, v);
+      if (options.replace) {
+        records.clear();
+      }
+      for (const key of options.remove ?? []) {
+        records.delete(key);
+      }
+      for (const [k, v] of cloned) {
+        records.set(k, v);
+      }
       return true;
     },
     destroy: async () => records.clear(),
@@ -389,8 +429,9 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
       const req = indexedDB.open(name, 1);
       let missing = false;
       req.onupgradeneeded = () => {
-        if (create) req.result.createObjectStore(STORE);
-        else {
+        if (create) {
+          req.result.createObjectStore(STORE);
+        } else {
           missing = true;
           req.transaction?.abort();
         }
@@ -401,7 +442,9 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
         resolve(db);
       };
       req.onerror = (event) => {
-        if (!missing) return reject(req.error);
+        if (!missing) {
+          return reject(req.error);
+        }
         // the aborted creation of a database nobody asked for
         event.preventDefault();
         resolve(null);
@@ -415,7 +458,9 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
     create = mode === "readwrite",
   ): Promise<T> {
     const db = await connect(create);
-    if (!db) return absent();
+    if (!db) {
+      return absent();
+    }
     try {
       return await new Promise<T>((resolve, reject) => {
         const tx = db.transaction(STORE, mode);
@@ -430,12 +475,12 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
   }
 
   return {
-    read: (key) =>
+    read: (key, schema) =>
       transact(
         "readonly",
         (store) => {
           const req = store.get(key);
-          return (): unknown => req.result;
+          return () => schema.safeParse(req.result).data;
         },
         () => undefined,
       ),
@@ -448,7 +493,7 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
           // every key this module writes is a string
           return () =>
             new Map(
-              keys.result.flatMap((k, i): [string, unknown][] =>
+              keys.result.flatMap((k, i): Array<[string, unknown]> =>
                 typeof k === "string" ? [[k, values.result[i]]] : [],
               ),
             );
@@ -462,21 +507,30 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
           "readwrite",
           (store, tx) => {
             const write = () => {
-              if (options.replace) store.clear();
-              for (const key of options.remove ?? []) store.delete(key);
-              for (const [key, value] of records) store.put(value, key);
+              if (options.replace) {
+                store.clear();
+              }
+              for (const key of options.remove ?? []) {
+                store.delete(key);
+              }
+              for (const [key, value] of records) {
+                store.put(value, key);
+              }
             };
             const { guard } = options;
             if (guard) {
               const req = store.get(guard.key);
               req.onsuccess = () => {
-                if (guard.accept(req.result)) write();
-                else {
+                if (guard.accept(req.result)) {
+                  write();
+                } else {
                   refused = true;
                   tx.abort();
                 }
               };
-            } else write();
+            } else {
+              write();
+            }
             return () => undefined;
           },
           // a guarded write needs a record that is there, so it never creates the database
@@ -485,9 +539,13 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
           },
           !options.guard,
         );
-        if (refused) return false;
+        if (refused) {
+          return false;
+        }
       } catch (error) {
-        if (refused) return false;
+        if (refused) {
+          return false;
+        }
         throw error;
       }
       return true;

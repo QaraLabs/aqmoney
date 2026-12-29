@@ -1,4 +1,4 @@
-import { CompassIcon } from "@phosphor-icons/react";
+import { IoCompass } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 
@@ -8,7 +8,6 @@ import { Card } from "#/components/ui/card.tsx";
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -29,10 +28,9 @@ export function NotFound() {
         <Empty className="flex-1">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <CompassIcon />
+              <IoCompass />
             </EmptyMedia>
             <EmptyTitle>{m.not_found_title()}</EmptyTitle>
-            <EmptyDescription>{m.not_found_description()}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button render={<Link to="/overview" />} nativeButton={false}>

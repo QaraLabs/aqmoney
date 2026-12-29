@@ -4,7 +4,8 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import { toUnits } from "#/lib/money.ts";
 import { joinAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
-import { buildTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { buildTransaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import {
   frequentAccounts,
@@ -12,15 +13,16 @@ import {
   payeeFit,
   payeeScores,
   suggestCategories,
-  type SuggestionContext,
+  usualAccounts,
 } from "./suggest";
+import type { SuggestionContext } from "./suggest";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
 const all = d.account ?? [];
 const tags = (d.tag ?? []).map((t) => (t.id === demoIds.tag.gifts ? { ...t, archive: true } : t));
 const ledger: Ledger = {
-  user: (d.user ?? [])[0]!,
+  user: (d.user ?? [])[0],
   users: d.user ?? [],
   enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,
@@ -76,13 +78,13 @@ const kzt = (amount: number) => ({ units: toUnits(amount), instrument: KZT });
 
 describe("suggestCategories", () => {
   const history = [
-    row(T.groceries, 12000, "2026-11-17"),
+    row(T.groceries, 12_000, "2026-11-17"),
     row(T.groceries, 9000, "2026-11-10"),
-    row(T.groceries, 15000, "2026-11-03"),
+    row(T.groceries, 15_000, "2026-11-03"),
     row(T.coffee, 1500, "2026-11-16"),
     row(T.coffee, 1800, "2026-11-12"),
     row(T.taxi, 2500, "2026-11-15", { merchant: demoIds.merchant.yandexGo }),
-    row(T.salary, 650000, "2026-11-05", { kind: "income" }),
+    row(T.salary, 650_000, "2026-11-05", { kind: "income" }),
   ];
 
   it("leads with the categories used most, for the kind only", () => {
@@ -98,7 +100,7 @@ describe("suggestCategories", () => {
     expect(suggestCategories(history, ledger, expense({ amount: kzt(1600) }), 1)).toEqual([
       T.coffee,
     ]);
-    expect(suggestCategories(history, ledger, expense({ amount: kzt(11000) }), 1)).toEqual([
+    expect(suggestCategories(history, ledger, expense({ amount: kzt(11_000) }), 1)).toEqual([
       T.groceries,
     ]);
   });
@@ -147,14 +149,16 @@ describe("suggestCategories", () => {
   });
 });
 
+const day = (i: number) => `2026-11-${String((i % 17) + 1).padStart(2, "0")}`;
+
+const lead = (rows: ReadonlyArray<Transaction>, context: SuggestionContext, of = ledger) =>
+  suggestCategories(rows, of, context, 1)[0];
+
 describe("a routine: the same amount on the same account", () => {
-  const day = (i: number) => `2026-11-${String((i % 17) + 1).padStart(2, "0")}`;
   const rides = [0, 1, 2].map((i) => row(T.taxi, 110, day(i)));
-  const groceries = Array.from({ length: 24 }, (_, i) => row(T.groceries, 12000, day(i)));
+  const groceries = Array.from({ length: 24 }, (_, i) => row(T.groceries, 12_000, day(i)));
   const history = [...rides, ...groceries];
   const ride = expense({ amount: kzt(110), account: card.id });
-  const lead = (rows: readonly Transaction[], context: SuggestionContext, of = ledger) =>
-    suggestCategories(rows, of, context, 1)[0];
 
   it("leads, however many unrelated rows there are", () => {
     expect(lead(history, ride)).toBe(T.taxi);
@@ -171,7 +175,7 @@ describe("a routine: the same amount on the same account", () => {
     // paid abroad, the amount as it was paid there counts
     const abroad = rides.map((t) => ({
       ...t,
-      outcome: 52000,
+      outcome: 52_000,
       opOutcome: 110,
       opOutcomeInstrument: demoIds.instrument.USD,
     }));
@@ -256,19 +260,39 @@ describe("places for a category", () => {
   });
 
   it("counts a row that only has the payee's name for the payee record of that name", () => {
-    const merchant = ledger.merchants[0]!;
+    const merchant = ledger.merchants[0];
     const rows = [row(T.coffee, 1000, "2026-11-17", { payee: merchant.title })];
     expect(payeeScores(rows, ledger, expense(), T.coffee).get(merchant.id)).toBeGreaterThan(0);
   });
 });
 
+const from = (account: string, t: Transaction): Transaction => ({
+  ...t,
+  outcomeAccount: account,
+  incomeAccount: account,
+});
+
+describe("usualAccounts", () => {
+  it("leads with the account most expenses were paid from, up to today", () => {
+    const cash = demoIds.account.wallet;
+    const rows = [
+      row(T.coffee, 90_000, "2026-11-10"),
+      from(cash, row(T.coffee, 100, "2026-11-11")),
+      from(cash, row(T.coffee, 100, "2026-11-12")),
+      row(T.coffee, 100, "2026-12-01"),
+      { ...row(T.coffee, 100, "2026-11-12"), deleted: true },
+    ];
+    expect(usualAccounts(rows, ledger, "2026-11-18")).toEqual([cash, card.id]);
+    // the same rows entered by another member of a shared account say nothing of this reader
+    const others = rows.map((t) => ({ ...t, user: ledger.user.id + 1 }));
+    expect(
+      usualAccounts([...others, row(T.coffee, 100, "2026-11-12")], ledger, "2026-11-18"),
+    ).toEqual([card.id]);
+  });
+});
+
 describe("frequentAccounts", () => {
   const cash = demoIds.account.wallet;
-  const from = (account: string, t: Transaction): Transaction => ({
-    ...t,
-    outcomeAccount: account,
-    incomeAccount: account,
-  });
 
   it("leads with the account a payee is usually paid from, ahead of one a category merely shares", () => {
     const rows = [

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
+import { monthBreakdown } from "#/lib/breakdown.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
 import { monthSchema } from "#/lib/month.ts";
 import { buildRateTable } from "#/lib/rates.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";

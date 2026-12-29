@@ -16,9 +16,9 @@ import {
 
 const USD = 1;
 const RUB = 2;
-const KZT = 10543;
-const USDT = 90001;
-const ODD = 90002;
+const KZT = 10_543;
+const USDT = 90_001;
+const ODD = 90_002;
 const TODAY = "2026-12-05";
 // noon UTC of 2026-12-01
 const changed = Date.UTC(2026, 11, 1, 12) / 1000;
@@ -47,7 +47,7 @@ const table = buildRateTable({
 
 describe("rate table", () => {
   it("prices ZenMoney's BTC, which counts micro-bitcoin, from the source's whole coin", () => {
-    const BTC = 90003;
+    const BTC = 90_003;
     // ZenMoney: one µBTC is 4.94 ₽; the source: one tenge is 1/27 000 000 of a coin
     const coins = [...instruments, { id: BTC, shortTitle: "BTC", rate: 4.94, changed }];
     const inTenge = buildRateTable({
@@ -117,7 +117,7 @@ describe("rate table", () => {
 
   it("needs no rate for the base and throws for an instrument nobody knows", () => {
     expect(quoteAt(table, KZT, "2020-01-01")).toEqual({ rate: 1, rateDate: null, source: "same" });
-    expect(() => quoteAt(table, 424242, "2026-01-01")).toThrow(UnknownInstrumentError);
+    expect(() => quoteAt(table, 424_242, "2026-01-01")).toThrow(UnknownInstrumentError);
   });
 
   it("degrades to current rates when nothing was fetched", () => {

@@ -17,7 +17,9 @@ const reminder = (
   comment: string | null,
 ): Reminder => {
   const base = d.reminder?.[0];
-  if (!base) throw new Error("fixture has reminders");
+  if (!base) {
+    throw new Error("fixture has reminders");
+  }
   return {
     ...base,
     id,
@@ -30,8 +32,21 @@ const reminder = (
 };
 const account = (id: string, balance: number): Account => {
   const base = d.account?.[0];
-  if (!base) throw new Error("fixture has accounts");
+  if (!base) {
+    throw new Error("fixture has accounts");
+  }
   return { ...base, id, balance };
+};
+
+const fixtureRow = <T extends { id: string }>(
+  rows: ReadonlyArray<T> | undefined,
+  id: string,
+): T => {
+  const row = rows?.find((r) => r.id === id);
+  if (!row) {
+    throw new Error(`fixture has ${id}`);
+  }
+  return row;
 };
 
 describe("service data of other clients", () => {
@@ -57,17 +72,15 @@ describe("service data of other clients", () => {
   it("refuses any write that touches them", () => {
     const ids = serviceIds(d.reminder ?? [], d.account ?? []);
     const markers = new Map((d.reminderMarker ?? []).map((m) => [m.id, m]));
-    const find = <T extends { id: string }>(rows: readonly T[] | undefined, id: string): T => {
-      const row = rows?.find((r) => r.id === id);
-      if (!row) throw new Error(`fixture has ${id}`);
-      return row;
-    };
-    const serviceReminder = find(d.reminder, demoIds.reminder.service);
-    const serviceMarker = find(d.reminderMarker, demoIds.marker.service);
-    const serviceAccount = find(d.account, demoIds.account.service);
-    const transaction = find(d.transaction, `60000000-0000-4000-8000-${"4".padStart(12, "0")}`);
+    const serviceReminder = fixtureRow(d.reminder, demoIds.reminder.service);
+    const serviceMarker = fixtureRow(d.reminderMarker, demoIds.marker.service);
+    const serviceAccount = fixtureRow(d.account, demoIds.account.service);
+    const transaction = fixtureRow(
+      d.transaction,
+      `60000000-0000-4000-8000-${"4".padStart(12, "0")}`,
+    );
     const user = 1;
-    const refused: DiffPayload[] = [
+    const refused: Array<DiffPayload> = [
       { reminder: [{ ...serviceReminder, comment: '{"type":"settings"}' }] },
       // a new reminder shaped like service data
       { reminder: [{ ...serviceReminder, id: "new" }] },
@@ -81,7 +94,7 @@ describe("service data of other clients", () => {
     for (const changes of refused) {
       expect(() => assertNoServiceWrite(changes, ids, markers)).toThrow(ServiceDataWriteError);
     }
-    const regular = find(d.reminder, demoIds.reminder.rent);
+    const regular = fixtureRow(d.reminder, demoIds.reminder.rent);
     expect(() =>
       assertNoServiceWrite(
         {

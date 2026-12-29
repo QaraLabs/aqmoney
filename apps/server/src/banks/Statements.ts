@@ -9,6 +9,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 
 import * as Dictionary from "../dictionary/Dictionary.ts";
@@ -101,9 +102,10 @@ const shortSyncIds = (ids: PluginAccount["syncIds"]): ReadonlyArray<string> => {
 const accountType = (type: string): string =>
   ["ccard", "checking", "deposit", "loan", "cash"].includes(type) ? type : "checking";
 
+const pad = (n: number, width = 2) => String(n).padStart(width, "0");
+
 /** The calendar date in the server's time zone (TZ), as the app takes the device's. */
 const localDate = (time: Date): string => {
-  const pad = (n: number, width = 2) => String(n).padStart(width, "0");
   return `${pad(time.getFullYear(), 4)}-${pad(time.getMonth() + 1)}-${pad(time.getDate())}`;
 };
 
@@ -206,8 +208,12 @@ class Known {
       bankKey(transaction.incomeAccount, transaction.incomeBankID),
       bankKey(transaction.outcomeAccount, transaction.outcomeBankID),
     ].filter((key) => key !== "");
-    for (const key of keys) this.byBank.set(key, transaction.id);
-    if (transaction.deleted || !repeatable) return;
+    for (const key of keys) {
+      this.byBank.set(key, transaction.id);
+    }
+    if (transaction.deleted || !repeatable) {
+      return;
+    }
     const loose = keys.length === 0 ? [looseKey(transaction)] : [];
     // A side of a transfer without a bank id is found by the statement that lists that side only.
     if (!oneSided(transaction)) {
@@ -220,7 +226,9 @@ class Known {
         loose.push(looseKey({ ...transaction, incomeAccount: outcomeAccount, income: 0n }));
       }
     }
-    for (const key of loose) this.loose.set(key, [...(this.loose.get(key) ?? []), transaction.id]);
+    for (const key of loose) {
+      this.loose.set(key, [...(this.loose.get(key) ?? []), transaction.id]);
+    }
   }
 
   /**
@@ -234,7 +242,9 @@ class Known {
       bankKey(transaction.outcomeAccount, transaction.outcomeBankID),
     ]) {
       const id = key === "" ? undefined : this.byBank.get(key);
-      if (id !== undefined) return this.byId.get(id);
+      if (id !== undefined) {
+        return this.byId.get(id);
+      }
     }
     const id = this.loose.get(looseKey(transaction))?.shift();
     return id === undefined ? undefined : this.byId.get(id);
@@ -247,7 +257,9 @@ const make = Effect.gen(function* () {
   const sync = yield* Sync.Sync;
 
   const push = Effect.fnUntraced(function* (space: number, writes: typeof Writes.Type) {
-    if (writes.account.length === 0 && writes.transaction.length === 0) return;
+    if (writes.account.length === 0 && writes.transaction.length === 0) {
+      return;
+    }
     yield* sync.push(space, yield* Effect.orDie(encodeWrites(writes)));
   });
 
@@ -306,7 +318,11 @@ const make = Effect.gen(function* () {
         if (type === "loan" || type === "deposit") {
           const startDate = timeOf(sent.startDate);
           const { endDateOffset, endDateOffsetInterval } = sent;
-          if (startDate === undefined || endDateOffset == null || endDateOffsetInterval == null) {
+          if (
+            startDate === undefined ||
+            Predicate.isNullish(endDateOffset) ||
+            Predicate.isNullish(endDateOffsetInterval)
+          ) {
             return yield* new IncompleteAccount({ type });
           }
           account = {
@@ -327,7 +343,11 @@ const make = Effect.gen(function* () {
         accountsMatched++;
       }
       byPluginId.set(sent.id ?? "", account);
-      if (sent.balance != null && account.type !== "loan" && account.type !== "deposit") {
+      if (
+        Predicate.isNotNullish(sent.balance) &&
+        account.type !== "loan" &&
+        account.type !== "deposit"
+      ) {
         balances.set(account.id, sent.balance);
       }
     }
@@ -338,7 +358,7 @@ const make = Effect.gen(function* () {
     const invoice = (movement: Movement | undefined) => {
       const instrument = instrumentOf(movement?.invoice?.instrument);
       const sum = movement?.invoice?.sum;
-      return instrument === undefined || sum == null
+      return instrument === undefined || Predicate.isNullish(sum)
         ? undefined
         : { amount: Money.abs(sum), instrument };
     };
@@ -351,28 +371,44 @@ const make = Effect.gen(function* () {
      */
     const convert = (sent: PluginTransaction): Entities.Transaction | undefined => {
       const date = timeOf(sent.date);
-      if (date === undefined) return undefined;
+      if (date === undefined) {
+        return undefined;
+      }
       const legs: Array<Leg> = [];
       for (const movement of sent.movements ?? []) {
         const account = byPluginId.get(movement.account?.id ?? "");
-        if (!movement.account?.id || account === undefined) continue;
-        if (movement.sum == null) return undefined;
+        if (!movement.account?.id || account === undefined) {
+          continue;
+        }
+        if (Predicate.isNullish(movement.sum)) {
+          return undefined;
+        }
         const amount = Money.sum([movement.sum, movement.fee ?? 0n]);
-        if (Option.isNone(amount)) return undefined;
+        if (Option.isNone(amount)) {
+          return undefined;
+        }
         legs.push({ account, amount: amount.value, movement });
       }
       const [first, second] = legs;
       let income: Leg | undefined;
       let outcome: Leg | undefined;
       if (legs.length === 1 && first !== undefined) {
-        if (first.amount > 0n) income = first;
-        else if (first.amount < 0n) outcome = first;
+        if (first.amount > 0n) {
+          income = first;
+        } else if (first.amount < 0n) {
+          outcome = first;
+        }
       } else if (legs.length === 2 && first !== undefined && second !== undefined) {
-        if (first.amount < 0n && second.amount > 0n) [outcome, income] = [first, second];
-        else if (second.amount < 0n && first.amount > 0n) [outcome, income] = [second, first];
+        if (first.amount < 0n && second.amount > 0n) {
+          [outcome, income] = [first, second];
+        } else if (second.amount < 0n && first.amount > 0n) {
+          [outcome, income] = [second, first];
+        }
       }
       const own = income ?? outcome;
-      if (own === undefined) return undefined;
+      if (own === undefined) {
+        return undefined;
+      }
       const incomeSide: Leg = income ?? { account: own.account, amount: 0n };
       const outcomeSide: Leg = outcome ?? { account: own.account, amount: 0n };
       const opIncome = invoice(incomeSide.movement);
@@ -381,7 +417,8 @@ const make = Effect.gen(function* () {
       // A second movement on no account of ours is the bank saying where the money went or came
       // from; cash is not another account of a bank.
       const transfer = (sent.movements ?? []).some(
-        ({ account }) => !account?.id && account?.type != null && account.type !== "cash",
+        ({ account }) =>
+          !account?.id && Predicate.isNotNullish(account?.type) && account.type !== "cash",
       );
       return {
         ...Entities.newTransaction,
@@ -424,7 +461,9 @@ const make = Effect.gen(function* () {
     /** The imported halves already stored, on any account, by `halfKey`. */
     const halves = new Map<string, Array<Entities.Transaction>>();
     const offer = (half: Entities.Transaction) => {
-      if (!joinable(half)) return;
+      if (!joinable(half)) {
+        return;
+      }
       const key = halfKey(half);
       halves.set(key, [...(halves.get(key) ?? []), half]);
     };
@@ -433,7 +472,9 @@ const make = Effect.gen(function* () {
     }
     /** Takes the other half of a transfer, if one is waiting. */
     const otherHalf = (half: Entities.Transaction) => {
-      if (!joinable(half)) return undefined;
+      if (!joinable(half)) {
+        return undefined;
+      }
       const waiting = halves.get(halfKey(half, true)) ?? [];
       const index = waiting.findIndex(
         (other) =>
@@ -455,7 +496,9 @@ const make = Effect.gen(function* () {
       const half = old === undefined ? otherHalf(transaction) : undefined;
       if (half !== undefined) {
         known.byId.set(half.id, joined(half, transaction, now));
-        if (!written.has(half.id)) summary.transactionsUpdated++;
+        if (!written.has(half.id)) {
+          summary.transactionsUpdated++;
+        }
         written.add(half.id);
       } else if (old === undefined) {
         // Not matched by the rest of this statement: it lists two equal purchases because there
@@ -480,7 +523,9 @@ const make = Effect.gen(function* () {
           incomeBankID: transaction.incomeBankID,
           outcomeBankID: transaction.outcomeBankID,
         });
-        if (!written.has(old.id)) summary.transactionsUpdated++;
+        if (!written.has(old.id)) {
+          summary.transactionsUpdated++;
+        }
         written.add(old.id);
       } else {
         summary.duplicates++;

@@ -5,14 +5,18 @@ import { toUnits } from "#/lib/money.ts";
 import { monthSchema } from "#/lib/month.ts";
 import { buildRateTable } from "#/lib/rates.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
-import { buildTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { buildTransaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { yearWrapped, type CardOf, type WrappedCard } from "./wrapped.ts";
+import { yearWrapped } from "./wrapped.ts";
+import type { CardOf, WrappedCard } from "./wrapped.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const { KZT } = demoIds.instrument;
 const demoCard = d.account?.find((a) => a.id === demoIds.account.card);
-if (!demoCard) throw new Error("the demo has a card");
+if (!demoCard) {
+  throw new Error("the demo has a card");
+}
 const card = { ...demoCard, balance: 1_000_000 };
 const accounts = [card];
 
@@ -53,7 +57,7 @@ const ctx = (today: string): AnalyticsContext => ({
   monthStartDay: 1,
 });
 
-function wrap(transactions: readonly Transaction[], today: string, first = "2025-01") {
+function wrap(transactions: ReadonlyArray<Transaction>, today: string, first = "2025-01") {
   const wrapped = yearWrapped({
     transactions,
     accounts,

@@ -9,11 +9,10 @@ import {
   functionalUpdate,
   tableFeatures,
   useTable,
-  type Header,
-  type Updater,
 } from "@tanstack/react-table";
+import type { Header, Updater } from "@tanstack/react-table";
 import { useSelector } from "@tanstack/react-store";
-import { CaretLeftIcon, CaretRightIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
+import { IoChevronBack, IoChevronForward, IoOptions } from "react-icons/io5";
 import { cn } from "cn";
 import { useMemo, useRef, useState } from "react";
 
@@ -65,7 +64,7 @@ const columns = helper.columns([
   helper.display({ id: "amount", size: 160, minSize: 100 }),
 ]);
 type ColumnId = "category" | "account" | "payee" | "comment" | "amount";
-const COLUMN_IDS: readonly ColumnId[] = ["category", "account", "payee", "comment", "amount"];
+const COLUMN_IDS: ReadonlyArray<ColumnId> = ["category", "account", "payee", "comment", "amount"];
 
 const columnLabel: Record<ColumnId, () => string> = {
   category: m.editor_category,
@@ -74,10 +73,11 @@ const columnLabel: Record<ColumnId, () => string> = {
   comment: m.editor_comment,
   amount: m.editor_amount,
 };
-const isColumnId = (id: string): id is ColumnId => (COLUMN_IDS as readonly string[]).includes(id);
+const isColumnId = (id: string): id is ColumnId =>
+  (COLUMN_IDS as ReadonlyArray<string>).includes(id);
 const labelOf = (id: string) => (isColumnId(id) ? columnLabel[id]() : id);
 /** The stored order, known columns only, with any added since it was saved at its end. */
-const orderOf = (stored: readonly string[]): ColumnId[] => {
+const orderOf = (stored: ReadonlyArray<string>): Array<ColumnId> => {
   const known = stored.filter(isColumnId);
   return [...known, ...COLUMN_IDS.filter((id) => !known.includes(id))];
 };
@@ -89,7 +89,7 @@ export function TransactionTable({
   groups,
   ledger,
 }: {
-  groups: readonly DayGroup[];
+  groups: ReadonlyArray<DayGroup>;
   ledger: Ledger;
 }) {
   const { open } = route.useSearch();
@@ -116,7 +116,7 @@ export function TransactionTable({
     getRowId: (t) => t.id,
     columnResizeMode: "onChange",
     state,
-    onColumnOrderChange: (updater: Updater<string[]>) =>
+    onColumnOrderChange: (updater: Updater<Array<string>>) =>
       save({ order: functionalUpdate(updater, state.columnOrder) }),
     onColumnSizingChange: (updater: Updater<Record<string, number>>) =>
       save({ sizes: functionalUpdate(updater, state.columnSizing) }),
@@ -157,11 +157,12 @@ export function TransactionTable({
     overscan: 10,
     // while a transaction is open, moving opens the next one
     onMove: (next) => {
-      if (open && open !== "new")
+      if (open && open !== "new") {
         void navigate({
           search: (prev) => ({ ...prev, open: next }),
           replace: true,
         });
+      }
     },
   });
 
@@ -172,7 +173,7 @@ export function TransactionTable({
   const [dragged, setDragged] = useState<string | null>(null);
   const moveColumn = (id: string, to: number) => {
     const order = table.getVisibleLeafColumns().map((c) => c.id);
-    const rest: string[] = state.columnOrder.filter((c) => c !== id);
+    const rest: Array<string> = state.columnOrder.filter((c) => c !== id);
     // place it before the visible column now at `to`, or after the last one
     const target = order.filter((c) => c !== id)[to];
     const at = target === undefined ? rest.length : rest.indexOf(target);
@@ -202,7 +203,9 @@ export function TransactionTable({
               onDragStart={() => setDragged(header.id)}
               onDragEnd={() => setDragged(null)}
               onDrop={() => {
-                if (dragged && dragged !== header.id) moveColumn(dragged, index);
+                if (dragged && dragged !== header.id) {
+                  moveColumn(dragged, index);
+                }
                 setDragged(null);
               }}
             />
@@ -216,7 +219,9 @@ export function TransactionTable({
         >
           {virtualizer.getVirtualItems().map((virtual) => {
             const item = items[virtual.index];
-            if (!item) return null;
+            if (!item) {
+              return null;
+            }
             return (
               <div
                 key={virtual.key}
@@ -303,7 +308,9 @@ function ColumnHeader({
       draggable
       onDragStart={(event) => {
         // a press on the resize handle resizes; it does not pick the column up
-        if (column.getIsResizing()) return event.preventDefault();
+        if (column.getIsResizing()) {
+          return event.preventDefault();
+        }
         event.dataTransfer.effectAllowed = "move";
         onDragStart();
       }}
@@ -372,7 +379,7 @@ export function ColumnsMenu() {
             />
           }
         >
-          <SlidersHorizontalIcon />
+          <IoOptions />
         </TooltipTrigger>
         <TooltipContent>{m.tx_columns()}</TooltipContent>
       </Tooltip>
@@ -405,7 +412,7 @@ export function ColumnsMenu() {
                   disabled={index === 0}
                   onClick={() => move(id, -1)}
                 >
-                  <CaretLeftIcon />
+                  <IoChevronBack />
                 </Button>
                 <Button
                   variant="quiet"
@@ -414,7 +421,7 @@ export function ColumnsMenu() {
                   disabled={index === columns.length - 1}
                   onClick={() => move(id, 1)}
                 >
-                  <CaretRightIcon />
+                  <IoChevronForward />
                 </Button>
               </li>
             );
@@ -444,7 +451,7 @@ function TableRow({
 }: {
   transaction: Transaction;
   ledger: Ledger;
-  columns: readonly string[];
+  columns: ReadonlyArray<string>;
   selected: boolean;
   render: React.ComponentProps<typeof Row>["render"];
 }) {

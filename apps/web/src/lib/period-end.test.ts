@@ -4,13 +4,16 @@ import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 
 import { monthRange, monthSchema } from "./month.ts";
-import { balancePath, lowestAhead, periodEnd, type BalanceDay } from "./period-end.ts";
+import { balancePath, lowestAhead, periodEnd } from "./period-end.ts";
+import type { BalanceDay } from "./period-end.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const accounts = d.account ?? [];
 const rates = new Map((d.instrument ?? []).map((i) => [i.id, i]));
 const [planned] = d.reminderMarker ?? [];
-if (!planned) throw new Error("fixture changed");
+if (!planned) {
+  throw new Error("fixture changed");
+}
 const { KZT } = demoIds.instrument;
 const A = demoIds.account;
 // a month that starts on the 25th: 25 Nov – 24 Dec
@@ -33,8 +36,8 @@ const marker = (
   state: "planned",
   ...more,
 });
-const end = (markers: ReminderMarker[]) => periodEnd(accounts, markers, PERIOD, KZT, rates);
-const plannedUnits = (markers: ReminderMarker[]) => {
+const end = (markers: Array<ReminderMarker>) => periodEnd(accounts, markers, PERIOD, KZT, rates);
+const plannedUnits = (markers: Array<ReminderMarker>) => {
   const result = end(markers);
   return (result.free.units - result.now.money.units) / 10_000;
 };
@@ -94,17 +97,19 @@ describe("the balance projected at the end of the period", () => {
   });
 });
 
+// a row already in the balance, of the same shape as a plan
+const entered = (from: string, to: string, amount: number, date: string) =>
+  marker(from, to, amount, { date });
+
+const units = (days: Array<BalanceDay>, date: string) =>
+  (days.find((x) => x.date === date)?.balance.units ?? Number.NaN) / 10_000;
+
 describe("the balance day by day through the period", () => {
   const TODAY = "2026-12-01";
-  // a row already in the balance, of the same shape as a plan
-  const entered = (from: string, to: string, amount: number, date: string) =>
-    marker(from, to, amount, { date });
-  const path = (rows: ReminderMarker[], markers: ReminderMarker[]) => {
+  const path = (rows: Array<ReminderMarker>, markers: Array<ReminderMarker>) => {
     const result = end(markers);
     return { result, days: balancePath(result, rows, markers, PERIOD, TODAY, rates) };
   };
-  const units = (days: BalanceDay[], date: string) =>
-    (days.find((x) => x.date === date)?.balance.units ?? Number.NaN) / 10_000;
 
   it("works back from now through the days so far and ends on the projected figure", () => {
     const { result, days } = path(

@@ -1,13 +1,20 @@
 import { useMemo } from "react";
 
 import type { CurrencyInfo, InstrumentId } from "#/lib/money.ts";
-import { useAccounts, type Account } from "#/shared/api/zenmoney/accounts.ts";
-import { joinAccounts, type JoinedAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
-import { useInstruments, type Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { useMerchants, type Merchant } from "#/shared/api/zenmoney/merchants.ts";
-import { useSyncStatus, type SyncError } from "#/shared/api/zenmoney/sync.ts";
-import { useTags, type Tag } from "#/shared/api/zenmoney/tags.ts";
-import { useUsers, userName, type User } from "#/shared/api/zenmoney/user.ts";
+import { useAccounts } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import { joinAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
+import type { JoinedAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
+import { useInstruments } from "#/shared/api/zenmoney/instruments.ts";
+import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
+import { useMerchants } from "#/shared/api/zenmoney/merchants.ts";
+import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
+import { useSyncStatus } from "#/shared/api/zenmoney/sync.ts";
+import type { SyncError } from "#/shared/api/zenmoney/sync.ts";
+import { useTags } from "#/shared/api/zenmoney/tags.ts";
+import type { Tag } from "#/shared/api/zenmoney/tags.ts";
+import { useUsers, userName } from "#/shared/api/zenmoney/user.ts";
+import type { User } from "#/shared/api/zenmoney/user.ts";
 
 // The reference data every screen reads together: the user's main currency, the instruments (rates and symbols),
 // accounts, categories and payees, with lookups by id. One hook so each region has one loading and one error state.
@@ -16,19 +23,19 @@ export interface Ledger {
   /** The signed-in user. */
   readonly user: User;
   /** Everyone who shares the account, the signed-in user first; one user for an account nobody shares. */
-  readonly users: readonly User[];
+  readonly users: ReadonlyArray<User>;
   /** The main currency: totals are converted into it. */
   readonly currency: InstrumentId;
   readonly instruments: ReadonlyMap<InstrumentId, Instrument>;
   /** Open accounts, the ones the panel and pickers show. */
-  readonly accounts: readonly Account[];
+  readonly accounts: ReadonlyArray<Account>;
   /** Every account, archived too, for the names on old transactions. */
   readonly accountsById: ReadonlyMap<string, Account>;
   /** Accounts in several currencies the reader sees as one. */
   readonly joined: JoinedAccounts;
-  readonly tags: readonly Tag[];
+  readonly tags: ReadonlyArray<Tag>;
   readonly tagsById: ReadonlyMap<string, Tag>;
-  readonly merchants: readonly Merchant[];
+  readonly merchants: ReadonlyArray<Merchant>;
   readonly merchantsById: ReadonlyMap<string, Merchant>;
   /** Who entered a transaction, when the account is shared; undefined for an account nobody shares. */
   readonly enteredBy: (id: number) => string | undefined;
@@ -54,7 +61,9 @@ export function useLedger(): LedgerState {
   const { error } = useSyncStatus();
 
   const ledger = useMemo((): Ledger | undefined => {
-    if (!users || !user || !instruments || !allAccounts || !tags || !merchants) return undefined;
+    if (!users || !user || !instruments || !allAccounts || !tags || !merchants) {
+      return undefined;
+    }
     return {
       user,
       users,
@@ -75,7 +84,11 @@ export function useLedger(): LedgerState {
     };
   }, [users, user, instruments, allAccounts, tags, merchants]);
 
-  if (ledger) return { status: "ready", ledger };
-  if (error) return { status: "error", error };
+  if (ledger) {
+    return { status: "ready", ledger };
+  }
+  if (error) {
+    return { status: "error", error };
+  }
   return { status: "pending" };
 }

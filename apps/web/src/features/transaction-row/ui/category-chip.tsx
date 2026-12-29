@@ -1,19 +1,15 @@
-import {
-  ArrowDownLeftIcon,
-  ArrowsLeftRightIcon,
-  HandCoinsIcon,
-  PiggyBankIcon,
-  ReceiptIcon,
-} from "@phosphor-icons/react";
+import { IoArrowDown, IoReceipt } from "react-icons/io5";
+import { HandCoinsIcon, PiggyBankIcon, SwapIcon } from "#/components/icons.tsx";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { categoryColor } from "#/lib/category.ts";
-import { movementTone, type Movement } from "#/lib/ledger.ts";
+import { movementTone } from "#/lib/ledger.ts";
+import type { Movement } from "#/lib/ledger.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 
 // The icon in front of a transaction (DESIGN.md, Color). A category shows its icon
-// (ZenMoney's own, else our Phosphor reading of its id, see category-icon.ts) or else its initial,
+// (our glyph for its ZenMoney id, see category-icon.ts) or else its initial,
 // in the category's colour; a transfer, a move into or out of savings and a debt show what they are
 // in their money colour. A planned one is the same icon, muted.
 export function CategoryChip({
@@ -41,7 +37,7 @@ export function CategoryChip({
   } else if (movement === "transfer" || movement === "from-savings") {
     chip = (
       <IconChip size={size} planned={planned} tone={movementTone[movement]}>
-        <ArrowsLeftRightIcon />
+        <SwapIcon />
       </IconChip>
     );
   } else if (movement === "debt") {
@@ -54,11 +50,11 @@ export function CategoryChip({
     chip =
       movement === "income" ? (
         <IconChip size={size} planned={planned} tone="income">
-          <ArrowDownLeftIcon />
+          <IoArrowDown />
         </IconChip>
       ) : (
         <IconChip size={size} planned={planned}>
-          <ReceiptIcon />
+          <IoReceipt />
         </IconChip>
       );
   } else {

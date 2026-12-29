@@ -17,12 +17,8 @@
 //
 // Not for the application: screens use the hooks of the entity modules (see session.ts for how they reach the
 // collections).
-import {
-  createCollection,
-  createTransaction,
-  type Collection,
-  type SyncConfig,
-} from "@tanstack/react-db";
+import { createCollection, createTransaction } from "@tanstack/react-db";
+import type { Collection, SyncConfig } from "@tanstack/react-db";
 
 import type { ImportSummary } from "#/shared/api/aqmoney/account.ts";
 
@@ -31,18 +27,17 @@ import { fromUnits, toUnits } from "#/lib/money";
 
 import { prepareRestore, ZenMoneyRestoreError } from "./restore-backup";
 import { entityKey, InvalidResponseError, PartialPushError, ZenMoneyError } from "./client";
-import {
-  ENTITY_NAMES,
-  isEntityName,
-  type Account,
-  type DiffPayload,
-  type Reminder,
-  type ReminderMarker,
-  type Transaction,
-  type DiffResponse,
-  type Entities,
-  type EntityName,
-  type PayloadKey,
+import { ENTITY_NAMES, isEntityName } from "./schema";
+import type {
+  Account,
+  DiffPayload,
+  Reminder,
+  ReminderMarker,
+  Transaction,
+  DiffResponse,
+  Entities,
+  EntityName,
+  PayloadKey,
 } from "./schema";
 import {
   assertNoServiceWrite,
@@ -50,9 +45,10 @@ import {
   isHiddenMarker,
   isHiddenReminder,
   serviceIds,
-  type ServiceIds,
 } from "./service";
-import { accountBalance, type SyncSource } from "./source";
+import type { ServiceIds } from "./service";
+import { accountBalance } from "./source";
+import type { SyncSource } from "./source";
 
 /** The live collections the app reads, one per entity, keyed as ZenMoney keys them (budget: `tag#date`). */
 export type Collections = { readonly [K in EntityName]: Collection<Entities[K], string> };
@@ -96,15 +92,15 @@ export const IDLE_STATUS: SyncStatus = { syncing: false, lastSync: null, error: 
 /** Collections and the cursor they are complete up to. A persisted write carries only the collections that changed. */
 export interface Snapshot {
   readonly cursor: number;
-  readonly collections: { readonly [K in EntityName]?: readonly Entities[K][] };
+  readonly collections: { readonly [K in EntityName]?: ReadonlyArray<Entities[K]> };
   /** The saves waiting to be pushed, oldest first. */
-  readonly outbox?: readonly DiffPayload[];
+  readonly outbox?: ReadonlyArray<DiffPayload>;
 }
 
 /** The server answered a push but did not keep these rows (stale `changed`, a reused deleted id, ...). */
 export class NotAcceptedError extends Error {
-  readonly rows: readonly { readonly object: EntityName; readonly key: string }[];
-  constructor(rows: readonly { readonly object: EntityName; readonly key: string }[]) {
+  readonly rows: ReadonlyArray<{ readonly object: EntityName; readonly key: string }>;
+  constructor(rows: ReadonlyArray<{ readonly object: EntityName; readonly key: string }>) {
     super(
       `ZenMoney did not accept ${rows.length} change(s): ${rows.map((r) => `${r.object} ${r.key}`).join(", ")}`,
     );
@@ -116,15 +112,27 @@ export class NotAcceptedError extends Error {
 export function toSyncError(error: unknown): SyncError {
   const message = error instanceof Error ? error.message : String(error);
   const code = ((): SyncErrorCode => {
-    if (error instanceof PartialPushError) return "partial";
-    if (error instanceof NotAcceptedError) return "not-accepted";
-    if (error instanceof InvalidResponseError) return "invalid-response";
+    if (error instanceof PartialPushError) {
+      return "partial";
+    }
+    if (error instanceof NotAcceptedError) {
+      return "not-accepted";
+    }
+    if (error instanceof InvalidResponseError) {
+      return "invalid-response";
+    }
     if (error instanceof ZenMoneyError) {
-      if (error.status === 401 || error.status === 403) return "unauthorized";
-      if (error.status === 429) return "rate-limited";
+      if (error.status === 401 || error.status === 403) {
+        return "unauthorized";
+      }
+      if (error.status === 429) {
+        return "rate-limited";
+      }
       return error.status >= 500 ? "server" : "bad-request";
     }
-    if (error instanceof TypeError) return "network";
+    if (error instanceof TypeError) {
+      return "network";
+    }
     if (
       error instanceof DOMException &&
       (error.name === "TimeoutError" || error.name === "AbortError")
@@ -149,7 +157,7 @@ export interface Replica {
   readonly collections: Collections;
   /** Every confirmed row, including hidden service data. Engine and tests only. */
   get<K extends EntityName>(name: K): ReadonlyMap<string, Entities[K]>;
-  list<K extends EntityName>(name: K): readonly Entities[K][];
+  list<K extends EntityName>(name: K): ReadonlyArray<Entities[K]>;
   status(): SyncStatus;
   /** Pulls changes since the cursor (full sync when there is none). Concurrent calls share one run. */
   sync(): Promise<void>;
@@ -179,10 +187,19 @@ export interface Replica {
   dispose(): void;
 }
 
-type Row = Readonly<Record<string, unknown>>;
+/** What a table reads of a row itself; the rest is the entity's (`Entities`). */
+interface Row {
+  readonly id?: unknown;
+  readonly date?: unknown;
+  readonly tag?: unknown;
+  readonly reminder?: unknown;
+  readonly changed?: unknown;
+}
 
 /** Rows the server removes along with another, sending no deletion for them: each names its owner. */
-const OWNERS: Partial<Record<EntityName, { readonly object: string; readonly field: string }>> = {
+const OWNERS: Partial<
+  Record<EntityName, { readonly object: string; readonly field: "tag" | "reminder" }>
+> = {
   budget: { object: "tag", field: "tag" },
   reminderMarker: { object: "reminder", field: "reminder" },
 };
@@ -206,7 +223,11 @@ type Feed<T extends Row> = Parameters<SyncConfig<T, string>["sync"]>[0];
  */
 function withoutVirtual<T extends Row>(row: T): T {
   const copy = { ...row };
-  for (const key of Object.keys(copy)) if (key.startsWith("$")) Reflect.deleteProperty(copy, key);
+  for (const key of Object.keys(copy)) {
+    if (key.startsWith("$")) {
+      Reflect.deleteProperty(copy, key);
+    }
+  }
   return copy;
 }
 
@@ -217,7 +238,7 @@ function withoutVirtual<T extends Row>(row: T): T {
 class Table<T extends Row> {
   rows: ReadonlyMap<string, T> = new Map();
   private draft: Map<string, T> | null = null;
-  private listCache: readonly T[] | null = null;
+  private listCache: ReadonlyArray<T> | null = null;
   private visibleCache: {
     rows: object;
     ids: ServiceIds | null;
@@ -253,7 +274,7 @@ class Table<T extends Row> {
     const place = (row: T) => this.places.get(this.key(row)) ?? 0;
     this.collection = createCollection<T, string>({
       getKey: (row) => this.key(row),
-      ...(this.serverOrder ? { compare: (a: T, b: T) => place(a) - place(b) } : {}),
+      compare: this.serverOrder ? (a, b) => place(a) - place(b) : undefined,
       startSync: true,
       // the replica owns the lifetime: the rows go when it is disposed, not when no screen reads them
       gcTime: 0,
@@ -263,9 +284,13 @@ class Table<T extends Row> {
           const current = { feed, written: new Map<string, T>() };
           this.feed = current;
           // a restarted sync starts empty: give it everything shown so far
-          if (this.shown) this.write(this.shown);
+          if (this.shown) {
+            this.write(this.shown);
+          }
           return () => {
-            if (this.feed === current) this.feed = null;
+            if (this.feed === current) {
+              this.feed = null;
+            }
           };
         },
       },
@@ -288,11 +313,14 @@ class Table<T extends Row> {
         // a newer copy pulled meanwhile wins, as it will on the server when the save is pushed
         const confirmed = this.rows.get(key)?.changed;
         const stamp = row.changed;
-        if (typeof confirmed === "number" && typeof stamp === "number" && confirmed > stamp)
+        if (typeof confirmed === "number" && typeof stamp === "number" && confirmed > stamp) {
           continue;
+        }
         merged.set(key, row);
       }
-      for (const key of queued.drop) merged.delete(key);
+      for (const key of queued.drop) {
+        merged.delete(key);
+      }
       value = merged;
     }
     this.visibleCache = { rows: this.rows, ids: depends, queued, value };
@@ -306,7 +334,9 @@ class Table<T extends Row> {
 
   /** Adds rows to the ones shown over the confirmed rows. */
   queueMore(rows: ReadonlyMap<string, T>): void {
-    if (rows.size === 0) return;
+    if (rows.size === 0) {
+      return;
+    }
     this.setQueued(new Map([...(this.queued?.put ?? []), ...rows]), this.queued?.drop ?? new Set());
   }
 
@@ -319,16 +349,25 @@ class Table<T extends Row> {
   /** Writes the difference from what the collection holds, by reference, as one sync transaction. */
   private write(next: ReadonlyMap<string, T>): void {
     const current = this.feed;
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     const { feed, written } = current;
     if (next !== written) {
       feed.begin();
       for (const [key, row] of next) {
         const old = written.get(key);
-        if (old === undefined) feed.write({ type: "insert", value: row });
-        else if (old !== row) feed.write({ type: "update", value: row });
+        if (old === undefined) {
+          feed.write({ type: "insert", value: row });
+        } else if (old !== row) {
+          feed.write({ type: "update", value: row });
+        }
       }
-      for (const key of written.keys()) if (!next.has(key)) feed.write({ type: "delete", key });
+      for (const key of written.keys()) {
+        if (!next.has(key)) {
+          feed.write({ type: "delete", key });
+        }
+      }
       // accepted at once and always applied; while a save is unanswered it shows when that save settles
       void feed.commit();
       current.written = next;
@@ -353,12 +392,16 @@ class Table<T extends Row> {
       this.collection.update(key, (draft) => {
         Object.assign(draft, row);
       });
-    } else this.collection.insert(row);
+    } else {
+      this.collection.insert(row);
+    }
   }
 
   /** Inside a save's transaction: hides the row, when shown. */
   drop(key: string): void {
-    if (this.collection.has(key)) this.collection.delete(key);
+    if (this.collection.has(key)) {
+      this.collection.delete(key);
+    }
   }
 
   /** The `changed` a save must beat: of the shown copy (which may be an unanswered save) or the confirmed one. */
@@ -382,26 +425,34 @@ class Table<T extends Row> {
     return this.draft;
   }
 
-  upsert(rows: readonly T[]): void {
+  upsert(rows: ReadonlyArray<T>): void {
     for (const row of rows) {
       const key = this.key(row);
       const old = this.current().get(key);
-      if (old && JSON.stringify(old) === JSON.stringify(row)) continue;
+      if (old && JSON.stringify(old) === JSON.stringify(row)) {
+        continue;
+      }
       this.writable().set(key, row);
     }
   }
 
   remove(key: string): void {
-    if (this.current().has(key)) this.writable().delete(key);
+    if (this.current().has(key)) {
+      this.writable().delete(key);
+    }
   }
 
   /** Ends a batch. True when rows changed. */
   commit(): boolean {
-    if (!this.draft) return false;
+    if (!this.draft) {
+      return false;
+    }
     // a place is given once and kept, so the collection's sort order never changes under a row it holds
     if (this.serverOrder) {
       for (const key of this.draft.keys()) {
-        if (!this.places.has(key)) this.places.set(key, this.places.size);
+        if (!this.places.has(key)) {
+          this.places.set(key, this.places.size);
+        }
       }
     }
     this.rows = this.draft;
@@ -410,7 +461,7 @@ class Table<T extends Row> {
     return true;
   }
 
-  list(): readonly T[] {
+  list(): ReadonlyArray<T> {
     this.listCache ??= [...this.rows.values()];
     return this.listCache;
   }
@@ -422,9 +473,9 @@ class Table<T extends Row> {
 
 type Tables = { [K in EntityName]: Table<Entities[K]> };
 /** A payload seen through one generic key, so reads and writes of `payload[key]` keep the row type of `K`. */
-type Slice<K extends PayloadKey> = { [P in K]?: Entities[P][] };
-type ReadonlySlice<K extends PayloadKey> = { readonly [P in K]?: readonly Entities[P][] };
-type ListSlice<K extends EntityName> = { [P in K]?: readonly Entities[P][] };
+type Slice<K extends PayloadKey> = { [P in K]?: Array<Entities[P]> };
+type ReadonlySlice<K extends PayloadKey> = { readonly [P in K]?: ReadonlyArray<Entities[P]> };
+type ListSlice<K extends EntityName> = { [P in K]?: ReadonlyArray<Entities[P]> };
 
 interface RowRef {
   readonly object: EntityName;
@@ -432,18 +483,16 @@ interface RowRef {
 }
 
 /** The transactions a save puts or deletes. */
-const transactionIds = (payload: DiffPayload): string[] => [
+const transactionIds = (payload: DiffPayload): Array<string> => [
   ...(payload.transaction ?? []).map((t) => t.id),
-  ...(payload.deletion ?? []).filter((d) => d.object === "transaction").map((d) => d.id),
+  ...(payload.deletion ?? []).flatMap((d) => (d.object === "transaction" ? [d.id] : [])),
 ];
 
 /** The accounts these transactions move money on. */
-const accountsOf = (transactions: readonly Transaction[]): string[] =>
+const accountsOf = (transactions: ReadonlyArray<Transaction>): Array<string> =>
   transactions
     .flatMap((t) => [t.incomeAccount, t.outcomeAccount])
     .filter((id): id is string => id !== null);
-
-const present = <T>(row: T | undefined): row is T => row !== undefined;
 
 /**
  * `row` with the balance the server will answer: that of `base`, the copy before the change (none: a new account),
@@ -452,17 +501,15 @@ const present = <T>(row: T | undefined): row is T => row !== undefined;
 function withUnconfirmed(
   row: Account,
   base: Account | undefined,
-  before: readonly Transaction[],
-  after: readonly Transaction[],
+  before: ReadonlyArray<Transaction>,
+  after: ReadonlyArray<Transaction>,
 ): Account {
   const rest = base ? toUnits(base.balance) - toUnits(accountBalance(base, before)) : 0;
   return { ...row, balance: fromUnits(rest + toUnits(accountBalance(row, after))) };
 }
 
 /** A push the server could not be reached for (offline, a timeout): the save waits in the outbox. */
-class Unreachable {
-  constructor(readonly cause: unknown) {}
-}
+class UnreachableError extends Error {}
 
 /** Across tabs too: one tab pulls or pushes at a time, the others wait their turn (no Web Locks: this tab only). */
 const exclusive = <T>(job: () => Promise<T>): Promise<T> =>
@@ -477,7 +524,23 @@ const exclusive = <T>(job: () => Promise<T>): Promise<T> =>
 const UNJUDGED: ReadonlySet<number> = new Set([401, 403, 429, 502, 503, 504]);
 const isUnjudged = (error: unknown) => error instanceof ZenMoneyError && UNJUDGED.has(error.status);
 
-const SERVICE_SENSITIVE: readonly EntityName[] = ["account", "reminder", "reminderMarker"];
+const SERVICE_SENSITIVE: ReadonlyArray<EntityName> = ["account", "reminder", "reminderMarker"];
+
+const namesOf = (payload: DiffPayload): Array<EntityName> => {
+  const names = ENTITY_NAMES.filter((name) => (payload[name]?.length ?? 0) > 0);
+  // a deleted category takes its budgets with it
+  for (const name of OWNED_NAMES) {
+    if (payload.deletion?.some((d) => d.object === OWNERS[name]?.object)) {
+      names.push(name);
+    }
+  }
+  for (const d of payload.deletion ?? []) {
+    if (isEntityName(d.object)) {
+      names.push(d.object);
+    }
+  }
+  return names;
+};
 
 export function createReplica(source: SyncSource, options: ReplicaOptions = {}): Replica {
   const tables: Tables = {
@@ -516,13 +579,15 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   /** Changed since the last successful persist. */
   const unpersisted = new Set<EntityName>();
   /** Saves made while the server could not be reached, oldest first, and whether the cache lacks the latest list. */
-  let outbox: DiffPayload[] = [];
+  let outbox: Array<DiffPayload> = [];
   let outboxUnpersisted = false;
   let hidden: { reminders: object; accounts: object; ids: ServiceIds } | null = null;
 
   const setStatus = (patch: Partial<Omit<SyncStatus, "queued">>) => {
     status = { ...status, ...patch, queued: outbox.length };
-    if (!disposed) options.onStatus?.(status);
+    if (!disposed) {
+      options.onStatus?.(status);
+    }
   };
 
   function serviceIdsNow(): ServiceIds {
@@ -536,49 +601,72 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
 
   /** Shows the collections that changed; the first time, all of them, which makes them ready. */
   function publish(names: ReadonlySet<EntityName>): void {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
     let shown: Iterable<EntityName> = names;
-    if (!filled) shown = ENTITY_NAMES;
+    if (!filled) {
+      shown = ENTITY_NAMES;
+    }
     // the hidden set depends on reminders and accounts, so a change there can change what the other two show
     else if (SERVICE_SENSITIVE.some((name) => names.has(name))) {
       shown = new Set([...names, ...SERVICE_SENSITIVE]);
     }
     filled = true;
     const ids = serviceIdsNow();
-    for (const name of shown) tables[name].show(ids);
+    for (const name of shown) {
+      tables[name].show(ids);
+    }
   }
 
   /** Upserts rows and removes tombstones. Returns the names of the collections that changed. */
   function apply(diff: ReadonlySlice<PayloadKey>): Set<EntityName> {
-    for (const name of ENTITY_NAMES) upsertFrom(diff, name);
+    for (const name of ENTITY_NAMES) {
+      upsertFrom(diff, name);
+    }
     for (const d of diff.deletion ?? []) {
-      if (!isEntityName(d.object)) continue;
+      if (!isEntityName(d.object)) {
+        continue;
+      }
       tables[d.object].remove(d.id);
     }
     const orphaned = orphanedBy(diff.deletion);
     for (const name of OWNED_NAMES) {
-      for (const [key, row] of tables[name].current())
-        if (orphaned(name, row)) tables[name].remove(key);
+      for (const [key, row] of tables[name].current()) {
+        if (orphaned(name, row)) {
+          tables[name].remove(key);
+        }
+      }
     }
     // A plan stopped or deleted before the server sent tombstones for its payments (#170) leaves planned ones no
     // deletion will ever name. A payment a plan cannot hold is dropped, so no one has to sign out to clear it.
     const reminders = tables.reminder.current();
     for (const [key, marker] of tables.reminderMarker.current()) {
-      if (marker.state !== "planned") continue;
+      if (marker.state !== "planned") {
+        continue;
+      }
       const owner = reminders.get(marker.reminder);
       if (owner === undefined || (owner.endDate !== null && marker.date > owner.endDate)) {
         tables.reminderMarker.remove(key);
       }
     }
     const changed = new Set<EntityName>();
-    for (const name of ENTITY_NAMES) if (tables[name].commit()) changed.add(name);
-    for (const name of changed) unpersisted.add(name);
+    for (const name of ENTITY_NAMES) {
+      if (tables[name].commit()) {
+        changed.add(name);
+      }
+    }
+    for (const name of changed) {
+      unpersisted.add(name);
+    }
     return changed;
   }
 
   function upsertFrom<K extends EntityName>(diff: ReadonlySlice<K>, name: K): void {
     const rows = diff[name];
-    if (rows) tables[name].upsert(rows);
+    if (rows) {
+      tables[name].upsert(rows);
+    }
   }
 
   // Network work is serialized so a push never interleaves with a pull and the cursor moves in order.
@@ -593,7 +681,9 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
 
   function snapshotOf(names: Iterable<EntityName>): Snapshot {
     const out: ListSlice<EntityName> = {};
-    for (const name of names) listInto(out, name);
+    for (const name of names) {
+      listInto(out, name);
+    }
     return { cursor, collections: out, outbox: [...outbox] };
   }
 
@@ -604,7 +694,9 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   // The tables hold only what the server confirmed, so they can be written at any time: an unanswered save is never
   // in the cache.
   async function persistChanges(): Promise<void> {
-    if (!persist || disposed || (unpersisted.size === 0 && !outboxUnpersisted)) return;
+    if (!persist || disposed || (unpersisted.size === 0 && !outboxUnpersisted)) {
+      return;
+    }
     const names = [...unpersisted];
     const withOutbox = outboxUnpersisted;
     unpersisted.clear();
@@ -612,9 +704,12 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     try {
       await persist(snapshotOf(names));
     } catch (error) {
-      for (const name of names) unpersisted.add(name);
+      for (const name of names) {
+        unpersisted.add(name);
+      }
       outboxUnpersisted ||= withOutbox;
       // the data is still in memory and on the server; the next change retries the write
+      // oxlint-disable-next-line no-console -- the only trace of it: nothing on screen depends on this write
       console.error("cache write failed", error);
     }
   }
@@ -625,7 +720,9 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     // the waiting saves show over the rows just confirmed, balances included
     showOutbox(changed);
     setStatus({ syncing: false, lastSync: Date.now(), error: null });
-    if ((changed.size > 0 || changedLocally) && !disposed) options.onChanged?.();
+    if ((changed.size > 0 || changedLocally) && !disposed) {
+      options.onChanged?.();
+    }
     await persistChanges();
   }
 
@@ -633,7 +730,9 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
 
   function stamp<K extends EntityName>(out: Slice<K>, changes: Slice<K>, name: K, now: number) {
     const rows = changes[name];
-    if (!rows) return;
+    if (!rows) {
+      return;
+    }
     const table: Table<Entities[K]> = tables[name];
     // the server drops a write whose `changed` is not newer than its own (same second, or its clock ahead of ours)
     out[name] = rows.map((row) => {
@@ -647,58 +746,77 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
 
   function putAll<K extends EntityName>(payload: Slice<K>, name: K): void {
     const table: Table<Entities[K]> = tables[name];
-    for (const row of payload[name] ?? []) table.put(row);
+    for (const row of payload[name] ?? []) {
+      table.put(row);
+    }
   }
 
   /** Shows a stamped save; called inside its transaction. */
   function showSave(stamped: DiffPayload): void {
     const { collection } = tables.account;
     const after = stamped.transaction ?? [];
-    const before = transactionIds(stamped)
-      .map((id) => tables.transaction.collection.get(id))
-      .filter(present);
+    const before = transactionIds(stamped).flatMap(
+      (id) => tables.transaction.collection.get(id) ?? [],
+    );
     const edited = new Map(stamped.account?.map((a) => [a.id, a]));
-    const moved: Account[] = [];
+    const moved: Array<Account> = [];
     for (const id of new Set([...accountsOf([...before, ...after]), ...edited.keys()])) {
       const base = collection.get(id);
       const row = edited.get(id) ?? base;
-      if (row) moved.push(withoutVirtual(withUnconfirmed(row, base, before, after)));
+      if (row) {
+        moved.push(withoutVirtual(withUnconfirmed(row, base, before, after)));
+      }
     }
-    for (const name of ENTITY_NAMES) putAll(stamped, name);
-    for (const row of moved) tables.account.put(row);
+    for (const name of ENTITY_NAMES) {
+      putAll(stamped, name);
+    }
+    for (const row of moved) {
+      tables.account.put(row);
+    }
     for (const d of stamped.deletion ?? []) {
-      if (!isEntityName(d.object)) continue;
+      if (!isEntityName(d.object)) {
+        continue;
+      }
       tables[d.object].drop(d.id);
     }
     const orphaned = orphanedBy(stamped.deletion);
     for (const name of OWNED_NAMES) {
-      for (const [key, row] of tables[name].collection.entries())
-        if (orphaned(name, row)) tables[name].drop(String(key));
+      for (const [key, row] of tables[name].collection.entries()) {
+        if (orphaned(name, row)) {
+          tables[name].drop(String(key));
+        }
+      }
     }
   }
 
   /** Makes the tables show the outbox's saves over the confirmed rows, and publishes the collections they touch. */
   function showOutbox(touched: Iterable<EntityName>): void {
     const orphaned = orphanedBy(outbox.flatMap((payload) => payload.deletion ?? []));
-    for (const name of ENTITY_NAMES) queueOf(name, orphaned);
+    for (const name of ENTITY_NAMES) {
+      queueOf(name, orphaned);
+    }
     queueBalances();
     publish(new Set([...touched, "account"]));
   }
 
   /** Moves the shown balances by what the outbox does to the confirmed transactions and accounts. */
   function queueBalances(): void {
-    if (outbox.length === 0) return;
+    if (outbox.length === 0) {
+      return;
+    }
     const ids = serviceIdsNow();
     const transactions = tables.transaction.visible(ids);
     const accounts = tables.account.visible(ids);
     const changed = [...new Set(outbox.flatMap(transactionIds))];
-    const before = changed.map((id) => tables.transaction.rows.get(id)).filter(present);
-    const after = changed.map((id) => transactions.get(id)).filter(present);
+    const before = changed.flatMap((id) => tables.transaction.rows.get(id) ?? []);
+    const after = changed.flatMap((id) => transactions.get(id) ?? []);
     const edited = outbox.flatMap((payload) => payload.account ?? []).map((a) => a.id);
     const moved = new Map<string, Account>();
     for (const id of new Set([...accountsOf([...before, ...after]), ...edited])) {
       const row = accounts.get(id);
-      if (row) moved.set(id, withUnconfirmed(row, tables.account.rows.get(id), before, after));
+      if (row) {
+        moved.set(id, withUnconfirmed(row, tables.account.rows.get(id), before, after));
+      }
     }
     tables.account.queueMore(moved);
   }
@@ -716,25 +834,25 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
         drop.delete(key);
       }
       for (const d of payload.deletion ?? []) {
-        if (d.object !== name) continue;
+        if (d.object !== name) {
+          continue;
+        }
         put.delete(d.id);
         drop.add(d.id);
       }
     }
-    for (const [key, row] of table.rows) if (orphaned(name, row)) drop.add(key);
-    for (const [key, row] of put) if (orphaned(name, row)) put.delete(key);
+    for (const [key, row] of table.rows) {
+      if (orphaned(name, row)) {
+        drop.add(key);
+      }
+    }
+    for (const [key, row] of put) {
+      if (orphaned(name, row)) {
+        put.delete(key);
+      }
+    }
     table.setQueued(put, drop);
   }
-
-  const namesOf = (payload: DiffPayload): EntityName[] => {
-    const names = ENTITY_NAMES.filter((name) => (payload[name]?.length ?? 0) > 0);
-    // a deleted category takes its budgets with it
-    for (const name of OWNED_NAMES) {
-      if (payload.deletion?.some((d) => d.object === OWNERS[name]?.object)) names.push(name);
-    }
-    for (const d of payload.deletion ?? []) if (isEntityName(d.object)) names.push(d.object);
-    return names;
-  };
 
   /** Saves of this session whose `save` still waits for the answer, and the errors the server's refusals gave them. */
   const waiting = new WeakSet<DiffPayload>();
@@ -745,7 +863,9 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
 
   /** The server answered (or refused) this save: it no longer waits. */
   function settle(stamped: DiffPayload): void {
-    if (!outbox.includes(stamped)) return;
+    if (!outbox.includes(stamped)) {
+      return;
+    }
     outbox = outbox.filter((p) => p !== stamped);
     outboxUnpersisted = true;
   }
@@ -759,17 +879,27 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     refusal = null;
     while (outbox.length > 0 && !disposed) {
       // already answered, by a sync that ran while it waited
-      if (until && !outbox.includes(until)) return true;
+      if (until && !outbox.includes(until)) {
+        return true;
+      }
       const next = outbox[0];
-      if (!next) break;
+      if (!next) {
+        break;
+      }
       try {
         await pushNow(next);
       } catch (error) {
-        if (error instanceof Unreachable) return false;
+        if (error instanceof UnreachableError) {
+          return false;
+        }
         // a save made just now tells its screen instead, which still has what was typed
-        if (!waiting.has(next) && isUnjudged(error)) return false;
+        if (!waiting.has(next) && isUnjudged(error)) {
+          return false;
+        }
         // whichever flush ran it, the save that is waiting for this answer gets its error
-        if (waiting.has(next)) refused.set(next, error);
+        if (waiting.has(next)) {
+          refused.set(next, error);
+        }
         refusal = toSyncError(error);
       }
       settle(next);
@@ -777,7 +907,9 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       setStatus({});
       await persistChanges();
       // a save's own turn ends at that save: the ones saved after it have turns of their own
-      if (next === until) return true;
+      if (next === until) {
+        return true;
+      }
     }
     return outbox.length === 0;
   }
@@ -816,7 +948,7 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   async function pushNow(stamped: DiffPayload): Promise<void> {
     if (offline()) {
       setStatus({ syncing: false, error: toSyncError(new TypeError("offline")) });
-      throw new Unreachable(null);
+      throw new UnreachableError();
     }
     setStatus({ syncing: true });
     let res: DiffResponse;
@@ -827,7 +959,9 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       if (!(error instanceof PartialPushError)) {
         const failure = toSyncError(error);
         setStatus({ syncing: false, error: failure });
-        throw failure.code === "network" ? new Unreachable(error) : error;
+        throw failure.code === "network"
+          ? new UnreachableError(undefined, { cause: error })
+          : error;
       }
       // a split push failed midway: the chunks already accepted are applied, the rest stops showing
       partial = error;
@@ -835,8 +969,10 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     }
     // The server echoes rows it accepted (verified on a test account); a row it dropped silently (stale `changed`,
     // reused deleted id) is missing from the echo.
-    const dropped: RowRef[] = [];
-    for (const name of ENTITY_NAMES) dropped.push(...missingFromEcho(stamped, res, name));
+    const dropped: Array<RowRef> = [];
+    for (const name of ENTITY_NAMES) {
+      dropped.push(...missingFromEcho(stamped, res, name));
+    }
     // answered: it leaves the outbox in the same cache write as the rows the answer brings
     settle(stamped);
     await received(res, true);
@@ -862,10 +998,14 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
         try {
           // the saves made offline go first, so the pull brings back what the server made of them
           await flushOutbox();
-          if (offline()) throw new TypeError("offline");
+          if (offline()) {
+            throw new TypeError("offline");
+          }
           setStatus({ syncing: true });
           await received(await source.pull(readFrom()), false);
-          if (refusal) setStatus({ error: refusal });
+          if (refusal) {
+            setStatus({ error: refusal });
+          }
         } catch (error) {
           setStatus({ syncing: false, error: toSyncError(error) });
           throw error;
@@ -877,9 +1017,13 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     },
     restoreBackup(file) {
       return enqueue(async () => {
-        if (disposed || outbox.length > 0) throw new ZenMoneyRestoreError("account_not_empty");
+        if (disposed || outbox.length > 0) {
+          throw new ZenMoneyRestoreError("account_not_empty");
+        }
         const target = await source.pull(0);
-        if (disposed || outbox.length > 0) throw new ZenMoneyRestoreError("account_not_empty");
+        if (disposed || outbox.length > 0) {
+          throw new ZenMoneyRestoreError("account_not_empty");
+        }
         const changes = prepareRestore(file, target);
         const markers = new Map(target.reminderMarker?.map((row) => [row.id, row]));
         assertNoServiceWrite(
@@ -888,11 +1032,15 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
           markers,
         );
         await received(target, false);
-        if (disposed || outbox.length > 0) throw new ZenMoneyRestoreError("account_not_empty");
+        if (disposed || outbox.length > 0) {
+          throw new ZenMoneyRestoreError("account_not_empty");
+        }
 
         const stamped: DiffPayload = {};
         const now = Math.floor(Date.now() / 1000);
-        for (const name of ENTITY_NAMES) stamp(stamped, changes, name, now);
+        for (const name of ENTITY_NAMES) {
+          stamp(stamped, changes, name, now);
+        }
         try {
           // Restore needs a server acknowledgement and must never enter the offline outbox.
           await pushNow(stamped);
@@ -915,8 +1063,12 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       assertPlanNotRecorded(changes.transaction ?? []);
       const now = Math.floor(Date.now() / 1000);
       const stamped: DiffPayload = {};
-      for (const name of ENTITY_NAMES) stamp(stamped, changes, name, now);
-      if (changes.deletion) stamped.deletion = changes.deletion.map((d) => ({ ...d, stamp: now }));
+      for (const name of ENTITY_NAMES) {
+        stamp(stamped, changes, name, now);
+      }
+      if (changes.deletion) {
+        stamped.deletion = changes.deletion.map((d) => ({ ...d, stamp: now }));
+      }
 
       // The transaction's optimistic state is the save as shown; DB drops it when the push settles, by then replaced
       // by the server's answer, or by the confirmed rows when the push failed.
@@ -926,24 +1078,34 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       // mutation function, so the push runs on its own.
       const empty = transaction.mutations.length === 0;
       await transaction.commit();
-      if (empty) await push(stamped);
+      if (empty) {
+        await push(stamped);
+      }
     },
     load(snapshot) {
-      for (const name of ENTITY_NAMES) tables[name].clear();
+      for (const name of ENTITY_NAMES) {
+        tables[name].clear();
+      }
       apply(snapshot.collections);
       unpersisted.clear();
       cursor = snapshot.cursor;
       outbox = [...(snapshot.outbox ?? [])];
-      for (const name of ENTITY_NAMES) tables[name].setQueued(new Map(), new Set());
+      for (const name of ENTITY_NAMES) {
+        tables[name].setQueued(new Map(), new Set());
+      }
       if (outbox.length > 0) {
         showOutbox(ENTITY_NAMES);
         setStatus({});
-      } else publish(new Set(ENTITY_NAMES));
+      } else {
+        publish(new Set(ENTITY_NAMES));
+      }
     },
     restore(pending) {
       const run = queue.then(async () => {
         const snapshot = await pending.catch(() => undefined);
-        if (snapshot && !disposed) replica.load(snapshot);
+        if (snapshot && !disposed) {
+          replica.load(snapshot);
+        }
       });
       queue = run.catch(() => {});
       return run;
@@ -952,14 +1114,18 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     attachPersistence(next) {
       return enqueue(async () => {
         persist = disposed ? undefined : next;
-        for (const name of ENTITY_NAMES) unpersisted.add(name);
+        for (const name of ENTITY_NAMES) {
+          unpersisted.add(name);
+        }
         await persistChanges();
       });
     },
     dispose() {
       disposed = true;
       persist = undefined;
-      for (const name of ENTITY_NAMES) tables[name].close();
+      for (const name of ENTITY_NAMES) {
+        tables[name].close();
+      }
     },
   };
 
@@ -967,18 +1133,21 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
    * A planned payment records one transaction. Another client (the MCP tools) may have recorded it since the screen
    * that offers "done" last drew, so a new row tied to a marker that already has a live one is refused, not doubled.
    */
-  function assertPlanNotRecorded(rows: readonly Transaction[]) {
+  function assertPlanNotRecorded(rows: ReadonlyArray<Transaction>) {
     for (const t of rows) {
       const marker = t.reminderMarker;
       if (
         t.deleted ||
         marker === null ||
         tables.transaction.rows.get(t.id)?.reminderMarker === marker
-      )
+      ) {
         continue;
-      for (const other of tables.transaction.rows.values())
-        if (other.id !== t.id && !other.deleted && other.reminderMarker === marker)
+      }
+      for (const other of tables.transaction.rows.values()) {
+        if (other.id !== t.id && !other.deleted && other.reminderMarker === marker) {
           throw new Error("The planned payment is already recorded by another transaction");
+        }
+      }
     }
   }
 
@@ -986,15 +1155,16 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     stamped: Slice<K>,
     res: Slice<K>,
     name: K,
-  ): RowRef[] {
+  ): Array<RowRef> {
     const table: Table<Entities[K]> = tables[name];
     const sent = stamped[name];
-    if (!sent) return [];
+    if (!sent) {
+      return [];
+    }
     const echoed = new Set((res[name] ?? []).map((row) => table.key(row)));
     return sent
       .map((row) => table.key(row))
-      .filter((key) => !echoed.has(key))
-      .map((key) => ({ object: name, key }));
+      .flatMap((key) => (!echoed.has(key) ? [{ object: name, key }] : []));
   }
 
   return replica;
@@ -1053,7 +1223,9 @@ export function startAutoSync(
 ): () => void {
   const tick = () => {
     // the error is in the sync status; concurrent calls share one run
-    if (env.visible()) sync().catch(() => {});
+    if (env.visible()) {
+      sync().catch(() => {});
+    }
   };
   const stopWake = env.onWake(tick);
   const stopTimer = env.every(intervalMs, tick);

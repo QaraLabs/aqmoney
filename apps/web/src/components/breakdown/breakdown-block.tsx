@@ -1,4 +1,4 @@
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { IoChevronDown } from "react-icons/io5";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -11,7 +11,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "#/components/ui/collapsible.tsx";
-import { ScrollArea } from "#/components/ui/scroll-area.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import type { MonthBreakdown } from "#/lib/breakdown.ts";
 import { formatChange, formatPercent } from "#/lib/format-percent.ts";
@@ -20,14 +19,8 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { Bubbles } from "./bubbles.tsx";
 import { Donut } from "./donut.tsx";
-import {
-  breakdownItems,
-  REST_KEY,
-  sliceOf,
-  type BreakdownItem,
-  type BreakdownSlice,
-  type FocusLink,
-} from "./items.ts";
+import { breakdownItems, REST_KEY, sliceOf } from "./items.ts";
+import type { BreakdownItem, BreakdownSlice, FocusLink } from "./items.ts";
 import { LineChip } from "./line-chip.tsx";
 import { Tiles } from "./tiles.tsx";
 
@@ -41,11 +34,9 @@ import { Tiles } from "./tiles.tsx";
 //
 // `steady` keeps the block one size whatever it shows (Breakdown, where a card sits beside it):
 // every chart takes the same column, the width the list of at most 28rem leaves, so switching the
-// chart moves nothing and tiles and bubbles get the room the donut does; the donut and its readout
-// sit centred in it as one block, so a readout wrapped under the ring starts where the ring does. From `sm` the list is a box of eight lines, the most it shows folded, so
-// a month or a chart type of fewer lines changes no height, and an opened category scrolls inside
-// it instead of growing it. On a phone, where an inner scroller would fight the page's and empty
-// rows would leave a band of nothing, the list is as long as its lines.
+// chart moves nothing and tiles and bubbles get the room the donut does.
+// From `sm` the list keeps room for eight lines, the most it shows folded, so a month or a chart type
+// of fewer lines changes no height; an opened category makes it longer.
 
 export type BreakdownChart = "donut" | "tiles" | "bubbles";
 
@@ -76,7 +67,7 @@ export function BreakdownBlock({
   showChange?: boolean;
   /** One size whatever the chart, the month or the open categories (see above). */
   steady?: boolean;
-  /** The Overview's glance: a smaller ring, and across a wide page the list in two columns. */
+  /** The Overview's glance: a smaller ring, and the whole list at its own height. */
   short?: boolean;
   className?: string;
 }) {
@@ -89,7 +80,10 @@ export function BreakdownBlock({
   const [chartActive, setChartActive] = useState<string | null>(null);
   const [listActive, setListActive] = useState<string | null>(null);
   const active = listActive ?? chartActive;
-  const link = useRef<FocusLink["current"]>(null);
+  const link = useRef<FocusLink>(null);
+  const setLink = useCallback((focus: FocusLink) => {
+    link.current = focus;
+  }, []);
   const point = useCallback((key: string | null) => {
     setListActive(key);
     link.current?.(key);
@@ -107,20 +101,25 @@ export function BreakdownBlock({
       ledger={ledger}
       showChange={showChange}
       unit={breakdown.unit}
-      columns={short}
     />
   );
   return (
-    <div className={cn("@container/block", steady && "flex flex-col", className)}>
+    <div
+      className={cn(
+        "@container/block",
+        steady && "flex flex-col",
+        // eight rows are as tall as every chart beside them (`BREAKDOWN_HEIGHT`)
+        steady && !short && "sm:[--spacing-row-compact:48px]",
+        className,
+      )}
+    >
       <div
         className={cn(
           steady
             ? // Two columns, whatever the chart, so switching it moves neither the list nor the
-              // chart's edge. They are the page's own: halves of a card, or a third and two of a
-              // short one across the page.
-              "grid flex-1 items-center gap-x-12 gap-y-8 @[38rem]:grid-cols-2"
+              // chart's edge.
+              "grid flex-1 items-start gap-x-12 gap-y-8 @[38rem]:grid-cols-2"
             : "grid items-center gap-6",
-          short && "@[64rem]:grid-cols-[calc((100%_-_6rem)/3)_minmax(0,1fr)]",
           !steady &&
             (wide
               ? "@3xl:grid-cols-[minmax(0,1fr)_26rem]"
@@ -135,7 +134,7 @@ export function BreakdownBlock({
               currency={currency}
               tone={tone}
               onActiveChange={setChartActive}
-              link={link}
+              onLink={setLink}
             />
           ) : chart === "bubbles" ? (
             <Bubbles
@@ -144,81 +143,70 @@ export function BreakdownBlock({
               currency={currency}
               tone={tone}
               onActiveChange={setChartActive}
-              link={link}
+              onLink={setLink}
             />
           ) : (
             // The readout sits beside the ring: a total of seven figures and a long name do not
             // fit in a hole, and beside it they need not shrink. It is as wide as the
             // total or 12rem, whichever is more, and its names truncate inside that, so hovering
             // from line to line moves nothing. The ring takes what the readout leaves, up to
-            // `donutSize`; below 10rem it gives up the row and the readout wraps under it
-            // (10rem + 1.5rem gap + 12rem = 23.5rem). Centred, a wrapped readout centres under the
-            // ring. Only `steady` sits in a column of its own width to query: an `auto` column
-            // sizes to its content, which a query container cannot report.
-            <div className={cn(steady && "@container/donut")}>
+            // `donutSize`; below 10rem it gives up the row and the readout wraps under it.
+            // Its middle is on the folded list's: opening a category makes the list longer and
+            // leaves the ring where it is.
+            <div
+              className={cn("flex flex-wrap items-center gap-6", short && "gap-4")}
+              style={{ minHeight: `calc(var(--spacing-row-compact) * ${items.length})` }}
+            >
               <div
+                // grows from 10rem to `donutSize`; its intrinsic width is `donutSize`, so an `auto`
+                // grid column sizes to a full ring rather than to whatever the chart last measured
                 className={cn(
-                  "flex flex-wrap items-center gap-6",
-                  short ? "gap-4 justify-center" : steady && "@[38rem]/block:justify-center",
+                  "grow contain-inline-size",
+                  short ? "min-w-28 basis-28" : "min-w-40 basis-40",
                 )}
+                style={{ maxWidth: donutSize, containIntrinsicInlineSize: donutSize }}
               >
-                <div
-                  // grows from 10rem to `donutSize`; its intrinsic width is `donutSize`, so an `auto`
-                  // grid column sizes to a full ring rather than to whatever the chart last measured
-                  className={cn(
-                    "grow contain-inline-size",
-                    short ? "min-w-28 basis-28" : "min-w-40 basis-40",
-                  )}
-                  style={{ maxWidth: donutSize, containIntrinsicInlineSize: donutSize }}
-                >
-                  <Donut items={items} label={label} onActiveChange={setChartActive} link={link} />
-                </div>
-                <div
-                  aria-live="polite"
-                  className={cn(
-                    "flex flex-col gap-0.5",
-                    short
-                      ? "min-w-36 @max-[17rem]/donut:items-center @max-[17rem]/donut:text-center"
-                      : "min-w-48 @[38rem]/block:@max-[23.5rem]/donut:items-center @[38rem]/block:@max-[23.5rem]/donut:text-center",
-                  )}
-                >
-                  <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
-                    {hovered?.label ?? title}
-                  </span>
-                  <Amount
-                    value={hovered?.total ?? breakdown.total}
-                    currency={currency}
-                    tone={tone}
-                    size="title"
-                  />
-                  <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
-                    {hovered
-                      ? hovered.share === null
-                        ? ""
-                        : formatPercent(hovered.share, locale)
-                      : short
-                        ? ""
-                        : (detail ?? "")}
-                  </span>
-                </div>
+                <Donut
+                  items={items}
+                  label={label}
+                  onActiveChange={setChartActive}
+                  onLink={setLink}
+                />
+              </div>
+              <div
+                aria-live="polite"
+                className={cn("flex flex-col gap-0.5", short ? "min-w-36" : "min-w-48")}
+              >
+                <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
+                  {hovered?.label ?? title}
+                </span>
+                <Amount
+                  value={hovered?.total ?? breakdown.total}
+                  currency={currency}
+                  tone={tone}
+                  size="title"
+                />
+                <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
+                  {hovered
+                    ? hovered.share === null
+                      ? ""
+                      : formatPercent(hovered.share, locale)
+                    : short
+                      ? ""
+                      : (detail ?? "")}
+                </span>
               </div>
             </div>
           ))}
-        {steady && !short ? (
-          // It fills its column and scrolls in it; `contain-size` keeps its rows out of the column's
-          // height. An edge with more beyond it fades.
-          <div className="list-bleed min-w-0 self-stretch">
-            <ScrollArea
-              className={cn(
-                "h-full sm:min-h-[calc(var(--spacing-row-compact)*8)] sm:contain-size [--fade-end:0px] [--fade-start:0px] data-overflow-y-end:[--fade-end:--spacing(6)] data-overflow-y-start:[--fade-start:--spacing(6)] sm:[mask-image:linear-gradient(to_bottom,transparent,black_var(--fade-start),black_calc(100%-var(--fade-end)),transparent)]",
-              )}
-            >
-              {list}
-            </ScrollArea>
-          </div>
-        ) : (
-          <div className={cn("list-bleed min-w-0", short && "@container/ranking")}>{list}</div>
-        )}
+        <div
+          className={cn(
+            "list-bleed min-w-0",
+            steady && !short && "sm:min-h-[calc(var(--spacing-row-compact)*8)]",
+            short && "@container/ranking",
+          )}
+        >
+          {list}
+        </div>
       </div>
     </div>
   );
@@ -232,21 +220,18 @@ function RankedList({
   ledger,
   showChange,
   unit,
-  columns,
 }: {
   unit: MonthBreakdown["unit"];
-  /** Side by side in two columns where the block has room for them (`@[64rem]/block`). */
-  columns: boolean;
-  items: readonly BreakdownItem[];
+  items: ReadonlyArray<BreakdownItem>;
   active: BreakdownSlice | undefined;
   onPoint?: (key: string | null) => void;
   tone: "income" | "plain";
   ledger: Ledger;
   showChange: boolean;
 }) {
-  if (items.length === 0)
+  if (items.length === 0) {
     return <p className="px-3 py-2 text-muted-foreground">{m.overview_nothing({ unit })}</p>;
-  const half = columns ? Math.ceil(items.length / 2) : items.length;
+  }
   return (
     // One grid for the whole list, each row a subgrid of it: the name takes what is left and
     // truncates only when nothing is, and each figure column is as wide as its widest figure.
@@ -256,51 +241,38 @@ function RankedList({
         showChange
           ? "grid-cols-[minmax(0,1fr)_auto_auto_auto] max-sm:grid-cols-[minmax(0,1fr)_auto_auto]"
           : "grid-cols-[minmax(0,1fr)_auto_auto] @max-[19rem]/ranking:grid-cols-[minmax(0,1fr)_auto]",
-        columns && "@[64rem]/block:grid-cols-2 @[64rem]/block:gap-x-6",
       )}
       onMouseLeave={() => onPoint?.(null)}
     >
-      {[items.slice(0, half), items.slice(half)].map((part, i) =>
-        part.length === 0 ? null : (
-          <ol
-            key={i}
-            start={i * half + 1}
-            className={cn(
-              subgrid,
-              columns &&
-                "@[64rem]/block:col-span-1 @[64rem]/block:content-start @[64rem]/block:grid-cols-[minmax(0,1fr)_auto_auto]",
-            )}
-          >
-            {part.map((item) =>
-              item.children.length > 0 ? (
-                <ExpandableLine
-                  key={item.key}
-                  item={item}
-                  active={active}
-                  onPoint={onPoint}
-                  tone={tone}
-                  ledger={ledger}
-                  showChange={showChange}
-                />
-              ) : (
-                <li key={item.key} className={subgrid}>
-                  <Line
-                    slice={item}
-                    change={item.change}
-                    highlighted={active?.key === item.key}
-                    onPoint={onPoint}
-                    tone={tone}
-                    ledger={ledger}
-                    showChange={showChange}
-                    // focusable, so a keyboard reader can light up a line in the chart as a pointer does
-                    render={onPoint ? <div tabIndex={0} /> : undefined}
-                  />
-                </li>
-              ),
-            )}
-          </ol>
-        ),
-      )}
+      <ol className={subgrid}>
+        {items.map((item) =>
+          item.children.length > 0 ? (
+            <ExpandableLine
+              key={item.key}
+              item={item}
+              active={active}
+              onPoint={onPoint}
+              tone={tone}
+              ledger={ledger}
+              showChange={showChange}
+            />
+          ) : (
+            <li key={item.key} className={subgrid}>
+              <Line
+                slice={item}
+                change={item.change}
+                highlighted={active?.key === item.key}
+                onPoint={onPoint}
+                tone={tone}
+                ledger={ledger}
+                showChange={showChange}
+                // focusable, so a keyboard reader can light up a line in the chart as a pointer does
+                render={onPoint ? <div tabIndex={0} /> : undefined}
+              />
+            </li>
+          ),
+        )}
+      </ol>
     </div>
   );
 }
@@ -333,7 +305,9 @@ function ExpandableLine({
   // in, scrolling no more than that
   const toggle = (next: boolean) => {
     setOpen(next);
-    if (next) requestAnimationFrame(() => root.current?.scrollIntoView({ block: "nearest" }));
+    if (next) {
+      requestAnimationFrame(() => root.current?.scrollIntoView({ block: "nearest" }));
+    }
   };
   useHotkey("ArrowRight", () => toggle(true), { target: trigger });
   useHotkey("ArrowLeft", () => toggle(false), { target: trigger });
@@ -424,7 +398,7 @@ function Line({
           {slice.label}
         </span>
         {open !== undefined && (
-          <CaretDownIcon
+          <IoChevronDown
             aria-hidden
             className={cn(
               "size-4 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",

@@ -18,6 +18,8 @@ import {
   token,
 } from "../oauth/testing.ts";
 
+import * as Schema from "effect/Schema";
+
 const webApp = {
   client_id: "https://app.test/api/oauth-client",
   client_name: "AqMoney",
@@ -32,7 +34,7 @@ const thirdParty = {
 };
 
 const layer = layerServer((input) => {
-  const url = input instanceof Request ? input.url : input.toString();
+  const url = new Request(input).url;
   const found = [webApp, thirdParty].find((client) => client.client_id === url);
   return Promise.resolve(
     new Response(JSON.stringify(found), {
@@ -51,7 +53,9 @@ const accessToken = Effect.fnUntraced(function* (client: typeof webApp, email: s
     const started = yield* authorize(query);
     const signedIn = yield* postForm(started.location, { email, password });
     code = new URL(signedIn.location).searchParams.get("code") ?? "";
-  } else code = yield* obtainCode(query, email);
+  } else {
+    code = yield* obtainCode(query, email);
+  }
   const issued = yield* token({
     grant_type: "authorization_code",
     code,
@@ -77,7 +81,14 @@ const call = Effect.fnUntraced(function* (
 });
 
 const setup = { backend: "zenmoney", zenmoneyToken: "a-made-up-zenmoney-token" };
-const saved = (answer: { text: string }): unknown => JSON.parse(answer.text).setup;
+const decodeAnswer = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Struct({
+      setup: Schema.NullOr(Schema.Struct({ backend: Schema.String, zenmoneyToken: Schema.String })),
+    }),
+  ),
+);
+const saved = (answer: { text: string }) => decodeAnswer(answer.text).setup;
 
 it.layer(layer)("saved setup", (it) => {
   it.effect("keeps each user's own, sealed, until they delete it", () =>

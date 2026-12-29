@@ -1,10 +1,9 @@
 import { m } from "#/shared/i18n/messages.js";
-import * as React from "react";
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
-import { XIcon } from "@phosphor-icons/react";
+import { IoClose } from "react-icons/io5";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -63,7 +62,7 @@ function SheetContent({
             data-slot="sheet-close"
             render={<Button variant="ghost" className="absolute top-4 right-4" size="icon-sm" />}
           >
-            <XIcon />
+            <IoClose />
             <span className="sr-only">{m.close()}</span>
           </SheetPrimitive.Close>
         )}

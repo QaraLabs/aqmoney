@@ -1,5 +1,5 @@
 import { useSelector } from "@tanstack/react-store";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
@@ -9,7 +9,8 @@ import type { Money } from "#/lib/money.ts";
 import { isoDate } from "#/lib/month.ts";
 import { useReceiptDetails, useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 
-import { isDebtKind, payeeValue, type EditorValues } from "./draft.ts";
+import { isDebtKind, payeeValue } from "./draft.ts";
+import type { EditorValues } from "./draft.ts";
 import { frequentAccounts, payeeScores, suggestCategories } from "./suggest.ts";
 
 /** As many suggestions as the pills can ever show. */
@@ -24,7 +25,7 @@ interface Option {
 }
 
 /** An option's label; a payee typed by hand (`payee:<text>`) is its own text. */
-export const labelOf = (options: readonly Option[], value: string) =>
+export const labelOf = (options: ReadonlyArray<Option>, value: string) =>
   options.find((option) => option.value === value)?.label ??
   (value.startsWith("payee:") ? value.slice("payee:".length) : "");
 
@@ -115,13 +116,19 @@ export function useSuggestions({
   // takes a match. With nothing typed the ones that fit the kind come first: people owed for a
   // debt, everyone else otherwise.
   const { usage } = useMerchantUsage(ledger);
-  const usageOf = (value: string) =>
-    value.startsWith("merchant:") ? usage.get(value.slice("merchant:".length)) : undefined;
+  const usageOf = useCallback(
+    (value: string) =>
+      value.startsWith("merchant:") ? usage.get(value.slice("merchant:".length)) : undefined,
+    [usage],
+  );
   /** A payee only ever named on debts, or a name typed for one: drawn as a person. */
-  const isPerson = (value: string) => {
-    const used = usageOf(value);
-    return used ? used.person && !used.place : debt;
-  };
+  const isPerson = useCallback(
+    (value: string) => {
+      const used = usageOf(value);
+      return used ? used.person && !used.place : debt;
+    },
+    [usageOf, debt],
+  );
   const payeeItems = useMemo(() => {
     // The field displays the selected name until the reader types over it.
     const folded = foldPayee(query);
@@ -145,7 +152,9 @@ export function useSuggestions({
     const matches = payees
       .flatMap((p) => {
         const rank = payeeMatch(p.label, usageOf(p.value), words);
-        if (rank === null) return [];
+        if (rank === null) {
+          return [];
+        }
         return [{ value: p.value, rank, exact: foldPayee(p.label) === folded }];
       })
       .sort(
@@ -153,14 +162,18 @@ export function useSuggestions({
       );
     const matched = matches.map((match) => match.value);
     return matches[0]?.exact ? matched : [...matched, payeeValue.text(query)];
-  }, [payees, query, payeeLabel, values.payee, usage, debt, scores]);
+  }, [payees, query, payeeLabel, values.payee, usageOf, isPerson, debt, scores]);
   // the seller a receipt names, by its legal name; the items under the form come with it
   const seller = useReceiptDetails(receiptCode).data?.payee?.trim();
   /** One-tap suggested payee when the field is blank: a receipt's seller, else the likeliest here. */
   const suggestedPayee = useMemo(() => {
-    if (debt || values.payee || query) return null;
+    if (debt || values.payee || query) {
+      return null;
+    }
     if (receiptCode !== null) {
-      if (!seller) return null;
+      if (!seller) {
+        return null;
+      }
       const known = payees.find((p) => foldPayee(p.label) === foldPayee(seller));
       return known ?? { value: payeeValue.text(seller), label: seller };
     }

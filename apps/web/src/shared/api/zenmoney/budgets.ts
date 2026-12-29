@@ -2,9 +2,11 @@
 import { and, gte, lte, useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
-import { fromUnits, type Money } from "#/lib/money";
+import { fromUnits } from "#/lib/money";
+import type { Money } from "#/lib/money";
 
-import { GLOBAL_BUDGET_TAG, type Budget } from "./schema";
+import { GLOBAL_BUDGET_TAG } from "./schema";
+import type { Budget } from "./schema";
 import { liveResult, toRows, useCollections, useReplica } from "./session";
 
 export type { Budget };
@@ -30,7 +32,7 @@ export function useBudgets(first: string, last: string) {
 export function useSaveBudget() {
   const replica = useReplica();
   return useMutation({
-    mutationFn: (rows: Budget | readonly Budget[]) => replica().save({ budget: toRows(rows) }),
+    mutationFn: (rows: Budget | ReadonlyArray<Budget>) => replica().save({ budget: toRows(rows) }),
   });
 }
 

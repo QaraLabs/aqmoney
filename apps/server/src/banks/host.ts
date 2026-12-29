@@ -43,8 +43,12 @@ const prop = (value: unknown, key: string): unknown =>
 
 /** What a plugin passed, as text: an object as its JSON, null and undefined as "". */
 const text = (value: unknown): string => {
-  if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
+  if (value === null || value === undefined) {
+    return "";
+  }
+  if (typeof value === "string") {
+    return value;
+  }
   if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
     return String(value);
   }
@@ -60,7 +64,9 @@ for (const method of ["log", "info", "warn", "error", "debug", "trace", "dir"] a
 }
 // ZenPlugins' code expects a failed assertion to throw.
 console.assert = (condition?: unknown, ...details: Array<unknown>): void => {
-  if (condition) return;
+  if (condition) {
+    return;
+  }
   const words = details.filter((detail) => typeof detail === "string").join(" ");
   throw new Error(`Assertion failed: ${words}`);
 };
@@ -95,14 +101,18 @@ input.on("line", (line) => {
   }
   const id = prop(message, "id");
   const answer = typeof id === "number" ? waiting.get(id) : undefined;
-  if (prop(message, "type") !== "input" || typeof id !== "number" || answer === undefined) return;
+  if (prop(message, "type") !== "input" || typeof id !== "number" || answer === undefined) {
+    return;
+  }
   waiting.delete(id);
   const value = prop(message, "value");
   answer(typeof value === "string" ? value : null);
 });
 // The server went away: an unanswered prompt reads as no input, as ZenMoney's does on timeout.
 input.on("close", () => {
-  for (const answer of waiting.values()) answer(null);
+  for (const answer of waiting.values()) {
+    answer(null);
+  }
   waiting.clear();
 });
 
@@ -126,21 +136,26 @@ const readLine = (message: unknown, options: unknown): Promise<string | null> =>
     inputType: typeof inputType === "string" ? inputType : "text",
     image: bytes?.toString("base64"),
   });
-  return new Promise((resolve) => waiting.set(id, resolve));
+  return new Promise((resolve) => {
+    waiting.set(id, resolve);
+  });
 };
 
 // ---- the bundle ----
 
 type Load = (name: string) => unknown;
 
+const builtin = (name: string): unknown => {
+  const found = process.getBuiltinModule(name);
+  if (found === undefined) {
+    throw new Error(`Cannot find module '${name}'`);
+  }
+  return found;
+};
+
 /** Evaluates the bundle. Its `require` knows Node's own modules only. */
 const loader = (bundle: string): Load => {
   const module: { exports: unknown } = { exports: {} };
-  const builtin = (name: string): unknown => {
-    const found = process.getBuiltinModule(name);
-    if (found === undefined) throw new Error(`Cannot find module '${name}'`);
-    return found;
-  };
   vm.compileFunction(bundle, ["require", "module", "exports", "__filename", "__dirname"], {
     filename: "plugin.js",
   })(builtin, module, module.exports, "/plugin.js", "/");
@@ -174,7 +189,9 @@ const completingChains = (fetchFn: typeof fetch): typeof fetch => {
     } catch (error) {
       const host = hostOf(target);
       const incomplete = prop(prop(error, "cause"), "code") === "UNABLE_TO_VERIFY_LEAF_SIGNATURE";
-      if (!incomplete || host === "" || tried.has(host)) throw error;
+      if (!incomplete || host === "" || tried.has(host)) {
+        throw error;
+      }
       tried.add(host);
       const leaf = await new Promise<tls.PeerCertificate>((resolve, reject) => {
         const socket = tls.connect(
@@ -187,7 +204,9 @@ const completingChains = (fetchFn: typeof fetch): typeof fetch => {
         socket.on("error", reject);
       });
       const issuer = leaf.infoAccess?.["CA Issuers - URI"]?.[0];
-      if (issuer === undefined || !/^https?:\/\//.test(issuer)) throw error;
+      if (issuer === undefined || !/^https?:\/\//.test(issuer)) {
+        throw error;
+      }
       const der = Buffer.from(await (await fetchFn(issuer)).arrayBuffer());
       tls.setDefaultCACertificates([
         ...tls.getCACertificates("default"),
@@ -229,7 +248,9 @@ const makeZenMoney = (start: Dict, load: Load) => {
   const fetchCookie = prop(fetchCookieModule, "default") ?? fetchCookieModule;
   let jar = Jar === undefined ? undefined : new Jar();
   const needJar = (): CookieJar => {
-    if (jar === undefined) throw new Error("Cookies need the dependencies of ZenPlugins");
+    if (jar === undefined) {
+      throw new Error("Cookies need the dependencies of ZenPlugins");
+    }
     return jar;
   };
   const network = completingChains(globalThis.fetch);
@@ -260,7 +281,7 @@ const makeZenMoney = (start: Dict, load: Load) => {
       os: { name: "android", version: "9" },
     },
     /** For a receipt: the manifest of the fetcher being run. */
-    manifest: undefined as unknown,
+    manifest: undefined,
     getData: (name: string, fallback?: unknown): unknown =>
       data[name] !== undefined ? data[name] : fallback,
     setData: (name: string, value: unknown): void => {
@@ -303,9 +324,14 @@ const makeZenMoney = (start: Dict, load: Load) => {
     async setCookie(domain: unknown, name: unknown, value: unknown, params?: unknown) {
       const path = prop(params, "path") ? text(prop(params, "path")) : "/";
       const attributes = [`Domain=${text(domain)}`, `Path=${path}`];
-      if (prop(params, "secure")) attributes.push("Secure");
-      if (value === null) attributes.push("Expires=Thu, 01 Jan 1970 00:00:00 GMT");
-      else if (prop(params, "expires")) attributes.push(`Expires=${text(prop(params, "expires"))}`);
+      if (prop(params, "secure")) {
+        attributes.push("Secure");
+      }
+      if (value === null) {
+        attributes.push("Expires=Thu, 01 Jan 1970 00:00:00 GMT");
+      } else if (prop(params, "expires")) {
+        attributes.push(`Expires=${text(prop(params, "expires"))}`);
+      }
       await needJar().setCookie(
         `${text(name)}=${text(value)}; ${attributes.join("; ")}`,
         `https://${text(domain).replace(/^\./, "")}${path}`,
@@ -329,7 +355,9 @@ const makeZenMoney = (start: Dict, load: Load) => {
     restoreCookies,
     async clearCookies(): Promise<void> {
       needJar();
-      if (Jar !== undefined) jar = new Jar();
+      if (Jar !== undefined) {
+        jar = new Jar();
+      }
     },
   });
   Reflect.set(globalThis, "ZenMoney", zenMoney);
@@ -362,7 +390,9 @@ const scrape = async (start: Dict, load: Load): Promise<void> => {
   }
   // Ours: the cookies the last run saved are the jar this one starts with. On a device the
   // app's cookie store outlives a run.
-  if (made.hasJar && made.data()[cookieKey]) await made.restoreCookies();
+  if (made.hasJar && made.data()[cookieKey]) {
+    await made.restoreCookies();
+  }
   const fromDate = start["fromDate"];
   const answer: unknown = await Reflect.apply(run, plugin, [
     {
@@ -388,15 +418,23 @@ const scrape = async (start: Dict, load: Load): Promise<void> => {
  * string is a substring, a RegExp is searched, and all, any and not combine.
  */
 const matches = (matcher: unknown, code: string): boolean => {
-  if (matcher === null || matcher === undefined) return true;
-  if (typeof matcher === "string") return code.includes(matcher);
+  if (matcher === null || matcher === undefined) {
+    return true;
+  }
+  if (typeof matcher === "string") {
+    return code.includes(matcher);
+  }
   if (matcher instanceof RegExp) {
-    return new RegExp(matcher.source, matcher.flags.replace(/[gy]/g, "")).test(code);
+    return new RegExp(matcher.source, matcher.flags.replaceAll(/[gy]/g, "")).test(code);
   }
   const all = prop(matcher, "all");
-  if (Array.isArray(all)) return all.every((child) => matches(child, code));
+  if (Array.isArray(all)) {
+    return all.every((child) => matches(child, code));
+  }
   const any = prop(matcher, "any");
-  if (Array.isArray(any)) return any.some((child) => matches(child, code));
+  if (Array.isArray(any)) {
+    return any.some((child) => matches(child, code));
+  }
   const not = prop(matcher, "not");
   return not !== undefined && !matches(not, code);
 };
@@ -418,12 +456,16 @@ const askFetchers = async (
       continue;
     }
     const capability = prop(prop(manifest, "capabilities"), "fetchReceipt");
-    if (!isDict(capability) || !matches(capability["matcher"], code)) continue;
+    if (!isDict(capability) || !matches(capability["matcher"], code)) {
+      continue;
+    }
     zenMoney.manifest = manifest;
     try {
       const fetcher = load(`fetcher:${name}`);
       const fetchReceipt = prop(fetcher, "fetchReceipt");
-      if (typeof fetchReceipt !== "function") throw new Error("No fetchReceipt()");
+      if (typeof fetchReceipt !== "function") {
+        throw new Error("No fetchReceipt()");
+      }
       const answer: unknown = await Reflect.apply(fetchReceipt, fetcher, [
         { code: { format: "qr", value: code }, isInBackground: true },
       ]);

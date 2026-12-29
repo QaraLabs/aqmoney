@@ -3,24 +3,21 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { PartialPushError, ZenMoneyError } from "./client";
 import { demoDiff, demoIds } from "./fixture";
-import {
-  createReplica,
-  NotAcceptedError,
-  startAutoSync,
-  type AutoSyncEnv,
-  type Replica,
-  type Snapshot,
-} from "./replica";
+import { createReplica, NotAcceptedError, startAutoSync } from "./replica";
+import type { AutoSyncEnv, Replica, Snapshot } from "./replica";
 import type { DiffResponse, Transaction } from "./schema";
 import { ServiceDataWriteError } from "./service";
-import { demoSource, fixtureSource, type SyncSource } from "./source";
+import { demoSource, fixtureSource } from "./source";
+import type { SyncSource } from "./source";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const T0 = d.serverTimestamp;
 
 function tx(i: number): Transaction {
   const t = d.transaction?.[i];
-  if (!t) throw new Error(`fixture has transaction ${i}`);
+  if (!t) {
+    throw new Error(`fixture has transaction ${i}`);
+  }
   return t;
 }
 const count = (name: "account" | "budget" | "transaction") => d[name]?.length ?? 0;
@@ -33,7 +30,7 @@ const shown = (replica: Replica, id: string) => replica.collections.transaction.
 /** Folds partial cache writes the way the storage does: changed collections replace, the cursor moves. */
 function cacheSink() {
   let cache: Snapshot = { cursor: 0, collections: {} };
-  const writes: Snapshot[] = [];
+  const writes: Array<Snapshot> = [];
   return {
     writes,
     get: () => cache,
@@ -48,13 +45,31 @@ function cacheSink() {
   };
 }
 
+const deletion = (id: string) => [{ id, object: "reminder", user: 1, stamp: 0 }];
+
+/** A promise settled from outside, as a server that answers when the test says so. */
+function deferred<T>() {
+  let resolve: ((value: T) => void) | undefined;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+  return { promise, resolve: (value: T) => resolve?.(value) };
+}
+
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 describe("replica (ported store semantics)", () => {
   it("full sync, then incremental upserts and tombstones; unknown fields survive", async () => {
-    const pulls: number[] = [];
+    const pulls: Array<number> = [];
     const merchant = d.merchant?.[0];
-    if (!merchant) throw new Error("fixture has merchants");
+    if (!merchant) {
+      throw new Error("fixture has merchants");
+    }
     const extra = { ...merchant, title: "Renamed", futureField: 42 };
-    const replies: DiffResponse[] = [
+    const replies: Array<DiffResponse> = [
       d,
       {
         serverTimestamp: T0 + 10,
@@ -66,7 +81,9 @@ describe("replica (ported store semantics)", () => {
       pull: async (ts) => {
         pulls.push(ts);
         const reply = replies.shift();
-        if (!reply) throw new Error("no more replies");
+        if (!reply) {
+          throw new Error("no more replies");
+        }
         return structuredClone(reply);
       },
       push: failingPush,
@@ -97,7 +114,7 @@ describe("replica (ported store semantics)", () => {
   });
 
   it("a sync asked for while the cache is read waits for it and pulls from its cursor", async () => {
-    const pulls: number[] = [];
+    const pulls: Array<number> = [];
     const source: SyncSource = {
       pull: async (ts) => {
         pulls.push(ts);
@@ -106,8 +123,8 @@ describe("replica (ported store semantics)", () => {
       push: failingPush,
     };
     const replica = createReplica(source);
-    let read: (snapshot: Snapshot) => void = () => {};
-    const restored = replica.restore(new Promise<Snapshot>((resolve) => (read = resolve)));
+    const { promise: cached, resolve: read } = deferred<Snapshot>();
+    const restored = replica.restore(cached);
     const synced = replica.sync();
     await Promise.resolve();
     expect(pulls).toEqual([]);
@@ -123,7 +140,7 @@ describe("replica (ported store semantics)", () => {
   });
 
   it("a cache that cannot be read leaves a full sync", async () => {
-    const pulls: number[] = [];
+    const pulls: Array<number> = [];
     const replica = createReplica({
       pull: async (ts) => {
         pulls.push(ts);
@@ -144,7 +161,9 @@ describe("replica (ported store semantics)", () => {
       pull: base.pull,
       push: async (changes, ts) => {
         seen = changes.transaction?.[0];
-        if (fail) throw new Error("offline");
+        if (fail) {
+          throw new Error("offline");
+        }
         return base.push(changes, ts);
       },
     });
@@ -163,7 +182,9 @@ describe("replica (ported store semantics)", () => {
 
     fail = true;
     const row = shown(replica, t.id);
-    if (!row) throw new Error("shown");
+    if (!row) {
+      throw new Error("shown");
+    }
     // a row read from the collection goes back without DB's virtual fields
     const failing = replica.save({ transaction: [{ ...row, comment: "lost" }] });
     expect(shown(replica, t.id)?.comment).toBe("lost");
@@ -188,7 +209,7 @@ describe("replica (ported store semantics)", () => {
           { ...t, id: "new-id" },
         ],
       })
-      .catch((e: unknown) => e);
+      .catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(NotAcceptedError);
     expect(String(error)).toMatch(/did not accept 2/);
     expect(shown(replica, t.id)?.comment).toBe(t.comment);
@@ -201,9 +222,8 @@ describe("replica (ported store semantics)", () => {
     const replica = createReplica(base);
     await replica.sync();
     const t = tx(4);
-    let release = () => {};
-    const gate = new Promise<void>((r) => (release = r));
-    const order: string[] = [];
+    const { promise: gate, resolve: release } = deferred<void>();
+    const order: Array<string> = [];
     const slow = createReplica({
       pull: async (ts) => {
         await gate;
@@ -217,7 +237,7 @@ describe("replica (ported store semantics)", () => {
     });
     slow.load(replica.snapshot());
     const syncing = slow.sync();
-    await new Promise((resolve) => setTimeout(resolve, 0)); // the pull is in flight
+    await pause(0); // the pull is in flight
     const saving = slow.save({ transaction: [{ ...t, comment: "now" }] });
     expect(shown(slow, t.id)?.comment).toBe("now"); // visible before the sync finishes
     release();
@@ -232,17 +252,20 @@ describe("replica (ported store semantics)", () => {
   it("a failed save leaves the copy a pull brought meanwhile; an unanswered save is never cached", async () => {
     const t = tx(4);
     const remote = { ...t, comment: "edited elsewhere", changed: t.changed + 5 };
-    let release = () => {};
-    const gate = new Promise<void>((r) => (release = r));
+    const { promise: gate, resolve: release } = deferred<void>();
     const cache = cacheSink();
     const replica = createReplica(
       {
         pull: async (ts) => {
-          if (ts === 0) return structuredClone(d);
+          if (ts === 0) {
+            return structuredClone(d);
+          }
           await gate;
           return { serverTimestamp: T0 + 1, transaction: [remote] };
         },
-        push: async () => Promise.reject(new Error("offline")),
+        push: async () => {
+          throw new Error("offline");
+        },
       },
       { persist: cache.persist },
     );
@@ -286,7 +309,9 @@ describe("replica (ported store semantics)", () => {
       pull: base.pull,
       push: async (c) => {
         const [sent, unsent] = c.transaction ?? [];
-        if (!sent || !unsent) throw new Error("two rows");
+        if (!sent || !unsent) {
+          throw new Error("two rows");
+        }
         throw new PartialPushError(
           { serverTimestamp: T0 + 1, transaction: [sent] },
           { transaction: [unsent], deletion: c.deletion ?? [] },
@@ -296,7 +321,9 @@ describe("replica (ported store semantics)", () => {
     });
     await replica.sync();
     const m = d.merchant?.[0];
-    if (!m) throw new Error("fixture has merchants");
+    if (!m) {
+      throw new Error("fixture has merchants");
+    }
     await expect(
       replica.save({
         transaction: [
@@ -322,7 +349,9 @@ describe("replica (ported store semantics)", () => {
     });
     await replica.sync();
     const tag = d.budget?.find((b) => b.tag)?.tag;
-    if (!tag) throw new Error("fixture has budgets");
+    if (!tag) {
+      throw new Error("fixture has budgets");
+    }
     const budgets = () =>
       [...replica.collections.budget.values()].filter((b) => b.tag === tag).length;
     const before = budgets();
@@ -344,7 +373,6 @@ describe("replica (ported store semantics)", () => {
     if (!marker || !other) {
       throw new Error("fixture has two plans");
     }
-    const deletion = (id: string) => [{ id, object: "reminder", user: 1, stamp: 0 }];
     const base = fixtureSource(d);
     let pulled = false;
     const replica = createReplica({
@@ -363,7 +391,9 @@ describe("replica (ported store semantics)", () => {
   it("refuses a second transaction for a planned payment another client already recorded", async () => {
     const marker = d.reminderMarker?.find((m) => m.state === "planned");
     const template = d.transaction?.find((t) => !t.deleted);
-    if (!marker || !template) throw new Error("fixture has a planned payment");
+    if (!marker || !template) {
+      throw new Error("fixture has a planned payment");
+    }
     const recorded = {
       ...template,
       id: "70000000-0000-4000-8000-0000000000a1",
@@ -394,7 +424,9 @@ describe("replica (ported store semantics)", () => {
   it("payments of a plan that ends before them stop showing, with no deletion sent", async () => {
     const marker = d.reminderMarker?.find((m) => m.state === "planned");
     const plan = d.reminder?.find((r) => r.id === marker?.reminder);
-    if (!marker || !plan) throw new Error("fixture has a planned payment");
+    if (!marker || !plan) {
+      throw new Error("fixture has a planned payment");
+    }
     const base = fixtureSource(d);
     let stopped = false;
     const replica = createReplica({
@@ -414,9 +446,8 @@ describe("replica (ported store semantics)", () => {
   it.skipIf(typeof navigator === "undefined" || !navigator.locks)(
     "two replicas (tabs) never talk to the server at the same time",
     async () => {
-      let release = () => {};
-      const gate = new Promise<void>((r) => (release = r));
-      const order: string[] = [];
+      const { promise: gate, resolve: release } = deferred<void>();
+      const order: Array<string> = [];
       const a = createReplica({
         pull: async () => {
           order.push("a start");
@@ -434,9 +465,9 @@ describe("replica (ported store semantics)", () => {
         push: failingPush,
       });
       const first = a.sync();
-      await new Promise((r) => setTimeout(r, 10));
+      await pause(10);
       const second = b.sync();
-      await new Promise((r) => setTimeout(r, 10));
+      await pause(10);
       release();
       await Promise.all([first, second]);
       expect(order).toEqual(["a start", "a end", "b"]);
@@ -449,14 +480,17 @@ describe("replica (ported store semantics)", () => {
     for (const secondFails of [false, true]) {
       let calls = 0;
       // the second push waits until the state after the first failure is checked
-      let release = () => {};
-      const gate = new Promise<void>((r) => (release = r));
+      const { promise: gate, resolve: release } = deferred<void>();
       const replica = createReplica({
         pull: base.pull,
         push: async (c, ts) => {
-          if (calls++ === 0) throw new Error("offline");
+          if (calls++ === 0) {
+            throw new Error("offline");
+          }
           await gate;
-          if (secondFails) throw new Error("offline");
+          if (secondFails) {
+            throw new Error("offline");
+          }
           return base.push(c, ts);
         },
       });
@@ -466,15 +500,20 @@ describe("replica (ported store semantics)", () => {
       await expect(first).rejects.toThrow(/offline/);
       expect(shown(replica, t.id)?.comment).toBe("second"); // the later edit is not lost
       release();
-      if (secondFails) await expect(second).rejects.toThrow(/offline/);
-      else await second;
+      if (secondFails) {
+        await expect(second).rejects.toThrow(/offline/);
+      } else {
+        await second;
+      }
       expect(shown(replica, t.id)?.comment).toBe(secondFails ? t.comment : "second");
     }
   });
 
   it("users keep the server's order, which puts the signed-in user first", async () => {
     const me = d.user?.[0];
-    if (!me) throw new Error("fixture has a user");
+    if (!me) {
+      throw new Error("fixture has a user");
+    }
     // a family member whose id sorts before the signed-in user's
     const member = { ...me, id: me.id - 1, parent: me.id };
     const replica = createReplica(fixtureSource({ ...d, user: [me, member] }));
@@ -483,33 +522,39 @@ describe("replica (ported store semantics)", () => {
   });
 });
 
+const unreachable = () => new TypeError("Failed to fetch");
+
+function offlineSource() {
+  const base = fixtureSource(d);
+  const state = { offline: true, pushes: [] as Array<string> };
+  const source: SyncSource = {
+    pull: async (ts) => {
+      if (state.offline) {
+        throw unreachable();
+      }
+      return base.pull(ts);
+    },
+    push: async (changes, ts) => {
+      if (state.offline) {
+        throw unreachable();
+      }
+      state.pushes.push(changes.transaction?.map((t) => t.comment).join(",") ?? "");
+      return base.push(changes, ts);
+    },
+  };
+  return { state, source, base };
+}
+
 describe("replica (offline outbox)", () => {
-  const unreachable = () => new TypeError("Failed to fetch");
-
-  function offlineSource() {
-    const base = fixtureSource(d);
-    const state = { offline: true, pushes: [] as string[] };
-    const source: SyncSource = {
-      pull: async (ts) => {
-        if (state.offline) throw unreachable();
-        return base.pull(ts);
-      },
-      push: async (changes, ts) => {
-        if (state.offline) throw unreachable();
-        state.pushes.push(changes.transaction?.map((t) => t.comment).join(",") ?? "");
-        return base.push(changes, ts);
-      },
-    };
-    return { state, source, base };
-  }
-
   it("the demo loads and saves while the browser is offline: it needs no network", async () => {
     vi.stubGlobal("navigator", { onLine: false });
     try {
       const replica = createReplica(demoSource());
       await replica.sync();
       const [t] = replica.list("transaction");
-      if (!t) throw new Error("the demo has transactions");
+      if (!t) {
+        throw new Error("the demo has transactions");
+      }
       await replica.save({ transaction: [{ ...t, comment: "offline demo" }] });
       expect(replica.get("transaction").get(t.id)?.comment).toBe("offline demo");
       expect(replica.status().queued).toBeFalsy();
@@ -554,23 +599,25 @@ describe("replica (offline outbox)", () => {
     state.offline = true;
     const expense = d.transaction?.find((t) => !t.deleted && t.outcome > 0 && t.income === 0);
     const id = expense?.outcomeAccount;
-    if (!expense || !id) throw new Error("fixture has an expense");
-    const balance = (of = replica) => of.collections.account.get(id)?.balance ?? NaN;
+    if (!expense || !id) {
+      throw new Error("fixture has an expense");
+    }
+    const balance = (of = replica) => of.collections.account.get(id)?.balance ?? Number.NaN;
     const start = balance();
     const refund = {
       ...expense,
       id: "refund",
       incomeAccount: id,
-      income: 93300.1,
+      income: 93_300.1,
       outcome: 0,
       reminderMarker: null,
     };
 
     const saving = replica.save({ transaction: [refund] });
-    expect(balance()).toBeCloseTo(start + 93300.1, 4);
+    expect(balance()).toBeCloseTo(start + 93_300.1, 4);
     await saving;
     expect(replica.status().queued).toBe(1);
-    expect(balance()).toBeCloseTo(start + 93300.1, 4);
+    expect(balance()).toBeCloseTo(start + 93_300.1, 4);
     expect(replica.get("account").get(id)?.balance).toBe(start); // the confirmed row is the server's
 
     // an edit and a deletion, waiting behind it, count from what is shown
@@ -594,12 +641,16 @@ describe("replica (offline outbox)", () => {
   it("a balance pulled while a save waits still counts that save; a refused save gives it back", async () => {
     const base = fixtureSource(d);
     const wallet = d.account?.find((a) => a.id === demoIds.account.wallet);
-    if (!wallet) throw new Error("fixture has a wallet");
+    if (!wallet) {
+      throw new Error("fixture has a wallet");
+    }
     let status = 401;
     let first = true;
     const replica = createReplica({
       pull: async (ts) => {
-        if (first) return base.pull(ts);
+        if (first) {
+          return base.pull(ts);
+        }
         return {
           serverTimestamp: T0 + 5,
           account: [{ ...wallet, balance: 5000, changed: T0 + 5 }],
@@ -669,7 +720,9 @@ describe("replica (offline outbox)", () => {
     const replica = createReplica({
       pull: base.pull,
       push: async () => {
-        if (offline) throw unreachable();
+        if (offline) {
+          throw unreachable();
+        }
         return { serverTimestamp: T0 + 1 };
       },
     });
@@ -690,7 +743,9 @@ describe("replica (offline outbox)", () => {
     const replica = createReplica({
       pull: base.pull,
       push: async (changes, ts) => {
-        if (answer) throw answer;
+        if (answer) {
+          throw answer;
+        }
         return base.push(changes, ts);
       },
     });
@@ -709,8 +764,7 @@ describe("replica (offline outbox)", () => {
 
   it("is in the cache while it is still being sent, so a reload then loses nothing", async () => {
     const base = fixtureSource(d);
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => (release = resolve));
+    const { promise: gate, resolve: release } = deferred<void>();
     const cache = cacheSink();
     const replica = createReplica(
       {
@@ -767,7 +821,7 @@ describe("replica (hidden service data)", () => {
   });
 
   it("refuses writes to service data before applying or sending anything", async () => {
-    const pushed: unknown[] = [];
+    const pushed: Array<unknown> = [];
     const base = fixtureSource(d);
     const replica = createReplica({
       pull: base.pull,
@@ -775,7 +829,9 @@ describe("replica (hidden service data)", () => {
     });
     await replica.sync();
     const account = replica.get("account").get(demoIds.account.service);
-    if (!account) throw new Error("fixture has the service account");
+    if (!account) {
+      throw new Error("fixture has the service account");
+    }
     const transactions = replica.get("transaction");
     await expect(
       replica.save({
@@ -820,19 +876,23 @@ describe("replica (persistence and notifications)", () => {
 
   it("keeps unwritten collections for the next write when a cache write fails", async () => {
     const base = fixtureSource(d);
-    const writes: string[][] = [];
+    const writes: Array<Array<string>> = [];
     let fail = true;
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const replica = createReplica(base, {
       persist: async (changes) => {
         writes.push(Object.keys(changes.collections));
-        if (fail) throw new Error("disk full");
+        if (fail) {
+          throw new Error("disk full");
+        }
       },
     });
     await replica.sync();
     fail = false;
     const merchant = d.merchant?.[0];
-    if (!merchant) throw new Error("fixture has merchants");
+    if (!merchant) {
+      throw new Error("fixture has merchants");
+    }
     await replica.save({ merchant: [{ ...merchant, title: "x" }] });
     expect(writes[1]?.length).toBe(writes[0]?.length);
     expect(errors).toHaveBeenCalledOnce();
@@ -877,21 +937,26 @@ describe("replica (persistence and notifications)", () => {
 describe("auto-sync", () => {
   it("syncs on wake and on every tick while visible, and stops", () => {
     let visible = true;
-    let wake = () => {};
-    let tick = () => {};
-    const stopped: string[] = [];
+    const run = { wake: vi.fn<() => void>(), tick: vi.fn<() => void>() };
+    const stopped: Array<string> = [];
     const env: AutoSyncEnv = {
       visible: () => visible,
-      onWake: (fn) => ((wake = fn), () => stopped.push("wake")),
-      every: (_, fn) => ((tick = fn), () => stopped.push("timer")),
+      onWake: (fn) => {
+        run.wake.mockImplementation(fn);
+        return () => stopped.push("wake");
+      },
+      every: (_, fn) => {
+        run.tick.mockImplementation(fn);
+        return () => stopped.push("timer");
+      },
     };
     const sync = vi.fn(async () => {});
     const stop = startAutoSync(sync, env);
-    tick();
-    wake();
+    run.tick();
+    run.wake();
     expect(sync).toHaveBeenCalledTimes(2);
     visible = false;
-    tick();
+    run.tick();
     expect(sync).toHaveBeenCalledTimes(2);
     stop();
     expect(stopped.sort()).toEqual(["timer", "wake"]);

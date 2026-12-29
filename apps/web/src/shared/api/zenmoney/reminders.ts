@@ -26,10 +26,16 @@ export function useReminderMarkers({ from, to }: { from?: string; to?: string } 
   return liveResult(
     useLiveQuery({
       query: (q) => {
-        if (!collections) return undefined;
+        if (!collections) {
+          return undefined;
+        }
         let markers = q.from({ m: collections.reminderMarker });
-        if (from !== undefined) markers = markers.where(({ m }) => gte(m.date, from));
-        if (to !== undefined) markers = markers.where(({ m }) => lt(m.date, to));
+        if (from !== undefined) {
+          markers = markers.where(({ m }) => gte(m.date, from));
+        }
+        if (to !== undefined) {
+          markers = markers.where(({ m }) => lt(m.date, to));
+        }
         return markers.orderBy(({ m }) => m.date, "asc");
       },
     }),

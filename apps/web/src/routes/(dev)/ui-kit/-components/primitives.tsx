@@ -1,24 +1,24 @@
 import {
-  ArrowLineRightIcon,
-  ArrowRightIcon,
-  ArrowSquareOutIcon,
-  CaretDownIcon,
-  ChartPieSliceIcon,
-  CopyIcon,
-  DotsThreeIcon,
-  FunnelSimpleIcon,
-  MagnifyingGlassIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  TrashIcon,
-  TrayIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+  IoAdd,
+  IoArrowForward,
+  IoChevronDown,
+  IoCopy,
+  IoEllipsisHorizontal,
+  IoFileTray,
+  IoFunnel,
+  IoOpen,
+  IoPencil,
+  IoPieChart,
+  IoSearch,
+  IoTrash,
+  IoWarning,
+} from "react-icons/io5";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 
 import { DatePicker } from "#/components/date-picker.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
+import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import {
   AlertDialog,
@@ -128,7 +128,6 @@ import {
   SheetTrigger,
 } from "#/components/ui/sheet.tsx";
 import { Progress } from "#/components/ui/progress.tsx";
-import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs.tsx";
@@ -147,7 +146,8 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { calendarOptions } from "#/lib/calendar-options.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { currentMonth, type Month } from "#/lib/month.ts";
+import { currentMonth } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
 
 import { accounts, categories, payees } from "./fixtures.ts";
 import { Example, previewState, Section, StateMatrix } from "./showcase.tsx";
@@ -205,7 +205,7 @@ export function Primitives() {
             caption="Icons carry data-icon; a shortcut sits inside."
           >
             <Button>
-              <PlusIcon data-icon="inline-start" />
+              <IoAdd data-icon="inline-start" />
               New
               <KbdGroup>
                 <Kbd>N</Kbd>
@@ -213,16 +213,16 @@ export function Primitives() {
             </Button>
             <Button variant="outline">
               Source
-              <ArrowSquareOutIcon data-icon="inline-end" />
+              <IoOpen data-icon="inline-end" />
             </Button>
             <Button variant="quiet" size="icon" aria-label="Edit">
-              <PencilSimpleIcon />
+              <IoPencil />
             </Button>
             <Button variant="secondary" size="icon-sm" aria-label="Copy">
-              <CopyIcon />
+              <IoCopy />
             </Button>
             <Button variant="destructive">
-              <TrashIcon data-icon="inline-start" />
+              <IoTrash data-icon="inline-start" />
               Delete
             </Button>
           </Example>
@@ -283,7 +283,7 @@ export function Primitives() {
               <Kbd>4</Kbd>
             </KbdGroup>
             <Button>
-              <PlusIcon data-icon="inline-start" />
+              <IoAdd data-icon="inline-start" />
               New
               <Kbd>N</Kbd>
             </Button>
@@ -312,7 +312,7 @@ export function Primitives() {
               <TooltipTrigger
                 render={<Button variant="quiet" size="icon-lg" aria-label="Breakdown" />}
               >
-                <ChartPieSliceIcon />
+                <IoPieChart />
               </TooltipTrigger>
               <TooltipContent side="right">
                 Breakdown
@@ -336,7 +336,7 @@ export function Primitives() {
           caption="Every field state. In an input group the group is the field: its hover wash runs under the addons, edge to edge."
         >
           <StateMatrix
-            rows={["input", "cell", "quiet", "input group"] as const}
+            rows={["input", "figure", "input group"] as const}
             states={fieldStates}
             render={(row, state) =>
               row === "input" ? (
@@ -346,7 +346,7 @@ export function Primitives() {
                   aria-invalid={state === "invalid" || undefined}
                   {...previewState(state)}
                 />
-              ) : row === "cell" || row === "quiet" ? (
+              ) : row === "figure" ? (
                 <Input
                   variant={row}
                   className="w-28"
@@ -362,7 +362,7 @@ export function Primitives() {
                   data-disabled={state === "disabled" || undefined}
                 >
                   <InputGroupAddon>
-                    <MagnifyingGlassIcon />
+                    <IoSearch />
                   </InputGroupAddon>
                   <InputGroupInput
                     placeholder="Search"
@@ -382,7 +382,7 @@ export function Primitives() {
                 <FieldLabel htmlFor="ds-token">ZenMoney token</FieldLabel>
                 <InputGroup>
                   <InputGroupAddon>
-                    <MagnifyingGlassIcon />
+                    <IoSearch />
                   </InputGroupAddon>
                   <InputGroupInput id="ds-token" placeholder="Search payee, comment, amount" />
                   <InputGroupAddon align="inline-end">
@@ -485,6 +485,10 @@ export function Primitives() {
                 <Switch id="ds-switch-disabled" disabled defaultChecked />
                 <Label htmlFor="ds-switch-disabled">Disabled</Label>
               </div>
+              <div className="flex items-center gap-3">
+                <Switch id="ds-switch-sm" size="sm" defaultChecked />
+                <Label htmlFor="ds-switch-sm">Small</Label>
+              </div>
             </div>
           </Example>
           <Example title="Calendar" caption="Week starts on Monday; today on the raised fill.">
@@ -512,7 +516,7 @@ export function Primitives() {
                 <CardAction className="text-muted-foreground">412 600 ₸</CardAction>
               </CardHeader>
               <CardContent className="text-muted-foreground">
-                A card's content starts on its title's edge.
+                A card’s content starts on its title’s edge.
               </CardContent>
             </Card>
           </Example>
@@ -532,7 +536,7 @@ export function Primitives() {
                 <CollapsibleTrigger
                   render={<Button variant="quiet" size="icon-sm" aria-label="Fold" />}
                 >
-                  <CaretDownIcon />
+                  <IoChevronDown />
                 </CollapsibleTrigger>
               </div>
               <CollapsibleContent className="text-muted-foreground">
@@ -560,11 +564,11 @@ export function Primitives() {
                       <ContextMenuTrigger className="tabular-nums">60 000</ContextMenuTrigger>
                       <ContextMenuContent>
                         <ContextMenuItem>
-                          <ArrowRightIcon />
+                          <IoArrowForward />
                           Copy to next month
                         </ContextMenuItem>
                         <ContextMenuItem>
-                          <ArrowLineRightIcon />
+                          <IoArrowForward />
                           Copy to the end of the year
                         </ContextMenuItem>
                       </ContextMenuContent>
@@ -604,12 +608,12 @@ export function Primitives() {
           <Example title="Alert" className="lg:col-span-2">
             <div className="flex w-full flex-col gap-3">
               <Alert>
-                <WarningIcon />
+                <IoWarning />
                 <AlertTitle>Sync paused</AlertTitle>
                 <AlertDescription>ZenMoney asked to slow down.</AlertDescription>
               </Alert>
               <Alert variant="destructive">
-                <WarningIcon />
+                <IoWarning />
                 <AlertTitle>Could not load</AlertTitle>
                 <AlertDescription>ZenMoney could not be reached.</AlertDescription>
                 <AlertAction>
@@ -624,14 +628,14 @@ export function Primitives() {
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <TrayIcon />
+                  <IoFileTray />
                 </EmptyMedia>
                 <EmptyTitle>No transactions in December</EmptyTitle>
                 <EmptyDescription>Add one or pick another month.</EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
                 <Button>
-                  <PlusIcon data-icon="inline-start" />
+                  <IoAdd data-icon="inline-start" />
                   New transaction
                 </Button>
               </EmptyContent>
@@ -642,16 +646,7 @@ export function Primitives() {
             caption="Skeletons the size of the real rows; a spinner in a busy control."
           >
             <div className="flex w-full flex-col">
-              {[0, 1, 2].map((row) => (
-                <div key={row} className="flex h-row items-center gap-4">
-                  <Skeleton className="size-chip rounded-full" />
-                  <div className="flex flex-1 flex-col gap-2">
-                    <Skeleton className="h-4 w-1/3" />
-                    <Skeleton className="h-3.5 w-1/4" />
-                  </div>
-                  <Skeleton className="h-4 w-20" />
-                </div>
-              ))}
+              <RowsSkeleton count={3} described />
               <div className="mt-3 flex items-center gap-3 text-muted-foreground">
                 <Spinner /> Syncing
               </div>
@@ -750,23 +745,23 @@ export function Primitives() {
             <DropdownMenuTrigger
               render={<Button variant="outline" size="icon" aria-label="More" />}
             >
-              <DotsThreeIcon />
+              <IoEllipsisHorizontal />
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuGroup>
                 <DropdownMenuItem>
-                  <CopyIcon />
+                  <IoCopy />
                   Duplicate
                 </DropdownMenuItem>
                 <DropdownMenuItem>
-                  <PencilSimpleIcon />
+                  <IoPencil />
                   Edit
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem variant="destructive">
-                  <TrashIcon />
+                  <IoTrash />
                   Delete
                 </DropdownMenuItem>
               </DropdownMenuGroup>
@@ -776,7 +771,7 @@ export function Primitives() {
           <DropdownMenuFilter>
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="outline" />}>
-                <FunnelSimpleIcon data-icon="inline-start" />
+                <IoFunnel data-icon="inline-start" />
                 Filter
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-66">
@@ -815,12 +810,12 @@ export function Primitives() {
             </ContextMenuTrigger>
             <ContextMenuContent>
               <ContextMenuItem>
-                <CopyIcon />
+                <IoCopy />
                 Duplicate
               </ContextMenuItem>
               <ContextMenuSeparator />
               <ContextMenuItem variant="destructive">
-                <TrashIcon />
+                <IoTrash />
                 Delete
               </ContextMenuItem>
             </ContextMenuContent>

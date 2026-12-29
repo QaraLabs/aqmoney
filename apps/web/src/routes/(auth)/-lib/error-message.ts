@@ -6,29 +6,44 @@ import { m } from "#/shared/i18n/messages.js";
 
 /** A failed connect, in the reader's language. Developer detail stays in the console. */
 export function sessionErrorMessage(error: unknown): string {
-  if (error instanceof InvalidTokenError) return m.auth_error_token();
-  if (error instanceof ZenMoneyError) return m.auth_error_server();
-  if (error instanceof InvalidResponseError) return m.auth_error_server();
+  if (error instanceof InvalidTokenError) {
+    return m.auth_error_token();
+  }
+  if (error instanceof ZenMoneyError) {
+    return m.auth_error_server();
+  }
+  if (error instanceof InvalidResponseError) {
+    return m.auth_error_server();
+  }
   // fetch rejects with a TypeError when offline or blocked; the request timeout is a TimeoutError
   if (
     error instanceof TypeError ||
     (error instanceof DOMException && error.name === "TimeoutError")
-  )
+  ) {
     return m.auth_error_network();
+  }
   // IndexedDB fails with other DOMExceptions: full disk, blocked storage, private modes
-  if (error instanceof DOMException) return m.auth_error_storage();
+  if (error instanceof DOMException) {
+    return m.auth_error_storage();
+  }
   return m.auth_error_unknown();
 }
 
 /** A failed step of signing in to an AqMoney server, in the reader's language. */
 export function aqmoneyErrorMessage(error: unknown): string {
   if (error instanceof OAuthError) {
-    if (error.code === "state_mismatch") return m.callback_error_state();
-    if (error.code === "access_denied") return m.callback_error_denied();
+    if (error.code === "state_mismatch") {
+      return m.callback_error_state();
+    }
+    if (error.code === "access_denied") {
+      return m.callback_error_denied();
+    }
     return m.callback_error_refused();
   }
   if (error instanceof AqMoneyError) {
-    if (error.status === 401) return m.import_error_signed_out();
+    if (error.status === 401) {
+      return m.import_error_signed_out();
+    }
     switch (error.code) {
       case "account_not_empty":
         return m.import_error_not_empty();
@@ -50,12 +65,14 @@ export function aqmoneyErrorMessage(error: unknown): string {
     error instanceof ZenMoneyError ||
     error instanceof InvalidResponseError ||
     error instanceof InvalidTokenError
-  )
+  ) {
     return m.aqmoney_error_server();
+  }
   if (
     error instanceof TypeError ||
     (error instanceof DOMException && error.name === "TimeoutError")
-  )
+  ) {
     return m.aqmoney_error_network();
+  }
   return sessionErrorMessage(error);
 }

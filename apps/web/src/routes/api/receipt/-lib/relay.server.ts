@@ -29,7 +29,9 @@ const reply = (status: number, error: string, headers: Record<string, string> = 
  */
 function isSameOrigin(request: Request): boolean {
   const site = request.headers.get("Sec-Fetch-Site");
-  if (site !== null && site !== "same-origin") return false;
+  if (site !== null && site !== "same-origin") {
+    return false;
+  }
   return request.headers.get("Origin") === new URL(request.url).origin;
 }
 
@@ -37,16 +39,23 @@ export async function relayReceipt(
   request: Request,
   { limiter, ip }: { limiter: RateLimit; ip: string },
 ): Promise<Response> {
-  if (!isSameOrigin(request)) return reply(403, "origin");
+  if (!isSameOrigin(request)) {
+    return reply(403, "origin");
+  }
 
   const authorization = request.headers.get("Authorization") ?? "";
-  if (!/^Bearer [\w.~+/=-]{1,512}$/.test(authorization)) return reply(401, "token");
+  if (!/^Bearer [\w.~+/=-]{1,512}$/.test(authorization)) {
+    return reply(401, "token");
+  }
 
   const body = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!body.success) return reply(400, "code");
+  if (!body.success) {
+    return reply(400, "code");
+  }
 
-  if (!(await limiter.limit({ key: ip })).success)
+  if (!(await limiter.limit({ key: ip })).success) {
     return reply(429, "rate-limit", { "Retry-After": "60" });
+  }
 
   let upstream: Response;
   try {

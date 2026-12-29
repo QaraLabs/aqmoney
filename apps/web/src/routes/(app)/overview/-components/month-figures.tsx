@@ -1,4 +1,4 @@
-import { ArrowRightIcon } from "@phosphor-icons/react";
+import { IoArrowForward } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 
@@ -14,8 +14,10 @@ import {
 import { hiddenGroups } from "#/lib/device-preferences.ts";
 import { formatShortDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { negate, type CurrencyInfo, type Money } from "#/lib/money.ts";
-import { lowestAhead, type BalanceDay, type PeriodEnd } from "#/lib/period-end.ts";
+import { negate } from "#/lib/money.ts";
+import type { CurrencyInfo, Money } from "#/lib/money.ts";
+import { lowestAhead } from "#/lib/period-end.ts";
+import type { BalanceDay, PeriodEnd } from "#/lib/period-end.ts";
 import type { TypeValue } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -26,8 +28,9 @@ import { BalancePathChart } from "./balance-path-chart.tsx";
 // now has an end still ahead, so it reads the balance projected there; any other month, and a
 // filtered one, reads its net. Both open what the figure is made of.
 
-/** The balance at the month's end by what is planned, and the arithmetic behind it. */
+/** The balance at the month's end by what is planned, the arithmetic behind it, and what the month has kept so far. */
 export function ProjectedCard({
+  summary,
   end,
   days,
   today,
@@ -35,9 +38,10 @@ export function ProjectedCard({
   currency,
   dated,
 }: {
+  summary: MonthSummary;
   end: PeriodEnd;
   /** The balance day by day to `date` (`balancePath`). */
-  days: readonly BalanceDay[];
+  days: ReadonlyArray<BalanceDay>;
   today: string;
   /** The month's last day. */
   date: string;
@@ -50,7 +54,7 @@ export function ProjectedCard({
   const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("accounts"));
   const tone = end.free.units < 0 && !hidden ? "negative" : "plain";
   const lowest = lowestAhead(days, today);
-  const parts: [string, Money, TypeValue][] = [
+  const parts: Array<[string, Money, TypeValue]> = [
     [m.period_end_income(), end.income, "income"],
     [m.period_end_expenses(), end.expenses, "expense"],
     [m.period_end_transfers(), end.transfers, "transfer"],
@@ -101,12 +105,12 @@ export function ProjectedCard({
                 key={type}
                 label={
                   <Link
-                    to="/plan"
-                    search={{ view: "schedule", types: [type] }}
+                    to="/schedule"
+                    search={{ types: [type] }}
                     className="inline-flex items-center gap-1 underline decoration-muted-foreground underline-offset-4 hover:decoration-current"
                   >
                     {label}
-                    <ArrowRightIcon aria-hidden className="size-3.5 shrink-0" />
+                    <IoArrowForward aria-hidden className="size-3.5 shrink-0" />
                   </Link>
                 }
               >
@@ -117,6 +121,17 @@ export function ProjectedCard({
               <Amount value={end.free} currency={currency} tone={tone} hidden={hidden} />
             </Line>
           </Sum>
+          <Sum>
+            <Line label={m.overview_result_so_far()}>
+              <Amount
+                value={summary.result.total}
+                currency={currency}
+                tone={summary.result.total.units < 0 ? "negative" : "plain"}
+                signed
+              />
+            </Line>
+          </Sum>
+          <ResultParts result={summary.result} currency={currency} />
         </PopoverContent>
       </Popover>
     </StatCard>
@@ -136,8 +151,6 @@ export function NetCard({
 }) {
   const { result } = summary;
   const repaid = summary.loans.total;
-  // each of the two gives the other away, so hidden savings hide both
-  const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("savings"));
   const tone = result.total.units < 0 ? "negative" : "plain";
   return (
     <StatCard>
@@ -165,29 +178,43 @@ export function NetCard({
               <Amount value={result.total} currency={currency} tone={tone} signed />
             </Line>
           </Sum>
-          {/* moving money between a card and a deposit changes these two, never the net */}
-          <dl className="flex flex-col gap-1 type-label font-normal text-muted-foreground">
-            {(
-              [
-                [m.overview_result_savings(), result.inSavings],
-                [m.overview_result_accounts(), result.onAccounts],
-              ] as const
-            ).map(([label, value]) => (
-              <Line key={label} label={label}>
-                <Amount
-                  value={value}
-                  currency={currency}
-                  tone="muted"
-                  size="label"
-                  signed
-                  hidden={hidden}
-                />
-              </Line>
-            ))}
-          </dl>
+          <ResultParts result={result} currency={currency} />
         </PopoverContent>
       </Popover>
     </StatCard>
+  );
+}
+
+/** Where a month's net sits: moving money between a card and a deposit changes these two, never the net. */
+function ResultParts({
+  result,
+  currency,
+}: {
+  result: MonthSummary["result"];
+  currency: CurrencyInfo;
+}) {
+  // each of the two gives the other away, so hidden savings hide both
+  const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("savings"));
+  return (
+    <dl className="flex flex-col gap-1 type-label font-normal text-muted-foreground">
+      {(
+        [
+          [m.overview_result_savings(), result.inSavings],
+          [m.overview_result_accounts(), result.onAccounts],
+        ] as const
+      ).map(([label, value]) => (
+        <Line key={label} label={label}>
+          <Amount
+            value={value}
+            currency={currency}
+            tone="muted"
+            size="label"
+            signed
+            hidden={hidden}
+          />
+        </Line>
+      ))}
+    </dl>
   );
 }
 

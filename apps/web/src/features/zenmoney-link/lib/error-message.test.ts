@@ -9,10 +9,11 @@ import { mirrorErrorMessage, zenmoneySyncErrorMessage } from "./error-message.ts
 
 const refused = (status: number, body: unknown) => new AqMoneyError(status, body);
 
+const say = (status: number, body: unknown) =>
+  zenmoneySyncErrorMessage(refused(status, body), false);
+
 describe("sync with ZenMoney errors", () => {
   it("names every refusal the server gives", () => {
-    const say = (status: number, body: unknown) =>
-      zenmoneySyncErrorMessage(refused(status, body), false);
     expect(say(409, { error: "not_linked" })).toBe(m.zsync_error_not_linked());
     expect(say(422, { error: "zenmoney_token_rejected" })).toBe(m.auth_error_token());
     expect(say(422, { error: "zenmoney_rejected", message: "bad tag" })).toBe(

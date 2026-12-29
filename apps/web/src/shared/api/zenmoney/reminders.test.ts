@@ -10,7 +10,9 @@ const markerId = demoIds.marker.rent2;
 
 function existingPayment() {
   const transaction = demo.transaction?.find((row) => row.outcomeBankID === "op-1001");
-  if (!transaction) throw new Error("Demo bank payment is missing");
+  if (!transaction) {
+    throw new Error("Demo bank payment is missing");
+  }
   return transaction;
 }
 
@@ -45,7 +47,9 @@ describe("linkPlanTransaction", () => {
     await replica.sync();
     const recorded = demo.transaction?.find((row) => row.reminderMarker === demoIds.marker.rent0);
     const another = demo.transaction?.find((row) => row.comment === "Dinner in Prague");
-    if (!recorded || !another) throw new Error("Demo transactions are missing");
+    if (!recorded || !another) {
+      throw new Error("Demo transactions are missing");
+    }
 
     await expect(linkPlanTransaction(replica, markerId, recorded.id)).rejects.toThrow();
     const first = linkPlanTransaction(replica, markerId, existingPayment().id);

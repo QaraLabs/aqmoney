@@ -1,15 +1,10 @@
-import { ArrowsLeftRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
+import { SwapIcon } from "#/components/icons.tsx";
 import { useState } from "react";
 
 import { Alert, AlertAction, AlertDescription } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "#/components/ui/card.tsx";
+import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { FieldGroup } from "#/components/ui/field.tsx";
 import { useDisableMirror, useMirror } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -30,13 +25,12 @@ export function ZenMoneyLink() {
     <Card>
       <CardHeader>
         <CardTitle>{m.zsync_card_title()}</CardTitle>
-        <CardDescription>{m.zsync_card_description()}</CardDescription>
       </CardHeader>
       <CardContent>
         <FieldGroup className="gap-5">
           {mirror.review && (
             <Alert>
-              <WarningIcon />
+              <IoWarning />
               <AlertDescription>{m.mirror_review()}</AlertDescription>
               <AlertAction>
                 <Button variant="secondary" size="sm" onClick={() => setSyncing(true)}>
@@ -54,7 +48,7 @@ export function ZenMoneyLink() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-muted-foreground">{m.zsync_open_description()}</p>
             <Button variant="secondary" onClick={() => setSyncing(true)}>
-              <ArrowsLeftRightIcon data-icon="inline-start" />
+              <SwapIcon data-icon="inline-start" />
               {m.zsync_open()}
             </Button>
           </div>

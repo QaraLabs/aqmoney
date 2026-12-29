@@ -12,7 +12,7 @@ const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
 const all = (d.account ?? []).filter((a) => a.id !== demoIds.account.service);
 const tags = (d.tag ?? []).map((t) => (t.id === demoIds.tag.gifts ? { ...t, archive: true } : t));
 const ledger: Ledger = {
-  user: (d.user ?? [])[0]!,
+  user: (d.user ?? [])[0],
   users: d.user ?? [],
   enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,
@@ -27,7 +27,7 @@ const ledger: Ledger = {
   currencyOf: (id) => instruments.get(id) ?? { shortTitle: "?" },
 };
 const A = demoIds.account;
-const values = (options: readonly { value: string }[]) => options.map((o) => o.value);
+const values = (options: ReadonlyArray<{ value: string }>) => options.map((o) => o.value);
 
 describe("accountOptions of a shared account", () => {
   // the demo user shares the account with someone whose id is 2, and one of the cards is theirs alone
@@ -85,12 +85,12 @@ describe("accountOptions", () => {
   });
 });
 
-describe("a joined account", () => {
-  const card = (current: string, other = "") =>
-    accountOptions(ledger, current, "Deleted account", false, [], other).filter(
-      (o) => o.account?.id === A.freedomCard,
-    );
+const card = (current: string, other = "") =>
+  accountOptions(ledger, current, "Deleted account", false, [], other).filter(
+    (o) => o.account?.id === A.freedomCard,
+  );
 
+describe("a joined account", () => {
   it("is one option by its own name, in its main currency until another is chosen", () => {
     expect(card("")).toMatchObject([{ value: A.freedomCard, label: "Freedom Card" }]);
     expect(card(A.usdCard)).toMatchObject([{ value: A.usdCard, label: "Freedom Card" }]);

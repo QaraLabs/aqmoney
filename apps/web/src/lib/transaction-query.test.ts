@@ -12,14 +12,16 @@ const lookups = {
   merchantsById: new Map((d.merchant ?? []).map((m) => [m.id, m])),
 };
 const base = d.transaction?.[0];
-if (!base) throw new Error("fixture changed");
+if (!base) {
+  throw new Error("fixture changed");
+}
 const groceries: Transaction = {
   ...base,
   date: "2026-01-14",
   incomeAccount: demoIds.account.card,
   outcomeAccount: demoIds.account.card,
   income: 0,
-  outcome: 31240.5,
+  outcome: 31_240.5,
   tag: [demoIds.tag.groceries],
   merchant: demoIds.merchant.magnum,
   payee: "Magnum",

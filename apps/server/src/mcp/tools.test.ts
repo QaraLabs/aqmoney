@@ -4,12 +4,10 @@ import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 
 import {
-  type Client,
   client,
   data,
   layerServer,
   list,
-  type Members,
   members,
   missing,
   request1,
@@ -20,6 +18,8 @@ import {
   text,
   user,
 } from "./testing.ts";
+import type * as Json from "../json/Json.ts";
+import type { Client } from "./testing.ts";
 
 const scenario = <E>(
   name: string,
@@ -31,8 +31,11 @@ const scenario = <E>(
 
 const compare = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 
-const count = (mcp: Client, kind: string, matches: (document: Members) => boolean = () => true) =>
-  Effect.map(mcp.stored(kind), (documents) => documents.filter(matches).length);
+const count = (
+  mcp: Client,
+  kind: string,
+  matches: (document: Json.Members) => boolean = () => true,
+) => Effect.map(mcp.stored(kind), (documents) => documents.filter(matches).length);
 
 scenario("user and accounts", (mcp) =>
   Effect.gen(function* () {
@@ -67,7 +70,7 @@ scenario("user and accounts", (mcp) =>
     assert.deepInclude(again[0], { status: "already_exists", id: card });
     assert.strictEqual(yield* count(mcp, "account"), 3);
 
-    const refused = (account: Members, wanted: string) =>
+    const refused = (account: Json.Members, wanted: string) =>
       mcp.bad("upsert_accounts", { requestId: request2, accounts: [account] }, wanted);
     yield* refused(
       { name: "L", type: "loan", instrument: "KZT", openingAmount: 5 },
@@ -106,7 +109,7 @@ scenario("user and accounts", (mcp) =>
       name: "Mortgage",
       type: "loan",
       instrument: "KZT",
-      openingAmount: 500000,
+      openingAmount: 500_000,
       openingDate: "2026-01-01",
       term: "P12M",
       interestRate: 20,
@@ -181,7 +184,7 @@ scenario("transactions", (mcp) =>
     assert.strictEqual(retry[0]?.["status"], "already_exists");
     assert.strictEqual(yield* mcp.balance(card), 1200);
 
-    const refused = (transaction: Members, wanted: string) =>
+    const refused = (transaction: Json.Members, wanted: string) =>
       mcp.bad("upsert_transactions", { requestId: request2, transactions: [transaction] }, wanted);
     const spent = (amount: unknown) => ({
       date: "2026-03-10",
@@ -192,7 +195,7 @@ scenario("transactions", (mcp) =>
     yield* refused(spent(-5), "at least 0.01");
     yield* refused(spent("12 tenge"), "must be a number");
     yield* refused(spent(1e15), "at most");
-    yield* refused(spent(950000000000000), "not supported");
+    yield* refused(spent(950_000_000_000_000), "not supported");
     yield* refused({ date: "2026-03-10" }, "needs income or expense");
     yield* refused({ ...spent(5), date: "2026-02-30" }, "not a valid date");
     yield* refused({ ...spent(5), categoryId: missing }, "unknown category");
@@ -253,7 +256,7 @@ scenario("transactions", (mcp) =>
     yield* mcp.bad("list_transactions", { accountIds: [] }, "1-100");
     yield* mcp.bad("list_transactions", { types: ["gift"] }, "income, expense or transfer");
     yield* mcp.bad("list_transactions", { from: "March" }, "YYYY-MM-DD");
-    const filters: ReadonlyArray<readonly [Members, number]> = [
+    const filters: ReadonlyArray<readonly [Json.Members, number]> = [
       [{ types: ["expense"] }, 1],
       [{ types: ["income", "transfer"] }, 2],
       [{ categoryIds: [salary] }, 1],
@@ -402,7 +405,7 @@ scenario("debts and balances", (mcp) =>
       members((yield* mcp.ok("upsert_merchant", { name: "Bob" }))["merchant"])["id"],
     );
     const debt = { type: "debt", merchantId: bob };
-    const refused = (transaction: Members, wanted: string) =>
+    const refused = (transaction: Json.Members, wanted: string) =>
       mcp.bad("upsert_transactions", { requestId: request1, transactions: [transaction] }, wanted);
     yield* refused(
       {
@@ -477,7 +480,7 @@ scenario("debts and balances", (mcp) =>
       [1000, 700, 800],
     );
     // 55 USD at 100 RUB a dollar and 0.2 RUB a tenge.
-    assert.deepInclude(points[1]?.[2], { balance: 55, balanceInUserCurrency: 27500 });
+    assert.deepInclude(points[1]?.[2], { balance: 55, balanceInUserCurrency: 27_500 });
     assert.deepStrictEqual(
       points[2]?.map((point) => point["balance"]),
       [0, 300, 200],
@@ -502,14 +505,15 @@ scenario("debts and balances", (mcp) =>
   }),
 );
 
+const category = (name: string, more?: Json.Members) => ({
+  name,
+  isIncome: false,
+  isExpense: true,
+  ...more,
+});
+
 scenario("categories, merchants and institutions", (mcp) =>
   Effect.gen(function* () {
-    const category = (name: string, more?: Members) => ({
-      name,
-      isIncome: false,
-      isExpense: true,
-      ...more,
-    });
     yield* mcp.bad(
       "upsert_categories",
       { requestId: request1, categories: [{ name: "Hobby" }] },
@@ -523,7 +527,7 @@ scenario("categories, merchants and institutions", (mcp) =>
             isRequired: false,
             budgetOutcome: false,
             icon: "2002_dancing",
-            color: 4291571831,
+            color: 4_291_571_831,
           }),
           category("Pets"),
         ],
@@ -539,7 +543,7 @@ scenario("categories, merchants and institutions", (mcp) =>
       budgetOutcome: false,
       isRequired: false,
       icon: "2002_dancing",
-      color: 4291571831,
+      color: 4_291_571_831,
     });
     assert.deepInclude(members(created[1]?.["category"]), {
       name: "Pets",
@@ -642,7 +646,7 @@ scenario("categories, merchants and institutions", (mcp) =>
     assert.lengthOf(data(yield* mcp.ok("search_merchants", { query: "zzqqxx" })), 0);
     yield* mcp.bad("search_merchants", { query: " " }, "query: required");
 
-    const institutions: ReadonlyArray<readonly [Members, Array<number>]> = [
+    const institutions: ReadonlyArray<readonly [Json.Members, Array<number>]> = [
       [{ query: "savings" }, [9002]],
       [{ query: "jsc alpha" }, [9001]],
       [{ query: "bank" }, [9001, 9002]],
@@ -699,7 +703,7 @@ scenario("scheduled payments", (mcp) =>
       categoryId: rent,
       comment: "rent",
     };
-    const refused = (changes: Members, wanted: string) =>
+    const refused = (changes: Json.Members, wanted: string) =>
       mcp.bad(
         "upsert_scheduled_transactions",
         { requestId: request1, schedules: [{ ...schedule, ...changes }] },
@@ -774,7 +778,7 @@ scenario("scheduled payments", (mcp) =>
 
     // A payment's own comment stays, a change of the schedule reaches the rest, and null gives
     // the schedule's comment back.
-    const payment = (changes: Members) =>
+    const payment = (changes: Json.Members) =>
       Effect.map(
         mcp.ok("upsert_scheduled_transactions", { scheduledTransactions: [changes] }),
         (answer) => members(list(answer["scheduledTransactions"])[0]),
@@ -880,6 +884,14 @@ scenario("scheduled payments", (mcp) =>
   }),
 );
 
+const rowsOf = (answer: Json.Members, month: number) =>
+  new Map(
+    list(members(list(answer["months"])[month])["rows"]).map((row) => [
+      members(row)["rowId"],
+      members(row),
+    ]),
+  );
+
 scenario("monthly report", (mcp) =>
   Effect.gen(function* () {
     const { card, wallet } = yield* mcp.fixture;
@@ -929,13 +941,6 @@ scenario("monthly report", (mcp) =>
     const report = yield* mcp.ok("upsert_monthly_report_budgets", budget(500));
     assert.strictEqual(report["currency"], "KZT");
     assert.lengthOf(list(report["months"]), 1);
-    const rowsOf = (answer: Members, month: number) =>
-      new Map(
-        list(members(list(answer["months"])[month])["rows"]).map((row) => [
-          members(row)["rowId"],
-          members(row),
-        ]),
-      );
     const february = rowsOf(report, 0);
     assert.deepInclude(february.get("income"), { fact: 1000 });
     assert.deepInclude(february.get(`income:${salary}`), { fact: 1000, parentRowId: "income" });
@@ -1040,7 +1045,7 @@ scenario("financial context and goals", (mcp) =>
       goal("C", "SAVING", 600, "2026-12-01"),
       goal("D", "PURCHASE", 900, "2026-12-01"),
     ];
-    const refused = (item: Members, wanted: string) =>
+    const refused = (item: Json.Members, wanted: string) =>
       mcp.bad("upsert_financial_context_items", { requestId: request1, items: [item] }, wanted);
     yield* refused(
       { type: "goal", goalType: "SAVING", title: "x", amount: 5 },

@@ -20,7 +20,8 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { amountInputText, toUnits } from "#/lib/money.ts";
 import { isoDate } from "#/lib/month.ts";
-import { useSaveAccount, type Account } from "#/shared/api/zenmoney/accounts.ts";
+import { useSaveAccount } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import { sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { useSaveTransaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -34,6 +35,9 @@ import {
 
 const MODES = ["adjust", "silent"] as const;
 const VISIBILITY = ["general", "personal"] as const;
+
+const onError = () =>
+  toast.add({ title: m.editor_save_failed(), description: m.editor_undone(), type: "error" });
 
 /** Asks what the account actually holds, and whether the difference is recorded as a transaction. */
 export function BalanceDialog({
@@ -78,12 +82,13 @@ export function BalanceDialog({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (target === null || difference === 0) return;
-    const onError = () =>
-      toast.add({ title: m.editor_save_failed(), description: m.editor_undone(), type: "error" });
+    if (target === null || difference === 0) {
+      return;
+    }
     // saved here at once; the server is told in the background, and a refusal undoes it here too
-    if (mode === "silent") saveAccount.mutate(withBalance(account, target), { onError });
-    else {
+    if (mode === "silent") {
+      saveAccount.mutate(withBalance(account, target), { onError });
+    } else {
       saveTransaction.mutate(
         adjustmentTo(account, target, {
           user: ledger.user.id,

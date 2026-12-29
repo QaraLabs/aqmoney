@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -9,13 +8,13 @@ import { Button } from "#/components/ui/button.tsx";
 import { localeAtom } from "#/lib/locale.ts";
 import { m } from "#/shared/i18n/messages.js";
 import {
-  XIcon,
-  CheckCircleIcon,
-  InfoIcon,
-  WarningIcon,
-  XCircleIcon,
-  SpinnerIcon,
-} from "@phosphor-icons/react";
+  IoCheckmarkCircle,
+  IoClose,
+  IoCloseCircle,
+  IoInformationCircle,
+  IoWarning,
+} from "react-icons/io5";
+import { SpinnerIcon } from "#/components/icons.tsx";
 
 const toast = ToastPrimitive.createToastManager();
 
@@ -132,7 +131,7 @@ function ToastClose({
       )}
       {...props}
     >
-      {children ?? <XIcon aria-hidden="true" />}
+      {children ?? <IoClose aria-hidden="true" />}
     </ToastPrimitive.Close>
   );
 }
@@ -141,19 +140,19 @@ function ToastIcon({ type }: { type: string | undefined }) {
   let icon: React.ReactNode = null;
 
   if (type === "success") {
-    icon = <CheckCircleIcon aria-hidden="true" />;
+    icon = <IoCheckmarkCircle aria-hidden="true" />;
   }
 
   if (type === "info") {
-    icon = <InfoIcon aria-hidden="true" />;
+    icon = <IoInformationCircle aria-hidden="true" />;
   }
 
   if (type === "warning") {
-    icon = <WarningIcon aria-hidden="true" />;
+    icon = <IoWarning aria-hidden="true" />;
   }
 
   if (type === "error") {
-    icon = <XCircleIcon className="text-destructive" aria-hidden="true" />;
+    icon = <IoCloseCircle className="text-destructive" aria-hidden="true" />;
   }
 
   if (type === "loading") {

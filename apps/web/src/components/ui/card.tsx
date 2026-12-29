@@ -1,4 +1,3 @@
-import * as React from "react";
 import { cn } from "cn";
 
 // A section of the page's panel (DESIGN.md, Layout): a title over its content, on the panel's own

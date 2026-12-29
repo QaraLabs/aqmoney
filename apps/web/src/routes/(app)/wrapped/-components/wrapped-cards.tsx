@@ -1,144 +1,141 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { ImageIcon } from "@phosphor-icons/react";
 import { useSelector } from "@tanstack/react-store";
-import { cn } from "cn";
-import { useId, useState } from "react";
 
-import { Amount, type AmountProps } from "#/components/money/amount.tsx";
-import { Button } from "#/components/ui/button.tsx";
-import { Label } from "#/components/ui/label.tsx";
-import { Switch } from "#/components/ui/switch.tsx";
-import { toast } from "#/components/ui/toast.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { categoryColor } from "#/lib/category.ts";
 import { currencyFormat, hiddenGroups } from "#/lib/device-preferences.ts";
-import { downloadFile } from "#/lib/download.ts";
 import { formatDate, formatDayRange, formatShortDate } from "#/lib/format-date.ts";
 import { formatChange, formatPercent } from "#/lib/format-percent.ts";
 import { dateFormat } from "#/lib/intl.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { formatMoney, ratio, roundUnits, type Money } from "#/lib/money.ts";
-import { dateOf, monthStart, type Month } from "#/lib/month.ts";
+import { formatMoney, ratio, roundUnits } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
+import { dateOf, monthStart } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
 import { ACCOUNT_GROUPS } from "#/shared/api/zenmoney/accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { drawSummary } from "../-lib/summary-image.ts";
 import type { CardOf, WrappedCard, YearWrapped } from "../-lib/wrapped.ts";
 import {
   CategoriesArt,
-  DaysArt,
-  KeptArt,
-  MonthsArt,
-  OrnamentArt,
-  ReceiptArt,
+  CityArt,
+  CoinsArt,
+  coinWorth,
+  CoverArt,
+  PilesArt,
+  RidgeArt,
+  TagArt,
   VisitsArt,
-  WorthArt,
 } from "./wrapped-art.tsx";
 
-// The cards of Year Wrapped: a line, one figure or name as large as the screen takes, the few facts
-// behind it, and a picture drawn from the same data (wrapped-art.tsx): beside the words, or under
-// them on a narrow screen. A card about a category is tinted with its colour, one about money kept
-// or net worth with what it means; the rest are plain.
+// The cards of Year Wrapped: one sentence as large as the screen takes, with what it is about in the
+// poster's accent, a line of exact facts under it, and a picture of the same data over the rest of
+// the screen (wrapped-art.tsx).
 
-function CardFrame({
-  headline,
-  tint,
+export function PosterCard({
+  say,
+  accent,
+  facts = [],
   art,
   backdrop,
-  children,
 }: {
-  headline: string;
-  /** A CSS colour the card is washed with. */
-  tint?: string | undefined;
+  /** The sentence, and the words in it that take the accent. */
+  say: string;
+  accent?: string;
+  facts?: ReadonlyArray<string | null>;
   art?: React.ReactNode;
-  /** A picture across the foot of the screen, behind the words, which keep to the top. */
+  /** A picture that runs to the edges of the screen, behind the words. */
   backdrop?: React.ReactNode;
-  children: React.ReactNode;
 }) {
+  const shown = facts.filter((fact) => fact !== null);
   return (
     <>
-      {tint && (
-        <span
-          aria-hidden
-          className="absolute inset-0 -z-10 opacity-12"
-          style={{ background: tint }}
-        />
-      )}
       {backdrop}
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6 sm:px-10 lg:px-14">
-        <div
-          className={cn(
-            "mx-auto grid w-full max-w-6xl items-center gap-x-12 gap-y-6",
-            backdrop ? "mt-[2dvh] lg:mt-[5dvh]" : "my-auto",
-            art && "lg:grid-cols-2",
+      <div className="flex min-h-0 flex-1 flex-col gap-6 px-5 pt-2 sm:px-10 sm:pt-10 lg:gap-10 lg:px-16">
+        <div className="relative flex shrink-0 animate-in flex-col gap-3 duration-500 fade-in-0 slide-in-from-bottom-6 motion-reduce:animate-none sm:pr-40 lg:max-w-[62vw] lg:gap-4 lg:pr-0">
+          <DialogPrimitive.Title className="type-poster text-balance">
+            <Say text={say} accent={accent} />
+          </DialogPrimitive.Title>
+          {shown.length > 0 && (
+            <p className="flex flex-col gap-1 type-title text-muted-foreground lg:flex-row lg:flex-wrap lg:gap-x-8 lg:type-headline lg:font-medium">
+              {shown.map((fact) => (
+                <span key={fact}>{fact}</span>
+              ))}
+            </p>
           )}
-        >
-          <div className="flex min-w-0 animate-in flex-col gap-4 duration-500 fade-in-0 slide-in-from-bottom-6 motion-reduce:animate-none sm:gap-6">
-            <DialogPrimitive.Title className="type-headline text-balance">
-              {headline}
-            </DialogPrimitive.Title>
-            {children}
-          </div>
-          {art && <div className="flex min-w-0 items-center justify-center">{art}</div>}
         </div>
+        {art && <div className="flex min-h-0 flex-1 items-end">{art}</div>}
       </div>
     </>
   );
 }
 
-function Poster({ className, ...props }: React.ComponentProps<"p">) {
-  return <p className={cn("type-poster text-balance break-words", className)} {...props} />;
-}
-
-function Facts(props: React.ComponentProps<"dl">) {
-  return <dl className="flex max-w-lg flex-col gap-2 pt-2 sm:pt-4" {...props} />;
-}
-
-function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+/** A sentence with one part of it in the accent. Each language puts that part where it belongs. */
+function Say({ text, accent }: { text: string; accent?: string }) {
+  const at = accent ? text.indexOf(accent) : -1;
+  if (!accent || at < 0) {
+    return text;
+  }
   return (
-    <div className="flex items-baseline justify-between gap-6 type-title font-normal">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right tabular-nums">{children}</dd>
-    </div>
-  );
-}
-
-/** The large figure, in whole units: a poster is read at a glance, and the facts are exact. */
-function PosterAmount({
-  value,
-  ledger,
-  ...props
-}: Omit<AmountProps, "currency"> & { ledger: Ledger }) {
-  return (
-    <Poster>
-      <Amount
-        value={{ ...value, units: roundUnits(value.units, 0) }}
-        currency={ledger.currencyOf(value.instrument)}
-        size="poster"
-        {...props}
-      />
-    </Poster>
+    <>
+      {text.slice(0, at)}
+      <span className="break-words text-(--poster-accent)">{accent}</span>
+      {text.slice(at + accent.length)}
+    </>
   );
 }
 
 const capitalize = (text: string, locale: string) =>
   text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 
-/** A month without its year, which every card already shows. */
-const monthName = (month: Month, locale: string) =>
-  capitalize(dateFormat(locale, { month: "long" }).format(monthStart(month)), locale);
-
 const abs = (value: Money): Money => ({ ...value, units: Math.abs(value.units) });
 
-/** Whether net worth, and savings alone, are dots: a group in them is hidden on this device. */
-function useConcealed(card: CardOf<"worth"> | undefined) {
+export const weekdayName = (date: string, locale: string) =>
+  capitalize(dateFormat(locale, { weekday: "long" }).format(dateOf(date)), locale);
+
+/** A month without its year, which the whole show is about; `initial` where names have no room. */
+export const monthName = (month: Month, locale: string, length: "long" | "short" | "initial") => {
+  const name = dateFormat(locale, { month: length === "initial" ? "long" : length }).format(
+    monthStart(month),
+  );
+  return capitalize(length === "initial" ? name.slice(0, 1) : name, locale);
+};
+
+/** Writes an amount; `whole` leaves the minor units out, for a figure read at a glance. */
+export function useWriteMoney(ledger: Ledger) {
+  const locale = useSelector(localeAtom);
+  const format = useSelector(currencyFormat.atom);
+  return (value: Money, { whole = false, signed = false } = {}) =>
+    formatMoney(
+      whole ? { ...value, units: roundUnits(value.units, 0) } : value,
+      ledger.currencyOf(value.instrument),
+      locale,
+      { format, sign: signed ? "always" : "negative" },
+    );
+}
+
+/** Whether a group that net worth counts is hidden on this device, so no figure or line may show it. */
+export function useWorthHidden(card: CardOf<"worth"> | undefined) {
   const hidden = useSelector(hiddenGroups.atom);
-  const holds = (group: (typeof ACCOUNT_GROUPS)[number]) =>
-    [card?.opening, card?.closing].some((worth) => (worth?.byGroup.get(group)?.units ?? 0) !== 0);
-  return {
-    worth: ACCOUNT_GROUPS.some((group) => hidden.includes(group) && holds(group)),
-    savings: hidden.includes("savings"),
-  };
+  return ACCOUNT_GROUPS.some(
+    (group) =>
+      hidden.includes(group) &&
+      [card?.opening, card?.closing].some((worth) => (worth?.byGroup.get(group)?.units ?? 0) !== 0),
+  );
+}
+
+const comparedWith = ({ year, partial }: YearWrapped) =>
+  partial
+    ? m.wrapped_compared_days({ year: String(year - 1) })
+    : m.wrapped_compared({ year: String(year - 1) });
+
+export function CoverCard({ year }: { year: number }) {
+  return (
+    <PosterCard
+      say={m.wrapped_say_cover({ year: String(year) })}
+      accent={String(year)}
+      backdrop={<CoverArt />}
+    />
+  );
 }
 
 export function WrappedCardBody({
@@ -168,19 +165,6 @@ export function WrappedCardBody({
   }
 }
 
-export function CoverCard({ year }: { year: number }) {
-  return (
-    <CardFrame headline={m.wrapped_cover()} art={<OrnamentArt />}>
-      <Poster>{year}</Poster>
-    </CardFrame>
-  );
-}
-
-const comparedWith = ({ year, partial }: YearWrapped) =>
-  partial
-    ? m.wrapped_compared_days({ year: String(year - 1) })
-    : m.wrapped_compared({ year: String(year - 1) });
-
 function TotalCard({
   card,
   wrapped,
@@ -191,47 +175,54 @@ function TotalCard({
   ledger: Ledger;
 }) {
   const locale = useSelector(localeAtom);
+  const write = useWriteMoney(ledger);
   const { income, expense, kept, incomeChange, expenseChange } = card;
-  const currency = ledger.currencyOf(kept.instrument);
-  const keptShare = ratio(kept, income);
-  const changed = (change: number | null) =>
-    change !== null && (
-      <span className="text-muted-foreground"> · {formatChange(change, locale)}</span>
-    );
+  const share = ratio(kept, income);
+  const over = kept.units < 0;
+  const accent =
+    over || share === null ? write(abs(kept), { whole: true }) : formatPercent(share, locale);
+  const changed = (label: string, change: number | null) =>
+    change === null ? null : `${label} ${formatChange(change, locale)}`;
+  const changes = [
+    changed(m.wrapped_earned(), incomeChange),
+    changed(m.wrapped_spent(), expenseChange),
+  ].filter((change) => change !== null);
   return (
-    <CardFrame
-      headline={
-        kept.units > 0
-          ? m.wrapped_you_kept()
-          : kept.units < 0
-            ? m.wrapped_overspent()
-            : m.wrapped_even()
+    <PosterCard
+      say={
+        over
+          ? m.wrapped_say_over({ amount: accent })
+          : kept.units === 0
+            ? m.wrapped_even()
+            : m.wrapped_say_kept({ share: accent })
       }
-      tint={kept.units > 0 ? "var(--income)" : kept.units < 0 ? "var(--negative)" : undefined}
-      art={<KeptArt card={card} />}
-    >
-      <PosterAmount
-        value={abs(kept)}
-        ledger={ledger}
-        tone={kept.units < 0 ? "negative" : "plain"}
-      />
-      <Facts>
-        <Fact label={m.wrapped_earned()}>
-          <Amount value={income} currency={currency} tone="income" size="title" />
-          {changed(incomeChange)}
-        </Fact>
-        <Fact label={m.wrapped_spent()}>
-          <Amount value={expense} currency={currency} size="title" />
-          {changed(expenseChange)}
-        </Fact>
-        {keptShare !== null && kept.units > 0 && (
-          <Fact label={m.wrapped_kept_share()}>{formatPercent(keptShare, locale)}</Fact>
-        )}
-      </Facts>
-      {(incomeChange !== null || expenseChange !== null) && (
-        <p className="text-muted-foreground">{comparedWith(wrapped)}</p>
-      )}
-    </CardFrame>
+      accent={accent}
+      facts={changes.length > 0 ? [comparedWith(wrapped), ...changes] : []}
+      art={
+        <PilesArt
+          piles={[
+            {
+              id: "earned" as const,
+              money: income,
+              value: write(income, { whole: true }),
+              label: m.wrapped_earned(),
+            },
+            {
+              id: "spent" as const,
+              money: expense,
+              value: write(expense, { whole: true }),
+              label: m.wrapped_spent(),
+            },
+            {
+              id: "kept" as const,
+              money: kept,
+              value: write(kept, { whole: true }),
+              label: m.wrapped_kept(),
+            },
+          ].filter(({ money }) => money.units > 0)}
+        />
+      }
+    />
   );
 }
 
@@ -245,270 +236,128 @@ function CategoryCard({
   ledger: Ledger;
 }) {
   const locale = useSelector(localeAtom);
+  const write = useWriteMoney(ledger);
+  const { tag, total, share, previousShare } = card;
   return (
-    <CardFrame
-      headline={m.wrapped_category()}
-      tint={categoryColor(card.tag, ledger.tagsById)}
-      art={<CategoriesArt card={card} ledger={ledger} />}
-    >
-      <Poster>{card.tag.title}</Poster>
-      <Facts>
-        <Fact label={m.wrapped_spent()}>
-          <Amount
-            value={card.total}
-            currency={ledger.currencyOf(card.total.instrument)}
-            size="title"
-          />
-        </Fact>
-        <Fact label={m.wrapped_category_share()}>{formatPercent(card.share, locale)}</Fact>
-        {card.previousShare !== null && (
-          <Fact label={m.wrapped_category_before({ year: String(wrapped.year - 1) })}>
-            {formatPercent(card.previousShare, locale)}
-          </Fact>
-        )}
-      </Facts>
-      {card.previousShare !== null && wrapped.partial && (
-        <p className="text-muted-foreground">{comparedWith(wrapped)}</p>
-      )}
-    </CardFrame>
+    <PosterCard
+      say={m.wrapped_say_category({ category: tag.title, share: formatPercent(share, locale) })}
+      accent={tag.title}
+      facts={[
+        `${m.wrapped_spent()} ${write(total)}`,
+        previousShare === null
+          ? null
+          : `${m.wrapped_category_before({ year: String(wrapped.year - 1) })} ${formatPercent(previousShare, locale)}`,
+      ]}
+      art={<CategoriesArt card={card} ledger={ledger} locale={locale} />}
+    />
   );
 }
 
 function PayeeCard({ card, ledger }: { card: CardOf<"payee">; ledger: Ledger }) {
-  const currency = ledger.currencyOf(card.total.instrument);
+  const write = useWriteMoney(ledger);
   return (
-    <CardFrame headline={m.wrapped_payee()} art={<VisitsArt visits={card.visits} />}>
-      <Poster>{card.payee}</Poster>
-      <Facts>
-        <Fact label={m.wrapped_visits()}>{card.visits}</Fact>
-        <Fact label={m.wrapped_spent()}>
-          <Amount value={card.total} currency={currency} size="title" />
-        </Fact>
-        <Fact label={m.wrapped_average()}>
-          <Amount value={card.average} currency={currency} size="title" />
-        </Fact>
-      </Facts>
-    </CardFrame>
+    <PosterCard
+      say={m.wrapped_say_payee({ payee: card.payee, count: card.visits })}
+      accent={card.payee}
+      facts={[
+        `${m.wrapped_spent()} ${write(card.total)}`,
+        `${m.wrapped_average()} ${write(card.average)}`,
+      ]}
+      art={<VisitsArt visits={card.visits} />}
+    />
   );
 }
 
 function PurchaseCard({ card, ledger }: { card: CardOf<"purchase">; ledger: Ledger }) {
   const locale = useSelector(localeAtom);
+  const write = useWriteMoney(ledger);
   const { purchase, payee, tag, times } = card;
-  const name = payee ?? tag?.title;
+  const amount = write(purchase.value, { whole: true });
   return (
-    <CardFrame
-      headline={m.wrapped_purchase()}
-      tint={tag ? categoryColor(tag, ledger.tagsById) : undefined}
+    <PosterCard
+      say={m.wrapped_say_purchase({ amount })}
+      accent={amount}
+      facts={[times > 1 ? m.wrapped_times({ count: times }) : null]}
       art={
-        <ReceiptArt>
+        <TagArt times={times}>
           <div className="flex flex-col gap-1 text-center">
-            <p className="type-title break-words">{name}</p>
-            <p className="type-label text-muted-foreground">{formatDate(purchase.date, locale)}</p>
+            <p className="type-headline break-words">{payee ?? tag?.title ?? m.tx_no_category()}</p>
+            <p className="type-title font-medium opacity-70">{formatDate(purchase.date, locale)}</p>
           </div>
-          <div className="flex items-baseline justify-between gap-4 border-t border-dashed border-input pt-4">
-            <span className="min-w-0 truncate">{tag?.title ?? m.tx_no_category()}</span>
-            <Amount
-              value={purchase.value}
-              currency={ledger.currencyOf(purchase.value.instrument)}
-            />
-          </div>
-        </ReceiptArt>
+          <p className="border-t-2 border-dashed border-background/40 pt-5 text-center type-headline tabular-nums">
+            {write(purchase.value)}
+          </p>
+          {payee && tag && <p className="text-center font-medium opacity-70">{tag.title}</p>}
+        </TagArt>
       }
-    >
-      <PosterAmount value={purchase.value} ledger={ledger} />
-      {times > 1 && <p className="type-title font-normal">{m.wrapped_times({ count: times })}</p>}
-    </CardFrame>
+    />
   );
 }
 
 function MonthsCard({ card, ledger }: { card: CardOf<"months">; ledger: Ledger }) {
   const locale = useSelector(localeAtom);
+  const write = useWriteMoney(ledger);
   const { busiest, quietest } = card;
-  const currency = ledger.currencyOf(busiest.total.instrument);
+  const name = monthName(busiest.month, locale, "long");
+  const worth = coinWorth(busiest.total.units);
   return (
-    <CardFrame headline={m.wrapped_busiest()} art={<MonthsArt card={card} />}>
-      <Poster>{monthName(busiest.month, locale)}</Poster>
-      <Facts>
-        <Fact label={m.wrapped_spent()}>
-          <Amount value={busiest.total} currency={currency} size="title" />
-        </Fact>
-        <Fact label={m.wrapped_quietest({ month: monthName(quietest.month, locale) })}>
-          <Amount value={quietest.total} currency={currency} size="title" />
-        </Fact>
-      </Facts>
-    </CardFrame>
+    <PosterCard
+      say={m.wrapped_say_months({ month: name })}
+      accent={name}
+      facts={[
+        `${m.wrapped_spent()} ${write(busiest.total)}`,
+        `${m.wrapped_quietest({ month: monthName(quietest.month, locale, "long") })}, ${write(quietest.total)}`,
+        m.wrapped_coin({ amount: write({ ...busiest.total, units: worth }) }),
+      ]}
+      art={
+        <CoinsArt
+          card={card}
+          worth={worth}
+          monthName={(month, wide) => monthName(month, locale, wide ? "short" : "initial")}
+        />
+      }
+    />
   );
 }
 
 function HabitsCard({ card }: { card: CardOf<"habits"> }) {
   const locale = useSelector(localeAtom);
   const { weekday, purchases, quiet } = card;
-  const name = dateFormat(locale, { weekday: "long" }).format(dateOf(weekday));
+  const name = weekdayName(weekday, locale);
   return (
-    <CardFrame headline={m.wrapped_weekday()} art={<DaysArt card={card} />}>
-      <Poster>{capitalize(name, locale)}</Poster>
-      <Facts>
-        <Fact label={m.wrapped_weekday_count()}>{purchases}</Fact>
-        {quiet && (
-          <Fact label={m.wrapped_quiet_run()}>
-            {m.wrapped_days({ count: quiet.days })}
-            <span className="text-muted-foreground">
-              {" · "}
-              {formatDayRange(quiet.from, quiet.to, locale)}
-            </span>
-          </Fact>
-        )}
-      </Facts>
-    </CardFrame>
+    <PosterCard
+      say={m.wrapped_say_weekday({ weekday: name })}
+      accent={name}
+      facts={[
+        `${m.wrapped_weekday_count()}: ${purchases}`,
+        quiet &&
+          `${m.wrapped_quiet_run()}: ${m.wrapped_days({ count: quiet.days })}, ${formatDayRange(quiet.from, quiet.to, locale)}`,
+      ]}
+      art={<CityArt card={card} />}
+    />
   );
 }
 
 function WorthCard({ card, ledger }: { card: CardOf<"worth">; ledger: Ledger }) {
   const locale = useSelector(localeAtom);
-  const concealed = useConcealed(card);
+  const write = useWriteMoney(ledger);
   const { opening, closing, change, savings } = card;
-  const currency = ledger.currencyOf(change.instrument);
-  const grew = change.units > 0;
+  const amount = write(abs(change), { whole: true });
   return (
-    <CardFrame
-      // hidden, neither the words nor the colour say which way it went
-      headline={
-        concealed.worth
-          ? m.wrapped_worth_changed()
-          : grew
-            ? m.wrapped_worth_up()
-            : m.wrapped_worth_down()
+    <PosterCard
+      say={
+        change.units > 0 ? m.wrapped_say_worth_up({ amount }) : m.wrapped_say_worth_down({ amount })
       }
-      // hidden, the line would draw what the dots hide
-      backdrop={concealed.worth ? undefined : <WorthArt path={card.path} grew={grew} />}
-    >
-      <PosterAmount value={abs(change)} ledger={ledger} hidden={concealed.worth} />
-      <Facts>
-        {[opening, closing].map((worth) => (
-          <Fact
-            key={worth.date}
-            label={m.wrapped_worth_on({ date: formatShortDate(worth.date, locale) })}
-          >
-            <Amount
-              value={worth.total}
-              currency={currency}
-              size="title"
-              tone={!concealed.worth && worth.total.units < 0 ? "negative" : "plain"}
-              hidden={concealed.worth}
-            />
-          </Fact>
-        ))}
-        {savings && (
-          <Fact label={m.accounts_group_savings()}>
-            <Amount
-              value={savings}
-              currency={currency}
-              size="title"
-              signed={savings.units !== 0}
-              hidden={concealed.savings}
-            />
-          </Fact>
-        )}
-      </Facts>
-    </CardFrame>
-  );
-}
-
-/** The main figures together, and the card as a picture, drawn here and sent nowhere. */
-export function SummaryCard({ wrapped, ledger }: { wrapped: YearWrapped; ledger: Ledger }) {
-  const locale = useSelector(localeAtom);
-  const format = useSelector(currencyFormat.atom);
-  const [hideAmounts, setHideAmounts] = useState(false);
-  const switchId = useId();
-  const find = <K extends WrappedCard["kind"]>(kind: K) =>
-    wrapped.cards.find((card): card is CardOf<K> => card.kind === kind);
-  const [total, category, payee, worth] = [
-    find("total"),
-    find("category"),
-    find("payee"),
-    find("worth"),
-  ];
-  const concealed = useConcealed(worth);
-
-  const rows: { label: string; value: Money | string; signed?: boolean; hidden?: boolean }[] = [];
-  if (total) {
-    rows.push(
-      { label: m.wrapped_earned(), value: total.income },
-      { label: m.wrapped_spent(), value: total.expense },
-      { label: m.wrapped_kept(), value: total.kept },
-    );
-  }
-  if (category) rows.push({ label: m.wrapped_top_category(), value: category.tag.title });
-  if (payee) rows.push({ label: m.wrapped_payee(), value: payee.payee });
-  if (worth) {
-    rows.push({
-      label: m.block_net_worth(),
-      value: worth.change,
-      signed: true,
-      hidden: concealed.worth,
-    });
-  }
-
-  const title = m.wrapped_summary({ year: String(wrapped.year) });
-  const save = async () => {
-    try {
-      const image = await drawSummary(
-        title,
-        rows.map(({ label, value, signed, hidden }) => ({
-          label,
-          value:
-            typeof value === "string"
-              ? value
-              : hidden || hideAmounts
-                ? "••••"
-                : formatMoney(value, ledger.currencyOf(value.instrument), locale, {
-                    format,
-                    sign: signed ? "always" : "negative",
-                  }),
-        })),
-      );
-      downloadFile(`aqmoney-${wrapped.year}.png`, image, "image/png");
-    } catch {
-      toast.add({ title: m.wrapped_save_failed(), type: "error" });
-    }
-  };
-
-  return (
-    <CardFrame headline={title}>
-      <dl className="flex flex-col gap-3 sm:gap-4">
-        {rows.map(({ label, value, signed, hidden }) => (
-          <div
-            key={label}
-            className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-border pb-3 sm:pb-4"
-          >
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="min-w-0 type-headline break-words">
-              {typeof value === "string" ? (
-                value
-              ) : (
-                <Amount
-                  value={value}
-                  currency={ledger.currencyOf(value.instrument)}
-                  size="headline"
-                  signed={signed ?? false}
-                  hidden={hideAmounts || (hidden ?? false)}
-                />
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <Label htmlFor={switchId} className="flex items-center gap-3">
-          <Switch id={switchId} checked={hideAmounts} onCheckedChange={setHideAmounts} />
-          {m.wrapped_hide_amounts()}
-        </Label>
-        <Button onClick={() => void save()}>
-          <ImageIcon data-icon="inline-start" />
-          {m.wrapped_save_image()}
-        </Button>
-      </div>
-    </CardFrame>
+      accent={amount}
+      facts={[
+        ...[opening, closing].map(
+          (worth) =>
+            `${m.wrapped_worth_on({ date: formatShortDate(worth.date, locale) })}: ${write(worth.total)}`,
+        ),
+        savings &&
+          `${m.accounts_group_savings()} ${write(savings, { signed: savings.units !== 0 })}`,
+      ]}
+      backdrop={<RidgeArt path={card.path} />}
+    />
   );
 }

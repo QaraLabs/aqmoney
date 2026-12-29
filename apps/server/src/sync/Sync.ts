@@ -175,10 +175,14 @@ const parseEnvelope = Effect.fn("Sync.parseEnvelope")(function* (body: Json.Memb
     return yield* invalid("No current client time (currentClientTimestamp) provided");
   }
   const cursor = timestamp(serverTimestamp);
-  if (cursor === undefined) return yield* invalid("Wrong format of lastServerTimestamp");
+  if (cursor === undefined) {
+    return yield* invalid("Wrong format of lastServerTimestamp");
+  }
   // Not recorded: the text for a malformed client time follows the cursor's.
   const client = timestamp(clientTimestamp);
-  if (client === undefined) return yield* invalid("Wrong format of currentClientTimestamp");
+  if (client === undefined) {
+    return yield* invalid("Wrong format of currentClientTimestamp");
+  }
   const force = new Set<Entities.Kind>();
   const forceFetch = body["forceFetch"];
   if (forceFetch !== undefined && forceFetch !== null) {
@@ -197,7 +201,9 @@ const parseEnvelope = Effect.fn("Sync.parseEnvelope")(function* (body: Json.Memb
     if (["serverTimestamp", "currentClientTimestamp", "forceFetch", "deletion"].includes(key)) {
       continue;
     }
-    if (!Entities.isKind(key)) return yield* invalid(`Wrong format. Entity ${key} doesn't exist`);
+    if (!Entities.isKind(key)) {
+      return yield* invalid(`Wrong format. Entity ${key} doesn't exist`);
+    }
   }
   const envelope: Envelope = { cursor, client, force: [...force] };
   return envelope;
@@ -205,11 +211,17 @@ const parseEnvelope = Effect.fn("Sync.parseEnvelope")(function* (body: Json.Memb
 
 /** A stored document moved to the client's clock: its `changed` is the only time it carries. */
 const shiftChanged = (data: string, offset: number): string => {
-  if (offset === 0) return data;
+  if (offset === 0) {
+    return data;
+  }
   const document = Json.parse(data);
-  if (!Json.isMembers(document)) return data;
+  if (!Json.isMembers(document)) {
+    return data;
+  }
   const changed = Json.integer(document["changed"]);
-  if (changed === undefined) return data;
+  if (changed === undefined) {
+    return data;
+  }
   return Json.stringify({ ...document, changed: new Json.Num(String(changed - offset)) });
 };
 
@@ -229,6 +241,25 @@ const refused = (run: Run, label: string) =>
 /** Whether the writer may not touch an object with these money sides (see `refused`). */
 const closedTo = (run: Run, sides: Parameters<typeof Access.exposure>[1]) =>
   run.viewer !== undefined && Access.exposure(run.hidden, sides) !== "open";
+
+/**
+ * The conflict rule: the incoming object wins unless its time, moved to the server clock, is
+ * older than the stored one (probes 172-176). Equal times apply (probe 173).
+ */
+const newer = (run: Run, object: Json.Members, stored: number) => {
+  const changed = Math.trunc(Json.float(object["changed"]) ?? 0);
+  const wins = changed + run.offset >= stored;
+  return !wins && run.strict ? Effect.fail(new Conflict()) : Effect.succeed(wins);
+};
+
+/** Who an object is credited to: its creator, kept on updates. */
+const author = (run: Run, stored: { readonly user: number } | undefined) =>
+  stored?.user ?? run.viewer ?? run.space;
+
+const without = (list: ReadonlyArray<string> | null, removed: ReadonlyArray<string>) => {
+  const kept = (list ?? []).filter((item) => !removed.includes(item));
+  return kept.length > 0 ? kept : null;
+};
 
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
@@ -290,16 +321,6 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * The conflict rule: the incoming object wins unless its time, moved to the server clock, is
-   * older than the stored one (probes 172-176). Equal times apply (probe 173).
-   */
-  const newer = (run: Run, object: Json.Members, stored: number) => {
-    const changed = Math.trunc(Json.float(object["changed"]) ?? 0);
-    const wins = changed + run.offset >= stored;
-    return !wins && run.strict ? Effect.fail(new Conflict()) : Effect.succeed(wins);
-  };
-
-  /**
    * Whether an incoming object must be ignored: its id was deleted for good, or it is older than
    * the stored one. `stored` is the stored object's `changed`, undefined when there is none.
    */
@@ -319,10 +340,14 @@ const make = Effect.gen(function* () {
   const putUser = Effect.fn("Sync.putUser")(function* (run: Run, object: Json.Members) {
     // A user writes their own settings only; writes to another user are ignored.
     const self = run.viewer ?? run.space;
-    if (Json.integer(object["id"]) !== self) return;
+    if (Json.integer(object["id"]) !== self) {
+      return;
+    }
     const id = String(self);
     const user = yield* users.load(run, id);
-    if (user === undefined || !(yield* newer(run, object, user.changed))) return;
+    if (user === undefined || !(yield* newer(run, object, user.changed))) {
+      return;
+    }
     // Only the settings a user edits in the app (inferred); identity, login and subscription
     // stay the server's.
     const settings = Object.fromEntries(
@@ -348,7 +373,9 @@ const make = Effect.gen(function* () {
         yield* documents.byField(run.space, "account", "type", ["debt"]),
       );
       for (const debt of debts) {
-        if (debt.instrument === next.currency) continue;
+        if (debt.instrument === next.currency) {
+          continue;
+        }
         yield* accounts.save(run, debt.id, {
           ...debt,
           instrument: next.currency,
@@ -364,12 +391,14 @@ const make = Effect.gen(function* () {
         const convert = (amount: Money.Money): Money.Money =>
           amount === 0n
             ? 0n
-            : BigInt(Math.round(((Number(amount) / 10000) * oldRate) / newRate)) * 10000n;
+            : BigInt(Math.round(((Number(amount) / 10_000) * oldRate) / newRate)) * 10_000n;
         const rows = yield* documents.ofKinds(run.space, ["budget"]);
         for (const budget of yield* budgets.readAll(rows.map((row) => row.data))) {
           const income = convert(budget.income);
           const outcome = convert(budget.outcome);
-          if (income === budget.income && outcome === budget.outcome) continue;
+          if (income === budget.income && outcome === budget.outcome) {
+            continue;
+          }
           yield* budgets.save(run, Entities.budgetKey(budget), {
             ...budget,
             income,
@@ -385,7 +414,9 @@ const make = Effect.gen(function* () {
     const id = text(object["id"]);
     const label = objectLabel("account", object);
     const type = text(object["type"]);
-    if (!accountTypes.has(type)) return yield* wrongValue("type", label); // probe 202
+    if (!accountTypes.has(type)) {
+      return yield* wrongValue("type", label);
+    } // probe 202
     const stored = yield* accounts.load(run, id);
     // probe 200
     const debtRule = invalid(
@@ -396,10 +427,16 @@ const make = Effect.gen(function* () {
     }
     if (stored === undefined && type === "debt" && !run.mirror) {
       const debts = yield* documents.byField(run.space, "account", "type", ["debt"]);
-      if (debts.length > 0) return yield* debtRule;
+      if (debts.length > 0) {
+        return yield* debtRule;
+      }
     }
-    if (run.viewer !== undefined && run.hidden.has(id)) return yield* refused(run, label);
-    if (yield* skip(run, "account", id, object, stored?.changed)) return;
+    if (run.viewer !== undefined && run.hidden.has(id)) {
+      return yield* refused(run, label);
+    }
+    if (yield* skip(run, "account", id, object, stored?.changed)) {
+      return;
+    }
     // probe 266
     if (
       !run.mirror &&
@@ -462,7 +499,9 @@ const make = Effect.gen(function* () {
     if (stored !== undefined && stored.instrument !== normalized.instrument) {
       run.redenominated.add(id);
     }
-    if (stored !== undefined && stored.role !== role) run.reassigned.add(id);
+    if (stored !== undefined && stored.role !== role) {
+      run.reassigned.add(id);
+    }
     yield* accounts.save(run, id, {
       ...normalized,
       role,
@@ -473,14 +512,12 @@ const make = Effect.gen(function* () {
     });
   });
 
-  /** Who an object is credited to: its creator, kept on updates. */
-  const author = (run: Run, stored: { readonly user: number } | undefined) =>
-    stored?.user ?? run.viewer ?? run.space;
-
   const putTag = Effect.fn("Sync.putTag")(function* (run: Run, object: Json.Members) {
     const id = text(object["id"]);
     const stored = yield* tags.load(run, id);
-    if (yield* skip(run, "tag", id, object, stored?.changed)) return;
+    if (yield* skip(run, "tag", id, object, stored?.changed)) {
+      return;
+    }
     const tag = yield* tags.overlay(stored ?? Entities.newTag, object);
     run.tags.add(id);
     yield* tags.save(run, id, { ...tag, user: run.space, changed: run.now });
@@ -494,7 +531,9 @@ const make = Effect.gen(function* () {
    * along (probes 198, 303).
    */
   const settleTags = Effect.fn("Sync.settleTags")(function* (run: Run) {
-    if (run.tags.size === 0) return;
+    if (run.tags.size === 0) {
+      return;
+    }
     const rows = yield* documents.ofKinds(run.space, ["tag"]);
     const all = yield* tags.readAll(rows.map((row) => row.data));
     const parents = new Map(all.map((tag) => [tag.id, tag.parent]));
@@ -521,27 +560,38 @@ const make = Effect.gen(function* () {
         next !== undefined && next !== null && parents.has(next) && !seen.has(next);
         next = parents.get(next)
       ) {
-        if (next === id) return id;
+        if (next === id) {
+          return id;
+        }
         seen.add(next);
         found = next;
       }
       return found;
     };
     // Every cycle holds a pushed tag, so this cuts them all.
-    for (const id of run.tags) if (top(id) === id) parents.set(id, null);
+    for (const id of run.tags) {
+      if (top(id) === id) {
+        parents.set(id, null);
+      }
+    }
     for (const tag of all) {
       const parent = top(tag.id);
-      if (parent !== tag.parent)
+      if (parent !== tag.parent) {
         yield* tags.save(run, tag.id, { ...tag, parent, changed: run.now });
+      }
     }
   });
 
   const putMerchant = Effect.fn("Sync.putMerchant")(function* (run: Run, object: Json.Members) {
     const id = text(object["id"]);
     const stored = yield* merchants.load(run, id);
-    if (yield* skip(run, "merchant", id, object, stored?.changed)) return;
+    if (yield* skip(run, "merchant", id, object, stored?.changed)) {
+      return;
+    }
     const merchant = yield* merchants.overlay(stored ?? Entities.newMerchant, object);
-    if (stored !== undefined && stored.title !== merchant.title) run.renamed.add(id);
+    if (stored !== undefined && stored.title !== merchant.title) {
+      run.renamed.add(id);
+    }
     yield* merchants.save(run, id, { ...merchant, user: run.space, changed: run.now });
   });
 
@@ -618,7 +668,9 @@ const make = Effect.gen(function* () {
     // that edited, offline, a row whose account another device deleted is not locked out of sync
     // by a relation error.
     const stored = yield* reminders.load(run, id);
-    if (yield* skip(run, "reminder", id, object, stored?.changed)) return;
+    if (yield* skip(run, "reminder", id, object, stored?.changed)) {
+      return;
+    }
     const income = yield* referencedAccount(run, "reminder", object, "incomeAccount");
     const outcome = yield* referencedAccount(run, "reminder", object, "outcomeAccount");
     const sides = { incomeAccount: income.id, outcomeAccount: outcome.id };
@@ -630,9 +682,12 @@ const make = Effect.gen(function* () {
     let { points, step } = reminder;
     if (!run.mirror) {
       const debts = [income, outcome].filter((account) => account.type === "debt").length;
-      if (debts === 2) return yield* invalid("Transfers between debt accounts are unsupported."); // probe 270
-      if (debts === 1 && legs.payee === null)
-        return yield* invalid(`Debt reminder ${id} requires payee`); // probe 271
+      if (debts === 2) {
+        return yield* invalid("Transfers between debt accounts are unsupported.");
+      } // probe 270
+      if (debts === 1 && legs.payee === null) {
+        return yield* invalid(`Debt reminder ${id} requires payee`);
+      } // probe 271
       if (reminder.interval === null) {
         step = 0;
         points = [0];
@@ -651,7 +706,9 @@ const make = Effect.gen(function* () {
           points.length > 0 &&
           points.length <= limit &&
           points.every((point) => point >= 0 && point < limit);
-        if (!keep) points = [0];
+        if (!keep) {
+          points = [0];
+        }
       }
     }
     yield* reminders.save(run, id, {
@@ -668,7 +725,9 @@ const make = Effect.gen(function* () {
     const id = text(object["id"]);
     const label = objectLabel("reminderMarker", object);
     const stored = yield* markers.load(run, id);
-    if (yield* skip(run, "reminderMarker", id, object, stored?.changed)) return; // see putReminder
+    if (yield* skip(run, "reminderMarker", id, object, stored?.changed)) {
+      return;
+    } // see putReminder
     const income = yield* referencedAccount(run, "reminderMarker", object, "incomeAccount");
     const outcome = yield* referencedAccount(run, "reminderMarker", object, "outcomeAccount");
     const sides = { incomeAccount: income.id, outcomeAccount: outcome.id };
@@ -679,7 +738,9 @@ const make = Effect.gen(function* () {
     if (!(yield* documents.exists(run.space, "reminder", reminder))) {
       // A marker for an already-deleted reminder is silently dropped (probe 310); an unknown
       // reminder that never existed is a 400 validation error (probe 274).
-      if (yield* documents.tombstoned(run.space, "reminder", reminder)) return;
+      if (yield* documents.tombstoned(run.space, "reminder", reminder)) {
+        return;
+      }
       return yield* new ValidationError({
         message: `Unknown reminder in reminderMarker ${id}`,
         details: {
@@ -691,9 +752,13 @@ const make = Effect.gen(function* () {
       });
     }
     // probes 275, 276
-    if (!markerStates.has(text(object["state"]))) return yield* wrongValue("state", label);
+    if (!markerStates.has(text(object["state"]))) {
+      return yield* wrongValue("state", label);
+    }
     const date = text(object["date"]);
-    if (!isCalendarDate(date)) return yield* wrongValue("date", label);
+    if (!isCalendarDate(date)) {
+      return yield* wrongValue("date", label);
+    }
     const marker = yield* markers.overlay(stored ?? Entities.newReminderMarker, object);
     const legs = yield* fixLegs(run, marker, income, outcome);
     yield* markers.save(run, id, {
@@ -702,7 +767,9 @@ const make = Effect.gen(function* () {
       user: author(run, stored),
       changed: run.now,
     });
-    if (!run.mirror && marker.state === "deleted") run.checkedReminders.add(reminder);
+    if (!run.mirror && marker.state === "deleted") {
+      run.checkedReminders.add(reminder);
+    }
   });
 
   /** A soft delete, no tombstone (probe 206). */
@@ -711,7 +778,9 @@ const make = Effect.gen(function* () {
     transaction: Entities.Transaction,
   ) {
     for (const account of [transaction.incomeAccount, transaction.outcomeAccount]) {
-      if (account !== null) run.touched.add(account);
+      if (account !== null) {
+        run.touched.add(account);
+      }
     }
     yield* transactions.save(run, transaction.id, {
       ...transaction,
@@ -727,8 +796,12 @@ const make = Effect.gen(function* () {
     const id = text(object["id"]);
     const label = objectLabel("transaction", object);
     const stored = yield* transactions.load(run, id);
-    if (stored?.deleted) return; // deletion is final (probes 180, 207)
-    if (yield* skip(run, "transaction", id, object, stored?.changed)) return; // see putReminder
+    if (stored?.deleted) {
+      return;
+    } // deletion is final (probes 180, 207)
+    if (yield* skip(run, "transaction", id, object, stored?.changed)) {
+      return;
+    } // see putReminder
     const income = yield* referencedAccount(run, "transaction", object, "incomeAccount");
     const outcome = yield* referencedAccount(run, "transaction", object, "outcomeAccount");
     if (run.viewer !== undefined) {
@@ -760,9 +833,13 @@ const make = Effect.gen(function* () {
       }
       // Amounts that only round to zero are dropped without a tombstone on creation (probe 301);
       // updating an existing transaction to tiny removes it with a tombstone (probe 331).
-      if (stored === undefined) return;
+      if (stored === undefined) {
+        return;
+      }
       for (const account of [stored.incomeAccount, stored.outcomeAccount]) {
-        if (account !== null) run.touched.add(account);
+        if (account !== null) {
+          run.touched.add(account);
+        }
       }
       yield* documents.remove(run.space, "transaction", id);
       yield* tombstone(run, "transaction", id);
@@ -776,7 +853,9 @@ const make = Effect.gen(function* () {
       );
     }
     const date = parseDate(sent.date);
-    if (Option.isNone(date)) return yield* wrongValue("date", label); // probe 277
+    if (Option.isNone(date)) {
+      return yield* wrongValue("date", label);
+    } // probe 277
     let reminderMarker = sent.reminderMarker;
     if (reminderMarker !== null) {
       const marker = yield* markers.load(run, reminderMarker);
@@ -833,7 +912,9 @@ const make = Effect.gen(function* () {
           originalPayee: originalPayee ?? "",
           mcc: transaction.mcc,
         });
-        if (tag !== undefined) transaction = { ...transaction, tag: [tag] };
+        if (tag !== undefined) {
+          transaction = { ...transaction, tag: [tag] };
+        }
       }
     }
     for (const account of [
@@ -842,7 +923,9 @@ const make = Effect.gen(function* () {
       transaction.incomeAccount,
       transaction.outcomeAccount,
     ]) {
-      if (account !== undefined && account !== null) run.touched.add(account);
+      if (account !== undefined && account !== null) {
+        run.touched.add(account);
+      }
     }
     yield* transactions.save(run, id, transaction);
   });
@@ -853,8 +936,12 @@ const make = Effect.gen(function* () {
     // request with a 500 (probes 250-252); a YYYY-MM-DD impossible calendar date such as
     // "2027-02-30" is a 400 validation error (probe 282).
     const date = sent.date.charAt(10) === "T" ? sent.date.slice(0, 10) : sent.date;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return yield* new ServerError();
-    if (!isCalendarDate(date)) return yield* wrongValue("date", objectLabel("budget", object));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return yield* new ServerError();
+    }
+    if (!isCalendarDate(date)) {
+      return yield* wrongValue("date", objectLabel("budget", object));
+    }
     if (
       sent.tag !== null &&
       sent.tag !== totalBudgetTag &&
@@ -863,10 +950,14 @@ const make = Effect.gen(function* () {
       return; // a budget for a deleted or unknown tag is dropped silently (probe 212)
     }
     const key = Entities.budgetKey({ ...sent, date });
-    if (run.budgets.has(key)) return yield* new ServerError(); // the same budget twice (probe 243)
+    if (run.budgets.has(key)) {
+      return yield* new ServerError();
+    } // the same budget twice (probe 243)
     run.budgets.add(key);
     const stored = yield* budgets.load(run, key);
-    if (stored !== undefined && !(yield* newer(run, object, stored.changed))) return;
+    if (stored !== undefined && !(yield* newer(run, object, stored.changed))) {
+      return;
+    }
     const budget = stored === undefined ? sent : yield* budgets.overlay(stored, object);
     yield* budgets.save(run, key, {
       ...budget,
@@ -919,15 +1010,15 @@ const make = Effect.gen(function* () {
       const rateById = yield* rates();
       const targetRate = rateById.get(account.instrument);
       if (targetRate !== undefined && targetRate > 0) {
-        let total = Number(account.startBalance) / 10000;
+        let total = Number(account.startBalance) / 10_000;
         for (const movement of movements) {
           if (movement.incomeAccount === account.id) {
-            const amount = Number(Option.getOrThrow(Money.parse(movement.income))) / 10000;
+            const amount = Number(Option.getOrThrow(Money.parse(movement.income))) / 10_000;
             const rate = rateById.get(movement.incomeInstrument) ?? targetRate;
             total += (amount * rate) / targetRate;
           }
           if (movement.outcomeAccount === account.id) {
-            const amount = Number(Option.getOrThrow(Money.parse(movement.outcome))) / 10000;
+            const amount = Number(Option.getOrThrow(Money.parse(movement.outcome))) / 10_000;
             const rate = rateById.get(movement.outcomeInstrument) ?? targetRate;
             total -= (amount * rate) / targetRate;
           }
@@ -959,9 +1050,13 @@ const make = Effect.gen(function* () {
   const rebalance = Effect.fn("Sync.rebalance")(function* (run: Run) {
     for (const id of run.touched) {
       const account = yield* accounts.load(run, id);
-      if (account === undefined) continue;
+      if (account === undefined) {
+        continue;
+      }
       const next = yield* balance(run, account);
-      if (next === account.balance && !run.pushed.has(id)) continue;
+      if (next === account.balance && !run.pushed.has(id)) {
+        continue;
+      }
       yield* accounts.save(run, id, {
         ...account,
         balance: next,
@@ -977,18 +1072,26 @@ const make = Effect.gen(function* () {
     // originalPayee stays (probes 293, 316).
     for (const id of run.renamed) {
       const payee = (yield* merchants.load(run, id))?.title.trim() || null;
-      if (payee === null) continue;
+      if (payee === null) {
+        continue;
+      }
       const linked = (kind: Entities.Kind) => documents.byField(run.space, kind, "merchant", [id]);
       for (const transaction of yield* transactions.readAll(yield* linked("transaction"))) {
-        if (transaction.deleted || transaction.payee === payee) continue;
+        if (transaction.deleted || transaction.payee === payee) {
+          continue;
+        }
         yield* transactions.save(run, transaction.id, { ...transaction, payee, changed: run.now });
       }
       for (const reminder of yield* reminders.readAll(yield* linked("reminder"))) {
-        if (reminder.payee === payee) continue;
+        if (reminder.payee === payee) {
+          continue;
+        }
         yield* reminders.save(run, reminder.id, { ...reminder, payee, changed: run.now });
       }
       for (const marker of yield* markers.readAll(yield* linked("reminderMarker"))) {
-        if (marker.payee === payee) continue;
+        if (marker.payee === payee) {
+          continue;
+        }
         yield* markers.save(run, marker.id, { ...marker, payee, changed: run.now });
       }
     }
@@ -1005,7 +1108,9 @@ const make = Effect.gen(function* () {
       });
       const on = (kind: Entities.Kind) => documents.onAccount(run.space, kind, id);
       for (const row of yield* transactions.readAll(yield* on("transaction"))) {
-        if (row.deleted) continue;
+        if (row.deleted) {
+          continue;
+        }
         // Transactions take the new instrument without bumping `changed` (probes 294, 295).
         const moved = { ...row, ...(yield* currencies(row)) };
         yield* transactions.save(run, row.id, moved);
@@ -1042,17 +1147,14 @@ const make = Effect.gen(function* () {
   const tombstone = (run: Run, object: Entities.Kind, id: string) =>
     documents.tombstone(run.space, object, id, run.now);
 
-  const without = (list: ReadonlyArray<string> | null, removed: ReadonlyArray<string>) => {
-    const kept = (list ?? []).filter((item) => !removed.includes(item));
-    return kept.length > 0 ? kept : null;
-  };
-
   /**
    * Removes a tag and its children, each with a tombstone; transactions lose the tags, budgets of
    * the tags disappear without tombstones (probe 209).
    */
   const deleteTag = Effect.fn("Sync.deleteTag")(function* (run: Run, id: string) {
-    if (!(yield* documents.exists(run.space, "tag", id))) return;
+    if (!(yield* documents.exists(run.space, "tag", id))) {
+      return;
+    }
     const children = yield* tags.readAll(
       yield* documents.byField(run.space, "tag", "parent", [id]),
     );
@@ -1100,7 +1202,9 @@ const make = Effect.gen(function* () {
    */
   const deleteMerchant = Effect.fn("Sync.deleteMerchant")(function* (run: Run, id: string) {
     const merchant = yield* merchants.load(run, id);
-    if (merchant === undefined) return;
+    if (merchant === undefined) {
+      return;
+    }
     const using = (kind: Entities.Kind) => documents.byField(run.space, kind, "merchant", [id]);
     const linked = yield* transactions.readAll(yield* using("transaction"));
     const debts = new Set(
@@ -1116,7 +1220,9 @@ const make = Effect.gen(function* () {
         yield* tombstone(run, "merchant", id);
         yield* merchants.save(run, id, { ...merchant, changed: run.now });
         for (const transaction of linked) {
-          if (transaction.deleted) continue;
+          if (transaction.deleted) {
+            continue;
+          }
           yield* transactions.save(run, transaction.id, { ...transaction, changed: run.now });
         }
         return;
@@ -1146,7 +1252,9 @@ const make = Effect.gen(function* () {
     run: Run,
     ids: ReadonlyArray<string>,
   ) {
-    if (ids.length === 0) return;
+    if (ids.length === 0) {
+      return;
+    }
     const linked = yield* documents.byField(run.space, "transaction", "reminderMarker", ids);
     for (const transaction of yield* transactions.readAll(linked)) {
       // The link is cleared but `changed` stays, so other clients are not told (probe 211).
@@ -1156,12 +1264,16 @@ const make = Effect.gen(function* () {
 
   /** The reminder gets a tombstone, its markers vanish without one (probe 211). */
   const deleteReminder = Effect.fn("Sync.deleteReminder")(function* (run: Run, id: string) {
-    if (!(yield* documents.exists(run.space, "reminder", id))) return;
+    if (!(yield* documents.exists(run.space, "reminder", id))) {
+      return;
+    }
     const own = yield* markers.readAll(
       yield* documents.byField(run.space, "reminderMarker", "reminder", [id]),
     );
     const ids = own.map((marker) => marker.id);
-    for (const marker of ids) yield* documents.remove(run.space, "reminderMarker", marker);
+    for (const marker of ids) {
+      yield* documents.remove(run.space, "reminderMarker", marker);
+    }
     yield* unlinkMarkers(run, ids);
     yield* documents.remove(run.space, "reminder", id);
     yield* tombstone(run, "reminder", id);
@@ -1169,7 +1281,9 @@ const make = Effect.gen(function* () {
 
   /** Deletes a reminder once none of its remaining markers is planned or processed (probes 290, 315, 320). */
   const pruneReminder = Effect.fn("Sync.pruneReminder")(function* (run: Run, id: string) {
-    if (!(yield* documents.exists(run.space, "reminder", id))) return;
+    if (!(yield* documents.exists(run.space, "reminder", id))) {
+      return;
+    }
     const own = yield* markers.readAll(
       yield* documents.byField(run.space, "reminderMarker", "reminder", [id]),
     );
@@ -1184,11 +1298,17 @@ const make = Effect.gen(function* () {
    */
   const deleteMarker = Effect.fn("Sync.deleteMarker")(function* (run: Run, id: string) {
     const marker = yield* markers.load(run, id);
-    if (marker === undefined) return;
+    if (marker === undefined) {
+      return;
+    }
     yield* unlinkMarkers(run, [id]);
     yield* documents.remove(run.space, "reminderMarker", id);
-    if (run.tombstoneMarkers) yield* tombstone(run, "reminderMarker", id);
-    if (!run.mirror) yield* pruneReminder(run, marker.reminder);
+    if (run.tombstoneMarkers) {
+      yield* tombstone(run, "reminderMarker", id);
+    }
+    if (!run.mirror) {
+      yield* pruneReminder(run, marker.reminder);
+    }
   });
 
   /**
@@ -1201,7 +1321,9 @@ const make = Effect.gen(function* () {
   const deleteAccount = Effect.fn("Sync.deleteAccount")(function* (run: Run, id: string) {
     const account = yield* accounts.load(run, id);
     // The debt account cannot be deleted: ignored, as ZenMoney does (zerro).
-    if (account === undefined || (account.type === "debt" && !run.mirror)) return;
+    if (account === undefined || (account.type === "debt" && !run.mirror)) {
+      return;
+    }
     yield* documents.remove(run.space, "account", id);
     yield* tombstone(run, "account", id);
     const on = (kind: Entities.Kind) => documents.onAccount(run.space, kind, id);
@@ -1211,7 +1333,9 @@ const make = Effect.gen(function* () {
       if (other === null || other === id) {
         yield* documents.remove(run.space, "transaction", transaction.id);
         // Inferred: an already soft-deleted one vanishes without a tombstone (probe 218 lists none).
-        if (!transaction.deleted) yield* tombstone(run, "transaction", transaction.id);
+        if (!transaction.deleted) {
+          yield* tombstone(run, "transaction", transaction.id);
+        }
         continue;
       }
       const remaining = yield* accounts.load(run, other);
@@ -1247,8 +1371,12 @@ const make = Effect.gen(function* () {
     switch (object) {
       case "transaction": {
         const transaction = yield* transactions.load(run, id);
-        if (transaction === undefined || transaction.deleted) return;
-        if (closedTo(run, transaction)) return yield* refused(run, label);
+        if (transaction === undefined || transaction.deleted) {
+          return;
+        }
+        if (closedTo(run, transaction)) {
+          return yield* refused(run, label);
+        }
         return yield* deleteTransaction(run, transaction);
       }
       case "tag":
@@ -1257,16 +1385,22 @@ const make = Effect.gen(function* () {
         return yield* deleteMerchant(run, id);
       case "reminder": {
         const reminder = yield* reminders.load(run, id);
-        if (reminder !== undefined && closedTo(run, reminder)) return yield* refused(run, label);
+        if (reminder !== undefined && closedTo(run, reminder)) {
+          return yield* refused(run, label);
+        }
         return yield* deleteReminder(run, id);
       }
       case "reminderMarker": {
         const marker = yield* markers.load(run, id);
-        if (marker !== undefined && closedTo(run, marker)) return yield* refused(run, label);
+        if (marker !== undefined && closedTo(run, marker)) {
+          return yield* refused(run, label);
+        }
         return yield* deleteMarker(run, id);
       }
       case "account":
-        if (run.viewer !== undefined && run.hidden.has(id)) return yield* refused(run, label);
+        if (run.viewer !== undefined && run.hidden.has(id)) {
+          return yield* refused(run, label);
+        }
         return yield* deleteAccount(run, id);
       // A budget is not deleted: a deletion of an existing one by "<tag>#<date>" left it in place
       // (probes 262, 263). Clients clear a budget by writing zero amounts without locks, which is
@@ -1279,7 +1413,9 @@ const make = Effect.gen(function* () {
   const apply = Effect.fn("Sync.apply")(function* (run: Run, body: Json.Members) {
     for (const kind of Entities.writeOrder) {
       const items = body[kind];
-      if (items === undefined || items === null) continue;
+      if (items === undefined || items === null) {
+        continue;
+      }
       // probes 279, 280
       if (!Array.isArray(items)) {
         return yield* invalid(`Wrong format of ${kind}. It should be an array`);
@@ -1289,7 +1425,9 @@ const make = Effect.gen(function* () {
           return yield* invalid(`Wrong format of ${kind} object`);
         }
         const problem = validate(kind, item);
-        if (problem !== undefined) return yield* problem;
+        if (problem !== undefined) {
+          return yield* problem;
+        }
         yield* put[kind](run, item);
       }
     }
@@ -1385,7 +1523,9 @@ const make = Effect.gen(function* () {
     users: ReadonlySet<number>,
   ) {
     // One user has nobody to hide anything from.
-    if (users.size < 2) return new Set<string>();
+    if (users.size < 2) {
+      return new Set<string>();
+    }
     const rows = yield* documents.ofKinds(space, ["account"]);
     return Access.hiddenAccounts(
       viewer,
@@ -1399,8 +1539,8 @@ const make = Effect.gen(function* () {
     viewer: number | undefined,
     clientTime: number | undefined,
     strict: boolean,
-    mirror = false,
-    tombstoneMarkers = false,
+    mirror: boolean = false,
+    tombstoneMarkers: boolean = false,
   ) {
     const users = yield* usersOf(space);
     const hidden = viewer === undefined ? new Set<string>() : yield* hiddenTo(space, viewer, users);
@@ -1460,7 +1600,9 @@ const make = Effect.gen(function* () {
     ) {
       // Through JSON text, so numbers are read the way a request's are.
       const body = Json.parse(Json.stringify(payload));
-      if (!Json.isMembers(body)) return;
+      if (!Json.isMembers(body)) {
+        return;
+      }
       yield* documents.transaction(
         Effect.gen(function* () {
           const run = yield* start(

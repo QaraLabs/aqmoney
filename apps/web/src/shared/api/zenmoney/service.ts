@@ -4,7 +4,9 @@
 import type { Account, DiffPayload, Reminder, ReminderMarker } from "./schema";
 
 export function isServiceReminder(r: Pick<Reminder, "income" | "outcome" | "comment">): boolean {
-  if (r.income !== 1 || r.outcome !== 0 || !r.comment?.startsWith("{")) return false;
+  if (r.income !== 1 || r.outcome !== 0 || !r.comment?.startsWith("{")) {
+    return false;
+  }
   try {
     const data: unknown = JSON.parse(r.comment);
     return (
@@ -29,11 +31,16 @@ export function serviceIds(reminders: Iterable<Reminder>, accounts: Iterable<Acc
     if (isServiceReminder(r)) {
       service.add(r.id);
       used.add(r.incomeAccount).add(r.outcomeAccount);
-    } else regular.add(r.incomeAccount).add(r.outcomeAccount);
+    } else {
+      regular.add(r.incomeAccount).add(r.outcomeAccount);
+    }
   }
   const ids = new Set<string>();
-  for (const a of accounts)
-    if (used.has(a.id) && !regular.has(a.id) && a.balance === 0) ids.add(a.id);
+  for (const a of accounts) {
+    if (used.has(a.id) && !regular.has(a.id) && a.balance === 0) {
+      ids.add(a.id);
+    }
+  }
   return { reminders: service, accounts: ids };
 }
 
@@ -66,8 +73,9 @@ export function assertNoServiceWrite(
   markers: ReadonlyMap<string, Pick<ReminderMarker, "reminder">>,
 ): void {
   for (const r of changes.reminder ?? []) {
-    if (ids.reminders.has(r.id) || isServiceReminder(r))
+    if (ids.reminders.has(r.id) || isServiceReminder(r)) {
       throw new ServiceDataWriteError("reminder", r.id);
+    }
   }
   for (const m of changes.reminderMarker ?? []) {
     const current = markers.get(m.id);
@@ -76,7 +84,9 @@ export function assertNoServiceWrite(
     }
   }
   for (const a of changes.account ?? []) {
-    if (ids.accounts.has(a.id)) throw new ServiceDataWriteError("account", a.id);
+    if (ids.accounts.has(a.id)) {
+      throw new ServiceDataWriteError("account", a.id);
+    }
   }
   for (const t of changes.transaction ?? []) {
     for (const account of [t.incomeAccount, t.outcomeAccount]) {

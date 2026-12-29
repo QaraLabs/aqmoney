@@ -27,7 +27,9 @@ export function useNewTransaction(): () => void {
           copy: undefined,
         }),
       });
-    } else setOpen(true);
+    } else {
+      setOpen(true);
+    }
   }, [navigate, onTransactions, phone, setOpen]);
 }
 

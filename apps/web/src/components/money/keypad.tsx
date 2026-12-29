@@ -1,9 +1,10 @@
-import { BackspaceIcon, CaretDownIcon } from "@phosphor-icons/react";
+import { IoBackspace, IoChevronDown } from "react-icons/io5";
 import { cn } from "cn";
 import { useRef } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
-import { OPERATORS, pressKey, type KeypadKey } from "#/lib/keypad.ts";
+import { OPERATORS, pressKey } from "#/lib/keypad.ts";
+import type { KeypadKey } from "#/lib/keypad.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // The keypad of an amount on a touch screen (DESIGN.md, Editor), in place of the system's: that one
@@ -57,7 +58,7 @@ function Keypad({
           =
         </Key>
         <Key variant="operator" aria-label={m.keypad_hide()} onPress={onHide}>
-          <CaretDownIcon />
+          <IoChevronDown />
         </Key>
       </div>
       <div className="grid grid-cols-3 gap-px bg-border">
@@ -79,7 +80,7 @@ function Keypad({
           onPointerLeave={release}
           onPointerCancel={release}
         >
-          <BackspaceIcon />
+          <IoBackspace />
         </Key>
       </div>
     </div>
@@ -108,7 +109,9 @@ function Key({
       }}
       onMouseDown={(event) => event.preventDefault()}
       onClick={(event) => {
-        if (event.detail === 0) onPress();
+        if (event.detail === 0) {
+          onPress();
+        }
       }}
       {...props}
     />
@@ -122,8 +125,12 @@ function typeKey(input: HTMLInputElement, key: KeypadKey) {
   const start = focused ? (input.selectionStart ?? value.length) : value.length;
   const end = focused ? (input.selectionEnd ?? value.length) : value.length;
   const next = pressKey(value, start, end, key);
-  if (!focused) input.focus({ preventScroll: true });
-  if (next.text !== value) replaceText(input, next.text);
+  if (!focused) {
+    input.focus({ preventScroll: true });
+  }
+  if (next.text !== value) {
+    replaceText(input, next.text);
+  }
   input.setSelectionRange(next.caret, next.caret);
 }
 

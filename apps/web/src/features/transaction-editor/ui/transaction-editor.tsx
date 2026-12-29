@@ -3,29 +3,30 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
-  ArrowCounterClockwiseIcon,
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowsDownUpIcon,
-  ArrowsSplitIcon,
-  ChatTextIcon,
-  CopyIcon,
-  DotsThreeVerticalIcon,
-  FunnelSimpleIcon,
-  PlusIcon,
-  QrCodeIcon,
-  ReceiptIcon,
-  RepeatIcon,
-  StorefrontIcon,
-  TrashIcon,
-  UserIcon,
-  XIcon,
-} from "@phosphor-icons/react";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+  IoAdd,
+  IoArrowBack,
+  IoArrowDown,
+  IoArrowUndo,
+  IoChatbox,
+  IoClose,
+  IoCopy,
+  IoEllipsisVertical,
+  IoFunnel,
+  IoGitBranch,
+  IoPerson,
+  IoQrCode,
+  IoReceipt,
+  IoRepeat,
+  IoStorefront,
+  IoSwapVertical,
+  IoTrash,
+} from "react-icons/io5";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { cn } from "cn";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { DatePicker } from "#/components/date-picker.tsx";
+import { Gone } from "#/components/gone.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
 import { Keypad, replaceText, typeKey } from "#/components/money/keypad.tsx";
@@ -95,8 +96,9 @@ import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { useToday } from "#/hooks/use-today.ts";
 import { categorySide, isUndated } from "#/lib/ledger.ts";
-import { currencyFormat, hiddenGroups, transactionAccount } from "#/lib/device-preferences.ts";
+import { currencyFormat, hiddenGroups } from "#/lib/device-preferences.ts";
 import { formatDate, formatDateTime, formatTime } from "#/lib/format-date.ts";
 import type { KeypadKey } from "#/lib/keypad.ts";
 import { localeAtom } from "#/lib/locale.ts";
@@ -107,10 +109,12 @@ import {
   formatMoney,
   impliedQuote,
   money,
-  type InstrumentId,
 } from "#/lib/money.ts";
+import type { InstrumentId } from "#/lib/money.ts";
 import { dateOf, isoDate } from "#/lib/month.ts";
-import { aheadChanges, REPEATS, repeatChanges, type Repeat } from "#/lib/schedule.ts";
+import { shiftDate } from "#/lib/rates.ts";
+import { aheadChanges, REPEATS, repeatChanges } from "#/lib/schedule.ts";
+import type { Repeat } from "#/lib/schedule.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
@@ -119,9 +123,10 @@ import {
   useRestoreTransaction,
   useSaveTransactionWithPayee,
   useTransaction,
-  type Transaction,
 } from "#/shared/api/zenmoney/transactions.ts";
-import { useSavePlan, type ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { useSavePlan } from "#/shared/api/zenmoney/reminders.ts";
+import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import {
@@ -140,16 +145,17 @@ import {
   toDraft,
   transactionFrom,
   valuesOf,
-  type EditorProblem,
-  type EditorValues,
 } from "../lib/draft.ts";
-import { accountOptions, categoryOptions, groupOf, type AccountOption } from "../lib/options.ts";
+import type { EditorProblem, EditorValues } from "../lib/draft.ts";
+import { accountOptions, categoryOptions, groupOf } from "../lib/options.ts";
+import type { AccountOption } from "../lib/options.ts";
 import { AccountCurrencies } from "./account-currencies.tsx";
 import { parseReceipt, receiptFrameUrl, sameReceipt, sameRegister } from "../lib/receipt.ts";
 import { canSplit } from "../lib/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
 import { EditorCategories } from "./editor-categories.tsx";
 import { EditorDebtSide, EditorKind } from "./editor-kind.tsx";
+import { useDefaultAccounts } from "../lib/use-default-accounts.ts";
 import { labelOf, useSuggestions } from "../lib/use-suggestions.ts";
 import { ReceiptScanner } from "./receipt-scanner.tsx";
 import {
@@ -234,11 +240,14 @@ export function TransactionEditor({
   const isNew = open === "new";
   const original = useTransaction(isNew ? undefined : open);
   const source = useTransaction(isNew ? copy : undefined);
+  const defaults = useDefaultAccounts(ledger);
 
   if (!isNew && original.data === undefined && !original.isPending) {
     return <Gone onClose={onClose} />;
   }
-  if ((!isNew && original.isPending) || (copy && source.isPending)) return null;
+  if (isNew ? defaults === undefined || (copy && source.isPending) : original.isPending) {
+    return null;
+  }
   if (!isNew && original.data?.deleted) {
     return <Deleted transaction={original.data} onClose={onClose} />;
   }
@@ -250,6 +259,7 @@ export function TransactionEditor({
       source={plan?.transaction ?? source.data}
       planned={plan?.marker}
       account={account}
+      defaults={defaults}
       start={start}
       focusAmount={(isNew && !scan) || focusAmount}
       scan={scan}
@@ -257,13 +267,6 @@ export function TransactionEditor({
       onSaved={isNew ? onSaved : undefined}
     />
   );
-}
-
-// A transaction that is not there (an old link, or one the replica no longer holds) closes quietly: the list it belongs to is what the reader sees next.
-function Gone({ onClose }: { onClose: () => void }) {
-  // once, when it is found missing; the close handler is a new function on every render
-  useEffect(() => onClose(), []);
-  return null;
 }
 
 // A deleted transaction (opened from a list that shows deleted rows, or deleted on another device while
@@ -282,7 +285,7 @@ function Deleted({ transaction, onClose }: { transaction: Transaction; onClose: 
               <Button variant="quiet" size="icon-sm" aria-label={m.close()} onClick={onClose} />
             }
           >
-            <XIcon />
+            <IoClose />
           </TooltipTrigger>
           <TooltipContent>{m.close()}</TooltipContent>
         </Tooltip>
@@ -290,7 +293,7 @@ function Deleted({ transaction, onClose }: { transaction: Transaction; onClose: 
       <Empty className="flex-1">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <TrashIcon />
+            <IoTrash />
           </EmptyMedia>
           <EmptyTitle>{m.editor_deleted_title()}</EmptyTitle>
           <EmptyDescription>{m.editor_deleted_description()}</EmptyDescription>
@@ -299,7 +302,7 @@ function Deleted({ transaction, onClose }: { transaction: Transaction; onClose: 
           <Button
             disabled={restore.isPending}
             onClick={() =>
-              restore.mutateAsync(transaction).catch(() =>
+              void restore.mutateAsync(transaction).catch(() =>
                 toast.add({
                   title: m.tx_restore_failed(),
                   description: m.editor_undone(),
@@ -308,7 +311,7 @@ function Deleted({ transaction, onClose }: { transaction: Transaction; onClose: 
               )
             }
           >
-            <ArrowCounterClockwiseIcon data-icon="inline-start" />
+            <IoArrowUndo data-icon="inline-start" />
             {m.tx_restore()}
           </Button>
         </EmptyContent>
@@ -316,6 +319,15 @@ function Deleted({ transaction, onClose }: { transaction: Transaction; onClose: 
     </div>
   );
 }
+
+const onError = () =>
+  toast.add({
+    title: m.editor_save_failed(),
+    description: m.editor_undone(),
+    type: "error",
+  });
+
+const errorOf = (errors: ReadonlyArray<unknown>) => errors.find((e) => typeof e === "string");
 
 // The editor (DESIGN.md, Editor): the kind is the title and its menu; an expense, income or debt
 // leads with its amount, large and signed, then a stack of filled rows without labels over them
@@ -326,6 +338,7 @@ function EditorForm({
   source,
   planned,
   account,
+  defaults,
   start,
   focusAmount,
   scan,
@@ -337,6 +350,7 @@ function EditorForm({
   source: Transaction | undefined;
   planned: ReminderMarker | undefined;
   account: string | undefined;
+  defaults: ReadonlyArray<string> | undefined;
   start: Partial<EditorValues> | undefined;
   focusAmount: boolean;
   scan: boolean;
@@ -353,15 +367,21 @@ function EditorForm({
   const touch = useMediaQuery("(pointer: coarse)");
   const [typing, setTyping] = useState<string | null>(focusAmount ? AMOUNT_ID : null);
   const formRef = useRef<HTMLFormElement>(null);
+  // a change of kind can take the field away; every kind has the first one
+  const field = (id: string) => formRef.current?.querySelector<HTMLInputElement>(`#${id}`);
   const keypad = touch && typing !== null;
   const typeAmount = (key: KeypadKey | "equals") => {
-    // a change of kind can take the field away; every kind has the first one
-    const field = (id: string) => formRef.current?.querySelector<HTMLInputElement>(`#${id}`);
     const input = field(typing ?? AMOUNT_ID) ?? field(AMOUNT_ID);
-    if (!input) return;
-    if (key !== "equals") return typeKey(input, key);
+    if (!input) {
+      return;
+    }
+    if (key !== "equals") {
+      return typeKey(input, key);
+    }
     const result = evaluateAmount(input.value);
-    if (result !== null) replaceText(input, amountInputText(result, locale));
+    if (result !== null) {
+      replaceText(input, amountInputText(result, locale));
+    }
   };
   const caps = useShortcutCaps();
   const save = useSaveTransactionWithPayee();
@@ -376,15 +396,22 @@ function EditorForm({
   /** Receipt items ticked directly in the receipt card before opening Split. */
   const [receiptSelected, setReceiptSelected] = useState<ReadonlySet<number>>(new Set());
 
-  const configured = useSelector(transactionAccount.atom);
-  const initial = useMemo((): EditorValues => {
-    if (original) return valuesOf(original, ledger, locale);
+  const today = useToday();
+  const [now] = useState(() => new Date());
+  // what it opened with; later data changes must not reset the form, which is keyed by what it opened
+  const [initial] = useState((): EditorValues => {
+    if (original) {
+      return valuesOf(original, ledger, locale);
+    }
     // a plan keeps its own date; a duplicate starts as a copy dated today
-    if (source && planned) return valuesOf(source, ledger, locale);
-    if (source) return { ...valuesOf(source, ledger, locale), date: isoDate(new Date()) };
-    return { ...newValues(ledger, account, undefined, configured), ...start };
-    // the editor is keyed by what it opened; later data changes must not reset the form
-  }, []);
+    if (source && planned) {
+      return valuesOf(source, ledger, locale);
+    }
+    if (source) {
+      return { ...valuesOf(source, ledger, locale), date: today };
+    }
+    return { ...newValues(ledger, account, undefined, defaults), ...start };
+  });
 
   const form = useForm({
     defaultValues: initial,
@@ -398,21 +425,16 @@ function EditorForm({
     },
     onSubmit: ({ value }) => {
       const result = toDraft(value, ledger);
-      if (!result.ok) return;
+      if (!result.ok) {
+        return;
+      }
       // a name typed here becomes a payee record, saved with the row that names it
       const merchant = newPayee(value, initial, ledger.user.id) ?? undefined;
       const draft = merchant
         ? { ...result.draft, merchant: merchant.id, payee: merchant.title }
         : result.draft;
       const transaction = transactionFrom(draft, original, ledger.user.id);
-      const onError = () =>
-        toast.add({
-          title: m.editor_save_failed(),
-          description: m.editor_undone(),
-          type: "error",
-        });
       // saved here at once; ZenMoney is told in the background, and a refusal undoes it here too
-      const today = isoDate(new Date());
       // a debt has no plan in this app, so it stays a transaction whatever its date
       const plannable = !isDebtKind(value.kind);
       const repeats = plannable && !original && !planned && repeat !== "once";
@@ -427,14 +449,19 @@ function EditorForm({
           },
           { onError },
         );
-        // the list shows what was recorded; what is planned is in Plans
+        // the list shows what was recorded; what is planned is in Schedule
         toast.add({
           title: repeats ? m.editor_repeat_saved() : m.editor_planned_saved(),
           type: "success",
         });
-      } else save.mutate({ transaction, merchant, planned }, { onError });
-      if (onSaved) onSaved(value);
-      else onClose();
+      } else {
+        save.mutate({ transaction, merchant, planned }, { onError });
+      }
+      if (onSaved) {
+        onSaved(value);
+      } else {
+        onClose();
+      }
     },
   });
 
@@ -452,7 +479,10 @@ function EditorForm({
   const opCurrency = originalCurrency(values, ledger);
   const amountInstrument = opCurrency ?? instrumentOf(values.account);
   const suggestedCharge = opCurrency !== null ? suggestedCharged(values, ledger) : null;
-  const receipt = values.qrCode ? parseReceipt(values.qrCode) : null;
+  const receipt = useMemo(
+    () => (values.qrCode ? parseReceipt(values.qrCode) : null),
+    [values.qrCode],
+  );
   const receiptDetails = useReceiptDetails(receipt?.code ?? null);
   const receiptItems = receiptDetails.data?.items ?? [];
   const receiptSelectedTotal = [...receiptSelected].reduce(
@@ -461,10 +491,16 @@ function EditorForm({
   );
   // A new expense/income with a valid amount can be split straight from creation without saving first.
   const splitCandidate = useMemo(() => {
-    if (original) return canSplit(original) ? original : null;
-    if (kind !== "expense" && kind !== "income") return null;
+    if (original) {
+      return canSplit(original) ? original : null;
+    }
+    if (kind !== "expense" && kind !== "income") {
+      return null;
+    }
     const result = toDraft(values, ledger);
-    if (!result.ok) return null;
+    if (!result.ok) {
+      return null;
+    }
     const candidate = transactionFrom(result.draft, undefined, ledger.user.id);
     return canSplit(candidate) ? candidate : null;
   }, [original, kind, values, ledger]);
@@ -472,7 +508,7 @@ function EditorForm({
   // nor is one dated ahead: it is saved as a plan, which has no parts
   const offersSplit =
     (kind === "expense" || kind === "income") &&
-    values.date <= isoDate(new Date()) &&
+    values.date <= today &&
     (!original || splitCandidate !== null);
   // a split shares out the saved row, so it is offered for the receipt the row was saved with
   const savedReceipt = original?.qrCode ? parseReceipt(original.qrCode) : null;
@@ -487,10 +523,13 @@ function EditorForm({
   const keep = useRef<HTMLButtonElement>(null);
   const submit = () => (unsure ? keep.current?.focus() : void form.handleSubmit());
   const changeAccount = (field: "account" | "from", next: string) => {
-    if (values.amount.trim() !== "") setTypedIn((current) => current ?? spentIn);
+    if (values.amount.trim() !== "") {
+      setTypedIn((current) => current ?? spentIn);
+    }
     // what the account was charged is in its currency: the rate suggests the new account's
-    if (field === "account" && instrumentOf(next) !== instrumentOf(values.account))
+    if (field === "account" && instrumentOf(next) !== instrumentOf(values.account)) {
       form.setFieldValue("charged", "");
+    }
     form.setFieldValue(field, next);
   };
   const changeAmount = (next: string) => {
@@ -518,7 +557,6 @@ function EditorForm({
     [ledger, side, values.categories, locale],
   );
 
-  const now = useMemo(() => new Date(), []);
   const typed = evaluateAmount(values.amount);
   const {
     everything,
@@ -542,18 +580,21 @@ function EditorForm({
     () => (receipt ? sameReceipt(receipt.code, everything ?? []) : []),
     [receipt, everything],
   );
-  const today = isoDate(now);
-  const yesterday = isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const yesterday = shiftDate(today, -1);
 
   /** What the edit leaves on an account, muted at its row's end; dots when its group is hidden. */
   const balanceAfterOn = (accountId: string) => {
     const account = ledger.accountsById.get(accountId);
-    if (!account) return null;
+    if (!account) {
+      return null;
+    }
     // a phone's row always says what is on the account, before there is an amount too
     const after =
       balanceAfter(account, values, original, ledger) ??
       (phone ? money(account.balance, account.instrument) : null);
-    if (!after) return null;
+    if (!after) {
+      return null;
+    }
     const isHidden = hidden.includes(accountGroup(account));
     return (
       <span className="ml-auto shrink-0 pl-2">
@@ -572,7 +613,9 @@ function EditorForm({
   /** "= 1 900 ₸" under an amount while it is a sum to work out. */
   const resultOf = (text: string, instrument: InstrumentId, id: string) => {
     const units = evaluateAmount(text);
-    if (!isExpression(text) || units === null) return null;
+    if (!isExpression(text) || units === null) {
+      return null;
+    }
     return (
       <FieldDescription id={id} className="text-center">
         ={" "}
@@ -597,15 +640,21 @@ function EditorForm({
 
   // the rate a cross-currency transfer implies, from the two amounts as typed
   const rate = (() => {
-    if (!cross) return null;
+    if (!cross) {
+      return null;
+    }
     const sent = evaluateAmount(values.amount);
     const received = evaluateAmount(values.received);
-    if (sent === null || received === null) return null;
+    if (sent === null || received === null) {
+      return null;
+    }
     const quote = impliedQuote(
       { units: sent, instrument: instrumentOf(values.from) },
       { units: received, instrument: instrumentOf(values.to) },
     );
-    if (!quote) return null;
+    if (!quote) {
+      return null;
+    }
     const text = (money: typeof quote.value) =>
       formatMoney(money, ledger.currencyOf(money.instrument), locale, { format });
     return m.editor_rate({ quantity: text(quote.quantity), value: text(quote.value) });
@@ -647,8 +696,6 @@ function EditorForm({
       codeOf(spentIn)
     );
 
-  const errorOf = (errors: readonly unknown[]) => errors.find((e) => typeof e === "string");
-
   const kindField = (
     <form.Field name="kind">
       {(field) => (
@@ -687,7 +734,7 @@ function EditorForm({
                     className="absolute inset-y-0 -left-3 my-auto"
                     onClick={swapAccounts}
                   >
-                    <ArrowsDownUpIcon />
+                    <IoSwapVertical />
                   </Button>
                 )}
                 {phone && offersSplit && (
@@ -700,7 +747,7 @@ function EditorForm({
                     className="absolute inset-y-0 -left-3 my-auto"
                     onClick={() => setDialog("split")}
                   >
-                    <ArrowsSplitIcon />
+                    <IoGitBranch />
                   </Button>
                 )}
                 <AmountInput
@@ -822,7 +869,7 @@ function EditorForm({
                       className="-mr-2"
                       onClick={() => setDialog("split")}
                     >
-                      <ArrowsSplitIcon data-icon="inline-start" />
+                      <IoGitBranch data-icon="inline-start" />
                       {m.split_action()}
                     </Button>
                   )}
@@ -838,16 +885,26 @@ function EditorForm({
                   mode: isRefund ? "refund" : kind === "income" ? "income" : "expense",
                   onModeChange: (next) => {
                     if (next === "refund") {
-                      if (kind !== "income") form.setFieldValue("kind", "income");
+                      if (kind !== "income") {
+                        form.setFieldValue("kind", "income");
+                      }
                       setRefund(true);
-                      if (kind === "income" && !refund) field.handleChange([]);
+                      if (kind === "income" && !refund) {
+                        field.handleChange([]);
+                      }
                     } else if (next === "expense") {
                       setRefund(false);
-                      if (kind !== "expense") form.setFieldValue("kind", "expense");
+                      if (kind !== "expense") {
+                        form.setFieldValue("kind", "expense");
+                      }
                     } else {
                       setRefund(false);
-                      if (kind !== "income") form.setFieldValue("kind", "income");
-                      if (refund) field.handleChange([]);
+                      if (kind !== "income") {
+                        form.setFieldValue("kind", "income");
+                      }
+                      if (refund) {
+                        field.handleChange([]);
+                      }
                     }
                   },
                 }}
@@ -873,9 +930,13 @@ function EditorForm({
         submit();
       }}
       onFocus={({ target }) => {
-        if (target instanceof HTMLInputElement && target.inputMode === "none") setTyping(target.id);
+        if (target.inputMode === "none") {
+          setTyping(target.id);
+        }
         // an aria-hidden input is a select's own, not one to type in
-        else if (target.matches("input:not([aria-hidden]), textarea")) setTyping(null);
+        else if (target.matches("input:not([aria-hidden]), textarea")) {
+          setTyping(null);
+        }
       }}
     >
       <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-1 max-sm:pt-1 max-sm:pb-1">
@@ -889,7 +950,7 @@ function EditorForm({
             aria-label={m.close()}
             onClick={onClose}
           >
-            <ArrowLeftIcon />
+            <IoArrowBack />
           </Button>
         )}
         <h2 className={phone ? "sr-only" : "mr-auto min-w-0 truncate type-title"}>
@@ -903,7 +964,7 @@ function EditorForm({
                 <Button type="button" variant="quiet" size="icon-sm" aria-label={m.editor_more()} />
               }
             >
-              <DotsThreeVerticalIcon />
+              <IoEllipsisVertical />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-auto">
               {/* a copy is another place to go, so it is a link: it opens in a new tab too */}
@@ -919,7 +980,7 @@ function EditorForm({
                   />
                 }
               >
-                <CopyIcon />
+                <IoCopy />
                 {m.editor_duplicate()}
               </DropdownMenuItem>
               {/* the row menu's filters: the list narrowed to this payee, category or account */}
@@ -939,13 +1000,13 @@ function EditorForm({
                     />
                   }
                 >
-                  <FunnelSimpleIcon />
+                  <IoFunnel />
                   {filter.label}
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onClick={() => setDialog("delete")}>
-                <TrashIcon />
+                <IoTrash />
                 {m.editor_delete()}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -969,7 +1030,7 @@ function EditorForm({
                 />
               }
             >
-              <XIcon />
+              <IoClose />
             </TooltipTrigger>
             <TooltipContent>{m.close()}</TooltipContent>
           </Tooltip>
@@ -1069,7 +1130,7 @@ function EditorForm({
                         />
                       }
                     >
-                      <ArrowDownIcon />
+                      <IoArrowDown />
                     </TooltipTrigger>
                     <TooltipContent>{m.editor_swap()}</TooltipContent>
                   </Tooltip>
@@ -1085,8 +1146,9 @@ function EditorForm({
                     value={field.state.value}
                     onValueChange={(next) => {
                       // what arrived was in the other account's currency
-                      if (instrumentOf(next) !== instrumentOf(field.state.value))
+                      if (instrumentOf(next) !== instrumentOf(field.state.value)) {
                         form.setFieldValue("received", "");
+                      }
                       field.handleChange(next);
                     }}
                     error={errorOf(field.state.meta.errors)}
@@ -1195,7 +1257,7 @@ function EditorForm({
             <form.Field name="payee">
               {(field) => {
                 const error = errorOf(field.state.meta.errors);
-                const Icon = debt ? UserIcon : StorefrontIcon;
+                const Icon = debt ? IoPerson : IoStorefront;
                 return (
                   <Field data-invalid={error ? true : undefined}>
                     <FieldLabel htmlFor="editor-payee" className="sr-only">
@@ -1264,7 +1326,7 @@ function EditorForm({
                                   />
                                 }
                               >
-                                <QrCodeIcon />
+                                <IoQrCode />
                               </TooltipTrigger>
                               <TooltipContent>{m.receipt_scan()}</TooltipContent>
                             </Tooltip>
@@ -1286,7 +1348,7 @@ function EditorForm({
                             ) : (
                               <ComboboxItem key={value} value={value}>
                                 <span className="flex size-chip-sm shrink-0 items-center justify-center">
-                                  <PlusIcon />
+                                  <IoAdd />
                                 </span>
                                 {m.editor_payee_new({ name: labelOf(payees, value) })}
                               </ComboboxItem>
@@ -1317,7 +1379,7 @@ function EditorForm({
                     onChange={(event) => field.handleChange(event.target.value)}
                   />
                   <InputGroupAddon>
-                    <ChatTextIcon />
+                    <IoChatbox />
                   </InputGroupAddon>
                 </InputGroup>
               </Field>
@@ -1327,7 +1389,7 @@ function EditorForm({
           {receipt && (
             <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-muted p-4 max-sm:mt-0 max-sm:rounded-none max-sm:bg-transparent">
               <div className="flex items-center gap-3">
-                <ReceiptIcon className="size-5 shrink-0 text-muted-foreground" />
+                <IoReceipt className="size-5 shrink-0 text-muted-foreground" />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="type-body text-foreground">{m.receipt_title()}</span>
                   <span className="type-label text-muted-foreground">
@@ -1348,7 +1410,7 @@ function EditorForm({
                         field.handleChange("");
                       }}
                     >
-                      <XIcon />
+                      <IoClose />
                     </Button>
                   )}
                 </form.Field>
@@ -1370,7 +1432,9 @@ function EditorForm({
                         onToggle: (index) =>
                           setReceiptSelected((set) => {
                             const next = new Set(set);
-                            if (!next.delete(index)) next.add(index);
+                            if (!next.delete(index)) {
+                              next.add(index);
+                            }
                             return next;
                           }),
                       }
@@ -1386,7 +1450,7 @@ function EditorForm({
                       size="sm"
                       onClick={() => setDialog("split")}
                     >
-                      <ArrowsSplitIcon data-icon="inline-start" />
+                      <IoGitBranch data-icon="inline-start" />
                       {receiptSelected.size > 0
                         ? m.receipt_split_selected({ count: receiptSelected.size })
                         : m.receipt_split()}
@@ -1406,7 +1470,7 @@ function EditorForm({
                           aria-label={m.cancel()}
                           onClick={() => setReceiptSelected(new Set())}
                         >
-                          <XIcon />
+                          <IoClose />
                         </Button>
                       </>
                     )}
@@ -1420,7 +1484,7 @@ function EditorForm({
                       size="sm"
                       onClick={() => setDialog("receipt")}
                     >
-                      <ReceiptIcon data-icon="inline-start" />
+                      <IoReceipt data-icon="inline-start" />
                       {m.receipt_open()}
                     </Button>
                   ) : (
@@ -1445,7 +1509,7 @@ function EditorForm({
                   <SelectValue>
                     {(value: Repeat) => (
                       <>
-                        <RepeatIcon />
+                        <IoRepeat />
                         {repeatLabel[value]()}
                       </>
                     )}
@@ -1534,8 +1598,11 @@ function EditorForm({
           onOpenChange={(next) => setDialog(next ? "split" : null)}
           onDone={() => {
             setReceiptSelected(new Set());
-            if (onSaved && !original) onSaved(values);
-            else onClose();
+            if (onSaved && !original) {
+              onSaved(values);
+            } else {
+              onClose();
+            }
           }}
         />
       )}
@@ -1552,12 +1619,17 @@ function EditorForm({
         onScan={(scanned) => {
           // the receipt states what was paid and when; the reader can still change both
           form.setFieldValue("qrCode", scanned.code);
-          if (scanned.total !== null)
+          if (scanned.total !== null) {
             form.setFieldValue("amount", amountInputText(scanned.total, locale));
-          if (scanned.date !== null) form.setFieldValue("date", scanned.date);
+          }
+          if (scanned.date !== null) {
+            form.setFieldValue("date", scanned.date);
+          }
           // a shop scanned before keeps the name it was given then; one already chosen here stays
           const before = values.payee ? null : sameRegister(scanned, everything ?? []);
-          if (before) form.setFieldValue("payee", payeeOf(before, ledger));
+          if (before) {
+            form.setFieldValue("payee", payeeOf(before, ledger));
+          }
           setDialog(null);
         }}
       />
@@ -1710,7 +1782,7 @@ function AmountRow({
 }
 
 /**
- * An account select with its label over it, for the plan editor's labelled form (`/plan`). The
+ * An account select with its label over it, for the plan editor's labelled form (`/schedule`). The
  * transaction editor's own rows are `EditorAccount`.
  */
 export function AccountField({
@@ -1723,7 +1795,7 @@ export function AccountField({
 }: {
   id: string;
   label: string;
-  options: readonly AccountOption[];
+  options: ReadonlyArray<AccountOption>;
   value: string;
   onChange: (value: string) => void;
   error: string | undefined;
@@ -1741,7 +1813,9 @@ export function AccountField({
           <SelectValue className={value ? "-ml-1.5" : undefined}>
             {(selected: string | null) => {
               const option = options.find((o) => o.value === selected);
-              if (!option) return m.editor_account_placeholder();
+              if (!option) {
+                return m.editor_account_placeholder();
+              }
               return (
                 <>
                   <AccountGlyph account={option.account} savings={groupOf(option) === "savings"} />

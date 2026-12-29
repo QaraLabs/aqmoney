@@ -8,7 +8,7 @@ export class AqMoneyError extends Error {
   readonly status: number;
   readonly code: string;
   /** unknown_instrument: the currency codes the server does not have. */
-  readonly codes: readonly string[];
+  readonly codes: ReadonlyArray<string>;
   /** invalid_zenmoney_data: which object and property the server refused (never an amount). */
   readonly detail: string | undefined;
   /** sign_up_refused: why, as better-auth's code, such as USER_ALREADY_EXISTS. */
@@ -33,8 +33,11 @@ const errorSchema = z.object({
   message: z.optional(z.string()),
 });
 
-export async function call(
-  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/** One call; throws the server's refusal. */
+export async function send(
+  method: Method,
   url: string,
   body: unknown,
   {
@@ -42,24 +45,41 @@ export async function call(
     accessToken,
     timeoutMs = 30_000,
   }: CallOptions,
-): Promise<unknown> {
+): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (accessToken) headers["Authorization"] = `Bearer ${accessToken}`;
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+  if (accessToken) {
+    headers["Authorization"] = `Bearer ${accessToken}`;
+  }
   const response = await fetchFn(url, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(timeoutMs),
   });
-  // 204: done, with nothing to say
-  if (response.ok && response.status === 204) return null;
-  const answer: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw new AqMoneyError(response.status, answer);
-  return answer;
+  if (!response.ok) {
+    throw new AqMoneyError(response.status, await response.json().catch(() => null));
+  }
+  return response;
 }
 
-const post = (url: string, body: unknown, options: CallOptions) => call("POST", url, body, options);
+/** One call whose answer must fit `schema`. */
+export async function ask<T>(
+  schema: z.ZodMiniType<T>,
+  method: Method,
+  url: string,
+  body: unknown,
+  options: CallOptions,
+): Promise<T> {
+  const response = await send(method, url, body, options);
+  const parsed = schema.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) {
+    throw new AqMoneyError(502, null);
+  }
+  return parsed.data;
+}
 
 export interface CallOptions {
   fetch?: typeof fetch;
@@ -94,14 +114,14 @@ export async function importZenMoney(
   options: Pick<CallOptions, "fetch"> = {},
 ): Promise<ImportSummary> {
   // the server downloads the whole ZenMoney account first, with two minutes for that alone
-  const answer = await post(
+  const { imported } = await ask(
+    importSchema,
+    "POST",
     `${server}/v1/import/zenmoney`,
     { token: zenmoneyToken },
     { ...options, accessToken, timeoutMs: 180_000 },
   );
-  const parsed = importSchema.safeParse(answer);
-  if (!parsed.success) throw new AqMoneyError(502, null);
-  return parsed.data.imported;
+  return imported;
 }
 
 /**
@@ -114,10 +134,11 @@ export async function importBackup(
   file: unknown,
   options: Pick<CallOptions, "fetch" | "accessToken">,
 ): Promise<ImportSummary> {
-  const answer = await post(`${server}/v1/import/backup`, file, { ...options, timeoutMs: 180_000 });
-  const parsed = importSchema.safeParse(answer);
-  if (!parsed.success) throw new AqMoneyError(502, null);
-  return parsed.data.imported;
+  const { imported } = await ask(importSchema, "POST", `${server}/v1/import/backup`, file, {
+    ...options,
+    timeoutMs: 180_000,
+  });
+  return imported;
 }
 
 const counts = z.object({
@@ -148,21 +169,20 @@ export type ZenMoneySyncReport = z.infer<typeof syncSchema>;
  * not_linked, 422 zenmoney_token_rejected, zenmoney_rejected or invalid_zenmoney_data (both with a message), 413
  * zenmoney_account_too_large, 502 zenmoney_unavailable, 401 when the AqMoney sign-in is not accepted.
  */
-export async function syncZenMoney(
+export function syncZenMoney(
   server: string,
   zenmoneyToken: string,
   dryRun: boolean,
   options: Pick<CallOptions, "fetch">,
 ): Promise<ZenMoneySyncReport> {
   // the server downloads the ZenMoney account first, as an import does
-  const answer = await post(
+  return ask(
+    syncSchema,
+    "POST",
     `${server}/v1/sync/zenmoney`,
     { token: zenmoneyToken, dryRun },
     { ...options, timeoutMs: 180_000 },
   );
-  const parsed = syncSchema.safeParse(answer);
-  if (!parsed.success) throw new AqMoneyError(502, null);
-  return parsed.data;
 }
 
 const memberSchema = z.object({
@@ -191,21 +211,15 @@ export type MemberAccounts = "general" | "main" | "archive";
  */
 export function membersApi(server: string, options: Pick<CallOptions, "fetch">) {
   return {
-    list: async (): Promise<Members> => {
-      const parsed = membersSchema.safeParse(
-        await call("GET", `${server}/v1/members`, undefined, options),
-      );
-      if (!parsed.success) throw new AqMoneyError(502, null);
-      return parsed.data;
-    },
+    list: () => ask(membersSchema, "GET", `${server}/v1/members`, undefined, options),
     add: async (member: { email: string; name: string; password: string }): Promise<void> => {
-      await post(`${server}/v1/members`, member, options);
+      await send("POST", `${server}/v1/members`, member, options);
     },
     setPassword: async (id: number, password: string): Promise<void> => {
-      await post(`${server}/v1/members/${id}/password`, { password }, options);
+      await send("POST", `${server}/v1/members/${id}/password`, { password }, options);
     },
     remove: async (id: number, accounts: MemberAccounts): Promise<void> => {
-      await call("DELETE", `${server}/v1/members/${id}`, { accounts }, options);
+      await send("DELETE", `${server}/v1/members/${id}`, { accounts }, options);
     },
   };
 }
@@ -217,6 +231,8 @@ const setupSchema = z.object({
   zenmoneyToken: z.string().check(z.minLength(1)),
 });
 export type SavedSetup = z.infer<typeof setupSchema>;
+const savedSchema = z.object({ setup: z.nullable(setupSchema) });
+const preferencesSchema = z.object({ preferences: z.record(z.string(), z.string()) });
 
 /**
  * What the reader keeps on an AqMoney server for their other devices: the ZenMoney token, encrypted there
@@ -227,27 +243,27 @@ export function setupApi(server: string, options: Pick<CallOptions, "fetch" | "a
   const url = `${server}/v1/setup`;
   return {
     read: async (): Promise<SavedSetup | null> => {
-      const parsed = z
-        .object({ setup: z.nullable(setupSchema) })
-        .safeParse(await call("GET", url, undefined, options));
-      if (!parsed.success) throw new AqMoneyError(502, null);
-      return parsed.data.setup;
+      const { setup } = await ask(savedSchema, "GET", url, undefined, options);
+      return setup;
     },
     save: async (setup: SavedSetup): Promise<void> => {
-      await call("PUT", url, setup, options);
+      await send("PUT", url, setup, options);
     },
     forget: async (): Promise<void> => {
-      await call("DELETE", url, undefined, options);
+      await send("DELETE", url, undefined, options);
     },
     preferences: async (): Promise<Record<string, string>> => {
-      const parsed = z
-        .object({ preferences: z.record(z.string(), z.string()) })
-        .safeParse(await call("GET", `${server}/v1/preferences`, undefined, options));
-      if (!parsed.success) throw new AqMoneyError(502, null);
-      return parsed.data.preferences;
+      const { preferences } = await ask(
+        preferencesSchema,
+        "GET",
+        `${server}/v1/preferences`,
+        undefined,
+        options,
+      );
+      return preferences;
     },
     savePreferences: async (values: Record<string, string>): Promise<void> => {
-      await call("PUT", `${server}/v1/preferences`, values, options);
+      await send("PUT", `${server}/v1/preferences`, values, options);
     },
   };
 }

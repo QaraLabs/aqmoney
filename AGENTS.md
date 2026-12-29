@@ -296,7 +296,7 @@ This app handles personal finance data. These rules are requirements.
   behaviour. Implementation rules for primitives, styles, slot composition, icons, focus, and
   `/ui-kit` live in [`docs/internals/web-ui.md`](docs/internals/web-ui.md).
 - Controls come from `apps/web/src/components/ui` (shadcn/ui on Base UI, `base-maia`, preset
-  `bbWTBFw`: Inter, Phosphor icons) and own their look: pick a `variant` or `size`, never restyle
+  `bbWTBFw`: Inter, with Ionicons in place of its Phosphor icons) and own their look: pick a `variant` or `size`, never restyle
   with `className` (reserve `className` at call sites for layout).
 - Style with Tailwind classes and semantic tokens (`@variant dark` in `styles.css`, no `dark:`
   colour overrides in components, no static `style={{}}`).

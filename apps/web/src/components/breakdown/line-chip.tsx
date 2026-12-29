@@ -1,46 +1,54 @@
-import { CreditCardIcon, DotsThreeIcon, ReceiptIcon } from "@phosphor-icons/react";
+import { IoCard, IoEllipsisHorizontal, IoReceipt } from "react-icons/io5";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
-import { CREDIT_PAYMENTS_KEY } from "#/lib/breakdown.ts";
+import { MerchantLogo } from "#/components/merchant-glyph.tsx";
+import { CREDIT_PAYMENTS_KEY, PAYEE_CHILD } from "#/lib/breakdown.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 
-import { NONE_KEY, REST_KEY, type BreakdownSlice } from "./items.ts";
+import { NONE_KEY, REST_KEY } from "./items.ts";
+import type { BreakdownSlice } from "./items.ts";
 
-/** A breakdown line's 20px mark: its category's icon in `color`, else its initial. */
+/** A breakdown line's 28px mark: its category's icon in `color`, or a payee's logo, else its initial. */
 export function LineChip({
   slice,
   color,
   ledger,
 }: {
-  slice: Pick<BreakdownSlice, "key" | "label" | "tag">;
+  slice: Pick<BreakdownSlice, "key" | "label" | "tag" | "domain">;
   color: string;
   ledger: Ledger;
 }) {
-  if (slice.key.endsWith(CREDIT_PAYMENTS_KEY))
+  if (slice.key.endsWith(CREDIT_PAYMENTS_KEY)) {
     return (
       <IconChip size="sm" color={color}>
-        <CreditCardIcon />
+        <IoCard />
       </IconChip>
     );
-  if (slice.key === REST_KEY)
+  }
+  if (slice.key === REST_KEY) {
     return (
       <IconChip size="sm">
-        <DotsThreeIcon />
+        <IoEllipsisHorizontal />
       </IconChip>
     );
-  if (slice.key === NONE_KEY)
+  }
+  // no category, no payee, or a category's part with no payee, inside a folded line too
+  if (slice.key.endsWith(NONE_KEY) || slice.key.endsWith(PAYEE_CHILD)) {
     return (
       <IconChip size="sm">
-        <ReceiptIcon />
+        <IoReceipt />
       </IconChip>
     );
+  }
   return (
     <IconChip size="sm" color={color}>
       {slice.tag ? (
         <CategoryGlyph tag={slice.tag} tagsById={ledger.tagsById} label={slice.label} />
       ) : (
-        <span className="type-title">{slice.label.trim().charAt(0).toLocaleUpperCase()}</span>
+        <MerchantLogo domain={slice.domain} className="size-4.5">
+          <span className="type-title">{slice.label.trim().charAt(0).toLocaleUpperCase()}</span>
+        </MerchantLogo>
       )}
     </IconChip>
   );

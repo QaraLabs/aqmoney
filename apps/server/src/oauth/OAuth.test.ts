@@ -647,32 +647,34 @@ const webApp = {
   callback: "https://app.test/connect/callback",
 };
 /** What the network holds, by URL, and how often it was asked. */
-const documents: Record<string, object> = {
-  [documentUrl]: document,
-  "https://client.example/unnamed.json": {
-    client_id: "https://client.example/unnamed.json",
-    redirect_uris: [redirectUri],
-  },
-  "https://client.example/other.json": document,
-  // The web app's: its origin is one of the server's web origins.
-  [webApp.id]: { client_id: webApp.id, client_name: "AqMoney", redirect_uris: [webApp.callback] },
-  "https://client.example/confidential.json": {
-    ...document,
-    client_id: "https://client.example/confidential.json",
-    token_endpoint_auth_method: "client_secret_basic",
-  },
-  "https://client.example/relative.json": {
-    ...document,
-    client_id: "https://client.example/relative.json",
-    redirect_uris: ["/relative"],
-  },
-};
+const documents = new Map(
+  Object.entries({
+    [documentUrl]: document,
+    "https://client.example/unnamed.json": {
+      client_id: "https://client.example/unnamed.json",
+      redirect_uris: [redirectUri],
+    },
+    "https://client.example/other.json": document,
+    // The web app's: its origin is one of the server's web origins.
+    [webApp.id]: { client_id: webApp.id, client_name: "AqMoney", redirect_uris: [webApp.callback] },
+    "https://client.example/confidential.json": {
+      ...document,
+      client_id: "https://client.example/confidential.json",
+      token_endpoint_auth_method: "client_secret_basic",
+    },
+    "https://client.example/relative.json": {
+      ...document,
+      client_id: "https://client.example/relative.json",
+      redirect_uris: ["/relative"],
+    },
+  }),
+);
 let fetched = 0;
 
 it.layer(
   layerServer((input) => {
     fetched += 1;
-    const found = documents[input instanceof Request ? input.url : input.toString()];
+    const found = documents.get(new Request(input).url);
     return Promise.resolve(
       found === undefined
         ? new Response("nope", { status: 404 })

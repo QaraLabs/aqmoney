@@ -1,7 +1,8 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
-import { activeFilters, pickFilters, type TransactionFilters } from "#/lib/transaction-filters.ts";
+import { activeFilters, pickFilters } from "#/lib/transaction-filters.ts";
+import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 
 // What the filter menu and the chips share on a screen (DESIGN.md, Filter menu): the filters, read
 // from the URL and written back to it, and whether the menu is open and on which field, as a chip
@@ -18,11 +19,11 @@ export type FlagField = (typeof FLAG_FIELDS)[number];
 export type FilterField = ValueField | FlagField;
 
 /** Every filter: the screens that list transactions. */
-export const ALL_FILTERS: readonly FilterField[] = [...VALUE_FIELDS, ...transactionFlags];
-/** The filters a report takes: Overview, Breakdown, Trends and the budget. */
-export const REPORT_FILTERS: readonly FilterField[] = ["accounts", "categories"];
+export const ALL_FILTERS: ReadonlyArray<FilterField> = [...VALUE_FIELDS, ...transactionFlags];
+/** The filters a report takes: Overview, Breakdown and the budget. */
+export const REPORT_FILTERS: ReadonlyArray<FilterField> = ["accounts", "categories"];
 /** The filters a planned operation can pass: it has no receipt yet and is never a refund. */
-export const SCHEDULE_FILTERS: readonly FilterField[] = [...VALUE_FIELDS, "uncategorised"];
+export const SCHEDULE_FILTERS: ReadonlyArray<FilterField> = [...VALUE_FIELDS, "uncategorised"];
 
 /** The values of a field are included, or left out: an account or a category offers both. */
 export const EXCLUDE_KEYS = {
@@ -45,7 +46,7 @@ type FilterValues = TransactionFilters & { readonly optional?: boolean | undefin
 
 export interface Filters {
   /** The filters this screen offers. */
-  readonly fields: readonly FilterField[];
+  readonly fields: ReadonlyArray<FilterField>;
   readonly values: FilterValues;
   /** How many of them are on. */
   readonly count: number;
@@ -61,17 +62,17 @@ export interface Filters {
 const paramsOf = (field: FilterField) =>
   isExcludable(field) ? [field, EXCLUDE_KEYS[field]] : [field];
 
-export function useFilters(fields: readonly FilterField[]): Filters {
+export function useFilters(fields: ReadonlyArray<FilterField>): Filters {
   const search = useSearch({ strict: false });
   const navigate = useNavigate();
   const [panel, setPanel] = useState<Panel | null>(null);
-  const params: readonly string[] = fields.flatMap(paramsOf);
+  const params: ReadonlyArray<string> = fields.flatMap(paramsOf);
   // only what this screen offers: another screen's params in the URL are not its filters
   const values = useMemo((): FilterValues => {
-    const offered: readonly string[] = fields.flatMap(paramsOf);
+    const offered = new Set<string>(fields.flatMap(paramsOf));
     return Object.fromEntries(
       Object.entries({ ...pickFilters(search), optional: search.optional }).filter(([key]) =>
-        offered.includes(key),
+        offered.has(key),
       ),
     );
   }, [search, fields]);

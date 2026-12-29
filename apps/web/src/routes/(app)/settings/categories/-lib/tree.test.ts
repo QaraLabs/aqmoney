@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
-import { buildTag, type Tag } from "#/shared/api/zenmoney/tags.ts";
+import { buildTag } from "#/shared/api/zenmoney/tags.ts";
+import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 
 import { categoryPath, categoryTree, tagUsage } from "./tree.ts";
 
@@ -48,7 +49,9 @@ describe("tagUsage", () => {
       transactions.filter((t) => !t.deleted && t.tag?.includes(T.groceries)).length,
     );
     const [first] = transactions;
-    if (!first) throw new Error("fixture has transactions");
+    if (!first) {
+      throw new Error("fixture has transactions");
+    }
     const twice = { ...first, tag: [T.coffee, T.coffee, T.leisure] };
     const usageOfOne = tagUsage([twice, { ...twice, id: "gone", deleted: true }]);
     expect([...usageOfOne]).toEqual([

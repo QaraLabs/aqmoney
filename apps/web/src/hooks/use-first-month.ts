@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 
 import { firstDatedDay } from "#/lib/ledger.ts";
-import { monthOf, type Month } from "#/lib/month.ts";
+import { monthOf } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
 

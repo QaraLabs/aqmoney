@@ -8,7 +8,8 @@ import type { DatabaseError } from "../persistence/Database.ts";
 import type { Caller } from "../sync/access.ts";
 import * as Documents from "../sync/Documents.ts";
 import * as Ledger from "./Ledger.ts";
-import { published, type Published, runs } from "./tools.ts";
+import { published, runs } from "./tools.ts";
+import type { Published } from "./tools.ts";
 
 /** No tool has this name. */
 export class UnknownTool extends Schema.TaggedError<UnknownTool>()("UnknownTool", {
@@ -56,8 +57,12 @@ const refused = (text: string): Result => ({ text, isError: true });
  */
 const stringify = (value: unknown): string =>
   JSON.stringify(value, (key, member: unknown) => {
-    if (typeof member === "bigint") return JSON.rawJSON(Money.format(member));
-    if (member === null || (key === "hasReceipt" && member === false)) return undefined;
+    if (typeof member === "bigint") {
+      return JSON.rawJSON(Money.format(member));
+    }
+    if (member === null || (key === "hasReceipt" && member === false)) {
+      return undefined;
+    }
     return key === "tagIds" && Array.isArray(member) && member.length === 0 ? undefined : member;
   });
 
@@ -73,8 +78,10 @@ const make = Effect.gen(function* () {
       args: unknown,
       compact = false,
     ) {
-      const run = runs[name];
-      if (run === undefined) return yield* new UnknownTool({ name });
+      const run = runs.get(name);
+      if (run === undefined) {
+        return yield* new UnknownTool({ name });
+      }
       return yield* documents
         .transaction(Effect.flatMap(ledger.open(caller), (call) => run(call, args, compact)))
         .pipe(

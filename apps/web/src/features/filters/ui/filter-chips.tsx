@@ -14,25 +14,21 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { exceptLabels, fieldInfo, flagLabels } from "../lib/fields.ts";
 import { accountEntries, categoryLabel, typeLabel } from "../lib/filter-labels.ts";
-import { pressAccount, toggleValue } from "../lib/filter-values.ts";
-import {
-  EXCLUDE_KEYS,
-  FLAG_FIELDS,
-  isExcludable,
-  VALUE_FIELDS,
-  type Filters,
-  type ValueField,
-} from "../lib/use-filters.ts";
+import { EXCLUDE_KEYS, FLAG_FIELDS, isExcludable, VALUE_FIELDS } from "../lib/use-filters.ts";
+import type { Filters, ValueField } from "../lib/use-filters.ts";
 
-// The filters that are on, a chip for each value, under the controls that set them (DESIGN.md,
-// Filter menu): "Account | Kaspi Gold ×", "Except category | Rent ×". The chip's body opens the menu
-// on its field and × takes the value off. The row is there only while a filter is on.
+// The filters that are on, a chip for each field, under the controls that set them (DESIGN.md,
+// Chip filter): "Account Kaspi Gold, Wallet +3 ×", "Except category Rent ×". The chip's body opens
+// the menu on its field and × takes the field off. The row is there only while a filter is on.
+
+/** How many of a field's values its chip names; the rest are counted. */
+const NAMED = 2;
 
 interface Chip {
   key: string;
   /** The field's name; none for a switch, whose label says it all. */
   field?: string;
-  label: string;
+  labels: ReadonlyArray<string>;
   /** Opens the menu where this is set. */
   edit: () => void;
   off: Filters["values"];
@@ -49,7 +45,9 @@ export function FilterChips({
 }) {
   const row = useRef<HTMLUListElement>(null);
   const chips = chipsOf(filters, ledger);
-  if (chips.length === 0) return null;
+  if (chips.length === 0) {
+    return null;
+  }
 
   // The chip a reader removes takes the focus with it: it goes to the one that took its place, or
   // to Filter once none is left.
@@ -72,25 +70,29 @@ export function FilterChips({
       aria-label={m.filter_chips()}
       className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}
     >
-      {chips.map((chip, index) => (
-        <li key={chip.key} className="flex max-w-full min-w-0">
-          <FilterChip size="sm">
-            <FilterChipTrigger
-              aria-label={m.filter_edit({
-                filter: chip.field ? `${chip.field}: ${chip.label}` : chip.label,
-              })}
-              onClick={chip.edit}
-            >
-              {chip.field && <FilterChipKey>{chip.field}</FilterChipKey>}
-              <FilterChipLabel>{chip.label}</FilterChipLabel>
-            </FilterChipTrigger>
-            <FilterChipRemove
-              aria-label={m.tx_filter_remove({ filter: chip.label })}
-              onClick={() => remove(chip, index)}
-            />
-          </FilterChip>
-        </li>
-      ))}
+      {chips.map((chip, index) => {
+        const all = chip.labels.join(", ");
+        const more = chip.labels.length - NAMED;
+        return (
+          <li key={chip.key} className="flex max-w-full min-w-0">
+            <FilterChip size="sm">
+              <FilterChipTrigger
+                aria-label={m.filter_edit({ filter: chip.field ? `${chip.field}: ${all}` : all })}
+                title={more > 0 ? all : undefined}
+                onClick={chip.edit}
+              >
+                {chip.field && <FilterChipKey>{chip.field}</FilterChipKey>}
+                <FilterChipLabel>{chip.labels.slice(0, NAMED).join(", ")}</FilterChipLabel>
+                {more > 0 && <FilterChipKey>+{more}</FilterChipKey>}
+              </FilterChipTrigger>
+              <FilterChipRemove
+                aria-label={m.tx_filter_remove({ filter: chip.field ?? all })}
+                onClick={() => remove(chip, index)}
+              />
+            </FilterChip>
+          </li>
+        );
+      })}
       {chips.length > 1 && (
         <li>
           <Button variant="quiet" size="sm" onClick={filters.clear}>
@@ -102,60 +104,43 @@ export function FilterChips({
   );
 }
 
-function chipsOf({ fields, values, open }: Filters, ledger: Ledger): Chip[] {
-  const labels: Record<Exclude<ValueField, "accounts" | "types">, (value: string) => string> = {
-    categories: (id) => categoryLabel(id, ledger),
-    payees: (name) => name,
+function chipsOf({ fields, values, open }: Filters, ledger: Ledger): Array<Chip> {
+  const labelsOf: Record<ValueField, (picked: ReadonlyArray<string>) => Array<string>> = {
+    accounts: (ids) => accountEntries(ids, ledger).map(({ label }) => label),
+    categories: (ids) => ids.map((id) => categoryLabel(id, ledger)),
+    payees: (names) => [...names],
+    types: () => (values.types ?? []).map(typeLabel),
   };
   const valueChips = VALUE_FIELDS.filter((field) => fields.includes(field)).flatMap(
-    (field): Chip[] => {
-      const edit = () => open(field);
-      if (field === "types")
-        return (values.types ?? []).map((type) => ({
-          key: `types:${type}`,
-          field: fieldInfo.types.label(),
-          label: typeLabel(type),
-          edit,
-          off: { types: toggleValue(values.types, type) },
-        }));
-      if (field === "accounts")
-        return [false, true].flatMap((except) =>
-          accountEntries(values[except ? EXCLUDE_KEYS[field] : field] ?? [], ledger).map(
-            ({ ids, label }) => ({
-              key: `${except ? EXCLUDE_KEYS[field] : field}:${ids[0]}`,
-              field: except ? exceptLabels[field]() : fieldInfo[field].label(),
-              label,
-              edit: () => open(field, except),
-              off: pressAccount(ids, values, except),
-            }),
-          ),
-        );
-      const kept = (values[field] ?? []).map((value) => ({
-        key: `${field}:${value}`,
+    (field): Array<Chip> => {
+      const picked: Chip = {
+        key: field,
         field: fieldInfo[field].label(),
-        label: labels[field](value),
-        edit,
-        off: { [field]: toggleValue(values[field], value) },
-      }));
-      if (!isExcludable(field)) return kept;
+        labels: labelsOf[field](values[field] ?? []),
+        edit: () => open(field),
+        off: { [field]: undefined },
+      };
+      if (!isExcludable(field)) {
+        return [picked];
+      }
       const param = EXCLUDE_KEYS[field];
-      const left = (values[param] ?? []).map((value) => ({
-        key: `${param}:${value}`,
+      const left: Chip = {
+        key: param,
         field: exceptLabels[field](),
-        label: labels[field](value),
+        labels: labelsOf[field](values[param] ?? []),
         edit: () => open(field, true),
-        off: { [param]: toggleValue(values[param], value) },
-      }));
-      return [...kept, ...left];
+        off: { [param]: undefined },
+      };
+      return [picked, left];
     },
   );
   const flagChips = FLAG_FIELDS.filter((flag) => fields.includes(flag) && values[flag]).map(
-    (flag) => ({
+    (flag): Chip => ({
       key: flag,
-      label: flagLabels[flag](),
+      labels: [flagLabels[flag]()],
       edit: () => open(),
       off: { [flag]: undefined },
     }),
   );
-  return [...valueChips, ...flagChips];
+  return [...valueChips.filter((chip) => chip.labels.length > 0), ...flagChips];
 }

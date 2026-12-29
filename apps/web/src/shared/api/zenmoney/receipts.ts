@@ -62,21 +62,30 @@ export async function fetchReceipt(
   const body: unknown = await response.json().catch(() => null);
   // a 500 is not "no such receipt": ZenMoney fails many calls that way, often after ~30 s. The same
   // code may load on the next try, or never
-  if ([400, 404, 422].includes(response.status))
+  if ([400, 404, 422].includes(response.status)) {
     throw new ReceiptUnavailableError("not-found", response.status);
-  if (!response.ok) throw new ReceiptUnavailableError("failed", response.status);
+  }
+  if (!response.ok) {
+    throw new ReceiptUnavailableError("failed", response.status);
+  }
   const parsed = receiptDetailsSchema.safeParse(body);
-  if (!parsed.success) throw new ReceiptUnavailableError("failed");
-  if (parsed.data.items.length === 0) throw new ReceiptUnavailableError("not-found");
+  if (!parsed.success) {
+    throw new ReceiptUnavailableError("failed");
+  }
+  if (parsed.data.items.length === 0) {
+    throw new ReceiptUnavailableError("not-found");
+  }
   return parsed.data;
 }
 
 /** The demo's receipt: a few groceries that add up to the QR's total (`s`). */
 export function demoReceipt(code: string): ReceiptDetails {
   const total = Number(new URLSearchParams(code.split("?").pop() ?? "").get("s"));
-  if (!(total > 0)) throw new ReceiptUnavailableError("not-found");
+  if (!(total > 0)) {
+    throw new ReceiptUnavailableError("not-found");
+  }
   const units = toUnits(total);
-  const lines: [name: string, quantity: number, share: number][] = [
+  const lines: Array<[name: string, quantity: number, share: number]> = [
     ["Milk 3.2%, 1 l", 2, 22],
     ["Rye bread", 1, 9],
     ["Apples, kg", 1.25, 24],

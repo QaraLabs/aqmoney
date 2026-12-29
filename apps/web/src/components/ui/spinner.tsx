@@ -1,6 +1,6 @@
 import { m } from "#/shared/i18n/messages.js";
 import { cn } from "cn";
-import { SpinnerIcon } from "@phosphor-icons/react";
+import { SpinnerIcon } from "#/components/icons.tsx";
 
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
   return (

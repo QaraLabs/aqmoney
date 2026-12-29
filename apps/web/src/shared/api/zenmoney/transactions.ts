@@ -1,15 +1,10 @@
 // Transactions: list and detail reads, saves, soft deletes and restores, and the builder for a new row.
-import {
-  eq,
-  gte,
-  lt,
-  useLiveQuery,
-  type Collection,
-  type InitialQueryBuilder,
-} from "@tanstack/react-db";
+import { eq, gte, lt, useLiveQuery } from "@tanstack/react-db";
+import type { Collection, InitialQueryBuilder } from "@tanstack/react-db";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { fromUnits, type Money } from "#/lib/money";
+import { fromUnits } from "#/lib/money";
+import type { Money } from "#/lib/money";
 
 import { zenmoneyKeys } from "./keys";
 import { recordedOccurrenceChanges } from "./reminders";
@@ -34,9 +29,15 @@ export function transactionsQuery(
   { from, to, includeDeleted = false }: TransactionFilter,
 ) {
   let query = q.from({ t: transactions });
-  if (!includeDeleted) query = query.where(({ t }) => eq(t.deleted, false));
-  if (from !== undefined) query = query.where(({ t }) => gte(t.date, from));
-  if (to !== undefined) query = query.where(({ t }) => lt(t.date, to));
+  if (!includeDeleted) {
+    query = query.where(({ t }) => eq(t.deleted, false));
+  }
+  if (from !== undefined) {
+    query = query.where(({ t }) => gte(t.date, from));
+  }
+  if (to !== undefined) {
+    query = query.where(({ t }) => lt(t.date, to));
+  }
   return query.orderBy(({ t }) => t.date, "desc").orderBy(({ t }) => t.created, "desc");
 }
 
@@ -90,7 +91,7 @@ export function useReceiptDetails(code: string | null) {
 export function useSaveTransaction() {
   const replica = useReplica();
   return useMutation({
-    mutationFn: (rows: Transaction | readonly Transaction[]) =>
+    mutationFn: (rows: Transaction | ReadonlyArray<Transaction>) =>
       replica().save({ transaction: toRows(rows) }),
   });
 }
@@ -128,7 +129,7 @@ export function useSaveTransactionWithPayee() {
 export function useDeleteTransaction() {
   const replica = useReplica();
   return useMutation({
-    mutationFn: (rows: Transaction | readonly Transaction[]) =>
+    mutationFn: (rows: Transaction | ReadonlyArray<Transaction>) =>
       replica().save({
         transaction: toRows(rows).map(deletedTransaction),
       }),
@@ -141,7 +142,7 @@ export const deletedTransaction = (t: Transaction): Transaction => ({ ...t, dele
 export function useRestoreTransaction() {
   const replica = useReplica();
   return useMutation({
-    mutationFn: (rows: Transaction | readonly Transaction[]) =>
+    mutationFn: (rows: Transaction | ReadonlyArray<Transaction>) =>
       replica().save({
         transaction: toRows(rows).map(restoredTransaction),
       }),
@@ -171,7 +172,7 @@ export type TransactionDraft = DraftDetails &
         readonly account: AccountRef;
         readonly amount: Money;
         /** The first tag is the category. */
-        readonly tags?: readonly string[];
+        readonly tags?: ReadonlyArray<string>;
         /** What it cost in another currency (a $100 purchase on a tenge card); `amount` is what the account was charged. */
         readonly original?: Money | null;
       }
@@ -212,9 +213,13 @@ export class InvalidDraftError extends Error {
 }
 
 function amountOn(account: AccountRef, value: Money): number {
-  if (value.units <= 0) throw new InvalidDraftError("amount-not-positive");
+  if (value.units <= 0) {
+    throw new InvalidDraftError("amount-not-positive");
+  }
   // each leg is stored in its account's currency
-  if (value.instrument !== account.instrument) throw new InvalidDraftError("currency-mismatch");
+  if (value.instrument !== account.instrument) {
+    throw new InvalidDraftError("currency-mismatch");
+  }
   return fromUnits(value.units);
 }
 
@@ -242,7 +247,9 @@ export function buildTransaction(
     | "opOutcomeInstrument"
   >;
   if (draft.kind === "debt") {
-    if (draft.account.id === draft.debt.id) throw new InvalidDraftError("same-account");
+    if (draft.account.id === draft.debt.id) {
+      throw new InvalidDraftError("same-account");
+    }
     const value = amountOn(draft.account, draft.amount);
     // The debt account keeps each debt in the currency it was made in (the accounts panel sums a
     // person's debts per currency), so its leg carries the account's currency, not its own.
@@ -263,7 +270,9 @@ export function buildTransaction(
       opOutcomeInstrument: null,
     };
   } else if (draft.kind === "transfer") {
-    if (draft.from.id === draft.to.id) throw new InvalidDraftError("same-account");
+    if (draft.from.id === draft.to.id) {
+      throw new InvalidDraftError("same-account");
+    }
     legs = {
       outcomeAccount: draft.from.id,
       outcomeInstrument: draft.from.instrument,
@@ -280,7 +289,9 @@ export function buildTransaction(
   } else {
     const value = amountOn(draft.account, draft.amount);
     const original = draft.original;
-    if (original && original.units <= 0) throw new InvalidDraftError("amount-not-positive");
+    if (original && original.units <= 0) {
+      throw new InvalidDraftError("amount-not-positive");
+    }
     // the same currency as the account is no original amount at all
     const op = original && original.instrument !== draft.account.instrument ? original : null;
     legs = {

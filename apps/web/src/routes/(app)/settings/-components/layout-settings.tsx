@@ -1,13 +1,9 @@
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { IoChevronDown } from "react-icons/io5";
 import { useSelector } from "@tanstack/react-store";
 import { useId, useState } from "react";
 
-import {
-  useBlockParts,
-  usePanelParts,
-  useSidebarParts,
-  type LayoutParts,
-} from "#/components/layout-parts.ts";
+import { useBlockParts, usePanelParts, useSidebarParts } from "#/components/layout-parts.ts";
+import type { LayoutParts } from "#/components/layout-parts.ts";
 import { ArrangeBlocks } from "#/components/page-blocks.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -53,11 +49,13 @@ const VIEWS = ["standard", "advanced"] as const;
 
 export function LayoutSettings() {
   const wide = useMediaQuery("(min-width: 1280px)");
+  // where the shell has room for the accounts beside a page
+  const besideAccounts = useMediaQuery("(min-width: 1024px)");
   const phone = useMediaQuery("(max-width: 639px)");
   const screens = useScreens();
   const creditPayments = useSelector(includeCreditPayments.atom);
   const everywhere = useSelector(panelEverywhere.atom);
-  const sidebar = useSidebarParts(!wide || !everywhere);
+  const sidebar = useSidebarParts(!besideAccounts);
   const panel = usePanelParts();
   const view = useSelector(transactionsView.atom);
   const viewId = useId();
@@ -73,7 +71,7 @@ export function LayoutSettings() {
             <MenuOrderField />
             {!phone && <PartsField label={m.settings_layout_sidebar()} layout={sidebar} />}
             <PartsField label={m.accounts_title()} layout={panel} />
-            {wide && (
+            {besideAccounts && (
               <Field orientation="horizontal">
                 <FieldContent>
                   <FieldLabel htmlFor="panel-everywhere">
@@ -150,7 +148,9 @@ export function LayoutSettings() {
         <CardContent>
           <FieldGroup className="gap-3">
             {screens.map(({ id, label }) =>
-              id === "transactions" ? null : <PageField key={id} page={id} label={label} />,
+              id === "transactions" || id === "schedule" ? null : (
+                <PageField key={id} page={id} label={label} />
+              ),
             )}
           </FieldGroup>
         </CardContent>
@@ -200,7 +200,7 @@ function PartsField({
             : hidden > 0
               ? m.settings_layout_hidden({ count: hidden })
               : m.settings_layout_all()}
-          <CaretDownIcon data-icon="inline-end" />
+          <IoChevronDown data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
           <DropdownMenuGroup>

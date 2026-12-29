@@ -10,8 +10,10 @@ import type { Tag } from "#/shared/api/zenmoney/tags.ts";
  * and Zerro do, so a category colour is always opaque.
  */
 export function tagColor(packed: number | null): string | undefined {
-  if (packed === null || !Number.isInteger(packed)) return undefined;
-  const rgb = packed & 0xffffff;
+  if (packed === null || !Number.isInteger(packed)) {
+    return undefined;
+  }
+  const rgb = packed & 0xff_ff_ff;
   return `rgb(${(rgb >> 16) & 0xff} ${(rgb >> 8) & 0xff} ${rgb & 0xff})`;
 }
 
@@ -19,17 +21,17 @@ export function tagColor(packed: number | null): string | undefined {
  * The colours a category can be given here, as RGB. They are data written to ZenMoney, not the app's own paint: a
  * mid tone of each hue, so the icon reads on its 16% chip in both themes, as the palette tokens do.
  */
-export const CATEGORY_COLORS: readonly number[] = [
-  0xe57373, 0xf06292, 0xba68c8, 0x9b7fe6, 0x7986cb, 0x4f9ee8, 0x26a8c9, 0x4db6ac, 0x4cc38a,
-  0x8bb04a, 0xe0a13a, 0xf0884f, 0xa1887f, 0x90a4ae,
+export const CATEGORY_COLORS: ReadonlyArray<number> = [
+  0xe5_73_73, 0xf0_62_92, 0xba_68_c8, 0x9b_7f_e6, 0x79_86_cb, 0x4f_9e_e8, 0x26_a8_c9, 0x4d_b6_ac,
+  0x4c_c3_8a, 0x8b_b0_4a, 0xe0_a1_3a, 0xf0_88_4f, 0xa1_88_7f, 0x90_a4_ae,
 ];
 
 /** An RGB colour packed as ZenMoney stores it: opaque ARGB in an unsigned 32-bit integer. */
-export const packTagColor = (rgb: number): number => (0xff000000 | (rgb & 0xffffff)) >>> 0;
+export const packTagColor = (rgb: number): number => (0xff_00_00_00 | (rgb & 0xff_ff_ff)) >>> 0;
 
 /** The RGB of a packed tag colour, or null for none (the top byte is ignored, as in `tagColor`). */
 export const tagRgb = (packed: number | null): number | null =>
-  packed === null || !Number.isInteger(packed) ? null : packed & 0xffffff;
+  packed === null || !Number.isInteger(packed) ? null : packed & 0xff_ff_ff;
 
 /** How many `--category-N` colours styles.css defines for categories without their own. */
 export const CATEGORY_PALETTE_SIZE = 8;
@@ -57,10 +59,10 @@ export function categoryColor(tag: Tag, tagsById: ReadonlyMap<string, Tag>): str
 
 /** A stable 0-based palette slot for an id (FNV-1a). */
 export function paletteIndex(id: string): number {
-  let hash = 0x811c9dc5;
+  let hash = 0x81_1c_9d_c5;
   for (let i = 0; i < id.length; i++) {
     hash ^= id.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
+    hash = Math.imul(hash, 0x01_00_01_93);
   }
   return (hash >>> 0) % CATEGORY_PALETTE_SIZE;
 }

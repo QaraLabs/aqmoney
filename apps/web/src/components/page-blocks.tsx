@@ -1,4 +1,3 @@
-import { cn } from "cn";
 import { Fragment } from "react";
 
 import { ArrangeDialog } from "#/components/arrange-dialog.tsx";
@@ -14,16 +13,13 @@ import { m } from "#/shared/i18n/messages.js";
 /** What a page shows, under the menu that arranges it (`LayoutMenu`). */
 export function BlocksMenu<P extends BlockPage>({
   page,
-  only,
   children,
 }: {
   page: P;
-  /** The blocks on the open tab of a page that has tabs. */
-  only?: readonly BlockId<P>[];
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useOverlay("arrange");
-  const layout = useBlockParts(page, only);
+  const layout = useBlockParts(page);
   return (
     <>
       <LayoutMenu
@@ -69,7 +65,6 @@ export function ArrangeBlocks<P extends BlockPage>({
       open={open}
       onOpenChange={onOpenChange}
       title={m.arrange_page()}
-      description={m.arrange_page_description()}
       items={order.map((id) => ({
         id,
         label: labels[id],
@@ -89,44 +84,35 @@ export function ArrangeBlocks<P extends BlockPage>({
 }
 
 /**
- * The page's blocks in the reader's order, on a grid of thirds. Neighbours whose `beside` spans fill
- * the three columns share a row where there is room, so one pair stands on the columns of the next.
+ * The page's blocks in the reader's order, one under another; one with nothing to show is absent.
+ * The two of a pair share a row in halves where there is room, while they are neighbours.
  */
 export function PageBlocks<P extends BlockPage>({
   page,
   blocks,
-  beside = {},
+  pairs = [],
 }: {
   page: P;
-  blocks: Record<BlockId<P>, React.ReactNode>;
-  beside?: Partial<Record<BlockId<P>, 1 | 2>>;
+  blocks: Partial<Record<BlockId<P>, React.ReactNode>>;
+  pairs?: ReadonlyArray<readonly [BlockId<P>, BlockId<P>]>;
 }) {
   const { visible } = useBlocks(page);
-  const rows: BlockId<P>[][] = [];
-  for (const id of visible) {
-    if (!blocks[id]) continue;
-    const row = rows.at(-1);
-    const previous = row?.length === 1 && row[0] ? beside[row[0]] : undefined;
-    if (row && previous && previous + (beside[id] ?? 0) === 3) row.push(id);
-    else rows.push([id]);
-  }
-  return rows.map((row) => {
-    const [first] = row;
-    if (row.length === 1) return <Fragment key={first}>{first && blocks[first]}</Fragment>;
+  const shown = visible.filter((id) => Boolean(blocks[id]));
+  return shown.map((id, i) => {
+    const paired = (other: BlockId<P> | undefined) =>
+      other !== undefined && pairs.some((pair) => pair.includes(id) && pair.includes(other));
+    if (paired(shown[i - 1])) {
+      return null;
+    }
+    const next = shown[i + 1];
+    if (next === undefined || !paired(next)) {
+      return <Fragment key={id}>{blocks[id]}</Fragment>;
+    }
     return (
-      <div key={first} className="@container">
-        <div className="grid gap-x-12 gap-y-10 @[56rem]:grid-cols-3">
-          {row.map((id) => (
-            <div
-              key={id}
-              className={cn(
-                "flex min-w-0 flex-col *:flex-1",
-                beside[id] === 2 && "@[56rem]:col-span-2",
-              )}
-            >
-              {blocks[id]}
-            </div>
-          ))}
+      <div key={id} className="@container/pair">
+        <div className="grid gap-x-12 gap-y-10 *:min-w-0 @3xl/pair:grid-cols-2">
+          {blocks[id]}
+          {blocks[next]}
         </div>
       </div>
     );

@@ -1,6 +1,7 @@
 import { createAtom } from "@tanstack/react-store";
 
-import { getLocale, setLocale, type Locale } from "#/shared/i18n/runtime.js";
+import { getLocale, setLocale } from "#/shared/i18n/runtime.js";
+import type { Locale } from "#/shared/i18n/runtime.js";
 
 // Paraglide resolves the locale on every message call but announces no change. This atom is the
 // copy React can subscribe to. The root route keys the route tree on it, so a switch re-renders

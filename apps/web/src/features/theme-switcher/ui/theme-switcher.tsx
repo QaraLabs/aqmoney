@@ -1,5 +1,5 @@
 import { useSelector } from "@tanstack/react-store";
-import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
+import { IoDesktop, IoMoon, IoSunny } from "react-icons/io5";
 import { useId } from "react";
 
 import { SegmentedControl } from "#/components/segmented-control.tsx";
@@ -13,10 +13,11 @@ import {
   SelectValue,
 } from "#/components/ui/select.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { changeTheme, themeAtom, themePreferences, type ThemePreference } from "#/lib/theme.ts";
+import { changeTheme, themeAtom, themePreferences } from "#/lib/theme.ts";
+import type { ThemePreference } from "#/lib/theme.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-const icons = { system: MonitorIcon, dark: MoonIcon, light: SunIcon } as const;
+const icons = { system: IoDesktop, dark: IoMoon, light: IoSunny } as const;
 const names = {
   system: () => m.theme_system(),
   dark: () => m.theme_dark(),

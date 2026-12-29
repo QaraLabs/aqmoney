@@ -8,7 +8,7 @@ import type { BreakdownKind } from "#/lib/breakdown.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// Expenses or income (DESIGN.md, Breakdown and Plans): the side a page shows, in its header. One
+// Expenses or income (DESIGN.md, Breakdown): the side a page shows, in its header. One
 // key, `T`, toggles it. The tooltip of the side that is not showing names the key, since that is
 // where a press goes.
 

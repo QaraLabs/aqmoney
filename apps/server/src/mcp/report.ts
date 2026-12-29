@@ -23,11 +23,13 @@ import {
   RawAmount,
   signedAmount,
   Text,
-  type ToolError,
 } from "./arguments.ts";
-import { type Call, kinds } from "./Ledger.ts";
+import type { ToolError } from "./arguments.ts";
+import { kinds } from "./Ledger.ts";
+import type { Call } from "./Ledger.ts";
 import { compare, normalize } from "./text.ts";
-import { type Legs, typeOf } from "./transactions.ts";
+import { typeOf } from "./transactions.ts";
+import type { Legs } from "./transactions.ts";
 
 interface Row {
   readonly rowId: string;
@@ -129,10 +131,14 @@ const monthRows = (
     const roots = new Set<string>();
     const touch = (id: string) => {
       const parent = tags.get(id)?.parent ?? null;
-      if (!tags.has(id)) return;
+      if (!tags.has(id)) {
+        return;
+      }
       const root = parent !== null && tags.has(parent) ? parent : id;
       roots.add(root);
-      if (root !== id) children.set(root, (children.get(root) ?? new Set()).add(id));
+      if (root !== id) {
+        children.set(root, (children.get(root) ?? new Set()).add(id));
+      }
     };
     for (const leaf of leaves.keys()) {
       if (leaf.startsWith(`${section}:`) && leaf !== `${section}:none`) {
@@ -235,8 +241,12 @@ const report = Effect.fnUntraced(function* (
   to: number,
   includeExcludedAccounts = false,
 ) {
-  if (to < from) return yield* fail("to: before from");
-  if (to - from >= 24) return yield* fail("at most 24 months");
+  if (to < from) {
+    return yield* fail("to: before from");
+  }
+  if (to - from >= 24) {
+    return yield* fail("at most 24 months");
+  }
   const { user } = call;
   // Whether month "2026-03" with monthStartDay 25 starts on 25 March, as here, or on 25
   // February is not known (docs/protocol/unknowns.md).
@@ -251,20 +261,22 @@ const report = Effect.fnUntraced(function* (
   const accounts = yield* call.accounts;
   const tags = yield* call.tags;
   const inBalance = new Set(
-    [...accounts.values()]
-      .filter(
-        (account) => (includeExcludedAccounts || account.inBalance) && account.type !== "debt",
-      )
-      .map((account) => account.id),
+    [...accounts.values()].flatMap((account) =>
+      (includeExcludedAccounts || account.inBalance) && account.type !== "debt" ? [account.id] : [],
+    ),
   );
   /** Adds one operation to its row, in the user's currency at the operation's date. */
   const book = Effect.fnUntraced(function* (legs: Legs, date: string, planned: boolean) {
     const period = periods.find((each) => date >= each.from && date < each.to);
-    if (period === undefined) return;
+    if (period === undefined) {
+      return;
+    }
     const [into, from] = [legs.incomeAccount ?? "", legs.outcomeAccount ?? ""];
     // Outside the balance, between accounts in it, or between accounts outside it, nothing
     // changes.
-    if (into === from ? !inBalance.has(into) : inBalance.has(into) === inBalance.has(from)) return;
+    if (into === from ? !inBalance.has(into) : inBalance.has(into) === inBalance.has(from)) {
+      return;
+    }
     const incoming = into === from ? typeOf(legs) === "income" : inBalance.has(into);
     const amount = yield* call.convert(
       incoming ? legs.income : legs.outcome,
@@ -304,10 +316,14 @@ const report = Effect.fnUntraced(function* (
   });
   const [first, last] = [periods[0]?.from ?? "", addDays(periods.at(-1)?.to ?? "", -1)];
   for (const transaction of yield* call.dated(kinds.transaction, first, last)) {
-    if (!transaction.deleted) yield* book(transaction, transaction.date, false);
+    if (!transaction.deleted) {
+      yield* book(transaction, transaction.date, false);
+    }
   }
   for (const marker of yield* call.dated(kinds.reminderMarker, first, last)) {
-    if (marker.state === "planned") yield* book(marker, marker.date, true);
+    if (marker.state === "planned") {
+      yield* book(marker, marker.date, true);
+    }
   }
   const budgets = new Map(
     (yield* call.all(kinds.budget)).map((budget) => [Entities.budgetKey(budget), budget]),
@@ -375,7 +391,9 @@ export const upsertMonthlyReportBudgets = Effect.fnUntraced(function* (call: Cal
   for (const [i, item] of items.entries()) {
     const path = `budgets[${i}]`;
     for (const key of ["month", "categoryId", "isIncome", "budget"] as const) {
-      if (item[key] === undefined) return yield* fail(`${path}.${key}: required`);
+      if (item[key] === undefined) {
+        return yield* fail(`${path}.${key}: required`);
+      }
     }
     const at = yield* month(`${path}.month`, item.month ?? "");
     months.push(at);
@@ -385,7 +403,9 @@ export const upsertMonthlyReportBudgets = Effect.fnUntraced(function* (call: Cal
       return yield* fail(`${path}.categoryId: unknown category ${tag}`);
     }
     const amount = yield* signedAmount(`${path}.budget`, item.budget ?? null);
-    if (amount < 0n) return yield* fail(`${path}.budget: must not be negative`);
+    if (amount < 0n) {
+      return yield* fail(`${path}.budget: must not be negative`);
+    }
     const date = startOf(at, 1);
     const key = `${tag}#${date}`;
     const budget = written.get(key) ??
@@ -402,7 +422,9 @@ export const upsertMonthlyReportBudgets = Effect.fnUntraced(function* (call: Cal
     });
   }
   const [from, to] = [Math.min(...months), Math.max(...months)];
-  if (to - from >= 24) return yield* fail("budgets: months span more than 24 months");
+  if (to - from >= 24) {
+    return yield* fail("budgets: months span more than 24 months");
+  }
   yield* call.push({ budget: [...written.values()] });
   return yield* report(call, from, to);
 });

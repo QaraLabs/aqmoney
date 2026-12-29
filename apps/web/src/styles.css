@@ -96,6 +96,7 @@
   --color-surface-raised: var(--surface-raised);
   --color-surface-high: var(--surface-high);
   --color-selected: var(--selected);
+  --color-segment: var(--segment);
   --color-outline: var(--outline);
   --color-outline-strong: var(--outline-strong);
   --color-faint: var(--on-surface-faint);
@@ -132,27 +133,75 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  /* Radius (DESIGN.md, Shape). The page's panel is 12px. The maia components name
+  /* Radius (DESIGN.md, Shape). The page's panel is 14px. The maia components name
      their control radius `rounded-4xl` (buttons, fields, chips, badges, tabs); stock maia makes
-     that a pill, here it is 6px. Floating layers (menus, popovers, dialogs) are 8px. */
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 6px;
-  --radius-2xl: 8px;
-  --radius-3xl: 8px;
-  --radius-4xl: 6px;
-  --radius-panel: 12px;
+     that a pill, here it is 8px. Floating layers (menus, popovers, dialogs) are 10px. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 10px;
+  --radius-4xl: 8px;
+  --radius-panel: 14px;
 
   /* Fixed sizes from DESIGN.md: list rows, icon chips, the rail, the panel, the detail pane and
      the editor sheet. */
-  --spacing-chip: 24px;
-  --spacing-chip-sm: 20px;
-  --spacing-rail: 72px;
+  --spacing-chip: 40px;
+  --spacing-chip-sm: 28px;
+  --spacing-rail: 70px;
   --spacing-sidebar: 272px;
   --spacing-panel: 340px;
   --spacing-pane: 420px;
   --spacing-sheet: 520px;
+
+  /* Year Wrapped only (DESIGN.md): the next card's ground opens from the player, its bars stand up,
+     the cover's mark unfolds, the price tag swings, and the play button fills with the card's time. */
+  --animate-poster-open: poster-open 700ms cubic-bezier(0.3, 0, 0.1, 1);
+  --animate-poster-rise: poster-rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-poster-unfold: poster-unfold 1100ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-poster-swing: poster-swing 5s ease-in-out infinite alternate;
+  --animate-poster-time: poster-time 9s linear forwards;
+
+  @keyframes poster-open {
+    from {
+      clip-path: circle(0 at 50% 95%);
+    }
+    to {
+      clip-path: circle(125% at 50% 95%);
+    }
+  }
+  @keyframes poster-rise {
+    from {
+      clip-path: inset(100% 0 0 0);
+      transform: translateY(12%);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes poster-unfold {
+    from {
+      opacity: 0;
+      transform: scale(0.3) rotate(-90deg);
+    }
+  }
+  @keyframes poster-swing {
+    from {
+      transform: rotate(4deg);
+    }
+    to {
+      transform: rotate(-1.5deg);
+    }
+  }
+  @keyframes poster-time {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
 }
 
 /* DESIGN.md type styles. Utilities rather than `text-*` theme keys, so `cn()` never mistakes one
@@ -167,9 +216,9 @@
   letter-spacing: -0.03em;
 }
 @utility type-poster {
-  /* Year Wrapped only: one figure or name filling a full-screen card */
-  font-size: clamp(36px, 8vw, 88px);
-  line-height: 1.05;
+  /* Year Wrapped only: the sentence of a full-screen card */
+  font-size: clamp(34px, min(4.9vw, 9dvh), 76px);
+  line-height: 1.02;
   font-weight: var(--tw-font-weight, 600);
   letter-spacing: -0.04em;
 }
@@ -230,8 +279,10 @@
   --surface: #ffffff;
   --surface-raised: #efefed;
   --surface-high: #ffffff;
-  /* The chosen item of a set: the active screen in the rail, a selected row, the pressed segment. */
+  /* The chosen item of a set: the active screen in the rail, a selected row. */
   --selected: #e4e4e0;
+  /* The chosen segment of a track, which stands out of `surface-raised`. */
+  --segment: #ffffff;
   --outline: #e6e6e3;
   --outline-strong: #cfcfcb;
   --on-surface: #111113;
@@ -303,6 +354,7 @@
     --surface-raised: #1b1b1e;
     --surface-high: #232327;
     --selected: #2b2b30;
+    --segment: #2b2b30;
     --outline: #26262a;
     --outline-strong: #3a3a40;
     --on-surface: #ededeb;
@@ -338,7 +390,7 @@
    small, all one step tighter on a phone (below). Set here rather than inline so the phone step
    can change them. `--control-text` is the label size of buttons, toggles and select triggers. */
 @theme {
-  --spacing-row: 48px;
+  --spacing-row: 60px;
   --spacing-row-compact: 40px;
   --spacing-control: 40px;
   --spacing-control-sm: 36px;
@@ -348,11 +400,11 @@
   --control-leading: 22px;
 }
 
-/* The phone step of the scale (DESIGN.md, Layout): rows 52 and 44px,
+/* The phone step of the scale (DESIGN.md, Layout): rows 60 and 44px,
    controls 36 and 32px with 14px labels. Fields keep 16px text, which stops iOS zooming in. */
 @media (width < 40rem) {
   :root {
-    --spacing-row: 52px;
+    --spacing-row: 60px;
     --spacing-row-compact: 44px;
     --spacing-control: 36px;
     --spacing-control-sm: 32px;

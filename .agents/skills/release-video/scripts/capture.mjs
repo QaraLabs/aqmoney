@@ -40,9 +40,11 @@ const page = await context.newPage();
 /** Hides the demo banner, which would date every frame as a demo. */
 const hideDemoBanner = () =>
   page.evaluate(() => {
-    for (const note of document.querySelectorAll('[role="note"]'))
-      if (note.querySelector("button")?.textContent?.includes("Leave the demo"))
+    for (const note of document.querySelectorAll('[role="note"]')) {
+      if (note.querySelector("button")?.textContent?.includes("Leave the demo")) {
         note.style.display = "none";
+      }
+    }
   });
 
 async function beat(name, targets = {}) {
@@ -54,7 +56,9 @@ async function beat(name, targets = {}) {
     // a box given as { x, y, width, height } is kept as is: a point the drive computed
     const box =
       typeof selector === "string" ? await page.locator(selector).first().boundingBox() : selector;
-    if (!box) throw new Error(`beat ${name}: no box for ${key} (${selector})`);
+    if (!box) {
+      throw new Error(`beat ${name}: no box for ${key} (${selector})`);
+    }
     boxes[key] = box;
   }
   await page.screenshot({ path: join(out, "beats", `${name}.png`) });
@@ -71,7 +75,9 @@ async function open(path) {
   if (!started) {
     await page.goto(`${app}/demo?redirect=${encodeURIComponent(path)}`);
     started = true;
-  } else await page.goto(`${app}${path}`);
+  } else {
+    await page.goto(`${app}${path}`);
+  }
   await page.waitForLoadState("networkidle");
   await page.waitForSelector('[data-slot="card"]');
   await hideDemoBanner();

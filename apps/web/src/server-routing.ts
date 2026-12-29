@@ -21,7 +21,9 @@ function withHeaders(
   cacheControl?: string,
 ): Response {
   const headers = new Headers(response.headers);
-  if (cacheControl) headers.set("Cache-Control", cacheControl);
+  if (cacheControl) {
+    headers.set("Cache-Control", cacheControl);
+  }
   for (const [name, value] of Object.entries(securityHeaders)) {
     headers.set(name, value);
   }

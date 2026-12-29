@@ -30,13 +30,13 @@ export async function scrape({ preferences, fromDate, isFirstRun }: Options): Pr
   if (preferences.login !== "alice" || preferences.password !== "secret") {
     throw new InvalidPreferencesError("wrong login or password");
   }
-  if (preferences.startDate !== undefined) throw new Error("startDate must not reach the plugin");
+  if (preferences.startDate !== undefined) {throw new Error("startDate must not reach the plugin");}
   if (!(fromDate instanceof Date) || Number.isNaN(fromDate.getTime())) {
     throw new Error("fromDate must be a Date");
   }
   if (!ZenMoney.getData("session")) {
     const code = await ZenMoney.readLine("Enter the SMS code", { inputType: "number" });
-    if (code !== "1234") throw new TemporaryError("wrong SMS code");
+    if (code !== "1234") {throw new TemporaryError("wrong SMS code");}
     ZenMoney.setData("session", { token: "fake-session", firstRun: isFirstRun });
     ZenMoney.saveData();
     await ZenMoney.alert("Signed in");
@@ -70,7 +70,7 @@ export async function scrape({ preferences, fromDate, isFirstRun }: Options): Pr
         hold: false,
         date: day(2),
         comment: null,
-        movements: [own("op1", "c1", 10000)],
+        movements: [own("op1", "c1", 10_000)],
         merchant: { fullTitle: "Employer LLP", mcc: null, location: null },
       },
       {

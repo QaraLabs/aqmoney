@@ -116,16 +116,15 @@ export const preflight = (
   request: HttpServerRequest.HttpServerRequest,
   methods = "POST",
 ): HttpServerResponse.HttpServerResponse => {
-  const asked = request.headers["access-control-request-headers"];
+  const asked = request.headers["access-control-request-headers"] || undefined;
   return HttpServerResponse.empty({
     status: 204,
     headers: {
       ...allowOrigin,
       "Access-Control-Allow-Methods": methods,
       "Content-Length": "0",
-      ...(asked === undefined || asked === ""
-        ? {}
-        : { Vary: "Access-Control-Request-Headers", "Access-Control-Allow-Headers": asked }),
+      Vary: asked && "Access-Control-Request-Headers",
+      "Access-Control-Allow-Headers": asked,
     },
   });
 };
@@ -139,7 +138,9 @@ const readBody = Effect.fn("zenmoney.readBody")(function* (
   let size = 0;
   yield* Stream.runForEach(request.stream, (chunk) => {
     size += chunk.length;
-    if (size > limit) return Effect.fail(new BodyTooLarge({ limit }));
+    if (size > limit) {
+      return Effect.fail(new BodyTooLarge({ limit }));
+    }
     chunks.push(chunk);
     return Effect.void;
   }).pipe(Effect.catchTag("HttpServerError", () => Effect.fail(new InvalidBody())));
@@ -154,11 +155,15 @@ export const readJsonValue = Effect.fn("zenmoney.readJsonValue")(function* (
   request: HttpServerRequest.HttpServerRequest,
   limit: number,
 ) {
-  const empty: unknown = {};
+  const empty = {};
   const mediaType = (request.headers["content-type"] ?? "").split(";", 1)[0]?.trim().toLowerCase();
-  if (mediaType !== "application/json" && !mediaType?.endsWith("+json")) return empty;
+  if (mediaType !== "application/json" && !mediaType?.endsWith("+json")) {
+    return empty;
+  }
   const text = yield* readBody(request, limit);
-  if (text.trim() === "") return empty;
+  if (text.trim() === "") {
+    return empty;
+  }
   return yield* Effect.try({ try: () => Json.parse(text), catch: () => new InvalidBody() });
 });
 
@@ -181,7 +186,9 @@ export const readForm = Effect.fn("zenmoney.readForm")(function* (
   limit: number,
 ) {
   const mediaType = (request.headers["content-type"] ?? "").split(";", 1)[0]?.trim().toLowerCase();
-  if (mediaType !== "application/x-www-form-urlencoded") return new URLSearchParams();
+  if (mediaType !== "application/x-www-form-urlencoded") {
+    return new URLSearchParams();
+  }
   return new URLSearchParams(yield* readBody(request, limit));
 });
 

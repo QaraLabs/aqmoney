@@ -1,4 +1,4 @@
-import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
+import { IoArrowDown, IoArrowUp } from "react-icons/io5";
 
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -27,9 +27,9 @@ export function ArrangeDialog<T extends string>({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  description: string;
-  items: readonly { id: T; label: string; shown?: boolean }[];
-  onOrderChange: (order: T[]) => void;
+  description?: string;
+  items: ReadonlyArray<{ id: T; label: string; shown?: boolean }>;
+  onOrderChange: (order: Array<T>) => void;
   onShownChange?: (id: T, shown: boolean) => void;
   onReset: () => void;
 }) {
@@ -39,7 +39,7 @@ export function ArrangeDialog<T extends string>({
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         <ul className="flex flex-col gap-1">
           {items.map(({ id, label, shown }, index) => (
@@ -61,7 +61,7 @@ export function ArrangeDialog<T extends string>({
                 focusableWhenDisabled
                 onClick={() => onOrderChange(moved(order, id, -1))}
               >
-                <ArrowUpIcon />
+                <IoArrowUp />
               </Button>
               <Button
                 variant="quiet"
@@ -71,7 +71,7 @@ export function ArrangeDialog<T extends string>({
                 focusableWhenDisabled
                 onClick={() => onOrderChange(moved(order, id, 1))}
               >
-                <ArrowDownIcon />
+                <IoArrowDown />
               </Button>
             </li>
           ))}

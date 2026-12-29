@@ -23,7 +23,8 @@ import { Amount } from "#/components/money/amount.tsx";
 import { formatShortDate } from "#/lib/format-date.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits, type CurrencyInfo } from "#/lib/money.ts";
+import { fromUnits } from "#/lib/money.ts";
+import type { CurrencyInfo } from "#/lib/money.ts";
 import type { BalanceDay } from "#/lib/period-end.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -40,7 +41,7 @@ export function BalancePathChart({
   lowest,
   currency,
 }: {
-  days: readonly BalanceDay[];
+  days: ReadonlyArray<BalanceDay>;
   today: string;
   lowest: BalanceDay | null;
   currency: CurrencyInfo;
@@ -153,7 +154,9 @@ export function BalancePathChart({
         ariaLabel={m.period_end_path()}
         renderTooltipBody={({ points }) => {
           const point = points[0];
-          if (!point) return null;
+          if (!point) {
+            return null;
+          }
           return (
             <ChartTooltip>
               <ChartTooltipTitle>

@@ -11,16 +11,8 @@ import type { DatabaseError } from "../persistence/Database.ts";
 import * as Documents from "../sync/Documents.ts";
 import * as Sync from "../sync/Sync.ts";
 import * as Links from "./Links.ts";
-import {
-  instrumentCodes,
-  type InvalidZenMoneyData,
-  key,
-  mapInstruments,
-  refused,
-  seconds,
-  synced,
-  type SyncedKind,
-} from "./mirror.ts";
+import { instrumentCodes, key, mapInstruments, refused, seconds, synced } from "./mirror.ts";
+import type { InvalidZenMoneyData, SyncedKind } from "./mirror.ts";
 import * as ZenMoneyClient from "./ZenMoneyClient.ts";
 
 /** The account was not imported from ZenMoney, so there is nothing to keep it in step with. */
@@ -120,7 +112,9 @@ const make = Effect.gen(function* () {
   return Synchronizer.of({
     synchronize: Effect.fn("Synchronizer.synchronize")(function* (space, token, dryRun) {
       const link = yield* links.link(space);
-      if (link === undefined) return yield* new NotLinked();
+      if (link === undefined) {
+        return yield* new NotLinked();
+      }
       const pull = yield* client.diff(token, {
         currentClientTimestamp: yield* seconds,
         serverTimestamp: link.cursor,
@@ -153,7 +147,9 @@ const make = Effect.gen(function* () {
           const accounts = new Set(
             [...ours.values()].flatMap(({ id, kind }) => (kind === "account" ? [id] : [])),
           );
-          for (const account of pull.account ?? []) accounts.add(Json.label(account["id"]));
+          for (const account of pull.account ?? []) {
+            accounts.add(Json.label(account["id"]));
+          }
           for (const kind of synced) {
             for (const theirs of pull[kind] ?? []) {
               const id = Json.label(theirs["id"]);
@@ -166,11 +162,15 @@ const make = Effect.gen(function* () {
                 continue;
               }
               // Deleted here: a deletion beats an edit, and it goes to ZenMoney below.
-              if (mine?.object["deleted"] === true) continue;
+              if (mine?.object["deleted"] === true) {
+                continue;
+              }
               const mapped = mapInstruments(theirs, toOurs);
               if (mapped.missing.length > 0 || accountMissing(theirs, accounts)) {
                 report.skipped++;
-                if (kind === "account") accounts.delete(id); // what points at it is skipped too
+                if (kind === "account") {
+                  accounts.delete(id);
+                } // what points at it is skipped too
                 continue;
               }
               // Changed on both sides: the newer wins, the clocks taken as equal.
@@ -244,7 +244,9 @@ const make = Effect.gen(function* () {
           }
           // Objects deleted here that ZenMoney still has; a deleted transaction is handled above.
           for (const [at, row] of inStep) {
-            if (ours.has(at) || gone.has(at) || row.kind === "transaction") continue;
+            if (ours.has(at) || gone.has(at) || row.kind === "transaction") {
+              continue;
+            }
             deletions.push({ object: row.kind, id: row.id });
           }
           report.pushed.deletion = deletions.length;
@@ -272,7 +274,9 @@ const make = Effect.gen(function* () {
                 }
               }
               for (const [at, mine] of ours) {
-                if (gone.has(at) || !after.has(at)) yield* links.clear(space, mine.kind, mine.id);
+                if (gone.has(at) || !after.has(at)) {
+                  yield* links.clear(space, mine.kind, mine.id);
+                }
               }
             }
             yield* links.setLink(space, { cursor: pull.serverTimestamp, zenmoneyUser: user });
@@ -280,7 +284,9 @@ const make = Effect.gen(function* () {
           return { now, report, outgoing, deletions };
         }),
       );
-      if (dryRun) return plan.report;
+      if (dryRun) {
+        return plan.report;
+      }
 
       // What ZenMoney accepted is marked as it goes, so the next run picks up after a failure
       // half-way.

@@ -150,7 +150,9 @@ const make = Effect.gen(function* () {
       .innerJoin(authUsers, eq(authUsers.id, zenUsers.authUserId))
       .where(eq(zenUsers.id, space))
       .pipe(Database.failed("look the main user up"));
-    if (main === undefined) return yield* Effect.die(new Error("The caller has no login"));
+    if (main === undefined) {
+      return yield* Effect.die(new Error("The caller has no login"));
+    }
     const owner = yield* auth.userByEmail(main.email);
     yield* auth.createUser({
       email: input.email,
@@ -161,8 +163,9 @@ const make = Effect.gen(function* () {
     });
     const login = yield* auth.userByEmail(input.email);
     const stored = yield* documents.get(space, "user", String(space));
-    if (stored === undefined)
+    if (stored === undefined) {
       return yield* Effect.die(new Error("The main user has no user object"));
+    }
     const mainUser = yield* decodeUser(Json.parse(stored)).pipe(Effect.orDie);
     const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
     return yield* documents
@@ -173,7 +176,9 @@ const make = Effect.gen(function* () {
             .values({ id: nextUserId, authUserId: login.id, parent: space })
             .returning({ id: zenUsers.id })
             .pipe(Database.failed("create a member"));
-          if (row === undefined) return yield* Effect.die(new Error("The insert returned no row"));
+          if (row === undefined) {
+            return yield* Effect.die(new Error("The insert returned no row"));
+          }
           // The main user's settings, as a new member's own to change; the currency stays theirs.
           const user = yield* encodeUser({
             ...mainUser,

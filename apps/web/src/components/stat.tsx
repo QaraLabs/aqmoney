@@ -1,22 +1,13 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { IoChevronDown, IoChevronForward } from "react-icons/io5";
 import { cn } from "cn";
 
 import { Card, CardContent } from "#/components/ui/card.tsx";
 
 // A headline figure (DESIGN.md, Stat): a label, the value in the headline style, and an optional
-// line or delta under it. Stats that share one surface sit in a `StatGroup` inside one Card,
-// separated by spacing. A screen's own headline figures (the Overview's month) each open what
-// they are made of.
-//
-//   <StatGroup>
-//     <Stat>
-//       <StatLabel>Income</StatLabel>
-//       <StatValue><Amount tone="income" size="title" … /></StatValue>
-//       <StatDetail>4% more than October</StatDetail>
-//     </Stat>
-//   </StatGroup>
+// line or delta under it. A screen's own figures (the Overview's month) stand in a row of
+// `StatCards` and each open what they are made of; the figures beside a chart are `StatRows`.
 //
 //   <StatCards>
 //     <StatCard>
@@ -26,38 +17,9 @@ import { Card, CardContent } from "#/components/ui/card.tsx";
 //     </StatCard>
 //   </StatCards>
 
-// On a phone the stats sit two to a row (`grid`), where one column would stack four stats into a
-// tall strip; a group of three would leave the third alone on its row, so it takes `rows`: one
-// line per stat, the label on the left and the figure on the right. From `sm` columns are 48px apart,
-// as the page's own columns are.
-function StatGroup({
-  className,
-  layout = "grid",
-  ...props
-}: React.ComponentProps<"div"> & { layout?: "grid" | "rows" }) {
-  return (
-    <div
-      data-slot="stat-group"
-      data-layout={layout}
-      className={cn(
-        "group/stat-group grid grid-cols-2 gap-x-4 gap-y-6 data-[layout=rows]:max-sm:grid-cols-1 data-[layout=rows]:max-sm:gap-y-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:gap-x-12 sm:gap-y-8",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 function Stat({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      data-slot="stat"
-      className={cn(
-        "flex min-w-0 flex-col gap-1.5 group-data-[layout=rows]/stat-group:max-sm:flex-row group-data-[layout=rows]/stat-group:max-sm:items-baseline group-data-[layout=rows]/stat-group:max-sm:justify-between group-data-[layout=rows]/stat-group:max-sm:gap-4",
-        className,
-      )}
-      {...props}
-    />
+    <div data-slot="stat" className={cn("flex min-w-0 flex-col gap-1.5", className)} {...props} />
   );
 }
 
@@ -92,40 +54,40 @@ function StatDetail({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-// The smaller figures a value breaks into: one per line, the name on the left and the figure on
-// the right, so the figures share an edge. It sits at the foot of a stat that fills its card, so
-// the facts of cards in one row line up whatever stands over them.
-function StatFacts({ className, ...props }: React.ComponentProps<"dl">) {
-  return (
-    <dl
-      data-slot="stat-facts"
-      className={cn(
-        "mt-auto flex flex-col gap-1 pt-2.5 type-label font-normal text-muted-foreground",
-        className,
-      )}
-      {...props}
-    />
-  );
+// The figures beside a chart (DESIGN.md, Stat): one per line, the name on the left and the amount on
+// the right, all of one size. A swatch in the label makes the line the legend of the chart.
+function StatRows({ className, ...props }: React.ComponentProps<"dl">) {
+  return <dl data-slot="stat-rows" className={cn("flex flex-col gap-3", className)} {...props} />;
 }
 
-function StatFact({ className, ...props }: React.ComponentProps<"div">) {
+function StatRow({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="stat-fact"
-      className={cn("flex items-baseline justify-between gap-4", className)}
+      data-slot="stat-row"
+      className={cn("flex min-w-0 items-center justify-between gap-4", className)}
       {...props}
     />
   );
 }
 
-function StatFactLabel({ className, ...props }: React.ComponentProps<"dt">) {
+function StatRowLabel({ className, ...props }: React.ComponentProps<"dt">) {
   return (
-    <dt data-slot="stat-fact-label" className={cn("min-w-0 truncate", className)} {...props} />
+    <dt
+      data-slot="stat-row-label"
+      className={cn("flex min-w-0 items-center gap-2 type-body text-muted-foreground", className)}
+      {...props}
+    />
   );
 }
 
-function StatFactValue({ className, ...props }: React.ComponentProps<"dd">) {
-  return <dd data-slot="stat-fact-value" className={cn("shrink-0", className)} {...props} />;
+function StatRowValue({ className, ...props }: React.ComponentProps<"dd">) {
+  return (
+    <dd
+      data-slot="stat-row-value"
+      className={cn("shrink-0 type-body tabular-nums", className)}
+      {...props}
+    />
+  );
 }
 
 // A row of a screen's figures, each as wide as it is and 48px from the next; where the row is narrow
@@ -162,7 +124,7 @@ function StatAction({
   className,
   ...props
 }: useRender.ComponentProps<"button"> & { opens: "page" | "detail"; "aria-label": string }) {
-  const Caret = opens === "page" ? CaretRightIcon : CaretDownIcon;
+  const Caret = opens === "page" ? IoChevronForward : IoChevronDown;
   const dataAttributes = { "data-slot": "stat-action", "data-opens": opens };
   return useRender({
     defaultTagName: "button",
@@ -187,15 +149,14 @@ function StatAction({
 }
 
 export {
-  StatGroup,
   Stat,
   StatLabel,
   StatValue,
   StatDetail,
-  StatFacts,
-  StatFact,
-  StatFactLabel,
-  StatFactValue,
+  StatRows,
+  StatRow,
+  StatRowLabel,
+  StatRowValue,
   StatCards,
   StatCard,
   StatAction,

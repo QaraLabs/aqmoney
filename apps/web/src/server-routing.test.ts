@@ -74,8 +74,8 @@ describe("handleWorkerRequest", () => {
     expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
     expect(handleApp).not.toHaveBeenCalled();
     expect(assets.fetch).toHaveBeenCalledTimes(1);
-    const fetched = assets.fetch.mock.calls[0]?.[0];
-    expect(fetched instanceof Request && new URL(fetched.url).pathname).toBe("/app-shell");
+    const fetched = new Request(assets.fetch.mock.calls[0]?.[0] ?? "");
+    expect(new URL(fetched.url).pathname).toBe("/app-shell");
   });
 
   it("routes /, /api/*, and /_shell to the TanStack Start handler with security headers", async () => {

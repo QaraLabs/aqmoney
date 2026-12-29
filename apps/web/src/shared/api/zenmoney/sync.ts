@@ -2,7 +2,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { syncStatusQuery } from "./keys";
-import { IDLE_STATUS, type SyncError, type SyncErrorCode, type SyncStatus } from "./replica";
+import { IDLE_STATUS } from "./replica";
+import type { SyncError, SyncErrorCode, SyncStatus } from "./replica";
 import { sessionFor } from "./session";
 
 export type { SyncError, SyncErrorCode, SyncStatus };

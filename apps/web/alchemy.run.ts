@@ -15,7 +15,7 @@ import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
-import * as Worker from "./worker.config.ts";
+import { worker } from "./worker.config.ts";
 
 const production = "prod";
 
@@ -30,16 +30,16 @@ export default Alchemy.Stack(
     );
 
     const web = yield* Cloudflare.Website.Vite("Web", {
-      main: Worker.main,
-      compatibility: { date: Worker.compatibilityDate, flags: Worker.compatibilityFlags },
+      main: worker.main,
+      compatibility: { date: worker.compatibilityDate, flags: worker.compatibilityFlags },
       assets: {
-        runWorkerFirst: Worker.runWorkerFirst,
+        runWorkerFirst: worker.runWorkerFirst,
         notFoundHandling: "none",
       },
       env: {
         RECEIPT_LIMIT: Cloudflare.RateLimit("RECEIPT_LIMIT", {
-          namespaceId: Worker.receiptLimit.namespaceId,
-          simple: { limit: Worker.receiptLimit.limit, period: Worker.receiptLimit.period },
+          namespaceId: worker.receiptLimit.namespaceId,
+          simple: { limit: worker.receiptLimit.limit, period: worker.receiptLimit.period },
         }),
       },
       ...(stage === production
@@ -60,7 +60,7 @@ export default Alchemy.Stack(
               parent: yield* Cloudflare.Worker.ref("Web", { stage: production }),
               // The preview URL's prefix, which allows only lowercase letters, digits and dashes:
               // a maintainer's own stage is `live_<user>`.
-              alias: stage.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+              alias: stage.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-"),
               message,
             },
           }),

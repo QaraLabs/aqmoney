@@ -14,7 +14,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const KZT = 10543;
+const KZT = 10_543;
 const none = { money: money(0, KZT), rateDate: null };
 const day = (date: string): DayGroup => ({ date, transactions: [], expenses: none, income: none });
 

@@ -17,7 +17,9 @@ export function AccountCurrencies({
   onValueChange: (value: string) => void;
   className?: string;
 }) {
-  if (!option?.currencies) return null;
+  if (!option?.currencies) {
+    return null;
+  }
   return (
     <SegmentedControl
       variant="chip"

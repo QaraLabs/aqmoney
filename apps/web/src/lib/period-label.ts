@@ -3,13 +3,8 @@ import { m } from "#/shared/i18n/messages.js";
 import { formatAxisDate } from "./format-number.ts";
 import { formatMonth } from "./format-date.ts";
 import type { Month, PeriodUnit } from "./month.ts";
-import {
-  formatDateRange,
-  isPreset,
-  type DateRange,
-  type Period,
-  type PeriodPreset,
-} from "./period.ts";
+import { formatDateRange, isPreset } from "./period.ts";
+import type { DateRange, Period, PeriodPreset } from "./period.ts";
 
 // A period's name in the reader's language, as the period picker and the page title say it. Apart
 // from `period.ts`, which stays free of messages.
@@ -58,13 +53,17 @@ const quarterOf = (month: Month) => ({
 
 /** A period named by its first month: "December 2026", "Q4 2026", "2026". */
 export function unitName(month: Month, unit: PeriodUnit, locale: string): string {
-  if (unit === "month") return formatMonth(month, locale);
+  if (unit === "month") {
+    return formatMonth(month, locale);
+  }
   return unit === "quarter" ? m.period_quarter_name(quarterOf(month)) : month.slice(0, 4);
 }
 
 /** `unitName` as a chart's axis writes it: "Dec", "Q4", "2026". */
 export function unitTick(month: Month, unit: PeriodUnit, locale: string): string {
-  if (unit === "month") return formatAxisDate(new Date(`${month}-01T00:00:00Z`), locale, "month");
+  if (unit === "month") {
+    return formatAxisDate(new Date(`${month}-01T00:00:00Z`), locale, "month");
+  }
   return unit === "quarter"
     ? m.period_quarter_short({ quarter: quarterOf(month).quarter })
     : month.slice(0, 4);
@@ -77,7 +76,9 @@ export function unitComparedName(
   withYear: boolean,
 ): string {
   const { quarter, year } = quarterOf(month);
-  if (unit === "year") return m.period_year_vs({ year });
+  if (unit === "year") {
+    return m.period_year_vs({ year });
+  }
   const name = m.period_quarter_vs({ quarter });
   return withYear ? `${name} ${year}` : name;
 }

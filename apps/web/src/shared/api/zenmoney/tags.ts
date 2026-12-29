@@ -4,7 +4,8 @@ import { useMutation } from "@tanstack/react-query";
 
 import { fromUnits, toUnits } from "#/lib/money";
 
-import { referrersOf, rewriteReferences, type Referrers } from "./references";
+import { referrersOf, rewriteReferences } from "./references";
+import type { Referrers } from "./references";
 import { deletionRow } from "./replica";
 import type { Budget, DiffPayload, Tag } from "./schema";
 import { liveResult, toRows, useCollections, useReplica } from "./session";
@@ -23,7 +24,7 @@ export function useTags() {
 export function useSaveTag() {
   const replica = useReplica();
   return useMutation({
-    mutationFn: (rows: Tag | readonly Tag[]) => replica().save({ tag: toRows(rows) }),
+    mutationFn: (rows: Tag | ReadonlyArray<Tag>) => replica().save({ tag: toRows(rows) }),
   });
 }
 
@@ -57,11 +58,11 @@ export function useMergeTag() {
 }
 
 /** The subcategories of a category. */
-export const childrenOf = (tag: Pick<Tag, "id">, tags: readonly Tag[]): Tag[] =>
+export const childrenOf = (tag: Pick<Tag, "id">, tags: ReadonlyArray<Tag>): Array<Tag> =>
   tags.filter((t) => t.parent === tag.id);
 
 /** The category and its subcategories: what deleting it removes. */
-export const deletedWith = (tag: Tag, tags: readonly Tag[]): Tag[] => [
+export const deletedWith = (tag: Tag, tags: ReadonlyArray<Tag>): Array<Tag> => [
   tag,
   ...childrenOf(tag, tags),
 ];
@@ -71,15 +72,22 @@ export const deletedWith = (tag: Tag, tags: readonly Tag[]): Tag[] => [
  * go with it). A category with subcategories hands them to the target, so the target must be top-level: ZenMoney
  * nests one level only.
  */
-export function canMergeInto(source: Tag, target: Tag, tags: readonly Tag[]): boolean {
-  if (target.id === source.id || target.parent === source.id) return false;
+export function canMergeInto(source: Tag, target: Tag, tags: ReadonlyArray<Tag>): boolean {
+  if (target.id === source.id || target.parent === source.id) {
+    return false;
+  }
   return target.parent === null || childrenOf(source, tags).length === 0;
 }
 
-const nonEmpty = (ids: readonly string[]): string[] | null => (ids.length > 0 ? [...ids] : null);
+const nonEmpty = (ids: ReadonlyArray<string>): Array<string> | null =>
+  ids.length > 0 ? [...ids] : null;
 
 /** The save that deletes a category and its subcategories (see `useDeleteTag`). */
-export function planTagDeletion(tag: Tag, tags: readonly Tag[], referrers: Referrers): DiffPayload {
+export function planTagDeletion(
+  tag: Tag,
+  tags: ReadonlyArray<Tag>,
+  referrers: Referrers,
+): DiffPayload {
   const removed = deletedWith(tag, tags);
   const ids = new Set(removed.map((t) => t.id));
   return {
@@ -101,28 +109,33 @@ export function planTagDeletion(tag: Tag, tags: readonly Tag[], referrers: Refer
 export function planTagMerge(
   source: Tag,
   target: Tag,
-  tags: readonly Tag[],
+  tags: ReadonlyArray<Tag>,
   referrers: Referrers,
-  budgets: readonly Budget[],
+  budgets: ReadonlyArray<Budget>,
 ): DiffPayload {
   if (!canMergeInto(source, target, tags)) {
     throw new Error(`Category ${source.id} cannot be merged into ${target.id}`);
   }
   const children = childrenOf(source, tags).map((t) => ({ ...t, parent: target.id }));
-  return {
+  const payload: DiffPayload = {
     ...rewriteReferences(referrers, (row) =>
       row.tag?.includes(source.id)
         ? { tag: [...new Set(row.tag.map((id) => (id === source.id ? target.id : id)))] }
         : undefined,
     ),
-    ...(children.length > 0 ? { tag: children } : {}),
     ...budgetRows(mergedBudgets(source.id, target.id, budgets)),
     deletion: [deletionRow("tag", source.id, source.user)],
   };
+  if (children.length > 0) {
+    payload.tag = children;
+  }
+  return payload;
 }
 
-const budgetRows = (rows: Budget[]): Pick<DiffPayload, "budget"> =>
+const budgetRows = (rows: Array<Budget>): Pick<DiffPayload, "budget"> =>
   rows.length > 0 ? { budget: rows } : {};
+
+const carries = (amount: number, lock: boolean) => amount !== 0 || lock;
 
 /**
  * `target`'s budget rows with `source`'s added, month by month and side by side. A month only `source` budgeted is
@@ -134,15 +147,17 @@ const budgetRows = (rows: Budget[]): Pick<DiffPayload, "budget"> =>
 export function mergedBudgets(
   source: string,
   target: string,
-  budgets: readonly Budget[],
-): Budget[] {
-  const targets = new Map(budgets.filter((b) => b.tag === target).map((b) => [b.date, b]));
-  const out: Budget[] = [];
+  budgets: ReadonlyArray<Budget>,
+): Array<Budget> {
+  const targets = new Map(budgets.flatMap((b) => (b.tag === target ? [[b.date, b]] : [])));
+  const out: Array<Budget> = [];
   for (const from of budgets) {
-    if (from.tag !== source) continue;
-    const carries = (amount: number, lock: boolean) => amount !== 0 || lock;
-    if (!carries(from.outcome, from.outcomeLock) && !carries(from.income, from.incomeLock))
+    if (from.tag !== source) {
       continue;
+    }
+    if (!carries(from.outcome, from.outcomeLock) && !carries(from.income, from.incomeLock)) {
+      continue;
+    }
     const into = targets.get(from.date);
     if (!into) {
       out.push({ ...from, tag: target });

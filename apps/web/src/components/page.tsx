@@ -5,15 +5,15 @@ import { createPortal } from "react-dom";
 // A screen (DESIGN.md, Layout): one soft panel on the app's ground, and in it one column of content
 // that owns the screen's scrolling and its edges. The title, every row of controls, every section
 // and every row's text start on the same left edge and end on the same right one; nothing inside
-// adds a horizontal padding of its own. The column is centred and no wider than `width`, so a line
-// reads at once from its name to its amount. Sections are set apart by space alone.
+// adds a horizontal padding of its own. The column is centred and as wide on every screen, so moving
+// between them moves nothing, and a line reads at once from its name to its amount. Sections are set apart by space alone.
 // Where the shell floats New transaction over the screen it sets `--fab-clearance`, and the page
 // ends that much lower, so the last row scrolls clear of the button.
 //
 //   <Page>
 //     <PageHeader>
-//       <PageHeaderTitle>Savings</PageHeaderTitle>
-//       <PageHeaderControls>…period…</PageHeaderControls>
+//       <PageHeaderTitle>…period…</PageHeaderTitle>
+//       <PageHeaderControls>…Filter…</PageHeaderControls>
 //       <PageHeaderActions>…New…</PageHeaderActions>
 //     </PageHeader>
 //     <PageToolbar>…filters…</PageToolbar>
@@ -26,9 +26,8 @@ import { createPortal } from "react-dom";
 // the page instead of stretching the document.
 
 const widths = {
-  /** A list: names and amounts close enough to read as one line. */
-  list: "[--page-width:56rem]",
-  default: "[--page-width:70rem]",
+  /** Every screen: a chart has room, and a row's name and amount still read as one line. */
+  default: "[--page-width:60rem]",
   /** A table, which uses all there is. */
   full: "[--page-width:100cqw]",
 };
@@ -67,7 +66,9 @@ const PaneSlot = createContext<HTMLElement | null>(null);
 
 function Pane({ className, ...props }: React.ComponentProps<"div">) {
   const slot = use(PaneSlot);
-  if (!slot) return null;
+  if (!slot) {
+    return null;
+  }
   return createPortal(
     <div
       data-slot="pane"
@@ -81,8 +82,8 @@ function Pane({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-// The top of a screen: the title, then the screen's controls (period, a tab switch) and actions
-// (Filter, New) at the row's end. The row is one control tall on every screen, so the title and the
+// The top of a screen: the title, right after it what narrows the screen (Filter, search), and its
+// actions (New) at the row's end. The row is one control tall on every screen, so the title and the
 // controls are at the same y wherever you go; what does not fit wraps under it.
 function PageHeader({ className, ...props }: React.ComponentProps<"header">) {
   return (
@@ -101,25 +102,19 @@ function PageHeaderTitle({ className, ...props }: React.ComponentProps<"h1">) {
   return (
     <h1
       data-slot="page-header-title"
-      className={cn(
-        "mr-auto flex min-h-control min-w-0 items-center type-page text-foreground",
-        className,
-      )}
+      className={cn("flex min-h-control min-w-0 items-center type-page text-foreground", className)}
       {...props}
     />
   );
 }
 
-// Controls that change what the screen shows. On a phone they take the rows under the title, and
-// a control given `max-sm:flex-1` or `max-sm:w-full` at the call site fills its row.
+// Controls that change what the screen shows, beside its title, as they and the period say together
+// what is on it.
 function PageHeaderControls({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="page-header-controls"
-      className={cn(
-        "flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:order-last max-sm:w-full max-sm:justify-start",
-        className,
-      )}
+      className={cn("-ml-2 flex min-w-0 items-center", className)}
       {...props}
     />
   );
@@ -130,7 +125,7 @@ function PageHeaderActions({ className, ...props }: React.ComponentProps<"div">)
   return (
     <div
       data-slot="page-header-actions"
-      className={cn("flex shrink-0 items-center gap-2", className)}
+      className={cn("ml-auto flex shrink-0 items-center gap-2", className)}
       {...props}
     />
   );

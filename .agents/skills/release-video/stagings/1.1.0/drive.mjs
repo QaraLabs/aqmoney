@@ -67,10 +67,11 @@ export default async function drive({ page, beat, open }) {
   // Days map to x through the x axis's tick labels. The y axis has a "0" label too, so take
   // only the labels on the lowest row, and fit the line through the smallest and largest day.
   const labels = await frame.evaluate((el) =>
-    [...el.querySelectorAll("svg text")]
-      .map((t) => ({ text: t.textContent ?? "", box: t.getBoundingClientRect() }))
-      .filter((t) => /^\d+$/.test(t.text))
-      .map((t) => ({ day: Number(t.text), x: t.box.x + t.box.width / 2, y: t.box.y })),
+    [...el.querySelectorAll("svg text")].flatMap((t) => {
+      const text = t.textContent ?? "";
+      const box = t.getBoundingClientRect();
+      return /^\d+$/.test(text) ? { day: Number(text), x: box.x + box.width / 2, y: box.y } : [];
+    }),
   );
   const bottom = Math.max(...labels.map((t) => t.y));
   const ticks = labels.filter((t) => Math.abs(t.y - bottom) < 2).sort((p, q) => p.day - q.day);

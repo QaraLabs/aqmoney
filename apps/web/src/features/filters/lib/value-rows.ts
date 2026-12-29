@@ -1,5 +1,6 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { TYPE_VALUES, type TransactionFilters } from "#/lib/transaction-filters.ts";
+import { TYPE_VALUES } from "#/lib/transaction-filters.ts";
+import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 import { shownAccounts, sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
 
 import { accountLabel, categoryLabel, typeLabel } from "./filter-labels.ts";
@@ -9,9 +10,10 @@ import {
   pressAccount,
   pressCategory,
   toggleValue,
-  type ValueRow,
 } from "./filter-values.ts";
-import { EXCLUDE_KEYS, isExcludable, type ValueField } from "./use-filters.ts";
+import type { ValueRow } from "./filter-values.ts";
+import { EXCLUDE_KEYS, isExcludable } from "./use-filters.ts";
+import type { ValueField } from "./use-filters.ts";
 
 interface Context {
   readonly ledger: Ledger;
@@ -29,17 +31,19 @@ export function valueRows(
   { ledger, filters, exclude }: Context,
   locale: string,
   showArchived: boolean,
-): ValueRow[] {
-  const picked: readonly string[] =
+): Array<ValueRow> {
+  const picked: ReadonlyArray<string> =
     filters[exclude && isExcludable(field) ? EXCLUDE_KEYS[field] : field] ?? [];
   const flat = <T extends string>(
-    options: readonly T[],
+    options: ReadonlyArray<T>,
     labelOf: (value: T) => string,
     unknown: (value: string) => string,
-  ): ValueRow[] => [
-    ...picked
-      .filter((value) => !options.some((option) => option === value))
-      .map((value): ValueRow => ({ value, label: unknown(value), tick: "on" })),
+  ): Array<ValueRow> => [
+    ...picked.flatMap((value): ValueRow | [] =>
+      options.some((option) => option === value)
+        ? []
+        : { value, label: unknown(value), tick: "on" },
+    ),
     ...options.map((value): ValueRow => ({
       value,
       label: labelOf(value),
@@ -53,9 +57,9 @@ export function valueRows(
       const listed = showArchived ? [...ledger.accountsById.values()] : ledger.accounts;
       const known = new Set(listed.map((account) => account.id));
       return [
-        ...picked
-          .filter((id) => !known.has(id))
-          .map((id): ValueRow => ({ value: id, label: accountLabel(id, ledger), tick: "on" })),
+        ...picked.flatMap((id): ValueRow | [] =>
+          known.has(id) ? [] : { value: id, label: accountLabel(id, ledger), tick: "on" },
+        ),
         ...shownAccounts(listed, ledger.joined).map((account): ValueRow => {
           const sides = sidesOf(account, ledger.joined);
           const on = sides.filter((side) => picked.includes(side.id)).length;
@@ -68,11 +72,10 @@ export function valueRows(
       ];
     }
     case "payees": {
-      const name = (value: string) => value;
       return flat(
         ledger.merchants.map((merchant) => merchant.title),
-        name,
-        name,
+        String,
+        String,
       );
     }
     case "categories": {
@@ -114,7 +117,9 @@ export function pressed(
       return { payees: toggleValue(filters.payees, value) };
     case "categories": {
       const tag = ledger.tagsById.get(value);
-      if (tag) return pressCategory(tag, filters, ledger.tags, exclude);
+      if (tag) {
+        return pressCategory(tag, filters, ledger.tags, exclude);
+      }
       const key = exclude ? "excludeCategories" : "categories";
       return { [key]: toggleValue(filters[key], value) };
     }

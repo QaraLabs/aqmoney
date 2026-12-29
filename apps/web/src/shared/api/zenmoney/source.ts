@@ -1,26 +1,22 @@
 // The only seam between the sync engine and where the data comes from: ZenMoney or an AqMoney server, called directly
 // from the browser, or the in-memory demo.
 import { fromUnits, toUnits } from "#/lib/money";
-import {
-  importBackup,
-  membersApi,
-  setupApi,
-  syncZenMoney,
-  type ImportSummary,
-  type MembersApi,
-  type SetupApi,
-  type ZenMoneySyncReport,
+import { importBackup, membersApi, setupApi, syncZenMoney } from "#/shared/api/aqmoney/account.ts";
+import type {
+  ImportSummary,
+  MembersApi,
+  SetupApi,
+  ZenMoneySyncReport,
 } from "#/shared/api/aqmoney/account.ts";
-import { banksApi, type BanksApi } from "#/shared/api/aqmoney/banks.ts";
-import {
-  authorizedFetch,
-  oauthClient,
-  revokeSignIn,
-  type Tokens,
-} from "#/shared/api/aqmoney/oauth.ts";
+import { banksApi } from "#/shared/api/aqmoney/banks.ts";
+import type { BanksApi } from "#/shared/api/aqmoney/banks.ts";
+import { authorizedFetch, oauthClient, revokeSignIn } from "#/shared/api/aqmoney/oauth.ts";
+import type { Tokens } from "#/shared/api/aqmoney/oauth.ts";
 
-import { createDiffClient, type DiffClient, type DiffClientOptions } from "./client";
-import { demoReceipt, fetchReceipt, type ReceiptDetails } from "./receipts";
+import { createDiffClient } from "./client";
+import type { DiffClient, DiffClientOptions } from "./client";
+import { demoReceipt, fetchReceipt } from "./receipts";
+import type { ReceiptDetails } from "./receipts";
 import type { Account, DiffPayload, DiffResponse, Transaction } from "./schema";
 import type { AqMoneySignIn, ServerLink, SignIn, SignInStore } from "./storage";
 
@@ -85,9 +81,14 @@ function diffSource(client: DiffClient): SyncSource {
       // the API wants currentClientTimestamp >= every `changed` sent; the engine may stamp past now (see replica save)
       let clock = now();
       for (const [key, rows] of Object.entries(changes)) {
-        if (key === "deletion" || !rows) continue;
-        for (const row of rows)
-          if (typeof row.changed === "number") clock = Math.max(clock, row.changed);
+        if (key === "deletion" || !rows) {
+          continue;
+        }
+        for (const row of rows) {
+          if (typeof row.changed === "number") {
+            clock = Math.max(clock, row.changed);
+          }
+        }
       }
       return client.diff({ ...changes, currentClientTimestamp: clock, serverTimestamp });
     },
@@ -167,9 +168,15 @@ export function accountBalance(
   let units =
     account.type === "loan" || account.type === "deposit" ? 0 : toUnits(account.startBalance);
   for (const t of transactions) {
-    if (t.deleted) continue;
-    if (t.incomeAccount === account.id) units += toUnits(t.income);
-    if (t.outcomeAccount === account.id) units -= toUnits(t.outcome);
+    if (t.deleted) {
+      continue;
+    }
+    if (t.incomeAccount === account.id) {
+      units += toUnits(t.income);
+    }
+    if (t.outcomeAccount === account.id) {
+      units -= toUnits(t.outcome);
+    }
   }
   return fromUnits(units);
 }
@@ -195,28 +202,35 @@ export function fixtureSource(data: DiffResponse): DataSource {
       for (const t of changes.transaction ?? []) {
         // the legs before and after the change both move a balance
         for (const row of [transactions.get(t.id), t]) {
-          if (row?.incomeAccount) touched.add(row.incomeAccount);
-          if (row?.outcomeAccount) touched.add(row.outcomeAccount);
+          if (row?.incomeAccount) {
+            touched.add(row.incomeAccount);
+          }
+          if (row?.outcomeAccount) {
+            touched.add(row.outcomeAccount);
+          }
         }
         transactions.set(t.id, t);
       }
-      const rebalanced: Account[] = [];
+      const rebalanced: Array<Account> = [];
       for (const id of new Set([...touched, ...pushedAccounts])) {
         const account = accounts.get(id);
-        if (!account) continue;
+        if (!account) {
+          continue;
+        }
         const balance = accountBalance(account, transactions.values());
         // like the server, answer only with what changed
-        if (balance === account.balance && !pushedAccounts.has(id)) continue;
+        if (balance === account.balance && !pushedAccounts.has(id)) {
+          continue;
+        }
         const next = { ...account, balance, changed: serverTimestamp };
         accounts.set(id, next);
         rebalanced.push(next);
       }
-      const answer = structuredClone(changes);
-      return {
-        ...answer,
-        ...(rebalanced.length > 0 ? { account: structuredClone(rebalanced) } : {}),
-        serverTimestamp,
-      };
+      const answer = { ...structuredClone(changes), serverTimestamp };
+      if (rebalanced.length > 0) {
+        answer.account = structuredClone(rebalanced);
+      }
+      return answer;
     },
     receipt: async (code) => demoReceipt(code),
   };

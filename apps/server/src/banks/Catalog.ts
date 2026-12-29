@@ -5,7 +5,8 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
 import * as ServerConfig from "../config.ts";
-import { type Manifest, type Preference, readManifest, readPreferences } from "./manifest.ts";
+import { readManifest, readPreferences } from "./manifest.ts";
+import type { Manifest, Preference } from "./manifest.ts";
 
 /** A bank plugin of the ZenPlugins checkout. */
 export interface Plugin extends Manifest {
@@ -48,7 +49,9 @@ const make = Effect.gen(function* () {
       (yield* read(path.join(directory, "ZenmoneyManifest.xml"))) ?? "",
     );
     // The id names the directory, so one plugin cannot stand in for another.
-    if (manifest === undefined || manifest.id !== name) return undefined;
+    if (manifest === undefined || manifest.id !== name) {
+      return undefined;
+    }
     let entry: string | undefined;
     for (const file of ["index.ts", "index.js"]) {
       const candidate = path.join(directory, file);
@@ -56,10 +59,14 @@ const make = Effect.gen(function* () {
         entry = candidate;
       }
     }
-    if (entry === undefined) return undefined;
+    if (entry === undefined) {
+      return undefined;
+    }
     const form = yield* read(path.join(directory, "preferences.xml"));
     const preferences = form === undefined ? [] : readPreferences(form);
-    if (preferences === undefined) return undefined;
+    if (preferences === undefined) {
+      return undefined;
+    }
     const plugin: Plugin = {
       ...manifest,
       preferences: preferences.length > 0 ? preferences : null,

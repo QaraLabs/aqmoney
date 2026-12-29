@@ -5,6 +5,7 @@ export { TransactionEditorSheet } from "./ui/transaction-editor-sheet.tsx";
 export { CategoryCombobox } from "./ui/category-combobox.tsx";
 export { kindLabel } from "./ui/editor-kind.tsx";
 export { useNewTransaction, useScanReceipt } from "./lib/new-transaction.ts";
+export { useDefaultAccounts } from "./lib/use-default-accounts.ts";
 export { optionsOf } from "./lib/options.ts";
 export {
   crossCurrency,

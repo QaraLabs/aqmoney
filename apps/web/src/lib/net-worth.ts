@@ -1,14 +1,12 @@
 import { monthEnd } from "#/lib/breakdown.ts";
 import { balanceHistory } from "#/lib/ledger.ts";
-import { sumMoney, type Money } from "#/lib/money.ts";
+import { sumMoney } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
 import type { Month } from "#/lib/month.ts";
-import { convertAt, noteOf, type RateNote, type RateTable, type Valued } from "#/lib/rates.ts";
-import {
-  ACCOUNT_GROUPS,
-  accountGroup,
-  type Account,
-  type AccountGroup,
-} from "#/shared/api/zenmoney/accounts.ts";
+import { convertAt, noteOf } from "#/lib/rates.ts";
+import type { RateNote, RateTable, Valued } from "#/lib/rates.ts";
+import { ACCOUNT_GROUPS, accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 export interface NetWorthMonth {
@@ -28,13 +26,13 @@ export interface NetWorthMonth {
  * `end` is the last day read, today or a period's earlier last day: a month running past it is read on it.
  */
 export function netWorthByMonth(
-  accounts: readonly Account[],
-  transactions: readonly Transaction[],
-  months: readonly Month[],
+  accounts: ReadonlyArray<Account>,
+  transactions: ReadonlyArray<Transaction>,
+  months: ReadonlyArray<Month>,
   rates: RateTable,
   end: string,
   startDay: number,
-): NetWorthMonth[] {
+): Array<NetWorthMonth> {
   const dates = months.map((m) => monthEnd(m, end, startDay));
   const history = balanceHistory(accounts, transactions, dates);
   return months.map((month, i) => {
@@ -42,10 +40,12 @@ export function netWorthByMonth(
     const byGroup = new Map<AccountGroup, Money>(
       ACCOUNT_GROUPS.map((g) => [g, { units: 0, instrument: rates.base }]),
     );
-    const used: Valued[] = [];
+    const used: Array<Valued> = [];
     for (const a of accounts) {
       const balance = history.get(a.id)?.[i];
-      if (!balance || balance.units === 0) continue;
+      if (!balance || balance.units === 0) {
+        continue;
+      }
       const valued = convertAt(balance, date, rates);
       used.push(valued);
       const group = accountGroup(a);

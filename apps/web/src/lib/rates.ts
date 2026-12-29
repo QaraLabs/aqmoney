@@ -1,14 +1,8 @@
 import { isoDate } from "./month.ts";
-import {
-  convertAtRate,
-  UnknownInstrumentError,
-  type CurrencyInfo,
-  type InstrumentId,
-  type Money,
-  type Rate,
-} from "./money.ts";
+import { convertAtRate, UnknownInstrumentError } from "./money.ts";
+import type { CurrencyInfo, InstrumentId, Money, Rate } from "./money.ts";
 
-// Exchange rates by date, for screens that value the past (Savings, Analytics trends). ZenMoney keeps only today's
+// Exchange rates by date, for screens that value the past (Net worth, Breakdown). ZenMoney keeps only today's
 // rate per instrument, so historical rates come from a public source of daily rates (`#/shared/api/rates`). This
 // module is the pure part: the table those day sets build, the lookup of the rate for a date, conversion at that
 // rate, and the sampling of a period into chart points.
@@ -41,7 +35,7 @@ export interface RateTable {
   /** The instrument every rate is a price in: the display currency. */
   readonly base: InstrumentId;
   /** Dates that have a historical rate set, ascending. */
-  readonly dates: readonly string[];
+  readonly dates: ReadonlyArray<string>;
   /** Price of one unit of each instrument in `base`, by date. */
   readonly historical: ReadonlyMap<string, ReadonlyMap<InstrumentId, number>>;
   /** ZenMoney's current price in `base` and the date of that rate: today's rate, and the fallback for past days. */
@@ -70,8 +64,8 @@ export function rateCode(instrument: CurrencyInfo): string | null {
  * How many of the source's units one ZenMoney unit is. ZenMoney's BTC counts micro-bitcoin: its apps show µBTC,
  * balances are in µBTC, and its rate is the price of one µBTC. The source quotes whole coins.
  */
-const SOURCE_UNITS: Readonly<Record<string, number>> = { btc: 1e-6 };
-const sourceUnits = (code: string | null) => (code === null ? 1 : (SOURCE_UNITS[code] ?? 1));
+const SOURCE_UNITS = new Map(Object.entries({ btc: 1e-6 }));
+const sourceUnits = (code: string | null) => (code === null ? 1 : (SOURCE_UNITS.get(code) ?? 1));
 
 /**
  * A rate table in `base` from fetched day sets and ZenMoney's instruments (for codes and current rates). Days whose
@@ -97,7 +91,7 @@ export function buildRateTable({
     for (const i of list) {
       // ZenMoney prices are in RUB, so the price in `base` is the ratio of the two. Its date is the older row's, as
       // in `convert`, skipping RUB whose fixed price of 1 does not age.
-      const dated = [i, baseRow].filter((r) => r.rate !== 1).map((r) => r.changed);
+      const dated = [i, baseRow].flatMap((r) => (r.rate !== 1 ? [r.changed] : []));
       const changed = dated.length > 0 ? Math.min(...dated) : i.changed;
       current.set(i.id, {
         rate: i.rate / baseRow.rate,
@@ -110,13 +104,16 @@ export function buildRateTable({
   for (const day of days) {
     const prices = historical.get(day.date) ?? new Map<InstrumentId, number>();
     for (const i of list) {
-      if (i.id === base) continue;
+      if (i.id === base) {
+        continue;
+      }
       const code = rateCode(i);
       const perBase = code === null ? undefined : day.rates.get(code);
       // the source quotes units of the instrument per one base unit; the table keeps the price of one
       // ZenMoney unit, so a µBTC on either side is scaled from the source's whole coin
-      if (perBase !== undefined && perBase > 0 && Number.isFinite(perBase))
+      if (perBase !== undefined && perBase > 0 && Number.isFinite(perBase)) {
         prices.set(i.id, sourceUnits(code) / baseUnits / perBase);
+      }
     }
     historical.set(day.date, prices);
   }
@@ -136,10 +133,14 @@ export function buildRateTable({
  * UnknownInstrumentError when there is no rate.
  */
 export function quoteAt(table: RateTable, instrument: InstrumentId, date: string): RateQuote {
-  if (instrument === table.base) return { rate: 1, rateDate: null, source: "same" };
+  if (instrument === table.base) {
+    return { rate: 1, rateDate: null, source: "same" };
+  }
   if (date >= table.today) {
     const now = table.current.get(instrument);
-    if (!now) throw new UnknownInstrumentError(instrument);
+    if (!now) {
+      throw new UnknownInstrumentError(instrument);
+    }
     return { rate: now.rate, rateDate: now.date, source: "today" };
   }
   const oldest = shiftDate(date, -table.maxAgeDays);
@@ -152,16 +153,24 @@ export function quoteAt(table: RateTable, instrument: InstrumentId, date: string
     if ((table.dates[mid] ?? "") <= date) {
       index = mid;
       low = mid + 1;
-    } else high = mid - 1;
+    } else {
+      high = mid - 1;
+    }
   }
   for (let i = index; i >= 0; i--) {
     const day = table.dates[i] ?? "";
-    if (day < oldest) break;
+    if (day < oldest) {
+      break;
+    }
     const rate = table.historical.get(day)?.get(instrument);
-    if (rate !== undefined) return { rate, rateDate: day, source: "historical" };
+    if (rate !== undefined) {
+      return { rate, rateDate: day, source: "historical" };
+    }
   }
   const fallback = table.current.get(instrument);
-  if (!fallback) throw new UnknownInstrumentError(instrument);
+  if (!fallback) {
+    throw new UnknownInstrumentError(instrument);
+  }
   return { rate: fallback.rate, rateDate: fallback.date, source: "current" };
 }
 
@@ -193,8 +202,9 @@ export function convertAt(value: Money, date: string, table: RateTable): Valued 
  * is the value: the rate the transfer implies is what the user actually got. Otherwise the market rate of `date`.
  */
 export function convertLeg(leg: Money, counter: Money, date: string, table: RateTable): Valued {
-  if (leg.instrument === table.base || counter.instrument !== table.base || leg.units === 0)
+  if (leg.instrument === table.base || counter.instrument !== table.base || leg.units === 0) {
     return convertAt(leg, date, table);
+  }
   return {
     money: { units: Math.sign(leg.units) * Math.abs(counter.units), instrument: table.base },
     source: leg,
@@ -221,9 +231,12 @@ export function noteOf(
   let rateDate: string | null = null;
   let currentRate = false;
   for (const item of items) {
-    if (item.rateDate !== null && (rateDate === null || item.rateDate < rateDate))
+    if (item.rateDate !== null && (rateDate === null || item.rateDate < rateDate)) {
       rateDate = item.rateDate;
-    if ("rateSource" in item ? item.rateSource === "current" : item.currentRate) currentRate = true;
+    }
+    if ("rateSource" in item ? item.rateSource === "current" : item.currentRate) {
+      currentRate = true;
+    }
   }
   return { rateDate, currentRate };
 }
@@ -246,9 +259,11 @@ export function dateOfDay(day: number): string {
 export const shiftDate = (date: string, days: number): string => dateOfDay(dayNumber(date) + days);
 
 /** Every date from `first` to `last`, both inclusive. */
-export function eachDay(first: string, last: string): string[] {
-  const out: string[] = [];
-  for (let d = dayNumber(first), end = dayNumber(last); d <= end; d++) out.push(dateOfDay(d));
+export function eachDay(first: string, last: string): Array<string> {
+  const out: Array<string> = [];
+  for (let d = dayNumber(first), end = dayNumber(last); d <= end; d++) {
+    out.push(dateOfDay(d));
+  }
   return out;
 }
 
@@ -272,12 +287,16 @@ export const sampleStep = (first: string, last: string): number =>
  * Anchoring on the day number (not on the period's start) keeps the same points from one day to the next. At most
  * MAX_SAMPLES + 2 dates: daily up to 60 days, every other day for 3 months, weekly (53 + 2) for a year.
  */
-export function sampleDates(first: string, last: string): string[] {
-  if (last < first) return [];
+export function sampleDates(first: string, last: string): Array<string> {
+  if (last < first) {
+    return [];
+  }
   const step = sampleStep(first, last);
   const start = dayNumber(first);
   const end = dayNumber(last);
   const days = new Set<number>([start, end]);
-  for (let d = Math.ceil(start / step) * step; d <= end; d += step) days.add(d);
+  for (let d = Math.ceil(start / step) * step; d <= end; d += step) {
+    days.add(d);
+  }
   return [...days].sort((a, b) => a - b).map(dateOfDay);
 }

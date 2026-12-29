@@ -4,12 +4,12 @@
 
 export interface SyncItem {
   readonly key: string;
-  /** The value here; undefined when it was never chosen on this device. */
-  read(): unknown;
+  /** The value here, as JSON; undefined when it was never chosen on this device. */
+  read(): string | undefined;
   /** Takes another device's value; one that does not fit this version of the app is ignored. */
   adopt(value: unknown): void;
-  /** What an unchosen setting means, for one that is stored only when it differs (the theme). */
-  readonly fallback?: unknown;
+  /** What an unchosen setting means, as JSON, for one that is stored only when it differs (the theme). */
+  readonly fallback?: string;
   /** Calls `changed` whenever the value here changes; returns the unsubscribe. */
   watch(changed: () => void): () => void;
 }
@@ -24,7 +24,7 @@ export type Base = Record<string, string>;
 /** One round with the server; returns the new base. Throws, changing no base, when the server does. */
 export async function syncItems(
   api: PreferencesApi,
-  items: readonly SyncItem[],
+  items: ReadonlyArray<SyncItem>,
   base: Base,
 ): Promise<Base> {
   const remote = await api.preferences();
@@ -32,26 +32,32 @@ export async function syncItems(
   const push: Base = {};
   for (const item of items) {
     const { key } = item;
-    const value = item.read() ?? (key in base ? item.fallback : undefined);
-    const local = value === undefined ? undefined : JSON.stringify(value);
+    const local = item.read() ?? (key in base ? item.fallback : undefined);
     const theirs = remote[key];
     const changedHere = key in base && local !== base[key];
     if (local !== undefined && (changedHere || theirs === undefined)) {
       push[key] = next[key] = local;
     } else if (theirs !== undefined) {
       // only a value that moved there: adopting the same one again would sync forever
-      if (theirs !== base[key] && theirs !== local) item.adopt(parse(theirs));
+      if (theirs !== base[key] && theirs !== local) {
+        adoptJson(item, theirs);
+      }
       next[key] = theirs;
     }
   }
-  if (Object.keys(push).length > 0) await api.savePreferences(push);
+  if (Object.keys(push).length > 0) {
+    await api.savePreferences(push);
+  }
   return next;
 }
 
-function parse(json: string): unknown {
+function adoptJson(item: SyncItem, json: string): void {
+  let value: unknown;
   try {
-    return JSON.parse(json);
+    value = JSON.parse(json);
   } catch {
-    return undefined;
+    // not written by this app
+    return;
   }
+  item.adopt(value);
 }

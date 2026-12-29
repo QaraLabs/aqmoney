@@ -34,13 +34,17 @@ const internal = (failure: string, detail?: string) =>
 const receipt = Effect.fnUntraced(
   function* (request: HttpServerRequest.HttpServerRequest) {
     // ZenMoney answers its nginx 404 to any other method.
-    if (request.method !== "POST") return ZenMoney.notFound();
+    if (request.method !== "POST") {
+      return ZenMoney.notFound();
+    }
     const authentication = yield* Authentication.Authentication;
     const receipts = yield* Receipts.Receipts;
     // The body is parsed before the token is looked at, as for a diff.
     const { code } = yield* ZenMoney.readJson(request, ZenMoney.smallBody);
     yield* authentication.authenticate(request.headers);
-    if (typeof code !== "string" || code === "") return wrongRequest();
+    if (typeof code !== "string" || code === "") {
+      return wrongRequest();
+    }
     return ZenMoney.json(200, Json.stringify(yield* receipts.byCode(code)));
   },
   Effect.catchTags({
@@ -73,7 +77,9 @@ export const layerRoutes = HttpRouter.add(
   "/parse_qr_code/",
   Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
     const browser = request.headers["origin"] !== undefined;
-    if (request.method === "OPTIONS" && browser) return ZenMoney.preflight(request);
+    if (request.method === "OPTIONS" && browser) {
+      return ZenMoney.preflight(request);
+    }
     const response = yield* receipt(request);
     return browser ? HttpServerResponse.setHeaders(response, ZenMoney.allowOrigin) : response;
   }),

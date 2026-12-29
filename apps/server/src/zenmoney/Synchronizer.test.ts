@@ -7,11 +7,9 @@ import * as Documents from "../sync/Documents.ts";
 import * as Sync from "../sync/Sync.ts";
 import * as Links from "./Links.ts";
 import {
-  type Call,
   layerServer,
   liveTransaction,
   post,
-  type Row,
   signUp,
   space,
   tagId,
@@ -20,6 +18,7 @@ import {
   zenmoneyAccount,
   zenmoneyUser,
 } from "./testing.ts";
+import type { Call } from "./testing.ts";
 
 const kinds = ["account", "tag", "merchant", "reminder", "reminderMarker", "transaction"] as const;
 
@@ -39,19 +38,26 @@ const decodeRequest = Schema.decodeUnknownSync(Schema.fromJsonString(Request));
 /** A stand-in for ZenMoney's diff: keeps what is pushed, answers with what changed since the cursor. */
 const fakeZenMoney = () => {
   let clock = zenmoneyAccount.serverTimestamp;
-  const objects = new Map<string, Row>();
+  const objects = new Map<string, Json.Members>();
   const tombstones: Array<{ object: string; id: string; stamp: number }> = [];
   /** What each request wrote: the pushed objects and "object:id" of the deletions. */
-  const log: Array<{ pushed: Array<Row>; deleted: Array<string> }> = [];
-  const seed = (kind: string, row: Row) => objects.set(`${kind}\0${String(row["id"])}`, row);
-  for (const row of zenmoneyAccount.account) seed("account", row);
-  for (const row of zenmoneyAccount.tag) seed("tag", row);
-  for (const row of zenmoneyAccount.transaction) seed("transaction", row);
+  const log: Array<{ pushed: Array<Json.Members>; deleted: Array<string> }> = [];
+  const seed = (kind: string, row: Json.Members) =>
+    objects.set(`${kind}\0${String(row["id"])}`, row);
+  for (const row of zenmoneyAccount.account) {
+    seed("account", row);
+  }
+  for (const row of zenmoneyAccount.tag) {
+    seed("tag", row);
+  }
+  for (const row of zenmoneyAccount.transaction) {
+    seed("transaction", row);
+  }
 
   const answer = (call: Call): Response => {
     const request = decodeRequest(call.body);
     clock += 1;
-    const entry = { pushed: new Array<Row>(), deleted: new Array<string>() };
+    const entry = { pushed: new Array<Json.Members>(), deleted: new Array<string>() };
     for (const kind of kinds) {
       for (const row of request[kind] ?? []) {
         seed(kind, { ...row, changed: clock });
@@ -64,17 +70,19 @@ const fakeZenMoney = () => {
       tombstones.push({ object, id, stamp: clock });
       entry.deleted.push(`${object}:${id}`);
     }
-    if (entry.pushed.length + entry.deleted.length > 0) log.push(entry);
+    if (entry.pushed.length + entry.deleted.length > 0) {
+      log.push(entry);
+    }
     const cursor = request.serverTimestamp;
     const changed = (kind: string) =>
-      [...objects]
-        .filter(([key, row]) => key.startsWith(`${kind}\0`) && Number(row["changed"]) >= cursor)
-        .map(([, row]) => row);
+      [...objects].flatMap(([key, row]) =>
+        key.startsWith(`${kind}\0`) && Number(row["changed"]) >= cursor ? row : [],
+      );
     return new Response(
       JSON.stringify({
         serverTimestamp: clock,
         instrument: zenmoneyAccount.instrument,
-        ...(cursor === 0 ? { user: zenmoneyAccount.user } : {}),
+        user: cursor === 0 ? zenmoneyAccount.user : undefined,
         ...Object.fromEntries(
           kinds.flatMap((kind) => (changed(kind).length > 0 ? [[kind, changed(kind)]] : [])),
         ),
@@ -94,14 +102,15 @@ const Report = Schema.Struct({
 });
 const decodeReport = Schema.decodeUnknownEffect(Report);
 
+const moved = (counts: { readonly [kind: string]: number }) =>
+  Object.fromEntries(Object.entries(counts).filter(([, count]) => count !== 0));
+
 /** One run; the counts that are not zero. */
 const run = Effect.fnUntraced(function* (token: string, dryRun: boolean) {
   const answer = yield* post("/v1/sync/zenmoney", token, { token: "zenmoney-token", dryRun });
   assert.strictEqual(answer.status, 200);
   const report = yield* decodeReport(answer.json);
   assert.strictEqual(report.dryRun, dryRun);
-  const moved = (counts: { readonly [kind: string]: number }) =>
-    Object.fromEntries(Object.entries(counts).filter(([, count]) => count !== 0));
   return { pulled: moved(report.pulled), pushed: moved(report.pushed), skipped: report.skipped };
 });
 

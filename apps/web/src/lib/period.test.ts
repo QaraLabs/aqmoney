@@ -12,13 +12,11 @@ import {
   resolvePeriod,
   stepPeriod,
   stepRange,
-  type Period,
-  type PeriodPreset,
 } from "./period";
+import type { Period, PeriodPreset } from "./period";
 
 const TODAY = "2026-12-02";
 const day = { today: TODAY, first: null };
-const month = { today: TODAY, first: null, unit: "month" } as const;
 
 describe("presets", () => {
   it("roll back from today by the day: the opening balance is read on the same date back", () => {
@@ -35,24 +33,9 @@ describe("presets", () => {
     expect(resolvePeriod("1m", { today: "2026-03-31", first: null }).from).toBe("2026-03-01");
   });
 
-  it("roll back by whole calendar months, this one included, when counted in months", () => {
-    expect(resolvePeriod("1y", month)).toEqual({ from: "2026-01-01", to: "2026-12-03" });
-    expect(resolvePeriod("3y", month)).toEqual({ from: "2024-01-01", to: "2026-12-03" });
-    expect(resolvePeriod("1m", month).from).toBe("2026-12-01");
-  });
-
-  it("open each month on the user's month start day", () => {
-    // 3 Dec falls in the month that opened on 25 Nov
-    expect(resolvePeriod("3m", { ...month, startDay: 25 }).from).toBe("2026-09-25");
-    expect(resolvePeriod("all", { ...month, first: "2024-05-10", startDay: 25 }).from).toBe(
-      "2024-04-25",
-    );
-  });
-
   it("open YTD on 1 January and take last year whole", () => {
     expect(resolvePeriod("ytd", day)).toEqual({ from: "2026-01-01", to: "2026-12-03" });
     expect(resolvePeriod("last-year", day)).toEqual({ from: "2025-01-01", to: "2026-01-01" });
-    expect(resolvePeriod("last-year", month)).toEqual({ from: "2025-01-01", to: "2026-01-01" });
   });
 
   it("take today or yesterday whole, this month to today, and last month whole", () => {
@@ -68,9 +51,8 @@ describe("presets", () => {
     });
   });
 
-  it("start All on the first date with data, its month by month, else today", () => {
+  it("start All on the first date with data, else today", () => {
     expect(resolvePeriod("all", { ...day, first: "2024-05-10" }).from).toBe("2024-05-10");
-    expect(resolvePeriod("all", { ...month, first: "2024-05-10" }).from).toBe("2024-05-01");
     expect(resolvePeriod("all", day)).toEqual({ from: TODAY, to: "2026-12-03" });
   });
 });
@@ -120,8 +102,8 @@ describe("a month as days", () => {
 
 describe("the URL", () => {
   const schema = z.object(periodSearchSchema);
-  const presets: PeriodPreset[] = ["1m", "3m", "ytd", "1y", "last-year", "all"];
-  const read = (raw: Record<string, unknown>) =>
+  const presets: Array<PeriodPreset> = ["1m", "3m", "ytd", "1y", "last-year", "all"];
+  const read = (raw: Record<string, string>) =>
     periodFromSearch(schema.parse(raw), { presets, fallback: "1y", today: TODAY });
 
   it("reads a preset in any case, so the old 1Y and All links keep their meaning", () => {
@@ -169,11 +151,12 @@ describe("the URL", () => {
   });
 });
 
+// Intl sets thin and no-break spaces; compare them as plain ones
+const label = (from: string, to: string, locale: string) =>
+  formatDateRange({ from, to }, locale).replaceAll(/\s/g, " ");
+
 describe("labels", () => {
   it("write a range with its shared parts once, in the reader's language", () => {
-    // Intl sets thin and no-break spaces; compare them as plain ones
-    const label = (from: string, to: string, locale: string) =>
-      formatDateRange({ from, to }, locale).replace(/\s/g, " ");
     expect(label("2026-01-01", "2026-07-01", "en")).toBe("1 Jan – 30 Jun 2026");
     expect(label("2025-12-12", "2026-07-01", "en")).toBe("12 Dec 2025 – 30 Jun 2026");
     expect(label("2026-12-03", "2026-12-04", "en")).toBe("3 Dec 2026");

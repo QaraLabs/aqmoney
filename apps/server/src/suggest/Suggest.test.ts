@@ -13,7 +13,7 @@ import * as Entities from "../sync/entities.ts";
 import { layerConfig } from "../testing.ts";
 import * as Suggest from "./Suggest.ts";
 
-const space = 1000001;
+const space = 1_000_001;
 
 /** The model over a database of its own. */
 const layerModel = Suggest.layer.pipe(
@@ -152,7 +152,9 @@ describe("Suggest", () => {
           ["qqzzxx", undefined],
           ["", undefined],
         ];
-        for (const [payee, tag] of want) assert.strictEqual(yield* suggested(payee), tag, payee);
+        for (const [payee, tag] of want) {
+          assert.strictEqual(yield* suggested(payee), tag, payee);
+        }
       }),
     ),
   );
@@ -169,7 +171,9 @@ describe("Suggest", () => {
           ["Супермаркет Арзан", "groceries"],
           ["Spotify", undefined],
         ];
-        for (const [payee, tag] of want) assert.strictEqual(yield* suggested(payee), tag, payee);
+        for (const [payee, tag] of want) {
+          assert.strictEqual(yield* suggested(payee), tag, payee);
+        }
       }),
     ),
   );

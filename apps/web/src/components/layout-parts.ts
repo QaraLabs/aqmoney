@@ -1,18 +1,9 @@
 import { useSelector } from "@tanstack/react-store";
 
-import {
-  hiddenParts,
-  pageBlocks,
-  resetPageBlocks,
-  type PartsArea,
-} from "#/lib/device-preferences.ts";
-import {
-  arrange,
-  DEFAULT_HIDDEN,
-  PAGE_BLOCKS,
-  type BlockId,
-  type BlockPage,
-} from "#/lib/layout.ts";
+import { hiddenParts, pageBlocks, resetPageBlocks } from "#/lib/device-preferences.ts";
+import type { PartsArea } from "#/lib/device-preferences.ts";
+import { arrange, PAGE_BLOCKS } from "#/lib/layout.ts";
+import type { BlockId, BlockPage } from "#/lib/layout.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // What the reader can turn off, area by area: the page's blocks, the figures at the top of
@@ -27,7 +18,7 @@ export interface LayoutPart {
 }
 
 export interface LayoutParts {
-  readonly parts: readonly LayoutPart[];
+  readonly parts: ReadonlyArray<LayoutPart>;
   /** Something is hidden or moved, so there is a default to go back to. */
   readonly changed: boolean;
   readonly reset: () => void;
@@ -39,7 +30,7 @@ export function useShown(area: PartsArea): (id: string) => boolean {
   return (id) => !hidden?.includes(id);
 }
 
-const saveArea = (area: PartsArea, hidden: string[]) =>
+const saveArea = (area: PartsArea, hidden: Array<string>) =>
   hiddenParts.set({ ...hiddenParts.atom.get(), [area]: hidden });
 
 function useArea(area: PartsArea, labels: Record<string, string>): LayoutParts {
@@ -61,10 +52,10 @@ export const useSidebarParts = (showAccountsShortcut = true) =>
   useArea("sidebar", {
     ...(showAccountsShortcut && { accounts: m.accounts_title() }),
     transactions: m.nav_transactions(),
-    plan: m.nav_plan(),
-    savings: m.nav_savings(),
+    schedule: m.nav_schedule(),
+    budget: m.nav_budget(),
+    networth: m.nav_networth(),
     analytics: m.nav_breakdown(),
-    trends: m.nav_trends(),
     search: m.shortcut_search(),
   });
 
@@ -78,7 +69,9 @@ export const usePanelParts = () =>
     reserves: m.accounts_group_reserves(),
   });
 
-export const blockLabels: { [P in BlockPage]: () => Record<BlockId<P>, string> } = {
+type BlockLabels = { [P in BlockPage]: () => Record<BlockId<P>, string> };
+
+export const blockLabels: BlockLabels = {
   overview: () => ({
     figures: m.block_figures(),
     spending: m.block_spending_categories(),
@@ -86,10 +79,10 @@ export const blockLabels: { [P in BlockPage]: () => Record<BlockId<P>, string> }
     transactions: m.nav_transactions(),
     coming: m.overview_coming_up(),
   }),
-  plan: () => ({
+  budget: () => ({
     safe: m.plan_safe(),
-    budget: m.plan_budget(),
-    trajectory: m.plan_trajectory_title(),
+    expenses: m.overview_expenses(),
+    income: m.overview_income(),
   }),
   analytics: () => ({
     summary: m.block_total(),
@@ -97,16 +90,13 @@ export const blockLabels: { [P in BlockPage]: () => Record<BlockId<P>, string> }
     changes: m.block_changes(),
     largest: m.block_largest(),
   }),
-  savings: () => ({
-    growth: m.block_savings_total(),
-    accounts: m.block_savings_accounts(),
+  networth: () => ({
+    growth: m.accounts_group_savings(),
     changes: m.block_changes(),
+    accounts: m.block_savings_accounts(),
     movements: m.savings_movements(),
-  }),
-  trends: () => ({
     networth: m.block_net_worth(),
     cashflow: m.analytics_cashflow(),
-    forecast: m.block_forecast(),
     balances: m.block_balance_history(),
     loans: m.accounts_group_loans(),
   }),
@@ -115,29 +105,22 @@ export const blockLabels: { [P in BlockPage]: () => Record<BlockId<P>, string> }
 /** A page's blocks as the reader arranged them. `custom` is false until they change something. */
 export function useBlocks<P extends BlockPage>(page: P) {
   const saved = useSelector(pageBlocks.atom, (all) => all[page]);
-  const all: readonly BlockId<P>[] = PAGE_BLOCKS[page];
-  const off: readonly string[] = DEFAULT_HIDDEN[page] ?? [];
+  const all: ReadonlyArray<BlockId<P>> = PAGE_BLOCKS[page];
   const order = arrange(saved?.order ?? [], all);
-  const hidden = all.filter((id) => (saved?.hidden ?? off).includes(id));
+  const hidden = all.filter((id) => saved?.hidden.includes(id));
   const visible = order.filter((id) => !hidden.includes(id));
-  const custom =
-    all.some((id) => hidden.includes(id) !== off.includes(id)) ||
-    order.some((id, i) => id !== all[i]);
+  const custom = hidden.length > 0 || order.some((id, i) => id !== all[i]);
   return { order, hidden, visible, custom };
 }
 
 /** Saves the order of a page's blocks and which are off. */
-export const saveBlocks = (page: BlockPage, next: { order: string[]; hidden: string[] }) =>
-  pageBlocks.set({ ...pageBlocks.atom.get(), [page]: next });
+export const saveBlocks = (
+  page: BlockPage,
+  next: { order: Array<string>; hidden: Array<string> },
+) => pageBlocks.set({ ...pageBlocks.atom.get(), [page]: next });
 
-/**
- * A page's blocks; Overview's figures one by one. `only` keeps those on the open tab of a page that
- * has tabs.
- */
-export function useBlockParts<P extends BlockPage>(
-  page: P,
-  only?: readonly BlockId<P>[],
-): LayoutParts {
+/** A page's blocks; Overview's figures one by one. */
+export function useBlockParts<P extends BlockPage>(page: P): LayoutParts {
   const { order, hidden, custom } = useBlocks(page);
   const labels: Record<string, string> = blockLabels[page]();
   const figures = useArea("figures", {
@@ -145,30 +128,30 @@ export function useBlockParts<P extends BlockPage>(
     expenses: m.overview_expenses(),
     projected: m.period_end_title(),
   });
-  const parts = order
-    .filter((id) => !only || only.includes(id))
-    .flatMap((id): readonly LayoutPart[] =>
-      id === "figures"
-        ? figures.parts
-        : [
-            {
-              id,
-              label: labels[id] ?? id,
-              shown: !hidden.includes(id),
-              show: (on) =>
-                saveBlocks(page, {
-                  order,
-                  hidden: on ? hidden.filter((h) => h !== id) : [...hidden, id],
-                }),
-            },
-          ],
-    );
+  const parts = order.flatMap((id): ReadonlyArray<LayoutPart> =>
+    id === "figures"
+      ? figures.parts
+      : [
+          {
+            id,
+            label: labels[id] ?? id,
+            shown: !hidden.includes(id),
+            show: (on) =>
+              saveBlocks(page, {
+                order,
+                hidden: on ? hidden.filter((h) => h !== id) : [...hidden, id],
+              }),
+          },
+        ],
+  );
   return {
     parts,
     changed: custom || (page === "overview" && figures.changed),
     reset: () => {
       resetPageBlocks(page);
-      if (page === "overview") figures.reset();
+      if (page === "overview") {
+        figures.reset();
+      }
     },
   };
 }

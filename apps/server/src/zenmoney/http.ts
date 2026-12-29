@@ -16,6 +16,8 @@ import * as Access from "../sync/access.ts";
 import * as Importer from "./Importer.ts";
 import * as Synchronizer from "./Synchronizer.ts";
 
+import type * as Json from "../json/Json.ts";
+
 const Body = Schema.Struct({
   /** The caller's ZenMoney access token. */
   token: Schema.NonEmptyString,
@@ -23,7 +25,7 @@ const Body = Schema.Struct({
 });
 const decodeBody = Schema.decodeUnknownEffect(Body);
 
-const refusal = (status: number, error: string, extra?: object) =>
+const refusal = (status: number, error: string, extra?: Json.Members) =>
   HttpServerResponse.jsonUnsafe({ error, ...extra }, { status });
 
 /** The words of whoever refused, when there are any. */
@@ -66,7 +68,9 @@ const route = <A, R>(
     path,
     Effect.fnUntraced(
       function* (request: HttpServerRequest.HttpServerRequest) {
-        if (request.method !== "POST") return refusal(405, "method_not_allowed");
+        if (request.method !== "POST") {
+          return refusal(405, "method_not_allowed");
+        }
         const authentication = yield* Authentication.Authentication;
         // A copy of a whole ZenMoney account is the main user's to make (sync/access.ts).
         const user = yield* Access.mainSpace(yield* authentication.authenticate(request.headers));

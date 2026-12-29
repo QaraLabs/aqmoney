@@ -1,4 +1,4 @@
-import { XIcon } from "@phosphor-icons/react";
+import { IoClose } from "react-icons/io5";
 import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
@@ -68,7 +68,7 @@ function EditorSheetHeader({
             />
           }
         >
-          <XIcon />
+          <IoClose />
         </TooltipTrigger>
         <TooltipContent>{m.close()}</TooltipContent>
       </Tooltip>

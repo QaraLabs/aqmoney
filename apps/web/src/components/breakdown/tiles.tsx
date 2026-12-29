@@ -4,13 +4,15 @@ import { decorative } from "@tanstack/charts/mark/decorative";
 import { Chart } from "@tanstack/charts/react/tooltip";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
-import { useMemo, useRef } from "react";
+import { createAtom } from "@tanstack/react-store";
+import { useMemo, useState } from "react";
 
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import type { CurrencyInfo } from "#/lib/money.ts";
 import { fromUnits } from "#/lib/money.ts";
 
-import { litBy, type BreakdownItem, type BreakdownSlice, type FocusLink } from "./items.ts";
+import { BREAKDOWN_HEIGHT, litBy } from "./items.ts";
+import type { BreakdownItem, BreakdownSlice, FocusLink } from "./items.ts";
 import { SliceTooltip } from "./slice-tooltip.tsx";
 
 // Tiles (DESIGN.md, Charts): a treemap where a tile's area is its amount, in the line's colour at a
@@ -36,19 +38,19 @@ export function Tiles({
   currency,
   tone,
   onActiveChange,
-  link,
+  onLink,
 }: {
-  items: readonly BreakdownItem[];
+  items: ReadonlyArray<BreakdownItem>;
   label: string;
   currency: CurrencyInfo;
   tone: "income" | "plain";
   onActiveChange: (key: string | null) => void;
-  link: FocusLink;
+  onLink: (focus: FocusLink) => void;
 }) {
   // The split category the list points at, which has no tile of its own to focus: its
   // subcategories then light together. Read by the focus states as they paint, and set before the
   // focus that repaints them.
-  const wholeGroup = useRef<string | null>(null);
+  const [wholeGroup] = useState(() => createAtom<string | null>(null));
   const definition = useMemo(() => {
     const lit = (
       focused: { datum: { data: TileRow | null } },
@@ -56,19 +58,25 @@ export function Tiles({
     ): boolean => {
       const slice = sliceOfNode(node);
       const f = sliceOfNode(focused.datum);
-      if (slice === null || f === null) return false;
-      return wholeGroup.current === null ? litBy(f, slice) : slice.group === wholeGroup.current;
+      if (slice === null || f === null) {
+        return false;
+      }
+      return wholeGroup.get() === null ? litBy(f, slice) : slice.group === wholeGroup.get();
     };
     const root = "\u0000root";
-    const rows: TileRow[] = [{ id: root, parent: null, amount: 0, slice: null }];
+    const rows: Array<TileRow> = [{ id: root, parent: null, amount: 0, slice: null }];
     // the categories alone, each as large as all it holds: tiled with the same paddings, they land
     // exactly where the split categories' inner nodes do, so they frame their subcategories
-    const frames: TileRow[] = [{ id: root, parent: null, amount: 0, slice: null }];
+    const frames: Array<TileRow> = [{ id: root, parent: null, amount: 0, slice: null }];
     const split = new Set<string>();
     for (const item of items) {
-      if (item.total.units <= 0) continue;
+      if (item.total.units <= 0) {
+        continue;
+      }
       const children = item.children.filter((c) => c.total.units > 0);
-      if (children.length > 0) split.add(item.key);
+      if (children.length > 0) {
+        split.add(item.key);
+      }
       // a category that is split is an inner node: its subcategories are the tiles
       rows.push({
         id: item.key,
@@ -76,8 +84,9 @@ export function Tiles({
         amount: children.length > 0 ? 0 : fromUnits(item.total.units),
         slice: item,
       });
-      for (const c of children)
+      for (const c of children) {
         rows.push({ id: c.key, parent: item.key, amount: fromUnits(c.total.units), slice: c });
+      }
       frames.push({
         id: item.key,
         parent: root,
@@ -134,31 +143,31 @@ export function Tiles({
       focusRing: false,
       tooltip: { use: tooltip, portal, anchor: "pointer", placement: ["right", "left", "top"] },
     });
-  }, [items]);
+  }, [items, wholeGroup]);
 
   return (
     <ChartFrame>
       <Chart
         definition={definition}
-        height={300}
+        height={BREAKDOWN_HEIGHT}
         initialWidth={560}
         ariaLabel={label}
         onRender={({ scene, interaction }) => {
-          link.current = (key) => {
+          onLink((key) => {
             const exact = scene.points.find((p) => sliceOfNode(p.datum)?.key === key);
             const sub = scene.points.find((p) => sliceOfNode(p.datum)?.group === key);
-            wholeGroup.current = exact === undefined && sub !== undefined ? key : null;
+            wholeGroup.set(exact === undefined && sub !== undefined ? key : null);
             interaction.setControlledFocus(key === null ? null : (exact ?? sub ?? null), {
               source: "programmatic",
             });
-          };
+          });
         }}
         onFocusChange={(point) =>
           onActiveChange(point ? (sliceOfNode(point.datum)?.key ?? null) : null)
         }
         renderTooltipBody={({ points }) => {
           // a split category the list points at reads as itself, not as its first subcategory
-          const whole = items.find((i) => i.key === wholeGroup.current);
+          const whole = items.find((i) => i.key === wholeGroup.get());
           const slice = whole ?? (points[0] ? sliceOfNode(points[0].datum) : null);
           return slice ? <SliceTooltip slice={slice} currency={currency} tone={tone} /> : null;
         }}

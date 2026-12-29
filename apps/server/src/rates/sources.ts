@@ -26,16 +26,25 @@ const parseDecimal = (text: string): Ratio | undefined => {
   const match = /^([+-])?(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(
     text.trim().replaceAll(",", "."),
   );
-  if (match === null) return undefined;
+  if (match === null) {
+    return undefined;
+  }
   const whole = match[2] ?? "";
   const fraction = match[3] ?? "";
-  if (whole === "" && fraction === "") return undefined;
+  if (whole === "" && fraction === "") {
+    return undefined;
+  }
   const exponent = match[4] === undefined ? 0 : Number(match[4]);
-  if (Math.abs(exponent) > 10_000) return undefined;
+  if (Math.abs(exponent) > 10_000) {
+    return undefined;
+  }
   let numerator = BigInt(whole + fraction);
   let denominator = 10n ** BigInt(fraction.length);
-  if (exponent > 0) numerator *= 10n ** BigInt(exponent);
-  else denominator *= 10n ** BigInt(-exponent);
+  if (exponent > 0) {
+    numerator *= 10n ** BigInt(exponent);
+  } else {
+    denominator *= 10n ** BigInt(-exponent);
+  }
   return { numerator: match[1] === "-" ? -numerator : numerator, denominator };
 };
 
@@ -46,7 +55,9 @@ const parseDecimal = (text: string): Ratio | undefined => {
 const formatRatio = ({ numerator, denominator }: Ratio): string | undefined => {
   const scale = 10n ** 12n;
   const scaled = (2n * numerator * scale + denominator) / (2n * denominator);
-  if (scaled <= 0n) return undefined;
+  if (scaled <= 0n) {
+    return undefined;
+  }
   const text = `${scaled / scale}.${(scaled % scale).toString().padStart(12, "0")}`;
   return text.replace(/0+$/, "").replace(/\.$/, "");
 };
@@ -66,14 +77,20 @@ export const parseBankOfRussia = (body: string): ReadonlyMap<string, string> | u
   for (const [, valute = ""] of body.matchAll(/<Valute(?:\s[^>]*)?>([\s\S]*?)<\/Valute>/g)) {
     const value = parseDecimal(element(valute, "Value"));
     const nominal = parseDecimal(element(valute, "Nominal"));
-    if (value === undefined || nominal === undefined) continue;
-    if (value.numerator <= 0n || nominal.numerator <= 0n) continue;
+    if (value === undefined || nominal === undefined) {
+      continue;
+    }
+    if (value.numerator <= 0n || nominal.numerator <= 0n) {
+      continue;
+    }
     const rate = formatRatio({
       numerator: value.numerator * nominal.denominator,
       denominator: value.denominator * nominal.numerator,
     });
     const code = element(valute, "CharCode").trim().toUpperCase();
-    if (rate !== undefined && code !== "") rates.set(code, rate);
+    if (rate !== undefined && code !== "") {
+      rates.set(code, rate);
+    }
   }
   return rates.size === 0 ? undefined : rates;
 };
@@ -89,14 +106,22 @@ export const parseCurrencyApi = (body: string): ReadonlyMap<string, string> | un
   } catch {
     return undefined;
   }
-  if (!Json.isMembers(document) || !Json.isMembers(document["rub"])) return undefined;
+  if (!Json.isMembers(document) || !Json.isMembers(document["rub"])) {
+    return undefined;
+  }
   const rates = new Map<string, string>();
   for (const [code, value] of Object.entries(document["rub"])) {
-    if (!(value instanceof Json.Num)) continue;
+    if (!Json.isNum(value)) {
+      continue;
+    }
     const perRuble = parseDecimal(value.source);
-    if (perRuble === undefined || perRuble.numerator <= 0n) continue;
+    if (perRuble === undefined || perRuble.numerator <= 0n) {
+      continue;
+    }
     const rate = formatRatio({ numerator: perRuble.denominator, denominator: perRuble.numerator });
-    if (rate !== undefined) rates.set(code.toUpperCase(), rate);
+    if (rate !== undefined) {
+      rates.set(code.toUpperCase(), rate);
+    }
   }
   return rates.size === 0 ? undefined : rates;
 };

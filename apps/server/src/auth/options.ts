@@ -1,11 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { cimd } from "@better-auth/cimd";
-import {
-  getOAuthProviderApi,
-  oauthProvider,
-  type ClientMetadataResourceFetch,
-} from "@better-auth/oauth-provider";
+import { getOAuthProviderApi, oauthProvider } from "@better-auth/oauth-provider";
+import type { ClientMetadataResourceFetch } from "@better-auth/oauth-provider";
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { createAuthEndpoint } from "better-auth/api";
 import { bearer } from "better-auth/plugins/bearer";
@@ -103,8 +100,9 @@ export const authOptions = (settings: {
           } catch (error) {
             // An unknown, expired or revoked token; anything else is a failure of ours. By name:
             // the provider throws the APIError of its own copy of better-call.
-            if (error instanceof Error && error.name === "APIError")
+            if (error instanceof Error && error.name === "APIError") {
               return { userId: null, clientId: null };
+            }
             throw error;
           }
         },

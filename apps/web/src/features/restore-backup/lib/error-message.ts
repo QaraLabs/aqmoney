@@ -17,7 +17,9 @@ export function restoreErrorMessage(error: unknown): string {
     }
   }
   if (error instanceof AqMoneyError) {
-    if (error.status === 401) return m.import_error_signed_out();
+    if (error.status === 401) {
+      return m.import_error_signed_out();
+    }
     switch (error.code) {
       case "account_not_empty":
         return m.restore_error_not_empty();
@@ -34,7 +36,8 @@ export function restoreErrorMessage(error: unknown): string {
   if (
     error instanceof TypeError ||
     (error instanceof DOMException && error.name === "TimeoutError")
-  )
+  ) {
     return m.aqmoney_error_network();
+  }
   return m.auth_error_unknown();
 }

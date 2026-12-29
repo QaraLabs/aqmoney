@@ -12,10 +12,13 @@ describe("bubble packing", () => {
   });
 
   it("never overlaps two circles", () => {
-    for (const a of circles)
-      for (const b of circles)
-        if (a !== b)
+    for (const a of circles) {
+      for (const b of circles) {
+        if (a !== b) {
           expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(a.r + b.r + 2 - 1e-6);
+        }
+      }
+    }
   });
 
   it("spreads wider than tall and is the same every time", () => {
@@ -26,9 +29,10 @@ describe("bubble packing", () => {
 
   it("encloses a group with room to spare around each circle", () => {
     const around = encloseCircles(circles, 3);
-    for (const c of circles)
+    for (const c of circles) {
       expect(Math.hypot(c.x - around.x, c.y - around.y) + c.r + 3).toBeLessThanOrEqual(
         around.r + 1e-6,
       );
+    }
   });
 });

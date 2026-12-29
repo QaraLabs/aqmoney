@@ -240,22 +240,28 @@ const listOf = (value: ReadonlyArray<unknown>, isItem: (item: unknown) => boolea
   value.every((item) => item === null || isItem(item));
 
 const checkType = (spec: Spec, value: unknown, label: string): ValidationError | undefined => {
-  const isNumber = value instanceof Json.Num;
+  const isNumber = Json.isNum(value);
   switch (spec.type) {
     case "number":
       return isNumber ? undefined : wrongType(spec, label);
     case "int":
-      if (!isNumber) return wrongType(spec, label);
+      if (!isNumber) {
+        return wrongType(spec, label);
+      }
       return Json.integer(value) === undefined ? wrongValue(spec.name, label) : undefined;
     case "money":
-      if (!isNumber) return wrongType(spec, label);
+      if (!isNumber) {
+        return wrongType(spec, label);
+      }
       return Option.isNone(Money.parse(value.source)) ? wrongValue(spec.name, label) : undefined;
     case "bool":
       return typeof value === "boolean" ? undefined : wrongType(spec, label);
     case "string":
       return typeof value === "string" ? undefined : wrongType(spec, label);
     case "array": {
-      if (!Array.isArray(value)) return wrongType(spec, label);
+      if (!Array.isArray(value)) {
+        return wrongType(spec, label);
+      }
       if (spec.name === "tag") {
         // probe 335: null items in tag are refused.
         return value.every((item) => typeof item === "string")
@@ -284,18 +290,24 @@ export const validate = (kind: WritableKind, object: Json.Members): ValidationEr
           message: `No value for property "${spec.name}" in object ${label} provided.`,
         });
       }
-      if (spec.typedWhenAbsent) return wrongType(spec, label);
+      if (spec.typedWhenAbsent) {
+        return wrongType(spec, label);
+      }
       continue;
     }
     if (value === null) {
-      if (spec.nullable) continue;
+      if (spec.nullable) {
+        continue;
+      }
       // probe 267
       return new ValidationError({
         message: `Invalid property "${spec.name}" in object ${label}. Value must not be null`,
       });
     }
     const problem = checkType(spec, value, label);
-    if (problem !== undefined) return problem;
+    if (problem !== undefined) {
+      return problem;
+    }
     if (spec.name === "id" && kind !== "user" && typeof value === "string" && !uuid.test(value)) {
       return wrongValue("id", label);
     }
@@ -309,7 +321,9 @@ const dotted = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/;
 /** Whether the text is a calendar date written YYYY-MM-DD. */
 export const isCalendarDate = (date: string): boolean => {
   const match = ymd.exec(date);
-  if (match === null) return false;
+  if (match === null) {
+    return false;
+  }
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
@@ -329,7 +343,9 @@ export const parseDate = (text: string): Option.Option<string> => {
     return isCalendarDate(head) ? Option.some(head) : Option.none();
   }
   const match = dotted.exec(text);
-  if (match === null) return Option.none();
+  if (match === null) {
+    return Option.none();
+  }
   const [, month = "", day = "", year = ""] = match;
   const date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
   return isCalendarDate(date) ? Option.some(date) : Option.none();

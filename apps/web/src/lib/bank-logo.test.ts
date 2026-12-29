@@ -5,7 +5,7 @@ import { bankLogoUrl, namedBankLogo } from "./bank-logo";
 describe("bankLogoUrl", () => {
   it("finds the logo of the institution with a company id", () => {
     expect(bankLogoUrl(4624)).toMatch(/\.svg/);
-    expect(bankLogoUrl(15395)).toMatch(/\.svg/);
+    expect(bankLogoUrl(15_395)).toMatch(/\.svg/);
   });
 
   it("has no logo for an unknown company or an account without one", () => {
@@ -17,12 +17,12 @@ describe("bankLogoUrl", () => {
 describe("namedBankLogo", () => {
   it("finds the Kazakh Freedom logo for a manually named account", () => {
     expect(bankLogoUrl(namedBankLogo("Freedom — Копилка", "deposit"))).toMatch(/\.svg/);
-    expect(namedBankLogo("Freedom — Копилка", "deposit")).toBe(15492);
+    expect(namedBankLogo("Freedom — Копилка", "deposit")).toBe(15_492);
   });
 
   it("recognizes Freedom's deposit product on a deposit account", () => {
-    expect(namedBankLogo('Депозит "Копилка"', "deposit")).toBe(15492);
-    expect(namedBankLogo("Депозит «Копилка»", "deposit")).toBe(15492);
+    expect(namedBankLogo('Депозит "Копилка"', "deposit")).toBe(15_492);
+    expect(namedBankLogo("Депозит «Копилка»", "deposit")).toBe(15_492);
     expect(namedBankLogo('Депозит "Копилка"', "ccard")).toBeNull();
   });
 

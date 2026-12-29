@@ -1,6 +1,8 @@
-import { evaluateAmount, fromUnits, toUnits, type Units } from "#/lib/money.ts";
+import { evaluateAmount, fromUnits, toUnits } from "#/lib/money.ts";
+import type { Units } from "#/lib/money.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import { buildTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { buildTransaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // Setting an account to what it actually holds, in ZenMoney's two ways: an adjustment transaction for the
 // difference, or no transaction, the opening balance taking the difference.

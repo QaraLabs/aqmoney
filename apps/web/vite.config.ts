@@ -5,7 +5,8 @@ import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
-import { defineConfig, lazyPlugins, type Plugin } from "vite-plus";
+import { defineConfig, lazyPlugins } from "vite-plus";
+import type { Plugin } from "vite-plus";
 import { devtools } from "@tanstack/devtools-vite";
 
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -16,7 +17,7 @@ import viteReact from "@vitejs/plugin-react";
 import { z } from "zod";
 import tailwindcss from "@tailwindcss/vite";
 
-import * as Worker from "./worker.config.ts";
+import { worker } from "./worker.config.ts";
 
 const clientOutDir = fileURLToPath(new URL("dist/client/", import.meta.url));
 
@@ -28,7 +29,7 @@ const clientOutDir = fileURLToPath(new URL("dist/client/", import.meta.url));
 // its route components need beyond the entry, and the shell gets a head script that preloads those
 // of the screen this reader will get: the URL's for the app, else connect (`data-boot`, set by
 // `bootScript` in src/lib/boot.ts just before).
-const screenChunks = new Map<string, string[]>();
+const screenChunks = new Map<string, Array<string>>();
 const entryChunks = new Set<string>();
 
 function screenPreloads(): Plugin {
@@ -43,33 +44,48 @@ function screenPreloads(): Plugin {
         ),
       );
       const closure = (file: string, seen = new Set<string>()): Set<string> => {
-        if (seen.has(file)) return seen;
+        if (seen.has(file)) {
+          return seen;
+        }
         seen.add(file);
-        for (const imported of chunks.get(file)?.imports ?? []) closure(imported, seen);
+        for (const imported of chunks.get(file)?.imports ?? []) {
+          closure(imported, seen);
+        }
         return seen;
       };
       const initial = new Set<string>();
-      for (const chunk of chunks.values()) if (chunk.isEntry) closure(chunk.fileName, initial);
-      const byRoute = new Map<string, string[]>();
+      for (const chunk of chunks.values()) {
+        if (chunk.isEntry) {
+          closure(chunk.fileName, initial);
+        }
+      }
+      const byRoute = new Map<string, Array<string>>();
       for (const chunk of chunks.values()) {
         // `(app)/overview/index` or `(app)/route`, from the route component's split chunk
         const route = chunk.facadeModuleId?.match(/\/routes\/(.+)\.tsx\?tsr-split=component$/)?.[1];
-        if (route)
+        if (route) {
           byRoute.set(
             route,
             [...closure(chunk.fileName)].filter((f) => !initial.has(f)),
           );
+        }
       }
       entryChunks.clear();
-      for (const file of initial) entryChunks.add(file);
+      for (const file of initial) {
+        entryChunks.add(file);
+      }
       screenChunks.clear();
       for (const [route, files] of byRoute) {
         const leaf = route.match(/^\((app|auth)\)\/([^/]+)\/index$/);
-        if (!leaf) continue;
+        if (!leaf) {
+          continue;
+        }
         const layout = byRoute.get(`(${leaf[1]})/route`) ?? [];
+        // a section with a layout of its own, as Settings has
+        const section = byRoute.get(`(${leaf[1]})/${leaf[2]}/route`) ?? [];
         // the app's screens by their path, the connect screen by its `data-boot` name
         const key = leaf[1] === "app" ? `/${leaf[2]}` : leaf[2];
-        screenChunks.set(key, [...new Set([...layout, ...files])]);
+        screenChunks.set(key, [...new Set([...layout, ...section, ...files])]);
       }
     },
   };
@@ -169,9 +185,9 @@ function workerPlugin(isPreview: boolean | undefined) {
   if (process.env.ALCHEMY_CLOUDFLARE_VITE_INJECTED === "1") {
     return isPreview
       ? alchemyCloudflare({
-          main: fileURLToPath(new URL(Worker.main, import.meta.url)),
-          compatibilityDate: Worker.compatibilityDate,
-          compatibilityFlags: Worker.compatibilityFlags,
+          main: fileURLToPath(new URL(worker.main, import.meta.url)),
+          compatibilityDate: worker.compatibilityDate,
+          compatibilityFlags: worker.compatibilityFlags,
         })
       : false;
   }
@@ -179,19 +195,19 @@ function workerPlugin(isPreview: boolean | undefined) {
     viteEnvironment: { name: "ssr" },
     config: {
       name: "aqmoney",
-      main: Worker.main,
-      compatibility_date: Worker.compatibilityDate,
-      compatibility_flags: Worker.compatibilityFlags,
+      main: worker.main,
+      compatibility_date: worker.compatibilityDate,
+      compatibility_flags: worker.compatibilityFlags,
       assets: {
         binding: "ASSETS",
-        run_worker_first: Worker.runWorkerFirst,
+        run_worker_first: worker.runWorkerFirst,
         not_found_handling: "none",
       },
       ratelimits: [
         {
           name: "RECEIPT_LIMIT",
-          namespace_id: String(Worker.receiptLimit.namespaceId),
-          simple: { limit: Worker.receiptLimit.limit, period: Worker.receiptLimit.period },
+          namespace_id: String(worker.receiptLimit.namespaceId),
+          simple: { limit: worker.receiptLimit.limit, period: worker.receiptLimit.period },
         },
       ],
     },
@@ -228,8 +244,9 @@ const config = defineConfig(({ isPreview }) => ({
           onSuccess: async ({ html }) => {
             const buildMeta = buildHash ? `<meta name="app-build" content="${buildHash}" />` : "";
             const shell = html
-              .replace(/<link rel="modulepreload" href="\/([^"]+)"[^>]*>/g, (link, file: string) =>
-                entryChunks.has(file) ? link : "",
+              .replaceAll(
+                /<link rel="modulepreload" href="\/([^"]+)"[^>]*>/g,
+                (link, file: string) => (entryChunks.has(file) ? link : ""),
               )
               .replace("</head>", `${buildMeta}${screenPreloadScript()}</head>`);
             await writeFile(`${clientOutDir}index.html`, shell);

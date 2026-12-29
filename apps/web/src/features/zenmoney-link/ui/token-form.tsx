@@ -1,4 +1,4 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
 import { useForm } from "@tanstack/react-form";
 
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
@@ -67,7 +67,7 @@ export function TokenForm({
         </form.Field>
         {failure && (
           <Alert variant="destructive" role="alert">
-            <WarningIcon />
+            <IoWarning />
             <AlertTitle>{failure.title}</AlertTitle>
             <AlertDescription>{failure.message}</AlertDescription>
           </Alert>

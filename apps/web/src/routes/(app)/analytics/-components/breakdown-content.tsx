@@ -1,53 +1,48 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
+import { cn } from "cn";
 import { useMemo, useState } from "react";
 
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
+import { BREAKDOWN_HEIGHT } from "#/components/breakdown/items.ts";
 import { comparedName, comparedPhrase } from "#/components/compare-picker.tsx";
-import { useBlocks } from "#/components/layout-parts.ts";
 import { PageBlocks } from "#/components/page-blocks.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import { RepaymentsMenu } from "#/components/repayments-menu.tsx";
+import { Card, CardContent, CardHeader } from "#/components/ui/card.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
+import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
 import { monthBreakdown } from "#/lib/breakdown.ts";
 import { comparisons, sameDays, TYPICAL_MONTHS } from "#/lib/compare.ts";
 import { includeCreditPayments } from "#/lib/device-preferences.ts";
 import { formatChange } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import {
-  currentMonth,
-  isoDate,
-  shiftMonth,
-  shiftUnit,
-  UNIT_MONTHS,
-  unitRange,
-  unitStart,
-  type Month,
-} from "#/lib/month.ts";
+import { shiftMonth, shiftUnit, UNIT_MONTHS, unitRange, unitStart } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
 import { unitName } from "#/lib/period-label.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { STRIP_PERIODS, stripEnd } from "../-lib/view.ts";
-import { BreakdownLayout, BreakdownSkeleton } from "./breakdown-layout.tsx";
+import { BREAKDOWN_CHARTS, STRIP_PERIODS, stripEnd } from "../-lib/view.ts";
+import { BreakdownSkeleton } from "./breakdown-skeleton.tsx";
+import { CashFlow } from "./cash-flow.tsx";
 import { CategoryTrend } from "./category-trend.tsx";
 import { Largest } from "./largest.tsx";
 import { MonthChanges } from "./month-changes.tsx";
 import { MonthStrip } from "./month-strip.tsx";
-import { ViewMenu } from "./view-menu.tsx";
+import { ChartTabs, GroupingTabs } from "./view-tabs.tsx";
 
 const route = getRouteApi("/(app)/analytics/");
 
 export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instrument }) {
-  const { custom } = useBlocks("analytics");
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const locale = useSelector(localeAtom);
-  const now = currentMonth(ledger.user.monthStartDay);
+  const now = useCurrentMonth(ledger.user.monthStartDay);
   const month = search.month ?? now;
   const unit = search.unit ?? "month";
   // the period's first month, which names it
@@ -58,12 +53,16 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const canIncludePayments = kind === "expense" && !optional;
   const withPayments = canIncludePayments && creditPayments;
   const by = search.by ?? "category";
-  const chart = search.chart ?? "donut";
+  // cash flow has both sides whole. Not with only some categories on show: part of the expenses
+  // against all the income is no flow
+  const whole = !optional && !search.categories?.length && !search.excludeCategories?.length;
+  const chart =
+    search.chart === undefined || (search.chart === "flow" && !whole) ? "donut" : search.chart;
   const [focusedGroup, setFocusedGroup] = useState<string | null>(null);
   const last = stripEnd(month, now, unit);
   const count = STRIP_PERIODS[unit];
   const first = shiftUnit(last, 1 - count, unit);
-  const today = isoDate(new Date());
+  const today = useToday();
   const startDay = ledger.user.monthStartDay;
   const firstMonth = useFirstMonth();
   // what the period is compared with under each base; the page compares with the picked one, if any
@@ -100,7 +99,9 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
 
   const days = compared?.days;
   const data = useMemo(() => {
-    if (!transactions) return null;
+    if (!transactions) {
+      return null;
+    }
     const options = { optional, unit, includeCreditPayments: withPayments };
     const monthsOf = (list: typeof transactions) =>
       Array.from({ length: count }, (_, i) =>
@@ -110,7 +111,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
     return {
       breakdown: monthBreakdown(transactions, month, kind, by, ctx, {
         ...options,
-        largestLimit: 20,
+        largestLimit: 8,
         compare: compared?.ranges ?? [],
       }),
       // whole periods for the strip and the trend chart
@@ -135,7 +136,21 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
     days,
     startDay,
   ]);
-  if (!data) return <BreakdownSkeleton />;
+  // both sides by category, whichever side and grouping the rest of the page is on
+  const flow = useMemo(() => {
+    if (!transactions || chart !== "flow") {
+      return null;
+    }
+    const side = (of: "income" | "expense") =>
+      monthBreakdown(transactions, month, of, "category", ctx, {
+        unit,
+        includeCreditPayments: of === "expense" && creditPayments,
+      });
+    return { income: side("income"), expense: side("expense") };
+  }, [transactions, chart, month, unit, ctx, creditPayments]);
+  if (!data) {
+    return <BreakdownSkeleton />;
+  }
 
   const { breakdown: b } = data;
   const currency = ledger.currencyOf(b.total.instrument);
@@ -158,86 +173,106 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
 
   const blocks = {
     summary: (
-      <CardContent className="grid items-center gap-x-12 gap-y-4 @3xl:grid-cols-2 @[64rem]:grid-cols-[calc((100%_-_6rem)/3)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="type-body text-muted-foreground">{title}</div>
-          <div className="flex flex-wrap items-center gap-3">
-            <ValuedAmount
-              value={b.total}
-              rates={b.rates}
-              currency={currency}
-              tone={tone}
-              size="headline"
-            />
-            {b.change !== null && (
-              <DeltaPill tone={better(b.change) ? "income" : "neutral"}>
-                {formatChange(b.change, locale)}
-              </DeltaPill>
+      <Card className="@container">
+        <CardContent className="grid items-center gap-x-12 gap-y-4 @3xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="flex min-w-0 flex-col gap-2 @3xl:order-last">
+            <div className="type-body text-muted-foreground">{title}</div>
+            <div className="flex flex-wrap items-center gap-3">
+              <ValuedAmount
+                value={b.total}
+                rates={b.rates}
+                currency={currency}
+                tone={tone}
+                size="headline"
+              />
+              {b.change !== null && (
+                <DeltaPill tone={better(b.change) ? "income" : "neutral"}>
+                  {formatChange(b.change, locale)}
+                </DeltaPill>
+              )}
+            </div>
+            {/* what it is compared with; nothing when the ledger does not reach back to it */}
+            {phrase !== undefined && (
+              <div className="type-label font-normal text-muted-foreground">
+                <Amount value={b.previous} currency={currency} tone="muted" size="label" /> {phrase}
+              </div>
             )}
           </div>
-          {/* what it is compared with; nothing when the ledger does not reach back to it */}
-          {phrase !== undefined && (
-            <div className="type-label font-normal text-muted-foreground">
-              <Amount value={b.previous} currency={currency} tone="muted" size="label" /> {phrase}
-            </div>
-          )}
-        </div>
-        <MonthStrip
-          strip={data.months}
-          unit={unit}
-          selected={selected}
-          tone={tone}
-          currency={currency}
-          onPick={show}
-        />
-      </CardContent>
-    ),
-    chart: (
-      <>
-        <CardHeader>
-          <CardTitle className="min-w-0 text-balance">
-            {by === "category"
-              ? m.analytics_by_category_title({ kind: title })
-              : m.analytics_by_payee_title({ kind: title })}
-          </CardTitle>
-          <CardAction>
-            <ViewMenu
-              chart={chart}
-              by={by}
-              unit={unit}
-              creditPayments={canIncludePayments ? creditPayments : undefined}
-              onChartChange={(next) => set({ chart: next === "donut" ? undefined : next })}
-              onGroupingChange={(next) => set({ by: next === "category" ? undefined : next })}
-            />
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-1 flex-col">
-          <BreakdownBlock
-            className="flex-1"
-            breakdown={b}
-            ledger={ledger}
-            title={title}
-            detail={unitName(selected, unit, locale)}
-            chart={chart === "trend" ? "donut" : chart}
-            // as tall as the trend, tiles and bubbles (300px), so switching the chart type moves
-            // nothing
-            donutSize={300}
-            showChange={compared !== undefined}
-            steady
-            replacement={
-              chart === "trend" ? (
-                <CategoryTrend
-                  months={data.months}
-                  since={since}
-                  selected={selected}
-                  focusedGroup={focusedGroup}
-                  ledger={ledger}
-                />
-              ) : undefined
-            }
+          <MonthStrip
+            strip={data.months}
+            unit={unit}
+            selected={selected}
+            tone={tone}
+            currency={currency}
+            onPick={show}
           />
         </CardContent>
-      </>
+      </Card>
+    ),
+    chart: (
+      <Card
+        className="gap-6"
+        role="region"
+        aria-label={
+          chart === "flow"
+            ? m.flow_title()
+            : by === "category"
+              ? m.analytics_by_category_title({ kind: title })
+              : m.analytics_by_payee_title({ kind: title })
+        }
+      >
+        <CardHeader className="flex flex-wrap justify-between">
+          <ChartTabs
+            charts={whole ? BREAKDOWN_CHARTS : BREAKDOWN_CHARTS.filter((c) => c !== "flow")}
+            value={chart}
+            unit={unit}
+            onValueChange={(next) => set({ chart: next === "donut" ? undefined : next })}
+          />
+          {/* on a phone the diagram leaves it out: the row would hold nothing else */}
+          <div
+            className={cn(
+              "flex items-center gap-1 empty:hidden",
+              chart === "flow" ? "max-sm:hidden" : "max-sm:w-full",
+            )}
+          >
+            {chart !== "flow" && (
+              <GroupingTabs
+                value={by}
+                onValueChange={(next) => set({ by: next === "category" ? undefined : next })}
+              />
+            )}
+            {(canIncludePayments || chart === "flow") && <RepaymentsMenu className="ml-auto" />}
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-1 flex-col">
+          {flow ? (
+            <CashFlow {...flow} unit={unit} range={range} filters={filters} ledger={ledger} />
+          ) : (
+            <BreakdownBlock
+              className="flex-1"
+              breakdown={b}
+              ledger={ledger}
+              title={title}
+              detail={unitName(selected, unit, locale)}
+              chart={chart === "tiles" || chart === "bubbles" ? chart : "donut"}
+              donutSize={BREAKDOWN_HEIGHT}
+              showChange={compared !== undefined}
+              steady
+              replacement={
+                chart === "trend" ? (
+                  <CategoryTrend
+                    months={data.months}
+                    since={since}
+                    selected={selected}
+                    focusedGroup={focusedGroup}
+                    ledger={ledger}
+                  />
+                ) : undefined
+              }
+            />
+          )}
+        </CardContent>
+      </Card>
     ),
     changes: compared && (
       <MonthChanges
@@ -250,7 +285,9 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
         onSelectGroup={(key) => {
           const next = focusedGroup === key ? null : key;
           setFocusedGroup(next);
-          if (next !== null && chart !== "trend") set({ chart: "trend" });
+          if (next !== null && chart !== "trend") {
+            set({ chart: "trend" });
+          }
         }}
         ledger={ledger}
       />
@@ -259,10 +296,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
       <Largest
         largest={b.largest}
         transactionsById={byId}
-        count={b.groups.reduce((n, g) => n + g.transactionIds.length, 0)}
-        monthCount={
-          (transactions ?? []).filter((t) => t.date >= range.from && t.date < range.to).length
-        }
+        count={(transactions ?? []).filter((t) => t.date >= range.from && t.date < range.to).length}
         unit={unit}
         range={range}
         filters={filters}
@@ -270,22 +304,5 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
       />
     ),
   };
-  // the wide layout places the cards as designed; a reader's own order is a plain column
-  if (!custom) return <BreakdownLayout {...blocks} />;
-  return (
-    <PageBlocks
-      page="analytics"
-      beside={{ changes: 2, largest: 1 }}
-      blocks={{
-        summary: (
-          <div className="@container">
-            <Card>{blocks.summary}</Card>
-          </div>
-        ),
-        chart: <Card>{blocks.chart}</Card>,
-        changes: blocks.changes,
-        largest: blocks.largest,
-      }}
-    />
-  );
+  return <PageBlocks page="analytics" blocks={blocks} />;
 }

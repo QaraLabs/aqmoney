@@ -22,7 +22,7 @@ export function transactionsCsv(transactions: Iterable<Transaction>, ledger: Led
           toDecimalString(toUnits(amount)),
           ledger.currencyOf(instrument).shortTitle,
         ];
-  const rows: string[][] = [
+  const rows: Array<Array<string>> = [
     [
       m.export_csv_date(),
       m.export_csv_outcome_account(),

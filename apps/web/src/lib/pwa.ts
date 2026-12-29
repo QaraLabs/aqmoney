@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 const RELOAD_STORAGE_KEY = "aqmoney:reloaded-for";
 const UPDATE_CHECK_COOLDOWN_MS = 10_000;
 const UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000;
-const WORKER_VERSION_TIMEOUT_MS = 1_500;
+const WORKER_VERSION_TIMEOUT_MS = 1500;
 const CHUNK_LOAD_ERROR =
   /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i;
 
@@ -44,7 +44,7 @@ let watchedRegistrations = new WeakSet<RegistrationLike>();
 let reloadPage = () => location.reload();
 
 interface InstallPromptEvent extends Event {
-  prompt(): Promise<unknown>;
+  prompt(): Promise<{ readonly outcome: "accepted" | "dismissed" }>;
 }
 
 declare global {
@@ -55,7 +55,7 @@ declare global {
 
 interface WorkerLike {
   readonly state: ServiceWorkerState;
-  postMessage(message: unknown, transfer?: Transferable[]): void;
+  postMessage(message: unknown, transfer?: Array<Transferable>): void;
   addEventListener(type: "statechange", listener: EventListener): void;
 }
 
@@ -63,7 +63,7 @@ interface RegistrationLike {
   readonly waiting: WorkerLike | null;
   readonly installing: WorkerLike | null;
   addEventListener(type: "updatefound", listener: EventListener): void;
-  update(): Promise<unknown>;
+  update(): Promise<ServiceWorkerRegistration | void>;
 }
 
 // The browser offers installing once, as an event the page keeps until the reader asks for it; Chromium
@@ -78,21 +78,24 @@ if (typeof window !== "undefined") {
 }
 
 function currentBuildId(): string | null {
-  if (typeof document === "undefined") return null;
+  if (typeof document === "undefined") {
+    return null;
+  }
   return document.querySelector('meta[name="app-build"]')?.getAttribute("content") || null;
 }
 
 /** True when reloading would not interrupt an open dialog/sheet or an active text input. */
 export function canAutoReload(): boolean {
-  if (typeof document === "undefined") return true;
-  if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return false;
+  if (typeof document === "undefined") {
+    return true;
+  }
+  if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+    return false;
+  }
   const active = document.activeElement;
   if (
-    active instanceof HTMLElement &&
-    (active.tagName === "INPUT" ||
-      active.tagName === "TEXTAREA" ||
-      active.tagName === "SELECT" ||
-      active.isContentEditable)
+    active?.matches("input, textarea, select") ||
+    (active && "isContentEditable" in active && active.isContentEditable)
   ) {
     return false;
   }
@@ -101,7 +104,9 @@ export function canAutoReload(): boolean {
 
 function reloadOnce(key: string, beforeReload?: () => void): boolean {
   try {
-    if (sessionStorage.getItem(RELOAD_STORAGE_KEY) === key) return false;
+    if (sessionStorage.getItem(RELOAD_STORAGE_KEY) === key) {
+      return false;
+    }
     sessionStorage.setItem(RELOAD_STORAGE_KEY, key);
   } catch {
     // Blocked storage: fall back to the manual banner rather than risking a reload loop.
@@ -139,16 +144,22 @@ function askWorkerVersion(worker: WorkerLike): Promise<string | null> {
 async function handleWorkerUpdate(worker: WorkerLike, isWaiting: boolean) {
   const swVersion = await askWorkerVersion(worker);
   // The worker may have taken control while answering. The controllerchange handler owns it then.
-  if (isWaiting && worker.state !== "installed") return;
+  if (isWaiting && worker.state !== "installed") {
+    return;
+  }
 
   const build = currentBuildId();
   if (swVersion && build && swVersion === build) {
     // Already running this build (e.g. network-first navigation just loaded it): let a waiting
     // worker take over silently without reloading.
-    if (isWaiting) worker.postMessage("skip-waiting");
+    if (isWaiting) {
+      worker.postMessage("skip-waiting");
+    }
     return;
   }
-  if (!swVersion && !hadControllerAtStart) return;
+  if (!swVersion && !hadControllerAtStart) {
+    return;
+  }
 
   if (isWaiting) {
     waiting = worker;
@@ -168,20 +179,28 @@ async function handleWorkerUpdate(worker: WorkerLike, isWaiting: boolean) {
     reloadPage();
     return;
   }
-  if (canAutoReload() && reloadOnce(updateKey)) return;
+  if (canAutoReload() && reloadOnce(updateKey)) {
+    return;
+  }
   updateReady.set(true);
 }
 
 function checkForUpdate(force = false) {
-  if (!activeRegistration || !navigator.onLine) return;
+  if (!activeRegistration || !navigator.onLine) {
+    return;
+  }
   const now = Date.now();
-  if (!force && now - lastUpdateCheck < UPDATE_CHECK_COOLDOWN_MS) return;
+  if (!force && now - lastUpdateCheck < UPDATE_CHECK_COOLDOWN_MS) {
+    return;
+  }
   lastUpdateCheck = now;
   void activeRegistration.update().catch(() => {});
 }
 
 function attachGlobalWatchers() {
-  if (watcherAbort || typeof window === "undefined") return;
+  if (watcherAbort || typeof window === "undefined") {
+    return;
+  }
   watcherAbort = new AbortController();
   const { signal } = watcherAbort;
 
@@ -189,21 +208,27 @@ function attachGlobalWatchers() {
   window.addEventListener(
     "vite:preloadError",
     (event) => {
-      if (!navigator.onLine) return;
+      if (!navigator.onLine) {
+        return;
+      }
       const key = `preload:${currentBuildId() ?? "unknown"}`;
       reloadOnce(key, () => event.preventDefault());
     },
     { signal },
   );
 
-  if (!("serviceWorker" in navigator)) return;
+  if (!("serviceWorker" in navigator)) {
+    return;
+  }
   hadControllerAtStart = Boolean(navigator.serviceWorker.controller);
 
   navigator.serviceWorker.addEventListener(
     "controllerchange",
     () => {
       const controller = navigator.serviceWorker.controller;
-      if (!controller) return;
+      if (!controller) {
+        return;
+      }
       void handleWorkerUpdate(controller, false);
     },
     { signal },
@@ -214,13 +239,17 @@ function attachGlobalWatchers() {
   document.addEventListener(
     "visibilitychange",
     () => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible") {
+        return;
+      }
       if (updateReady.get() && canAutoReload()) {
         if (waiting?.state === "installed") {
           applyUpdate();
           return;
         }
-        if (pendingVersion && reloadOnce(pendingVersion)) return;
+        if (pendingVersion && reloadOnce(pendingVersion)) {
+          return;
+        }
       }
       checkForUpdate();
     },
@@ -231,33 +260,41 @@ function attachGlobalWatchers() {
   window.addEventListener(
     "pageshow",
     (event) => {
-      if (event.persisted) checkForUpdate(true);
+      if (event.persisted) {
+        checkForUpdate(true);
+      }
     },
     { signal },
   );
   updateTimer = setInterval(() => {
-    if (document.visibilityState === "visible") checkForUpdate();
+    if (document.visibilityState === "visible") {
+      checkForUpdate();
+    }
   }, UPDATE_CHECK_INTERVAL_MS);
 }
 
-function watchRegistration(registration: RegistrationLike) {
-  activeRegistration = registration;
-  if (watchedRegistrations.has(registration)) return;
-  watchedRegistrations.add(registration);
-
-  const watchInstalling = (worker: WorkerLike | null) => {
-    if (!worker) return;
-    const onStateChange = () => {
-      if (worker.state === "installed" && navigator.serviceWorker.controller) {
-        void handleWorkerUpdate(worker, true);
-      }
-    };
-    if (worker.state === "installed") {
-      onStateChange();
-    } else {
-      worker.addEventListener("statechange", onStateChange);
+const watchInstalling = (worker: WorkerLike | null) => {
+  if (!worker) {
+    return;
+  }
+  const onStateChange = () => {
+    if (worker.state === "installed" && navigator.serviceWorker.controller) {
+      void handleWorkerUpdate(worker, true);
     }
   };
+  if (worker.state === "installed") {
+    onStateChange();
+  } else {
+    worker.addEventListener("statechange", onStateChange);
+  }
+};
+
+function watchRegistration(registration: RegistrationLike) {
+  activeRegistration = registration;
+  if (watchedRegistrations.has(registration)) {
+    return;
+  }
+  watchedRegistrations.add(registration);
 
   if (registration.waiting && navigator.serviceWorker.controller) {
     void handleWorkerUpdate(registration.waiting, true);
@@ -273,11 +310,17 @@ function watchRegistration(registration: RegistrationLike) {
  * chunk preloads, without registering a worker for visitors who have not entered the app.
  */
 export function watchServiceWorker() {
-  if (!import.meta.env.PROD) return;
+  if (!import.meta.env.PROD) {
+    return;
+  }
   attachGlobalWatchers();
-  if (!("serviceWorker" in navigator)) return;
+  if (!("serviceWorker" in navigator)) {
+    return;
+  }
   void navigator.serviceWorker.getRegistration().then((registration) => {
-    if (!registration) return;
+    if (!registration) {
+      return;
+    }
     watchRegistration(registration);
     checkForUpdate();
   });
@@ -285,9 +328,13 @@ export function watchServiceWorker() {
 
 /** Registers the service worker (a production build only) and watches for a new version of it. */
 export function registerServiceWorker() {
-  if (!import.meta.env.PROD) return;
+  if (!import.meta.env.PROD) {
+    return;
+  }
   attachGlobalWatchers();
-  if (!("serviceWorker" in navigator)) return;
+  if (!("serviceWorker" in navigator)) {
+    return;
+  }
   void navigator.serviceWorker
     .register("/sw.js", { updateViaCache: "none" })
     .then((registration) => {
@@ -338,7 +385,9 @@ export function useOnline() {
  * signing out leaves nothing of this app on the device; the worker fills it again with what the page asks for.
  */
 export async function clearCaches() {
-  if (typeof caches === "undefined") return;
+  if (typeof caches === "undefined") {
+    return;
+  }
   await Promise.all((await caches.keys()).map((key) => caches.delete(key)));
 }
 

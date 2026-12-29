@@ -1,22 +1,12 @@
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
 
-import {
-  money,
-  negate,
-  sumConverted,
-  sumMoney,
-  totalConverted,
-  transactionLegs,
-  type ConvertedTotal,
-  type Legs,
-  type InstrumentId,
-  type Money,
-  type Rate,
-} from "./money.ts";
+import { money, negate, sumConverted, sumMoney, totalConverted, transactionLegs } from "./money.ts";
+import type { ConvertedTotal, Legs, InstrumentId, Money, Rate } from "./money.ts";
 import { isoDate } from "./month.ts";
 import type { DateRange } from "./period.ts";
-import { shiftDate, type RateNote } from "./rates.ts";
+import { shiftDate } from "./rates.ts";
+import type { RateNote } from "./rates.ts";
 
 // "Will the money last to the end of the period": the in-balance accounts as they stand (the
 // accounts panel's Balance), plus what the period's planned operations still to happen will do to
@@ -26,7 +16,7 @@ import { shiftDate, type RateNote } from "./rates.ts";
 
 export interface PeriodEnd {
   /** The accounts counted: open ones the reader keeps in the balance. */
-  readonly accounts: readonly Account[];
+  readonly accounts: ReadonlyArray<Account>;
   /** Those accounts now: the panel's Balance. */
   readonly now: ConvertedTotal;
   /** Planned income still to come. */
@@ -50,25 +40,31 @@ export interface PeriodEnd {
  * in the balance, and a skipped one (`deleted`) will never be one.
  */
 export function periodEnd(
-  accounts: readonly Account[],
-  markers: readonly ReminderMarker[],
+  accounts: ReadonlyArray<Account>,
+  markers: ReadonlyArray<ReminderMarker>,
   period: DateRange,
   currency: InstrumentId,
   rates: ReadonlyMap<InstrumentId, Rate>,
 ): PeriodEnd {
   const counted = accounts.filter((a) => a.inBalance && !a.archive);
   const inBalance = new Set(counted.map((a) => a.id));
-  const income: Money[] = [];
-  const expenses: Money[] = [];
-  const transfers: Money[] = [];
+  const income: Array<Money> = [];
+  const expenses: Array<Money> = [];
+  const transfers: Array<Money> = [];
   for (const mk of markers) {
-    if (mk.state !== "planned" || mk.date < period.from || mk.date >= period.to) continue;
+    if (mk.state !== "planned" || mk.date < period.from || mk.date >= period.to) {
+      continue;
+    }
     const into = inBalance.has(mk.incomeAccount);
     const outOf = inBalance.has(mk.outcomeAccount);
     const legs = transactionLegs(mk);
     if (mk.incomeAccount === mk.outcomeAccount) {
-      if (into && legs.income.units > 0) income.push(legs.income);
-      if (outOf && legs.outcome.units > 0) expenses.push(negate(legs.outcome));
+      if (into && legs.income.units > 0) {
+        income.push(legs.income);
+      }
+      if (outOf && legs.outcome.units > 0) {
+        expenses.push(negate(legs.outcome));
+      }
     } else if (into !== outOf) {
       transfers.push(into ? legs.income : negate(legs.outcome));
     }
@@ -115,44 +111,50 @@ export interface BalanceDay {
  */
 export function balancePath(
   end: PeriodEnd,
-  transactions: readonly (Legs & { readonly date: string })[],
-  markers: readonly ReminderMarker[],
+  transactions: ReadonlyArray<Legs & { readonly date: string }>,
+  markers: ReadonlyArray<ReminderMarker>,
   period: DateRange,
   today: string,
   rates: ReadonlyMap<InstrumentId, Rate>,
-): BalanceDay[] {
+): Array<BalanceDay> {
   const currency = end.free.instrument;
   const inBalance = new Set(end.accounts.map((a) => a.id));
   // what one row does to the balance, in its currency; a transfer between two accounts in it
   // nothing, as `periodEnd` counts it, so the last day is its figure to the unit
-  const effect = (row: Legs): Money[] => {
+  const effect = (row: Legs): Array<Money> => {
     const into = row.incomeAccount !== null && inBalance.has(row.incomeAccount);
     const outOf = row.outcomeAccount !== null && inBalance.has(row.outcomeAccount);
-    if (into && outOf && row.incomeAccount !== row.outcomeAccount) return [];
+    if (into && outOf && row.incomeAccount !== row.outcomeAccount) {
+      return [];
+    }
     const legs = transactionLegs(row);
     return [...(into ? [legs.income] : []), ...(outOf ? [negate(legs.outcome)] : [])];
   };
-  const byDay = new Map<string, Money[]>();
-  const add = (date: string, items: Money[]) => {
+  const byDay = new Map<string, Array<Money>>();
+  const add = (date: string, items: Array<Money>) => {
     const list = byDay.get(date) ?? [];
     list.push(...items);
     byDay.set(date, list);
   };
   // a row already in the balance, entered on its day: undone for the days before it
-  const undone: Money[] = [];
+  const undone: Array<Money> = [];
   for (const t of transactions) {
-    if (t.date < period.from || t.date >= period.to) continue;
+    if (t.date < period.from || t.date >= period.to) {
+      continue;
+    }
     const items = effect(t);
     undone.push(...items);
     add(t.date, items);
   }
   for (const mk of markers) {
-    if (mk.state !== "planned" || mk.date < period.from || mk.date >= period.to) continue;
+    if (mk.state !== "planned" || mk.date < period.from || mk.date >= period.to) {
+      continue;
+    }
     add(mk.date < today ? today : mk.date, effect(mk));
   }
   // the evening before the period: now, less every row of it already in the balance
   let balance = sumConverted(currency, [end.now.money, ...undone.map(negate)], rates);
-  const days: BalanceDay[] = [];
+  const days: Array<BalanceDay> = [];
   for (let date = period.from; date < period.to; date = shiftDate(date, 1)) {
     balance = sumConverted(currency, [balance, ...(byDay.get(date) ?? [])], rates);
     days.push({ date, balance, planned: date > today });
@@ -164,11 +166,13 @@ export function balancePath(
  * The lowest end of a day from today on, when the plans dip below both today and the period's end:
  * a fall that lasts to the end is the projected figure already.
  */
-export function lowestAhead(days: readonly BalanceDay[], today: string): BalanceDay | null {
+export function lowestAhead(days: ReadonlyArray<BalanceDay>, today: string): BalanceDay | null {
   const ahead = days.filter((d) => d.date >= today);
   const [first] = ahead;
   const last = ahead.at(-1);
-  if (!first || !last) return null;
+  if (!first || !last) {
+    return null;
+  }
   const low = ahead.reduce((a, b) => (b.balance.units < a.balance.units ? b : a));
   return low.balance.units < Math.min(first.balance.units, last.balance.units) ? low : null;
 }

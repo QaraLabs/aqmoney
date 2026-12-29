@@ -18,12 +18,12 @@ import {
   layerConfig,
   layerProbeAuth,
   loadProbes,
-  type Probe,
   probeTags,
   probeUser,
   seedProbeUser,
   sendProbe,
 } from "../testing.ts";
+import type { Probe } from "../testing.ts";
 import * as Suggest from "./Suggest.ts";
 
 /** The recorded login with the recorded account's categories and no transactions. */
@@ -57,10 +57,12 @@ const layerServer = Layer.effectDiscard(seed).pipe(
 );
 
 // Recorded tags the model deliberately does not reproduce: probe file -> reason.
-const exceptions: Readonly<Record<string, string>> = {
-  "005-suggest-unknown.json": "ZenMoney put a nonsense payee in cafes; nothing in it says cafe",
-  "015-suggest-repeat.json": "the same as 005",
-};
+const exceptions = new Map(
+  Object.entries({
+    "005-suggest-unknown.json": "ZenMoney put a nonsense payee in cafes; nothing in it says cafe",
+    "015-suggest-repeat.json": "the same as 005",
+  }),
+);
 
 /** The elements of an answer: an object is one. */
 const itemsOf = (value: unknown): ReadonlyArray<unknown> =>
@@ -92,7 +94,9 @@ const compare = (
   }
   // A text body (the 401).
   if (typeof probe.answer === "string") {
-    if (got.text !== probe.answer) problems.push(`${probe.file}: body ${got.text}`);
+    if (got.text !== probe.answer) {
+      problems.push(`${probe.file}: body ${got.text}`);
+    }
     return problems;
   }
   const want = itemsOf(probe.answer);
@@ -136,11 +140,13 @@ const compare = (
       const answer = Json.stringify(item[key]);
       if (key === "merchantVenue") {
         // There is no venue base here.
-        if (item[key] !== null) problems.push(`${probe.file}[${index}]: merchantVenue ${answer}`);
+        if (item[key] !== null) {
+          problems.push(`${probe.file}[${index}]: merchantVenue ${answer}`);
+        }
       } else if (key === "tag" && value !== null) {
         const tags: ReadonlyArray<unknown> = Array.isArray(item[key]) ? item[key] : [];
         const own = tags.length === 1 && Object.keys(probeTags).some((id) => id === tags[0]);
-        if (!own && exceptions[probe.file] === undefined) {
+        if (!own && exceptions.get(probe.file) === undefined) {
           problems.push(`${probe.file}[${index}]: tag ${answer}, want one of the user's tags`);
         }
       } else if (answer !== Json.stringify(value)) {
@@ -172,7 +178,9 @@ it.layer(layerServer)("the recordings of ZenMoney's suggest", (it) => {
     Effect.gen(function* () {
       const probes = yield* loadProbes((file) => file.includes("-suggest-"));
       const problems: Array<string> = [];
-      for (const probe of probes) problems.push(...compare(probe, yield* sendProbe(probe)));
+      for (const probe of probes) {
+        problems.push(...compare(probe, yield* sendProbe(probe)));
+      }
       assert.deepStrictEqual(problems, []);
       assert.strictEqual(probes.length, 29);
     }),

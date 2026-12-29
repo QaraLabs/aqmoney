@@ -13,7 +13,7 @@ interface SegmentedControlProps<Value extends string> extends Omit<
   value: Value;
   onValueChange: (value: Value) => void;
   /** The options' values, so a picked value is known to be one of them. */
-  values: readonly Value[];
+  values: ReadonlyArray<Value>;
   /** `pill`: a rounded track with the chosen option cut out of it, the head of a phone's form. `chip`: separate round
    *  pills, beside or in place of other chips. */
   variant?: "outline" | "pill" | "chip";
@@ -36,7 +36,9 @@ function SegmentedControl<Value extends string>({
       onValueChange={(next) => {
         // Pressing the selected item would empty the group: keep the current value instead.
         const picked = values.find((option) => next.includes(option));
-        if (picked !== undefined) onValueChange(picked);
+        if (picked !== undefined) {
+          onValueChange(picked);
+        }
       }}
       {...props}
     />

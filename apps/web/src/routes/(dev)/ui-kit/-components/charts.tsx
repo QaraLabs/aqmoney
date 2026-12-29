@@ -28,7 +28,8 @@ import {
 } from "#/components/charts/chart-tooltip.tsx";
 import { Sparkline } from "#/components/charts/sparkline.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import { money, type Money } from "#/lib/money.ts";
+import { money } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
 
 import { KZT, currencyOf } from "./fixtures.ts";
 import { Example, Section } from "./showcase.tsx";
@@ -41,7 +42,7 @@ const days = Array.from({ length: 30 }, (_, i) => ({
   value: 1_200_000 + Math.round(Math.sin(i / 4) * 90_000 + i * 21_000),
   before: 1_150_000 + i * 18_000,
 }));
-const spark: Money[] = days.map((d) => money(d.value, KZT));
+const spark: Array<Money> = days.map((d) => money(d.value, KZT));
 
 export function Charts() {
   const [shown, setShown] = useState({ value: true, before: true });
@@ -162,7 +163,7 @@ export function Charts() {
               <ChartTooltipRow>
                 <ChartTooltipLabel>Total</ChartTooltipLabel>
                 <Amount
-                  value={money(6044000, KZT)}
+                  value={money(6_044_000, KZT)}
                   currency={currencyOf(money(0, KZT))}
                   size="label"
                 />
@@ -172,7 +173,7 @@ export function Charts() {
               <ChartSwatch color="var(--chart-1)" shape="block" />
               <ChartTooltipLabel>Kaspi Deposit</ChartTooltipLabel>
               <Amount
-                value={money(3768000, KZT)}
+                value={money(3_768_000, KZT)}
                 currency={currencyOf(money(0, KZT))}
                 size="label"
               />
@@ -181,7 +182,7 @@ export function Charts() {
               <ChartSwatch color="var(--chart-2)" shape="block" />
               <ChartTooltipLabel>Halyk USD Savings</ChartTooltipLabel>
               <Amount
-                value={money(2276000, KZT)}
+                value={money(2_276_000, KZT)}
                 currency={currencyOf(money(0, KZT))}
                 size="label"
               />

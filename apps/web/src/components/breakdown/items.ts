@@ -1,11 +1,6 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import {
-  CREDIT_PAYMENTS_KEY,
-  foldGroups,
-  PAYEE_CHILD,
-  type BreakdownGroup,
-  type MonthBreakdown,
-} from "#/lib/breakdown.ts";
+import { CREDIT_PAYMENTS_KEY, foldGroups, PAYEE_CHILD } from "#/lib/breakdown.ts";
+import type { BreakdownGroup, MonthBreakdown } from "#/lib/breakdown.ts";
 import { categoryColor, paletteIndex } from "#/lib/category.ts";
 import type { Money } from "#/lib/money.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
@@ -18,6 +13,9 @@ import { m } from "#/shared/i18n/messages.js";
 // colour picked by its name, so it keeps it too. The folded line holds the groups it folds as its
 // children, each in its own colour, so it opens to them like a category and nothing is out of reach.
 
+/** Every chart on Breakdown is this tall, eight 48px rows of the list beside it, so switching moves nothing. */
+export const BREAKDOWN_HEIGHT = 384;
+
 export interface BreakdownSlice {
   /** Unique across lines and subcategories. */
   readonly key: string;
@@ -27,6 +25,8 @@ export interface BreakdownSlice {
   readonly color: string;
   /** The category, or the subcategory; null for payees, uncategorised and the folded rest. */
   readonly tag: Tag | null;
+  /** A payee's website, which its logo comes from. */
+  readonly domain: string | null;
   readonly total: Money;
   /** Of the month's total. */
   readonly share: number | null;
@@ -46,7 +46,7 @@ export interface BreakdownItem extends BreakdownSlice {
    * The subcategories, for the donut's outer ring and the expandable row; for the folded rest, the
    * groups it folds. Empty when a category has nothing to split, and for payees.
    */
-  readonly children: readonly BreakdownSubcategory[];
+  readonly children: ReadonlyArray<BreakdownSubcategory>;
 }
 
 export const REST_KEY = "\u0000rest";
@@ -68,9 +68,15 @@ export function lineOf(
   b: MonthBreakdown,
   g: BreakdownGroup,
   ledger: Ledger,
-): Pick<BreakdownSlice, "key" | "label" | "color" | "tag"> {
+): Pick<BreakdownSlice, "key" | "label" | "color" | "tag" | "domain"> {
   if (g.key === CREDIT_PAYMENTS_KEY) {
-    return { key: g.key, label: m.overview_credit_payments(), color: "var(--chart-2)", tag: null };
+    return {
+      key: g.key,
+      label: m.overview_credit_payments(),
+      color: "var(--chart-2)",
+      tag: null,
+      domain: null,
+    };
   }
   const color =
     b.grouping === "category"
@@ -84,10 +90,10 @@ export function lineOf(
     b.grouping === "category"
       ? (g.tag?.title ?? m.tx_no_category())
       : (g.payee ?? m.breakdown_no_payee());
-  return { key: g.key === "" ? NONE_KEY : g.key, label, color, tag: g.tag };
+  return { key: g.key === "" ? NONE_KEY : g.key, label, color, tag: g.tag, domain: g.domain };
 }
 
-export function breakdownItems(b: MonthBreakdown, ledger: Ledger, limit = 8): BreakdownItem[] {
+export function breakdownItems(b: MonthBreakdown, ledger: Ledger, limit = 8): Array<BreakdownItem> {
   const { top, rest } = foldGroups(b, limit);
   const items = top.map((g): BreakdownItem => {
     const { key, label, color } = lineOf(b, g, ledger);
@@ -97,6 +103,7 @@ export function breakdownItems(b: MonthBreakdown, ledger: Ledger, limit = 8): Br
       label,
       color,
       tag: g.tag,
+      domain: g.domain,
       total: g.total,
       share: g.share,
       change: g.change,
@@ -113,6 +120,7 @@ export function breakdownItems(b: MonthBreakdown, ledger: Ledger, limit = 8): Br
         parentLabel: label,
         color: subcategoryTint(color, i, g.children.length),
         tag: c.tag,
+        domain: c.domain,
         total: c.total,
         share: c.share,
         shareOfParent: c.shareOfParent,
@@ -127,6 +135,7 @@ export function breakdownItems(b: MonthBreakdown, ledger: Ledger, limit = 8): Br
       label,
       color: "var(--chart-4)",
       tag: null,
+      domain: null,
       total: rest.total,
       share: rest.share,
       change: null,
@@ -151,14 +160,20 @@ export function breakdownItems(b: MonthBreakdown, ledger: Ledger, limit = 8): Br
 
 /** The line or subcategory with this key. */
 export function sliceOf(
-  items: readonly BreakdownItem[],
+  items: ReadonlyArray<BreakdownItem>,
   key: string | null,
 ): BreakdownItem | BreakdownSubcategory | undefined {
-  if (key === null) return undefined;
+  if (key === null) {
+    return undefined;
+  }
   for (const item of items) {
-    if (item.key === key) return item;
+    if (item.key === key) {
+      return item;
+    }
     const child = item.children.find((c) => c.key === key);
-    if (child) return child;
+    if (child) {
+      return child;
+    }
   }
   return undefined;
 }
@@ -180,4 +195,4 @@ export function litBy(focused: BreakdownSlice, slice: BreakdownSlice): boolean {
  * renders to a function that focuses that key's mark (through its own controlled focus, so its
  * focus states follow), or clears the focus for null.
  */
-export type FocusLink = { current: ((key: string | null) => void) | null };
+export type FocusLink = (key: string | null) => void;

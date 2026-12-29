@@ -16,7 +16,9 @@ export function useAppNameToggle() {
   function tap() {
     const now = performance.now();
     const sequence = taps.current;
-    if (now - sequence.last > 800) sequence.count = 0;
+    if (now - sequence.last > 800) {
+      sequence.count = 0;
+    }
     sequence.last = now;
     sequence.count += 1;
     if (sequence.count === 7) {

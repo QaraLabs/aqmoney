@@ -16,9 +16,11 @@
 //
 // Not recorded, ours: that ZenMoney answers a pull with `forceFetch` and a recent `serverTimestamp` by the user and
 // the currencies alone, which is what turning the mirror on relies on to avoid downloading the whole account.
-import { AqMoneyError, type ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
+import { AqMoneyError } from "#/shared/api/aqmoney/account.ts";
+import type { ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
 
-import { ZenMoneyError, type DiffClient } from "./client";
+import { ZenMoneyError } from "./client";
+import type { DiffClient } from "./client";
 import type { DiffPayload, Entities, Instrument, PayloadKey } from "./schema";
 import type { DataSource } from "./source";
 import type { MirrorRecord } from "./storage";
@@ -66,7 +68,7 @@ const MIRRORED = [
   "reminderMarker",
   "transaction",
   "budget",
-] as const satisfies readonly PayloadKey[];
+] as const satisfies ReadonlyArray<PayloadKey>;
 
 const isInstrumentKey = (key: string) => key === "instrument" || key.endsWith("Instrument");
 
@@ -78,16 +80,20 @@ function mapRow<T extends object>(
 ): T | undefined {
   const out: T = { ...row, user };
   for (const [key, value] of Object.entries(out)) {
-    if (!isInstrumentKey(key) || typeof value !== "number") continue;
+    if (!isInstrumentKey(key) || typeof value !== "number") {
+      continue;
+    }
     const id = toZenMoney(value);
-    if (id === undefined) return undefined;
+    if (id === undefined) {
+      return undefined;
+    }
     Reflect.set(out, key, id);
   }
   return out;
 }
 
 /** A payload seen through one generic key, so reads and writes of `payload[key]` keep the row type of `K`. */
-type Slice<K extends PayloadKey> = { [P in K]?: Entities[P][] };
+type Slice<K extends PayloadKey> = { [P in K]?: Array<Entities[P]> };
 
 /** Maps `from[key]` into `out[key]`; returns how many rows could not be mapped. */
 function mapInto<K extends PayloadKey>(
@@ -96,14 +102,20 @@ function mapInto<K extends PayloadKey>(
   key: K,
   map: (row: Entities[K]) => Entities[K] | undefined,
 ): number {
-  const rows: Entities[K][] | undefined = from[key];
-  if (!rows) return 0;
-  const kept: Entities[K][] = [];
+  const rows: Array<Entities[K]> | undefined = from[key];
+  if (!rows) {
+    return 0;
+  }
+  const kept: Array<Entities[K]> = [];
   for (const row of rows) {
     const mapped = map(row);
-    if (mapped) kept.push(mapped);
+    if (mapped) {
+      kept.push(mapped);
+    }
   }
-  if (kept.length > 0) out[key] = kept;
+  if (kept.length > 0) {
+    out[key] = kept;
+  }
   return rows.length - kept.length;
 }
 
@@ -115,9 +127,11 @@ export function mirrorPayload(
   changes: DiffPayload,
   mirror: Pick<MirrorRecord, "user" | "instruments">,
   serverInstruments: Iterable<Pick<Instrument, "id" | "shortTitle">>,
-): { payload: DiffPayload; skipped: number } {
+) {
   const codeOf = new Map<number, string>();
-  for (const { id, shortTitle } of serverInstruments) codeOf.set(id, shortTitle);
+  for (const { id, shortTitle } of serverInstruments) {
+    codeOf.set(id, shortTitle);
+  }
   const idOf = new Map(mirror.instruments.map(({ id, code }) => [code, id]));
   const toZenMoney = (id: number) => {
     const code = codeOf.get(id);
@@ -188,7 +202,9 @@ export class ZenMoneyMirror {
       push: async (changes, serverTimestamp) => {
         const answer = await source.push(changes, serverTimestamp);
         const record = this.record;
-        if (record) this.tail = this.tail.then(() => this.push(record, changes));
+        if (record) {
+          this.tail = this.tail.then(() => this.push(record, changes));
+        }
         return answer;
       },
     };
@@ -207,7 +223,9 @@ export class ZenMoneyMirror {
     });
     // ZenMoney lists the signed-in user first
     const user = answer.user?.[0]?.id;
-    if (user === undefined) throw new ZenMoneyError(502, null);
+    if (user === undefined) {
+      throw new ZenMoneyError(502, null);
+    }
     const record: MirrorRecord = {
       token,
       user,
@@ -247,10 +265,13 @@ export class ZenMoneyMirror {
    * next try, and ZenMoney refusing the token turns the mirror off.
    */
   catchUp(run: ZenMoneySyncRun, force = false): Promise<boolean> {
-    if (this.catchingUp) return this.catchingUp;
+    if (this.catchingUp) {
+      return this.catchingUp;
+    }
     const token = this.record?.token;
-    if (!token || (!force && Date.now() - this.lastCatchUp < CATCH_UP_MS))
+    if (!token || (!force && Date.now() - this.lastCatchUp < CATCH_UP_MS)) {
       return Promise.resolve(false);
+    }
     this.lastCatchUp = Date.now();
     // another tab syncing with ZenMoney now does this tab's catch-up too
     const job = (
@@ -266,7 +287,9 @@ export class ZenMoneyMirror {
     try {
       const dry = await run(token, true);
       // turned off, or on again with another token, while this waited
-      if (this.record?.token !== token) return false;
+      if (this.record?.token !== token) {
+        return false;
+      }
       if (dry.pulled.deletion > 0) {
         if (!this.review) {
           this.review = true;
@@ -274,19 +297,24 @@ export class ZenMoneyMirror {
         }
         return false;
       }
-      if (changes(dry) > 0) await run(token, false);
+      if (changes(dry) > 0) {
+        await run(token, false);
+      }
       await this.level();
       return changes(dry) > 0;
     } catch (error) {
-      if (error instanceof AqMoneyError && error.code === "zenmoney_token_rejected")
+      if (error instanceof AqMoneyError && error.code === "zenmoney_token_rejected") {
         await this.disable(true).catch(() => {});
+      }
       return false;
     }
   }
 
   private async setBehind(behind: boolean): Promise<void> {
     const record = this.record;
-    if (!record || record.behind === behind) return;
+    if (!record || record.behind === behind) {
+      return;
+    }
     this.record = { ...record, behind };
     this.deps.publish(this.status);
     // after a failed write the warning is lost on a reload; the data is not
@@ -296,20 +324,27 @@ export class ZenMoneyMirror {
   /** Never rejects: a failed mirrored push is a warning, not an error of the save. */
   private async push(record: MirrorRecord, changes: DiffPayload): Promise<void> {
     // turned off, or on again with another token, while this waited
-    if (this.record?.token !== record.token) return;
+    if (this.record?.token !== record.token) {
+      return;
+    }
     const { payload, skipped } = mirrorPayload(changes, record, this.instruments());
-    if (skipped > 0) await this.setBehind(true);
+    if (skipped > 0) {
+      await this.setBehind(true);
+    }
     // the API wants currentClientTimestamp >= every `changed` sent
     let clock = now();
     let rows = 0;
     for (const list of Object.values(payload)) {
       for (const row of list) {
         rows++;
-        if ("changed" in row && typeof row.changed === "number")
+        if ("changed" in row && typeof row.changed === "number") {
           clock = Math.max(clock, row.changed);
+        }
       }
     }
-    if (rows === 0) return;
+    if (rows === 0) {
+      return;
+    }
     try {
       await this.deps
         .client(record.token)
@@ -317,7 +352,9 @@ export class ZenMoneyMirror {
     } catch (error) {
       if (error instanceof ZenMoneyError && (error.status === 401 || error.status === 403)) {
         await this.disable(true).catch(() => {});
-      } else await this.setBehind(true);
+      } else {
+        await this.setBehind(true);
+      }
     }
   }
 }

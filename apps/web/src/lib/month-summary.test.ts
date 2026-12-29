@@ -27,7 +27,9 @@ const context: AnalyticsContext = {
 };
 const A = demoIds.account;
 const base = d.transaction?.[0];
-if (!base) throw new Error("fixture changed");
+if (!base) {
+  throw new Error("fixture changed");
+}
 
 const row = (over: Partial<Transaction>): Transaction => ({
   ...base,
@@ -122,7 +124,9 @@ describe("month summary", () => {
   it("counts a repayment only when the money moves from a reserve to the loan", () => {
     const accountsById = new Map(context.accountsById);
     const deposit = accountsById.get(A.deposit);
-    if (!deposit) throw new Error("fixture changed");
+    if (!deposit) {
+      throw new Error("fixture changed");
+    }
     accountsById.set(A.deposit, {
       ...deposit,
       title: "Home - For repayments",
@@ -209,13 +213,13 @@ describe("month summary", () => {
     const bought = row({
       outcomeAccount: A.card,
       outcomeInstrument: KZT,
-      outcome: 51000,
+      outcome: 51_000,
       incomeAccount: A.savingsUsd,
       incomeInstrument: USD,
       income: 100,
     });
-    const summary = monthSummary([income(60000), bought], [], context);
-    expect(summary.result.inSavings).toEqual(money(51000, KZT));
+    const summary = monthSummary([income(60_000), bought], [], context);
+    expect(summary.result.inSavings).toEqual(money(51_000, KZT));
     expect(summary.result.onAccounts).toEqual(money(9000, KZT));
   });
 });

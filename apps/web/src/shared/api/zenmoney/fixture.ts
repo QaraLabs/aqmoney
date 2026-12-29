@@ -15,13 +15,13 @@ import type {
 } from "./schema";
 import { accountBalance } from "./source";
 
-const USER = 100001;
+const USER = 100_001;
 const USD = 1;
 const RUB = 2;
 const EUR = 3;
-const KZT = 10543;
+const KZT = 10_543;
 /** Invented id: ZenMoney lists crypto under its own ids. */
-const USDT = 90001;
+const USDT = 90_001;
 
 export const demoIds = {
   user: USER,
@@ -112,17 +112,26 @@ const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
 /** Unix seconds at noon UTC of a date. */
 const at = (date: string) => Date.parse(`${date}T12:00:00Z`) / 1000;
 
+// the same day of month, `months` later, clamped to the month's last day as ZenMoney reminders do
+const addMonths = (date: string, months: number) => {
+  const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
+  const last = new Date(y, m - 1 + months + 1, 0).getDate();
+  return isoDate(new Date(y, m - 1 + months, Math.min(d, last)));
+};
+
+const monthStart = (date: string) => `${date.slice(0, 7)}-01`;
+
+// tenge per dollar `k` months ago: it firms from about 518 to 455 over the year, as it did in 2026, so the demo's
+// own rates agree with the historical rates the Net worth screen fetches
+const usdRateAt = (k: number) => 455 + k * 4.5;
+
+// amounts are JSON numbers with at most 2 decimals, as a bank sends them
+const cents = (x: number) => Math.round(x * 100) / 100;
+
 /** Demo full-sync response as of `now` (local calendar). */
 export function demoDiff(now: Date = new Date()): DiffResponse {
   const daysAgo = (days: number) =>
     isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - days));
-  // the same day of month, `months` later, clamped to the month's last day as ZenMoney reminders do
-  const addMonths = (date: string, months: number) => {
-    const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
-    const last = new Date(y, m - 1 + months + 1, 0).getDate();
-    return isoDate(new Date(y, m - 1 + months, Math.min(d, last)));
-  };
-  const monthStart = (date: string) => `${date.slice(0, 7)}-01`;
   const today = daysAgo(0);
   const rentDates = [0, 1, 2].map((k) => addMonths(daysAgo(33), k));
   const salaryDates = [0, 1].map((k) => addMonths(daysAgo(40), k));
@@ -233,7 +242,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     accountId: string,
     instrument: number,
     outcome: number,
-    tags: string[] | null,
+    tags: Array<string> | null,
     more: Partial<Transaction> = {},
   ) =>
     tx(n, date, {
@@ -253,7 +262,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     accountId: string,
     instrument: number,
     amount: number,
-    tags: string[] | null,
+    tags: Array<string> | null,
     more: Partial<Transaction> = {},
   ) =>
     tx(n, date, {
@@ -308,7 +317,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     incomeInstrument: KZT,
     outcomeInstrument: KZT,
     income: 0,
-    outcome: 180000,
+    outcome: 180_000,
     tag: [T.rent],
     merchant: null,
     payee: "Landlord",
@@ -332,7 +341,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
   // gym's last one, missed), nothing paid through them
   const gym: Legs = {
     ...rent,
-    outcome: 25000,
+    outcome: 25_000,
     tag: [T.sport],
     merchant: M.invictus,
     payee: "Invictus Fitness",
@@ -366,7 +375,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     notify: true,
   });
 
-  const reminders: Reminder[] = [
+  const reminders: Array<Reminder> = [
     monthly(demoIds.reminder.gym, gym, `${addMonths(today, -14).slice(0, 8)}02`),
     monthly(demoIds.reminder.icloud, icloud, `${addMonths(today, -14).slice(0, 8)}15`),
     {
@@ -415,7 +424,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
 
   const [rent0 = today, rent1 = today, rent2 = today] = rentDates;
   const [salary0 = today, salary1 = today] = salaryDates;
-  const markers: ReminderMarker[] = [
+  const markers: Array<ReminderMarker> = [
     marker(demoIds.marker.rent0, demoIds.reminder.rent, rent, rent0, "processed"),
     marker(demoIds.marker.rent1, demoIds.reminder.rent, rent, rent1, "processed"),
     marker(demoIds.marker.rent2, demoIds.reminder.rent, rent, rent2, "planned"),
@@ -432,16 +441,16 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     marker(demoIds.marker.icloud, demoIds.reminder.icloud, icloud, nextDay("15"), "planned"),
   ];
 
-  const transactions: Transaction[] = [
-    transfer(1, daysAgo(58), A.card, KZT, 500000, A.deposit, KZT, 500000, {
+  const transactions: Array<Transaction> = [
+    transfer(1, daysAgo(58), A.card, KZT, 500_000, A.deposit, KZT, 500_000, {
       comment: "Deposit opening",
     }),
     income(2, daysAgo(30), A.deposit, KZT, 6041.67, [T.interest]),
-    expense(3, rent0, A.card, KZT, 180000, [T.rent], {
+    expense(3, rent0, A.card, KZT, 180_000, [T.rent], {
       payee: "Landlord",
       reminderMarker: demoIds.marker.rent0,
     }),
-    expense(4, daysAgo(50), A.card, KZT, 12450.5, [T.groceries], {
+    expense(4, daysAgo(50), A.card, KZT, 12_450.5, [T.groceries], {
       merchant: M.magnum,
       payee: "Magnum",
       originalPayee: "MAGNUM CASH&CARRY 015",
@@ -449,15 +458,15 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       source: "plugin",
       outcomeBankID: "op-1001",
     }),
-    income(5, salary0, A.card, KZT, 650000, [T.salary], { payee: "Tengri Soft LLP" }),
+    income(5, salary0, A.card, KZT, 650_000, [T.salary], { payee: "Tengri Soft LLP" }),
     expense(6, daysAgo(45), A.wallet, KZT, 3200, [T.cafe], {
       merchant: M.coffeeBoom,
       payee: "Coffee Boom",
       originalPayee: "COFFEEBOOM.KZ",
     }),
-    transfer(7, daysAgo(44), A.card, KZT, 30000, A.wallet, KZT, 30000, { comment: "ATM" }),
+    transfer(7, daysAgo(44), A.card, KZT, 30_000, A.wallet, KZT, 30_000, { comment: "ATM" }),
     // cross-currency transfer: each leg in its own account's currency
-    transfer(8, daysAgo(40), A.freedomCard, KZT, 49500, A.usdCard, USD, 100),
+    transfer(8, daysAgo(40), A.freedomCard, KZT, 49_500, A.usdCard, USD, 100),
     // card payment in EUR from a KZT card: outcome in KZT, opOutcome in EUR
     expense(9, daysAgo(38), A.card, KZT, 5940.25, [T.cafe], {
       opOutcome: 12,
@@ -465,11 +474,11 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       comment: "Dinner in Prague",
     }),
     // lent to Arman: cash -> debt account
-    transfer(10, daysAgo(36), A.wallet, KZT, 15000, A.debt, KZT, 15000, {
+    transfer(10, daysAgo(36), A.wallet, KZT, 15_000, A.debt, KZT, 15_000, {
       merchant: M.arman,
       payee: "Arman",
     }),
-    expense(11, rent1, A.card, KZT, 180000, [T.rent], {
+    expense(11, rent1, A.card, KZT, 180_000, [T.rent], {
       payee: "Landlord",
       reminderMarker: demoIds.marker.rent1,
     }),
@@ -477,7 +486,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       merchant: M.small,
       payee: "Small",
     }),
-    income(13, salary1, A.card, KZT, 650000, [T.salary], { payee: "Tengri Soft LLP" }),
+    income(13, salary1, A.card, KZT, 650_000, [T.salary], { payee: "Tengri Soft LLP" }),
     expense(14, daysAgo(12), A.card, KZT, 2350, [T.taxi], {
       merchant: M.yandexGo,
       payee: "Yandex Go",
@@ -493,14 +502,14 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       comment: "Flowers and sweets for Mom",
     }),
     // Arman paid part back: debt account -> cash
-    transfer(17, daysAgo(6), A.debt, KZT, 10000, A.wallet, KZT, 10000, {
+    transfer(17, daysAgo(6), A.debt, KZT, 10_000, A.wallet, KZT, 10_000, {
       merchant: M.arman,
       payee: "Arman",
     }),
     // soft-deleted: ignored by balances and reports
     expense(18, daysAgo(4), A.card, KZT, 7777, [T.cafe], { deleted: true }),
     // bank import with payee only, no merchant link
-    expense(19, daysAgo(2), A.card, KZT, 23456.78, [T.utilities], {
+    expense(19, daysAgo(2), A.card, KZT, 23_456.78, [T.utilities], {
       merchant: M.alseco,
       payee: "Alseco",
       originalPayee: "ALSECO*1234",
@@ -509,8 +518,8 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       hold: false,
     }),
     // KZT to a USDT wallet: `27 750 ₸ → 61,40 USDT`
-    transfer(20, daysAgo(3), A.card, KZT, 27750, A.usdt, USDT, 61.4),
-    transfer(21, daysAgo(1), A.card, KZT, 100000, A.deposit, KZT, 100000, {
+    transfer(20, daysAgo(3), A.card, KZT, 27_750, A.usdt, USDT, 61.4),
+    transfer(21, daysAgo(1), A.card, KZT, 100_000, A.deposit, KZT, 100_000, {
       comment: "Savings top-up",
     }),
     expense(22, today, A.card, KZT, 5320, [T.groceries], {
@@ -520,27 +529,27 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       qrCode: `https://consumer.wofd.kz/?i=1000000000022&f=600000000001&s=5320.00&t=${today.replaceAll("-", "")}T183000`,
     }),
     // Dana lent me money: debt account -> cash, named by the payee text only
-    transfer(30, daysAgo(9), A.debt, KZT, 25000, A.wallet, KZT, 25000, { payee: "Dana" }),
+    transfer(30, daysAgo(9), A.debt, KZT, 25_000, A.wallet, KZT, 25_000, { payee: "Dana" }),
     // a renovation loan paid out to the card and repaid monthly; it is still open
-    transfer(31, daysAgo(200), A.loan, KZT, 600000, A.card, KZT, 600000, {
+    transfer(31, daysAgo(200), A.loan, KZT, 600_000, A.card, KZT, 600_000, {
       comment: "Renovation loan",
     }),
     ...[170, 140, 110, 80, 50, 20].map((days, k) =>
-      transfer(32 + k, daysAgo(days), A.card, KZT, 55000, A.loan, KZT, 55000, {
+      transfer(32 + k, daysAgo(days), A.card, KZT, 55_000, A.loan, KZT, 55_000, {
         comment: "Loan payment",
       }),
     ),
     // a Kaspi Red installment for a phone, paid off in three payments and archived at zero
-    transfer(40, daysAgo(380), A.oldLoan, KZT, 120000, A.card, KZT, 120000, {
+    transfer(40, daysAgo(380), A.oldLoan, KZT, 120_000, A.card, KZT, 120_000, {
       comment: "iPhone on Kaspi Red",
     }),
     ...[350, 320, 290].map((days, k) =>
-      transfer(41 + k, daysAgo(days), A.card, KZT, 40000, A.oldLoan, KZT, 40000, {
+      transfer(41 + k, daysAgo(days), A.card, KZT, 40_000, A.oldLoan, KZT, 40_000, {
         comment: "Installment payment",
       }),
     ),
     // the old card was emptied into the main one, then archived
-    transfer(45, daysAgo(330), A.oldCard, KZT, 35000, A.card, KZT, 35000, {
+    transfer(45, daysAgo(330), A.oldCard, KZT, 35_000, A.card, KZT, 35_000, {
       comment: "Closing the old card",
     }),
     ...everyday(),
@@ -554,14 +563,14 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
    * (Food, Side income), and categories with no subcategories (Health, Leisure). A fixed rule by
    * day, never at random.
    */
-  function everyday(): Transaction[] {
-    const rows: Transaction[] = [];
+  function everyday(): Array<Transaction> {
+    const rows: Array<Transaction> = [];
     let n = 500;
     const from = monthStart(addMonths(today, -2));
     for (let i = 0; daysAgo(i) >= from; i++) {
       const date = daysAgo(i);
       const vary = (base: number, spread: number) => base + ((i * 7919) % spread);
-      if (i % 3 === 1)
+      if (i % 3 === 1) {
         rows.push(
           expense(n++, date, A.card, KZT, vary(900, 700), [T.coffee], {
             merchant: M.coffeeBoom,
@@ -569,7 +578,8 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
             originalPayee: "COFFEEBOOM.KZ",
           }),
         );
-      if (i % 9 === 4)
+      }
+      if (i % 9 === 4) {
         rows.push(
           expense(n++, date, A.card, KZT, vary(6500, 5000), [T.cafe], {
             merchant: M.wolt,
@@ -577,15 +587,17 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
             originalPayee: "WOLT.COM ALMATY",
           }),
         );
-      if (i % 10 === 2)
+      }
+      if (i % 10 === 2) {
         rows.push(
-          expense(n++, date, A.card, KZT, vary(15000, 4000), [T.fuel], {
+          expense(n++, date, A.card, KZT, vary(15_000, 4000), [T.fuel], {
             merchant: M.helios,
             payee: "Helios",
             originalPayee: "HELIOS.KZ AZS 31",
           }),
         );
-      if (i % 14 === 5)
+      }
+      if (i % 14 === 5) {
         rows.push(
           expense(n++, date, A.card, KZT, vary(4000, 5000), [T.household], {
             merchant: M.technodom,
@@ -593,11 +605,13 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
             originalPayee: "TECHNODOM.KZ",
           }),
         );
-      if (i % 15 === 7)
+      }
+      if (i % 15 === 7) {
         rows.push(
           expense(n++, date, A.wallet, KZT, vary(1500, 1500), [T.food], { payee: "Green Bazaar" }),
         );
-      if (i % 18 === 6)
+      }
+      if (i % 18 === 6) {
         rows.push(
           expense(n++, date, A.card, KZT, vary(3000, 4000), [T.health], {
             merchant: M.europharma,
@@ -605,7 +619,8 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
             originalPayee: "EUROPHARMA.KZ 124",
           }),
         );
-      if (i % 16 === 10)
+      }
+      if (i % 16 === 10) {
         rows.push(
           expense(n++, date, A.card, KZT, vary(3500, 3000), [T.leisure], {
             merchant: M.kinopark,
@@ -613,34 +628,39 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
             originalPayee: "KINOPARK.KZ",
           }),
         );
-      if (i % 11 === 3)
+      }
+      if (i % 11 === 3) {
         rows.push(
-          expense(n++, date, A.card, KZT, vary(14000, 26000), [T.shopping], {
+          expense(n++, date, A.card, KZT, vary(14_000, 26_000), [T.shopping], {
             merchant: M.kaspiShop,
             payee: "Kaspi Shop",
             originalPayee: "KASPI.KZ SHOP",
           }),
         );
-      if (date.endsWith("-02"))
+      }
+      if (date.endsWith("-02")) {
         rows.push(
-          expense(n++, date, A.card, KZT, 25000, [T.sport], {
+          expense(n++, date, A.card, KZT, 25_000, [T.sport], {
             merchant: M.invictus,
             payee: "Invictus Fitness",
             comment: "Monthly membership",
           }),
         );
-      if (i % 27 === 1)
+      }
+      if (i % 27 === 1) {
         rows.push(
-          income(n++, date, A.card, KZT, vary(85000, 35000), [T.freelance], {
+          income(n++, date, A.card, KZT, vary(85_000, 35_000), [T.freelance], {
             payee: "Upwork",
           }),
         );
-      if (i % 40 === 14)
+      }
+      if (i % 40 === 14) {
         rows.push(
-          income(n++, date, A.card, KZT, vary(12000, 6000), [T.sideIncome], {
+          income(n++, date, A.card, KZT, vary(12_000, 6000), [T.sideIncome], {
             payee: "Kaspi Bonus",
           }),
         );
+      }
     }
     return rows;
   }
@@ -650,33 +670,28 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
    * Analytics screens: salary that grew once, rent and everyday spending, monthly dollar savings with interest, euro
    * savings every quarter, one withdrawal for a trip and a refund. Amounts vary by a fixed rule, never at random.
    */
-  function history(): Transaction[] {
-    // tenge per dollar `k` months ago: it firms from about 518 to 455 over the year, as it did in 2026, so the demo's
-    // own rates agree with the historical rates the Savings screen fetches
-    const usdRateAt = (k: number) => 455 + k * 4.5;
-    const rows: Transaction[] = [];
+  function history(): Array<Transaction> {
+    const rows: Array<Transaction> = [];
     let n = 1000;
-    // amounts are JSON numbers with at most 2 decimals, as a bank sends them
-    const cents = (x: number) => Math.round(x * 100) / 100;
     for (let k = 14; k >= 3; k--) {
       const month = addMonths(today, -k).slice(0, 7);
       const on = (d: number) => `${month}-${pad(d)}`;
       const vary = (base: number, spread: number, salt: number) =>
-        base + ((k * 7919 + salt * 104729) % spread);
+        base + ((k * 7919 + salt * 104_729) % spread);
       const usdRate = usdRateAt(k);
       const eurRate = Math.round(usdRate * 1.1);
 
       rows.push(
-        income(n++, on(5), A.card, KZT, k > 8 ? 600000 : 650000, [T.salary], {
+        income(n++, on(5), A.card, KZT, k > 8 ? 600_000 : 650_000, [T.salary], {
           payee: "Tengri Soft LLP",
         }),
+        expense(n++, on(3), A.card, KZT, 180_000, [T.rent], { payee: "Landlord" }),
       );
-      rows.push(expense(n++, on(3), A.card, KZT, 180000, [T.rent], { payee: "Landlord" }));
       // the weekly shop, mostly at Magnum, sometimes at Small round the corner
       for (const [i, d] of [6, 13, 20, 27].entries()) {
         const [merchant, payee] = i === 2 ? [M.small, "Small"] : [M.magnum, "Magnum"];
         rows.push(
-          expense(n++, on(d), A.card, KZT, vary(17000, 9000, i) + 0.5 * (i % 2), [T.groceries], {
+          expense(n++, on(d), A.card, KZT, vary(17_000, 9000, i) + 0.5 * (i % 2), [T.groceries], {
             merchant,
             payee,
           }),
@@ -688,30 +703,24 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
           payee: "Wolt",
           originalPayee: "WOLT.COM ALMATY",
         }),
-      );
-      rows.push(
         expense(n++, on(17), A.card, KZT, vary(2200, 1800, 6), [T.taxi], {
           merchant: M.yandexGo,
           payee: "Yandex Go",
           originalPayee: "GO.YANDEX TAXI",
         }),
-      );
-      rows.push(
-        expense(n++, on(24), A.card, KZT, vary(21000, 9000, 7), [T.utilities], {
+        expense(n++, on(24), A.card, KZT, vary(21_000, 9000, 7), [T.utilities], {
           merchant: M.alseco,
           payee: "Alseco",
         }),
-      );
-      rows.push(
         expense(n++, on(15), A.usdCard, USD, 18.99, [T.utilities], {
           payee: "Apple",
           comment: "iCloud+ 2 TB",
         }),
+        transfer(n++, on(7), A.card, KZT, 30_000, A.wallet, KZT, 30_000, { comment: "ATM" }),
+        expense(n++, on(11), A.wallet, KZT, vary(9000, 6000, 8), [T.cafe]),
+        expense(n++, on(21), A.wallet, KZT, vary(8000, 7000, 9), [T.gifts]),
       );
-      rows.push(transfer(n++, on(7), A.card, KZT, 30000, A.wallet, KZT, 30000, { comment: "ATM" }));
-      rows.push(expense(n++, on(11), A.wallet, KZT, vary(9000, 6000, 8), [T.cafe]));
-      rows.push(expense(n++, on(21), A.wallet, KZT, vary(8000, 7000, 9), [T.gifts]));
-      for (const d of [2, 10, 16, 22, 26])
+      for (const d of [2, 10, 16, 22, 26]) {
         rows.push(
           expense(n++, on(d), A.card, KZT, vary(900, 700, d), [T.coffee], {
             merchant: M.coffeeBoom,
@@ -719,74 +728,55 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
             originalPayee: "COFFEEBOOM.KZ",
           }),
         );
-      const at = (merchant: string, payee: string) => ({ merchant, payee });
+      }
       rows.push(
-        expense(n++, on(12), A.card, KZT, vary(15000, 4000, 10), [T.fuel], at(M.helios, "Helios")),
-      );
-      rows.push(
-        expense(
-          n++,
-          on(19),
-          A.card,
-          KZT,
-          vary(4000, 5000, 11),
-          [T.household],
-          at(M.technodom, "Technodom"),
-        ),
-      );
-      rows.push(
-        expense(
-          n++,
-          on(14),
-          A.card,
-          KZT,
-          vary(3000, 4000, 12),
-          [T.health],
-          at(M.europharma, "Europharma"),
-        ),
-      );
-      rows.push(
-        expense(
-          n++,
-          on(25),
-          A.card,
-          KZT,
-          vary(3500, 3000, 13),
-          [T.leisure],
-          at(M.kinopark, "Kinopark"),
-        ),
-      );
-      rows.push(
-        expense(n++, on(2), A.card, KZT, 25000, [T.sport], {
+        expense(n++, on(12), A.card, KZT, vary(15_000, 4000, 10), [T.fuel], {
+          merchant: M.helios,
+          payee: "Helios",
+        }),
+        expense(n++, on(19), A.card, KZT, vary(4000, 5000, 11), [T.household], {
+          merchant: M.technodom,
+          payee: "Technodom",
+        }),
+        expense(n++, on(14), A.card, KZT, vary(3000, 4000, 12), [T.health], {
+          merchant: M.europharma,
+          payee: "Europharma",
+        }),
+        expense(n++, on(25), A.card, KZT, vary(3500, 3000, 13), [T.leisure], {
+          merchant: M.kinopark,
+          payee: "Kinopark",
+        }),
+        expense(n++, on(2), A.card, KZT, 25_000, [T.sport], {
           merchant: M.invictus,
           payee: "Invictus Fitness",
           comment: "Monthly membership",
         }),
       );
-      for (const [i, d] of [8, 23].entries())
+      for (const [i, d] of [8, 23].entries()) {
         rows.push(
-          expense(
-            n++,
-            on(d),
-            A.card,
-            KZT,
-            vary(12000, 30000, 15 + i),
-            [T.shopping],
-            at(M.kaspiShop, "Kaspi Shop"),
-          ),
+          expense(n++, on(d), A.card, KZT, vary(12_000, 30_000, 15 + i), [T.shopping], {
+            merchant: M.kaspiShop,
+            payee: "Kaspi Shop",
+          }),
         );
-      if (k % 2 === 0)
+      }
+      if (k % 2 === 0) {
         rows.push(
-          income(n++, on(18), A.card, KZT, vary(85000, 35000, 14), [T.freelance], {
+          income(n++, on(18), A.card, KZT, vary(85_000, 35_000, 14), [T.freelance], {
             payee: "Upwork",
           }),
         );
+      }
       // dollar savings: 500 $ after each salary, and the bank's interest at month end
-      rows.push(transfer(n++, on(6), A.card, KZT, 500 * usdRate, A.savingsUsd, USD, 500));
-      rows.push(income(n++, on(28), A.savingsUsd, USD, cents((15 - k) * 1.35), [T.interest]));
+      rows.push(
+        transfer(n++, on(6), A.card, KZT, 500 * usdRate, A.savingsUsd, USD, 500),
+        income(n++, on(28), A.savingsUsd, USD, cents((15 - k) * 1.35), [T.interest]),
+      );
       if (k % 3 === 2) {
-        rows.push(transfer(n++, on(8), A.card, KZT, 150 * eurRate, A.savingsEur, EUR, 150));
-        rows.push(income(n++, on(28), A.savingsEur, EUR, cents((15 - k) * 0.85), [T.interest]));
+        rows.push(
+          transfer(n++, on(8), A.card, KZT, 150 * eurRate, A.savingsEur, EUR, 150),
+          income(n++, on(28), A.savingsEur, EUR, cents((15 - k) * 0.85), [T.interest]),
+        );
       }
       if (k === 6) {
         // a trip paid from savings, partly spent straight from the dollar account
@@ -794,14 +784,10 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
           transfer(n++, on(10), A.savingsUsd, USD, 500, A.card, KZT, 500 * usdRate, {
             comment: "Trip to Istanbul",
           }),
-        );
-        rows.push(
-          expense(n++, on(12), A.card, KZT, 186400, [T.home], {
+          expense(n++, on(12), A.card, KZT, 186_400, [T.home], {
             payee: "Aviata",
             comment: "Trip to Istanbul",
           }),
-        );
-        rows.push(
           expense(n++, on(14), A.savingsUsd, USD, 120, [T.cafe], { comment: "Trip to Istanbul" }),
         );
       }
@@ -820,12 +806,14 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     for (let k = 2; k >= 0; k--) {
       const month = addMonths(today, -k).slice(0, 7);
       const usdRate = usdRateAt(k);
-      if (`${month}-06` <= today)
+      if (`${month}-06` <= today) {
         rows.push(transfer(n++, `${month}-06`, A.card, KZT, 500 * usdRate, A.savingsUsd, USD, 500));
-      if (`${month}-28` <= today)
+      }
+      if (`${month}-28` <= today) {
         rows.push(
           income(n++, `${month}-28`, A.savingsUsd, USD, cents((15 - k) * 1.35), [T.interest]),
         );
+      }
     }
     return rows;
   }
@@ -849,23 +837,23 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
     isOutcomeForecast: false,
   });
   const months = [...new Set([monthStart(addMonths(today, -1)), monthStart(today)])];
-  const budgets: Budget[] = months.flatMap((month) => [
-    budget(month, T.groceries, 60000, true),
-    budget(month, T.cafe, 20000, true),
+  const budgets: Array<Budget> = months.flatMap((month) => [
+    budget(month, T.groceries, 60_000, true),
+    budget(month, T.cafe, 20_000, true),
     budget(month, T.rent, 0, false), // unlocked: the plan comes from the rent reminder's markers
-    budget(month, T.salary, 0, false, 650000),
+    budget(month, T.salary, 0, false, 650_000),
   ]);
 
   const balanceOf = (a: Account) => ({ ...a, balance: accountBalance(a, transactions) });
 
   // ZenMoney's company ids for these banks, so the demo shows their logos.
-  const KASPI = 15416;
-  const HALYK = 15445;
-  const FREEDOM = 15492;
-  const BINANCE = 15891;
+  const KASPI = 15_416;
+  const HALYK = 15_445;
+  const FREEDOM = 15_492;
+  const BINANCE = 15_891;
 
-  const accounts: Account[] = [
-    account({ id: A.wallet, type: "cash", title: "Cash", instrument: KZT, startBalance: 20000 }),
+  const accounts: Array<Account> = [
+    account({ id: A.wallet, type: "cash", title: "Cash", instrument: KZT, startBalance: 20_000 }),
     account({
       id: A.card,
       type: "ccard",
@@ -873,7 +861,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       instrument: KZT,
       company: KASPI,
       syncID: ["4821"],
-      startBalance: 1500000,
+      startBalance: 1_500_000,
       enableSMS: true,
     }),
     account({
@@ -883,7 +871,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       instrument: KZT,
       company: FREEDOM,
       syncID: ["7310"],
-      startBalance: 134500,
+      startBalance: 134_500,
     }),
     account({
       id: A.usdCard,
@@ -901,7 +889,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       instrument: KZT,
       company: FREEDOM,
       inBalance: false,
-      startBalance: 420000,
+      startBalance: 420_000,
     }),
     account({
       id: A.usdt,
@@ -918,7 +906,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       company: KASPI,
       inBalance: false,
       savings: true,
-      startBalance: 500000,
+      startBalance: 500_000,
       capitalization: true,
       percent: 14.5,
       startDate: daysAgo(58),
@@ -964,7 +952,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       instrument: KZT,
       company: HALYK,
       inBalance: false,
-      startBalance: 600000,
+      startBalance: 600_000,
       capitalization: true,
       percent: 17.5,
       startDate: daysAgo(200),
@@ -981,7 +969,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       company: KASPI,
       inBalance: false,
       archive: true,
-      startBalance: 120000,
+      startBalance: 120_000,
       capitalization: true,
       percent: 0,
       startDate: daysAgo(380),
@@ -998,7 +986,7 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       company: HALYK,
       syncID: ["1187"],
       archive: true,
-      startBalance: 35000,
+      startBalance: 35_000,
     }),
     // the single system debt account; its instrument is the user's main currency
     account({ id: A.debt, type: "debt", title: "Debts", instrument: KZT, inBalance: false }),
@@ -1136,37 +1124,37 @@ export function demoDiff(now: Date = new Date()): DiffResponse {
       // Home, Food, Transport and Side income are split into subcategories; Salary, Health,
       // Leisure and Gifts are not, so the breakdowns show both kinds. Restaurants, Coffee, Taxi,
       // Leisure and Shopping are optional spending; the rest are required.
-      tag(T.food, "Food", null, { icon: "1008_lunch", color: 0xffe0a13a }),
+      tag(T.food, "Food", null, { icon: "1008_lunch", color: 0xff_e0_a1_3a }),
       tag(T.groceries, "Groceries", T.food, { icon: "1001_bunch_ingredients" }),
       tag(T.cafe, "Restaurants", T.food, { icon: "1006_pizza", required: false }),
       tag(T.coffee, "Coffee", T.food, { icon: "1016_coffee_cup", required: false }),
-      tag(T.transport, "Transport", null, { icon: "3010_bus", color: 0xff9b7fe6 }),
+      tag(T.transport, "Transport", null, { icon: "3010_bus", color: 0xff_9b_7f_e6 }),
       tag(T.taxi, "Taxi", T.transport, { icon: "3004_taxi", required: false }),
       tag(T.fuel, "Fuel", T.transport, { icon: "3505_gasoline" }),
-      tag(T.home, "Home", null, { icon: "5401_exterior", color: 0xffe57373 }),
+      tag(T.home, "Home", null, { icon: "5401_exterior", color: 0xff_e5_73_73 }),
       tag(T.rent, "Rent", T.home, { icon: "3504_hotel" }),
       tag(T.utilities, "Utilities", T.home, { icon: "5507_lamp" }),
       tag(T.household, "Household", T.home, { icon: "5511_washing_machine" }),
-      tag(T.health, "Health", null, { icon: "6502_pill", color: 0xff4db6ac }),
+      tag(T.health, "Health", null, { icon: "6502_pill", color: 0xff_4d_b6_ac }),
       tag(T.leisure, "Leisure", null, {
         icon: "2003_film_reel",
-        color: 0xfff06292,
+        color: 0xff_f0_62_92,
         required: false,
       }),
-      tag(T.salary, "Salary", null, { icon: "9013_portfolio", color: 0xff4cc38a, income: true }),
+      tag(T.salary, "Salary", null, { icon: "9013_portfolio", color: 0xff_4c_c3_8a, income: true }),
       tag(T.sideIncome, "Side income", null, {
         icon: "9002_money_bag",
-        color: 0xff5da9e9,
+        color: 0xff_5d_a9_e9,
         income: true,
       }),
       tag(T.freelance, "Freelance", T.sideIncome, { icon: "5505_laptop", income: true }),
       tag(T.interest, "Interest", T.sideIncome, { icon: "9014_percentage", income: true }),
       tag(T.shopping, "Shopping", null, {
         icon: "5006_shopping",
-        color: 0xff6fa8dc,
+        color: 0xff_6f_a8_dc,
         required: false,
       }),
-      tag(T.sport, "Sport", null, { icon: "2506_fitness", color: 0xff81c784 }),
+      tag(T.sport, "Sport", null, { icon: "2506_fitness", color: 0xff_81_c7_84 }),
       tag(T.gifts, "Gifts", null),
     ],
     merchant: (

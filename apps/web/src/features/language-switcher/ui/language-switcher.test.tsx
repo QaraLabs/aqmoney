@@ -28,6 +28,9 @@ function LocalizedView() {
   );
 }
 
+const notifications = () =>
+  document.querySelector("[data-slot=toast-viewport]")?.getAttribute("aria-label");
+
 test("switching languages updates interface text and accessible names without reloading", async () => {
   const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
   const container = document.createElement("div");
@@ -43,8 +46,6 @@ test("switching languages updates interface text and accessible names without re
   });
   const title = () => container.querySelector("[data-slot=field-label]")?.textContent;
   const loading = () => container.querySelector('[role="status"]')?.getAttribute("aria-label");
-  const notifications = () =>
-    document.querySelector("[data-slot=toast-viewport]")?.getAttribute("aria-label");
   expect(title()).toBe("Language");
   expect(loading()).toBe("Loading");
   expect(notifications()).toBe("Notifications");
@@ -52,7 +53,9 @@ test("switching languages updates interface text and accessible names without re
   const russian = [...container.querySelectorAll("button")].find(
     (button) => button.textContent === "Русский",
   );
-  if (!russian) throw new Error("The switcher offers no Russian option");
+  if (!russian) {
+    throw new Error("The switcher offers no Russian option");
+  }
   await act(async () => {
     russian.click();
   });
@@ -66,7 +69,9 @@ test("switching languages updates interface text and accessible names without re
   const english = [...container.querySelectorAll("button")].find(
     (button) => button.textContent === "English",
   );
-  if (!english) throw new Error("The switcher offers no English option");
+  if (!english) {
+    throw new Error("The switcher offers no English option");
+  }
   await act(async () => {
     english.click();
   });

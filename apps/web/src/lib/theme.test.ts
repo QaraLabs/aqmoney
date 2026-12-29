@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { runInThisContext } from "node:vm";
+
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
 import { changeTheme, themeScript } from "./theme.ts";
@@ -25,7 +27,9 @@ afterEach(() => {
 
 const isDark = () => document.documentElement.classList.contains("dark");
 // Runs the exact string the document head inlines. happy-dom does not run inline scripts.
-const runHeadScript = () => new Function(themeScript)();
+const runHeadScript = () => {
+  runInThisContext(themeScript);
+};
 
 test("the head script follows the system until the reader picks a theme", () => {
   runHeadScript();

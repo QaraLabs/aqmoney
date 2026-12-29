@@ -1,10 +1,6 @@
-import { WarningIcon } from "@phosphor-icons/react";
-import {
-  createFileRoute,
-  redirect,
-  useRouter,
-  type ErrorComponentProps,
-} from "@tanstack/react-router";
+import { IoWarning } from "react-icons/io5";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -22,7 +18,7 @@ export const Route = createFileRoute("/(auth)/demo/")({
   head: () => ({ meta: [{ title: `${m.connect_demo()} · ${m.app_name()}` }] }),
   beforeLoad: async ({ context, search }) => {
     await startDemo(context.queryClient);
-    throw redirect({ href: search.redirect ?? homePage.atom.get(), replace: true });
+    redirect({ href: search.redirect ?? homePage.atom.get(), replace: true, throw: true });
   },
   errorComponent: DemoFailed,
 });
@@ -32,7 +28,7 @@ function DemoFailed({ error }: ErrorComponentProps) {
   return (
     <>
       <Alert variant="destructive" role="alert">
-        <WarningIcon />
+        <IoWarning />
         <AlertTitle>{m.demo_failed()}</AlertTitle>
         <AlertDescription>{sessionErrorMessage(error)}</AlertDescription>
       </Alert>

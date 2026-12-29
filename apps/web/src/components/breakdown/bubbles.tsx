@@ -5,13 +5,15 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { scaleOrdinal } from "@tanstack/charts/scales/ordinal";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
-import { useMemo, useRef } from "react";
+import { createAtom } from "@tanstack/react-store";
+import { useMemo, useState } from "react";
 
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { encloseCircles, packBounds, packCircles } from "#/lib/bubble-pack.ts";
 import type { CurrencyInfo } from "#/lib/money.ts";
 
-import { litBy, type BreakdownItem, type BreakdownSlice, type FocusLink } from "./items.ts";
+import { BREAKDOWN_HEIGHT, litBy } from "./items.ts";
+import type { BreakdownItem, BreakdownSlice, FocusLink } from "./items.ts";
 import { SliceTooltip } from "./slice-tooltip.tsx";
 
 // Bubbles (DESIGN.md, Charts): one circle per line, its area the amount, packed into a wide cluster
@@ -34,10 +36,9 @@ interface Line {
   /** Its own circle, or the one around its subcategories. */
   readonly r: number;
   /** The circles drawn for it, centred on the line's: itself, or its subcategories. */
-  readonly leaves: readonly Bubble[];
+  readonly leaves: ReadonlyArray<Bubble>;
 }
 
-const HEIGHT = 300;
 /** Radii are in units where the largest circle's is this, so the gaps below are proportions. */
 const UNIT = 100;
 
@@ -47,22 +48,22 @@ export function Bubbles({
   currency,
   tone,
   onActiveChange,
-  link,
+  onLink,
 }: {
-  items: readonly BreakdownItem[];
+  items: ReadonlyArray<BreakdownItem>;
   label: string;
   currency: CurrencyInfo;
   tone: "income" | "plain";
   onActiveChange: (key: string | null) => void;
-  link: FocusLink;
+  onLink: (focus: FocusLink) => void;
 }) {
   // The split category the list points at, which has no circle of its own to focus: its
   // subcategories then light together. Read by the focus states as they paint, and set before the
   // focus that repaints them.
-  const wholeGroup = useRef<string | null>(null);
+  const [wholeGroup] = useState(() => createAtom<string | null>(null));
   const definition = useMemo(() => {
     const lit = (focused: BreakdownSlice, slice: BreakdownSlice) =>
-      wholeGroup.current === null ? litBy(focused, slice) : slice.group === wholeGroup.current;
+      wholeGroup.get() === null ? litBy(focused, slice) : slice.group === wholeGroup.get();
     const positive = items.filter((i) => i.total.units > 0);
     const largest = Math.max(
       1,
@@ -70,10 +71,11 @@ export function Bubbles({
     );
     // area proportional to the amount
     const radius = (s: BreakdownSlice) => Math.sqrt(s.total.units / largest) * UNIT;
-    const lines: Line[] = positive.map((item) => {
+    const lines: Array<Line> = positive.map((item) => {
       const children = item.children.filter((c) => c.total.units > 0);
-      if (children.length === 0)
+      if (children.length === 0) {
         return { item, r: radius(item), leaves: [{ slice: item, x: 0, y: 0, r: radius(item) }] };
+      }
       // a round cluster, as it sits inside a circle
       const packed = packCircles(children.map(radius), { gap: 2, stretch: 1 });
       const around = encloseCircles(packed, 4);
@@ -101,22 +103,26 @@ export function Bubbles({
         );
         const cx = width / 2 - ((box.minX + box.maxX) / 2) * scale;
         const cy = height / 2 - ((box.minY + box.maxY) / 2) * scale;
-        const groups: Bubble[] = [];
-        const bubbles: Bubble[] = [];
+        const groups: Array<Bubble> = [];
+        const bubbles: Array<Bubble> = [];
         for (const c of packed) {
           const line = lines[c.index];
-          if (!line) continue;
+          if (!line) {
+            continue;
+          }
           const x = cx + c.x * scale;
           const y = cy + c.y * scale;
-          if (line.leaves[0]?.slice !== line.item)
+          if (line.leaves[0]?.slice !== line.item) {
             groups.push({ slice: line.item, x, y, r: line.r * scale });
-          for (const b of line.leaves)
+          }
+          for (const b of line.leaves) {
             bubbles.push({
               slice: b.slice,
               x: x + b.x * scale,
               y: y + b.y * scale,
               r: b.r * scale,
             });
+          }
         }
         const named = bubbles.filter((b) => b.r >= 30);
         return {
@@ -180,29 +186,29 @@ export function Bubbles({
         tooltip: { use: tooltip, portal, anchor: "point", placement: ["right", "left", "top"] },
       },
     );
-  }, [items]);
+  }, [items, wholeGroup]);
 
   return (
     <ChartFrame>
       <Chart
         definition={definition}
-        height={HEIGHT}
+        height={BREAKDOWN_HEIGHT}
         initialWidth={560}
         ariaLabel={label}
         onRender={({ scene, interaction }) => {
-          link.current = (key) => {
+          onLink((key) => {
             const exact = scene.points.find((p) => p.datum.slice.key === key);
             const sub = scene.points.find((p) => p.datum.slice.group === key);
-            wholeGroup.current = exact === undefined && sub !== undefined ? key : null;
+            wholeGroup.set(exact === undefined && sub !== undefined ? key : null);
             interaction.setControlledFocus(key === null ? null : (exact ?? sub ?? null), {
               source: "programmatic",
             });
-          };
+          });
         }}
         onFocusChange={(point) => onActiveChange(point?.datum.slice.key ?? null)}
         renderTooltipBody={({ points }) => {
           // a split category the list points at reads as itself, not as its first subcategory
-          const whole = items.find((i) => i.key === wholeGroup.current);
+          const whole = items.find((i) => i.key === wholeGroup.get());
           const slice = whole ?? points[0]?.datum.slice;
           return slice ? <SliceTooltip slice={slice} currency={currency} tone={tone} /> : null;
         }}

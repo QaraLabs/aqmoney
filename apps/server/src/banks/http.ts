@@ -38,7 +38,7 @@ const statements = 16 * ZenMoney.smallBody;
 
 const json = (body: unknown, status = 200) => HttpServerResponse.jsonUnsafe(body, { status });
 
-const refusal = (status: number, error: string, extra?: object) =>
+const refusal = (status: number, error: string, extra?: Json.Members) =>
   json({ error, ...extra }, status);
 
 /** The log names the failure, never its content. */
@@ -112,7 +112,9 @@ const route = (
     Effect.fnUntraced(
       function* (request: HttpServerRequest.HttpServerRequest) {
         const handler = handlers[request.method];
-        if (handler === undefined) return refusal(405, "method_not_allowed");
+        if (handler === undefined) {
+          return refusal(405, "method_not_allowed");
+        }
         const authentication = yield* Authentication.Authentication;
         // Bank connections write into any account, so they are the main user's (sync/access.ts).
         const user = yield* Access.mainSpace(yield* authentication.authenticate(request.headers));

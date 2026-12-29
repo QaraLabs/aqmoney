@@ -24,7 +24,7 @@ const decodeId = Schema.decodeUnknownEffect(
   Schema.NumberFromString.pipe(Schema.check(Schema.isInt())),
 );
 
-const refusal = (status: number, error: string, extra?: object) =>
+const refusal = (status: number, error: string, extra?: Json.Members) =>
   HttpServerResponse.jsonUnsafe({ error, ...extra }, { status });
 
 /** The log names the failure, never its content. */
@@ -64,7 +64,9 @@ const route = (path: HttpRouter.PathInput, handlers: { readonly [method: string]
     Effect.fnUntraced(
       function* (request: HttpServerRequest.HttpServerRequest) {
         const handler = handlers[request.method];
-        if (handler === undefined) return refusal(405, "method_not_allowed");
+        if (handler === undefined) {
+          return refusal(405, "method_not_allowed");
+        }
         const authentication = yield* Authentication.Authentication;
         const caller = yield* authentication.authenticate(request.headers);
         const { id = "" } = yield* HttpRouter.params;

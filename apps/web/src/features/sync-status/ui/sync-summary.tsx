@@ -1,4 +1,4 @@
-import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
+import { IoSync } from "react-icons/io5";
 
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
@@ -23,7 +23,7 @@ export function SyncSummary() {
         {status.syncing ? (
           <Spinner data-icon="inline-start" />
         ) : (
-          <ArrowsClockwiseIcon data-icon="inline-start" />
+          <IoSync data-icon="inline-start" />
         )}
         {status.error ? m.sync_retry() : m.sync_now()}
       </Button>

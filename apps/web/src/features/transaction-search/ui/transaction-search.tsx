@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { IoSearch } from "react-icons/io5";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
 import { useRef } from "react";
@@ -27,13 +27,14 @@ export function TransactionSearch({
   return (
     <search
       className={cn(
-        "w-control shrink-0 transition-[width] duration-150 ease-out focus-within:w-64 has-[input:not(:placeholder-shown)]:w-64 motion-reduce:transition-none",
+        "w-control shrink-0 transition-[width] duration-150 ease-out focus-within:w-44 has-[input:not(:placeholder-shown)]:w-44 sm:focus-within:w-64 sm:has-[input:not(:placeholder-shown)]:w-64 motion-reduce:transition-none",
         className,
       )}
     >
       <InputGroup className="w-full overflow-hidden not-focus-within:not-has-[input:not(:placeholder-shown)]:border-transparent not-focus-within:not-has-[input:not(:placeholder-shown)]:bg-transparent">
         <InputGroupAddon>
-          <MagnifyingGlassIcon />
+          {/* as large as the icons beside it */}
+          <IoSearch className="-ml-px size-4.5" />
         </InputGroupAddon>
         <InputGroupInput
           ref={inputRef}
@@ -41,11 +42,15 @@ export function TransactionSearch({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
+            if (event.key !== "Escape") {
+              return;
+            }
             if (value) {
               event.preventDefault();
               onChange("");
-            } else event.currentTarget.blur();
+            } else {
+              event.currentTarget.blur();
+            }
           }}
           aria-label={m.tx_search_label()}
           placeholder={m.tx_search_placeholder()}

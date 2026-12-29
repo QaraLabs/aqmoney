@@ -31,7 +31,7 @@ export class CurrencyUnavailable extends Schema.TaggedError<CurrencyUnavailable>
 }
 
 /** The first user id handed out; ZenMoney's ids are of this size. */
-const firstId = 1000001;
+const firstId = 1_000_001;
 
 /** The id a new ZenMoney user gets: the next after the largest, and at least `firstId`. */
 export const nextUserId = sql`(SELECT max(coalesce(max(${zenUsers.id}), 0) + 1, ${firstId}) FROM ${zenUsers})`;
@@ -160,11 +160,15 @@ const make = Effect.gen(function* () {
   const create = Effect.fn("Users.create")(function* (authUser: AuthUser) {
     // Two first requests of one person run one after the other here; the second finds the first's.
     const existing = yield* find(authUser.id);
-    if (existing !== undefined) return existing;
+    if (existing !== undefined) {
+      return existing;
+    }
     // Sign-up refuses such a currency too (auth/Auth.ts); this is for a database whose
     // instruments were removed since.
     const currency = yield* dictionary.instrumentId(authUser.currency);
-    if (currency === undefined) return yield* new CurrencyUnavailable({ code: authUser.currency });
+    if (currency === undefined) {
+      return yield* new CurrencyUnavailable({ code: authUser.currency });
+    }
     const [row] = yield* db
       .insert(zenUsers)
       .values({
@@ -173,7 +177,9 @@ const make = Effect.gen(function* () {
       })
       .returning({ id: zenUsers.id })
       .pipe(Database.failed("create a user"));
-    if (row === undefined) return yield* Effect.die("The insert of a user returned no row");
+    if (row === undefined) {
+      return yield* Effect.die("The insert of a user returned no row");
+    }
     const id = row.id;
     const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
     const user = yield* encodeUser({

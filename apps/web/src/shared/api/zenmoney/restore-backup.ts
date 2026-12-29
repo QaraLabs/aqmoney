@@ -1,16 +1,8 @@
 import type { BackupPreview } from "#/lib/backup-file.ts";
 
 import { entityKey } from "./client";
-import {
-  type DiffPayload,
-  type DiffResponse,
-  diffResponseSchema,
-  ENTITY_NAMES,
-  GLOBAL_BUDGET_TAG,
-  type Reminder,
-  type ReminderMarker,
-  type Transaction,
-} from "./schema";
+import { diffResponseSchema, ENTITY_NAMES, GLOBAL_BUDGET_TAG } from "./schema";
+import type { DiffPayload, DiffResponse, Reminder, ReminderMarker, Transaction } from "./schema";
 import { serviceIds } from "./service";
 
 type RestoreErrorCode =
@@ -22,11 +14,28 @@ type RestoreErrorCode =
 export class ZenMoneyRestoreError extends Error {
   constructor(
     readonly code: RestoreErrorCode,
-    readonly codes: string[] = [],
+    readonly codes: Array<string> = [],
   ) {
     super(code);
   }
 }
+
+// A backup can come from another ZenMoney profile where its UUIDs are still in use.
+const newIds = (rows: ReadonlyArray<{ id: string }> = []) => {
+  const ids = new Map<string, string>(rows.map((row) => [row.id, crypto.randomUUID()]));
+  if (ids.size !== rows.length) {
+    throw new ZenMoneyRestoreError("invalid_backup_data");
+  }
+  return ids;
+};
+
+const resolve = (ids: ReadonlyMap<string, string>, id: string) => {
+  const mapped = ids.get(id);
+  if (mapped === undefined) {
+    throw new ZenMoneyRestoreError("invalid_backup_data");
+  }
+  return mapped;
+};
 
 export function prepareRestore(file: BackupPreview["file"], target: DiffResponse) {
   const user = target.user?.[0];
@@ -57,7 +66,9 @@ export function prepareRestore(file: BackupPreview["file"], target: DiffResponse
     deletion: undefined,
     serverTimestamp: 0,
   });
-  if (!parsed.success) throw new ZenMoneyRestoreError("invalid_backup_data");
+  if (!parsed.success) {
+    throw new ZenMoneyRestoreError("invalid_backup_data");
+  }
   const backup = parsed.data;
   const codes = new Map(backup.instrument?.map((row) => [row.id, row.shortTitle]));
   const instruments = new Map(target.instrument?.map((row) => [row.shortTitle, row.id]));
@@ -65,27 +76,18 @@ export function prepareRestore(file: BackupPreview["file"], target: DiffResponse
   const currency = (id: number) => {
     const code = codes.get(id);
     const resolved = code === undefined ? undefined : instruments.get(code);
-    if (resolved === undefined) unknown.add(code ?? `#${id}`);
+    if (resolved === undefined) {
+      unknown.add(code ?? `#${id}`);
+    }
     return resolved ?? id;
   };
   const owner = { user: user.id };
-  // A backup can come from another ZenMoney profile where its UUIDs are still in use.
-  const newIds = (rows: readonly { id: string }[] = []) => {
-    const ids = new Map<string, string>(rows.map((row) => [row.id, crypto.randomUUID()]));
-    if (ids.size !== rows.length) throw new ZenMoneyRestoreError("invalid_backup_data");
-    return ids;
-  };
   const accountIds = newIds(backup.account);
   const tagIds = newIds(backup.tag);
   const merchantIds = newIds(backup.merchant);
   const reminderIds = newIds(backup.reminder);
   const markerIds = newIds(backup.reminderMarker);
   const transactionIds = newIds(backup.transaction);
-  const resolve = (ids: ReadonlyMap<string, string>, id: string) => {
-    const mapped = ids.get(id);
-    if (mapped === undefined) throw new ZenMoneyRestoreError("invalid_backup_data");
-    return mapped;
-  };
   const targetDebt = existingAccounts.find((row) => row.type === "debt");
   const account = (backup.account ?? []).flatMap((row) => {
     if (row.type === "debt" && targetDebt) {
@@ -107,7 +109,9 @@ export function prepareRestore(file: BackupPreview["file"], target: DiffResponse
     const existing = existingTags.find(
       (tag) => tag.id === row.id || (row.staticId !== null && tag.staticId === row.staticId),
     );
-    if (!existing) return true;
+    if (!existing) {
+      return true;
+    }
     tagIds.set(row.id, existing.id);
     return false;
   });
@@ -175,7 +179,9 @@ export function prepareRestore(file: BackupPreview["file"], target: DiffResponse
     currency: currency(settings.currency),
     monthStartDay: settings.monthStartDay,
   };
-  if (unknown.size) throw new ZenMoneyRestoreError("unknown_instrument", [...unknown].sort());
+  if (unknown.size) {
+    throw new ZenMoneyRestoreError("unknown_instrument", [...unknown].sort());
+  }
   const changes = {
     user:
       restoredUser &&

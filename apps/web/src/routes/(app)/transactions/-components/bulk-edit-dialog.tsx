@@ -24,7 +24,8 @@ import { CategoryCombobox } from "#/features/transaction-editor/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import { useSaveTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { useSaveTransaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { bulkEdit } from "../-lib/bulk-edit.ts";
@@ -42,7 +43,7 @@ export function BulkEditDialog({
 }: {
   ledger: Ledger;
   /** The selected rows, as they were when Change was pressed. */
-  transactions: readonly Transaction[];
+  transactions: ReadonlyArray<Transaction>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;

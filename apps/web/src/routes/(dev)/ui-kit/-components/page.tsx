@@ -36,7 +36,7 @@ export function UiKitPage() {
           <h1 className="type-display">AqMoney design system</h1>
           <p className="max-w-prose text-muted-foreground">
             DESIGN.md rendered with the kit: shadcn/ui in the maia style on Base UI, Inter and
-            Phosphor, themed with AqMoney's tokens. Tokens live in styles.css, primitives in
+            Ionicons, themed with AqMoney’s tokens. Tokens live in styles.css, primitives in
             components/ui, product components in components.
           </p>
         </div>

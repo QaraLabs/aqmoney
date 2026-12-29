@@ -26,7 +26,8 @@ import { watchServiceWorker } from "#/lib/pwa.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
 import { themeScript } from "#/lib/theme.ts";
 import { m } from "#/shared/i18n/messages.js";
-import { getLocale, type Locale } from "#/shared/i18n/runtime.js";
+import { getLocale } from "#/shared/i18n/runtime.js";
+import type { Locale } from "#/shared/i18n/runtime.js";
 
 import appCss from "../styles.css?url";
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
@@ -44,7 +45,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => ({
     meta: [
       {
-        charSet: "utf-8",
+        charSet: "utf8",
       },
       {
         name: "viewport",
@@ -96,7 +97,9 @@ function RootComponent() {
   const outlet = <Outlet key={locale} />;
 
   useEffect(() => {
-    if (!landing) watchServiceWorker();
+    if (!landing) {
+      watchServiceWorker();
+    }
   }, [landing]);
 
   useEffect(() => {
@@ -130,9 +133,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
     <html lang={getLocale()} suppressHydrationWarning>
       <head>
         <HeadContent />
-        <ScriptOnce children={themeScript} />
-        <ScriptOnce children={bootScript} />
-        <ScriptOnce children={focusModalityScript} />
+        <ScriptOnce>{themeScript}</ScriptOnce>
+        <ScriptOnce>{bootScript}</ScriptOnce>
+        <ScriptOnce>{focusModalityScript}</ScriptOnce>
       </head>
       <body>
         {/* The tooltip provider lets neighbouring tooltips skip the hover delay; the toaster

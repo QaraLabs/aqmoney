@@ -123,7 +123,9 @@ const make = Effect.gen(function* () {
             : new ZenMoneyUnavailable({ reason: "request" }),
         ),
       );
-      if (status === 401 || status === 403) return yield* new TokenRejected();
+      if (status === 401 || status === 403) {
+        return yield* new TokenRejected();
+      }
       if (status >= 400 && status < 500 && status !== 429) {
         const refusal = yield* Effect.option(read(Refusal, text));
         return yield* new ZenMoneyRejected(

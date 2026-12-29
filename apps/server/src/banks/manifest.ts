@@ -35,20 +35,28 @@ type Token =
   | { readonly kind: "end"; readonly name: string }
   | { readonly kind: "text"; readonly text: string };
 
-const entities: { readonly [name: string]: string } = {
-  lt: "<",
-  gt: ">",
-  amp: "&",
-  quot: '"',
-  apos: "'",
-};
+const entities = new Map(
+  Object.entries({
+    lt: "<",
+    gt: ">",
+    amp: "&",
+    quot: '"',
+    apos: "'",
+  }),
+);
 
 const unescape = (text: string): string =>
-  text.replace(/&(#x[0-9a-fA-F]+|#\d+|\w+);/g, (_, reference: string) => {
-    if (reference.startsWith("#x")) return String.fromCodePoint(parseInt(reference.slice(2), 16));
-    if (reference.startsWith("#")) return String.fromCodePoint(Number(reference.slice(1)));
-    const character = entities[reference];
-    if (character === undefined) throw new Error("An unknown XML entity");
+  text.replaceAll(/&(#x[0-9a-fA-F]+|#\d+|\w+);/g, (_, reference: string) => {
+    if (reference.startsWith("#x")) {
+      return String.fromCodePoint(Number.parseInt(reference.slice(2), 16));
+    }
+    if (reference.startsWith("#")) {
+      return String.fromCodePoint(Number(reference.slice(1)));
+    }
+    const character = entities.get(reference);
+    if (character === undefined) {
+      throw new Error("An unknown XML entity");
+    }
     return character;
   });
 
@@ -66,14 +74,20 @@ function* tokens(xml: string): Generator<Token> {
   let at = 0;
   const closing = (mark: string, from: number): number => {
     const end = xml.indexOf(mark, from);
-    if (end < 0) throw new Error("An unterminated XML construct");
+    if (end < 0) {
+      throw new Error("An unterminated XML construct");
+    }
     return end;
   };
   while (at < xml.length) {
     const next = xml.indexOf("<", at);
     const end = next < 0 ? xml.length : next;
-    if (end > at) yield { kind: "text", text: unescape(xml.slice(at, end)) };
-    if (next < 0) break;
+    if (end > at) {
+      yield { kind: "text", text: unescape(xml.slice(at, end)) };
+    }
+    if (next < 0) {
+      break;
+    }
     at = next;
     if (xml.startsWith("<!--", at)) {
       at = closing("-->", at + 4) + 3;
@@ -88,13 +102,17 @@ function* tokens(xml: string): Generator<Token> {
     } else if (xml.startsWith("</", at)) {
       const close = closing(">", at + 2);
       const name = local(xml.slice(at + 2, close).trim());
-      if (open.pop() !== name) throw new Error("A mismatched XML end tag");
+      if (open.pop() !== name) {
+        throw new Error("A mismatched XML end tag");
+      }
       yield { kind: "end", name };
       at = close + 1;
     } else {
       startTag.lastIndex = at;
       const match = startTag.exec(xml);
-      if (match === null) throw new Error("A malformed XML start tag");
+      if (match === null) {
+        throw new Error("A malformed XML start tag");
+      }
       const name = local(match[1] ?? "");
       const attributes: { [name: string]: string } = {};
       for (const [, key = "", double, single] of (match[2] ?? "").matchAll(
@@ -103,12 +121,16 @@ function* tokens(xml: string): Generator<Token> {
         attributes[local(key)] = unescape(double ?? single ?? "");
       }
       const selfClosing = match[3] === "/";
-      if (!selfClosing) open.push(name);
+      if (!selfClosing) {
+        open.push(name);
+      }
       yield { kind: "start", name, attributes, selfClosing };
       at += match[0].length;
     }
   }
-  if (open.length > 0) throw new Error("An unclosed XML element");
+  if (open.length > 0) {
+    throw new Error("An unclosed XML element");
+  }
 }
 
 /** The text of the root's child elements by name; of a repeated element, the last. */
@@ -120,14 +142,22 @@ const childText = (xml: string): ReadonlyMap<string, string> => {
   for (const token of tokens(xml)) {
     if (token.kind === "start") {
       depth++;
-      if (depth === 2) [current, text] = [token.name, ""];
+      if (depth === 2) {
+        [current, text] = [token.name, ""];
+      }
       if (token.selfClosing) {
-        if (depth === 2) children.set(token.name, "");
+        if (depth === 2) {
+          children.set(token.name, "");
+        }
         depth--;
       }
     } else if (token.kind === "end") {
-      if (depth === 2 && current !== undefined) children.set(current, text);
-      if (depth === 2) current = undefined;
+      if (depth === 2 && current !== undefined) {
+        children.set(current, text);
+      }
+      if (depth === 2) {
+        current = undefined;
+      }
       depth--;
     } else if (depth === 2) {
       text += token.text;
@@ -141,7 +171,9 @@ export const readManifest = (xml: string): Manifest | undefined => {
   try {
     const children = childText(xml);
     const id = (children.get("id") ?? "").trim();
-    if (id === "") return undefined;
+    if (id === "") {
+      return undefined;
+    }
     const company = (children.get("company") ?? "").trim();
     return {
       id,
@@ -155,22 +187,28 @@ export const readManifest = (xml: string): Manifest | undefined => {
   }
 };
 
-const kinds: { readonly [element: string]: Preference["kind"] } = {
-  EditTextPreference: "text",
-  ListPreference: "list",
-  CheckBoxPreference: "checkbox",
-};
+const kinds = new Map<string, Preference["kind"]>(
+  Object.entries({
+    EditTextPreference: "text",
+    ListPreference: "list",
+    CheckBoxPreference: "checkbox",
+  }),
+);
 
 /** The fields of a preferences.xml, at any depth; undefined for a document that cannot be read. */
 export const readPreferences = (xml: string): ReadonlyArray<Preference> | undefined => {
   try {
     const preferences: Array<Preference> = [];
     for (const token of tokens(xml)) {
-      if (token.kind !== "start") continue;
-      const kind = kinds[token.name];
+      if (token.kind !== "start") {
+        continue;
+      }
+      const kind = kinds.get(token.name);
       const { attributes } = token;
       const key = attributes["key"] ?? "";
-      if (kind === undefined || key === "") continue;
+      if (kind === undefined || key === "") {
+        continue;
+      }
       const labels = (attributes["entries"] ?? "").split("|");
       preferences.push({
         key,

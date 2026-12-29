@@ -12,15 +12,19 @@ export type KeypadKey =
 const TRAILING_OPERATOR = /[+\-*/−×÷]\s*$/;
 
 /** The text with its thousands grouped, as `amountInputText` groups them, and the caret kept on its digit. */
-function grouped(text: string, caret: number): { text: string; caret: number } {
-  const digitsBefore = text.slice(0, caret).replace(/\s/g, "").length;
+function grouped(text: string, caret: number) {
+  const digitsBefore = text.slice(0, caret).replaceAll(/\s/g, "").length;
   const next = text
-    .replace(/\s/g, "")
-    .replace(/[\d.,]+/g, (number) =>
-      number.replace(/^\d+/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, " ")),
+    .replaceAll(/\s/g, "")
+    .replaceAll(/[\d.,]+/g, (number) =>
+      number.replace(/^\d+/, (whole) => whole.replaceAll(/\B(?=(\d{3})+$)/g, " ")),
     );
   let at = 0;
-  for (let seen = 0; seen < digitsBefore; at++) if (next[at] !== " ") seen++;
+  for (let seen = 0; seen < digitsBefore; at++) {
+    if (next[at] !== " ") {
+      seen++;
+    }
+  }
   return { text: next, caret: at };
 }
 
@@ -35,12 +39,7 @@ export function pressKey(
   return grouped(next.text, next.caret);
 }
 
-function pressed(
-  text: string,
-  start: number,
-  end: number,
-  key: KeypadKey,
-): { text: string; caret: number } {
+function pressed(text: string, start: number, end: number, key: KeypadKey) {
   const before = text.slice(0, start);
   const after = text.slice(end);
   const insert = (head: string, typed: string) => ({
@@ -58,11 +57,15 @@ function pressed(
       // "0" waits for a decimal mark; another digit takes its place
       return insert(before.replace(/(^|[+\-*/−×÷(])0$/, "$1"), key.digit);
     case "operator":
-      if (before.trim() === "") return { text, caret: start };
+      if (before.trim() === "") {
+        return { text, caret: start };
+      }
       return insert(before.replace(TRAILING_OPERATOR, ""), key.operator);
     case "decimal": {
       const number = (/[\d.,\s]*$/.exec(before)?.[0] ?? "") + (/^[\d.,\s]*/.exec(after)?.[0] ?? "");
-      if (/[.,]/.test(number)) return { text, caret: start };
+      if (/[.,]/.test(number)) {
+        return { text, caret: start };
+      }
       return insert(before, /\d\s*$/.test(before) ? key.mark : `0${key.mark}`);
     }
   }

@@ -1,4 +1,4 @@
-import { ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { IoArrowForward, IoWarning } from "react-icons/io5";
 
 import { Alert, AlertDescription } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -13,10 +13,12 @@ import {
 import { toast } from "#/components/ui/toast.tsx";
 import { TransactionRow } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useSaveTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { useSaveTransaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { mergeTransactions, type MergeProblem } from "../-lib/merge.ts";
+import { mergeTransactions } from "../-lib/merge.ts";
+import type { MergeProblem } from "../-lib/merge.ts";
 
 const problemText: Record<MergeProblem, () => string> = {
   "not-income-or-expense": m.merge_problem_not_income_or_expense,
@@ -36,17 +38,19 @@ export function MergeDialog({
 }: {
   ledger: Ledger;
   /** In list order, as they were when Merge was pressed; two or more. */
-  transactions: readonly Transaction[];
+  transactions: ReadonlyArray<Transaction>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The kept row's id and the ids of the deleted ones. */
-  onMerged: (kept: string, deleted: readonly string[]) => void;
+  onMerged: (kept: string, deleted: ReadonlyArray<string>) => void;
 }) {
   const save = useSaveTransaction();
   const result = transactions.length >= 2 ? mergeTransactions(transactions) : null;
 
   const merge = () => {
-    if (!result?.ok) return;
+    if (!result?.ok) {
+      return;
+    }
     save.mutate(result.rows, {
       onError: () =>
         toast.add({ title: m.merge_failed(), description: m.editor_undone(), type: "error" }),
@@ -79,7 +83,7 @@ export function MergeDialog({
               </li>
             ))}
           </ul>
-          <ArrowRightIcon
+          <IoArrowForward
             role="img"
             aria-label={m.merge_into()}
             className="size-5 justify-self-center text-muted-foreground max-md:rotate-90"
@@ -91,7 +95,7 @@ export function MergeDialog({
           ) : (
             result && (
               <Alert variant="destructive">
-                <WarningIcon />
+                <IoWarning />
                 <AlertDescription>{problemText[result.problem]()}</AlertDescription>
               </Alert>
             )

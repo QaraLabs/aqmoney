@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { syncItems, type Base, type SyncItem } from "./sync.ts";
+import { syncItems } from "./sync.ts";
+import type { Base, SyncItem } from "./sync.ts";
 
 function server(initial: Record<string, string> = {}) {
   const values = { ...initial };
@@ -15,11 +16,13 @@ function device(initial?: string) {
   const state = { value: initial, adopted: 0 };
   const item: SyncItem = {
     key: "theme",
-    fallback: "system",
-    read: () => state.value,
+    fallback: '"system"',
+    read: () => state.value && JSON.stringify(state.value),
     adopt: (value) => {
       state.adopted++;
-      if (typeof value === "string") state.value = value === "system" ? undefined : value;
+      if (typeof value === "string") {
+        state.value = value === "system" ? undefined : value;
+      }
     },
     watch: () => () => {},
   };

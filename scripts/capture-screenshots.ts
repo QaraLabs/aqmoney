@@ -5,8 +5,10 @@ import { execFileSync, spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { setTimeout } from "node:timers/promises";
 
-import { chromium, type Locator, type Page } from "playwright-core";
+import { chromium } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const LANDING_DIR = path.join(ROOT, "apps/web/public/landing");
@@ -17,6 +19,11 @@ const THEMES = ["dark", "light"] as const;
 const PORT = Number(process.env.SCREENSHOTS_PORT ?? 4189);
 // Demo transaction #22 (Magnum, 5 320 KZT, with a fiscal receipt) in apps/web/src/shared/api/zenmoney/fixture.ts.
 const RECEIPT_TX_ID = "60000000-0000-4000-8000-000000000022";
+
+// The page's cards, top to bottom. Net worth: net worth, income and expenses, savings, what
+// changed. Breakdown: the summary, the categories, what changed.
+const NET_WORTH_CARDS = { worth: 0, savings: 2, changes: 3 };
+const BREAKDOWN_CARDS = { categories: 1, changes: 2 };
 
 function previousMonth(now = new Date()): string {
   const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -37,13 +44,17 @@ const useCwebp = hasCommand("cwebp");
 function toWebp(pngPath: string, webpPath: string, width?: number, height?: number) {
   if (useCwebp) {
     const args = ["-quiet", "-q", "90"];
-    if (width && height) args.push("-resize", String(width), String(height));
+    if (width && height) {
+      args.push("-resize", String(width), String(height));
+    }
     args.push(pngPath, "-o", webpPath);
     execFileSync("cwebp", args);
     return;
   }
   const args = ["-y", "-loglevel", "error", "-i", pngPath];
-  if (width && height) args.push("-vf", `scale=${width}:${height}:flags=lanczos`);
+  if (width && height) {
+    args.push("-vf", `scale=${width}:${height}:flags=lanczos`);
+  }
   args.push("-c:v", "libwebp", "-quality", "90", webpPath);
   execFileSync("ffmpeg", args);
 }
@@ -79,11 +90,13 @@ async function startPreviewServer(): Promise<{ url: string; stop: () => void }> 
   for (let i = 0; i < 80; i++) {
     try {
       const res = await fetch(`${url}/api/oauth-client`);
-      if (res.ok) return { url, stop };
+      if (res.ok) {
+        return { url, stop };
+      }
     } catch {
       // Waiting for preview server to bind.
     }
-    await new Promise((r) => setTimeout(r, 250));
+    await setTimeout(250);
   }
   stop();
   throw new Error(`Preview server did not start on ${url}:\n${logs}`);
@@ -95,6 +108,7 @@ const HIDE_DEMO_BANNER_CSS = `
 
 const HIDE_CHROME_CSS = `
   [data-slot="app-shell"] > :first-child,
+  [data-slot="floating-actions"],
   [data-slot="app-shell"] aside { display: none !important; }
 `;
 
@@ -127,7 +141,9 @@ async function clipLocator(
   await locator.scrollIntoViewIfNeeded();
   await page.waitForTimeout(250);
   const box = await locator.boundingBox();
-  if (!box) throw new Error("Target locator has no bounding box");
+  if (!box) {
+    throw new Error("Target locator has no bounding box");
+  }
   if (Math.abs(box.width + MARGIN * 2 - width) > 1) {
     throw new Error(
       `${path.basename(targetPng)}: ${box.width}px wide, not ${width - MARGIN * 2}px`,
@@ -214,7 +230,7 @@ async function captureLocaleTheme(
   const tmp = (name: string) => path.join(tmpDir, `${locale}-${theme}-${name}.png`);
   const saveDesign = locale === "en" && theme === "dark";
 
-  // 1. Desktop full screens + editor + savings/trends/breakdown card shots
+  // 1. Desktop full screens + editor + savings/net worth/breakdown card shots
   {
     const { context, page } = await openContext(browser, baseUrl, {
       locale,
@@ -237,7 +253,9 @@ async function captureLocaleTheme(
       // Editor panel keeps its own surface color.
       const editorPanel = page.locator("form").first();
       const editorBox = await editorPanel.boundingBox();
-      if (!editorBox) throw new Error("Editor panel not found");
+      if (!editorBox) {
+        throw new Error("Editor panel not found");
+      }
       const editorPng = tmp("editor");
       await page.screenshot({
         path: editorPng,
@@ -250,16 +268,18 @@ async function captureLocaleTheme(
       });
       toWebp(editorPng, shot("editor"), 840, 880);
 
-      // Savings (design full screen first, then blended hero + changes cards)
-      await gotoRoute(page, baseUrl, "/savings");
+      // Net worth, then its savings further down the same page (design full screens)
+      await gotoRoute(page, baseUrl, "/net-worth");
       if (saveDesign) {
-        await page.screenshot({ path: path.join(DESIGN_DIR, "savings.png") });
+        await page.screenshot({ path: path.join(DESIGN_DIR, "networth.png") });
       }
-
-      // Trends (design full screen first)
-      await gotoRoute(page, baseUrl, "/trends");
       if (saveDesign) {
-        await page.screenshot({ path: path.join(DESIGN_DIR, "trends.png") });
+        await page
+          .locator('[data-slot="page"] [data-slot="card"]')
+          .nth(NET_WORTH_CARDS.savings)
+          .evaluate((card) => card.scrollIntoView({ block: "start" }));
+        await settle(page, 600);
+        await page.screenshot({ path: path.join(DESIGN_DIR, "savings.png") });
       }
 
       // Breakdown (design full screen without compare pill)
@@ -273,7 +293,7 @@ async function captureLocaleTheme(
   }
 
   // 2. Blended card crops at their target card widths so charts and layouts measure natively.
-  // 2a. Savings hero card (2008x1020 -> 1044x530 CSS px, wide enough for the single-row headline)
+  // 2a. Savings hero card (2008x1020 -> 992x504 CSS px, wide enough for the single-row headline)
   {
     const { context, page } = await openContext(browser, baseUrl, {
       locale,
@@ -281,7 +301,7 @@ async function captureLocaleTheme(
       viewport: { width: 1100, height: 1100 },
     });
     try {
-      await openDemo(page, baseUrl, "/savings");
+      await openDemo(page, baseUrl, "/net-worth");
       await page.addStyleTag({
         content: `
           ${BLEND_CARD_CSS}
@@ -289,9 +309,11 @@ async function captureLocaleTheme(
         `,
       });
       await page.waitForTimeout(600);
-      const heroCard = page.locator('[data-slot="page"] [data-slot="card"]').first();
+      const heroCard = page
+        .locator('[data-slot="page"] [data-slot="card"]')
+        .nth(NET_WORTH_CARDS.savings);
       const savingsPng = tmp("savings");
-      await clipLocator(page, heroCard, savingsPng, { width: 1044, height: 530 });
+      await clipLocator(page, heroCard, savingsPng, { width: 992, height: 504 });
       toWebp(savingsPng, shot("savings"), 2008, 1020);
     } finally {
       await context.close();
@@ -307,7 +329,7 @@ async function captureLocaleTheme(
     });
     try {
       // What changed (992x960 -> 496x480 CSS px)
-      await openDemo(page, baseUrl, "/savings");
+      await openDemo(page, baseUrl, "/net-worth");
       await page.addStyleTag({
         content: `
           ${BLEND_CARD_CSS}
@@ -316,39 +338,30 @@ async function captureLocaleTheme(
         `,
       });
       await page.waitForTimeout(500);
-      // Card 0: Total savings, Card 1: Accounts, Card 2: What changed (waterfall + breakdown rows).
       const changesCard = page
         .locator('[data-slot="page"] [data-slot="card"]')
-        .nth(2)
+        .nth(NET_WORTH_CARDS.changes)
         .locator('[data-slot="card-content"]');
       const changesPng = tmp("changes");
       await clipLocator(page, changesCard, changesPng, { width: 496, height: 480 });
       toWebp(changesPng, shot("changes"), 992, 960);
 
-      // Net worth (912x708 -> 480x373 CSS px, without legend and runway line)
+      // Net worth (912x708 -> 480x373 CSS px, without legend)
       await page.setViewportSize({ width: 480, height: 1800 });
-      await gotoRoute(page, baseUrl, "/trends");
+      await gotoRoute(page, baseUrl, "/net-worth");
       await page.addStyleTag({
         content: `
           ${BLEND_CARD_CSS}
           ${HIDE_CHROME_CSS}
-          [data-slot="page"] [data-slot="card"]:first-of-type [data-slot="chart-legend"],
-          [data-slot="page"] [data-slot="card"]:first-of-type [role="group"] { display: none !important; }
+          [data-slot="page"] [data-slot="chart-legend"],
+          [data-slot="page"] [role="group"] { display: none !important; }
+          [data-slot="card"] ~ [data-slot="card"] { visibility: hidden; }
         `,
-      });
-      // Hide the runway stat beside the Net worth headline so the tile stays focused on the chart.
-      await page.evaluate(() => {
-        const card = document.querySelector('[data-slot="page"] [data-slot="card"]');
-        const headerRow = card?.querySelector('[data-slot="card-content"] > div:first-child');
-        if (headerRow && headerRow.children.length > 1) {
-          const runway = headerRow.children[1];
-          if (runway instanceof HTMLElement) runway.style.display = "none";
-        }
       });
       await page.waitForTimeout(500);
       const networthContent = page
         .locator('[data-slot="page"] [data-slot="card"]')
-        .first()
+        .nth(NET_WORTH_CARDS.worth)
         .locator('[data-slot="card-content"]');
       const networthPng = tmp("networth");
       await clipLocator(page, networthContent, networthPng, { width: 480, height: 373 });
@@ -365,14 +378,17 @@ async function captureLocaleTheme(
         `,
       });
       await page.waitForTimeout(500);
-      // Card 0: summary strip, Card 1: Expenses by category (donut + rows), Card 2: MonthChanges (Steadily growing)
       const cards = page.locator('[data-slot="page"] [data-slot="card"]');
-      const breakdownContent = cards.nth(1).locator('[data-slot="card-content"]');
+      const breakdownContent = cards
+        .nth(BREAKDOWN_CARDS.categories)
+        .locator('[data-slot="card-content"]');
       const breakdownPng = tmp("breakdown");
       await clipLocator(page, breakdownContent, breakdownPng, { width: 496, height: 440 });
       toWebp(breakdownPng, shot("breakdown"), 992, 880);
 
-      const trendsContent = cards.nth(2).locator('[data-slot="card-content"]');
+      const trendsContent = cards
+        .nth(BREAKDOWN_CARDS.changes)
+        .locator('[data-slot="card-content"]');
       const trendsPng = tmp("trends");
       await clipLocator(page, trendsContent, trendsPng, { width: 496, height: 440 });
       toWebp(trendsPng, shot("trends"), 992, 880);

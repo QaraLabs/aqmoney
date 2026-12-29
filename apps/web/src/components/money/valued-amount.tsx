@@ -6,7 +6,8 @@ import { localeAtom } from "#/lib/locale.ts";
 import type { RateNote } from "#/lib/rates.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { Amount, type AmountProps } from "./amount.tsx";
+import { Amount } from "./amount.tsx";
+import type { AmountProps } from "./amount.tsx";
 
 // A figure valued at the rates of its own day (Savings, Analytics), with the rates it used on
 // hover or focus (DESIGN.md, Principles 1): the date of the oldest rate, and a warning when some
@@ -19,7 +20,9 @@ interface ValuedAmountProps extends AmountProps {
 
 function ValuedAmount({ rates, ...props }: ValuedAmountProps) {
   const locale = useSelector(localeAtom);
-  if (rates.rateDate === null || props.hidden) return <Amount {...props} />;
+  if (rates.rateDate === null || props.hidden) {
+    return <Amount {...props} />;
+  }
   const date = formatDate(rates.rateDate, locale);
   return (
     <Tooltip>

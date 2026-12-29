@@ -28,7 +28,9 @@ it("opens the file picker from localized UI and restores a chosen backup on conf
     });
     const input = container.querySelector<HTMLInputElement>('input[type="file"]');
     const [choose, confirm] = container.querySelectorAll("button");
-    if (!input || !choose || !confirm) throw new Error("Missing restore controls");
+    if (!input || !choose || !confirm) {
+      throw new Error("Missing restore controls");
+    }
     expect(input.hidden).toBe(true);
     expect(choose.textContent).toBe("Выбрать файл");
     expect(container.textContent).toContain("Файл не выбран");

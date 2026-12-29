@@ -1,13 +1,10 @@
 import { toast } from "#/components/ui/toast.tsx";
-import {
-  useDeleteTransaction,
-  useRestoreTransaction,
-  type Transaction,
-} from "#/shared/api/zenmoney/transactions.ts";
+import { useDeleteTransaction, useRestoreTransaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 /** Deletes transactions and says so in a toast with Undo, which brings all of them back. */
-export function useDeleteWithUndo(): (transactions: readonly Transaction[]) => void {
+export function useDeleteWithUndo(): (transactions: ReadonlyArray<Transaction>) => void {
   const remove = useDeleteTransaction();
   const restore = useRestoreTransaction();
   // Promises, not `mutate` callbacks: the caller (the editor, the row's menu) is gone as soon as the

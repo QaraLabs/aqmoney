@@ -20,7 +20,7 @@ import { layerAuth, layerConfig } from "../testing.ts";
 export const webOrigin = "http://localhost:3000";
 
 /** The id of the first user of a new server. */
-export const space = 1000001;
+export const space = 1_000_001;
 
 /** One request the server made to ZenMoney. */
 export interface Call {
@@ -71,7 +71,7 @@ export const layerServer = (zenmoney: (call: Call) => Response) =>
 
 /** Signs the first user up, in rubles, on a server that also has the dollar; their bearer token. */
 export const signUp = Effect.gen(function* () {
-  yield* TestClock.setTime(1800000000 * 1000);
+  yield* TestClock.setTime(1_800_000_000 * 1000);
   const dictionary = yield* Dictionary.Dictionary;
   yield* dictionary.storeRates("2026-12-01", new Map([["USD", "80"]]));
   const auth = yield* Auth.Auth;
@@ -98,8 +98,6 @@ export const post = Effect.fnUntraced(function* (
   );
   return { status: response.status, json: yield* response.json };
 });
-
-export type Row = { readonly [name: string]: unknown };
 
 export const zenmoneyUser = 555;
 export const walletId = "0f0f0f0f-0000-4000-8000-000000000002";
@@ -171,7 +169,7 @@ export const transaction = (id: string, deleted: boolean) => ({
 
 /** A full sync of the made-up account. */
 export const zenmoneyAccount = {
-  serverTimestamp: 1800000000,
+  serverTimestamp: 1_800_000_000,
   instrument: [
     { id: 1, shortTitle: "USD", title: "Dollar", symbol: "$", rate: 1, changed: 1 },
     { id: 2, shortTitle: "RUB", title: "Ruble", symbol: "R", rate: 1, changed: 1 },

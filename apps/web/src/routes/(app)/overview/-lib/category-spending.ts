@@ -1,7 +1,8 @@
 import type { AnalyticsContext, MonthBreakdown } from "#/lib/breakdown.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { averageSpending, spendingByDay, type SpendingDay } from "./spending.ts";
+import { averageSpending, spendingByDay } from "./spending.ts";
+import type { SpendingDay } from "./spending.ts";
 
 // A category's line on the spending chart (DESIGN.md, Overview): the running total of one
 // top-level category's expenses, this month through today and in what the month is compared with.
@@ -9,9 +10,9 @@ import { averageSpending, spendingByDay, type SpendingDay } from "./spending.ts"
 // so its line ends at the figure Breakdown shows for it.
 
 export interface CategorySpending {
-  readonly current: SpendingDay[];
+  readonly current: Array<SpendingDay>;
   /** The base's line: one month's, or several averaged day by day; none without a base. */
-  readonly previous: SpendingDay[];
+  readonly previous: Array<SpendingDay>;
 }
 
 /**
@@ -20,9 +21,9 @@ export interface CategorySpending {
  * all of them.
  */
 export function categorySpending(
-  transactions: readonly Transaction[],
+  transactions: ReadonlyArray<Transaction>,
   month: MonthBreakdown,
-  bases: readonly MonthBreakdown[],
+  bases: ReadonlyArray<MonthBreakdown>,
   key: string,
   ctx: AnalyticsContext,
   today: string,

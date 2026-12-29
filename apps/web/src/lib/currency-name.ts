@@ -10,14 +10,20 @@ export function currencyName(
   { shortTitle, title }: Pick<Instrument, "shortTitle" | "title">,
   locale: Locale,
 ) {
-  if (!/^[a-z]{3}$/i.test(shortTitle)) return title;
+  if (!/^[a-z]{3}$/i.test(shortTitle)) {
+    return title;
+  }
   let names = currencyNames.get(locale);
   if (!names) {
     names = new Intl.DisplayNames(locale, { type: "currency", fallback: "none" });
     currencyNames.set(locale, names);
   }
   // CLDR writes "казахский тенге"; in Russian it is "казахстанский теңге".
-  if (missingKazakh(locale)) return kazakhCurrencyNames[shortTitle.toUpperCase()] ?? title;
-  if (locale === "ru" && shortTitle.toUpperCase() === "KZT") return "казахстанский теңге";
+  if (missingKazakh(locale)) {
+    return kazakhCurrencyNames.get(shortTitle.toUpperCase()) ?? title;
+  }
+  if (locale === "ru" && shortTitle.toUpperCase() === "KZT") {
+    return "казахстанский теңге";
+  }
   return names.of(shortTitle) ?? title;
 }

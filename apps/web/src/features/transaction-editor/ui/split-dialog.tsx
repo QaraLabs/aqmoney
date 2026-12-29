@@ -1,4 +1,4 @@
-import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { IoAdd, IoClose } from "react-icons/io5";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 
@@ -18,15 +18,14 @@ import { toast } from "#/components/ui/toast.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { amountInputText, evaluateAmount } from "#/lib/money.ts";
-import {
-  useReceiptDetails,
-  useSaveTransaction,
-  type Transaction,
-} from "#/shared/api/zenmoney/transactions.ts";
+import { useReceiptDetails, useSaveTransaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { receiptFrameUrl, type Receipt } from "../lib/receipt.ts";
-import { splitTotal, splitTransaction, type SplitProblem } from "../lib/split.ts";
+import { receiptFrameUrl } from "../lib/receipt.ts";
+import type { Receipt } from "../lib/receipt.ts";
+import { splitTotal, splitTransaction } from "../lib/split.ts";
+import type { SplitProblem } from "../lib/split.ts";
 import { CategoryCombobox } from "./category-combobox.tsx";
 import { itemUnits, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
 
@@ -85,7 +84,7 @@ export function SplitDialog({
     category: transaction.tag?.[0] ?? "",
     comment: transaction.comment ?? "",
   });
-  const [parts, setParts] = useState<PartValues[]>([
+  const [parts, setParts] = useState<Array<PartValues>>([
     { key: 1, amount: "", category: "", comment: "" },
   ]);
   const [problem, setProblem] = useState<{ problem: SplitProblem; part: number } | null>(null);
@@ -98,7 +97,7 @@ export function SplitDialog({
     0,
   );
 
-  const valuesForItems = (indexes: readonly number[]) => {
+  const valuesForItems = (indexes: ReadonlyArray<number>) => {
     const sorted = [...indexes].sort((a, b) => a - b);
     const units = sorted.reduce((sum, index) => sum + itemUnits(items[index] ?? { sum: 0 }), 0);
     return {
@@ -109,7 +108,9 @@ export function SplitDialog({
 
   const partFromSelected = () => {
     const chosen = [...selected].sort((a, b) => a - b);
-    if (chosen.length === 0) return;
+    if (chosen.length === 0) {
+      return;
+    }
     // If a category was picked and an item-backed part already uses it, merge these items into it.
     const existing =
       assignCategory !== ""
@@ -117,7 +118,7 @@ export function SplitDialog({
         : undefined;
     if (existing) {
       const merged = [
-        ...[...assigned.entries()].filter(([, key]) => key === existing.key).map(([i]) => i),
+        ...[...assigned].flatMap(([i, key]) => (key === existing.key ? i : [])),
         ...chosen,
       ];
       const values = valuesForItems(merged);
@@ -148,12 +149,12 @@ export function SplitDialog({
 
   const unassignItem = (index: number) => {
     const partKey = assigned.get(index);
-    if (partKey === undefined) return;
+    if (partKey === undefined) {
+      return;
+    }
     const nextAssigned = new Map(assigned);
     nextAssigned.delete(index);
-    const remaining = [...nextAssigned.entries()]
-      .filter(([, key]) => key === partKey)
-      .map(([i]) => i);
+    const remaining = [...nextAssigned].flatMap(([i, key]) => (key === partKey ? i : []));
     setAssigned(nextAssigned);
     setProblem(null);
     if (remaining.length > 0) {
@@ -197,7 +198,9 @@ export function SplitDialog({
         comment: p.comment,
       })),
     );
-    if (!result.ok) return setProblem(result);
+    if (!result.ok) {
+      return setProblem(result);
+    }
     save.mutate(result.rows, {
       onError: () =>
         toast.add({ title: m.split_failed(), description: m.editor_undone(), type: "error" }),
@@ -240,7 +243,9 @@ export function SplitDialog({
                 onToggle: (index) =>
                   setSelected((set) => {
                     const next = new Set(set);
-                    if (!next.delete(index)) next.add(index);
+                    if (!next.delete(index)) {
+                      next.add(index);
+                    }
                     return next;
                   }),
                 onUnassign: unassignItem,
@@ -274,7 +279,7 @@ export function SplitDialog({
                     disabled={selected.size === 0}
                     onClick={partFromSelected}
                   >
-                    <PlusIcon data-icon="inline-start" />
+                    <IoAdd data-icon="inline-start" />
                     {m.split_from_items({ count: selected.size })}
                   </Button>
                 </div>
@@ -346,7 +351,7 @@ export function SplitDialog({
                     disabled={parts.length === 1}
                     onClick={() => removePart(part.key)}
                   >
-                    <XIcon />
+                    <IoClose />
                   </Button>
                 </div>
                 <div className="grid grid-cols-[7rem_1fr] gap-2">
@@ -395,7 +400,7 @@ export function SplitDialog({
               ])
             }
           >
-            <PlusIcon data-icon="inline-start" />
+            <IoAdd data-icon="inline-start" />
             {m.split_add()}
           </Button>
 

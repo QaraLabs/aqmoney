@@ -1,67 +1,293 @@
-import { GasPumpIcon, type Icon } from "@phosphor-icons/react";
+import {
+  IoAccessibility,
+  IoAirplane,
+  IoBagHandle,
+  IoBalloon,
+  IoBandage,
+  IoBarbell,
+  IoBed,
+  IoBeer,
+  IoBicycle,
+  IoBonfire,
+  IoBook,
+  IoBriefcase,
+  IoBrush,
+  IoBulb,
+  IoBus,
+  IoBusiness,
+  IoCafe,
+  IoCall,
+  IoCamera,
+  IoCar,
+  IoCarSport,
+  IoCard,
+  IoCash,
+  IoChatbubbles,
+  IoColorFill,
+  IoColorPalette,
+  IoCompass,
+  IoConstruct,
+  IoCube,
+  IoCut,
+  IoDiamond,
+  IoDice,
+  IoDisc,
+  IoEarth,
+  IoFastFood,
+  IoFilm,
+  IoFish,
+  IoFlame,
+  IoFlash,
+  IoFlower,
+  IoFootball,
+  IoFootsteps,
+  IoGameController,
+  IoGift,
+  IoGlasses,
+  IoGlobe,
+  IoHandLeft,
+  IoHappy,
+  IoHeadset,
+  IoHeart,
+  IoHelpCircle,
+  IoHome,
+  IoIceCream,
+  IoImage,
+  IoLaptop,
+  IoLayers,
+  IoLeaf,
+  IoLibrary,
+  IoLockClosed,
+  IoLogoBitcoin,
+  IoMan,
+  IoMap,
+  IoMedkit,
+  IoMegaphone,
+  IoMic,
+  IoMoon,
+  IoMusicalNotes,
+  IoNutrition,
+  IoPaw,
+  IoPeople,
+  IoPersonCircle,
+  IoPhonePortrait,
+  IoPizza,
+  IoPlanet,
+  IoReceipt,
+  IoRestaurant,
+  IoRose,
+  IoSchool,
+  IoShield,
+  IoShirt,
+  IoSnow,
+  IoSparkles,
+  IoSpeedometer,
+  IoStorefront,
+  IoSubway,
+  IoTennisball,
+  IoThermometer,
+  IoTicket,
+  IoTrain,
+  IoStatsChart,
+  IoTv,
+  IoUmbrella,
+  IoWallet,
+  IoWater,
+  IoWine,
+  IoWoman,
+} from "react-icons/io5";
+import type { IconType } from "react-icons";
 
+import { PiggyBankIcon } from "#/components/icons.tsx";
 import { topCategoryOf } from "#/lib/ledger.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 
-// ZenMoney names a category's icon by an id such as `1001_bunch_ingredients`. Its own artwork
-// for the id comes first: it is the icon the user picked in ZenMoney. ZenMoney publishes no
-// category icons itself; they are read from the Zerro submodule, which keeps them under ZenMoney's
-// names (contrib/zerro). Each file is one colour, drawn through a mask in the
-// chip's colour.
-// `?no-inline` keeps each a separate hashed file rather than a data URL in the bundle.
-const ASSET_FILES = import.meta.glob<string>(
-  "../../../../contrib/zerro/src/6-shared/zenmoney-assets/categories/a*.svg",
-  {
-    query: "?no-inline",
-    import: "default",
-    eager: true,
-  },
+// ZenMoney names a category's icon by an id such as `1001_bunch_ingredients` and draws it as a thin
+// outline. The app draws its own filled reading of each id instead, so a category's icon is of one set
+// with every other icon. The id is what is saved, so ZenMoney's own apps keep their drawing. Ids that
+// mean nearly the same thing share a glyph, in ZenMoney's order (its ids group icons by theme).
+const READINGS = new Map<string, IconType>(
+  Object.entries({
+    "1001_bunch_ingredients": IoNutrition,
+    "1002_diningroom": IoRestaurant,
+    "1003_bottle_of_water": IoWater,
+    "1004_wine_bottle": IoWine,
+    "1005_doughnut": IoIceCream,
+    "1006_pizza": IoPizza,
+    "1007_hamburger": IoFastFood,
+    "1008_lunch": IoRestaurant,
+    "1009_deliver": IoCube,
+    "1010_banana": IoNutrition,
+    "1011_tomato": IoNutrition,
+    "1012_cocktail": IoWine,
+    "1013_sushi": IoFish,
+    "1014_bakery": IoStorefront,
+    "1015_corkscrew": IoWine,
+    "1016_coffee_cup": IoCafe,
+    "1017_coffee_outdoor": IoCafe,
+    "1018_meat": IoRestaurant,
+    "1019_milk": IoNutrition,
+    "2001_beer": IoBeer,
+    "2002_dancing": IoMusicalNotes,
+    "2003_film_reel": IoFilm,
+    "2004_champagne": IoWine,
+    "2005_birthday": IoBalloon,
+    "2006_candy": IoIceCream,
+    "2007_controller": IoGameController,
+    "2008_books": IoLibrary,
+    "2009_dice": IoDice,
+    "2010_theatre_mask": IoHappy,
+    "2011_fishing_hook": IoFish,
+    "2012_gallery": IoImage,
+    "2013_scooter": IoBicycle,
+    "2014_tickets": IoTicket,
+    "2015_sewing": IoCut,
+    "2016_hunt": IoCompass,
+    "2017_club": IoDisc,
+    "2501_hand_biceps": IoBarbell,
+    "2502_football": IoFootball,
+    "2503_swimming": IoWater,
+    "2504_ping_pong": IoTennisball,
+    "2505_paint_palette": IoColorPalette,
+    "2506_fitness": IoBarbell,
+    "2507_guitar": IoMusicalNotes,
+    "2508_headphones": IoHeadset,
+    "2509_brushes_and_pencil": IoBrush,
+    "2510_skating": IoSnow,
+    "2511_drums": IoMusicalNotes,
+    "2512_microphone": IoMic,
+    "2901_christian": IoBook,
+    "2902_russian": IoBook,
+    "2903_ramadan": IoMoon,
+    "2904_judaism": IoBook,
+    "2905_religion": IoBook,
+    "2906_esoterica": IoPlanet,
+    "3001_bus2": IoBus,
+    "3002_cars": IoCar,
+    "3003_bicycle": IoBicycle,
+    "3003_gas_station": IoSpeedometer,
+    "3004_motorcycle": IoSpeedometer,
+    "3004_taxi": IoCarSport,
+    "3005_train": IoTrain,
+    "3006_invalid": IoAccessibility,
+    "3007_metro": IoSubway,
+    "3008_car_repair": IoConstruct,
+    "3009_heavy_car": IoCar,
+    "3010_bus": IoBus,
+    "3011_car_wash": IoWater,
+    "3501_gas_station": IoFlame,
+    "3502_work": IoBriefcase,
+    "3503_parking": IoCar,
+    "3504_hotel": IoBed,
+    "3505_gasoline": IoFlame,
+    "3506_marketing": IoMegaphone,
+    "4001_airport": IoAirplane,
+    "4002_beach": IoUmbrella,
+    "4501_phone2": IoCall,
+    "5001_coat": IoShirt,
+    "5002_shoe_woman": IoFootsteps,
+    "5003_portrait_mode": IoPersonCircle,
+    "5004_barbers_scissors": IoCut,
+    "5005_perfume": IoFlower,
+    "5006_shopping": IoBagHandle,
+    "5007_cosmetic": IoBrush,
+    "5008_glasses": IoGlasses,
+    "5009_rings": IoDiamond,
+    "5010_spa": IoFlower,
+    "5011_sneekers": IoFootsteps,
+    "5012_man_shoe": IoFootsteps,
+    "5013_jeans": IoShirt,
+    "5014_dress": IoShirt,
+    "5015_lipstick": IoBrush,
+    "5016_manicure": IoHandLeft,
+    "5017_mirror": IoPersonCircle,
+    "5400_garage": IoCar,
+    "5401_exterior": IoHome,
+    "5402_bath": IoWater,
+    "5403_broom": IoBrush,
+    "5404_paint_roller": IoColorFill,
+    "5405_toothbrush": IoBrush,
+    "5406_cleaning": IoSparkles,
+    "5407_gas": IoFlame,
+    "5408_radiator": IoThermometer,
+    "5409_water": IoWater,
+    "5501_armchair": IoBed,
+    "5502_retro_tv": IoTv,
+    "5503_electrical": IoFlash,
+    "5504_electric_teapot": IoCafe,
+    "5505_laptop": IoLaptop,
+    "5506_mobile": IoPhonePortrait,
+    "5507_lamp": IoBulb,
+    "5508_coffee_maker": IoCafe,
+    "5509_camera": IoCamera,
+    "5510_potted_plant": IoLeaf,
+    "5511_washing_machine": IoShirt,
+    "6001_children": IoHappy,
+    "6002_stroller": IoHappy,
+    "6003_carousel": IoBalloon,
+    "6003_man": IoMan,
+    "6004_family": IoPeople,
+    "6004_woman": IoWoman,
+    "6005_teddy_bear": IoHappy,
+    "6501_doctor_suitecase": IoMedkit,
+    "6502_pill": IoBandage,
+    "6503_doctor": IoMedkit,
+    "6504_heart": IoHeart,
+    "6505_smoking": IoFlame,
+    "6506_dantist": IoMedkit,
+    "6507_psycology": IoChatbubbles,
+    "6508_pill_glass": IoBandage,
+    "7001_gift": IoGift,
+    "7002_charity": IoHeart,
+    "7002_literature": IoBook,
+    "7501_tree": IoLeaf,
+    "7502_campfire": IoBonfire,
+    "7503_flower": IoRose,
+    "7504_tourist": IoMap,
+    "7505_mountain_courort": IoSnow,
+    "7901_cat": IoPaw,
+    "7902_dog": IoPaw,
+    "7903_fish": IoFish,
+    "7904_parrot": IoPaw,
+    "7905_reptile": IoPaw,
+    "7906_hamster": IoPaw,
+    "8001_question": IoHelpCircle,
+    "8002_globe": IoEarth,
+    "8003_internet_explorer": IoGlobe,
+    "8004_musical": IoMusicalNotes,
+    "8501_factory": IoBusiness,
+    "8502_training": IoSchool,
+    "8503_handshake": IoPeople,
+    "9001_cash_receiving": IoCash,
+    "9002_money_bag": IoCash,
+    "9003_banknotes": IoCash,
+    "9004_wallet": IoWallet,
+    "9005_gold_bars": IoLayers,
+    "9006_safe": IoLockClosed,
+    "9007_tax": IoReceipt,
+    "9008_give_money": IoCash,
+    "9009_credit_card": IoCard,
+    "9010_coin_piggy": PiggyBankIcon,
+    "9011_mortgage": IoHome,
+    "9012_credit": IoCard,
+    "9013_portfolio": IoBriefcase,
+    "9014_percentage": IoStatsChart,
+    "9015_police": IoShield,
+    "9501_dollar": IoCash,
+    "9502_euro": IoCash,
+    "9503_bitcoin": IoLogoBitcoin,
+  }),
 );
 
-// The files are named `a<icon id>.svg`.
-const ASSETS = new Map(
-  Object.entries(ASSET_FILES).map(([path, url]) => [
-    path.slice(path.lastIndexOf("/") + 2, -".svg".length),
-    url,
-  ]),
+/** The glyph of a ZenMoney icon id, or undefined for none and for an id it has not named before. */
+export const categoryIcon = (iconId: string | null): IconType | undefined =>
+  iconId === null ? undefined : READINGS.get(iconId);
+
+/** The icons to pick from: one id for each glyph, the first that has it. */
+export const CATEGORY_ICON_IDS: ReadonlyArray<string> = [...READINGS].flatMap(
+  ([id, icon], index, all) => (all.findIndex(([, other]) => other === icon) === index ? id : []),
 );
 
-/** Every icon id with ZenMoney artwork, in ZenMoney's order (its ids group icons by theme): the icons to pick from. */
-export const CATEGORY_ICON_IDS: readonly string[] = [...ASSETS.keys()].sort(
-  (a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10) || a.localeCompare(b),
-);
-
-/** The URL of ZenMoney's own artwork for a category icon id, or undefined when there is none. */
-export function categoryIconAsset(iconId: string | null): string | undefined {
-  return iconId === null ? undefined : ASSETS.get(iconId);
-}
-
-// Our own reading as Phosphor icons of the ids ZenMoney's artwork lacks. An id with artwork never
-// gets here, so only those ids are listed: each icon listed is code every screen with categories
-// loads.
-const ICONS: Readonly<Partial<Record<string, Icon>>> = {
-  "3003_gas_station": GasPumpIcon,
-};
-
-/**
- * What a category's chip draws: ZenMoney's artwork for its icon id, else our Phosphor reading of
- * the id, first for the category and then for its parent. Undefined means the chip shows the
- * category's initial.
- */
-export type CategoryGlyph =
-  | { readonly kind: "asset"; readonly url: string }
-  | { readonly kind: "icon"; readonly icon: Icon };
-
-export function categoryGlyph(
-  tag: Tag,
-  tagsById: ReadonlyMap<string, Tag>,
-): CategoryGlyph | undefined {
-  for (const id of [tag.icon, topCategoryOf(tag, tagsById).icon]) {
-    if (id === null) continue;
-    const url = ASSETS.get(id);
-    if (url !== undefined) return { kind: "asset", url };
-    const icon = ICONS[id];
-    if (icon !== undefined) return { kind: "icon", icon };
-  }
-  return undefined;
-}
+/** A category's glyph: its own icon, else its parent's. Undefined means its initial stands in. */
+export const categoryGlyph = (tag: Tag, tagsById: ReadonlyMap<string, Tag>): IconType | undefined =>
+  categoryIcon(tag.icon) ?? categoryIcon(topCategoryOf(tag, tagsById).icon);

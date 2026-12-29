@@ -1,4 +1,4 @@
-import { ArrowsMergeIcon, TrashIcon } from "@phosphor-icons/react";
+import { IoGitMerge, IoTrash } from "react-icons/io5";
 import { useForm } from "@tanstack/react-form";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
@@ -11,6 +11,7 @@ import {
   EditorSheetFooter,
   EditorSheetHeader,
 } from "#/components/editor-sheet.tsx";
+import { Gone } from "#/components/gone.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import {
   AlertDialog,
@@ -49,8 +50,8 @@ import {
   useDeleteMerchant,
   useMergeMerchant,
   useSaveMerchant,
-  type Merchant,
 } from "#/shared/api/zenmoney/merchants.ts";
+import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -66,27 +67,27 @@ export function PayeeEditor({ ledger }: { ledger: Ledger }) {
   useEffect(() => {
     closing.current = false;
   }, [open]);
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
 
   const close = () => {
-    if (closing.current) return;
+    if (closing.current) {
+      return;
+    }
     closing.current = true;
     void navigate({ search: (prev) => ({ ...prev, open: undefined }) });
   };
   const merchant = ledger.merchantsById.get(open);
   // an old link, or a payee deleted on another device: the list is what the reader sees next
-  if (!merchant) return <Gone onClose={close} />;
+  if (!merchant) {
+    return <Gone onClose={close} />;
+  }
   return (
     <EditorSheet onClose={close}>
       <PayeeForm key={open} ledger={ledger} merchant={merchant} onClose={close} />
     </EditorSheet>
   );
-}
-
-function Gone({ onClose }: { onClose: () => void }) {
-  // once, when it is found missing; the close handler is a new function on every render
-  useEffect(() => onClose(), []);
-  return null;
 }
 
 function PayeeForm({
@@ -202,7 +203,7 @@ function DeletePayee({
   return (
     <AlertDialog>
       <AlertDialogTrigger render={<Button type="button" variant="destructive" />}>
-        <TrashIcon data-icon="inline-start" />
+        <IoTrash data-icon="inline-start" />
         {m.editor_delete()}
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -258,12 +259,14 @@ function MergePayee({
     [ledger.merchants, merchant.id, locale],
   );
   const target = targetId === null ? undefined : ledger.merchantsById.get(targetId);
-  if (targets.length === 0) return null;
+  if (targets.length === 0) {
+    return null;
+  }
 
   return (
     <AlertDialog onOpenChange={(open) => !open && setTargetId(null)}>
       <AlertDialogTrigger render={<Button type="button" variant="outline" className="w-fit" />}>
-        <ArrowsMergeIcon data-icon="inline-start" />
+        <IoGitMerge data-icon="inline-start" />
         {m.merge_into()}
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -303,7 +306,9 @@ function MergePayee({
           <AlertDialogAction
             disabled={!target}
             onClick={() => {
-              if (!target) return;
+              if (!target) {
+                return;
+              }
               onDone();
               merge.mutate(
                 { source: merchant, target },

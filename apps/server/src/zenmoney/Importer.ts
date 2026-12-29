@@ -13,13 +13,13 @@ import * as Links from "./Links.ts";
 import {
   copied,
   instrumentCodes,
-  type InvalidZenMoneyData,
   key,
   mapInstruments,
   refused,
   seconds,
   synced,
 } from "./mirror.ts";
+import type { InvalidZenMoneyData } from "./mirror.ts";
 import * as ZenMoneyClient from "./ZenMoneyClient.ts";
 
 /** The account already holds more than a new one starts with, or was imported before. */
@@ -133,7 +133,9 @@ const make = Effect.gen(function* () {
     const unknown = new Set<string>();
     const withOurInstruments = (object: Json.Members, isKey?: (name: string) => boolean) => {
       const mapped = mapInstruments(object, (id) => ours.get(codes.get(id) ?? ""), isKey);
-      for (const id of mapped.missing) unknown.add(codes.get(id) || `#${id}`);
+      for (const id of mapped.missing) {
+        unknown.add(codes.get(id) || `#${id}`);
+      }
       return mapped.object;
     };
     const rows = copied.map(
@@ -153,11 +155,15 @@ const make = Effect.gen(function* () {
         ([name]) => name !== "country",
       ),
     );
-    if (unknown.size > 0) return yield* new UnknownInstrument({ codes: [...unknown].sort() });
+    if (unknown.size > 0) {
+      return yield* new UnknownInstrument({ codes: [...unknown].sort() });
+    }
 
     yield* documents.transaction(
       Effect.gen(function* () {
-        if (!(yield* empty(space))) return yield* new AccountNotEmpty();
+        if (!(yield* empty(space))) {
+          return yield* new AccountNotEmpty();
+        }
         // The starter debt account and categories give way to the copy's.
         const debt = (diff.account ?? []).some((account) => account["type"] === "debt");
         const tags = (diff.tag ?? []).length > 0;
@@ -176,7 +182,9 @@ const make = Effect.gen(function* () {
             { mirror: true },
           )
           .pipe(refused);
-        if (zenmoneyUser === undefined) return;
+        if (zenmoneyUser === undefined) {
+          return;
+        }
         // The account now matches ZenMoney's: what the two-way sync starts from.
         const imported = new Set(
           rows.flatMap(([kind, objects]) =>
@@ -184,7 +192,9 @@ const make = Effect.gen(function* () {
           ),
         );
         for (const { data, id, kind } of yield* documents.ofKinds(space, synced)) {
-          if (imported.has(key(kind, id))) yield* links.mark(space, kind, id, Links.hash(data));
+          if (imported.has(key(kind, id))) {
+            yield* links.mark(space, kind, id, Links.hash(data));
+          }
         }
         yield* links.setLink(space, { cursor: diff.serverTimestamp, zenmoneyUser });
       }),
@@ -195,7 +205,9 @@ const make = Effect.gen(function* () {
   return Importer.of({
     importAccount: Effect.fn("Importer.importAccount")(function* (space, token) {
       // Asked before ZenMoney is, so a refusal costs the token no trip.
-      if (!(yield* empty(space))) return yield* new AccountNotEmpty();
+      if (!(yield* empty(space))) {
+        return yield* new AccountNotEmpty();
+      }
       const diff = yield* client.diff(token, {
         currentClientTimestamp: yield* seconds,
         serverTimestamp: 0,
@@ -208,7 +220,9 @@ const make = Effect.gen(function* () {
       return yield* write(space, diff, user, zenmoneyUser);
     }),
     importDiff: Effect.fn("Importer.importDiff")(function* (space, diff, user) {
-      if (!(yield* empty(space))) return yield* new AccountNotEmpty();
+      if (!(yield* empty(space))) {
+        return yield* new AccountNotEmpty();
+      }
       return yield* write(space, diff, user, undefined);
     }),
   });

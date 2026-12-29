@@ -13,7 +13,7 @@ import { m } from "#/shared/i18n/messages.js";
 // What the listed transactions spent and earned, over the list. The same sums as the Overview's
 // figures (`monthSummary`), so a month reads the same in both.
 export function PeriodFigures(props: {
-  transactions: readonly Transaction[];
+  transactions: ReadonlyArray<Transaction>;
   ledger: Ledger;
   /** The first and last day listed. */
   range: { first: string; last: string };

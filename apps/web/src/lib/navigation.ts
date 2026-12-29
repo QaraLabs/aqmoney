@@ -2,6 +2,8 @@ import { createBrowserHistory, useRouter } from "@tanstack/react-router";
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod/mini";
 
+import { optionalParam } from "#/lib/search-param.ts";
+
 // How the app moves through the browser's history (DESIGN.md, Navigation and history). The policy
 // lives here, in the history the router writes through, so a link or a `navigate` call anywhere
 // gets it without saying so:
@@ -27,7 +29,7 @@ import { z } from "zod/mini";
  */
 const DETAILS = [["open", "copy"], ["plan", "record", "occurrence"], ["day", "to"], ["bucket"]];
 /** A month change on Overview also clears the day picked in the old month. */
-const MONTH_PARAMS = ["month", "day", "to"];
+const MONTH_PARAMS = new Set(["month", "day", "to"]);
 /** Month steps closer together than this make one entry. */
 export const STEP_WINDOW_MS = 1500;
 
@@ -46,15 +48,15 @@ export type Overlay = (typeof OVERLAYS)[number];
 // across reloads, so it is parsed like any other outside data.
 const entrySchema = z.object({
   /** The overlay this entry shows. */
-  overlay: z.catch(z.optional(z.enum(OVERLAYS)), undefined),
+  overlay: optionalParam(z.enum(OVERLAYS)),
   /** The href of the entry this one was pushed from. */
-  from: z.catch(z.optional(z.string()), undefined),
+  from: optionalParam(z.string()),
   /** The document that pushed it: an entry from before a reload belongs to a page now gone. */
-  doc: z.catch(z.optional(z.string()), undefined),
+  doc: optionalParam(z.string()),
   /** When the month last changed in this entry. */
-  stepAt: z.catch(z.optional(z.number()), undefined),
+  stepAt: optionalParam(z.number()),
   /** The opening of the filter menu that made this entry. */
-  filtering: z.catch(z.optional(z.string()), undefined),
+  filtering: optionalParam(z.string()),
 });
 export type EntryState = z.infer<typeof entrySchema>;
 
@@ -70,15 +72,17 @@ export const readEntry = (state: unknown): EntryState => {
   return parsed.success ? parsed.data.qm : {};
 };
 
+const path = (u: URL) => u.pathname.replace(/\/+$/, "");
+
+const params = (u: URL) =>
+  [...u.searchParams].sort(([k1, v1], [k2, v2]) =>
+    k1 === k2 ? v1.localeCompare(v2) : k1.localeCompare(k2),
+  );
+
 /** Paths compare without a trailing slash; search params compare as a set, in any order. */
 export function sameHref(a: string, b: string): boolean {
   const x = new URL(a, "http://x");
   const y = new URL(b, "http://x");
-  const path = (u: URL) => u.pathname.replace(/\/+$/, "");
-  const params = (u: URL) =>
-    [...u.searchParams].sort(([k1, v1], [k2, v2]) =>
-      k1 === k2 ? v1.localeCompare(v2) : k1.localeCompare(k2),
-    );
   return (
     path(x) === path(y) &&
     x.hash === y.hash &&
@@ -91,13 +95,14 @@ const samePath = (a: string, b: string) =>
   new URL(b, "http://x").pathname.replace(/\/+$/, "");
 
 /** The keys whose values differ between two hrefs' search params. */
-function changedParams(a: string, b: string): { key: string; from?: string; to?: string }[] {
+function changedParams(a: string, b: string): Array<{ key: string; from?: string; to?: string }> {
   const x = new URL(a, "http://x").searchParams;
   const y = new URL(b, "http://x").searchParams;
   const keys = new Set([...x.keys(), ...y.keys()]);
-  return [...keys]
-    .map((key) => ({ key, from: x.get(key) ?? undefined, to: y.get(key) ?? undefined }))
-    .filter((change) => change.from !== change.to);
+  return [...keys].flatMap((key) => {
+    const change = { key, from: x.get(key) ?? undefined, to: y.get(key) ?? undefined };
+    return change.from === change.to ? [] : change;
+  });
 }
 
 /**
@@ -108,20 +113,24 @@ export function detailChange(from: string, to: string): "open" | "switch" | "clo
   const changes = changedParams(from, to);
   // only the places that change: a plan opened over a picked day opens, the day stays as it was
   const places = DETAILS.filter((keys) => changes.some((c) => keys.includes(c.key))).flat();
-  if (changes.length === 0 || changes.some((c) => !places.includes(c.key))) return null;
+  if (changes.length === 0 || changes.some((c) => !places.includes(c.key))) {
+    return null;
+  }
   const had = places.some((key) => new URL(from, "http://x").searchParams.has(key));
   const has = places.some((key) => new URL(to, "http://x").searchParams.has(key));
-  if (!had) return "open";
-  if (!has) return "close";
+  if (!had) {
+    return "open";
+  }
+  if (!has) {
+    return "close";
+  }
   return "switch";
 }
 
 /** A change of the month, alone or with the day it clears. */
 export const isMonthStep = (from: string, to: string): boolean => {
   const changes = changedParams(from, to);
-  return (
-    changes.some((c) => c.key === "month") && changes.every((c) => MONTH_PARAMS.includes(c.key))
-  );
+  return changes.some((c) => c.key === "month") && changes.every((c) => MONTH_PARAMS.has(c.key));
 };
 
 export type Step = { kind: "push" | "replace"; entry: EntryState } | { kind: "back" };
@@ -173,12 +182,18 @@ export function decideStep({
   const month = screen && isMonthStep(current.href, target.href);
   const stepAt = month ? now : undefined;
   // Going anywhere from an overlay closes it in place, so Back never brings it back.
-  if (entry.overlay) return { kind: "replace", entry: { ...kept, stepAt } };
+  if (entry.overlay) {
+    return { kind: "replace", entry: { ...kept, stepAt } };
+  }
 
   if (screen) {
     const detail = detailChange(current.href, target.href);
-    if (detail === "open") return { kind: "push", entry: { from: current.href, doc } };
-    if (detail === "switch" || detail === "close") return { kind: "replace", entry: kept };
+    if (detail === "open") {
+      return { kind: "push", entry: { from: current.href, doc } };
+    }
+    if (detail === "switch" || detail === "close") {
+      return { kind: "replace", entry: kept };
+    }
     if (
       month &&
       action === "push" &&
@@ -228,11 +243,13 @@ export function createAppHistory() {
         doc: DOCUMENT,
       });
       if (step.kind === "back") {
-        if (leaving === history.location) return;
+        if (leaving === history.location) {
+          return;
+        }
         leaving = history.location;
         return history.back(navigateOpts);
       }
-      const next = { ...(typeof state === "object" ? state : {}), qm: step.entry };
+      const next = { ...(typeof state === "object" ? state : null), qm: step.entry };
       (step.kind === "push" ? push : replace)(path, next, navigateOpts);
     };
   history.push = route("push");
@@ -261,7 +278,9 @@ export function useOverlay(
       const { history } = router;
       const isOpen = readEntry(history.location.state).overlay === name;
       const want = typeof next === "function" ? next(isOpen) : next;
-      if (want === isOpen) return;
+      if (want === isOpen) {
+        return;
+      }
       if (want) {
         history.push(history.location.href, { qm: { overlay: name } });
         return;

@@ -122,11 +122,22 @@ export class Connections extends Context.Service<
 
 const { failed } = Database;
 
+const view = ({ auto, created, id, lastSync, plugin, preferenceKeys }: Opened): Connection => ({
+  auto,
+  id,
+  plugin,
+  preferenceKeys,
+  lastSync,
+  created,
+});
+
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
   const { banksKey } = yield* ServerConfig.ServerConfig;
   const key = Option.isNone(banksKey) ? undefined : decodeKey(Redacted.value(banksKey.value));
-  if (Option.isSome(banksKey) && key === undefined) return yield* new InvalidBanksKey();
+  if (Option.isSome(banksKey) && key === undefined) {
+    return yield* new InvalidBanksKey();
+  }
 
   const requireKey =
     key === undefined ? Effect.fail(new BanksNotConfigured()) : Effect.succeed(key);
@@ -154,15 +165,6 @@ const make = Effect.gen(function* () {
     const preferenceKeys = Object.keys(preferences).sort();
     return Effect.succeed({ ...connection, preferenceKeys, preferences, data });
   };
-
-  const view = ({ auto, created, id, lastSync, plugin, preferenceKeys }: Opened): Connection => ({
-    auto,
-    id,
-    plugin,
-    preferenceKeys,
-    lastSync,
-    created,
-  });
 
   return Connections.of({
     configured: key !== undefined,
@@ -215,7 +217,9 @@ const make = Effect.gen(function* () {
         .where(and(eq(bankConnections.id, id), eq(bankConnections.space, space)))
         .returning({ id: bankConnections.id })
         .pipe(failed("remove a bank connection"));
-      if (removed.length === 0) return yield* new ConnectionNotFound();
+      if (removed.length === 0) {
+        return yield* new ConnectionNotFound();
+      }
     }),
     setAuto: Effect.fn("Connections.setAuto")(function* (space, id, auto) {
       const set = yield* db
@@ -224,7 +228,9 @@ const make = Effect.gen(function* () {
         .where(and(eq(bankConnections.id, id), eq(bankConnections.space, space)))
         .returning({ id: bankConnections.id })
         .pipe(failed("write a bank connection"));
-      if (set.length === 0) return yield* new ConnectionNotFound();
+      if (set.length === 0) {
+        return yield* new ConnectionNotFound();
+      }
     }),
     due: (before) =>
       db

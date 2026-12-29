@@ -17,12 +17,12 @@ import {
   layerConfig,
   layerProbeAuth,
   loadProbes,
-  type Probe,
   probeTags,
   probeUser,
   seedProbeUser,
   sendProbe,
 } from "../testing.ts";
+import type { Probe } from "../testing.ts";
 import * as Documents from "./Documents.ts";
 import * as Entities from "./entities.ts";
 import * as TagSuggester from "./TagSuggester.ts";
@@ -32,7 +32,7 @@ import * as TagSuggester from "./TagSuggester.ts";
 const debtAccount = "a36d2ffc-0eab-48c3-a43f-583d86384cc6";
 const seedCard = "5eed0000-0000-4000-8000-000000000001";
 const seedTransaction = "5eed0000-0000-4000-8000-000000000002";
-const seedTime = 1796000000;
+const seedTime = 1_796_000_000;
 const ruble = 2;
 
 /** The first object a probe's JSON holds under `key`, or all of them. */
@@ -114,7 +114,7 @@ const seed = Effect.fn("replay.seed")(function* (probes: ReadonlyArray<Probe>) {
     ...account,
     id: debtAccount,
     title: "Долги",
-    balance: -7000000n,
+    balance: -7_000_000n,
     type: "debt",
     enableCorrection: true,
   });
@@ -122,7 +122,7 @@ const seed = Effect.fn("replay.seed")(function* (probes: ReadonlyArray<Probe>) {
     ...account,
     id: seedCard,
     title: "Seed card",
-    balance: 7000000n,
+    balance: 7_000_000n,
     type: "ccard",
     inBalance: true,
   });
@@ -131,8 +131,8 @@ const seed = Effect.fn("replay.seed")(function* (probes: ReadonlyArray<Probe>) {
     id: seedTransaction,
     user: probeUser,
     date: "2026-11-01",
-    income: 7000000n,
-    outcome: 7000000n,
+    income: 7_000_000n,
+    outcome: 7_000_000n,
     changed: seedTime,
     incomeInstrument: ruble,
     outcomeInstrument: ruble,
@@ -145,26 +145,28 @@ const seed = Effect.fn("replay.seed")(function* (probes: ReadonlyArray<Probe>) {
 // The tags ZenMoney's own /v8/suggest/ answered for these payees while the diff probes were
 // recorded (its probes 002-015, 169, 170), so a diff's use of a suggestion is tested apart from
 // any suggestion model.
-const recordedSuggestions: Readonly<Record<string, string>> = {
-  mcdonalds: "f1ec504e-4a51-4095-a945-a2c690b525fc",
-  magnum: "33a04840-250b-4e33-8fb2-baee753b6634",
-  "magnum cash&carry almaty kz": "b1e7546b-40fd-41dc-8775-8884a0cd0461",
-  "zzqx unknown shop": "b1e7546b-40fd-41dc-8775-8884a0cd0461",
-  "qqzzxx-no-such-place": "f1ec504e-4a51-4095-a945-a2c690b525fc",
-  netflix: "a89e6b4a-e6aa-4a63-ac7b-4a29b31ae680",
-  "aqprobe zorblat cafe": "f1ec504e-4a51-4095-a945-a2c690b525fc",
-  "aqprobe zorblat cafe almaty": "f1ec504e-4a51-4095-a945-a2c690b525fc",
-  "aqprobe pad": "f1ec504e-4a51-4095-a945-a2c690b525fc",
-  "aqprobe unk mk": "b1e7546b-40fd-41dc-8775-8884a0cd0461",
-};
+const recordedSuggestions = new Map(
+  Object.entries({
+    mcdonalds: "f1ec504e-4a51-4095-a945-a2c690b525fc",
+    magnum: "33a04840-250b-4e33-8fb2-baee753b6634",
+    "magnum cash&carry almaty kz": "b1e7546b-40fd-41dc-8775-8884a0cd0461",
+    "zzqx unknown shop": "b1e7546b-40fd-41dc-8775-8884a0cd0461",
+    "qqzzxx-no-such-place": "f1ec504e-4a51-4095-a945-a2c690b525fc",
+    netflix: "a89e6b4a-e6aa-4a63-ac7b-4a29b31ae680",
+    "aqprobe zorblat cafe": "f1ec504e-4a51-4095-a945-a2c690b525fc",
+    "aqprobe zorblat cafe almaty": "f1ec504e-4a51-4095-a945-a2c690b525fc",
+    "aqprobe pad": "f1ec504e-4a51-4095-a945-a2c690b525fc",
+    "aqprobe unk mk": "b1e7546b-40fd-41dc-8775-8884a0cd0461",
+  }),
+);
 
 const layerSuggester = Layer.succeed(
   TagSuggester.TagSuggester,
   TagSuggester.TagSuggester.of({
     suggest: (_space, { payee, originalPayee }) =>
       Effect.succeed(
-        recordedSuggestions[payee.toLowerCase()] ??
-          recordedSuggestions[originalPayee.toLowerCase()],
+        recordedSuggestions.get(payee.toLowerCase()) ??
+          recordedSuggestions.get(originalPayee.toLowerCase()),
       ),
   }),
 );
@@ -189,11 +191,13 @@ const clockFor = (probe: Probe): number => {
   const answered = Json.isMembers(probe.answer)
     ? Json.integer(probe.answer["serverTimestamp"])
     : undefined;
-  if (answered !== undefined && answered > 0) return answered;
+  if (answered !== undefined && answered > 0) {
+    return answered;
+  }
   const client = Json.isMembers(probe.body)
     ? Json.integer(probe.body["currentClientTimestamp"])
     : undefined;
-  return client !== undefined && client > 0 ? client + 6 : 1796495376;
+  return client !== undefined && client > 0 ? client + 6 : 1_796_495_376;
 };
 
 const comparedHeaders = [
@@ -213,17 +217,19 @@ const comparedHeaders = [
 const timeKeys = new Set(["changed", "stamp"]);
 
 const show = (value: unknown): string =>
-  typeof value === "string"
-    ? value
-    : value instanceof Json.Num
-      ? value.source
-      : Json.stringify(value);
+  typeof value === "string" ? value : Json.isNum(value) ? value.source : Json.stringify(value);
 
 /** What identifies a row of a response: its id (with the tombstone's object), or a budget's key. */
 const rowKey = (row: unknown, index: number): string => {
-  if (!Json.isMembers(row)) return String(index);
-  if ("id" in row) return `${show(row["object"] ?? "")}${show(row["id"])}`;
-  if ("date" in row) return `${show(row["tag"])}#${show(row["date"])}`;
+  if (!Json.isMembers(row)) {
+    return String(index);
+  }
+  if ("id" in row) {
+    return `${show(row["object"] ?? "")}${show(row["id"])}`;
+  }
+  if ("date" in row) {
+    return `${show(row["tag"])}#${show(row["date"])}`;
+  }
   return String(index);
 };
 
@@ -235,9 +241,13 @@ const compareValue = (path: string, got: unknown, want: unknown, problems: Array
     }
     const gotKeys = Object.keys(got).join(" ");
     const wantKeys = Object.keys(want).join(" ");
-    if (gotKeys !== wantKeys) problems.push(`${path}: keys ${gotKeys}, want ${wantKeys}`);
+    if (gotKeys !== wantKeys) {
+      problems.push(`${path}: keys ${gotKeys}, want ${wantKeys}`);
+    }
     for (const [key, value] of Object.entries(want)) {
-      if (!(key in got)) continue;
+      if (!(key in got)) {
+        continue;
+      }
       if (timeKeys.has(key)) {
         const [gotTime, wantTime] = [Number(show(got[key])), Number(show(value))];
         if (!(Math.abs(gotTime - wantTime) <= 7)) {
@@ -259,24 +269,31 @@ const compareValue = (path: string, got: unknown, want: unknown, problems: Array
     const rows = new Map(got.map((row, index) => [rowKey(row, index), row]));
     want.forEach((row, index) => {
       const key = rowKey(row, index);
-      if (rows.has(key)) compareValue(`${path}[${key}]`, rows.get(key), row, problems);
-      else problems.push(`${path}: missing ${key}`);
+      if (rows.has(key)) {
+        compareValue(`${path}[${key}]`, rows.get(key), row, problems);
+      } else {
+        problems.push(`${path}: missing ${key}`);
+      }
     });
     return;
   }
-  if (show(got) !== show(want)) problems.push(`${path}: ${show(got)}, want ${show(want)}`);
+  if (show(got) !== show(want)) {
+    problems.push(`${path}: ${show(got)}, want ${show(want)}`);
+  }
 };
 
 // Known, explained differences: probe file -> reason.
-const exceptions: Readonly<Record<string, string>> = {
-  // ZenMoney stamps account cascade tombstones 10-13 s after its own serverTimestamp; ours carry
-  // the request time. Nothing in the protocol depends on the difference.
-  "231-cleanup.json": "deletion.stamp of accounts",
-  "313-sem-cleanup-batch2.json": "deletion.stamp of accounts",
-  "314-sem-b3-setup.json": "deletion.stamp of accounts",
-  "326-sem-b3-cleanup.json": "deletion.stamp of accounts",
-  "329-val-user-req-0.json": "deletion.stamp of accounts",
-};
+const exceptions = new Map(
+  Object.entries({
+    // ZenMoney stamps account cascade tombstones 10-13 s after its own serverTimestamp; ours carry
+    // the request time. Nothing in the protocol depends on the difference.
+    "231-cleanup.json": "deletion.stamp of accounts",
+    "313-sem-cleanup-batch2.json": "deletion.stamp of accounts",
+    "314-sem-b3-setup.json": "deletion.stamp of accounts",
+    "326-sem-b3-cleanup.json": "deletion.stamp of accounts",
+    "329-val-user-req-0.json": "deletion.stamp of accounts",
+  }),
+);
 
 /** The problems of an answer against its probe; none when it matches. */
 const compare = (
@@ -298,7 +315,9 @@ const compare = (
   }
   // A text body (the 401, the 404 page, the empty preflight) is compared byte for byte.
   if (typeof probe.answer === "string") {
-    if (got.text !== probe.answer) problems.push(`${probe.file}: body ${got.text}`);
+    if (got.text !== probe.answer) {
+      problems.push(`${probe.file}: body ${got.text}`);
+    }
     return problems;
   }
   // An error body is deterministic, so its ETag must match: that is byte equality.
@@ -311,7 +330,7 @@ const compare = (
   } catch {
     return [...problems, `${probe.file}: the body is not JSON: ${got.text}`];
   }
-  return differences.length > 0 && exceptions[probe.file] === undefined
+  return differences.length > 0 && exceptions.get(probe.file) === undefined
     ? [...problems, `${probe.file}:\n  ${differences.join("\n  ")}`]
     : problems;
 };
@@ -333,7 +352,9 @@ it.layer(layerServer)("the recordings of ZenMoney", (it) => {
         let replayed = 0;
         for (const probe of probes) {
           // 502 and 503 were ZenMoney's outages, not answers.
-          if (probe.status >= 502) continue;
+          if (probe.status >= 502) {
+            continue;
+          }
           replayed += 1;
           yield* TestClock.setTime(clockFor(probe) * 1000);
           problems.push(...compare(probe, yield* sendProbe(probe)));

@@ -12,13 +12,14 @@ import {
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { currencyFormat } from "#/lib/device-preferences.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { CURRENCY_FORMATS, formatMoney, money, type CurrencyFormat } from "#/lib/money.ts";
+import { CURRENCY_FORMATS, formatMoney, money } from "#/lib/money.ts";
+import type { CurrencyFormat } from "#/lib/money.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // How every amount is written, kept on this device. Each fixed format is shown as itself, a live
 // example in the reader's main currency; picking one re-renders every amount in place.
 
-const EXAMPLE = 123456.78;
+const EXAMPLE = 123_456.78;
 
 export function CurrencyFormatField() {
   const locale = useSelector(localeAtom);

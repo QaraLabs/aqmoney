@@ -1,15 +1,10 @@
-import {
-  isPreset,
-  resolvePeriod,
-  type DateRange,
-  type Period,
-  type PeriodPreset,
-} from "#/lib/period.ts";
+import { isPreset, resolvePeriod } from "#/lib/period.ts";
+import type { DateRange, Period, PeriodPreset } from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
 
 // What the Transactions URL may hold besides the search. The list covers everything unless the
 // reader narrows it, so a search, an account or a person's debts opens on the whole history.
-export const TRANSACTIONS_PRESETS: readonly PeriodPreset[] = [
+export const TRANSACTIONS_PRESETS: ReadonlyArray<PeriodPreset> = [
   "all",
   "today",
   "yesterday",

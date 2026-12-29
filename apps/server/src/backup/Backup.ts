@@ -9,7 +9,8 @@ import type { DatabaseError } from "../persistence/Database.ts";
 import type { Caller } from "../sync/access.ts";
 import * as Sync from "../sync/Sync.ts";
 import * as Importer from "../zenmoney/Importer.ts";
-import { copied, type InvalidZenMoneyData } from "../zenmoney/mirror.ts";
+import { copied } from "../zenmoney/mirror.ts";
+import type { InvalidZenMoneyData } from "../zenmoney/mirror.ts";
 import { Diff } from "../zenmoney/ZenMoneyClient.ts";
 
 /** The file is not an AqMoney backup, or holds no account of a person. */
@@ -92,12 +93,16 @@ const make = Effect.gen(function* () {
       if (file["format"] !== format || Json.integer(file["version"]) !== version) {
         return yield* new InvalidBackup();
       }
-      if (!Json.isMembers(entities)) return yield* new InvalidBackup();
+      if (!Json.isMembers(entities)) {
+        return yield* new InvalidBackup();
+      }
       const diff = yield* decodeDiff({ ...entities, serverTimestamp: new Json.Num("0") }).pipe(
         Effect.mapError(() => new InvalidBackup()),
       );
       const user = Importer.owner(diff);
-      if (user === undefined) return yield* new InvalidBackup();
+      if (user === undefined) {
+        return yield* new InvalidBackup();
+      }
       return yield* importer.importDiff(space, diff, user);
     }),
   });

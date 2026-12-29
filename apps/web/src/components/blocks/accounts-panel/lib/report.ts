@@ -1,14 +1,9 @@
-import {
-  negate,
-  sumMoney,
-  totalConverted,
-  type InstrumentId,
-  type Money,
-  type Rate,
-} from "#/lib/money.ts";
+import { negate, sumMoney, totalConverted } from "#/lib/money.ts";
+import type { InstrumentId, Money, Rate } from "#/lib/money.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 
-import { balanceOf, type Debts } from "./panel.ts";
+import { balanceOf } from "./panel.ts";
+import type { Debts } from "./panel.ts";
 
 export interface BalanceSlice {
   /** Sum of positive balances, in the main currency. */
@@ -37,22 +32,23 @@ export interface AccountsReport {
     readonly iOwe: Money;
     readonly net: Money;
   };
-  readonly currencies: readonly CurrencySlice[];
+  readonly currencies: ReadonlyArray<CurrencySlice>;
 }
 
 function summarize(
-  accounts: readonly Account[],
+  accounts: ReadonlyArray<Account>,
   currency: InstrumentId,
   rates: ReadonlyMap<InstrumentId, Rate>,
 ): BalanceSlice {
+  const balances = accounts.map(balanceOf);
   const positive = totalConverted(
     currency,
-    accounts.map(balanceOf).filter((b) => b.units > 0),
+    balances.filter((b) => b.units > 0),
     rates,
   ).money;
   const negative = totalConverted(
     currency,
-    accounts.map(balanceOf).filter((b) => b.units < 0),
+    balances.filter((b) => b.units < 0),
     rates,
   ).money;
   return {
@@ -67,7 +63,7 @@ function summarize(
  * net), person debts (owed to me vs I owe), and distribution of positive holdings by currency.
  */
 export function accountsReport(
-  accounts: readonly Account[],
+  accounts: ReadonlyArray<Account>,
   debts: Debts,
   currency: InstrumentId,
   rates: ReadonlyMap<InstrumentId, Rate>,
@@ -75,10 +71,12 @@ export function accountsReport(
   const open = accounts.filter((a) => !a.archive && a.type !== "debt");
   const counted = open.filter((a) => a.inBalance);
 
-  const byCurrency = new Map<InstrumentId, Money[]>();
+  const byCurrency = new Map<InstrumentId, Array<Money>>();
   for (const a of open) {
     const b = balanceOf(a);
-    if (b.units <= 0) continue;
+    if (b.units <= 0) {
+      continue;
+    }
     byCurrency.set(a.instrument, [...(byCurrency.get(a.instrument) ?? []), b]);
   }
 
@@ -88,7 +86,7 @@ export function accountsReport(
     return { instrument, native, converted };
   });
   const totalPositiveUnits = rawCurrencies.reduce((sum, item) => sum + item.converted.units, 0);
-  const currencies: CurrencySlice[] = rawCurrencies
+  const currencies: Array<CurrencySlice> = rawCurrencies
     .map((item) => ({
       ...item,
       share: totalPositiveUnits > 0 ? item.converted.units / totalPositiveUnits : 0,

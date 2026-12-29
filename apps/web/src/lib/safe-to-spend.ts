@@ -1,4 +1,5 @@
-import { SCALE, subtractMoney, sumMoney, type Money } from "#/lib/money.ts";
+import { SCALE, subtractMoney, sumMoney } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
 
 // "Safe to spend" as ZenMoney's own apps word it: the month's income, planned income included, less
 // what was spent and what the plans and limits still hold. Transfers are in none of the parts.
@@ -18,7 +19,7 @@ export function safeToSpend(input: {
   readonly received: Money;
   readonly spent: Money;
   /** The days ahead, today first, totals running (`plannedByDay`). */
-  readonly ahead: readonly { readonly total: Money; readonly income: Money }[];
+  readonly ahead: ReadonlyArray<{ readonly total: Money; readonly income: Money }>;
 }): SafeToSpend {
   const { received, spent, ahead } = input;
   const last = ahead.at(-1);
