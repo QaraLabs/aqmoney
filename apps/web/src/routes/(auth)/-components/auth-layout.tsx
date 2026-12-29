@@ -1,7 +1,7 @@
 import { Logo } from "#/components/logo.tsx";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The page background with the language and theme menus in the top corner and one narrow column
 // in the middle: the mark, then the screen. The mark leads back to the landing page, a full page

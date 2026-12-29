@@ -1,7 +1,7 @@
 import { IoCloudOffline, IoDownload, IoEyeOff, IoServer } from "react-icons/io5";
 
 import { IconChip } from "#/components/icon-chip.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Column } from "./landing-parts.tsx";
 

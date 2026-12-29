@@ -3,11 +3,11 @@ import { kk } from "react-day-picker/locale/kk";
 import { ru } from "react-day-picker/locale/ru";
 import type { Labels } from "react-day-picker";
 
-import { m } from "#/shared/i18n/messages.js";
-import type { Locale } from "#/shared/i18n/runtime.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import type { Locale } from "@aqmoney/core/shared/i18n/runtime.js";
 
-import { formatMonthOfDate } from "./format-date";
-import { dateFormat } from "./intl";
+import { formatMonthOfDate } from "@aqmoney/core/lib/format-date.ts";
+import { dateFormat } from "@aqmoney/core/lib/intl.ts";
 
 // Apart from format-date: the calendar's locale data (date-fns) loads only with a date picker.
 

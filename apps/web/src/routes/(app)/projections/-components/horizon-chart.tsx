@@ -28,14 +28,14 @@ import {
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { useGlide } from "#/hooks/use-glide.ts";
-import { formatDate, formatMonthOfDate } from "#/lib/format-date.ts";
-import { formatAxisDate, formatCompact } from "#/lib/format-number.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits, toUnits } from "#/lib/money.ts";
-import type { CurrencyInfo, Money, Units } from "#/lib/money.ts";
-import { dateOf } from "#/lib/month.ts";
-import { addMonths } from "#/lib/schedule.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { formatDate, formatMonthOfDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatAxisDate, formatCompact } from "@aqmoney/core/lib/format-number.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { fromUnits, toUnits } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money, Units } from "@aqmoney/core/lib/money.ts";
+import { dateOf } from "@aqmoney/core/lib/month.ts";
+import { addMonths } from "@aqmoney/core/lib/schedule.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { about, milestones, reaches } from "../-lib/projection.ts";
 import type { PastMoney, ProjectedMonth } from "../-lib/projection.ts";

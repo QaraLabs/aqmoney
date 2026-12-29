@@ -4,15 +4,15 @@ import { useMemo } from "react";
 
 import { Amount } from "#/components/money/amount.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { currencyName } from "#/lib/currency-name.ts";
-import { formatDate } from "#/lib/format-date.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { exchangeQuote } from "#/lib/money.ts";
-import { isoDate } from "#/lib/month.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { currencyName } from "@aqmoney/core/lib/currency-name.ts";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { exchangeQuote } from "@aqmoney/core/lib/money.ts";
+import { isoDate } from "@aqmoney/core/lib/month.ts";
+import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { rateCurrencies } from "../-lib/rate-currencies.ts";
 

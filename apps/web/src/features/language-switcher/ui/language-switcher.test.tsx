@@ -6,7 +6,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { Toaster } from "#/components/ui/toast.tsx";
-import { localeAtom } from "#/lib/locale.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 
 import { LanguageSwitcher } from "./language-switcher.tsx";
 

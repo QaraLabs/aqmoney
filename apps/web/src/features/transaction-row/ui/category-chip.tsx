@@ -3,10 +3,10 @@ import { HandCoinsIcon, PiggyBankIcon, SwapIcon } from "#/components/icons.tsx";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
-import { categoryColor } from "#/lib/category.ts";
-import { movementTone } from "#/lib/ledger.ts";
-import type { Movement } from "#/lib/ledger.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
+import { categoryColor } from "@aqmoney/core/lib/category.ts";
+import { movementTone } from "@aqmoney/core/lib/ledger.ts";
+import type { Movement } from "@aqmoney/core/lib/ledger.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 
 // The icon in front of a transaction (DESIGN.md, Color). A category shows its icon
 // (our glyph for its ZenMoney id, see category-icon.ts) or else its initial,

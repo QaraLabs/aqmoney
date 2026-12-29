@@ -3,7 +3,7 @@ import { cn } from "cn";
 
 import { ScrollRow } from "#/components/scroll-row.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { ChartSwatch } from "./chart-swatch.tsx";
 

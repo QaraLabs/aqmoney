@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { transactionFiltersSchema } from "#/lib/transaction-filters.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { transactionFiltersSchema } from "@aqmoney/core/lib/transaction-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { SchedulePage } from "./-components/schedule-page.tsx";
 

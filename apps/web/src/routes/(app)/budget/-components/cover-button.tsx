@@ -1,12 +1,12 @@
 import { Button } from "#/components/ui/button.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import type { Money } from "#/lib/money.ts";
-import type { Month } from "#/lib/month.ts";
-import { useSaveBudget } from "#/shared/api/zenmoney/budgets.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { useSaveBudget } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { budgetRow } from "../-lib/budget.ts";
-import type { BudgetLine, coverOverspending } from "../-lib/budget.ts";
+import { budgetRow } from "@aqmoney/core/budget/budget.ts";
+import type { BudgetLine, coverOverspending } from "@aqmoney/core/budget/budget.ts";
 
 const saveFailed = () =>
   toast.add({

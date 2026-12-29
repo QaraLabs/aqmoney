@@ -1,6 +1,6 @@
-import { change, fromUnits, subtractMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import type { Month } from "#/lib/month.ts";
+import { change, fromUnits, subtractMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
 
 // What changed (DESIGN.md, Breakdown): every line that had anything in the last six months, with
 // its months up to the chosen one, its change against what the month is compared with, and the

@@ -94,15 +94,15 @@ import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { useToday } from "#/hooks/use-today.ts";
-import { categorySide, isUndated } from "#/lib/ledger.ts";
-import { currencyFormat, hiddenGroups } from "#/lib/device-preferences.ts";
-import { formatDate, formatDateTime, formatTime } from "#/lib/format-date.ts";
-import type { KeypadKey } from "#/lib/keypad.ts";
-import { localeAtom } from "#/lib/locale.ts";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { categorySide, isUndated } from "@aqmoney/core/lib/ledger.ts";
+import { currencyFormat, hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatDate, formatDateTime, formatTime } from "@aqmoney/core/lib/format-date.ts";
+import type { KeypadKey } from "@aqmoney/core/lib/keypad.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import {
   amountInputText,
   decimalMark,
@@ -110,25 +110,25 @@ import {
   formatMoney,
   impliedQuote,
   money,
-} from "#/lib/money.ts";
-import type { InstrumentId } from "#/lib/money.ts";
-import { dateOf, isoDate } from "#/lib/month.ts";
-import { shiftDate } from "#/lib/rates.ts";
-import { aheadChanges, REPEATS, repeatChanges } from "#/lib/schedule.ts";
-import type { Repeat } from "#/lib/schedule.ts";
+} from "@aqmoney/core/lib/money.ts";
+import type { InstrumentId } from "@aqmoney/core/lib/money.ts";
+import { dateOf, isoDate } from "@aqmoney/core/lib/month.ts";
+import { shiftDate } from "@aqmoney/core/lib/rates.ts";
+import { aheadChanges, REPEATS, repeatChanges } from "@aqmoney/core/lib/schedule.ts";
+import type { Repeat } from "@aqmoney/core/lib/schedule.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { filtersOf, onlyFilter } from "@aqmoney/core/lib/transaction-filters.ts";
+import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import {
   useReceiptDetails,
   useRestoreTransaction,
   useSaveTransactionWithPayee,
   useTransaction,
-} from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { useSavePlan } from "#/shared/api/zenmoney/reminders.ts";
-import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
-import { m } from "#/shared/i18n/messages.js";
+} from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { useSavePlan } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import {
   balanceAfter,
@@ -146,18 +146,27 @@ import {
   toDraft,
   transactionFrom,
   valuesOf,
-} from "../lib/draft.ts";
-import type { EditorProblem, EditorValues } from "../lib/draft.ts";
-import { accountOptions, categoryOptions, groupOf } from "../lib/options.ts";
-import type { AccountOption } from "../lib/options.ts";
+} from "@aqmoney/core/transaction-editor/draft.ts";
+import type { EditorProblem, EditorValues } from "@aqmoney/core/transaction-editor/draft.ts";
+import {
+  accountOptions,
+  categoryOptions,
+  groupOf,
+} from "@aqmoney/core/transaction-editor/options.ts";
+import type { AccountOption } from "@aqmoney/core/transaction-editor/options.ts";
 import { AccountCurrencies } from "./account-currencies.tsx";
-import { parseReceipt, receiptFrameUrl, sameReceipt, sameRegister } from "../lib/receipt.ts";
-import { canSplit } from "../lib/split.ts";
+import {
+  parseReceipt,
+  receiptFrameUrl,
+  sameReceipt,
+  sameRegister,
+} from "@aqmoney/core/transaction-editor/receipt.ts";
+import { canSplit } from "@aqmoney/core/transaction-editor/split.ts";
 import { EditorAccount } from "./editor-account.tsx";
 import { EditorCategories } from "./editor-categories.tsx";
 import { EditorDebtSide, EditorKind } from "./editor-kind.tsx";
-import { useDefaultAccounts } from "../lib/use-default-accounts.ts";
-import { labelOf, useSuggestions } from "../lib/use-suggestions.ts";
+import { useDefaultAccounts } from "@aqmoney/core/transaction-editor/use-default-accounts.ts";
+import { labelOf, useSuggestions } from "@aqmoney/core/transaction-editor/use-suggestions.ts";
 import { ReceiptScanner } from "./receipt-scanner.tsx";
 import {
   itemUnits,

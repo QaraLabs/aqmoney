@@ -6,9 +6,9 @@ import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Field, FieldDescription, FieldError, FieldTitle } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { readBackup } from "#/lib/backup-file.ts";
-import type { BackupPreview } from "#/lib/backup-file.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { readBackup } from "@aqmoney/core/lib/backup-file.ts";
+import type { BackupPreview } from "@aqmoney/core/lib/backup-file.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { restoreErrorMessage } from "../lib/error-message.ts";
 

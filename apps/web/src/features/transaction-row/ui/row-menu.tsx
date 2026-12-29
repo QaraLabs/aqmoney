@@ -12,11 +12,11 @@ import {
 } from "#/components/ui/context-menu.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
-import { useRestoreTransaction } from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { filtersOf, onlyFilter } from "@aqmoney/core/lib/transaction-filters.ts";
+import { useRestoreTransaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // A transaction row's right-click menu, in every list of them: restore it when it is deleted,
 // duplicate it, narrow Transactions to its payee, its category or one of its accounts, or delete

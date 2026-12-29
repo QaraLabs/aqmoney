@@ -16,10 +16,10 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "#/components/ui/input-group.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { parseReceipt } from "../lib/receipt.ts";
-import type { Receipt } from "../lib/receipt.ts";
+import { parseReceipt } from "@aqmoney/core/transaction-editor/receipt.ts";
+import type { Receipt } from "@aqmoney/core/transaction-editor/receipt.ts";
 
 // Reads a fiscal receipt's QR code from the camera, from a photo, or as pasted text. Decoding is
 // jsQR in the page: Safari has no BarcodeDetector, and nothing leaves the browser.

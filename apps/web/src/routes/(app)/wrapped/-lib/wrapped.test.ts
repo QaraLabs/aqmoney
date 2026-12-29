@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { AnalyticsContext } from "#/lib/breakdown.ts";
-import { toUnits } from "#/lib/money.ts";
-import { monthSchema } from "#/lib/month.ts";
-import { buildRateTable } from "#/lib/rates.ts";
-import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
-import { buildTransaction } from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
+import { toUnits } from "@aqmoney/core/lib/money.ts";
+import { monthSchema } from "@aqmoney/core/lib/month.ts";
+import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
+import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
+import { buildTransaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import { yearWrapped } from "./wrapped.ts";
 import type { CardOf, WrappedCard } from "./wrapped.ts";

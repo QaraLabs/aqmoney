@@ -4,15 +4,20 @@ import { useSelector } from "@tanstack/react-store";
 import { Amount } from "#/components/money/amount.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
 import type { RowProps } from "#/components/row.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { formatShortDate } from "#/lib/format-date.ts";
-import { dateOf } from "#/lib/month.ts";
-import { counterAmount, movementTone, originalAmount, shownAmount } from "#/lib/ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { dateOf } from "@aqmoney/core/lib/month.ts";
+import {
+  counterAmount,
+  movementTone,
+  originalAmount,
+  shownAmount,
+} from "@aqmoney/core/lib/ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { transactionParts } from "../lib/parts.ts";
+import { transactionParts } from "@aqmoney/core/transaction-row/parts.ts";
 import { CategoryChip } from "./category-chip.tsx";
 
 // One transaction as a Row (DESIGN.md, Row): the category chip, the category or `A → B` for a

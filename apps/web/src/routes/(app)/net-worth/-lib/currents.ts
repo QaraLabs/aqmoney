@@ -1,5 +1,5 @@
-import { fromUnits } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
+import { fromUnits } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
 
 import type { Lane, LaneMove } from "./wealth.ts";
 

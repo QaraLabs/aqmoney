@@ -7,16 +7,16 @@ import { Button } from "#/components/ui/button.tsx";
 import { Calendar, CalendarDayButton } from "#/components/ui/calendar.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { calendarOptions } from "#/lib/calendar-options.ts";
-import { formatShortDate } from "#/lib/format-date.ts";
-import { movementOf } from "#/lib/ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { dateOf, isoDate } from "#/lib/month.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { movementOf } from "@aqmoney/core/lib/ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { dateOf, isoDate } from "@aqmoney/core/lib/month.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import type { Agenda } from "../-lib/agenda.ts";
+import type { Agenda } from "@aqmoney/core/schedule/agenda.ts";
 
 // The Schedule's calendar (DESIGN.md, Schedule): a way to move through the agenda, never a second list.
 // A day has a dot for each of its operations, in the colour its row has in the agenda: a missed one

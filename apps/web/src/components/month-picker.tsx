@@ -9,16 +9,16 @@ import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover
 import { Separator } from "#/components/ui/separator.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { useCurrentMonth } from "#/hooks/use-today.ts";
-import { formatShortMonth } from "#/lib/format-date.ts";
-import { dateFormat } from "#/lib/intl.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { currentYear, monthSchema, shiftUnit, unitStart } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { unitName, unitTick } from "#/lib/period-label.ts";
+import { useCurrentMonth } from "@aqmoney/core/hooks/use-today.ts";
+import { formatShortMonth } from "@aqmoney/core/lib/format-date.ts";
+import { dateFormat } from "@aqmoney/core/lib/intl.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { currentYear, monthSchema, shiftUnit, unitStart } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { unitName, unitTick } from "@aqmoney/core/lib/period-label.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useMonthStartDay } from "@aqmoney/core/shared/api/zenmoney/user.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The month a screen shows (DESIGN.md, Period control): the month's name in the period stepper,
 // the previous and next month on its ends. It is as wide as the locale's longest month name, so

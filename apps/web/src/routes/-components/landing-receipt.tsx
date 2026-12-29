@@ -2,9 +2,9 @@ import { cn } from "cn";
 import { useState } from "react";
 import { IoBasket, IoCafe } from "react-icons/io5";
 
-import { money, ratio, sumMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { money, ratio, sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { KZT, tenge } from "../-lib/landing-demo.ts";
 import { WIDTH } from "../-lib/landing-streams.ts";

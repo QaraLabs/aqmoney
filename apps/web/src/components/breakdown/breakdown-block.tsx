@@ -13,18 +13,22 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "#/components/ui/collapsible.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
-import type { MonthBreakdown } from "#/lib/breakdown.ts";
-import { formatChange, formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { TransactionFilters } from "#/lib/transaction-filters.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { MonthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import { formatChange, formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Bubbles } from "./bubbles.tsx";
 import { Donut } from "./donut.tsx";
-import { breakdownItems, REST_KEY, sliceOf } from "./items.ts";
-import type { BreakdownItem, BreakdownSlice, FocusLink } from "./items.ts";
+import { breakdownItems, REST_KEY, sliceOf } from "@aqmoney/core/lib/breakdown-items.ts";
+import type {
+  BreakdownItem,
+  BreakdownSlice,
+  FocusLink,
+} from "@aqmoney/core/lib/breakdown-items.ts";
 import { LineChip } from "./line-chip.tsx";
 import { Tiles } from "./tiles.tsx";
 

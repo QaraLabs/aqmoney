@@ -17,19 +17,19 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "#/components/ui/empt
 import { InputGroup, InputGroupAddon, InputGroupInput } from "#/components/ui/input-group.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useFilterCounts } from "#/hooks/use-filter-counts.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
-import { localeAtom } from "#/lib/locale.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useMerchantUsage } from "@aqmoney/core/hooks/use-merchant-usage.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import type { FilterCounts } from "#/lib/transaction-filters.ts";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { FilterCounts } from "@aqmoney/core/lib/transaction-filters.ts";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { SettingsSection } from "../../-components/settings-section.tsx";
 import { UsageHeading, UsageLink } from "../../-components/usage-link.tsx";
-import { payeeEntries } from "../-lib/payees.ts";
-import type { PayeeEntry } from "../-lib/payees.ts";
+import { payeeEntries } from "@aqmoney/core/settings/payees.ts";
+import type { PayeeEntry } from "@aqmoney/core/settings/payees.ts";
 import { PayeeEditor } from "./payee-editor.tsx";
 
 const route = getRouteApi("/(app)/settings/payees/");

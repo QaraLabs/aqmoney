@@ -4,7 +4,7 @@ import { Logo } from "#/components/logo.tsx";
 import { Page, PageHeader } from "#/components/page.tsx";
 import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // What shows before a screen can: in the prerendered page before any script runs, and while the
 // session state is read from this device. Never the wrong screen, only quiet placeholders.

@@ -10,8 +10,8 @@ import {
   DialogTitle,
 } from "#/components/ui/dialog.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
-import { moved } from "#/lib/layout.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { moved } from "@aqmoney/core/lib/layout.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** A list the reader reorders with arrows and, with `onShownChange`, turns items on and off. */
 export function ArrangeDialog<T extends string>({

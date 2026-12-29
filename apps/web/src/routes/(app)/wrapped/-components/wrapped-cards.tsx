@@ -2,18 +2,18 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useSelector } from "@tanstack/react-store";
 
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { currencyFormat, hiddenGroups } from "#/lib/device-preferences.ts";
-import { formatDate, formatDayRange, formatShortDate } from "#/lib/format-date.ts";
-import { formatChange, formatPercent } from "#/lib/format-percent.ts";
-import { dateFormat } from "#/lib/intl.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { formatMoney, ratio, roundUnits, subtractMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { dateOf, monthStart } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { ACCOUNT_GROUPS } from "#/shared/api/zenmoney/accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { currencyFormat, hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatDate, formatDayRange, formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatChange, formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { dateFormat } from "@aqmoney/core/lib/intl.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { formatMoney, ratio, roundUnits, subtractMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { dateOf, monthStart } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { ACCOUNT_GROUPS } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import type { CardOf, WrappedCard, YearWrapped } from "../-lib/wrapped.ts";
 import {

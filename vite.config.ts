@@ -1,7 +1,12 @@
 import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { defineConfig } from "vite-plus";
 
-const generated = ["**/routeTree.gen.ts", "apps/web/src/shared/i18n/**", "contrib/**", ".repos/**"];
+const generated = [
+  "**/routeTree.gen.ts",
+  "packages/core/src/shared/i18n/**",
+  "contrib/**",
+  ".repos/**",
+];
 
 export default defineConfig({
   fmt: {

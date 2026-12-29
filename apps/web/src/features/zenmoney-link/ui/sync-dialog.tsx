@@ -20,9 +20,9 @@ import {
   TableHeader,
   TableRow,
 } from "#/components/ui/table.tsx";
-import type { ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
-import { useMirror, useSyncWithZenMoney } from "#/shared/api/zenmoney/session.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { ZenMoneySyncReport } from "@aqmoney/core/shared/api/aqmoney/account.ts";
+import { useMirror, useSyncWithZenMoney } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { breakdown } from "../lib/breakdown.ts";
 import { zenmoneySyncErrorMessage } from "../lib/error-message.ts";

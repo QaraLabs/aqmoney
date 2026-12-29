@@ -13,9 +13,9 @@ import {
   ContextMenuTrigger,
 } from "#/components/ui/context-menu.tsx";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { panelEverywhere } from "#/lib/device-preferences.ts";
+import { panelEverywhere } from "@aqmoney/core/lib/device-preferences.ts";
 import { isElement } from "#/lib/dom.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** The page has a menu of its own there (a transaction's), or the browser's is needed to paste. */
 const ownMenu = (event: { target: EventTarget; currentTarget: Element }) =>

@@ -5,8 +5,8 @@ import { cn } from "cn";
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { applyUpdate, useOnline, useUpdateReady } from "#/lib/pwa.ts";
-import { useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useSession, useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // A slim row above the screen while the session is not an ordinary one, or the app is not as usual:
 // an edit postponed a reload into a new version, or the device is offline, when the

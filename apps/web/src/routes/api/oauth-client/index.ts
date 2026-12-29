@@ -4,7 +4,7 @@
 // self-hosted copy. It reads nothing but the request's URL and holds no data.
 import { createFileRoute } from "@tanstack/react-router";
 
-import { clientMetadata } from "#/shared/api/aqmoney/oauth.ts";
+import { clientMetadata } from "@aqmoney/core/shared/api/aqmoney/oauth.ts";
 
 export const Route = createFileRoute("/api/oauth-client/")({
   server: {

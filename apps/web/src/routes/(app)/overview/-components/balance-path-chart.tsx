@@ -20,13 +20,13 @@ import {
 } from "#/components/charts/chart-theme.ts";
 import { ChartTooltip, ChartTooltipTitle } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import { formatShortDate } from "#/lib/format-date.ts";
-import { formatCompact } from "#/lib/format-number.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits } from "#/lib/money.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import type { BalanceDay } from "#/lib/period-end.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { fromUnits } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import type { BalanceDay } from "@aqmoney/core/lib/period-end.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The projected balance as a line (DESIGN.md, Overview): the balance at each day's end, solid up to
 // today and dotted through the plans to the month's last day, where it is the figure. The lowest

@@ -4,7 +4,7 @@
 import { env } from "cloudflare:workers";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
-import { paraglideMiddleware } from "#/shared/i18n/server.js";
+import { paraglideMiddleware } from "@aqmoney/core/shared/i18n/server.js";
 
 import { handleWorkerRequest } from "./server-routing.ts";
 

@@ -9,10 +9,10 @@ import {
   FieldLabel,
 } from "#/components/ui/field.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
-import { labs, setLab } from "#/lib/device-preferences.ts";
-import { LABS } from "#/lib/layout.ts";
-import type { Lab } from "#/lib/layout.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { labs, setLab } from "@aqmoney/core/lib/device-preferences.ts";
+import { LABS } from "@aqmoney/core/lib/layout.ts";
+import type { Lab } from "@aqmoney/core/lib/layout.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 const texts: Record<Lab, { label: () => string; description: () => string }> = {
   projections: { label: m.nav_projections, description: m.settings_labs_projections },

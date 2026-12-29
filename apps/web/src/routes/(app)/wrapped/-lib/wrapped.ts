@@ -1,17 +1,28 @@
-import { monthBreakdown, monthStrip } from "#/lib/breakdown.ts";
-import type { AnalyticsContext, BreakdownGroup, LargestTransaction } from "#/lib/breakdown.ts";
-import { comparison } from "#/lib/compare.ts";
-import { categoryOf, flowOf } from "#/lib/ledger.ts";
-import { change, ratio, shareOf, subtractMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { dateOf, monthOf, monthSchema, monthsBetween, shiftMonth, unitRange } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { netWorthByMonth } from "#/lib/net-worth.ts";
-import type { NetWorthMonth } from "#/lib/net-worth.ts";
-import { eachDay, shiftDate } from "#/lib/rates.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { monthBreakdown, monthStrip } from "@aqmoney/core/lib/breakdown.ts";
+import type {
+  AnalyticsContext,
+  BreakdownGroup,
+  LargestTransaction,
+} from "@aqmoney/core/lib/breakdown.ts";
+import { comparison } from "@aqmoney/core/lib/compare.ts";
+import { categoryOf, flowOf } from "@aqmoney/core/lib/ledger.ts";
+import { change, ratio, shareOf, subtractMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import {
+  dateOf,
+  monthOf,
+  monthSchema,
+  monthsBetween,
+  shiftMonth,
+  unitRange,
+} from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { netWorthByMonth } from "@aqmoney/core/lib/net-worth.ts";
+import type { NetWorthMonth } from "@aqmoney/core/lib/net-worth.ts";
+import { eachDay, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 // Year Wrapped (DESIGN.md, Year Wrapped): one finding of the year per card, all read from the
 // replica. A finding the data does not support has no card. The year is Breakdown's: it opens on

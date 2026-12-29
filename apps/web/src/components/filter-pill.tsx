@@ -1,7 +1,7 @@
 import { IoChevronDown, IoClose } from "react-icons/io5";
 import { cn } from "cn";
 
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // A filter of a screen (DESIGN.md, Filter bar), always in its place in the row under the header.
 // Off it is outlined and says what it filters by; on (`active`) it is filled, says the value picked

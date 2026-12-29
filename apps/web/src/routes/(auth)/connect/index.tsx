@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
-import { optionalParam } from "#/lib/search-param.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { ConnectPage } from "./-components/connect-page.tsx";
 

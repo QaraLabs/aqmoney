@@ -1,6 +1,6 @@
-import { isPreset, resolvePeriod } from "#/lib/period.ts";
-import type { DateRange, Period, PeriodPreset } from "#/lib/period.ts";
-import { shiftDate } from "#/lib/rates.ts";
+import { isPreset, resolvePeriod } from "@aqmoney/core/lib/period.ts";
+import type { DateRange, Period, PeriodPreset } from "@aqmoney/core/lib/period.ts";
+import { shiftDate } from "@aqmoney/core/lib/rates.ts";
 
 // What the Transactions URL may hold besides the search. The list covers everything unless the
 // reader narrows it, so a search, an account or a person's debts opens on the whole history.

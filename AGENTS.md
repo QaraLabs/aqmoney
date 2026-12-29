@@ -156,6 +156,11 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
 - `.repos/` holds read-only reference checkouts, ignored by git: Effect at the installed version
   and t3code, whose `apps/server` the server is modelled on. `vp run sync:repos` fetches them.
   Never edit or import from them.
+- `packages/core` is the app without a screen (`@aqmoney/core`): the ZenMoney replica and sync, the
+  ledger and its totals, the drafts behind the forms, and the messages. It runs outside a browser, so
+  it never touches `window`, `document` or a router. What a device provides comes through
+  `src/platform.ts`, which an app sets before anything renders
+  ([`docs/internals/core.md`](docs/internals/core.md)).
 - `packages/*` holds shared libraries. Create one only when a second consumer exists or the code
   must be testable without the app.
 - `design/` holds the pen.dev source files. `DESIGN.md` is the written design system; the two must
@@ -183,13 +188,13 @@ This app handles personal finance data. These rules are requirements.
 - The sign-in (a ZenMoney token, or an AqMoney server's address and OAuth tokens) and the cached
   copy of the data, with any saves made offline that are not yet sent, are stored unencrypted in
   this browser's IndexedDB (`qaramoney-data`,
-  `apps/web/src/shared/api/zenmoney/storage.ts`); signing out deletes them and revokes
+  `apps/web/src/shared/api/zenmoney/indexed-db.ts`); signing out deletes them and revokes
   the OAuth tokens. They leave the browser
   only for the server the reader chose (ZenMoney, or an AqMoney server, ours or self-hosted) and the
   receipt call below. Importing a ZenMoney account into a new AqMoney account sends the ZenMoney
   token to that AqMoney server, once, for that request, and so does Sync with ZenMoney in Settings
   (after a dry run the reader confirms), which writes into the real ZenMoney account. With Also
-  write to ZenMoney on (off by default; `shared/api/zenmoney/mirror.ts`), the ZenMoney token is also
+  write to ZenMoney on (off by default; `packages/core/src/shared/api/zenmoney/mirror.ts`), the ZenMoney token is also
   kept in this browser's IndexedDB record `mirror`, and every push to the AqMoney server is sent to
   `api.zenmoney.ru` too, from the browser. While it is on, the app's sync also runs Sync with
   ZenMoney with that token, at most every five minutes, and applies it without asking unless
@@ -201,13 +206,13 @@ This app handles personal finance data. These rules are requirements.
 - An AqMoney server looks a receipt up at its fiscal operator (`apps/server/src/receipts`), sending the
   till's registration, the receipt's number and its date from the QR code and nothing about the
   reader.
-- The app's settings (`apps/web/src/shared/settings-sync`) sync through the reader's AqMoney server
+- The app's settings (`packages/core/src/shared/settings-sync`) sync through the reader's AqMoney server
   (`/v1/preferences`): automatically for an AqMoney account, and for ZenMoney only once the reader
   connects a server, whose address and OAuth tokens are then kept in the IndexedDB record `sync`.
   The reader picks which groups each device syncs. Only the app's own OAuth tokens may call
   `/v1/setup` and `/v1/preferences`.
 - What the reader tries on Projections (what is left each month, what savings earn, the what-if events)
-  stays in this browser's localStorage (`projection` in `apps/web/src/lib/device-preferences.ts`). It is
+  stays in this browser's localStorage (`projection` in `packages/core/src/lib/device-preferences.ts`). It is
   not synced and never in the URL, and signing out deletes it.
 - The service worker (`apps/web/src/sw.js`) caches only the app's own static files, never an API
   response or finance data, and signing out deletes its caches. See
@@ -258,7 +263,7 @@ This app handles personal finance data. These rules are requirements.
   `routes/index.tsx` stay flat files; there are no other flat `name.tsx` routes and no sibling
   `-name/` folders.
 - TanStack DB owns the ZenMoney replica: one collection per entity, fed by the sync engine in
-  `shared/api/zenmoney/replica.ts`. Read it with live queries through the entity hooks, and save
+  `packages/core/src/shared/api/zenmoney/replica.ts`. Read it with live queries through the entity hooks, and save
   through the engine, which makes each save a DB transaction. TanStack Query owns the other server
   state (sync status, receipts, rates). TanStack Store is for client state that outlives a
   component and is not in the URL. Do not copy collection or query data into a store.
@@ -269,7 +274,8 @@ This app handles personal finance data. These rules are requirements.
   the worker renders, in the reader's language; it reads nothing but the locale cookie and holds
   no finance data. Work a browser cannot do is a server route under `routes/api/`, under the
   privacy rules above. Server functions are not used.
-- Import from `#/` for app source. Import Vite and test APIs from `vite-plus`, not `vite` or
+- Import from `#/` for a package's own source, with the file's extension, and from
+  `@aqmoney/core/…` for core. Import Vite and test APIs from `vite-plus`, not `vite` or
   `vitest`.
 
 ## Money
@@ -281,17 +287,17 @@ This app handles personal finance data. These rules are requirements.
 
 ## i18n
 
-- Paraglide JS. Messages live in `apps/web/messages/en.json`, `ru.json` and `kk.json`. Every user-facing
+- Paraglide JS. Messages live in `packages/core/messages/en.json`, `ru.json` and `kk.json`. Every user-facing
   string is a message.
 - Keys are flat snake_case, such as `account_balance_label`. No nesting.
 - Add each message to all three files in the same change. Write Russian and Kazakh as a native
   speaker would, not word for word.
-- Call messages as `m.key()` from `#/shared/i18n/messages.js`. That directory is generated by the
+- Call messages as `m.key()` from `@aqmoney/core/shared/i18n/messages.js` (`#/shared/…` inside core). That directory is generated by the
   Vite plugin and by the `prepare` script that `vp install` runs; never edit or commit it. After
   changing messages without `vp dev` running, run `vp install` so `vp check` sees the new keys.
 - No locale in the URL and no locale routes. The locale comes from the stored choice (the
   `PARAGLIDE_LOCALE` cookie, so the worker can render the landing page in it), then the browser
-  languages, then English. Switch it with `changeLocale` from `#/lib/locale.ts`, which
+  languages, then English. Switch it with `changeLocale` from `@aqmoney/core/lib/locale.ts`, which
   re-renders in place without a reload.
 
 ## UI

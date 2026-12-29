@@ -15,17 +15,20 @@ import {
 import { Field, FieldError, FieldLabel } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { amountInputText, evaluateAmount } from "#/lib/money.ts";
-import { useReceiptDetails, useSaveTransaction } from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { amountInputText, evaluateAmount } from "@aqmoney/core/lib/money.ts";
+import {
+  useReceiptDetails,
+  useSaveTransaction,
+} from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { receiptFrameUrl } from "../lib/receipt.ts";
-import type { Receipt } from "../lib/receipt.ts";
-import { splitTotal, splitTransaction } from "../lib/split.ts";
-import type { SplitProblem } from "../lib/split.ts";
+import { receiptFrameUrl } from "@aqmoney/core/transaction-editor/receipt.ts";
+import type { Receipt } from "@aqmoney/core/transaction-editor/receipt.ts";
+import { splitTotal, splitTransaction } from "@aqmoney/core/transaction-editor/split.ts";
+import type { SplitProblem } from "@aqmoney/core/transaction-editor/split.ts";
 import { CategoryCombobox } from "./category-combobox.tsx";
 import { itemUnits, ReceiptFrame, ReceiptItems } from "./receipt-view.tsx";
 

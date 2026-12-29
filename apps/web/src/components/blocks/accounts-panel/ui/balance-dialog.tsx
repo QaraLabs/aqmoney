@@ -16,22 +16,22 @@ import { Field, FieldDescription, FieldLabel } from "#/components/ui/field.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { CategoryCombobox } from "#/features/transaction-editor/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { amountInputText, toUnits } from "#/lib/money.ts";
-import { isoDate } from "#/lib/month.ts";
-import { useSaveAccount } from "#/shared/api/zenmoney/accounts.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import { sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
-import { useSaveTransaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { amountInputText, toUnits } from "@aqmoney/core/lib/money.ts";
+import { isoDate } from "@aqmoney/core/lib/month.ts";
+import { useSaveAccount } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { sidesOf } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
+import { useSaveTransaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import {
   adjustmentTo,
   canSetWithoutAdjustment,
   parseBalance,
   withBalance,
-} from "../lib/set-balance.ts";
+} from "@aqmoney/core/accounts-panel/set-balance.ts";
 
 const MODES = ["adjust", "silent"] as const;
 const VISIBILITY = ["general", "personal"] as const;

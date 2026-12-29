@@ -13,10 +13,10 @@ import {
 
 import { SwapIcon } from "#/components/icons.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { useLedger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
-import { soleAccount } from "#/lib/transaction-filters.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { soleAccount } from "@aqmoney/core/lib/transaction-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The bar along the bottom of a phone (DESIGN.md, Phones): the four screens it is opened for, and New
 // transaction in the middle, under the thumb. Accounts leads to the rest: the other screens and

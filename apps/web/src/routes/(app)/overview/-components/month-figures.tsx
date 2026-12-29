@@ -11,17 +11,17 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "#/components/ui/popover.tsx";
-import { hiddenGroups } from "#/lib/device-preferences.ts";
-import { formatShortDate } from "#/lib/format-date.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { negate } from "#/lib/money.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import { lowestAhead } from "#/lib/period-end.ts";
-import type { BalanceDay, PeriodEnd } from "#/lib/period-end.ts";
-import type { TypeValue } from "#/lib/transaction-filters.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { negate } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import { lowestAhead } from "@aqmoney/core/lib/period-end.ts";
+import type { BalanceDay, PeriodEnd } from "@aqmoney/core/lib/period-end.ts";
+import type { TypeValue } from "@aqmoney/core/lib/transaction-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import type { MonthSummary } from "#/lib/month-summary.ts";
+import type { MonthSummary } from "@aqmoney/core/lib/month-summary.ts";
 import { BalancePathChart } from "./balance-path-chart.tsx";
 
 // The third figure of the month (DESIGN.md, Overview): where it leaves the money. The month running

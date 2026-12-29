@@ -16,7 +16,7 @@ const DESIGN_DIR = path.join(ROOT, "design/screens");
 
 const THEMES = ["dark", "light"] as const;
 const PORT = Number(process.env.SCREENSHOTS_PORT ?? 4189);
-// Demo transaction #22 (Magnum, 5 320 KZT, with a fiscal receipt) in apps/web/src/shared/api/zenmoney/fixture.ts.
+// Demo transaction #22 (Magnum, 5 320 KZT, with a fiscal receipt) in packages/core/src/shared/api/zenmoney/fixture.ts.
 const RECEIPT_TX_ID = "60000000-0000-4000-8000-000000000022";
 
 // Where Savings is among Net worth's cards, top to bottom.

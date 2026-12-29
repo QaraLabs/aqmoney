@@ -3,7 +3,7 @@ import type { Hotkey, HotkeyChord, HotkeyPlatform } from "@tanstack/react-hotkey
 
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
-import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import type { AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 
 // The app's keyboard shortcuts in TanStack Hotkeys syntax: each is registered with `useHotkey`
 // where its action lives, and the same value is shown next to the action (DESIGN.md,

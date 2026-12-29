@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
 
-import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
+import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 
 import { rateCurrencies } from "./rate-currencies.ts";
 

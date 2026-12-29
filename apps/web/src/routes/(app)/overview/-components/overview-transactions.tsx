@@ -8,9 +8,9 @@ import {
   TransactionRow,
   useDayList,
 } from "#/features/transaction-row/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import type { DayGroup } from "#/lib/day-groups.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The Overview's list under the spending chart (DESIGN.md, Overview): every transaction of the
 // month, or of the picked days, under a heading for each day (not for a single picked day, which

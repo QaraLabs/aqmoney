@@ -5,9 +5,9 @@ import { useState } from "react";
 import { useSelector } from "@tanstack/react-store";
 
 import { bankLogoUrl, namedBankLogo } from "#/lib/bank-logo.ts";
-import { accountIcons } from "#/lib/device-preferences.ts";
-import type { AccountIcon } from "#/lib/device-preferences.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import { accountIcons } from "@aqmoney/core/lib/device-preferences.ts";
+import type { AccountIcon } from "@aqmoney/core/lib/device-preferences.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 
 // What marks an account in a compact row, the strip and the pickers: in the 32px slot a chip
 // takes, so rows line up whatever the account. An account at a bank ZenMoney has a logo for shows

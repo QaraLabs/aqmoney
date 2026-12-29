@@ -18,15 +18,18 @@ import {
 } from "#/components/ui/dialog.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { TransactionRow } from "#/features/transaction-row/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { formatDate, formatShortDate } from "#/lib/format-date.ts";
-import { transactionKind } from "#/lib/money.ts";
-import { matchesSearch } from "#/lib/transaction-query.ts";
-import { canLinkToPlan, useLinkPlanTransaction } from "#/shared/api/zenmoney/reminders.ts";
-import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { formatDate, formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { transactionKind } from "@aqmoney/core/lib/money.ts";
+import { matchesSearch } from "@aqmoney/core/lib/transaction-query.ts";
+import {
+  canLinkToPlan,
+  useLinkPlanTransaction,
+} from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 const PAGE_SIZE = 30;
 

@@ -17,16 +17,16 @@ import {
 import { toast } from "#/components/ui/toast.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { categoryColor } from "#/lib/category.ts";
-import { fold } from "#/lib/transaction-query.ts";
-import { buildTag, useSaveTag } from "#/shared/api/zenmoney/tags.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { categoryColor } from "@aqmoney/core/lib/category.ts";
+import { fold } from "@aqmoney/core/lib/transaction-query.ts";
+import { buildTag, useSaveTag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import type { CategoryOption } from "../lib/options.ts";
-import { offeredCategories } from "../lib/suggest.ts";
+import type { CategoryOption } from "@aqmoney/core/transaction-editor/options.ts";
+import { offeredCategories } from "@aqmoney/core/transaction-editor/suggest.ts";
 
 type OptionsById = ReadonlyMap<string, CategoryOption>;
 

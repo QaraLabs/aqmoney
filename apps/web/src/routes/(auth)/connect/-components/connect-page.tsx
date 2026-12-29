@@ -19,10 +19,10 @@ import {
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { shownError } from "#/lib/field-error.ts";
-import { useConnect } from "#/shared/api/zenmoney/session.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useConnect } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { sessionErrorMessage } from "../../-lib/error-message.ts";
+import { sessionErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { AqMoneySignIn } from "./aqmoney-sign-in.tsx";
 import { OwnServerSignIn } from "./own-server-sign-in.tsx";
 

@@ -1,5 +1,5 @@
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 const COMMON = ["USD", "EUR", "RUB", "CNY", "GBP", "KZT", "KGS", "UZS", "TRY"];
 

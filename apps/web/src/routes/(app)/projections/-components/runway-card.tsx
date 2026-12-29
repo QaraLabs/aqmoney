@@ -3,14 +3,14 @@ import { cn } from "cn";
 import { useMemo } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import { currencyFormat } from "#/lib/device-preferences.ts";
-import { formatDate } from "#/lib/format-date.ts";
-import { formatAxisDate } from "#/lib/format-number.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { formatMoney } from "#/lib/money.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import { shiftDate } from "#/lib/rates.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { currencyFormat } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatAxisDate } from "@aqmoney/core/lib/format-number.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { formatMoney } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import { shiftDate } from "@aqmoney/core/lib/rates.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { daysOfLiving, runway } from "../-lib/projection.ts";
 import type { DotUnit, ProjectedMonth } from "../-lib/projection.ts";

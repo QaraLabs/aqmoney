@@ -2,7 +2,7 @@ import { createBrowserHistory, useRouter } from "@tanstack/react-router";
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod/mini";
 
-import { optionalParam } from "#/lib/search-param.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
 
 // How the app moves through the browser's history (DESIGN.md, Navigation and history). The policy
 // lives here, in the history the router writes through, so a link or a `navigate` call anywhere

@@ -40,9 +40,9 @@ import {
   includeCreditPayments,
   panelEverywhere,
   transactionsView,
-} from "#/lib/device-preferences.ts";
-import type { BlockPage } from "#/lib/layout.ts";
-import { m } from "#/shared/i18n/messages.js";
+} from "@aqmoney/core/lib/device-preferences.ts";
+import type { BlockPage } from "@aqmoney/core/lib/layout.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { MenuOrderField } from "./menu-order-field.tsx";
 

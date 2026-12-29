@@ -13,9 +13,9 @@ import {
   SelectValue,
 } from "#/components/ui/select.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { changeLocale, localeAtom } from "#/lib/locale.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { locales } from "#/shared/i18n/runtime.js";
+import { changeLocale, localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { locales } from "@aqmoney/core/shared/i18n/runtime.js";
 
 // Each language is named in itself, so a reader can find theirs in any locale.
 const languageName = (locale: (typeof locales)[number]) => m.language_name({}, { locale });

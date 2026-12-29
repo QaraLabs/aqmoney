@@ -3,10 +3,10 @@ import { useSelector } from "@tanstack/react-store";
 import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import type { RateNote } from "#/lib/rates.ts";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import type { RateNote } from "@aqmoney/core/lib/rates.ts";
 
 /** What a block of the page is worth at the period's end, and what the period changed. */
 export function WorthHeadline({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { toUnits } from "#/lib/money.ts";
-import { monthSchema, shiftMonth } from "#/lib/month.ts";
+import { toUnits } from "@aqmoney/core/lib/money.ts";
+import { monthSchema, shiftMonth } from "@aqmoney/core/lib/month.ts";
 
 import { lineTrends, patternOf } from "./line-trends.ts";
 

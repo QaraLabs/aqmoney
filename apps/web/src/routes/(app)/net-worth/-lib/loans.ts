@@ -1,9 +1,9 @@
-import { money, negate, ratio, sumMoney, transactionLegs } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { money, negate, ratio, sumMoney, transactionLegs } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 // How far each open loan is paid off, from what ZenMoney holds: the payments made into it, the
 // balance still owed, and the payments still planned. ZenMoney keeps a payment as one amount, so

@@ -3,11 +3,11 @@ import { IoCard, IoEllipsisHorizontal, IoReceipt } from "react-icons/io5";
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { MerchantLogo } from "#/components/merchant-glyph.tsx";
-import { CREDIT_PAYMENTS_KEY, PAYEE_CHILD } from "#/lib/breakdown.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import { CREDIT_PAYMENTS_KEY, PAYEE_CHILD } from "@aqmoney/core/lib/breakdown.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 
-import { NONE_KEY, REST_KEY } from "./items.ts";
-import type { BreakdownSlice } from "./items.ts";
+import { NONE_KEY, REST_KEY } from "@aqmoney/core/lib/breakdown-items.ts";
+import type { BreakdownSlice } from "@aqmoney/core/lib/breakdown-items.ts";
 
 /** A breakdown line's 28px mark: its category's icon in `color`, or a payee's logo, else its initial. */
 export function LineChip({

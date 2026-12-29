@@ -2,9 +2,9 @@ import { IoChevronForward } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 
 import { Button } from "#/components/ui/button.tsx";
-import { onlyFilter } from "#/lib/transaction-filters.ts";
-import type { RowFilter } from "#/lib/transaction-filters.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { onlyFilter } from "@aqmoney/core/lib/transaction-filters.ts";
+import type { RowFilter } from "@aqmoney/core/lib/transaction-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // How many transactions a category or a payee has, at the end of its row: the count opens them in
 // Transactions. It stands beside the row, not in it, since the row is itself a link to the editor.

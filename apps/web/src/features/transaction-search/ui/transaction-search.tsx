@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "#/components/ui/input-group.tsx";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The transaction search (DESIGN.md, Transaction search): free words and amounts, matched by
 // `matchesSearch`. The query is the caller's (the `q` search param); this field only edits it.

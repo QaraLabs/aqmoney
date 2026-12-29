@@ -3,7 +3,7 @@ import { PiggyBankIcon, SwapIcon } from "#/components/icons.tsx";
 import { cn } from "cn";
 
 import { Amount } from "#/components/money/amount.tsx";
-import { money } from "#/lib/money.ts";
+import { money } from "@aqmoney/core/lib/money.ts";
 
 import { KZT } from "./fixtures.ts";
 import { ColorPair, Example, Section, Swatch } from "./showcase.tsx";

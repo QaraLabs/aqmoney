@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "#/components/ui/dialog.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // ⌘K (DESIGN.md, Components). The dialog is light and ships with the app, so it opens at once;
 // its commands (cmdk and every action) are a chunk of their own, fetched when the browser is idle

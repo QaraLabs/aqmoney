@@ -1,4 +1,4 @@
-import { dateFormat } from "#/lib/intl.ts";
+import { dateFormat } from "@aqmoney/core/lib/intl.ts";
 import { useEffect, useRef } from "react";
 import { cn } from "cn";
 import { DayPicker, getDefaultClassNames } from "react-day-picker";

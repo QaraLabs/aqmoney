@@ -1,5 +1,5 @@
 import { Button } from "#/components/ui/button.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 export function ArchivedToggle({
   open,

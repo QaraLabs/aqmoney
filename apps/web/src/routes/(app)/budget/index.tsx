@@ -2,12 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
-import { formatMonth } from "#/lib/format-date.ts";
-import { currentMonth, currentYear, monthSchema } from "#/lib/month.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { transactionFiltersSchema } from "#/lib/transaction-filters.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { formatMonth } from "@aqmoney/core/lib/format-date.ts";
+import { currentMonth, currentYear, monthSchema } from "@aqmoney/core/lib/month.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { transactionFiltersSchema } from "@aqmoney/core/lib/transaction-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import { BudgetPage } from "./-components/budget-page.tsx";
 

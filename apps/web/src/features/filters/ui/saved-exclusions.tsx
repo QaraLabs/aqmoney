@@ -3,8 +3,8 @@ import { useSelector } from "@tanstack/react-store";
 
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { analyticsExclusions } from "#/lib/device-preferences.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { analyticsExclusions } from "@aqmoney/core/lib/device-preferences.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import type { Filters } from "../lib/use-filters.ts";
 

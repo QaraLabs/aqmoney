@@ -44,17 +44,17 @@ import {
 import { Input } from "#/components/ui/input.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { useFilterCounts } from "#/hooks/use-filter-counts.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import {
   useDeleteMerchant,
   useMergeMerchant,
   useSaveMerchant,
-} from "#/shared/api/zenmoney/merchants.ts";
-import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+} from "@aqmoney/core/shared/api/zenmoney/merchants.ts";
+import type { Merchant } from "@aqmoney/core/shared/api/zenmoney/merchants.ts";
+import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 const route = getRouteApi("/(app)/settings/payees/");
 

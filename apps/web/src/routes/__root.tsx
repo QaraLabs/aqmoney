@@ -1,3 +1,4 @@
+import { themeScript } from "#/lib/theme-paint.ts";
 import {
   ClientOnly,
   HeadContent,
@@ -19,15 +20,14 @@ import { BootSkeleton } from "#/components/boot-skeleton.tsx";
 import { Toaster } from "#/components/ui/toast.tsx";
 import { TooltipProvider } from "#/components/ui/tooltip.tsx";
 import { bootScript } from "#/lib/boot.ts";
-import { characterKeyShortcuts, customShortcuts } from "#/lib/device-preferences.ts";
+import { characterKeyShortcuts, customShortcuts } from "@aqmoney/core/lib/device-preferences.ts";
 import { focusModalityScript } from "#/lib/focus-modality.ts";
-import { localeAtom } from "#/lib/locale.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { watchServiceWorker } from "#/lib/pwa.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import { themeScript } from "#/lib/theme.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
-import type { Locale } from "#/shared/i18n/runtime.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
+import type { Locale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import appCss from "../styles.css?url";
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";

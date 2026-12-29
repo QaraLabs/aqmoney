@@ -1,4 +1,4 @@
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { yearsAndMonths } from "../-lib/view.ts";
 

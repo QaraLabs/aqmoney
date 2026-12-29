@@ -22,11 +22,11 @@ import {
   SheetTrigger,
 } from "#/components/ui/sheet.tsx";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { groupOf } from "../lib/options.ts";
-import type { AccountOption } from "../lib/options.ts";
+import { groupOf } from "@aqmoney/core/transaction-editor/options.ts";
+import type { AccountOption } from "@aqmoney/core/transaction-editor/options.ts";
 import { AccountCurrencies } from "./account-currencies.tsx";
 
 // An account row of the editor: the account's logo or glyph and its name, as the accounts panel

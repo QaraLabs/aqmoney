@@ -8,16 +8,16 @@ import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "#/components/ui/empty.tsx";
 import { DayHeader, GroupHeader, TransactionRow } from "#/features/transaction-row/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useToday } from "#/hooks/use-today.ts";
-import type { DayGroup } from "#/lib/day-groups.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { TransactionFilters } from "#/lib/transaction-filters.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
+import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { agendaOf, dayNote } from "../../schedule/-lib/agenda.ts";
+import { agendaOf, dayNote } from "@aqmoney/core/schedule/agenda.ts";
 
 // What is planned next, beside the month's transactions (DESIGN.md, Overview) and laid out as they
 // are: the missed ones first under a heading of their own, as they wait for an answer, then the days

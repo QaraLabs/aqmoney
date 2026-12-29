@@ -1,12 +1,12 @@
 import { expect, it } from "vite-plus/test";
 
-import { monthBreakdown } from "#/lib/breakdown.ts";
-import type { AnalyticsContext } from "#/lib/breakdown.ts";
-import { money } from "#/lib/money.ts";
-import { monthSchema } from "#/lib/month.ts";
-import { buildRateTable } from "#/lib/rates.ts";
-import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { monthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
+import { money } from "@aqmoney/core/lib/money.ts";
+import { monthSchema } from "@aqmoney/core/lib/month.ts";
+import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
+import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import { cashFlow, TOTAL } from "./flow.ts";
 

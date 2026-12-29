@@ -5,11 +5,11 @@ import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { SyncDialog } from "#/features/zenmoney-link/index.ts";
-import { useMirror } from "#/shared/api/zenmoney/session.ts";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useMirror } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { useSyncLabel } from "../lib/use-sync-label.ts";
+import { useSyncLabel } from "@aqmoney/core/sync-status/use-sync-label.ts";
 
 // The rail's sync control: the state at a glance (idle, turning, failed) and "sync now" on press.
 // The tooltip says when the last sync was or why it failed. When ZenMoney deleted something that is

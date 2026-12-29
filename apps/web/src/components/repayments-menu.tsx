@@ -8,8 +8,8 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu.tsx";
-import { includeCreditPayments } from "#/lib/device-preferences.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { includeCreditPayments } from "@aqmoney/core/lib/device-preferences.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** Whether spending counts credit repayments, one choice for Overview and Breakdown. */
 export function RepaymentsMenu({ className }: { className?: string }) {

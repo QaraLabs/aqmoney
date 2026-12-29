@@ -16,14 +16,14 @@ import {
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import type { StripMonth } from "#/lib/breakdown.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits } from "#/lib/money.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import { monthSchema } from "#/lib/month.ts";
-import type { Month, PeriodUnit } from "#/lib/month.ts";
-import { unitName, unitTick } from "#/lib/period-label.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { StripMonth } from "@aqmoney/core/lib/breakdown.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { fromUnits } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import { monthSchema } from "@aqmoney/core/lib/month.ts";
+import type { Month, PeriodUnit } from "@aqmoney/core/lib/month.ts";
+import { unitName, unitTick } from "@aqmoney/core/lib/period-label.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The periods around the one on show as small bars (DESIGN.md, Breakdown): the chosen one in full
 // ink, the rest quieter. A bar is a way to that period: click it, or move to it with the arrow keys

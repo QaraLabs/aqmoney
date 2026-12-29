@@ -22,10 +22,10 @@ import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { shownError } from "#/lib/field-error.ts";
-import type { Member, MemberAccounts } from "#/shared/api/aqmoney/account.ts";
-import { useManageMembers, useMembers } from "#/shared/api/zenmoney/session.ts";
-import { useUsers, userName } from "#/shared/api/zenmoney/user.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Member, MemberAccounts } from "@aqmoney/core/shared/api/aqmoney/account.ts";
+import { useManageMembers, useMembers } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useUsers, userName } from "@aqmoney/core/shared/api/zenmoney/user.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { memberErrorMessage } from "../lib/error-message.ts";
 

@@ -38,25 +38,25 @@ import {
 import { Sheet, SheetContent } from "#/components/ui/sheet.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useToday } from "#/hooks/use-today.ts";
-import { hiddenGroups, savingsSet } from "#/lib/device-preferences.ts";
-import { firstDatedDay } from "#/lib/ledger.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { hiddenGroups, savingsSet } from "@aqmoney/core/lib/device-preferences.ts";
+import { firstDatedDay } from "@aqmoney/core/lib/ledger.ts";
 import {
   periodFromSearch,
   periodToSearch,
   RANGE_PRESETS,
   resolvePeriod,
   NET_WORTH_DEFAULT_PERIOD,
-} from "#/lib/period.ts";
-import type { Period } from "#/lib/period.ts";
-import { shiftDate } from "#/lib/rates.ts";
-import { ratesKeys, useRateTable } from "#/shared/api/rates/queries.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
+} from "@aqmoney/core/lib/period.ts";
+import type { Period } from "@aqmoney/core/lib/period.ts";
+import { shiftDate } from "@aqmoney/core/lib/rates.ts";
+import { ratesKeys, useRateTable } from "@aqmoney/core/shared/api/rates/queries.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import {
   savingsAccountIds,

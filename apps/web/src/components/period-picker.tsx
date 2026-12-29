@@ -14,14 +14,14 @@ import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
 import { calendarOptions } from "#/lib/calendar-options.ts";
-import { formatDate } from "#/lib/format-date.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { dateOf, isoDate } from "#/lib/month.ts";
-import { isPreset, rangeDays, stepPeriod } from "#/lib/period.ts";
-import type { DateRange, Period, PeriodPreset } from "#/lib/period.ts";
-import { periodLabel, presetLabel } from "#/lib/period-label.ts";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { dateOf, isoDate } from "@aqmoney/core/lib/month.ts";
+import { isPreset, rangeDays, stepPeriod } from "@aqmoney/core/lib/period.ts";
+import type { DateRange, Period, PeriodPreset } from "@aqmoney/core/lib/period.ts";
+import { periodLabel, presetLabel } from "@aqmoney/core/lib/period-label.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The span a screen covers (DESIGN.md, Period control): the span's name ("Past 12 months", "1 Jan –
 // 30 Jun 2026") in the period stepper, whose ends step to the span of the same length before and

@@ -29,21 +29,21 @@ import {
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
-import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { hiddenGroups, projection } from "#/lib/device-preferences.ts";
-import { formatDate, formatMonthInText } from "#/lib/format-date.ts";
-import { firstDatedDay } from "#/lib/ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { averageMoney, roundUnits, subtractMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { monthOf, shiftMonth } from "#/lib/month.ts";
-import { convertAt } from "#/lib/rates.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useAnalyticsData } from "@aqmoney/core/hooks/use-analytics-data.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { hiddenGroups, projection } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatDate, formatMonthInText } from "@aqmoney/core/lib/format-date.ts";
+import { firstDatedDay } from "@aqmoney/core/lib/ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { averageMoney, roundUnits, subtractMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { monthOf, shiftMonth } from "@aqmoney/core/lib/month.ts";
+import { convertAt } from "@aqmoney/core/lib/rates.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { interestTagIds } from "../../net-worth/-lib/savings.ts";
 import {

@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { useMemo, useState } from "react";
 
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
-import { BREAKDOWN_HEIGHT } from "#/components/breakdown/items.ts";
+import { BREAKDOWN_HEIGHT } from "@aqmoney/core/lib/breakdown-items.ts";
 import { comparedName, comparedPhrase } from "#/components/compare-picker.tsx";
 import { PageBlocks } from "#/components/page-blocks.tsx";
 import { Amount } from "#/components/money/amount.tsx";
@@ -12,22 +12,28 @@ import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
 import { RepaymentsMenu } from "#/components/repayments-menu.tsx";
 import { Card, CardContent, CardHeader } from "#/components/ui/card.tsx";
-import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import { useAnalyticsData } from "@aqmoney/core/hooks/use-analytics-data.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { useFirstMonth } from "#/hooks/use-first-month.ts";
-import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { monthBreakdown } from "#/lib/breakdown.ts";
-import { comparisons, sameDays, TYPICAL_MONTHS } from "#/lib/compare.ts";
-import { includeCreditPayments } from "#/lib/device-preferences.ts";
-import { formatChange } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { shiftMonth, shiftUnit, UNIT_MONTHS, unitRange, unitStart } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { unitName } from "#/lib/period-label.ts";
-import { rangeDays } from "#/lib/period.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
+import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { monthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import { comparisons, sameDays, TYPICAL_MONTHS } from "@aqmoney/core/lib/compare.ts";
+import { includeCreditPayments } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatChange } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import {
+  shiftMonth,
+  shiftUnit,
+  UNIT_MONTHS,
+  unitRange,
+  unitStart,
+} from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { unitName } from "@aqmoney/core/lib/period-label.ts";
+import { rangeDays } from "@aqmoney/core/lib/period.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { BREAKDOWN_CHARTS, STRIP_PERIODS, stripEnd } from "../-lib/view.ts";
 import { BreakdownSkeleton } from "./breakdown-skeleton.tsx";

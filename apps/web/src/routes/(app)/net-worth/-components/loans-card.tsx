@@ -4,11 +4,11 @@ import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Progress } from "#/components/ui/progress.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { formatDate } from "#/lib/format-date.ts";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import type { LoanProgress } from "../-lib/loans.ts";
 

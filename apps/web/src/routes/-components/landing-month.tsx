@@ -1,11 +1,11 @@
 import { cn } from "cn";
 
 import { IconChip } from "#/components/icon-chip.tsx";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { money, ratio, sumMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { money, ratio, sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import {
   FOOD,

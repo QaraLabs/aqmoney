@@ -1,8 +1,8 @@
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import type { AccountOption } from "../lib/options.ts";
+import type { AccountOption } from "@aqmoney/core/transaction-editor/options.ts";
 
 /**
  * Which currency of a joined account the money is in, under the account it belongs to. The main one is chosen with

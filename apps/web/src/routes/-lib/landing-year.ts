@@ -1,7 +1,7 @@
 import { IoAirplane, IoCar, IoCard, IoCash, IoWallet } from "react-icons/io5";
 import type { IconType } from "react-icons";
 
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // An invented year of one person's accounts, day by day (DESIGN.md, Landing). It is a ledger of uneven
 // events, so the balances look as real ones do: the pay lands on one card and leaves it in parts, the

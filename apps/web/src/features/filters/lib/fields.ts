@@ -1,3 +1,4 @@
+import type { FilterField, FlagField } from "@aqmoney/core/filters/filter-fields.ts";
 import type { IconType } from "react-icons";
 import {
   IoArrowUndo,
@@ -11,9 +12,7 @@ import {
 } from "react-icons/io5";
 import { SwapIcon } from "#/components/icons.tsx";
 
-import { m } from "#/shared/i18n/messages.js";
-
-import type { FilterField, FlagField } from "./use-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // What each filter is called and marked with in the filter bar and its menus.
 

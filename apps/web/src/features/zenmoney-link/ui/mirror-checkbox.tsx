@@ -1,6 +1,6 @@
 import { Checkbox } from "#/components/ui/checkbox.tsx";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "#/components/ui/field.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** "Also write to ZenMoney", with what it keeps and sends; Settings and the import form both offer it. */
 export function MirrorCheckbox({

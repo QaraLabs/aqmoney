@@ -5,8 +5,8 @@ import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
-import { localeAtom } from "#/lib/locale.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import {
   IoCheckmarkCircle,
   IoClose,

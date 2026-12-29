@@ -10,26 +10,26 @@ import { IconChip } from "#/components/icon-chip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import { useAnalyticsData } from "@aqmoney/core/hooks/use-analytics-data.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { monthBreakdown } from "#/lib/breakdown.ts";
-import type { BreakdownKind } from "#/lib/breakdown.ts";
-import { categoryColor } from "#/lib/category.ts";
-import { currencyFormat, includeCreditPayments } from "#/lib/device-preferences.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { formatMoney, negate, sumMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { monthRange } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { monthToSearch } from "#/lib/period.ts";
-import { eachDay, shiftDate } from "#/lib/rates.ts";
-import type { TransactionFilters } from "#/lib/transaction-filters.ts";
-import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { monthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
+import { categoryColor } from "@aqmoney/core/lib/category.ts";
+import { currencyFormat, includeCreditPayments } from "@aqmoney/core/lib/device-preferences.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { formatMoney, negate, sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { monthRange } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { monthToSearch } from "@aqmoney/core/lib/period.ts";
+import { eachDay, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import type { TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
+import { useBudgets } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import {
   budgetView,
@@ -37,8 +37,8 @@ import {
   groupShape,
   leftOfPlan,
   usedShare,
-} from "../-lib/budget.ts";
-import type { BudgetGroup, BudgetLine } from "../-lib/budget.ts";
+} from "@aqmoney/core/budget/budget.ts";
+import type { BudgetGroup, BudgetLine } from "@aqmoney/core/budget/budget.ts";
 import { BudgetFace, BudgetFold } from "./budget-fold.tsx";
 import { CoverButton } from "./cover-button.tsx";
 import { LimitBar } from "./limit-bar.tsx";

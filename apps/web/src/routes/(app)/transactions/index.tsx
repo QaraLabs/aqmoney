@@ -2,13 +2,13 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
-import { isoDate } from "#/lib/month.ts";
-import { periodFromSearch, periodSearchSchema } from "#/lib/period.ts";
-import { periodLabel } from "#/lib/period-label.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { pickFilters, transactionFiltersSchema } from "#/lib/transaction-filters.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { isoDate } from "@aqmoney/core/lib/month.ts";
+import { periodFromSearch, periodSearchSchema } from "@aqmoney/core/lib/period.ts";
+import { periodLabel } from "@aqmoney/core/lib/period-label.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { pickFilters, transactionFiltersSchema } from "@aqmoney/core/lib/transaction-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import { TransactionsPage } from "./-components/transactions-page.tsx";
 import {

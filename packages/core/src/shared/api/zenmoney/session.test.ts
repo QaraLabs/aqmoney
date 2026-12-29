@@ -1,0 +1,862 @@
+import { QueryClient } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { z } from "zod/mini";
+
+import type { BackupPreview } from "#/lib/backup-file.ts";
+
+import { ZenMoneyError } from "./client.ts";
+import type { DiffClient } from "./client.ts";
+import { demoDiff, demoIds } from "./fixture.ts";
+import { deletionRow } from "./replica.ts";
+import { demoReceipt } from "./receipts.ts";
+import { syncStatusQuery, zenmoneyKeys } from "./keys.ts";
+import type { DiffPayload, DiffRequest, DiffResponse, EntityName } from "./schema.ts";
+import { InvalidTokenError, NoSessionError, sessionFor } from "./session.ts";
+import type { Session, SessionDeps } from "./session.ts";
+import type { DataSource } from "./source.ts";
+import { memoryStorage } from "./storage.ts";
+import type { AqMoneySignIn, SignInStore } from "./storage.ts";
+
+const d = demoDiff(new Date(2026, 10, 18));
+const T0 = d.serverTimestamp;
+
+/** A tiny ZenMoney: the demo data plus every push, answered by cursor. */
+function fakeServer(initial = d) {
+  const pushes: Array<{ ts: number; payload: DiffPayload }> = [];
+  let clock = T0;
+  let pulls = 0;
+  /** ZenMoney refuses the token (revoked or expired). */
+  let refused = false;
+  const since = (ts: number): DiffResponse => {
+    const merged: DiffResponse = { serverTimestamp: clock };
+    for (const p of pushes) {
+      if (p.ts <= ts) {
+        continue;
+      }
+      merged.transaction = [...(merged.transaction ?? []), ...(p.payload.transaction ?? [])];
+    }
+    return merged;
+  };
+  const source: DataSource = {
+    pull: async (ts) => {
+      if (refused) {
+        throw new ZenMoneyError(401, null);
+      }
+      pulls++;
+      if (ts === 0) {
+        const full = structuredClone(initial);
+        const changes = since(0).transaction ?? [];
+        const ids = new Set(changes.map((t) => t.id));
+        return {
+          ...full,
+          serverTimestamp: clock,
+          transaction: [...(full.transaction ?? []).filter((t) => !ids.has(t.id)), ...changes],
+        };
+      }
+      return since(ts);
+    },
+    push: async (payload) => {
+      clock += 1;
+      pushes.push({ ts: clock, payload: structuredClone(payload) });
+      return { ...structuredClone(payload), serverTimestamp: clock };
+    },
+    receipt: async (code) => demoReceipt(code),
+  };
+  return { source, pushes, pulls: () => pulls, refuse: (on: boolean) => void (refused = on) };
+}
+
+const ZENMONEY_USER = 777;
+
+interface ZenMoneyState {
+  failure: Error | null;
+}
+
+interface LinkedState {
+  saved: unknown;
+  revoked: number;
+}
+
+/**
+ * A tiny ZenMoney for the mirror: it holds the same currencies under other ids and another user, and records what it
+ * is sent. `failure` makes every call fail.
+ */
+function fakeZenMoney() {
+  const requests: Array<{ token: string; request: DiffRequest }> = [];
+  const state: ZenMoneyState = { failure: null };
+  const instruments = (d.instrument ?? []).map((i) => ({ ...i, id: i.id + 1000 }));
+  const user = d.user?.[0];
+  if (!user) {
+    throw new Error("the demo has a user");
+  }
+  const client = (token: string): DiffClient => ({
+    diff: async (request) => {
+      requests.push({ token, request: structuredClone(request) });
+      if (state.failure) {
+        throw state.failure;
+      }
+      return request.forceFetch
+        ? {
+            serverTimestamp: request.serverTimestamp,
+            instrument: instruments,
+            user: [{ ...user, id: ZENMONEY_USER }],
+          }
+        : { serverTimestamp: request.serverTimestamp };
+    },
+  });
+  return { client, requests, state, instruments };
+}
+
+const sessions: Array<Session> = [];
+let channelName = "";
+
+/** sessionStorage of one tab: survives a reload of that tab, not shared with others. */
+function tabStorage() {
+  let on = false;
+  return { get: () => on, set: (value: boolean) => void (on = value) };
+}
+
+function setup(shared?: {
+  storage: ReturnType<typeof memoryStorage>;
+  server: ReturnType<typeof fakeServer>;
+  demoFlag?: ReturnType<typeof tabStorage>;
+  zenmoney?: ReturnType<typeof fakeZenMoney>;
+}) {
+  const storage = shared?.storage ?? memoryStorage();
+  const server = shared?.server ?? fakeServer();
+  const demoFlag = shared?.demoFlag ?? tabStorage();
+  const zenmoney = shared?.zenmoney ?? fakeZenMoney();
+  /** What the AqMoney server was asked to sync with ZenMoney. */
+  const syncs: Array<{ token: string; dryRun: boolean }> = [];
+  /** The backup files the AqMoney server was asked to restore. */
+  const restores: Array<unknown> = [];
+  /** What a ZenMoney session's server was asked, and what it keeps. */
+  const linked: LinkedState = { saved: null, revoked: 0 };
+  const queryClient = new QueryClient();
+  /** Every AqMoney source the session opened: what it was given, and the store it rotates tokens through. */
+  const aqmoney: Array<{ token: string; aqmoney: AqMoneySignIn; store: SignInStore }> = [];
+  const deps: SessionDeps = {
+    storage,
+    source: (token) =>
+      token === "good-token"
+        ? server.source
+        : {
+            pull: async () => {
+              throw new ZenMoneyError(401, { error: { message: "Unauthorized" } });
+            },
+            push: async () => {
+              throw new ZenMoneyError(401, null);
+            },
+            receipt: async (code) => demoReceipt(code),
+          },
+    aqmoneySource: (token, signIn, store) => {
+      aqmoney.push({ token, aqmoney: signIn, store });
+      return {
+        ...server.source,
+        restoreBackup: async (file) => {
+          restores.push(file);
+          return {
+            account: 1,
+            tag: 0,
+            merchant: 0,
+            reminder: 0,
+            reminderMarker: 0,
+            transaction: 0,
+            budget: 0,
+          };
+        },
+        syncZenMoney: async (zenmoneyToken, dryRun) => {
+          syncs.push({ token: zenmoneyToken, dryRun });
+          const none = { account: 0, tag: 0, merchant: 0, reminder: 0, reminderMarker: 0 };
+          return {
+            dryRun,
+            pulled: { ...none, transaction: 2, deletion: 0 },
+            pushed: { ...none, transaction: 1, deletion: 1 },
+            skipped: 0,
+          };
+        },
+      };
+    },
+    zenmoney: zenmoney.client,
+    linkedServer: () => ({
+      api: {
+        read: async () => null,
+        save: async (setup) => void (linked.saved = setup),
+        forget: async () => void (linked.saved = null),
+        preferences: async () => ({}),
+        savePreferences: async () => {},
+      },
+      revoke: async () => void linked.revoked++,
+    }),
+    settings: null,
+    demoSource: () => ({
+      pull: async (ts) => (ts === 0 ? structuredClone(d) : { serverTimestamp: T0 }),
+      push: async (c) => ({ ...structuredClone(c), serverTimestamp: T0 + 1 }),
+      receipt: async (code) => demoReceipt(code),
+    }),
+    channel: () => new BroadcastChannel(channelName),
+    autoSync: null,
+    demoFlag,
+  };
+  const session = sessionFor(queryClient, deps);
+  sessions.push(session);
+  const state = () => queryClient.getQueryData(session.stateQuery.queryKey);
+  /** The open session's collection, as the entity hooks read it. */
+  const collection = <K extends EntityName>(name: K) => session.collectionsAtom.get()?.[name];
+  return {
+    storage,
+    server,
+    demoFlag,
+    queryClient,
+    session,
+    state,
+    collection,
+    aqmoney,
+    zenmoney,
+    syncs,
+    restores,
+    linked,
+  };
+}
+
+afterEach(() => {
+  for (const s of sessions.splice(0)) {
+    s.dispose();
+  }
+});
+
+/** How many pulls the server had answered when the transactions were first shown. */
+function pullsWhenShown(session: Session, pulls: () => number) {
+  let seen: number | undefined;
+  session.collectionsAtom.subscribe((collections) => {
+    collections?.transaction.onFirstReady(() => {
+      seen ??= pulls();
+    });
+  });
+  return () => seen;
+}
+
+let n = 0;
+const freshChannel = () => {
+  channelName = `aqmoney-test-${n++}`;
+};
+
+describe("session", () => {
+  it("probes the device: empty without a token", async () => {
+    freshChannel();
+    const { queryClient, session } = setup();
+    expect(await queryClient.fetchQuery(session.stateQuery)).toBe("empty");
+    expect(() => session.replica()).toThrow(NoSessionError);
+  });
+
+  it("a refused token is a typed error and stores nothing", async () => {
+    freshChannel();
+    const { session, storage, queryClient } = setup();
+    await expect(session.connect({ token: "bad" })).rejects.toBeInstanceOf(InvalidTokenError);
+    expect(storage.records.size).toBe(0);
+    expect(queryClient.getQueryCache().findAll({ queryKey: zenmoneyKeys.all })).toHaveLength(0);
+    expect(() => session.replica()).toThrow(NoSessionError);
+  });
+
+  it("connect syncs, stores the token and the replica, and shows the visible rows", async () => {
+    freshChannel();
+    const { session, storage, state, collection, queryClient } = setup();
+    await session.connect({ token: "good-token" });
+    expect(state()).toBe("ready");
+    expect(collection("transaction")?.size).toBe(d.transaction?.length ?? 0);
+    const accounts = collection("account");
+    expect(accounts?.has(demoIds.account.wallet)).toBe(true);
+    expect(accounts?.has(demoIds.account.service)).toBe(false);
+    expect(collection("reminder")?.has(demoIds.reminder.service)).toBe(false);
+    expect(collection("reminderMarker")?.has(demoIds.marker.service)).toBe(false);
+    expect(queryClient.getQueryData(syncStatusQuery().queryKey)).toMatchObject({
+      syncing: false,
+      error: null,
+    });
+    expect([...storage.records.keys()]).toEqual(
+      expect.arrayContaining(["sign-in", "cursor", "collection:transaction", "collection:account"]),
+    );
+    expect(await session.token()).toBe("good-token");
+  });
+
+  it("a save shows at once and stays once confirmed", async () => {
+    freshChannel();
+    const { session, collection } = setup();
+    await session.connect({ token: "good-token" });
+    const t = collection("transaction")?.toArray[0];
+    if (!t) {
+      throw new Error("shown transactions");
+    }
+    const saving = session.replica().save({ transaction: [{ ...t, comment: "now" }] });
+    expect(collection("transaction")?.get(t.id)?.comment).toBe("now");
+    await saving;
+    expect(collection("transaction")?.get(t.id)?.comment).toBe("now");
+  });
+
+  it("a token ZenMoney stops accepting expires the session but keeps the data shown", async () => {
+    freshChannel();
+    const { session, server, state, collection } = setup();
+    await session.connect({ token: "good-token" });
+    const shown = collection("transaction")?.size;
+
+    server.refuse(true);
+    await expect(session.replica().sync()).rejects.toBeInstanceOf(ZenMoneyError);
+    expect(state()).toBe("expired");
+    expect(collection("transaction")?.size).toBe(shown);
+    expect(await session.token()).toBe("good-token");
+
+    // a sync that goes through after all reopens it
+    server.refuse(false);
+    await session.replica().sync();
+    expect(state()).toBe("ready");
+  });
+
+  it("the demo stores nothing, has no token, and signing out only ends it", async () => {
+    freshChannel();
+    const { session, storage, state, collection } = setup();
+    await session.startDemo();
+    expect(state()).toBe("demo");
+    expect(collection("account")?.has(demoIds.account.service)).toBe(false);
+    expect(await session.token()).toBeNull();
+    expect(storage.records.size).toBe(0);
+    await session.signOut();
+    expect(state()).toBe("empty");
+    expect(collection("account")).toBeUndefined();
+  });
+
+  it("an AqMoney sign-in keeps its server and rotated tokens and reopens on AqMoney", async () => {
+    freshChannel();
+    const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+    const first = setup();
+    await first.session.connect({ token: "access-1", aqmoney: signIn });
+    expect(first.state()).toBe("ready");
+    expect(first.session.backendAtom.get()).toBe("aqmoney");
+    // there is no ZenMoney token to show
+    expect(await first.session.token()).toBeNull();
+    const rotated = { ...signIn, refreshToken: "refresh-2", expiresAt: 2 };
+    await first.aqmoney[0]?.store.write({ token: "access-2", aqmoney: rotated });
+    expect(await first.aqmoney[0]?.store.read()).toEqual({ token: "access-2", aqmoney: rotated });
+
+    // a reload opens the same server with the rotated tokens
+    const reloaded = setup({ storage: first.storage, server: first.server });
+    expect(await reloaded.queryClient.fetchQuery(reloaded.session.stateQuery)).toBe("ready");
+    expect(reloaded.session.backendAtom.get()).toBe("aqmoney");
+    expect(reloaded.aqmoney.at(-1)).toMatchObject({ token: "access-2", aqmoney: rotated });
+
+    await reloaded.session.signOut();
+    expect(reloaded.storage.records.size).toBe(0);
+    expect(reloaded.session.backendAtom.get()).toBeNull();
+  });
+
+  it("tokens rotated during the first sync are the ones stored", async () => {
+    freshChannel();
+    const { session, server, storage, aqmoney } = setup();
+    const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+    const pull = server.source.pull;
+    server.source.pull = async (ts) => {
+      await aqmoney[0]?.store.write({ token: "access-2", aqmoney: { ...signIn, expiresAt: 2 } });
+      return pull(ts);
+    };
+    await session.connect({ token: "access-1", aqmoney: signIn });
+    expect(storage.records.get("sign-in")).toMatchObject({
+      token: "access-2",
+      aqmoney: { expiresAt: 2 },
+    });
+  });
+
+  it("a ZenMoney sign-in is on ZenMoney", async () => {
+    freshChannel();
+    const { session } = setup();
+    await session.connect({ token: "good-token" });
+    expect(session.backendAtom.get()).toBe("zenmoney");
+  });
+
+  it("signing out drops the replica from memory and deletes everything stored", async () => {
+    freshChannel();
+    const { session, storage, state, collection, queryClient } = setup();
+    await session.connect({ token: "good-token" });
+    await session.signOut();
+    expect(state()).toBe("empty");
+    expect(storage.records.size).toBe(0);
+    expect(queryClient.getQueryCache().findAll({ queryKey: zenmoneyKeys.all })).toHaveLength(0);
+    expect(collection("transaction")).toBeUndefined();
+    expect(() => session.replica()).toThrow(NoSessionError);
+    await expect(session.token()).rejects.toBeInstanceOf(NoSessionError);
+  });
+});
+
+describe("a ZenMoney session connected to a server", () => {
+  const link = {
+    server: "https://aq.example",
+    accessToken: "access",
+    refreshToken: "refresh",
+    expiresAt: 1,
+  };
+
+  it("saves its token there, stays connected across a reload, and revokes the link on sign-out", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" }, link);
+    await tab.session.keepToken(true);
+    expect(tab.linked.saved).toEqual({ backend: "zenmoney", zenmoneyToken: "good-token" });
+
+    const again = setup({ storage: tab.storage, server: tab.server });
+    await again.session.probe();
+    expect(again.session.syncServerAtom.get()).toBe(link.server);
+
+    await again.session.signOut();
+    expect(again.linked.revoked).toBe(1);
+    expect(tab.storage.records.size).toBe(0);
+  });
+});
+
+describe("session across tabs", () => {
+  it("another tab's connect, sync and sign-out reach this tab", async () => {
+    freshChannel();
+    const a = setup();
+    const b = setup({ storage: a.storage, server: a.server });
+    expect(await b.queryClient.fetchQuery(b.session.stateQuery)).toBe("empty");
+
+    await a.session.connect({ token: "good-token" });
+    await vi.waitFor(() => expect(b.state()).toBe("ready"));
+
+    const t = a.collection("transaction")?.toArray[0];
+    if (!t) {
+      throw new Error("shown transactions");
+    }
+    await a.session.replica().save({ transaction: [{ ...t, comment: "from tab A" }] });
+    // B hears "synced" and pulls incrementally
+    await vi.waitFor(() =>
+      expect(b.collection("transaction")?.get(t.id)?.comment).toBe("from tab A"),
+    );
+
+    await a.session.signOut();
+    await vi.waitFor(() => expect(b.state()).toBe("empty"));
+    expect(b.collection("transaction")).toBeUndefined();
+  });
+
+  it("a tab still open on a replaced sign-in writes nothing over the new one", async () => {
+    freshChannel();
+    const a = setup();
+    await a.session.connect({ token: "good-token" });
+    const stale = a.session.replica();
+    // another tab signs in again without this one hearing of it (no channel between them)
+    freshChannel();
+    const b = setup({ storage: a.storage, server: a.server });
+    await b.session.connect({ token: "good-token" });
+    const signIn = a.storage.records.get("sign-in");
+    const t = b.collection("transaction")?.toArray[0];
+    if (!t) {
+      throw new Error("shown transactions");
+    }
+    await stale.save({ transaction: [{ ...t, comment: "stale tab" }] }).catch(() => {});
+    expect(a.storage.records.get("sign-in")).toEqual(signIn);
+    const cached = z
+      .array(z.object({ id: z.string(), comment: z.nullable(z.string()) }))
+      .parse(a.storage.records.get("collection:transaction"));
+    expect(cached.find((row) => row.id === t.id)?.comment).not.toBe("stale tab");
+  });
+});
+
+/** A reload of the tab: a new QueryClient and session on the same device storage and tab storage. */
+const reload = (tab: ReturnType<typeof setup>) =>
+  setup({ storage: tab.storage, server: tab.server, demoFlag: tab.demoFlag });
+
+/** Every state the reloaded tab published, in order. */
+function states(tab: ReturnType<typeof setup>) {
+  const seen: Array<unknown> = [];
+  tab.queryClient.getQueryCache().subscribe(() => {
+    const value = tab.state();
+    if (value !== undefined && seen.at(-1) !== value) {
+      seen.push(value);
+    }
+  });
+  return seen;
+}
+
+describe("session across reloads", () => {
+  it("a stored token reopens after a reload, showing the cache before any network, then syncs", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" });
+    const next = reload(tab);
+    const seen = states(next);
+    const pullsBefore = tab.server.pulls();
+    const pullsAtShow = pullsWhenShown(next.session, tab.server.pulls);
+    // the session opens with the token, before the cache is read; the cache follows, before any network
+    expect(await next.queryClient.fetchQuery(next.session.stateQuery)).toBe("ready");
+    expect(seen).toEqual(["ready"]);
+    expect(() => next.session.replica()).not.toThrow();
+    await vi.waitFor(() =>
+      expect(next.collection("transaction")?.size).toBe(d.transaction?.length ?? 0),
+    );
+    expect(pullsAtShow()).toBe(pullsBefore);
+    // the background sync is incremental, from the cached cursor
+    await vi.waitFor(() => expect(tab.server.pulls()).toBe(pullsBefore + 1));
+  });
+
+  it("a cache that cannot be read whole is dropped for a full sync", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" });
+    tab.storage.records.set("collection:tag", [{ id: 5 }]);
+    const next = reload(tab);
+    expect(await next.queryClient.fetchQuery(next.session.stateQuery)).toBe("ready");
+    // the full sync brings every tag back, and the cache is whole again
+    await vi.waitFor(() => expect(next.collection("tag")?.size).toBe(d.tag?.length ?? 0));
+    await vi.waitFor(() =>
+      expect(tab.storage.records.get("collection:tag")).toHaveLength(d.tag?.length ?? 0),
+    );
+  });
+
+  it.each([
+    ["the same account", true],
+    ["another account", false],
+  ])("signing in again to %s: unsent saves go out is %s", async (_, same) => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" });
+    const [t] = tab.session.replica().list("transaction");
+    if (!t) {
+      throw new Error("the demo has transactions");
+    }
+    // left by a tab that went offline
+    tab.storage.records.set("outbox:1", { transaction: [{ ...t, comment: "unsent" }] });
+    const user = d.user?.[0];
+    if (!user) {
+      throw new Error("the demo has a user");
+    }
+    if (!same) {
+      tab.storage.records.set("collection:user", [{ ...user, id: user.id + 1 }]);
+    }
+
+    await tab.session.connect({ token: "good-token" });
+    if (same) {
+      await vi.waitFor(() => expect(tab.server.pushes).toHaveLength(1));
+    }
+    const stored = [...tab.storage.records.keys()].filter((key) => key.startsWith("outbox"));
+    await vi.waitFor(() => expect(tab.session.replica().status().queued).toBe(0));
+    expect(tab.server.pushes).toHaveLength(same ? 1 : 0);
+    if (!same) {
+      expect(stored).toEqual([]);
+    }
+  });
+
+  it("signing out leaves nothing on the device", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" });
+    await tab.session.signOut();
+    expect(tab.storage.records.size).toBe(0);
+    const next = reload(tab);
+    expect(await next.queryClient.fetchQuery(next.session.stateQuery)).toBe("empty");
+  });
+
+  it("the demo survives a reload of its tab with a fresh dataset, and leaving it ends that", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.startDemo();
+    const next = reload(tab);
+    const seen = states(next);
+    expect(await next.queryClient.fetchQuery(next.session.stateQuery)).toBe("demo");
+    expect(seen).toEqual(["demo"]);
+    await vi.waitFor(() =>
+      expect(next.collection("account")?.has(demoIds.account.wallet)).toBe(true),
+    );
+    // nothing of the demo is stored on the device
+    expect(next.storage.records.size).toBe(0);
+    // another tab does not inherit it
+    const other = setup({ storage: tab.storage, server: tab.server });
+    expect(await other.queryClient.fetchQuery(other.session.stateQuery)).toBe("empty");
+
+    await next.session.signOut();
+    expect(next.state()).toBe("empty");
+    const last = reload(next);
+    expect(await last.queryClient.fetchQuery(last.session.stateQuery)).toBe("empty");
+  });
+});
+
+/** What was pushed to ZenMoney (the pulls that turn the mirror on are not pushes). */
+const pushes = (zenmoney: ReturnType<typeof fakeZenMoney>) =>
+  zenmoney.requests.filter(({ request }) => !request.forceFetch);
+
+describe("also write to ZenMoney", () => {
+  const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+
+  async function open() {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    const t = tab.collection("transaction")?.toArray[0];
+    if (!t) {
+      throw new Error("shown transactions");
+    }
+    return { ...tab, t };
+  }
+
+  it("keeps the ZenMoney token only while it is on, and deletes it with the sign-in", async () => {
+    const { session, storage, zenmoney } = await open();
+    expect(storage.records.get("mirror")).toBeUndefined();
+    expect(session.mirrorAtom.get().enabled).toBe(false);
+
+    await session.enableMirror("zm-token");
+    // one pull proves the token and brings the user and the currencies
+    expect(zenmoney.requests).toHaveLength(1);
+    expect(zenmoney.requests[0]).toMatchObject({
+      token: "zm-token",
+      request: { forceFetch: ["instrument", "user"] },
+    });
+    expect(storage.records.get("mirror")).toMatchObject({
+      token: "zm-token",
+      user: ZENMONEY_USER,
+      behind: false,
+    });
+    expect(session.mirrorAtom.get().enabled).toBe(true);
+
+    await session.disableMirror();
+    expect(JSON.stringify([...storage.records])).not.toContain("zm-token");
+    expect(session.mirrorAtom.get().enabled).toBe(false);
+
+    await session.enableMirror("zm-token");
+    await session.signOut();
+    expect(storage.records.size).toBe(0);
+    expect(session.mirrorAtom.get().enabled).toBe(false);
+  });
+
+  it("keeps nothing when ZenMoney refuses the token", async () => {
+    const { session, storage, zenmoney } = await open();
+    zenmoney.state.failure = new ZenMoneyError(401, null);
+    await expect(session.enableMirror("bad")).rejects.toBeInstanceOf(InvalidTokenError);
+    expect(storage.records.get("mirror")).toBeUndefined();
+    expect(session.mirrorAtom.get().enabled).toBe(false);
+  });
+
+  it("is for AqMoney sessions only", async () => {
+    freshChannel();
+    const { session } = setup();
+    await session.connect({ token: "good-token" });
+    await expect(session.enableMirror("zm-token")).rejects.toBeInstanceOf(NoSessionError);
+  });
+
+  it("sends every save to ZenMoney too, as ZenMoney's rows", async () => {
+    const { session, zenmoney, t, server, collection } = await open();
+    await session.enableMirror("zm-token");
+    await session.replica().save({
+      transaction: [{ ...t, comment: "both" }],
+      deletion: [deletionRow("tag", "some-tag", t.user)],
+    });
+    await vi.waitFor(() => expect(pushes(zenmoney)).toHaveLength(1));
+
+    const sent = pushes(zenmoney)[0];
+    expect(sent?.token).toBe("zm-token");
+    const row = sent?.request.transaction?.[0];
+    expect(row).toMatchObject({ id: t.id, comment: "both", user: ZENMONEY_USER });
+    // the currencies are ZenMoney's ids for the same codes
+    expect(row?.incomeInstrument).toBe(t.incomeInstrument + 1000);
+    expect(row?.outcomeInstrument).toBe(t.outcomeInstrument + 1000);
+    expect(sent?.request.deletion).toEqual([
+      expect.objectContaining({ id: "some-tag", object: "tag", user: ZENMONEY_USER }),
+    ]);
+    // the server stays primary: it got the save with its own ids, and the replica follows it alone
+    expect(collection("transaction")?.get(t.id)?.comment).toBe("both");
+    expect(collection("transaction")?.get(t.id)?.user).toBe(t.user);
+    expect(server.pulls()).toBeGreaterThan(0);
+  });
+
+  it("never fails the save when ZenMoney cannot be reached, and says ZenMoney is behind", async () => {
+    const { session, zenmoney, t, collection, storage } = await open();
+    await session.enableMirror("zm-token");
+    zenmoney.state.failure = new ZenMoneyError(500, null);
+    await session.replica().save({ transaction: [{ ...t, comment: "primary only" }] });
+    expect(collection("transaction")?.get(t.id)?.comment).toBe("primary only");
+    await vi.waitFor(() => expect(session.mirrorAtom.get().behind).toBe(true));
+    expect(session.mirrorAtom.get().enabled).toBe(true);
+    expect(storage.records.get("mirror")).toMatchObject({ behind: true });
+  });
+
+  it("leaves a row out when ZenMoney lacks its currency, and says ZenMoney is behind", async () => {
+    const { session, zenmoney, t } = await open();
+    await session.enableMirror("zm-token");
+    await session
+      .replica()
+      .save({ transaction: [{ ...t, incomeInstrument: 424_242, outcomeInstrument: 424_242 }] });
+    await vi.waitFor(() => expect(session.mirrorAtom.get().behind).toBe(true));
+    expect(pushes(zenmoney)).toHaveLength(0);
+  });
+
+  it("turns off, with a message, when ZenMoney stops accepting the token", async () => {
+    const { session, zenmoney, t, storage } = await open();
+    await session.enableMirror("zm-token");
+    zenmoney.state.failure = new ZenMoneyError(403, null);
+    await session.replica().save({ transaction: [{ ...t, comment: "first" }] });
+    await vi.waitFor(() =>
+      expect(session.mirrorAtom.get()).toMatchObject({ enabled: false, refused: true }),
+    );
+    expect(JSON.stringify([...storage.records])).not.toContain("zm-token");
+
+    zenmoney.requests.length = 0;
+    await session.replica().save({ transaction: [{ ...t, comment: "second" }] });
+    expect(zenmoney.requests).toHaveLength(0);
+  });
+
+  it("is still on after a reload, with the same token", async () => {
+    const first = await open();
+    await first.session.enableMirror("zm-token");
+    const reloaded = setup({
+      storage: first.storage,
+      server: first.server,
+      zenmoney: first.zenmoney,
+    });
+    expect(await reloaded.queryClient.fetchQuery(reloaded.session.stateQuery)).toBe("ready");
+    expect(reloaded.session.mirrorAtom.get().enabled).toBe(true);
+    await vi.waitFor(() => expect(reloaded.collection("transaction")?.size).toBeGreaterThan(0));
+    await reloaded.session
+      .replica()
+      .save({ transaction: [{ ...first.t, comment: "after reload" }] });
+    await vi.waitFor(() => expect(pushes(first.zenmoney)).toHaveLength(1));
+  });
+});
+
+describe("sync with ZenMoney", () => {
+  const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+
+  it("a dry run writes nothing; the real run then syncs the replica and levels the mirror", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    const t = tab.collection("transaction")?.toArray[0];
+    if (!t) {
+      throw new Error("shown transactions");
+    }
+    await tab.session.enableMirror("zm-token");
+    tab.zenmoney.state.failure = new ZenMoneyError(500, null);
+    await tab.session.replica().save({ transaction: [{ ...t, comment: "x" }] });
+    await vi.waitFor(() => expect(tab.session.mirrorAtom.get().behind).toBe(true));
+
+    const pulls = tab.server.pulls();
+    const preview = await tab.session.syncWithZenMoney(true);
+    expect(preview.dryRun).toBe(true);
+    // the stored token is used without asking, and nothing is pulled or levelled
+    expect(tab.syncs).toEqual([{ token: "zm-token", dryRun: true }]);
+    expect(tab.server.pulls()).toBe(pulls);
+    expect(tab.session.mirrorAtom.get().behind).toBe(true);
+
+    await tab.session.syncWithZenMoney(false);
+    expect(tab.syncs.at(-1)).toEqual({ token: "zm-token", dryRun: false });
+    expect(tab.server.pulls()).toBe(pulls + 1);
+    expect(tab.session.mirrorAtom.get().behind).toBe(false);
+  });
+
+  it("takes the token it is given, and keeps it nowhere", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    await tab.session.syncWithZenMoney(true, "typed-token");
+    await tab.session.syncWithZenMoney(false, "typed-token");
+    expect(tab.syncs.map((run) => run.token)).toEqual(["typed-token", "typed-token"]);
+    expect(JSON.stringify([...tab.storage.records])).not.toContain("typed-token");
+  });
+
+  it("is for an AqMoney session", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" });
+    await expect(tab.session.syncWithZenMoney(true, "t")).rejects.toThrow();
+  });
+
+  it("Sync now with Also write to ZenMoney on brings ZenMoney's changes in, then pulls them", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    await tab.session.syncNow();
+    // off: the app's sync alone
+    expect(tab.syncs).toEqual([]);
+
+    await tab.session.enableMirror("zm-token");
+    const pulls = tab.server.pulls();
+    await tab.session.syncNow();
+    expect(tab.syncs).toEqual([
+      { token: "zm-token", dryRun: true },
+      { token: "zm-token", dryRun: false },
+    ]);
+    expect(tab.server.pulls()).toBe(pulls + 2);
+  });
+
+  it("restores a backup into an AqMoney account, then pulls what the server wrote", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    const pulls = tab.server.pulls();
+    const file: BackupPreview["file"] = { format: "aqmoney-backup", version: 1, entities: {} };
+    expect((await tab.session.restoreBackup(file)).account).toBe(1);
+    expect(tab.restores).toEqual([file]);
+    expect(tab.server.pulls()).toBe(pulls + 1);
+  });
+
+  it("restores directly into a new ZenMoney account using its user and currency IDs", async () => {
+    freshChannel();
+    const user = d.user?.[0];
+    const cash = d.account?.find((row) => row.id === demoIds.account.wallet);
+    const tx = d.transaction?.find((row) => !row.deleted);
+    if (!user || !cash || !tx) {
+      throw new Error("Missing demo data");
+    }
+    const server = fakeServer({
+      serverTimestamp: T0,
+      user: [{ ...user, id: ZENMONEY_USER, currency: user.currency + 1000 }],
+      instrument: d.instrument?.map((row) => ({ ...row, id: row.id + 1000 })),
+    });
+    const tab = setup({ server, storage: memoryStorage() });
+    await tab.session.connect({ token: "good-token" });
+    const result = await tab.session.restoreBackup({
+      format: "aqmoney-backup",
+      version: 1,
+      entities: {
+        instrument: d.instrument ?? [],
+        account: [cash],
+        transaction: [
+          {
+            ...tx,
+            incomeAccount: cash.id,
+            outcomeAccount: cash.id,
+            incomeInstrument: cash.instrument,
+            outcomeInstrument: cash.instrument,
+            merchant: null,
+            tag: null,
+          },
+        ],
+      },
+    });
+    expect(result.account).toBe(1);
+    expect(server.pushes).toHaveLength(1);
+    const pushed = server.pushes[0]?.payload;
+    const importedAccount = pushed?.account?.[0];
+    expect(importedAccount?.id).not.toBe(cash.id);
+    expect(importedAccount).toMatchObject({
+      user: ZENMONEY_USER,
+      instrument: cash.instrument + 1000,
+    });
+    expect(pushed?.transaction?.[0]).toMatchObject({
+      user: ZENMONEY_USER,
+      incomeAccount: importedAccount?.id,
+      outcomeAccount: importedAccount?.id,
+      incomeInstrument: cash.instrument + 1000,
+    });
+    expect(tab.restores).toEqual([]);
+  });
+
+  it("refuses to restore over existing ZenMoney data without pushing", async () => {
+    freshChannel();
+    const tab = setup();
+    await tab.session.connect({ token: "good-token" });
+    await expect(
+      tab.session.restoreBackup({
+        format: "aqmoney-backup",
+        version: 1,
+        entities: {},
+      }),
+    ).rejects.toMatchObject({ code: "account_not_empty" });
+    expect(tab.server.pushes).toEqual([]);
+    expect(tab.restores).toEqual([]);
+  });
+});

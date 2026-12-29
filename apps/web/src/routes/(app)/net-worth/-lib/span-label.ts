@@ -1,6 +1,6 @@
-import { formatDate, formatDayRange } from "#/lib/format-date.ts";
-import { formatAxisDate } from "#/lib/format-number.ts";
-import { unitName, unitTick } from "#/lib/period-label.ts";
+import { formatDate, formatDayRange } from "@aqmoney/core/lib/format-date.ts";
+import { formatAxisDate } from "@aqmoney/core/lib/format-number.ts";
+import { unitName, unitTick } from "@aqmoney/core/lib/period-label.ts";
 
 import type { Span, SpanUnit } from "./wealth.ts";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { monthSchema } from "#/lib/month.ts";
+import { monthSchema } from "@aqmoney/core/lib/month.ts";
 
 import { stripEnd } from "./view.ts";
 

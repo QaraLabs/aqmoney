@@ -1,8 +1,8 @@
 import { ArrangeDialog } from "#/components/arrange-dialog.tsx";
 import { useScreens } from "#/hooks/use-screens.ts";
-import { screenOrder } from "#/lib/device-preferences.ts";
+import { screenOrder } from "@aqmoney/core/lib/device-preferences.ts";
 import { useOverlay } from "#/lib/navigation.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /**
  * The screens' order: the sidebar's and the digit shortcuts'. The shell mounts it

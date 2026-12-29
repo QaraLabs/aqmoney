@@ -49,9 +49,9 @@ import {
 } from "#/components/ui/select.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { categoryColor, packTagColor, tagRgb } from "#/lib/category.ts";
-import { localeAtom } from "#/lib/locale.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { categoryColor, packTagColor, tagRgb } from "@aqmoney/core/lib/category.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import {
   buildTag,
@@ -61,12 +61,12 @@ import {
   useDeleteTag,
   useMergeTag,
   useSaveTag,
-} from "#/shared/api/zenmoney/tags.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import type { Referrers } from "#/shared/api/zenmoney/references.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
+} from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import type { Referrers } from "@aqmoney/core/shared/api/zenmoney/references.ts";
+import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import { CategoryCombobox } from "#/features/transaction-editor/index.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 const route = getRouteApi("/(app)/settings/categories/");
 

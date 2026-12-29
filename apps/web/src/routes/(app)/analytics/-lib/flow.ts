@@ -1,8 +1,8 @@
-import { PAYEE_CHILD } from "#/lib/breakdown.ts";
-import type { BreakdownGroup, MonthBreakdown } from "#/lib/breakdown.ts";
-import { ratio, subtractMoney, sumMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
+import { PAYEE_CHILD } from "@aqmoney/core/lib/breakdown.ts";
+import type { BreakdownGroup, MonthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import { ratio, subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 
 // Cash flow (DESIGN.md, Breakdown): where the period's money came from and where it went, as the
 // nodes and links of a Sankey. Sources flow into one total; it splits into what was kept and the

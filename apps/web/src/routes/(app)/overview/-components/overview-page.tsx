@@ -1,5 +1,5 @@
-import { lineOf } from "#/components/breakdown/items.ts";
-import { categorySpending } from "../-lib/category-spending.ts";
+import { lineOf } from "@aqmoney/core/lib/breakdown-items.ts";
+import { categorySpending } from "@aqmoney/core/overview/category-spending.ts";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -75,42 +75,47 @@ import {
   TransactionEditorSheet,
   useNewTransaction,
 } from "#/features/transaction-editor/index.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { splitByDay } from "#/lib/day-groups.ts";
-import { analyticsRange, monthBreakdown } from "#/lib/breakdown.ts";
-import type { AnalyticsContext } from "#/lib/breakdown.ts";
-import { comparisons } from "#/lib/compare.ts";
-import { includeCreditPayments } from "#/lib/device-preferences.ts";
-import { formatDay, formatMonth, formatShortDate, formatMonthInText } from "#/lib/format-date.ts";
-import { formatChange } from "#/lib/format-percent.ts";
-import { useFirstMonth } from "#/hooks/use-first-month.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { monthRange, shiftMonth } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { balancePath, periodEnd } from "#/lib/period-end.ts";
-import { transactionOf } from "#/lib/schedule.ts";
-import { payeeWebsites } from "#/lib/merchant-usage.ts";
-import { subtractMoney } from "#/lib/money.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import { eachDay, shiftDate } from "#/lib/rates.ts";
-import { monthToSearch } from "#/lib/period.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { splitByDay } from "@aqmoney/core/lib/day-groups.ts";
+import { analyticsRange, monthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
+import { comparisons } from "@aqmoney/core/lib/compare.ts";
+import { includeCreditPayments } from "@aqmoney/core/lib/device-preferences.ts";
+import {
+  formatDay,
+  formatMonth,
+  formatShortDate,
+  formatMonthInText,
+} from "@aqmoney/core/lib/format-date.ts";
+import { formatChange } from "@aqmoney/core/lib/format-percent.ts";
+import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
+import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { monthRange, shiftMonth } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { balancePath, periodEnd } from "@aqmoney/core/lib/period-end.ts";
+import { transactionOf } from "@aqmoney/core/lib/schedule.ts";
+import { payeeWebsites } from "@aqmoney/core/lib/merchant-usage.ts";
+import { subtractMoney } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import { eachDay, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import { monthToSearch } from "@aqmoney/core/lib/period.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
-import { matchesFilters, pickFilters, soleAccount } from "#/lib/transaction-filters.ts";
-import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
-import { useRateTable } from "#/shared/api/rates/queries.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { matchesFilters, pickFilters, soleAccount } from "@aqmoney/core/lib/transaction-filters.ts";
+import { useBudgets } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
+import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { useRateTable } from "@aqmoney/core/shared/api/rates/queries.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { incomeAndExpenses, monthSummary } from "#/lib/month-summary.ts";
-import type { Stat as StatData } from "#/lib/month-summary.ts";
-import { averageSpending, plannedByDay, spendingByDay } from "../-lib/spending.ts";
+import { incomeAndExpenses, monthSummary } from "@aqmoney/core/lib/month-summary.ts";
+import type { Stat as StatData } from "@aqmoney/core/lib/month-summary.ts";
+import { averageSpending, plannedByDay, spendingByDay } from "@aqmoney/core/overview/spending.ts";
 import { ComingUp } from "./coming-up.tsx";
 import { NetCard, ProjectedCard } from "./month-figures.tsx";
 import { OverviewTransactions } from "./overview-transactions.tsx";

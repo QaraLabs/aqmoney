@@ -8,7 +8,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "#/components/ui/field
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { ZenMoneyTokenInput } from "#/components/zenmoney-token-input.tsx";
 import { shownError } from "#/lib/field-error.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** A dialog's ZenMoney token field, with what went wrong above its Cancel and submit buttons. */
 export function TokenForm({

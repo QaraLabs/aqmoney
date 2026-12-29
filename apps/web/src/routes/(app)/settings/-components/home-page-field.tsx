@@ -5,9 +5,9 @@ import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Field, FieldTitle } from "#/components/ui/field.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { HOME_PAGES } from "#/lib/boot.ts";
-import { homePage } from "#/lib/device-preferences.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { HOME_PAGES } from "@aqmoney/core/lib/layout.ts";
+import { homePage } from "@aqmoney/core/lib/device-preferences.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The screen the app opens on, kept on this device, as in ZenMoney's own apps.
 export function HomePageField() {

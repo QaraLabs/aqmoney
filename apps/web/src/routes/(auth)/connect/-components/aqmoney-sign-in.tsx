@@ -6,9 +6,9 @@ import { Button } from "#/components/ui/button.tsx";
 import { FieldDescription, FieldGroup } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { goToServer } from "#/shared/api/aqmoney/go-to-server.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { aqmoneyErrorMessage } from "../../-lib/error-message.ts";
+import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 
 // The AqMoney sign-in: Sign in and Create account both open the server's own page, so the password
 // is never typed into the app.

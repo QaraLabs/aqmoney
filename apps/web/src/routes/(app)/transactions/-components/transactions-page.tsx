@@ -48,25 +48,28 @@ import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { TransactionSearch } from "#/features/transaction-search/index.ts";
 import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { useToday } from "#/hooks/use-today.ts";
-import { transactionsView } from "#/lib/device-preferences.ts";
-import { groupByDay } from "#/lib/day-groups.ts";
-import { firstDatedDay } from "#/lib/ledger.ts";
-import { periodFromSearch, periodToSearch, rangeDays } from "#/lib/period.ts";
-import type { Period } from "#/lib/period.ts";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { transactionsView } from "@aqmoney/core/lib/device-preferences.ts";
+import { groupByDay } from "@aqmoney/core/lib/day-groups.ts";
+import { firstDatedDay } from "@aqmoney/core/lib/ledger.ts";
+import { periodFromSearch, periodToSearch, rangeDays } from "@aqmoney/core/lib/period.ts";
+import type { Period } from "@aqmoney/core/lib/period.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import { matchesFilters, soleAccount } from "#/lib/transaction-filters.ts";
-import { matchesSearch } from "#/lib/transaction-query.ts";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { otherHolder } from "#/shared/api/zenmoney/accounts.ts";
-import { useRestoreTransaction, useTransactions } from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { matchesFilters, soleAccount } from "@aqmoney/core/lib/transaction-filters.ts";
+import { matchesSearch } from "@aqmoney/core/lib/transaction-query.ts";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { otherHolder } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import {
+  useRestoreTransaction,
+  useTransactions,
+} from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { useMonthStartDay } from "@aqmoney/core/shared/api/zenmoney/user.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { EditorPane } from "./editor-pane.tsx";
 import { tickRows } from "../-lib/selection.ts";

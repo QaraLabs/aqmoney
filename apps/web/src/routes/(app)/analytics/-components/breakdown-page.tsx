@@ -6,7 +6,7 @@ import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
-import { useFirstMonth } from "#/hooks/use-first-month.ts";
+import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
 import { BlocksMenu } from "#/components/page-blocks.tsx";
 import {
   Page,
@@ -29,16 +29,16 @@ import {
 } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { comparisons } from "#/lib/compare.ts";
-import { PERIOD_UNITS, shiftMonth, shiftUnit, unitStart } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { comparisons } from "@aqmoney/core/lib/compare.ts";
+import { PERIOD_UNITS, shiftMonth, shiftUnit, unitStart } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { useMonthStartDay } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { BreakdownContent } from "./breakdown-content.tsx";
 import { BreakdownSkeleton } from "./breakdown-skeleton.tsx";

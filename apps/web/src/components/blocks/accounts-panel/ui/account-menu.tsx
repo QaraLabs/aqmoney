@@ -6,11 +6,11 @@ import {
   ContextMenuContent,
   ContextMenuTrigger,
 } from "#/components/ui/context-menu.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { transactionAccount } from "#/lib/device-preferences.ts";
-import { otherHolder } from "#/shared/api/zenmoney/accounts.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { transactionAccount } from "@aqmoney/core/lib/device-preferences.ts";
+import { otherHolder } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /**
  * The menu on a right-click on an account: whether new transactions start on it, the same choice as

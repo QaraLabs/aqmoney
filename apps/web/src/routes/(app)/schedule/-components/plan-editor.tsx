@@ -40,15 +40,19 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { useToday } from "#/hooks/use-today.ts";
-import { localeAtom } from "#/lib/locale.ts";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { dateOf, isoDate } from "#/lib/month.ts";
-import { useReminderMarkers, useReminders, useSavePlan } from "#/shared/api/zenmoney/reminders.ts";
-import type { Reminder, ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { dateOf, isoDate } from "@aqmoney/core/lib/month.ts";
+import {
+  useReminderMarkers,
+  useReminders,
+  useSavePlan,
+} from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import type { Reminder, ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import {
   AccountField,
@@ -76,8 +80,8 @@ import {
   saveReminderChanges,
   skipMarkerChanges,
   transactionOf,
-} from "#/lib/schedule.ts";
-import type { Repeat } from "#/lib/schedule.ts";
+} from "@aqmoney/core/lib/schedule.ts";
+import type { Repeat } from "@aqmoney/core/lib/schedule.ts";
 
 // The plan editor (DESIGN.md, Schedule): what a planned operation is, as the transaction editor has it
 // (kind, amount, account, category, payee, comment), and when: the first date and how often. Saving

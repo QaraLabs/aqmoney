@@ -2,10 +2,10 @@ import { useState } from "react";
 import type { PointerEvent } from "react";
 
 import { IconChip } from "#/components/icon-chip.tsx";
-import { dateFormat } from "#/lib/intl.ts";
-import { money, negate, sumMoney } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { dateFormat } from "@aqmoney/core/lib/intl.ts";
+import { money, negate, sumMoney } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import { KZT, tenge } from "../-lib/landing-demo.ts";
 import { silhouette, WIDTH } from "../-lib/landing-streams.ts";

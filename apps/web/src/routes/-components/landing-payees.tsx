@@ -15,8 +15,8 @@ import {
 } from "react-icons/io5";
 import type { IconType } from "react-icons";
 
-import { fromUnits, money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { fromUnits, money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import {
   FOOD,

@@ -9,12 +9,12 @@ import {
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import type { BreakdownSlice, BreakdownSubcategory } from "./items.ts";
+import type { BreakdownSlice, BreakdownSubcategory } from "@aqmoney/core/lib/breakdown-items.ts";
 
 // The hover readout of one line in Tiles and Bubbles: its name, amount and share of the month, and
 // for a subcategory its share of its category.

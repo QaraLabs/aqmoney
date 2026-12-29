@@ -5,10 +5,10 @@ import { LayoutMenu } from "#/components/layout-menu.tsx";
 import { blockLabels, saveBlocks, useBlockParts, useBlocks } from "#/components/layout-parts.ts";
 import { Button } from "#/components/ui/button.tsx";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "#/components/ui/empty.tsx";
-import { resetPageBlocks } from "#/lib/device-preferences.ts";
-import type { BlockId, BlockPage } from "#/lib/layout.ts";
+import { resetPageBlocks } from "@aqmoney/core/lib/device-preferences.ts";
+import type { BlockId, BlockPage } from "@aqmoney/core/lib/layout.ts";
 import { useOverlay } from "#/lib/navigation.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** What a page shows, under the menu that arranges it (`LayoutMenu`). */
 export function BlocksMenu<P extends BlockPage>({

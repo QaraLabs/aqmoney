@@ -149,9 +149,9 @@ import {
 } from "#/components/ui/table.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { calendarOptions } from "#/lib/calendar-options.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { currentMonth } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { currentMonth } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
 
 import { accounts, categories, payees } from "./fixtures.ts";
 import { Example, previewState, Section, StateMatrix } from "./showcase.tsx";

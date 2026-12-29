@@ -46,10 +46,10 @@ import {
 import { Input } from "#/components/ui/input.tsx";
 import { InputGroupAddon } from "#/components/ui/input-group.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { banksWithLogos } from "#/lib/bank-logo.ts";
-import { accountIcons, accountSymbolNames } from "#/lib/device-preferences.ts";
-import type { AccountIcon } from "#/lib/device-preferences.ts";
+import { accountIcons, accountSymbolNames } from "@aqmoney/core/lib/device-preferences.ts";
+import type { AccountIcon } from "@aqmoney/core/lib/device-preferences.ts";
 import {
   accountGroup,
   accountInUse,
@@ -59,20 +59,20 @@ import {
   otherHolder,
   useDeleteAccount,
   useSaveAccount,
-} from "#/shared/api/zenmoney/accounts.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+} from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import {
   joinCandidates,
   joinedRows,
   joinedTitle,
   sidesOf,
-} from "#/shared/api/zenmoney/joined-accounts.ts";
-import { referrersOf } from "#/shared/api/zenmoney/references.ts";
-import { useReplica } from "#/shared/api/zenmoney/session.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+} from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
+import { referrersOf } from "@aqmoney/core/shared/api/zenmoney/references.ts";
+import { useReplica } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
-import { parseSyncIds } from "../lib/sync-ids.ts";
+import { parseSyncIds } from "@aqmoney/core/accounts-panel/sync-ids.ts";
 
 export function AccountEditDialog({
   account,

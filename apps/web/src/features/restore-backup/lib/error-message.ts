@@ -1,6 +1,6 @@
-import { AqMoneyError } from "#/shared/api/aqmoney/account.ts";
-import { ZenMoneyRestoreError } from "#/shared/api/zenmoney/restore-backup.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { AqMoneyError } from "@aqmoney/core/shared/api/aqmoney/account.ts";
+import { ZenMoneyRestoreError } from "@aqmoney/core/shared/api/zenmoney/restore-backup.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** A failed restore of a backup file, in the reader's language. */
 export function restoreErrorMessage(error: unknown): string {

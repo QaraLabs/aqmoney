@@ -4,9 +4,9 @@ import { z } from "zod/mini";
 
 import { AuthSkeleton } from "#/components/boot-skeleton.tsx";
 import { rememberBootScreen } from "#/lib/boot.ts";
-import { homePage } from "#/lib/device-preferences.ts";
-import { sessionKeys } from "#/shared/api/zenmoney/keys.ts";
-import { ensureSessionState, useSession } from "#/shared/api/zenmoney/session.ts";
+import { homePage } from "@aqmoney/core/lib/device-preferences.ts";
+import { sessionKeys } from "@aqmoney/core/shared/api/zenmoney/keys.ts";
+import { ensureSessionState, useSession } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 
 import { AuthLayout } from "./-components/auth-layout.tsx";
 import { returnToSchema } from "./-lib/return-to.ts";

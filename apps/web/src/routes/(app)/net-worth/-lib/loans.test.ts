@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { money } from "#/lib/money.ts";
-import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
+import { money } from "@aqmoney/core/lib/money.ts";
+import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 
 import { loanProgress } from "./loans";
 

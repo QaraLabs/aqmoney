@@ -9,11 +9,11 @@ import {
   TransactionRow,
   useDayList,
 } from "#/features/transaction-row/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import type { DayGroup } from "#/lib/day-groups.ts";
+import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
 
 const route = getRouteApi("/(app)/transactions/");
 

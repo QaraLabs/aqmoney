@@ -1,5 +1,5 @@
-import { AqMoneyError } from "#/shared/api/aqmoney/account.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { AqMoneyError } from "@aqmoney/core/shared/api/aqmoney/account.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** What the server's refusal of a members call means to the person who made it. */
 export function memberErrorMessage(error: unknown): string {

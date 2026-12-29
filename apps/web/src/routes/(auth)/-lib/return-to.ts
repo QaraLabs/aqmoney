@@ -1,6 +1,6 @@
 import { z } from "zod/mini";
 
-import { optionalParam } from "#/lib/search-param.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
 
 /**
  * Where to go after connecting: the app path the reader asked for, kept in the URL. Only a path inside

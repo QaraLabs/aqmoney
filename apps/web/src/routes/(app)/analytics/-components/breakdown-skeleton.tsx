@@ -1,7 +1,7 @@
 import { BarsSkeleton, RingSkeleton, RowsSkeleton } from "#/components/skeletons.tsx";
 import { Card, CardContent, CardHeader } from "#/components/ui/card.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** Breakdown's sections at their own heights, so loading moves nothing. */
 export function BreakdownSkeleton() {

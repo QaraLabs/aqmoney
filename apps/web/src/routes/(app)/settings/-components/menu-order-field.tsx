@@ -1,7 +1,7 @@
 import { Button } from "#/components/ui/button.tsx";
 import { Field, FieldTitle } from "#/components/ui/field.tsx";
 import { useOverlay } from "#/lib/navigation.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** Opens the screens' order (`MenuOrderDialog`, which the shell mounts). */
 export function MenuOrderField() {

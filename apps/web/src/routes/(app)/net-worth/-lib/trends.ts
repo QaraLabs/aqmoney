@@ -1,12 +1,12 @@
-import { balanceHistory } from "#/lib/ledger.ts";
-import { sumMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { convertAt, eachDay, noteOf, shiftDate } from "#/lib/rates.ts";
-import type { RateNote, RateTable } from "#/lib/rates.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { joinAccounts, shownAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { balanceHistory } from "@aqmoney/core/lib/ledger.ts";
+import { sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { convertAt, eachDay, noteOf, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import type { RateNote, RateTable } from "@aqmoney/core/lib/rates.ts";
+import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Account, AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { joinAccounts, shownAccount } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 // Net worth (DESIGN.md, Net worth): balance history by day; net worth by month is
 // `lib/net-worth.ts`. Balances are rebuilt backwards from today's

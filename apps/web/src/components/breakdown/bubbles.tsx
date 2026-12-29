@@ -10,10 +10,14 @@ import { useMemo, useState } from "react";
 
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { encloseCircles, packBounds, packCircles } from "#/lib/bubble-pack.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
 
-import { BREAKDOWN_HEIGHT, litBy } from "./items.ts";
-import type { BreakdownItem, BreakdownSlice, FocusLink } from "./items.ts";
+import { BREAKDOWN_HEIGHT, litBy } from "@aqmoney/core/lib/breakdown-items.ts";
+import type {
+  BreakdownItem,
+  BreakdownSlice,
+  FocusLink,
+} from "@aqmoney/core/lib/breakdown-items.ts";
 import { SliceTooltip } from "./slice-tooltip.tsx";
 
 // Bubbles (DESIGN.md, Charts): one circle per line, its area the amount, packed into a wide cluster

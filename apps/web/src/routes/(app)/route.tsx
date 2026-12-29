@@ -5,9 +5,9 @@ import { z } from "zod/mini";
 import { ShellSkeleton } from "#/components/boot-skeleton.tsx";
 import { rememberBootScreen } from "#/lib/boot.ts";
 import { registerServiceWorker } from "#/lib/pwa.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { accountFilterSchema } from "#/lib/transaction-filters.ts";
-import { ensureSessionState, useSession } from "#/shared/api/zenmoney/session.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { accountFilterSchema } from "@aqmoney/core/lib/transaction-filters.ts";
+import { ensureSessionState, useSession } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 
 import { AppShell } from "./-components/app-shell.tsx";
 

@@ -1,8 +1,8 @@
 import { useSearch } from "@tanstack/react-router";
 
-import { useLedger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useOverlay } from "#/lib/navigation.ts";
-import { soleAccount } from "#/lib/transaction-filters.ts";
+import { soleAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 
 import { TransactionEditor } from "./transaction-editor.tsx";
 import { TransactionEditorSheet } from "./transaction-editor-sheet.tsx";

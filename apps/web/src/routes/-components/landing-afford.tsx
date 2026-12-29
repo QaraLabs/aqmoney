@@ -4,9 +4,17 @@ import { IoFootsteps, IoMusicalNotes, IoPhonePortrait } from "react-icons/io5";
 import type { IconType } from "react-icons";
 
 import { IconChip } from "#/components/icon-chip.tsx";
-import { fromUnits, money, negate, ratio, shareOf, subtractMoney, sumMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import {
+  fromUnits,
+  money,
+  negate,
+  ratio,
+  shareOf,
+  subtractMoney,
+  sumMoney,
+} from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { KZT, tenge } from "../-lib/landing-demo.ts";
 import { band, WIDTH } from "../-lib/landing-streams.ts";

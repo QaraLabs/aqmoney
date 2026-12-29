@@ -3,17 +3,17 @@ import { useState } from "react";
 
 import { Input } from "#/components/ui/input.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import type { BreakdownKind } from "#/lib/breakdown.ts";
-import { currencyFormat } from "#/lib/device-preferences.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { amountInputText, evaluateAmount, formatMoney } from "#/lib/money.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import type { Month } from "#/lib/month.ts";
-import { useSaveBudget } from "#/shared/api/zenmoney/budgets.ts";
-import type { Budget } from "#/shared/api/zenmoney/budgets.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
+import { currencyFormat } from "@aqmoney/core/lib/device-preferences.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { amountInputText, evaluateAmount, formatMoney } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { useSaveBudget } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
+import type { Budget } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { budgetRow } from "../-lib/budget.ts";
+import { budgetRow } from "@aqmoney/core/budget/budget.ts";
 
 // A category's plan for a month, typed in place (DESIGN.md, Budget): saved on Enter or on leaving
 // the field. A typed plan shows as typed; an unlocked one (the month's planned operations) is the

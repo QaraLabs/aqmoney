@@ -1,10 +1,10 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
-import { labs } from "#/lib/device-preferences.ts";
+import { labs } from "@aqmoney/core/lib/device-preferences.ts";
 import { documentTitle } from "#/lib/document-title.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { ProjectionsPage } from "./-components/projections-page.tsx";
 import { SPANS } from "./-lib/view.ts";

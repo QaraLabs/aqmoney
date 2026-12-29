@@ -222,9 +222,9 @@ const config = defineConfig(({ isPreview }) => ({
     // would copy whatever the app logs (finance data included) out of the browser, and the two
     // mirrors echo each other, so one logged error grew the dev log by gigabytes.
     devtools({ consolePiping: { enabled: false } }),
-    // Compiles messages into src/shared/i18n. Options live in project.inlang/paraglide.config.ts,
+    // Compiles messages into packages/core/src/shared/i18n. Options live in its project.inlang/paraglide.config.ts,
     // which the `prepare` compile reads too.
-    paraglideVitePlugin({ project: "./project.inlang" }),
+    paraglideVitePlugin({ project: "../../packages/core/project.inlang" }),
     tailwindcss(),
     // One Cloudflare Worker, `aqmoney` (worker.config.ts, src/server.ts), serves the app. Its
     // app pages are static: the build prerenders one HTML shell, and every app route renders in

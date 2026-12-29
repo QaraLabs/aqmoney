@@ -2,14 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { RowMenu, TransactionRow } from "#/features/transaction-row/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import type { LargestTransaction } from "#/lib/breakdown.ts";
-import type { DateRange } from "#/lib/compare.ts";
-import type { PeriodUnit } from "#/lib/month.ts";
-import { rangeDays } from "#/lib/period.ts";
-import type { TransactionFilters } from "#/lib/transaction-filters.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { LargestTransaction } from "@aqmoney/core/lib/breakdown.ts";
+import type { DateRange } from "@aqmoney/core/lib/compare.ts";
+import type { PeriodUnit } from "@aqmoney/core/lib/month.ts";
+import { rangeDays } from "@aqmoney/core/lib/period.ts";
+import type { TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // Largest (DESIGN.md, Breakdown): the period's largest transactions on the side on show, each
 // opening in Transactions, and a way to all of the period's. A plain list: the page scrolls it.

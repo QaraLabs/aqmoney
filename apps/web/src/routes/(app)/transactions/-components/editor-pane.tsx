@@ -2,8 +2,8 @@ import { getRouteApi } from "@tanstack/react-router";
 
 import { Pane } from "#/components/page.tsx";
 import { TransactionEditor, TransactionEditorSheet } from "#/features/transaction-editor/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { soleAccount } from "#/lib/transaction-filters.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { soleAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 
 const route = getRouteApi("/(app)/transactions/");

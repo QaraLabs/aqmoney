@@ -1,12 +1,18 @@
-import { balanceHistory } from "#/lib/ledger.ts";
-import { convertAtRate, negate, subtractMoney, sumMoney, transactionLegs } from "#/lib/money.ts";
-import type { InstrumentId, Money } from "#/lib/money.ts";
-import { monthOf } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { convertAt, noteOf, quoteAt, shiftDate } from "#/lib/rates.ts";
-import type { RateNote, RateQuote, Valued } from "#/lib/rates.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { balanceHistory } from "@aqmoney/core/lib/ledger.ts";
+import {
+  convertAtRate,
+  negate,
+  subtractMoney,
+  sumMoney,
+  transactionLegs,
+} from "@aqmoney/core/lib/money.ts";
+import type { InstrumentId, Money } from "@aqmoney/core/lib/money.ts";
+import { monthOf } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { convertAt, noteOf, quoteAt, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import type { RateNote, RateQuote, Valued } from "@aqmoney/core/lib/rates.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import { BUCKET, classify, savingsDates, savingsWaterfall, writeOffs } from "./savings.ts";
 import type { SavingsInput } from "./savings.ts";

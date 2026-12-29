@@ -13,9 +13,9 @@ import {
   SelectValue,
 } from "#/components/ui/select.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { changeTheme, themeAtom, themePreferences } from "#/lib/theme.ts";
-import type { ThemePreference } from "#/lib/theme.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { changeTheme, themeAtom, themePreferences } from "@aqmoney/core/lib/theme.ts";
+import type { ThemePreference } from "@aqmoney/core/lib/theme.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 const icons = { system: IoDesktop, dark: IoMoon, light: IoSunny } as const;
 const names = {

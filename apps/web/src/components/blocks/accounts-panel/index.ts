@@ -3,7 +3,7 @@ export { AccountHead } from "./ui/account-head.tsx";
 export { AccountsList } from "./ui/accounts-list.tsx";
 export { AccountsPanel, NotInBalanceMark } from "./ui/accounts-panel.tsx";
 export { AccountsReportDialog } from "./ui/accounts-report-dialog.tsx";
-export { useAccountsPanel } from "./ui/use-accounts-panel.ts";
+export { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 export {
   AccountsStrip,
   PanelToggle,

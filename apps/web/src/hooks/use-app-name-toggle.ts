@@ -2,7 +2,7 @@ import { useHydrated, useRouter } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useRef } from "react";
 
-import { qaraAqsha } from "#/lib/device-preferences.ts";
+import { qaraAqsha } from "@aqmoney/core/lib/device-preferences.ts";
 import { appName } from "#/lib/document-title.ts";
 
 export function useAppNameToggle() {
