@@ -14,7 +14,6 @@ describe("payeeEntries", () => {
     buildMerchant({ title: "Ёлка" }, { ...context, id: "d" }),
   ];
   const used: MerchantUsage = {
-    count: 3,
     place: true,
     person: false,
     terms: ["grn mkt 015"],
@@ -22,12 +21,12 @@ describe("payeeEntries", () => {
   };
   const usage = new Map([["a", used]]);
 
-  it("sorts by name, case aside, so duplicates sit together, with their counts", () => {
-    expect(payeeEntries(merchants, usage, "", "en").map((e) => [e.merchant.id, e.count])).toEqual([
-      ["c", 0],
-      ["b", 0],
-      ["a", 3],
-      ["d", 0],
+  it("sorts by name, case aside, so duplicates sit together", () => {
+    expect(payeeEntries(merchants, usage, "", "en").map((e) => e.merchant.id)).toEqual([
+      "c",
+      "b",
+      "a",
+      "d",
     ]);
   });
 
@@ -42,7 +41,7 @@ describe("payeeEntries", () => {
 
   it("finds a payee by the bank's wording of it", () => {
     expect(payeeEntries(merchants, usage, "mkt 015", "en")).toEqual([
-      { merchant: merchants[2], count: 3, domain: "green.example" },
+      { merchant: merchants[2], domain: "green.example" },
     ]);
   });
 });

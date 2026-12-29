@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
+import { demoDiff } from "#/shared/api/zenmoney/fixture.ts";
 import { buildTag } from "#/shared/api/zenmoney/tags.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 
-import { categoryPath, categoryTree, tagUsage } from "./tree.ts";
+import { categoryPath, categoryTree } from "./tree.ts";
 
 const tag = (id: string, title: string, parent: string | null = null): Tag =>
   buildTag({ title, parent }, { user: 1, id, now: 0 });
@@ -37,27 +37,6 @@ describe("categoryTree", () => {
     const tree = categoryTree(tags, "en");
     const ids = tree.flatMap((n) => [n.tag.id, ...n.children.map((c) => c.id)]);
     expect(ids.sort()).toEqual(tags.map((t) => t.id).sort());
-  });
-});
-
-describe("tagUsage", () => {
-  it("counts live transactions per tag, each tag once per transaction", () => {
-    const transactions = demoDiff(new Date(2026, 10, 18)).transaction ?? [];
-    const usage = tagUsage(transactions);
-    const T = demoIds.tag;
-    expect(usage.get(T.groceries)).toBe(
-      transactions.filter((t) => !t.deleted && t.tag?.includes(T.groceries)).length,
-    );
-    const [first] = transactions;
-    if (!first) {
-      throw new Error("fixture has transactions");
-    }
-    const twice = { ...first, tag: [T.coffee, T.coffee, T.leisure] };
-    const usageOfOne = tagUsage([twice, { ...twice, id: "gone", deleted: true }]);
-    expect([...usageOfOne]).toEqual([
-      [T.coffee, 1],
-      [T.leisure, 1],
-    ]);
   });
 });
 

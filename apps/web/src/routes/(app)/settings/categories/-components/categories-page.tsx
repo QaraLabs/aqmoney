@@ -19,17 +19,18 @@ import {
   EmptyTitle,
 } from "#/components/ui/empty.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
+import { useFilterCounts } from "#/hooks/use-filter-counts.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { categoryColor } from "#/lib/category.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { SettingsSection } from "../../-components/settings-section.tsx";
-import { categoryTree, tagUsage } from "../-lib/tree.ts";
+import { UsageHeading, UsageLink } from "../../-components/usage-link.tsx";
+import { categoryTree } from "../-lib/tree.ts";
 import { CategoryEditor } from "./category-editor.tsx";
 
 const route = getRouteApi("/(app)/settings/categories/");
@@ -78,7 +79,7 @@ export function CategoriesPage() {
 function CategoryList({ ledger }: { ledger: Ledger }) {
   const { open } = route.useSearch();
   const locale = useSelector(localeAtom);
-  const transactions = useTransactions().data;
+  const counts = useFilterCounts(ledger);
   const [showArchived, setShowArchived] = useState(false);
   const tree = useMemo(
     () =>
@@ -88,7 +89,6 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
       ),
     [ledger.tags, locale, showArchived],
   );
-  const usage = useMemo(() => tagUsage(transactions ?? []), [transactions]);
 
   if (ledger.tags.length === 0) {
     return (
@@ -118,12 +118,13 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
     <CategoryRow
       tag={tag}
       ledger={ledger}
-      count={transactions ? (usage.get(tag.id) ?? 0) : undefined}
+      count={counts?.category(tag.id)}
       selected={open === tag.id}
     />
   );
   return (
     <>
+      <UsageHeading />
       <ul aria-label={m.categories_title()} className="list-bleed flex flex-col">
         {tree.map((node) => (
           <li key={node.tag.id}>
@@ -148,7 +149,7 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
   );
 }
 
-/** A category: its chip, its name, and where it is offered, how often it is used, if archived. */
+/** A category: its chip, its name, where it is offered, if archived; then its transactions. */
 function CategoryRow({
   tag,
   ledger,
@@ -167,26 +168,35 @@ function CategoryRow({
   ].filter(Boolean);
   const detail = [
     offered.length > 0 ? offered.join(", ") : m.categories_offered_none(),
-    count !== undefined && m.usage_transactions({ count }),
     tag.archive && m.accounts_archived(),
   ]
     .filter(Boolean)
     .join(" · ");
   return (
-    <Row
-      selected={selected}
-      dimmed={tag.archive}
-      aria-current={selected ? "true" : undefined}
-      render={<Link to="/settings/categories" search={(prev) => ({ ...prev, open: tag.id })} />}
-    >
-      <IconChip color={categoryColor(tag, ledger.tagsById)}>
-        <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
-      </IconChip>
-      <RowContent>
-        <RowTitle>{tag.title}</RowTitle>
-        <RowDescription>{detail}</RowDescription>
-      </RowContent>
-    </Row>
+    <div className="flex items-center gap-1">
+      <Row
+        className="flex-1"
+        selected={selected}
+        dimmed={tag.archive}
+        aria-current={selected ? "true" : undefined}
+        render={<Link to="/settings/categories" search={(prev) => ({ ...prev, open: tag.id })} />}
+      >
+        <IconChip color={categoryColor(tag, ledger.tagsById)}>
+          <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
+        </IconChip>
+        <RowContent>
+          <RowTitle>{tag.title}</RowTitle>
+          <RowDescription>{detail}</RowDescription>
+        </RowContent>
+      </Row>
+      {count !== undefined && (
+        <UsageLink
+          name={tag.title}
+          count={count}
+          filter={{ key: "categories", values: [tag.id] }}
+        />
+      )}
+    </div>
   );
 }
 

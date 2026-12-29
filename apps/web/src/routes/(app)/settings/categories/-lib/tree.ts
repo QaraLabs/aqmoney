@@ -1,8 +1,6 @@
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-// The categories screen's reading of the tags: a tree one level deep, as ZenMoney nests them, and
-// how many transactions use each.
+// The categories screen's reading of the tags: a tree one level deep, as ZenMoney nests them.
 
 export interface CategoryNode {
   readonly tag: Tag;
@@ -25,20 +23,6 @@ export function categoryTree(tags: ReadonlyArray<Tag>, locale: string): Array<Ca
       tag,
       children: tags.filter((t) => t.parent === tag.id && !isTop(t)).sort(byName),
     }));
-}
-
-/** Live transactions per tag id, a transaction counting once for each tag it carries. */
-export function tagUsage(transactions: ReadonlyArray<Transaction>): Map<string, number> {
-  const usage = new Map<string, number>();
-  for (const t of transactions) {
-    if (t.deleted) {
-      continue;
-    }
-    for (const id of new Set(t.tag)) {
-      usage.set(id, (usage.get(id) ?? 0) + 1);
-    }
-  }
-  return usage;
 }
 
 /** A category's name as a picker lists it: "Food › Coffee" for a subcategory. */

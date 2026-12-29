@@ -7,7 +7,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { IconChip } from "#/components/icon-chip.tsx";
 import { MerchantLogo } from "#/components/merchant-glyph.tsx";
-import { Row, RowContent, RowDescription, RowTitle } from "#/components/row.tsx";
+import { Row, RowContent, RowTitle } from "#/components/row.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
@@ -16,15 +16,18 @@ import { Card } from "#/components/ui/card.tsx";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "#/components/ui/empty.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "#/components/ui/input-group.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
+import { useFilterCounts } from "#/hooks/use-filter-counts.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMerchantUsage } from "#/hooks/use-merchant-usage.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
+import type { FilterCounts } from "#/lib/transaction-filters.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { SettingsSection } from "../../-components/settings-section.tsx";
+import { UsageHeading, UsageLink } from "../../-components/usage-link.tsx";
 import { payeeEntries } from "../-lib/payees.ts";
 import type { PayeeEntry } from "../-lib/payees.ts";
 import { PayeeEditor } from "./payee-editor.tsx";
@@ -34,7 +37,7 @@ const route = getRouteApi("/(app)/settings/payees/");
 const ROW_HEIGHT = 60;
 
 // Payees (DESIGN.md, Categories and payees): ZenMoney's payee records by name, searchable, each
-// with its logo and how many transactions use it, each row opening its editor in a sheet. An
+// with its logo and how many transactions it has, each row opening its editor in a sheet. An
 // account can hold thousands, so the list is virtualised; it scrolls with the page.
 export function PayeesPage() {
   const state = useLedger();
@@ -114,7 +117,8 @@ function PayeeSearch() {
 function PayeeList({ ledger }: { ledger: Ledger }) {
   const { q, open } = route.useSearch();
   const locale = useSelector(localeAtom);
-  const { usage, counted } = useMerchantUsage(ledger);
+  const counts = useFilterCounts(ledger);
+  const { usage } = useMerchantUsage(ledger);
   const entries = useMemo(
     () => payeeEntries(ledger.merchants, usage, q ?? "", locale),
     [ledger.merchants, usage, q, locale],
@@ -134,19 +138,24 @@ function PayeeList({ ledger }: { ledger: Ledger }) {
       </Empty>
     );
   }
-  return <VirtualList entries={entries} open={open} counted={counted} />;
+  return (
+    <>
+      <UsageHeading />
+      <VirtualList entries={entries} open={open} counts={counts} />
+    </>
+  );
 }
 
 // One row at a time is in the tab order; the arrows inside the list move it and Enter opens it.
 function VirtualList({
   entries,
   open,
-  counted,
+  counts,
 }: {
   entries: ReadonlyArray<PayeeEntry>;
   open: string | undefined;
-  /** False while the transactions load: the counts are not known yet. */
-  counted: boolean;
+  /** Undefined while the transactions load. */
+  counts: FilterCounts | undefined;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   // how far down the page the list starts
@@ -198,15 +207,17 @@ function VirtualList({
         if (!entry) {
           return null;
         }
-        const { merchant, count, domain } = entry;
+        const { merchant, domain } = entry;
+        const tabIndex = current === merchant.id ? 0 : -1;
         return (
           <div
             key={virtual.key}
-            className="absolute top-0 left-0 w-full"
+            className="absolute top-0 left-0 flex w-full items-center gap-1"
             style={{ transform: `translateY(${virtual.start - top}px)` }}
             role="listitem"
           >
             <Row
+              className="flex-1"
               data-id={merchant.id}
               selected={open === merchant.id}
               aria-current={open === merchant.id ? "true" : undefined}
@@ -214,7 +225,7 @@ function VirtualList({
                 <Link
                   to="/settings/payees"
                   search={(prev) => ({ ...prev, open: merchant.id })}
-                  tabIndex={current === merchant.id ? 0 : -1}
+                  tabIndex={tabIndex}
                   onFocus={() => setCursor(merchant.id)}
                 />
               }
@@ -228,9 +239,17 @@ function VirtualList({
               </IconChip>
               <RowContent>
                 <RowTitle>{merchant.title}</RowTitle>
-                {counted && <RowDescription>{m.usage_transactions({ count })}</RowDescription>}
               </RowContent>
             </Row>
+            {counts && (
+              <UsageLink
+                name={merchant.title}
+                count={counts.payee(merchant.title)}
+                filter={{ key: "payees", values: [merchant.title] }}
+                tabIndex={tabIndex}
+                onFocus={() => setCursor(merchant.id)}
+              />
+            )}
           </div>
         );
       })}
@@ -241,7 +260,7 @@ function VirtualList({
 function ListSkeleton() {
   return (
     <div aria-busy aria-label={m.status_loading()}>
-      <RowsSkeleton count={7} described amounts={false} />
+      <RowsSkeleton count={7} amounts={false} />
     </div>
   );
 }
