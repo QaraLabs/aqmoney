@@ -1,6 +1,6 @@
-// Captures the demo screenshots used on the landing page, in the README, and in design/screens/.
+// Captures the demo screenshots used in the README and in design/screens/.
 // Boots `vp -C apps/web preview` against the built web app (or uses BASE_URL when provided) and
-// drives headless Chromium through `/demo` in English and Russian, dark and light themes.
+// drives headless Chromium through `/demo` in English, in the dark and light themes.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -11,10 +11,9 @@ import { chromium } from "playwright-core";
 import type { Page } from "playwright-core";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const LANDING_DIR = path.join(ROOT, "apps/web/public/landing");
+const README_DIR = path.join(ROOT, "apps/web/public/landing/en");
 const DESIGN_DIR = path.join(ROOT, "design/screens");
 
-const LOCALES = ["en", "ru"] as const;
 const THEMES = ["dark", "light"] as const;
 const PORT = Number(process.env.SCREENSHOTS_PORT ?? 4189);
 // Demo transaction #22 (Magnum, 5 320 KZT, with a fiscal receipt) in apps/web/src/shared/api/zenmoney/fixture.ts.
@@ -23,8 +22,8 @@ const RECEIPT_TX_ID = "60000000-0000-4000-8000-000000000022";
 // Where Savings is among Net worth's cards, top to bottom.
 const SAVINGS_CARD = 2;
 
-// The demo's day: the last 28th to pass. The cards are cropped at fixed heights, and early in a month
-// their rows are not the same ones.
+// The demo's day: the last 28th to pass. Early in a month there is
+// little to show.
 function lateInMonth(now = new Date()): Date {
   const back = now.getDate() < 28 ? 1 : 0;
   return new Date(now.getFullYear(), now.getMonth() - back, 28, 12);
@@ -113,61 +112,13 @@ async function settle(page: Page, extraMs = 450) {
   await page.waitForTimeout(extraMs);
 }
 
-// The landing page shows the whole Overview and one card from each of three screens, with nothing
-// behind it, on a laptop and in the phone's own layout. The sizes, at twice the ones here, are `SIZES` in
-// apps/web/src/routes/-components/landing-shot.tsx.
-interface Shot {
-  readonly name: string;
-  readonly route: (month: string) => string;
-  /** The card's place among the page's, top to bottom, and how much of it to take. */
-  readonly card?: { readonly index: number; readonly laptop: number; readonly phone: number };
-  readonly laptop: { readonly width: number; readonly height: number };
-}
-
-const PHONE = { width: 390, height: 720 };
-const TALL = 1400;
-const SHOTS: ReadonlyArray<Shot> = [
-  {
-    name: "overview",
-    route: (month) => `/overview?month=${month}&compare=typical`,
-    laptop: { width: 1440, height: 900 },
-  },
-  {
-    name: "budget",
-    route: () => "/budget",
-    card: { index: 1, laptop: 570, phone: 570 },
-    laptop: { width: 1040, height: TALL },
-  },
-  {
-    name: "transactions",
-    route: () => "/transactions",
-    // its first three days
-    card: { index: 0, laptop: 552, phone: 552 },
-    laptop: { width: 1040, height: TALL },
-  },
-  {
-    name: "networth",
-    route: () => "/net-worth",
-    card: { index: 0, laptop: 400, phone: 392 },
-    laptop: { width: 1496, height: TALL },
-  },
-];
-
-const CARD_ALONE_CSS = `
-  html, body, :has([data-slot="page"]), [data-slot="page"], [data-slot="card"] {
-    background: transparent !important;
-  }
-`;
-
 async function openContext(
   browser: Awaited<ReturnType<typeof chromium.launch>>,
   baseUrl: string,
   {
-    locale,
     theme,
     viewport,
   }: {
-    locale: (typeof LOCALES)[number];
     theme: (typeof THEMES)[number];
     viewport: { width: number; height: number };
   },
@@ -175,7 +126,7 @@ async function openContext(
   const context = await browser.newContext({
     viewport,
     deviceScaleFactor: 2,
-    locale: locale === "ru" ? "ru-RU" : "en-US",
+    locale: "en-US",
     colorScheme: theme,
     reducedMotion: "reduce",
   });
@@ -183,7 +134,7 @@ async function openContext(
   await context.addCookies([
     {
       name: "PARAGLIDE_LOCALE",
-      value: locale,
+      value: "en",
       domain: origin.hostname,
       path: "/",
     },
@@ -223,45 +174,25 @@ async function gotoRoute(page: Page, baseUrl: string, routePath: string) {
 
 type Browser = Awaited<ReturnType<typeof chromium.launch>>;
 
-/** The landing page's pictures (and the README's, its Overview) in one language and theme. */
-async function captureLanding(
+/** The README's picture, the Overview, in one theme. */
+async function captureReadme(
   browser: Browser,
   baseUrl: string,
   tmpDir: string,
-  locale: (typeof LOCALES)[number],
   theme: (typeof THEMES)[number],
   month: string,
 ) {
-  const outDir = path.join(LANDING_DIR, locale);
-  await mkdir(outDir, { recursive: true });
-  for (const { name, route, card, laptop } of SHOTS) {
-    for (const device of ["laptop", "phone"] as const) {
-      const phone = card ? { ...PHONE, height: TALL } : PHONE;
-      const viewport = device === "laptop" ? laptop : phone;
-      const { context, page } = await openContext(browser, baseUrl, { locale, theme, viewport });
-      try {
-        await openDemo(page, baseUrl, route(month));
-        const file = `${name}${device === "phone" ? "-phone" : ""}-${theme}`;
-        const png = path.join(tmpDir, `${locale}-${file}.png`);
-        if (card) {
-          await page.addStyleTag({ content: CARD_ALONE_CSS });
-          const box = await page
-            .locator('[data-slot="page"] [data-slot="card"]')
-            .nth(card.index)
-            .boundingBox();
-          if (!box) {
-            throw new Error(`No card ${card.index} on ${name}`);
-          }
-          const clip = { ...box, height: card[device] };
-          await page.screenshot({ path: png, omitBackground: true, clip });
-        } else {
-          await page.screenshot({ path: png });
-        }
-        toWebp(png, path.join(outDir, `${file}.webp`));
-      } finally {
-        await context.close();
-      }
-    }
+  const { context, page } = await openContext(browser, baseUrl, {
+    theme,
+    viewport: { width: 1440, height: 900 },
+  });
+  try {
+    await openDemo(page, baseUrl, `/overview?month=${month}&compare=typical`);
+    const png = path.join(tmpDir, `overview-${theme}.png`);
+    await page.screenshot({ path: png });
+    toWebp(png, path.join(README_DIR, `overview-${theme}.webp`));
+  } finally {
+    await context.close();
   }
 }
 
@@ -271,7 +202,7 @@ const save = (page: Page, name: string) =>
 /** The full screens the design file keeps, in English and dark. */
 async function captureDesign(browser: Browser, baseUrl: string, month: string) {
   const overview = `/overview?month=${month}&compare=typical`;
-  const look = { locale: "en", theme: "dark" } as const;
+  const look = { theme: "dark" } as const;
 
   const laptop = await openContext(browser, baseUrl, {
     ...look,
@@ -313,6 +244,7 @@ async function captureDesign(browser: Browser, baseUrl: string, month: string) {
 async function main() {
   const month = process.env.SCREENSHOTS_MONTH ?? previousMonth();
   await mkdir(DESIGN_DIR, { recursive: true });
+  await mkdir(README_DIR, { recursive: true });
   const tmpDir = await mkdtemp(path.join(tmpdir(), "aqmoney-shots-"));
   // the browser first: when it is missing, no preview server is left running
   const browser = await chromium.launch({
@@ -328,11 +260,7 @@ async function main() {
     // side by side: the pictures share nothing but the server
     await Promise.all([
       captureDesign(browser, server.url, month),
-      ...LOCALES.map(async (locale) => {
-        for (const theme of THEMES) {
-          await captureLanding(browser, server.url, tmpDir, locale, theme, month);
-        }
-      }),
+      ...THEMES.map((theme) => captureReadme(browser, server.url, tmpDir, theme, month)),
     ]);
     console.log("Done capturing screenshots.");
   } finally {
