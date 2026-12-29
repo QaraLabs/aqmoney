@@ -116,6 +116,27 @@ function movesOf(
   return { into: sumMoney(ctx.rates.base, into), outOf: sumMoney(ctx.rates.base, outOf) };
 }
 
+/**
+ * What a list of transactions earned and spent as reports count it: refunds netted against their
+ * category and each amount at the rate of its own date.
+ */
+export function incomeAndExpenses(transactions: ReadonlyArray<Transaction>, ctx: AnalyticsContext) {
+  const income: Array<Money> = [];
+  const expenses: Array<Money> = [];
+  for (const t of transactions) {
+    const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
+    if (flow === null) {
+      continue;
+    }
+    const value = convertAt(flow.amount, t.date, ctx.rates).money;
+    (flow.side === "income" ? income : expenses).push(value);
+  }
+  return {
+    income: sumMoney(ctx.rates.base, income),
+    expenses: sumMoney(ctx.rates.base, expenses),
+  };
+}
+
 interface Totals {
   readonly income: Money;
   readonly expenses: Money;
@@ -127,26 +148,10 @@ interface Totals {
 
 function totalsOf(transactions: ReadonlyArray<Transaction>, ctx: AnalyticsContext): Totals {
   const base = ctx.rates.base;
-  const income: Array<Money> = [];
-  const expenses: Array<Money> = [];
-  for (const t of transactions) {
-    if (t.deleted) {
-      continue;
-    }
-    const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
-    if (flow === null) {
-      continue;
-    }
-    const value = convertAt(flow.amount, t.date, ctx.rates).money;
-    (flow.side === "income" ? income : expenses).push(value);
-  }
+  const sums = incomeAndExpenses(transactions, ctx);
   const savings = movesOf(transactions, "savings", ctx);
   const loans = movesOf(transactions, "loans", ctx);
   const repaid = subtractMoney(loans.into, loans.outOf);
-  const sums = {
-    income: sumMoney(base, income),
-    expenses: sumMoney(base, expenses),
-  };
   return {
     ...sums,
     loans,

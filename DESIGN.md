@@ -1109,7 +1109,8 @@ line and the tooltip says what those days spent. A day ahead has no transactions
 opens the schedule on it.
 
 **Transactions.** The month's, newest first under day headings, or the picked day's, the card's
-title naming it over a line of what the whole day spent, earned and the net of the two. There is no
+title naming it over a line of what the whole day spent, earned and the net of the two. These and the
+day headings count as the chart does: refunds netted, each amount at the rate of its own date. There is no
 search here: "All transactions" opens the same month and filters on Transactions, which has one. A
 row opens its transaction in the editor as a sheet over the Overview (`open`, a detail in history).
 The whole month scrolls in its section, 520px tall at most, virtualised, one row in the tab order and the arrows

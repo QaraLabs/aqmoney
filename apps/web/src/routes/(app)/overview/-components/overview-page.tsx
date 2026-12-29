@@ -78,7 +78,7 @@ import {
 import { useLedger } from "#/hooks/use-ledger.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { groupByDay } from "#/lib/day-groups.ts";
+import { splitByDay } from "#/lib/day-groups.ts";
 import { analyticsRange, monthBreakdown } from "#/lib/breakdown.ts";
 import type { AnalyticsContext } from "#/lib/breakdown.ts";
 import { comparisons } from "#/lib/compare.ts";
@@ -86,7 +86,6 @@ import { includeCreditPayments } from "#/lib/device-preferences.ts";
 import { formatDay, formatMonth, formatShortDate, formatMonthInText } from "#/lib/format-date.ts";
 import { formatChange } from "#/lib/format-percent.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
-import { flowsOf } from "#/lib/ledger.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { monthRange, shiftMonth } from "#/lib/month.ts";
@@ -109,7 +108,7 @@ import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { monthSummary } from "#/lib/month-summary.ts";
+import { incomeAndExpenses, monthSummary } from "#/lib/month-summary.ts";
 import type { Stat as StatData } from "#/lib/month-summary.ts";
 import { averageSpending, plannedByDay, spendingByDay } from "../-lib/spending.ts";
 import { ComingUp } from "./coming-up.tsx";
@@ -476,26 +475,22 @@ function Month({
       return [];
     }
     const listed = day ? current.filter((t) => picked(t.date)) : current;
-    return groupByDay(listed, {
-      currency: ledger.currency,
-      rates: ledger.instruments,
-      accountsById: ledger.accountsById,
+    // counted as the chart above counts them, so its days and the list's agree
+    return splitByDay(listed).map((group) => {
+      const { income, expenses } = incomeAndExpenses(group.transactions, analytics);
+      return { ...group, income: { money: income }, expenses: { money: expenses } };
     });
-  }, [current, day, picked, ledger]);
+  }, [current, day, picked, analytics]);
   // the picked day as a whole: what it spent, earned, and the two together
   const dayFlows = useMemo(
     () =>
       current && day
-        ? flowsOf(
+        ? incomeAndExpenses(
             current.filter((t) => picked(t.date)),
-            {
-              currency: ledger.currency,
-              rates: ledger.instruments,
-              accountsById: ledger.accountsById,
-            },
+            analytics,
           )
         : null,
-    [current, day, picked, ledger],
+    [current, day, picked, analytics],
   );
   if (!current || !summary || !charts) {
     return <OverviewSkeleton />;
@@ -728,14 +723,14 @@ function Month({
                         <div className="flex items-center gap-1.5">
                           <dt>{m.overview_day_spent()}</dt>
                           <dd>
-                            <Amount value={dayFlows.expenses.money} currency={main} size="label" />
+                            <Amount value={dayFlows.expenses} currency={main} size="label" />
                           </dd>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <dt>{m.overview_day_earned()}</dt>
                           <dd>
                             <Amount
-                              value={dayFlows.income.money}
+                              value={dayFlows.income}
                               currency={main}
                               tone="income"
                               size="label"
@@ -747,7 +742,7 @@ function Month({
                           <dt>{m.overview_day_net()}</dt>
                           <dd>
                             <DayNet
-                              value={subtractMoney(dayFlows.income.money, dayFlows.expenses.money)}
+                              value={subtractMoney(dayFlows.income, dayFlows.expenses)}
                               currency={main}
                             />
                           </dd>

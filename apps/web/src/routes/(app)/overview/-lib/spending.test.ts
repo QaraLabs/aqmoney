@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { monthBreakdown } from "#/lib/breakdown.ts";
 import type { AnalyticsContext } from "#/lib/breakdown.ts";
 import { money } from "#/lib/money.ts";
+import { incomeAndExpenses } from "#/lib/month-summary.ts";
 import { monthSchema } from "#/lib/month.ts";
 import { transactionOf } from "#/lib/schedule.ts";
 import { buildRateTable } from "#/lib/rates.ts";
@@ -51,6 +52,49 @@ describe("spending by day", () => {
       );
     }
   });
+});
+
+it("spends on a day what its transactions total, at that day's rate and less refunds", () => {
+  const { KZT, USD } = demoIds.instrument;
+  const base = transactions[0];
+  if (!base) {
+    throw new Error("fixture changed");
+  }
+  const row = {
+    ...base,
+    deleted: false,
+    date: "2026-10-07",
+    tag: [demoIds.tag.groceries],
+    incomeAccount: demoIds.account.card,
+    outcomeAccount: demoIds.account.card,
+    incomeInstrument: KZT,
+    outcomeInstrument: KZT,
+    income: 0,
+    outcome: 0,
+  };
+  const list = [
+    {
+      ...row,
+      incomeAccount: demoIds.account.usdCard,
+      outcomeAccount: demoIds.account.usdCard,
+      incomeInstrument: USD,
+      outcomeInstrument: USD,
+      outcome: 10,
+    },
+    { ...row, income: 1000 },
+  ];
+  const dated: AnalyticsContext = {
+    ...ctx,
+    rates: buildRateTable({
+      base: KZT,
+      instruments: d.instrument ?? [],
+      days: [{ date: "2026-10-07", rates: new Map([["usd", 1 / 400]]) }],
+      maxAgeDays: 7,
+      today: "2026-11-18",
+    }),
+  };
+  expect(incomeAndExpenses(list, dated)).toEqual({ income: kzt(0), expenses: kzt(3000) });
+  expect(spendingByDay(list, OCT, dated)[6]?.spent).toEqual(kzt(3000));
 });
 
 describe("average spending", () => {
