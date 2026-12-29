@@ -21,6 +21,9 @@ export type HomePage = (typeof HOME_PAGES)[number];
 // choice; the landing page's redirect reads the key itself, since it runs before the app's code.
 const HOME_PAGE_KEY = "qaramoney-home-page";
 
+/** The open sidebar's width in px: as it comes, and how far it can be dragged. */
+export const SIDEBAR_WIDTH = { initial: 272, min: 220, max: 480 };
+
 const pickScreen = `var screen = "connect";
   try {
     if (localStorage.getItem(${JSON.stringify(STORAGE_KEY)}) === "app") screen = "app";
@@ -31,8 +34,9 @@ const pickScreen = `var screen = "connect";
  * Runs as an inline script in the document head, before the first paint. It sets `data-boot` on
  * <html>, which the boot skeleton's classes and the route preloads of the built shell read, and
  * what the skeleton must match: `data-boot-page`, the URL's page, `data-boot-folded` when the
- * sidebar was left folded, and `data-boot-alone` when it has no accounts on this page
- * (`panelCollapsed` and `panelEverywhere` in `device-preferences.ts` own those choices).
+ * sidebar was left folded, `data-boot-alone` when it has no accounts on this page, and the width it
+ * was dragged to (`panelCollapsed`, `panelEverywhere` and `sidebarWidth` in `device-preferences.ts`
+ * own those choices).
  */
 export const bootScript = `(function () {
   ${pickScreen}
@@ -42,6 +46,8 @@ export const bootScript = `(function () {
   try {
     if (localStorage.getItem("qaramoney-panel-collapsed") === "true") root.bootFolded = "";
     if (localStorage.getItem("qaramoney-panel-everywhere") === "false" && !/^(overview|transactions)$/.test(root.bootPage)) root.bootAlone = "";
+    var width = Number(localStorage.getItem("qaramoney-sidebar-width"));
+    if (width >= ${SIDEBAR_WIDTH.min} && width <= ${SIDEBAR_WIDTH.max}) document.documentElement.style.setProperty("--sidebar-width", width + "px");
   } catch (e) {}
 })();`;
 

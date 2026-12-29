@@ -175,6 +175,9 @@ A sidebar and a page share the viewport.
   The menu order also sets the phone bar, command menu and digit shortcuts.
 - **New.** The one primary button, at the end of the header of Overview, Transactions, Net worth, Breakdown and
   Budget (`NewTransactionButton`, `N` anywhere). The icon rail has it as a plus, a phone as the floating button.
+- **Sidebar width.** Dragging the open sidebar's right edge sets its width, 220px to 480px and at most 30% of
+  the window. The edge is unmarked at rest; a 2px `faint` line shows while it is pointed at or
+  dragged, `ring` on keyboard focus. Focused, the left and right arrows move it 16px; a double-click restores 272px. The width is remembered.
 - **Folded sidebar.** Folding narrows the sidebar to 70px and hides its words: the names go to tooltips, the
   mark and Search go, and the accounts become icons. The collapse control and every page's icon stay on the same
   pixel, so a second press in the same place opens it again.

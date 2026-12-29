@@ -170,6 +170,7 @@
   "accounts_title": "Шоттар",
   "sidebar_collapse": "Бүйір панельді жию",
   "sidebar_expand": "Бүйір панельді жаю",
+  "sidebar_resize": "Бүйір панельдің енін өзгерту",
   "accounts_strip_in": "{currency} валютасында",
   "accounts_strip_rate": "{currency} валютасында, {date} бағамымен",
   "accounts_balance": "Баланс",

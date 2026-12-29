@@ -16,6 +16,7 @@ import {
   panelEverywhere,
   savingsSet,
   screenOrder,
+  sidebarWidth,
   syncGroupsOff,
   transactionAccount,
   transactionColumns,
@@ -90,6 +91,7 @@ const groups: Record<SettingGroup, ReadonlyArray<SyncItem>> = {
   ],
   layout: [
     stored("panel-collapsed", panelCollapsed),
+    stored("sidebar-width", sidebarWidth),
     stored("panel-everywhere", panelEverywhere),
     stored("include-credit-payments", includeCreditPayments),
     stored("hidden-parts", hiddenParts),
