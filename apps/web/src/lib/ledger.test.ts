@@ -11,8 +11,8 @@ import {
   flowsOf,
   movementOf,
   movementTone,
-  type LedgerContext,
 } from "./ledger";
+import type { LedgerContext } from "./ledger";
 import { convert, money, toUnits } from "./money";
 
 const d = demoDiff(new Date(2026, 10, 18));
@@ -25,7 +25,9 @@ const A = demoIds.account;
 
 const row = (over: Partial<Transaction>): Transaction => {
   const base = d.transaction?.[0];
-  if (!base) throw new Error("fixture changed");
+  if (!base) {
+    throw new Error("fixture changed");
+  }
   return { ...base, deleted: false, tag: null, ...over };
 };
 const expense = (account: string, amount: number, instrument: number = KZT) =>
@@ -102,10 +104,11 @@ describe("flows", () => {
   });
 });
 
+const tagged = (t: Transaction, tag: string) => ({ ...t, tag: [tag] });
+
 describe("report flows", () => {
   const tagsById = new Map((d.tag ?? []).map((t) => [t.id, t]));
   const T = demoIds.tag;
-  const tagged = (t: Transaction, tag: string) => ({ ...t, tag: [tag] });
 
   it("knows one-sided categories only", () => {
     expect(categorySide(tagsById.get(T.groceries))).toBe("expense");
@@ -145,10 +148,11 @@ describe("report flows", () => {
   });
 });
 
+const at = (t: Transaction, date: string) => ({ ...t, date });
+
 describe("balance history", () => {
   const card = { id: A.card, instrument: KZT, balance: 1000, archive: false };
   const usd = { id: A.usdCard, instrument: USD, balance: 20, archive: false };
-  const at = (t: Transaction, date: string) => ({ ...t, date });
 
   it("rebuilds past balances backwards from today's, future-dated rows included", () => {
     const history = balanceHistory(

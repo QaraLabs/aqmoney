@@ -148,11 +148,11 @@ const { failed } = Database;
 const incomeAccount = sql<string | null>`${objects.data}->>'$.incomeAccount'`;
 const outcomeAccount = sql<string | null>`${objects.data}->>'$.outcomeAccount'`;
 
+const at = (space: number, kind: string, id: string) =>
+  and(eq(objects.space, space), eq(objects.kind, kind), eq(objects.id, id));
+
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
-
-  const at = (space: number, kind: string, id: string) =>
-    and(eq(objects.space, space), eq(objects.kind, kind), eq(objects.id, id));
 
   const select = (space: number, kind: string) => ({
     where: (condition: ReturnType<typeof sql>) =>

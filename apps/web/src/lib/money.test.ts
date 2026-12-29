@@ -25,13 +25,13 @@ import {
   transactionKind,
   transactionLegs,
   UnknownInstrumentError,
-  type Rate,
 } from "./money";
+import type { Rate } from "./money";
 
 const USD = 1;
 const RUB = 2;
-const KZT = 10543;
-const USDT = 90001;
+const KZT = 10_543;
+const USDT = 90_001;
 const rates = new Map<number, Rate>([
   [USD, { id: USD, rate: 80.5, changed: 2000 }],
   [RUB, { id: RUB, rate: 1, changed: 10 }],
@@ -42,15 +42,15 @@ const NBSP = " ";
 
 describe("units", () => {
   it("parses ZenMoney amounts exactly through the decimal string and sums as integers", () => {
-    expect(toUnits(12450.5)).toBe(124505000);
-    expect(toUnits(23456.78)).toBe(234567800);
+    expect(toUnits(12_450.5)).toBe(124_505_000);
+    expect(toUnits(23_456.78)).toBe(234_567_800);
     expect(toUnits(0.0001)).toBe(1);
-    expect(toUnits(-350000)).toBe(-3500000000);
+    expect(toUnits(-350_000)).toBe(-3_500_000_000);
     expect(toUnits(1e-7)).toBe(0);
     // 0.1 + 0.2 !== 0.3 in floats
     expect(sumMoney(KZT, [money(0.1, KZT), money(0.2, KZT)])).toEqual(money(0.3, KZT));
     expect(fromUnits(toUnits(6041.67))).toBe(6041.67);
-    expect(toDecimalString(-124505001)).toBe("-12450.5001");
+    expect(toDecimalString(-124_505_001)).toBe("-12450.5001");
     expect(toDecimalString(0)).toBe("0");
   });
 
@@ -58,7 +58,7 @@ describe("units", () => {
     expect(parseAmount("1 234,56")).toBe(toUnits(1234.56));
     expect(parseAmount("1,234.56")).toBe(toUnits(1234.56));
     expect(parseAmount("1.234,56")).toBe(toUnits(1234.56));
-    expect(parseAmount("1,234,567")).toBe(toUnits(1234567));
+    expect(parseAmount("1,234,567")).toBe(toUnits(1_234_567));
     expect(parseAmount("12,5")).toBe(toUnits(12.5));
     expect(parseAmount("−7")).toBe(toUnits(7));
     expect(parseAmount("0.00001")).toBeNull();
@@ -76,7 +76,7 @@ describe("sums and conversion", () => {
   it("converts through RUB prices with one rounding and reports the rate and its date", () => {
     // 18.99 USD -> KZT: 18.99 * 80.5 / 0.1612
     const converted = convert(money(18.99, USD), KZT, rates);
-    expect(converted.money).toEqual({ units: 94832196, instrument: KZT });
+    expect(converted.money).toEqual({ units: 94_832_196, instrument: KZT });
     expect(converted.source).toEqual(money(18.99, USD));
     expect(converted.rate).toBeCloseTo(80.5 / 0.1612, 9);
     // the older of the two rates
@@ -94,7 +94,7 @@ describe("sums and conversion", () => {
 
   it("sums converted amounts as integers in the target instrument", () => {
     const total = sumConverted(KZT, [money(18.99, USD), money(1000, KZT)], rates);
-    expect(total).toEqual({ units: 94832196 + toUnits(1000), instrument: KZT });
+    expect(total).toEqual({ units: 94_832_196 + toUnits(1000), instrument: KZT });
   });
 });
 
@@ -125,22 +125,22 @@ describe("totals and ratios", () => {
 
 describe("amount input", () => {
   it("writes an amount for a field the way parseAmount reads it", () => {
-    expect(amountInputText(toUnits(31240.5), "ru")).toBe("31 240,5");
-    expect(amountInputText(toUnits(1000000), "en")).toBe("1 000 000");
+    expect(amountInputText(toUnits(31_240.5), "ru")).toBe("31 240,5");
+    expect(amountInputText(toUnits(1_000_000), "en")).toBe("1 000 000");
     expect(amountInputText(toUnits(-12.25), "en")).toBe("-12.25");
     for (const locale of ["en", "ru"]) {
-      expect(parseAmount(amountInputText(toUnits(31240.5), locale))).toBe(toUnits(31240.5));
+      expect(parseAmount(amountInputText(toUnits(31_240.5), locale))).toBe(toUnits(31_240.5));
     }
   });
 
   it("reads a plain number like parseAmount", () => {
     expect(evaluateAmount("1 234,56")).toBe(parseAmount("1 234,56"));
-    expect(evaluateAmount("31240")).toBe(toUnits(31240));
+    expect(evaluateAmount("31240")).toBe(toUnits(31_240));
   });
 
   it("evaluates arithmetic with precedence and parentheses", () => {
     expect(evaluateAmount("1200+350*2")).toBe(toUnits(1900));
-    expect(evaluateAmount("25 000 + 6 240")).toBe(toUnits(31240));
+    expect(evaluateAmount("25 000 + 6 240")).toBe(toUnits(31_240));
     expect(evaluateAmount("(120+80)/2")).toBe(toUnits(100));
     expect(evaluateAmount("100 − 30 × 2")).toBe(toUnits(40));
     expect(evaluateAmount("10,5*2")).toBe(toUnits(21));
@@ -148,7 +148,7 @@ describe("amount input", () => {
   });
 
   it("rounds a quotient once, half away from zero, to 1/10000", () => {
-    expect(evaluateAmount("100/3")).toBe(333333);
+    expect(evaluateAmount("100/3")).toBe(333_333);
     expect(evaluateAmount("2/3")).toBe(6667);
     expect(evaluateAmount("0.1+0.2")).toBe(3000);
   });
@@ -163,10 +163,10 @@ describe("amount input", () => {
 
 describe("formatting", () => {
   it("puts the narrow symbol after the number in every locale, with a space for thousands", () => {
-    expect(formatMoney(money(26320.5, KZT), { shortTitle: "KZT" }, "ru")).toBe(
+    expect(formatMoney(money(26_320.5, KZT), { shortTitle: "KZT" }, "ru")).toBe(
       `26${NBSP}320,50${NBSP}₸`,
     );
-    expect(formatMoney(money(26320.5, KZT), { shortTitle: "KZT" }, "en")).toBe(
+    expect(formatMoney(money(26_320.5, KZT), { shortTitle: "KZT" }, "en")).toBe(
       `26${NBSP}320.50${NBSP}₸`,
     );
     expect(formatMoney(money(1234.5, USD), { shortTitle: "USD" }, "ru")).toBe(
@@ -175,7 +175,7 @@ describe("formatting", () => {
   });
 
   it("never shows a zero fraction: whole amounts have no minor units", () => {
-    expect(formatMoney(money(37300, KZT), { shortTitle: "KZT" }, "en")).toBe(
+    expect(formatMoney(money(37_300, KZT), { shortTitle: "KZT" }, "en")).toBe(
       `37${NBSP}300${NBSP}₸`,
     );
     expect(formatMoney(money(5000, KZT), { shortTitle: "KZT" }, "ru")).toBe(`5${NBSP}000${NBSP}₸`);
@@ -198,7 +198,7 @@ describe("formatting", () => {
   });
 
   it("labels ZenMoney's BTC as the micro-bitcoin it counts", () => {
-    expect(formatMoney(money(100000, 90003), { shortTitle: "BTC" }, "en")).toBe(
+    expect(formatMoney(money(100_000, 90_003), { shortTitle: "BTC" }, "en")).toBe(
       `100${NBSP}000${NBSP}µBTC`,
     );
   });
@@ -222,7 +222,7 @@ describe("formatting", () => {
   });
 
   it("splits the parts of an amount", () => {
-    expect(formatMoneyParts(money(26320.5, KZT), { shortTitle: "KZT" }, "ru")).toEqual({
+    expect(formatMoneyParts(money(26_320.5, KZT), { shortTitle: "KZT" }, "ru")).toEqual({
       sign: "",
       prefix: "",
       integer: `26${NBSP}320`,
@@ -239,39 +239,40 @@ describe("formatting", () => {
   });
 });
 
+const legs = (
+  incomeAccount: string,
+  outcomeAccount: string,
+  income: number,
+  outcome: number,
+  incomeInstrument = KZT,
+) => ({
+  incomeAccount,
+  outcomeAccount,
+  income,
+  outcome,
+  incomeInstrument,
+  outcomeInstrument: KZT,
+});
+
 describe("classification", () => {
   const accounts = new Map([
     ["card", { type: "ccard" }],
     ["usd", { type: "ccard" }],
     ["debt", { type: "debt" }],
   ]);
-  const legs = (
-    incomeAccount: string,
-    outcomeAccount: string,
-    income: number,
-    outcome: number,
-    incomeInstrument = KZT,
-  ) => ({
-    incomeAccount,
-    outcomeAccount,
-    income,
-    outcome,
-    incomeInstrument,
-    outcomeInstrument: KZT,
-  });
 
   it("tells income, expense, transfer and debt apart by shape", () => {
     expect(transactionKind(legs("card", "card", 0, 100), accounts)).toBe("expense");
     expect(transactionKind(legs("card", "card", 100, 0), accounts)).toBe("income");
     // a transfer is never income or expense, also across currencies
-    expect(transactionKind(legs("usd", "card", 100, 49500, USD), accounts)).toBe("transfer");
+    expect(transactionKind(legs("usd", "card", 100, 49_500, USD), accounts)).toBe("transfer");
     expect(transactionKind(legs("debt", "card", 100, 100), accounts)).toBe("debt");
     expect(transactionKind(legs("card", "debt", 100, 100), accounts)).toBe("debt");
   });
 
   it("gives both legs of a cross-currency transfer with their own instruments", () => {
-    expect(transactionLegs(legs("usd", "card", 61.4, 27750, USDT))).toEqual({
-      outcome: money(27750, KZT),
+    expect(transactionLegs(legs("usd", "card", 61.4, 27_750, USDT))).toEqual({
+      outcome: money(27_750, KZT),
       income: money(61.4, USDT),
     });
   });
@@ -311,7 +312,7 @@ describe("convertAtRate", () => {
 });
 
 describe("exchangeQuote", () => {
-  const BTC = 90002;
+  const BTC = 90_002;
   const withBtc = new Map(rates).set(BTC, { id: BTC, rate: 6_000_000, changed: 4000 });
   const cur = { shortTitle: "KZT" };
 
@@ -356,8 +357,8 @@ describe("impliedQuote", () => {
   it("quotes what an exchange implies from the dearer side", () => {
     // 27 750 ₸ left, 61.40 $ arrived: 1 $ = 451.95 ₸, whichever way the money went
     const quote = { quantity: money(1, USD), value: money(451.9544, KZT) };
-    expect(impliedQuote(money(27750, KZT), money(61.4, USD))).toEqual(quote);
-    expect(impliedQuote(money(61.4, USD), money(27750, KZT))).toEqual(quote);
+    expect(impliedQuote(money(27_750, KZT), money(61.4, USD))).toEqual(quote);
+    expect(impliedQuote(money(61.4, USD), money(27_750, KZT))).toEqual(quote);
     expect(impliedQuote(money(0, KZT), money(61.4, USD))).toBeNull();
   });
 });

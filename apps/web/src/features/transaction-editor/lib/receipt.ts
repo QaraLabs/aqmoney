@@ -1,4 +1,5 @@
-import { parseAmount, type Units } from "#/lib/money.ts";
+import { parseAmount } from "#/lib/money.ts";
+import type { Units } from "#/lib/money.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // A fiscal receipt's QR code, as ZenMoney keeps it in `transaction.qrCode`. Russian receipts
@@ -38,7 +39,9 @@ export const FRAME_HOSTS = [
  * QRs say `http:`, which a browser blocks inside the app.
  */
 export function receiptFrameUrl({ url }: Receipt): string | null {
-  if (url === null) return null;
+  if (url === null) {
+    return null;
+  }
   const page = new URL(url);
   page.protocol = "https:";
   return FRAME_HOSTS.includes(page.host) ? page.href : null;
@@ -66,7 +69,9 @@ export function parseReceipt(code: string): Receipt | null {
   const s = params.get("s");
   const t = params.get("t");
   // a receipt QR always names its total and its time; anything else is some other QR
-  if (s === null || t === null) return null;
+  if (s === null || t === null) {
+    return null;
+  }
   const time = TIME.exec(t);
   const total = parseAmount(s);
   return {
@@ -85,27 +90,40 @@ export function parseReceipt(code: string): Receipt | null {
  */
 export function sameRegister(
   { register }: Receipt,
-  history: readonly Transaction[],
+  history: ReadonlyArray<Transaction>,
 ): Transaction | null {
-  if (register === null) return null;
+  if (register === null) {
+    return null;
+  }
   let latest: Transaction | null = null;
   for (const t of history) {
-    if (t.deleted || !t.qrCode || !(t.merchant || t.payee)) continue;
-    if (latest && (t.date < latest.date || (t.date === latest.date && t.created <= latest.created)))
+    if (t.deleted || !t.qrCode || !(t.merchant || t.payee)) {
       continue;
-    if (parseReceipt(t.qrCode)?.register === register) latest = t;
+    }
+    if (
+      latest &&
+      (t.date < latest.date || (t.date === latest.date && t.created <= latest.created))
+    ) {
+      continue;
+    }
+    if (parseReceipt(t.qrCode)?.register === register) {
+      latest = t;
+    }
   }
   return latest;
 }
+
+const magnitude = (t: Transaction) => Math.max(t.outcome, t.income);
 
 /**
  * Every live transaction that shares the same fiscal receipt QR code, largest amount first (then
  * earliest created, then id) so a split receipt's parts appear in one stable order.
  */
-export function sameReceipt(code: string, history: readonly Transaction[]): Transaction[] {
+export function sameReceipt(code: string, history: ReadonlyArray<Transaction>): Array<Transaction> {
   const needle = code.trim();
-  if (needle === "") return [];
-  const magnitude = (t: Transaction) => Math.max(t.outcome, t.income);
+  if (needle === "") {
+    return [];
+  }
   return history
     .filter((t) => !t.deleted && t.qrCode?.trim() === needle)
     .sort(

@@ -14,11 +14,12 @@ import {
 } from "#/components/ui/context-menu.tsx";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { panelEverywhere } from "#/lib/device-preferences.ts";
+import { isElement } from "#/lib/dom.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 /** The page has a menu of its own there (a transaction's), or the browser's is needed to paste. */
 const ownMenu = (event: { target: EventTarget; currentTarget: Element }) =>
-  event.target instanceof Element &&
+  isElement(event.target) &&
   (event.target.closest("[data-slot=context-menu-trigger]") !== event.currentTarget ||
     event.target.closest("input, textarea") !== null);
 
@@ -44,17 +45,21 @@ export function LayoutMenu({
   children: React.ReactNode;
 }) {
   // narrower, the panel is a sheet and stays beside nothing
-  const beside = useMediaQuery("(min-width: 1280px)");
+  const beside = useMediaQuery("(min-width: 1024px)");
   const everywhere = useSelector(panelEverywhere.atom);
   return (
     <ContextMenu>
       <ContextMenuTrigger
         className={cn("select-auto", className)}
         onContextMenu={(event) => {
-          if (ownMenu(event)) event.preventBaseUIHandler();
+          if (ownMenu(event)) {
+            event.preventBaseUIHandler();
+          }
         }}
         onTouchStart={(event) => {
-          if (ownMenu(event)) event.preventBaseUIHandler();
+          if (ownMenu(event)) {
+            event.preventBaseUIHandler();
+          }
         }}
       >
         {children}

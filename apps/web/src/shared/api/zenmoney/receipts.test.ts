@@ -4,6 +4,16 @@ import { toUnits } from "#/lib/money";
 
 import { demoReceipt, fetchReceipt, ReceiptUnavailableError } from "./receipts";
 
+const reason = (promise: Promise<unknown>) =>
+  promise.then(
+    () => null,
+    (error: unknown) => (error instanceof ReceiptUnavailableError ? error.reason : error),
+  );
+
+const empty = async () => Response.json({ items: [] });
+
+const answering = (code: number) => async () => new Response("{}", { status: code });
+
 describe("receipt items", () => {
   it("asks the server with the token and reads ZenMoney's answer", async () => {
     const fetch = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) =>
@@ -20,15 +30,8 @@ describe("receipt items", () => {
   });
 
   it("names why items are unavailable", async () => {
-    const reason = (promise: Promise<unknown>) =>
-      promise.then(
-        () => null,
-        (error: unknown) => (error instanceof ReceiptUnavailableError ? error.reason : error),
-      );
-    const status = (code: number) => async () => new Response("{}", { status: code });
-    expect(await reason(fetchReceipt("tok", "x", { fetch: status(404) }))).toBe("not-found");
-    expect(await reason(fetchReceipt("tok", "x", { fetch: status(502) }))).toBe("failed");
-    const empty = async () => Response.json({ items: [] });
+    expect(await reason(fetchReceipt("tok", "x", { fetch: answering(404) }))).toBe("not-found");
+    expect(await reason(fetchReceipt("tok", "x", { fetch: answering(502) }))).toBe("failed");
     expect(await reason(fetchReceipt("tok", "x", { fetch: empty }))).toBe("not-found");
   });
 

@@ -21,10 +21,12 @@ import * as Documents from "../sync/Documents.ts";
 import * as Sync from "../sync/Sync.ts";
 import { layerConfig } from "../testing.ts";
 
+import type * as Json from "../json/Json.ts";
+
 export const publicUrl = "https://aqmoney.test";
 export const token = "the-test-token";
 /** The id the first user gets. */
-export const user = 1000001;
+export const user = 1_000_001;
 
 export const request1 = "11111111-1111-4111-8111-111111111111";
 export const request2 = "22222222-2222-4222-8222-222222222222";
@@ -34,19 +36,17 @@ export const request4 = "44444444-4444-4444-8444-444444444444";
 /** The id of an object that does not exist. */
 export const missing = "00000000-0000-4000-8000-00000000dead";
 
-export type Members = Readonly<Record<string, unknown>>;
-
 /** A value as an object; anything else reads as an empty one. */
-export const members = (value: unknown): Members =>
+export const members = (value: unknown): Json.Members =>
   typeof value === "object" && value !== null && !Array.isArray(value)
     ? Object.fromEntries(Object.entries(value))
     : {};
 
 export const list = (value: unknown): ReadonlyArray<unknown> => (Array.isArray(value) ? value : []);
 
-export const data = (result: Members) => list(result["data"]);
+export const data = (result: Json.Members) => list(result["data"]);
 
-export const results = (result: Members) => list(result["results"]).map(members);
+export const results = (result: Json.Members) => list(result["results"]).map(members);
 
 /** A string property that must be one. */
 export const text = (value: unknown): string => {
@@ -191,7 +191,9 @@ export const client = Effect.gen(function* () {
     assert.isUndefined(response["error"], `${name}: protocol error`);
     const result = members(response["result"]);
     const content = text(members(list(result["content"])[0])["text"]);
-    if (result["isError"] === true) return { result: undefined, error: content };
+    if (result["isError"] === true) {
+      return { result: undefined, error: content };
+    }
     assert.isUndefined(result["structuredContent"], `${name}: the result is sent once`);
     return { result: members(JSON.parse(content)), error: "" };
   });
@@ -238,7 +240,7 @@ export const client = Effect.gen(function* () {
       return text(categories.find((category) => category["name"] === name)?.["id"]);
     }),
     /** Creates one account and returns its id. */
-    account: Effect.fnUntraced(function* (requestId: string, account: Members) {
+    account: Effect.fnUntraced(function* (requestId: string, account: Json.Members) {
       const created = yield* ok("upsert_accounts", { requestId, accounts: [account] });
       return text(results(created)[0]?.["id"]);
     }),

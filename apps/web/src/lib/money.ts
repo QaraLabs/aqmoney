@@ -62,7 +62,9 @@ export class UnknownInstrumentError extends Error {
 export function toUnits(amount: number): Units {
   const match = /^(-?)(\d+)(?:\.(\d{1,4}))?$/.exec(String(amount));
   // exponent form or more than 4 decimals never comes from ZenMoney; one rounding is still exact enough and not a sum
-  if (!match) return Math.round(amount * SCALE);
+  if (!match) {
+    return Math.round(amount * SCALE);
+  }
   const units = Number(match[2]) * SCALE + Number((match[3] ?? "").padEnd(4, "0"));
   return match[1] ? -units : units;
 }
@@ -85,15 +87,19 @@ export function toDecimalString(units: Units): string {
  * Null when it is not a number or has more than 4 decimals.
  */
 export function parseAmount(input: string): Units | null {
-  let s = input.replace(/[\s  '’]/g, "").replace(/^[+\-−]/, "");
+  let s = input.replaceAll(/[\s  '’]/g, "").replace(/^[+\-−]/, "");
   const dec = Math.max(s.lastIndexOf("."), s.lastIndexOf(","));
   const separator = s[dec];
   // the same separator twice ('1,234,567') is grouping, not a decimal point
-  if (separator !== undefined && s.indexOf(separator) !== dec) s = s.replaceAll(separator, "");
-  else if (separator !== undefined)
-    s = `${s.slice(0, dec).replace(/[.,]/g, "")}.${s.slice(dec + 1)}`;
+  if (separator !== undefined && s.indexOf(separator) !== dec) {
+    s = s.replaceAll(separator, "");
+  } else if (separator !== undefined) {
+    s = `${s.slice(0, dec).replaceAll(/[.,]/g, "")}.${s.slice(dec + 1)}`;
+  }
   const match = /^(\d*)(?:\.(\d{0,4}))?$/.exec(s);
-  if (!match || (!match[1] && !match[2])) return null;
+  if (!match || (!match[1] && !match[2])) {
+    return null;
+  }
   return Number(match[1] || 0) * SCALE + Number((match[2] ?? "").padEnd(4, "0"));
 }
 
@@ -108,7 +114,7 @@ export const decimalMark = (locale: string): string =>
  */
 export function amountInputText(units: Units, locale: string): string {
   const [integer = "0", fraction] = toDecimalString(units).split(".");
-  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const grouped = integer.replaceAll(/\B(?=(\d{3})+(?!\d))/g, " ");
   return fraction ? `${grouped}${decimalMark(locale)}${fraction}` : grouped;
 }
 
@@ -132,8 +138,9 @@ export const negate = (value: Money): Money => ({
 export function sumMoney(instrument: InstrumentId, items: Iterable<Money>): Money {
   let units = 0;
   for (const item of items) {
-    if (item.instrument !== instrument)
+    if (item.instrument !== instrument) {
       throw new CurrencyMismatchError(instrument, item.instrument);
+    }
     units += item.units;
   }
   return { units, instrument };
@@ -163,12 +170,18 @@ export function convert(
   to: InstrumentId,
   rates: ReadonlyMap<InstrumentId, Rate>,
 ): Conversion {
-  if (value.instrument === to) return { money: value, source: value, rate: 1, rateDate: null };
+  if (value.instrument === to) {
+    return { money: value, source: value, rate: 1, rateDate: null };
+  }
   const from = rates.get(value.instrument);
-  if (!from) throw new UnknownInstrumentError(value.instrument);
+  if (!from) {
+    throw new UnknownInstrumentError(value.instrument);
+  }
   const target = rates.get(to);
-  if (!target) throw new UnknownInstrumentError(to);
-  const dated = [from, target].filter((r) => r.rate !== 1).map((r) => r.changed);
+  if (!target) {
+    throw new UnknownInstrumentError(to);
+  }
+  const dated = [from, target].flatMap((r) => (r.rate !== 1 ? [r.changed] : []));
   return {
     money: { units: Math.round((value.units * from.rate) / target.rate), instrument: to },
     source: value,
@@ -183,8 +196,12 @@ export function convert(
  * negation gives opposite results. The caller keeps the rate's date and source next to the result.
  */
 export function convertAtRate(value: Money, to: InstrumentId, rate: number): Money {
-  if (value.instrument === to) return value;
-  if (!(rate > 0) || !Number.isFinite(rate)) throw new RangeError(`Invalid rate ${rate}`);
+  if (value.instrument === to) {
+    return value;
+  }
+  if (!(rate > 0) || !Number.isFinite(rate)) {
+    throw new RangeError(`Invalid rate ${rate}`);
+  }
   const units = Math.round(Math.abs(value.units) * rate);
   return { units: value.units < 0 ? -units : units, instrument: to };
 }
@@ -209,12 +226,13 @@ export function exchangeQuote(
 ): ExchangeQuote {
   for (let quantity = SCALE; ; quantity *= 10) {
     const conversion = convert({ units: quantity, instrument: from }, to, rates);
-    if (conversion.money.units >= SCALE || quantity >= SCALE * 1e9)
+    if (conversion.money.units >= SCALE || quantity >= SCALE * 1e9) {
       return {
         quantity: conversion.source,
         value: conversion.money,
         rateDate: conversion.rateDate,
       };
+    }
   }
 }
 
@@ -222,15 +240,12 @@ export function exchangeQuote(
  * `exchangeQuote` for a known price: `rate` units of `to` per unit of `from` (a historical market
  * rate, the rate a transfer implies), scaled by powers of ten the same way ("1 000 ₸ = 2 $").
  */
-export function quoteAtRate(
-  from: InstrumentId,
-  to: InstrumentId,
-  rate: number,
-): { readonly quantity: Money; readonly value: Money } {
+export function quoteAtRate(from: InstrumentId, to: InstrumentId, rate: number) {
   for (let quantity = SCALE; ; quantity *= 10) {
     const value = convertAtRate({ units: quantity, instrument: from }, to, rate);
-    if (value.units >= SCALE || quantity >= SCALE * 1e9)
+    if (value.units >= SCALE || quantity >= SCALE * 1e9) {
       return { quantity: { units: quantity, instrument: from }, value };
+    }
   }
 }
 
@@ -242,7 +257,9 @@ export function impliedQuote(
   outcome: Money,
   income: Money,
 ): { readonly quantity: Money; readonly value: Money } | null {
-  if (outcome.units <= 0 || income.units <= 0) return null;
+  if (outcome.units <= 0 || income.units <= 0) {
+    return null;
+  }
   return outcome.units >= income.units
     ? quoteAtRate(income.instrument, outcome.instrument, outcome.units / income.units)
     : quoteAtRate(outcome.instrument, income.instrument, income.units / outcome.units);
@@ -258,7 +275,9 @@ export function sumConverted(
   rates: ReadonlyMap<InstrumentId, Rate>,
 ): Money {
   let units = 0;
-  for (const item of items) units += convert(item, to, rates).money.units;
+  for (const item of items) {
+    units += convert(item, to, rates).money.units;
+  }
   return { units, instrument: to };
 }
 
@@ -280,35 +299,42 @@ export function totalConverted(
   for (const item of items) {
     const conversion = convert(item, to, rates);
     units += conversion.money.units;
-    if (conversion.rateDate !== null)
+    if (conversion.rateDate !== null) {
       rateDate = rateDate === null ? conversion.rateDate : Math.min(rateDate, conversion.rateDate);
+    }
   }
   return { money: { units, instrument: to }, rateDate };
 }
 
 /** The mean of `items` in one instrument, rounded once to whole units; null when there are none. */
-export function averageMoney(instrument: InstrumentId, items: readonly Money[]): Money | null {
-  if (items.length === 0) return null;
+export function averageMoney(instrument: InstrumentId, items: ReadonlyArray<Money>): Money | null {
+  if (items.length === 0) {
+    return null;
+  }
   return { units: Math.round(sumMoney(instrument, items).units / items.length), instrument };
 }
 
 /** `part / whole` (0.25 for a quarter), or null when `whole` is zero. Both must be in one instrument. */
 export function ratio(part: Money, whole: Money): number | null {
-  if (part.instrument !== whole.instrument)
+  if (part.instrument !== whole.instrument) {
     throw new CurrencyMismatchError(whole.instrument, part.instrument);
+  }
   return whole.units === 0 ? null : part.units / whole.units;
 }
 
 /** The part of `units` that `part` is of `whole` (a split's share of an original-currency amount), rounded to whole units. */
 export function shareOf(units: Units, part: Units, whole: Units): Units {
-  if (whole === 0) return 0;
+  if (whole === 0) {
+    return 0;
+  }
   return Math.round((units * part) / whole);
 }
 
 /** Relative change from `previous` to `current` (0.04 for 4% more), or null when `previous` is zero. */
 export function change(current: Money, previous: Money): number | null {
-  if (current.instrument !== previous.instrument)
+  if (current.instrument !== previous.instrument) {
     throw new CurrencyMismatchError(previous.instrument, current.instrument);
+  }
   return previous.units === 0 ? null : (current.units - previous.units) / Math.abs(previous.units);
 }
 
@@ -332,8 +358,8 @@ function divideRounded(a: bigint, b: bigint): bigint {
  * or a result too large to keep exactly. The result may be zero or negative; the caller decides what is valid.
  */
 export function evaluateAmount(input: string): Units | null {
-  const tokens: (string | Units)[] = [];
-  const source = input.replace(/[×xX]/g, "*").replace(/[÷:]/g, "/").replace(/[−–]/g, "-");
+  const tokens: Array<string | Units> = [];
+  const source = input.replaceAll(/[×xX]/g, "*").replaceAll(/[÷:]/g, "/").replaceAll(/[−–]/g, "-");
   for (let i = 0; i < source.length;) {
     const char = source[i] ?? "";
     if (/\s/.test(char)) {
@@ -347,13 +373,19 @@ export function evaluateAmount(input: string): Units | null {
     }
     // a number, with the grouping spaces and separators parseAmount understands
     const match = /^[\d.,][\d.,\s\u00a0\u202f'’]*/.exec(source.slice(i));
-    if (!match) return null;
+    if (!match) {
+      return null;
+    }
     const units = parseAmount(match[0]);
-    if (units === null) return null;
+    if (units === null) {
+      return null;
+    }
     tokens.push(units);
     i += match[0].length;
   }
-  if (tokens.length === 0) return null;
+  if (tokens.length === 0) {
+    return null;
+  }
 
   let position = 0;
   const peek = () => tokens[position];
@@ -363,7 +395,9 @@ export function evaluateAmount(input: string): Units | null {
     while (value !== null && (peek() === "+" || peek() === "-")) {
       const op = tokens[position++];
       const right = term();
-      if (right === null) return null;
+      if (right === null) {
+        return null;
+      }
       value = op === "+" ? value + right : value - right;
     }
     return value;
@@ -373,24 +407,38 @@ export function evaluateAmount(input: string): Units | null {
     while (value !== null && (peek() === "*" || peek() === "/")) {
       const op = tokens[position++];
       const right = factor();
-      if (right === null) return null;
-      if (op === "*") value = divideRounded(value * right, BIG_SCALE);
-      else if (right === 0n) return null;
-      else value = divideRounded(value * BIG_SCALE, right);
+      if (right === null) {
+        return null;
+      }
+      if (op === "*") {
+        value = divideRounded(value * right, BIG_SCALE);
+      } else if (right === 0n) {
+        return null;
+      } else {
+        value = divideRounded(value * BIG_SCALE, right);
+      }
     }
     return value;
   }
   function factor(): bigint | null {
     const token = tokens[position++];
-    if (typeof token === "number") return BigInt(token);
-    if (token !== "(") return null;
+    if (typeof token === "number") {
+      return BigInt(token);
+    }
+    if (token !== "(") {
+      return null;
+    }
     const value = expression();
-    if (tokens[position++] !== ")") return null;
+    if (tokens[position++] !== ")") {
+      return null;
+    }
     return value;
   }
 
   const result = expression();
-  if (result === null || position !== tokens.length) return null;
+  if (result === null || position !== tokens.length) {
+    return null;
+  }
   const units = Number(result);
   return Number.isSafeInteger(units) ? units : null;
 }
@@ -434,9 +482,11 @@ const FIXED_FORMATS: Record<Exclude<CurrencyFormat, "auto">, FixedFormat> = {
 function groupDigits(digits: string, separator: string, indian: boolean): string {
   const last = digits.slice(-3);
   const head = digits.slice(0, -3);
-  if (!head) return last;
+  if (!head) {
+    return last;
+  }
   const size = indian ? 2 : 3;
-  const groups: string[] = [];
+  const groups: Array<string> = [];
   for (let end = head.length; end > 0; end -= size) {
     groups.unshift(head.slice(Math.max(0, end - size), end));
   }
@@ -468,12 +518,14 @@ const MINUS = "−";
 /** DESIGN.md: a space groups thousands in every locale; no-break so an amount never wraps. */
 const GROUP = "\u00a0";
 
-const UNIT_LABELS: Readonly<Record<string, string>> = {
-  // ZenMoney counts micro-bitcoin. The rate side is in `#/lib/rates`.
-  BTC: "µBTC",
-  // Intl returns U+20C0, missing from Inter and some system fallback fonts.
-  KGS: "KGS",
-};
+const UNIT_LABELS = new Map(
+  Object.entries({
+    // ZenMoney counts micro-bitcoin. The rate side is in `#/lib/rates`.
+    BTC: "µBTC",
+    // Intl returns U+20C0, missing from Inter and some system fallback fonts.
+    KGS: "KGS",
+  }),
+);
 
 const formatters = new Map<string, Intl.NumberFormat>();
 
@@ -481,7 +533,9 @@ const formatters = new Map<string, Intl.NumberFormat>();
 function formatterFor(locale: string, code: string): Intl.NumberFormat {
   const key = `${locale}|${code}`;
   const cached = formatters.get(key);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   let format: Intl.NumberFormat;
   try {
     format = new Intl.NumberFormat(numberLocale(locale), {
@@ -540,7 +594,9 @@ export function formatMoneyParts(
         break;
       case "decimal":
       case "fraction":
-        if (!hideMinor) fraction += part.value;
+        if (!hideMinor) {
+          fraction += part.value;
+        }
         break;
       case "currency":
         symbol = part.value;
@@ -549,18 +605,20 @@ export function formatMoneyParts(
       // literal spacing around the symbol: the layout is fixed below
     }
   }
-  symbol = UNIT_LABELS[currency.shortTitle] ?? symbol;
+  symbol = UNIT_LABELS.get(currency.shortTitle) ?? symbol;
   const sign = rounded < 0 ? MINUS : rounded > 0 && options.sign === "always" ? "+" : "";
   const fixed = options.format && options.format !== "auto" ? FIXED_FORMATS[options.format] : null;
-  if (!fixed) return { sign, prefix: "", integer, fraction, suffix: `${GROUP}${symbol}` };
+  if (!fixed) {
+    return { sign, prefix: "", integer, fraction, suffix: `${GROUP}${symbol}` };
+  }
   // the same digits, regrouped and with the format's own marks; a code (USDT) keeps a space from
   // the digits even where a sign (₸) sits right against them
   const gap = fixed.gap || (/\p{L}{2,}/u.test(symbol) ? GROUP : "");
   return {
     sign,
     prefix: fixed.symbol === "before" ? `${symbol}${gap}` : "",
-    integer: groupDigits(integer.replace(/\D/g, ""), fixed.group, fixed.indian),
-    fraction: fraction ? `${fixed.decimal}${fraction.replace(/\D/g, "")}` : "",
+    integer: groupDigits(integer.replaceAll(/\D/g, ""), fixed.group, fixed.indian),
+    fraction: fraction ? `${fixed.decimal}${fraction.replaceAll(/\D/g, "")}` : "",
     suffix: fixed.symbol === "after" ? `${gap}${symbol}` : "",
   };
 }
@@ -599,13 +657,15 @@ export function transactionKind(
   t: Legs,
   accounts: ReadonlyMap<string, { readonly type: string }>,
 ): TransactionKind {
-  if (t.incomeAccount === t.outcomeAccount) return t.income > t.outcome ? "income" : "expense";
+  if (t.incomeAccount === t.outcomeAccount) {
+    return t.income > t.outcome ? "income" : "expense";
+  }
   const isDebt = (id: string | null) => id !== null && accounts.get(id)?.type === "debt";
   return isDebt(t.incomeAccount) || isDebt(t.outcomeAccount) ? "debt" : "transfer";
 }
 
 /** Both legs as Money. A cross-currency transfer shows both: `27 750 ₸ → 61,40 USDT`. */
-export function transactionLegs(t: Legs): { readonly outcome: Money; readonly income: Money } {
+export function transactionLegs(t: Legs) {
   return {
     outcome: money(t.outcome, t.outcomeInstrument),
     income: money(t.income, t.incomeInstrument),

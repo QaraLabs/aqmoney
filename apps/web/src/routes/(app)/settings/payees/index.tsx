@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
+import { optionalParam } from "#/lib/search-param.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { PayeesPage } from "./-components/payees-page.tsx";
@@ -10,8 +11,8 @@ import { PayeesPage } from "./-components/payees-page.tsx";
 // closes the payee.
 export const Route = createFileRoute("/(app)/settings/payees/")({
   validateSearch: z.object({
-    q: z.catch(z.optional(z.string()), undefined),
-    open: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+    q: optionalParam(z.string()),
+    open: optionalParam(z.string().check(z.minLength(1))),
   }),
   head: ({ match: { search } }) => ({
     meta: [

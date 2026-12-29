@@ -1,4 +1,4 @@
-import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
+import { IoPencil, IoTrash } from "react-icons/io5";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useId, useState } from "react";
 
@@ -48,7 +48,8 @@ import { InputGroupAddon } from "#/components/ui/input-group.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { banksWithLogos } from "#/lib/bank-logo.ts";
-import { accountIcons, accountSymbolNames, type AccountIcon } from "#/lib/device-preferences.ts";
+import { accountIcons, accountSymbolNames } from "#/lib/device-preferences.ts";
+import type { AccountIcon } from "#/lib/device-preferences.ts";
 import {
   accountGroup,
   accountInUse,
@@ -58,8 +59,8 @@ import {
   otherHolder,
   useDeleteAccount,
   useSaveAccount,
-  type Account,
 } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import {
   joinCandidates,
   joinedRows,
@@ -96,7 +97,7 @@ export function AccountEditDialog({
         aria-label={m.account_edit_named({ account: account.title })}
         title={m.account_edit()}
       >
-        <PencilSimpleIcon />
+        <IoPencil />
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
@@ -159,8 +160,11 @@ function AccountEditForm({
       const title = value.reserved && !repaymentSuffix(name) ? name + suffix : name;
       const inBalance = !value.reserved && value.inBalance;
       let savings = account.savings;
-      if (value.reserved) savings = false;
-      else if (value.savings !== (account.savings === true)) savings = value.savings;
+      if (value.reserved) {
+        savings = false;
+      } else if (value.savings !== (account.savings === true)) {
+        savings = value.savings;
+      }
 
       // left as it was unless edited: another app may keep a longer one
       const ids = value.digits === digits ? undefined : parseSyncIds(value.digits);
@@ -206,8 +210,11 @@ function AccountEditForm({
       const current = accountIcons.atom.get();
       if (value.icon !== (current[account.id] ?? "auto")) {
         const updated = { ...current };
-        if (value.icon === "auto") delete updated[account.id];
-        else updated[account.id] = value.icon;
+        if (value.icon === "auto") {
+          delete updated[account.id];
+        } else {
+          updated[account.id] = value.icon;
+        }
         accountIcons.set(updated);
       }
       onClose();
@@ -322,7 +329,7 @@ function AccountEditForm({
                     <form.Subscribe selector={(state) => state.values.title.trim()}>
                       {(title) =>
                         m.account_currencies_description({
-                          example: joinedTitle(title, codeOf(picked[0] ?? candidates[0]!)),
+                          example: joinedTitle(title, codeOf(picked[0] ?? candidates[0])),
                         })
                       }
                     </form.Subscribe>
@@ -424,7 +431,7 @@ function DeleteAccount({ account, onDone }: { account: Account; onDone: () => vo
       <AlertDialogTrigger
         render={<Button type="button" variant="destructive" className="sm:mr-auto" />}
       >
-        <TrashIcon data-icon="inline-start" />
+        <IoTrash data-icon="inline-start" />
         {m.editor_delete()}
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -477,10 +484,12 @@ const symbolLabels = {
 const bankLabels = new Map(
   banksWithLogos.map(({ id, name, country }) => [id, `${name} · ${country}`]),
 );
-const iconChoices: AccountIcon[] = ["auto", ...accountSymbolNames, ...bankLabels.keys()];
+const iconChoices: Array<AccountIcon> = ["auto", ...accountSymbolNames, ...bankLabels.keys()];
 
 function iconLabel(icon: AccountIcon) {
-  if (typeof icon === "number") return bankLabels.get(icon) ?? m.account_icon_auto();
+  if (typeof icon === "number") {
+    return bankLabels.get(icon) ?? m.account_icon_auto();
+  }
   return icon === "auto" ? m.account_icon_auto() : symbolLabels[icon]();
 }
 

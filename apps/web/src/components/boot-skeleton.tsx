@@ -1,40 +1,120 @@
 import { cn } from "cn";
 
 import { Logo } from "#/components/logo.tsx";
+import { Page, PageHeader } from "#/components/page.tsx";
+import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { m } from "#/shared/i18n/messages.js";
 
 // What shows before a screen can: in the prerendered page before any script runs, and while the
 // session state is read from this device. Never the wrong screen, only quiet placeholders.
 
+const LINKS = ["w-20", "w-28", "w-20", "w-16", "w-24", "w-20"];
+const ACCOUNTS = ["w-28", "w-20", "w-32", "w-24", "w-28"];
+
+// The sidebar's links, and its accounts, which it has at 1024px unless it was left folded.
+function SidebarSkeleton() {
+  return (
+    <div className="flex w-rail shrink-0 flex-col gap-4 p-3 max-sm:hidden max-lg:items-center lg:not-in-data-boot-folded:w-sidebar lg:in-data-boot-folded:items-center">
+      {/* The rail's mark (RailMark) in its place, without the rail's code: the prerendered page
+          and the connect screen never need that. */}
+      <div className="flex h-10 shrink-0 items-center gap-6 px-3">
+        <Skeleton className="size-5 shrink-0 max-lg:hidden" />
+        <Logo className="h-5 lg:in-data-boot-folded:hidden" aria-hidden />
+      </div>
+      <div className="flex shrink-0 flex-col gap-0.5">
+        {LINKS.map((width, link) => (
+          <div key={link} className="flex h-10 items-center gap-3 px-3">
+            <Skeleton className="size-5 shrink-0" />
+            <Skeleton className={cn("h-4 max-lg:hidden lg:in-data-boot-folded:hidden", width)} />
+          </div>
+        ))}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 pt-2 in-data-boot-alone:invisible max-lg:hidden lg:in-data-boot-folded:hidden">
+        <div className="flex h-10 items-center justify-between">
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+        {ACCOUNTS.map((width, account) => (
+          <div key={account} className="flex h-9 shrink-0 items-center gap-3">
+            <Skeleton className="size-5 shrink-0 rounded-full" />
+            <Skeleton className={cn("mr-auto h-4", width)} />
+            <Skeleton className="h-4 w-12" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PhoneBarSkeleton() {
+  return (
+    <div className="order-last flex h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 items-center justify-around pb-[env(safe-area-inset-bottom)] sm:hidden">
+      {[0, 1, 2, 3, 4].map((item) => (
+        <div key={item} className="flex flex-col items-center gap-1.5">
+          <Skeleton className="size-5" />
+          <Skeleton className="h-2.5 w-10" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Settings: its sections, and beside them, where both fit, the fields of the open one.
+function SettingsSkeleton() {
+  return (
+    <div className="hidden gap-12 in-data-[boot-page=settings]:flex">
+      <div className="flex w-full flex-col @2xl/page:w-56">
+        {["w-24", "w-16", "w-20", "w-28", "w-24", "w-16", "w-20", "w-24"].map((width, section) => (
+          <div key={section} className="flex h-control items-center gap-3">
+            <Skeleton className="size-5 shrink-0" />
+            <Skeleton className={cn("h-4", width)} />
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-1 flex-col gap-4 @max-2xl/page:hidden">
+        <Skeleton className="h-5 w-28" />
+        {["w-40", "w-28", "w-48", "w-36"].map((width, field) => (
+          <div key={field} className="flex h-control items-center justify-between">
+            <Skeleton className={cn("h-4", width)} />
+            <Skeleton className="h-6 w-20" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /**
- * The frame of the app shell. It follows the shell's layout at every width: a sidebar, a
- * rail of icons, or on a phone a bar along the bottom.
+ * The app before a page can show: the shell's own layout at every width, then a page's title and
+ * rows. `bootScript` marks <html> with the page and the sidebar's state, so the prerendered
+ * page has the right one from its first paint.
  */
 export function ShellSkeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="app-shell"
-      className={cn("flex h-dvh bg-background max-sm:flex-col", className)}
+      className={cn("flex h-dvh overflow-hidden bg-background max-sm:flex-col", className)}
       aria-busy
       aria-label={m.status_loading()}
       // prerendered in English; in another language the label differs until the app replaces it
       suppressHydrationWarning
       {...props}
     >
-      <div className="flex shrink-0 items-center gap-2 max-sm:order-last max-sm:h-16 max-sm:justify-around sm:w-rail sm:flex-col sm:pt-4 sm:pb-4 lg:w-sidebar lg:items-start lg:px-3">
-        {/* The rail's mark (RailMark) in its place, without the rail's code: the prerendered
-            page and the connect screen never need that. */}
-        <div className="flex h-10 w-full items-center max-sm:hidden sm:justify-center lg:justify-start">
-          <Logo className="mx-3 h-5" aria-hidden />
-        </div>
-        <Skeleton className="size-12 rounded-4xl lg:mt-3 lg:h-10 lg:w-full" />
-        <Skeleton className="size-12 rounded-4xl lg:h-10 lg:w-full" />
-      </div>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col sm:py-2 sm:pr-2">
-        <div className="flex-1 bg-surface px-10 pt-10 max-sm:px-4 max-sm:pt-4 sm:rounded-panel">
-          <Skeleton className="h-9 w-44" />
-        </div>
+      <SidebarSkeleton />
+      <PhoneBarSkeleton />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface sm:py-2 sm:pr-2">
+        <Page>
+          <PageHeader>
+            <div className="flex min-h-control items-center">
+              <Skeleton className="h-7 w-44" />
+            </div>
+          </PageHeader>
+          <SettingsSkeleton />
+          <div className="in-data-[boot-page=settings]:hidden">
+            <RowsSkeleton count={9} described />
+          </div>
+        </Page>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { CalendarBlankIcon } from "@phosphor-icons/react";
+import { IoCalendarClear } from "react-icons/io5";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 
@@ -55,7 +55,7 @@ function DatePicker({
             />
           }
         >
-          <CalendarBlankIcon data-icon="inline-start" className="text-muted-foreground" />
+          <IoCalendarClear data-icon="inline-start" className="text-muted-foreground" />
           <span className="truncate">
             {label ?? (value ? formatDate(isoDate(value), locale) : placeholder)}
           </span>

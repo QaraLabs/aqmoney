@@ -103,7 +103,9 @@ function CategoryMark({ tag, ledger }: { tag: Tag; ledger: Ledger }) {
 /** The chosen category's chip at the start of the category field, or nothing before a choice. */
 function CategoryAddon({ id, ledger }: { id: string; ledger: Ledger }) {
   const tag = ledger.tagsById.get(id);
-  if (!tag) return null;
+  if (!tag) {
+    return null;
+  }
   return (
     <InputGroupAddon className="pl-1">
       <CategoryMark tag={tag} ledger={ledger} />

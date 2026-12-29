@@ -2,7 +2,8 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import { movementOf, originalAmount, shownAmount } from "#/lib/ledger.ts";
 import { foldPayee } from "#/lib/merchant-usage.ts";
 import { isoDate } from "#/lib/month.ts";
-import { convert, type Money } from "#/lib/money.ts";
+import { convert } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // The categories the editor offers before the reader looks for one, as ZenMoney's app does: the
@@ -49,11 +50,11 @@ export interface SuggestionContext extends HistoryContext {
  * that side.
  */
 export function suggestCategories(
-  history: readonly Transaction[],
+  history: ReadonlyArray<Transaction>,
   ledger: Ledger,
   context: SuggestionContext,
   limit: number,
-): string[] {
+): Array<string> {
   const { kind, payee, today } = context;
   const merchant = payee.startsWith("merchant:")
     ? ledger.merchantsById.get(payee.slice("merchant:".length))
@@ -68,10 +69,16 @@ export function suggestCategories(
 
   for (const t of history) {
     const category = t.tag?.[0];
-    if (!category || t.deleted || t.date > through) continue;
+    if (!category || t.deleted || t.date > through) {
+      continue;
+    }
     const tag = ledger.tagsById.get(category);
-    if (!tag || tag.archive || !(kind === "income" ? tag.showIncome : tag.showOutcome)) continue;
-    if (movementOf(t, ledger.accountsById) !== kind) continue;
+    if (!tag || tag.archive || !(kind === "income" ? tag.showIncome : tag.showOutcome)) {
+      continue;
+    }
+    if (movementOf(t, ledger.accountsById) !== kind) {
+      continue;
+    }
 
     const score = historyWeight(t, ledger, context);
     const historicalName = t.merchant ? ledger.merchantsById.get(t.merchant)?.title : undefined;
@@ -92,7 +99,9 @@ export function suggestCategories(
       );
     }
     scores.set(category, (scores.get(category) ?? 0) + score);
-    if (isSameEntry(t, ledger, context)) exact.set(category, (exact.get(category) ?? 0) + 1);
+    if (isSameEntry(t, ledger, context)) {
+      exact.set(category, (exact.get(category) ?? 0) + 1);
+    }
   }
 
   // what is known of the payee says more than the amount
@@ -119,8 +128,12 @@ function routineOf(exact: ReadonlyMap<string, number>): string | undefined {
  * through a conversion: two amounts that only meet at today's rate are not the same entry.
  */
 function isSameEntry(t: Transaction, ledger: Ledger, { amount, account }: HistoryContext): boolean {
-  if (!amount || !account) return false;
-  if (t.outcomeAccount !== account && t.incomeAccount !== account) return false;
+  if (!amount || !account) {
+    return false;
+  }
+  if (t.outcomeAccount !== account && t.incomeAccount !== account) {
+    return false;
+  }
   const movement = movementOf(t, ledger.accountsById);
   const paid = originalAmount(t, movement) ?? shownAmount(t, movement);
   return paid.instrument === amount.instrument && paid.units === amount.units;
@@ -131,10 +144,10 @@ function isSameEntry(t: Transaction, ledger: Ledger, { amount, account }: Histor
  * chosen one among them. A chosen one already offered keeps its place, so a press never moves it.
  */
 export function offeredCategories(
-  ranked: readonly string[],
-  chosen: readonly string[],
+  ranked: ReadonlyArray<string>,
+  chosen: ReadonlyArray<string>,
   limit: number,
-): string[] {
+): Array<string> {
   const top = ranked.slice(0, limit);
   const offered = [...chosen.filter((id) => !top.includes(id)), ...top];
   let extra = offered.length - Math.max(limit, chosen.length);
@@ -150,10 +163,18 @@ export function offeredCategories(
  * "magnum cash carry"), or the same first word of three letters or more.
  */
 export function payeeFit(typed: string, text: string): 0 | 1 | 2 {
-  if (!typed || !text) return 0;
-  if (typed === text) return 2;
-  if (typed.length >= 2 && text.startsWith(typed)) return 1;
-  if (typed.startsWith(`${text} `) || text.startsWith(`${typed} `)) return 1;
+  if (!typed || !text) {
+    return 0;
+  }
+  if (typed === text) {
+    return 2;
+  }
+  if (typed.length >= 2 && text.startsWith(typed)) {
+    return 1;
+  }
+  if (typed.startsWith(`${text} `) || text.startsWith(`${typed} `)) {
+    return 1;
+  }
   const first = typed.split(" ", 1)[0] ?? "";
   return first.length >= 3 && first === text.split(" ", 1)[0] ? 1 : 0;
 }
@@ -164,7 +185,7 @@ export function payeeFit(typed: string, text: string): 0 | 1 | 2 {
  * A row that only has the payee's name, with no payee record linked, counts for the record of that name.
  */
 export function payeeScores(
-  history: readonly Transaction[],
+  history: ReadonlyArray<Transaction>,
   ledger: Ledger,
   context: HistoryContext,
   category: string | undefined,
@@ -174,8 +195,12 @@ export function payeeScores(
   const scores = new Map<string, number>();
   for (const t of history) {
     const merchant = t.merchant ?? byName.get(foldPayee(t.payee));
-    if (!merchant || t.deleted || t.date > through) continue;
-    if (movementOf(t, ledger.accountsById) !== context.kind) continue;
+    if (!merchant || t.deleted || t.date > through) {
+      continue;
+    }
+    if (movementOf(t, ledger.accountsById) !== context.kind) {
+      continue;
+    }
     const inCategory = !category || t.tag?.includes(category);
     const score = historyWeight(t, ledger, context) * (inCategory ? 1 : OTHER_CATEGORY_SHARE);
     scores.set(merchant, (scores.get(merchant) ?? 0) + score);
@@ -186,9 +211,12 @@ export function payeeScores(
 function historyWeight(t: Transaction, ledger: Ledger, { amount, account, today }: HistoryContext) {
   const age = Math.max(0, today.getTime() - Date.parse(t.date)) / DAY_MS;
   let score = 0.5 ** (age / HALF_LIFE_DAYS);
-  if (amount) score *= AMOUNT_FLOOR + (1 - AMOUNT_FLOOR) * likeness(amount, t, ledger);
-  if (account && (t.outcomeAccount === account || t.incomeAccount === account))
+  if (amount) {
+    score *= AMOUNT_FLOOR + (1 - AMOUNT_FLOOR) * likeness(amount, t, ledger);
+  }
+  if (account && (t.outcomeAccount === account || t.incomeAccount === account)) {
     score *= ACCOUNT_WEIGHT;
+  }
   return score;
 }
 
@@ -205,10 +233,31 @@ function likeness(amount: Money, t: Transaction, ledger: Ledger): number {
   } catch {
     return 0;
   }
-  if (other.units <= 0 || amount.units <= 0) return 0;
+  if (other.units <= 0 || amount.units <= 0) {
+    return 0;
+  }
   // a ratio of two amounts in one currency, for ranking only: no money is computed from it
   const distance = Math.log(amount.units / other.units) / AMOUNT_SPREAD;
   return Math.exp(-(distance * distance) / 2);
+}
+
+/** The accounts this reader's expenses in `history` were paid from, the one with the most of them first. */
+export function usualAccounts(
+  history: ReadonlyArray<Transaction>,
+  ledger: Ledger,
+  today: string,
+): Array<string> {
+  const times = new Map<string, number>();
+  for (const t of history) {
+    const account = t.outcomeAccount;
+    if (!account || t.deleted || t.date > today) {
+      continue;
+    }
+    if (movementOf(t, ledger.accountsById) === "expense") {
+      times.set(account, (times.get(account) ?? 0) + 1);
+    }
+  }
+  return [...times].sort((a, b) => b[1] - a[1]).map(([id]) => id);
 }
 
 /**
@@ -217,27 +266,34 @@ function likeness(amount: Money, t: Transaction, ledger: Ledger): number {
  * fading with age as the categories' votes do. Empty with neither chosen.
  */
 export function frequentAccounts(
-  history: readonly Transaction[],
+  history: ReadonlyArray<Transaction>,
   ledger: Ledger,
   context: { kind: "expense" | "income"; today: Date },
   { payee, category }: { payee: string; category: string | undefined },
-): string[] {
-  if (!payee && !category) return [];
+): Array<string> {
+  if (!payee && !category) {
+    return [];
+  }
   const through = isoDate(context.today);
   const merchant = payee.startsWith("merchant:") ? payee.slice("merchant:".length) : undefined;
   const text = payee.startsWith("payee:") ? foldPayee(payee.slice("payee:".length)) : undefined;
   const byName = new Map(ledger.merchants.map((m) => [foldPayee(m.title), m.id]));
   const votes = new Map<string, number>();
   for (const t of history) {
-    if (t.deleted || t.date > through || movementOf(t, ledger.accountsById) !== context.kind)
+    if (t.deleted || t.date > through || movementOf(t, ledger.accountsById) !== context.kind) {
       continue;
+    }
     const account = context.kind === "income" ? t.incomeAccount : t.outcomeAccount;
-    if (!account) continue;
+    if (!account) {
+      continue;
+    }
     const row = t.merchant ?? byName.get(foldPayee(t.payee));
     const samePayee = (merchant && row === merchant) || (text && foldPayee(t.payee) === text);
     const evidence =
       (samePayee ? SAME_PAYEE_EVIDENCE : 0) + (category && t.tag?.includes(category) ? 1 : 0);
-    if (!evidence) continue;
+    if (!evidence) {
+      continue;
+    }
     const age = Math.max(0, context.today.getTime() - Date.parse(t.date)) / DAY_MS;
     votes.set(account, (votes.get(account) ?? 0) + evidence * 0.5 ** (age / HALF_LIFE_DAYS));
   }

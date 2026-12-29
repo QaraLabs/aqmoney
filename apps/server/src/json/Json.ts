@@ -16,21 +16,32 @@ export class Num {
     this.source = source;
   }
   /** JSON.stringify writes the source text back. */
-  toJSON(): unknown {
+  toJSON() {
     return JSON.rawJSON(this.source);
   }
 }
 
-/** A JSON object of a parsed text. */
+/** Any JSON number is a `Num` once parsed (`parse`). */
+// oxlint-disable-next-line @nkzw/no-instanceof -- the one place that tells our own class apart
+export const isNum = (value: unknown): value is Num => value instanceof Num;
+
+/**
+ * A JSON object of a parsed text. Its values are unknown on purpose: a client's object keeps the
+ * properties we do not know, and each reader checks the ones it takes.
+ */
+// oxlint-disable-next-line quality/no-unsafe-dictionary-type -- see above; the one open dictionary
 export type Members = { readonly [key: string]: unknown };
 
 export const isMembers = (value: unknown): value is Members =>
-  typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Num);
+  typeof value === "object" && value !== null && !Array.isArray(value) && !isNum(value);
 
 /** JSON.parse with every number as a `Num`; a lone surrogate reads as U+FFFD. Throws on bad JSON. */
+// oxlint-disable-next-line quality/no-unknown-returns -- the boundary itself: callers decode or check
 export const parse = (text: string): unknown =>
   JSON.parse(text, (_key, value: unknown, context) => {
-    if (typeof value === "number") return new Num(context.source ?? String(value));
+    if (typeof value === "number") {
+      return new Num(context.source ?? String(value));
+    }
     return typeof value === "string" ? value.toWellFormed() : value;
   });
 
@@ -42,22 +53,32 @@ export const stringify = (value: unknown): string => JSON.stringify(value);
  * as its JSON: neither is recorded.
  */
 export const label = (value: unknown): string => {
-  if (value === undefined) return "undefined";
-  if (value === null) return "";
-  if (typeof value === "string") return value;
-  return value instanceof Num ? value.source : stringify(value);
+  if (value === undefined) {
+    return "undefined";
+  }
+  if (value === null) {
+    return "";
+  }
+  if (typeof value === "string") {
+    return value;
+  }
+  return isNum(value) ? value.source : stringify(value);
 };
 
 /** The integer a number's source text writes without a fraction or exponent, in the 64-bit range. */
 export const integer = (value: unknown): number | undefined => {
-  if (!(value instanceof Num) || !/^-?\d+$/.test(value.source)) return undefined;
+  if (!isNum(value) || !/^-?\d+$/.test(value.source)) {
+    return undefined;
+  }
   const n = BigInt(value.source);
-  return n > 9223372036854775807n || n < -9223372036854775808n ? undefined : Number(n);
+  return n > 9_223_372_036_854_775_807n || n < -9_223_372_036_854_775_808n ? undefined : Number(n);
 };
 
 /** The float a number holds; undefined for anything else or a number out of range. */
 export const float = (value: unknown): number | undefined => {
-  if (!(value instanceof Num)) return undefined;
+  if (!isNum(value)) {
+    return undefined;
+  }
   const n = Number(value.source);
   return Number.isFinite(n) ? n : undefined;
 };

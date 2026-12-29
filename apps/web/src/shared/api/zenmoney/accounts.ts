@@ -3,7 +3,8 @@ import { eq, not, useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
 import { m } from "#/shared/i18n/messages.js";
-import { locales, type Locale } from "#/shared/i18n/runtime.js";
+import { locales } from "#/shared/i18n/runtime.js";
+import type { Locale } from "#/shared/i18n/runtime.js";
 
 import type { Referrers } from "./references";
 import { deletionRow } from "./replica";
@@ -32,11 +33,18 @@ export function accountGroup(
     !a.inBalance &&
     a.savings === false &&
     repaymentSuffix(a.title)
-  )
+  ) {
     return "reserves";
-  if (a.type === "debt") return "debts";
-  if (a.savings || a.type === "deposit") return "savings";
-  if (a.type === "loan") return "loans";
+  }
+  if (a.type === "debt") {
+    return "debts";
+  }
+  if (a.savings || a.type === "deposit") {
+    return "savings";
+  }
+  if (a.type === "loan") {
+    return "loans";
+  }
   return "accounts";
 }
 
@@ -45,7 +53,9 @@ export function accountGroup(
  * A checking account adds startBalance to that same history, so it must start at zero.
  */
 export function depositToChecking(account: Account): Account {
-  if (account.type !== "deposit") return account;
+  if (account.type !== "deposit") {
+    return account;
+  }
   return {
     ...account,
     type: "checking",
@@ -63,26 +73,35 @@ export function depositToChecking(account: Account): Account {
 export interface AccountGroupRows {
   readonly group: AccountGroup;
   /** Open accounts, by title. */
-  readonly accounts: readonly Account[];
+  readonly accounts: ReadonlyArray<Account>;
   /** Archived accounts, by title. */
-  readonly archived: readonly Account[];
+  readonly archived: ReadonlyArray<Account>;
 }
+
+const byTitle = (x: Account, y: Account) => x.title.localeCompare(y.title);
 
 /**
  * Keep the four standard headings even when empty. Show For repayments only when it has accounts.
  */
-export function groupAccounts(accounts: Iterable<Account>): AccountGroupRows[] {
-  const open = new Map<AccountGroup, Account[]>(ACCOUNT_GROUPS.map((group) => [group, []]));
-  const archived = new Map<AccountGroup, Account[]>(ACCOUNT_GROUPS.map((group) => [group, []]));
-  for (const a of accounts) (a.archive ? archived : open).get(accountGroup(a))?.push(a);
-  const byTitle = (x: Account, y: Account) => x.title.localeCompare(y.title);
-  return ACCOUNT_GROUPS.filter(
-    (group) => group !== "reserves" || open.get(group)?.length || archived.get(group)?.length,
-  ).map((group) => ({
-    group,
-    accounts: (open.get(group) ?? []).sort(byTitle),
-    archived: (archived.get(group) ?? []).sort(byTitle),
-  }));
+export function groupAccounts(accounts: Iterable<Account>): Array<AccountGroupRows> {
+  const open = new Map<AccountGroup, Array<Account>>(ACCOUNT_GROUPS.map((group) => [group, []]));
+  const archived = new Map<AccountGroup, Array<Account>>(
+    ACCOUNT_GROUPS.map((group) => [group, []]),
+  );
+  for (const a of accounts) {
+    (a.archive ? archived : open).get(accountGroup(a))?.push(a);
+  }
+  return ACCOUNT_GROUPS.flatMap((group) =>
+    group !== "reserves" || open.get(group)?.length || archived.get(group)?.length
+      ? [
+          {
+            group,
+            accounts: (open.get(group) ?? []).sort(byTitle),
+            archived: (archived.get(group) ?? []).sort(byTitle),
+          },
+        ]
+      : [],
+  );
 }
 
 /**
@@ -92,7 +111,7 @@ export function groupAccounts(accounts: Iterable<Account>): AccountGroupRows[] {
  */
 export function otherHolder(
   account: Pick<Account, "role">,
-  users: readonly { readonly id: number }[],
+  users: ReadonlyArray<{ readonly id: number }>,
   self: number,
 ): number | undefined {
   const { role } = account;
@@ -110,7 +129,9 @@ export function useAccounts({ archived = false }: { archived?: boolean } = {}) {
   return liveResult(
     useLiveQuery({
       query: (q) => {
-        if (!collections) return undefined;
+        if (!collections) {
+          return undefined;
+        }
         const all = q.from({ a: collections.account });
         return archived ? all : all.where(({ a }) => not(a.archive));
       },
@@ -137,7 +158,8 @@ export function useAccount(id: string | undefined) {
 export function useSaveAccount() {
   const replica = useReplica();
   return useMutation({
-    mutationFn: (rows: Account | readonly Account[]) => replica().save({ account: toRows(rows) }),
+    mutationFn: (rows: Account | ReadonlyArray<Account>) =>
+      replica().save({ account: toRows(rows) }),
   });
 }
 

@@ -16,7 +16,6 @@ import {
   decode,
   fail,
   Flag,
-  type Mutable,
   NoArguments,
   optional,
   RawAmount,
@@ -24,7 +23,9 @@ import {
   Text,
   Texts,
 } from "./arguments.ts";
-import { type Call, kinds } from "./Ledger.ts";
+import type { Mutable } from "./arguments.ts";
+import { kinds } from "./Ledger.ts";
+import type { Call } from "./Ledger.ts";
 import { byName, compare, normalize } from "./text.ts";
 
 // ---- get_user ----
@@ -138,11 +139,15 @@ export const transactionsOn = Effect.fnUntraced(function* (
   call: Call,
   accounts: ReadonlyArray<string>,
 ) {
-  if (accounts.length === 0) return [];
+  if (accounts.length === 0) {
+    return [];
+  }
   const found = new Map<string, Entities.Transaction>();
   for (const side of ["incomeAccount", "outcomeAccount"]) {
     for (const transaction of yield* call.where(kinds.transaction, side, accounts)) {
-      if (!transaction.deleted) found.set(transaction.id, transaction);
+      if (!transaction.deleted) {
+        found.set(transaction.id, transaction);
+      }
     }
   }
   return [...found.values()];
@@ -174,14 +179,20 @@ export const debtId = (currency: string, merchant: string | null, payee: string 
 export const debts = Effect.fnUntraced(function* (call: Call, until?: string, inclusive = true) {
   const lines = new Map<string, DebtLine>();
   const debt = call.debt?.id;
-  if (debt === undefined) return lines;
+  if (debt === undefined) {
+    return lines;
+  }
   const merchants = yield* call.merchants;
   for (const transaction of yield* transactionsOn(call, [debt])) {
     const { date: day, merchant, payee } = transaction;
-    if (until !== undefined && (day > until || (!inclusive && day === until))) continue;
+    if (until !== undefined && (day > until || (!inclusive && day === until))) {
+      continue;
+    }
     const lent = transaction.incomeAccount === debt;
     // Both sides on the debt account move nothing between the user and anyone.
-    if (lent === (transaction.outcomeAccount === debt)) continue;
+    if (lent === (transaction.outcomeAccount === debt)) {
+      continue;
+    }
     // Money that left an own account is owed back; money that came in is owed less.
     const instrument = lent ? transaction.outcomeInstrument : transaction.incomeInstrument;
     const amount = lent ? transaction.outcome : -transaction.income;
@@ -232,7 +243,9 @@ export const listAccounts = Effect.fnUntraced(function* (call: Call, args: unkno
   for (const instrument of used) {
     // A currency without any rate is listed without one.
     const rate = yield* call.rate(instrument, call.today);
-    if (rate !== undefined) instrumentRates[call.code(instrument)] = rate;
+    if (rate !== undefined) {
+      instrumentRates[call.code(instrument)] = rate;
+    }
   }
   return { data, references: { user: yield* userOut(call), instrumentRates }, nextCursor: null };
 });
@@ -258,7 +271,9 @@ export const getAccountBalances = Effect.fnUntraced(function* (call: Call, args:
   const accounts = yield* call.accounts;
   const own = new Map<string, Entities.Account>();
   for (const id of ids) {
-    if (id.startsWith("debt:")) continue;
+    if (id.startsWith("debt:")) {
+      continue;
+    }
     const account = accounts.get(id);
     if (account === undefined || account.type === "debt") {
       return yield* fail(`accountIds: unknown account ${id}`);
@@ -296,7 +311,7 @@ export const getAccountBalances = Effect.fnUntraced(function* (call: Call, args:
       balances.push({
         date: day.date,
         boundary: day.boundary,
-        balance: balance,
+        balance,
         balanceInUserCurrency: yield* call.convert(
           balance,
           instrument,
@@ -368,10 +383,14 @@ const applyAccount = Effect.fnUntraced(function* (
   stored: Entities.Account,
 ) {
   const account: Mutable<Entities.Account> = { ...stored };
-  if (item.balance !== undefined) return yield* fail(`${path}.balance: read-only`);
+  if (item.balance !== undefined) {
+    return yield* fail(`${path}.balance: read-only`);
+  }
   if (item.name !== undefined) {
     account.title = (item.name ?? "").trim();
-    if (account.title === "") return yield* fail(`${path}.name: must not be empty`);
+    if (account.title === "") {
+      return yield* fail(`${path}.name: must not be empty`);
+    }
   }
   if (item.type !== undefined) {
     const type = types.get(item.type ?? "");
@@ -388,21 +407,32 @@ const applyAccount = Effect.fnUntraced(function* (
   if (item.openingAmount !== undefined) {
     account.startBalance = yield* signedAmount(`${path}.openingAmount`, item.openingAmount);
   }
-  if (item.creditLimit === null) account.creditLimit = null;
-  else if (item.creditLimit !== undefined) {
+  if (item.creditLimit === null) {
+    account.creditLimit = null;
+  } else if (item.creditLimit !== undefined) {
     account.creditLimit = yield* signedAmount(`${path}.creditLimit`, item.creditLimit);
-    if (account.creditLimit < 0n) return yield* fail(`${path}.creditLimit: must not be negative`);
+    if (account.creditLimit < 0n) {
+      return yield* fail(`${path}.creditLimit: must not be negative`);
+    }
   }
-  if (item.inBalance !== undefined) account.inBalance = item.inBalance ?? false;
-  if (item.isArchived !== undefined) account.archive = item.isArchived ?? false;
-  if (item.isSavings !== undefined) account.savings = item.isSavings;
-  if (item.institution === null) account.company = null;
-  else if (item.institution !== undefined) {
+  if (item.inBalance !== undefined) {
+    account.inBalance = item.inBalance ?? false;
+  }
+  if (item.isArchived !== undefined) {
+    account.archive = item.isArchived ?? false;
+  }
+  if (item.isSavings !== undefined) {
+    account.savings = item.isSavings;
+  }
+  if (item.institution === null) {
+    account.company = null;
+  } else if (item.institution !== undefined) {
     const { id } = item.institution;
     const company = (yield* call.companies).find((company) => company.id === id);
     // The flag must read as false: a company without one is not offered either.
-    if (company?.deleted !== false)
+    if (company?.deleted !== false) {
       return yield* fail(`${path}.institution: unknown institution ${id}`);
+    }
     account.company = id;
   }
   if (item.externalIds !== undefined) {
@@ -451,7 +481,9 @@ const applyAccount = Effect.fnUntraced(function* (
       if (length === undefined || (unit === "D" && !deposit)) {
         return yield* fail(`${path}.term: like P12M or P1Y (days, e.g. P90D, only for deposits)`);
       }
-      if (Number(length) < 1) return yield* fail(`${path}.term: must be positive`);
+      if (Number(length) < 1) {
+        return yield* fail(`${path}.term: must be positive`);
+      }
       account.endDateOffset = Number(length);
       account.endDateOffsetInterval = units.get(unit) ?? null;
     }
@@ -483,11 +515,15 @@ const applyAccount = Effect.fnUntraced(function* (
   if (deposit && item.repaymentType !== undefined && item.repaymentType !== null) {
     return yield* fail(`${path}.repaymentType: for loans; deposits use capitalization`);
   }
-  if (deposit && item.capitalization !== undefined) account.capitalization = item.capitalization;
+  if (deposit && item.capitalization !== undefined) {
+    account.capitalization = item.capitalization;
+  }
   if (item.payoffPeriod !== undefined) {
     const payoff = item.payoffPeriod ?? "";
     if (payoff === "") {
-      if (loan) return yield* fail(`${path}.payoffPeriod: loans are paid monthly (P1M)`);
+      if (loan) {
+        return yield* fail(`${path}.payoffPeriod: loans are paid monthly (P1M)`);
+      }
       account.payoffStep = 0;
       account.payoffInterval = null;
     } else if (payoff === "P1M" || payoff === "P3M" || payoff === "P1Y") {
@@ -502,7 +538,9 @@ const applyAccount = Effect.fnUntraced(function* (
   }
   if (account.payoffStep === null) {
     account.payoffStep = loan ? 1 : 0;
-    if (loan) account.payoffInterval = "month";
+    if (loan) {
+      account.payoffInterval = "month";
+    }
   }
   const missing = [
     ...(account.startDate === null ? ["openingDate"] : []),

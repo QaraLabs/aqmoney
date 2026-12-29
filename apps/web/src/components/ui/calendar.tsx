@@ -1,10 +1,11 @@
 import { dateFormat } from "#/lib/intl.ts";
-import * as React from "react";
+import { useEffect, useRef } from "react";
 import { cn } from "cn";
-import { DayPicker, getDefaultClassNames, type DayButton, type Locale } from "react-day-picker";
+import { DayPicker, getDefaultClassNames } from "react-day-picker";
+import type { DayButton, Locale } from "react-day-picker";
 
 import { Button, buttonVariants } from "#/components/ui/button.tsx";
-import { CaretLeftIcon, CaretRightIcon, CaretDownIcon } from "@phosphor-icons/react";
+import { IoChevronBack, IoChevronDown, IoChevronForward } from "react-icons/io5";
 
 function Calendar({
   className,
@@ -118,14 +119,14 @@ function Calendar({
         },
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === "left") {
-            return <CaretLeftIcon className={cn("size-4", className)} {...props} />;
+            return <IoChevronBack className={cn("size-4", className)} {...props} />;
           }
 
           if (orientation === "right") {
-            return <CaretRightIcon className={cn("size-4", className)} {...props} />;
+            return <IoChevronForward className={cn("size-4", className)} {...props} />;
           }
 
-          return <CaretDownIcon className={cn("size-4", className)} {...props} />;
+          return <IoChevronDown className={cn("size-4", className)} {...props} />;
         },
         DayButton: ({ ...props }) => <CalendarDayButton locale={locale} {...props} />,
         WeekNumber: ({ children, ...props }) => {
@@ -153,9 +154,11 @@ function CalendarDayButton({
 }: React.ComponentProps<typeof DayButton> & { locale?: Partial<Locale> }) {
   const defaultClassNames = getDefaultClassNames();
 
-  const ref = React.useRef<HTMLButtonElement>(null);
-  React.useEffect(() => {
-    if (modifiers.focused) ref.current?.focus();
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (modifiers.focused) {
+      ref.current?.focus();
+    }
   }, [modifiers.focused]);
 
   return (

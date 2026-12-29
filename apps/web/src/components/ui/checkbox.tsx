@@ -1,6 +1,6 @@
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 import { cn } from "cn";
-import { CheckIcon, MinusIcon } from "@phosphor-icons/react";
+import { IoCheckmark, IoRemove } from "react-icons/io5";
 
 function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
   return (
@@ -16,7 +16,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
         data-slot="checkbox-indicator"
         className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
       >
-        <CheckIcon />
+        <IoCheckmark />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );
@@ -41,9 +41,31 @@ function CheckboxMark({
       )}
       {...props}
     >
-      {state === "on" ? <CheckIcon /> : state === "mixed" ? <MinusIcon /> : null}
+      {state === "on" ? <IoCheckmark /> : state === "mixed" ? <IoRemove /> : null}
     </span>
   );
 }
 
-export { Checkbox, CheckboxMark };
+// A checkbox laid over a list row's icon chip, the same disc: nothing of it shows until the pointer
+// or the keyboard is on it, when a hollow disc says it can be ticked. Ticked, it covers the chip.
+// The row hides the chip's glyph while the hollow disc is on it (transaction-list.tsx).
+function ChipCheckbox({ className, ...props }: Omit<CheckboxPrimitive.Root.Props, "children">) {
+  return (
+    <CheckboxPrimitive.Root
+      data-slot="chip-checkbox"
+      className={cn(
+        "group/tick flex size-chip shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-checked:bg-brand",
+        className,
+      )}
+      {...props}
+    >
+      <span className="flex size-6 items-center justify-center rounded-full bg-surface opacity-0 group-hover/tick:opacity-100 group-focus-visible/tick:opacity-100 group-data-checked/tick:bg-brand-foreground group-data-checked/tick:text-brand group-data-checked/tick:opacity-100 [&_path]:stroke-[56px] [&_svg]:size-4">
+        <CheckboxPrimitive.Indicator>
+          <IoCheckmark />
+        </CheckboxPrimitive.Indicator>
+      </span>
+    </CheckboxPrimitive.Root>
+  );
+}
+
+export { Checkbox, CheckboxMark, ChipCheckbox };

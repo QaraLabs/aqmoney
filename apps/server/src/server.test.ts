@@ -77,7 +77,7 @@ it.layer(layerServer)("server", (it) => {
       assert.lengthOf(sync.country, 248);
       // The first ZenMoney user, with the debt account and the starter categories.
       assert.deepStrictEqual(sync.user, [
-        { id: 1000001, email: "dana@example.com", currency: 643 },
+        { id: 1_000_001, email: "dana@example.com", currency: 643 },
       ]);
       assert.deepStrictEqual(sync.account, [{ type: "debt", instrument: 643, balance: 0 }]);
       assert.lengthOf(sync.tag, 21);

@@ -1,4 +1,4 @@
-import { EyeIcon, EyeSlashIcon, KeyIcon } from "@phosphor-icons/react";
+import { IoEye, IoEyeOff, IoKey } from "react-icons/io5";
 import { useState } from "react";
 
 import {
@@ -18,7 +18,7 @@ export function ZenMoneyTokenInput(
   return (
     <InputGroup>
       <InputGroupAddon>
-        <KeyIcon />
+        <IoKey />
       </InputGroupAddon>
       <InputGroupInput
         type={shown ? "text" : "password"}
@@ -35,7 +35,7 @@ export function ZenMoneyTokenInput(
           aria-pressed={shown}
           onClick={() => setShown((value) => !value)}
         >
-          {shown ? <EyeSlashIcon /> : <EyeIcon />}
+          {shown ? <IoEyeOff /> : <IoEye />}
         </InputGroupButton>
       </InputGroupAddon>
     </InputGroup>

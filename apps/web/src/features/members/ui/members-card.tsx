@@ -1,4 +1,4 @@
-import { KeyIcon, TrashIcon, UserPlusIcon } from "@phosphor-icons/react";
+import { IoKey, IoPersonAdd, IoTrash } from "react-icons/io5";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 
@@ -36,7 +36,9 @@ export function MembersCard() {
   const [adding, setAdding] = useState(false);
   const [password, setPassword] = useState<Member>();
   const [removing, setRemoving] = useState<Member>();
-  if (!members.data) return null;
+  if (!members.data) {
+    return null;
+  }
   const { user, members: list } = members.data;
   const main = list.find((member) => member.id === user)?.main ?? false;
   return (
@@ -44,7 +46,7 @@ export function MembersCard() {
       <CardHeader>
         <CardTitle>{m.settings_members()}</CardTitle>
       </CardHeader>
-      <div className="flex flex-col px-3 max-sm:px-1">
+      <div className="list-bleed flex flex-col">
         {list.map((member) => (
           <Row key={member.id}>
             <RowContent>
@@ -62,7 +64,7 @@ export function MembersCard() {
                     aria-label={m.members_password_title({ name: member.name })}
                     onClick={() => setPassword(member)}
                   >
-                    <KeyIcon />
+                    <IoKey />
                   </Button>
                   <Button
                     variant="ghost"
@@ -70,7 +72,7 @@ export function MembersCard() {
                     aria-label={m.members_remove_title({ name: member.name })}
                     onClick={() => setRemoving(member)}
                   >
-                    <TrashIcon />
+                    <IoTrash />
                   </Button>
                 </>
               )}
@@ -84,7 +86,7 @@ export function MembersCard() {
         </p>
         {main && (
           <Button variant="secondary" className="self-start" onClick={() => setAdding(true)}>
-            <UserPlusIcon data-icon="inline-start" />
+            <IoPersonAdd data-icon="inline-start" />
             {m.members_add()}
           </Button>
         )}
@@ -98,13 +100,15 @@ export function MembersCard() {
 
 export function ZenMoneyMembersCard() {
   const { data: users } = useUsers();
-  if (!users || users.length < 2) return null;
+  if (!users || users.length < 2) {
+    return null;
+  }
   return (
     <Card>
       <CardHeader>
         <CardTitle>{m.settings_members()}</CardTitle>
       </CardHeader>
-      <div className="flex flex-col px-3 max-sm:px-1">
+      <div className="list-bleed flex flex-col">
         {users.map((user, index) => (
           <Row key={user.id}>
             <RowContent>
@@ -278,7 +282,7 @@ function PasswordDialog({ member, onClose }: { member: Member; onClose: () => vo
   );
 }
 
-const DISPOSALS = ["general", "main", "archive"] as const satisfies readonly MemberAccounts[];
+const DISPOSALS = ["general", "main", "archive"] as const satisfies ReadonlyArray<MemberAccounts>;
 
 /** Asks what becomes of the member's personal accounts, which the removal must settle. */
 function RemoveDialog({ member, onClose }: { member: Member; onClose: () => void }) {

@@ -1,11 +1,5 @@
-import {
-  defineAppHotkeys,
-  useAppHotkeys,
-  useFormatForDisplay,
-  type Hotkey,
-  type HotkeyChord,
-  type HotkeyPlatform,
-} from "@tanstack/react-hotkeys";
+import { defineAppHotkeys, useAppHotkeys, useFormatForDisplay } from "@tanstack/react-hotkeys";
+import type { Hotkey, HotkeyChord, HotkeyPlatform } from "@tanstack/react-hotkeys";
 
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
@@ -68,7 +62,7 @@ export const shortcuts = defineAppHotkeys({
   selectRange: chord("Shift+X"),
   previousMonth: chord("ArrowLeft"),
   nextMonth: chord("ArrowRight"),
-  // toggles Breakdown and the budget between expenses and income
+  // toggles Breakdown between expenses and income
   switchKind: chord("T"),
 });
 
@@ -112,10 +106,17 @@ export function shortcutCaps(
   shortcut: HotkeyChord,
   format: ReturnType<typeof useFormatForDisplay>,
   platform?: HotkeyPlatform,
-): string[] {
+): Array<string> {
   const parts = format(shortcut, { parts: true, platform });
   const mac = format("Mod+K", { parts: true, platform })[0] === "⌘";
   return mac ? parts : parts.map((part) => (part === "↵" ? "Enter" : part));
+}
+
+/** Whether this device has keys to press and room to name them. */
+export function useShortcutsShown(): boolean {
+  const touch = useTouchPrimary();
+  const wide = useMediaQuery("(min-width: 640px)");
+  return wide && !touch;
 }
 
 /**
@@ -123,16 +124,15 @@ export function shortcutCaps(
  * phone, a tablet without a keyboard), where there is no key to press, and none in the phone
  * layout (below `sm`) whatever the device: there the caps only take room from labels.
  */
-export function useShortcutCaps(): (shortcut: Shortcut) => string[] | undefined {
+export function useShortcutCaps(): (shortcut: Shortcut) => Array<string> | undefined {
   const format = useFormatForDisplay();
   const effective = useAppHotkeys();
-  const touch = useTouchPrimary();
-  const phone = !useMediaQuery("(min-width: 640px)");
+  const shown = useShortcutsShown();
   return (shortcut) => {
     const assigned = effective?.[shortcut.id];
     // an unassigned shortcut has no key to show
     const hotkey = assigned ? assigned.hotkey : shortcut.hotkey;
     // a string is one press: the recorder never records a sequence
-    return touch || phone || typeof hotkey !== "string" ? undefined : shortcutCaps(hotkey, format);
+    return !shown || typeof hotkey !== "string" ? undefined : shortcutCaps(hotkey, format);
   };
 }

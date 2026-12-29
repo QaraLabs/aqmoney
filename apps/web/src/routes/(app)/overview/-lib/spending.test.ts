@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
+import { monthBreakdown } from "#/lib/breakdown.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
 import { money } from "#/lib/money.ts";
 import { monthSchema } from "#/lib/month.ts";
 import { transactionOf } from "#/lib/schedule.ts";
@@ -43,10 +44,11 @@ describe("spending by day", () => {
   it("stops at the day given and never goes down without a refund", () => {
     const days = spendingByDay(transactions, OCT, ctx, "2026-10-10");
     expect(days).toHaveLength(10);
-    for (let i = 1; i < days.length; i++)
+    for (let i = 1; i < days.length; i++) {
       expect(days[i]?.total.units).toBe(
         (days[i - 1]?.total.units ?? 0) + (days[i]?.spent.units ?? 0),
       );
+    }
   });
 });
 
@@ -65,12 +67,16 @@ describe("average spending", () => {
 
 describe("planned by day", () => {
   const spent = spendingByDay(transactions, NOV, ctx, "2026-11-18").at(-1)?.total;
-  if (!spent) throw new Error("no spending");
+  if (!spent) {
+    throw new Error("no spending");
+  }
 
   it("runs from today to the month's end on top of what was spent", () => {
     const days = plannedByDay([], NOV, ctx, "2026-11-18", spent, []);
     expect(days.map((p) => p.day)).toEqual([18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
-    for (const p of days) expect(p.total.units).toBe(spent.units);
+    for (const p of days) {
+      expect(p.total.units).toBe(spent.units);
+    }
   });
 
   it("adds a coming month's planned payments on their days, and not a processed one", () => {
@@ -94,7 +100,9 @@ describe("planned by day", () => {
           marker.income === 0,
       ),
     );
-    if (!gym || !cloud || !rent) throw new Error("missing expense plans");
+    if (!gym || !cloud || !rent) {
+      throw new Error("missing expense plans");
+    }
     const days = plannedByDay([gym, cloud], DEC, ctx, "2026-12-10", spent, [
       transactionOf(cloud, "2026-12-15"),
       transactionOf(rent, "2026-12-16"),
@@ -115,7 +123,9 @@ describe("planned by day", () => {
 
   it("reserves scheduled credit repayments once when enabled", () => {
     const [marker] = markers;
-    if (!marker) throw new Error("missing reminder marker");
+    if (!marker) {
+      throw new Error("missing reminder marker");
+    }
     const base = ctx.rates.base;
     const repayment = {
       ...marker,
@@ -126,12 +136,12 @@ describe("planned by day", () => {
       outcomeAccount: demoIds.account.card,
       incomeInstrument: base,
       outcomeInstrument: base,
-      income: 55000,
-      outcome: 55000,
+      income: 55_000,
+      outcome: 55_000,
     };
     const today = "2026-12-18";
     const zero = money(0, base);
-    const amount = money(55000, base);
+    const amount = money(55_000, base);
     expect(plannedByDay([repayment], DEC, ctx, today, zero, [], [], true)[0]?.expenses).toEqual(
       amount,
     );
@@ -146,7 +156,9 @@ describe("planned by day", () => {
   it("spreads the budget left after recorded and future expenses in the same category", () => {
     const marker = markers.find((m) => m.date === "2026-12-02" && m.tag?.[0] && m.outcome > 0);
     const tag = marker?.tag?.[0];
-    if (!marker || !tag) throw new Error("missing expense plan");
+    if (!marker || !tag) {
+      throw new Error("missing expense plan");
+    }
     const zero = money(0, ctx.rates.base);
     const actual = { ...transactionOf(marker, "2026-12-08"), reminderMarker: null };
     const future = { ...transactionOf(marker, "2026-12-20"), reminderMarker: null };
@@ -154,7 +166,7 @@ describe("planned by day", () => {
     const known = plannedByDay([marker], DEC, ctx, "2026-12-10", actualTotal, [actual, future]);
     const limit = {
       ...zero,
-      units: (known.at(-1)?.total.units ?? 0) + money(10000, ctx.rates.base).units,
+      units: (known.at(-1)?.total.units ?? 0) + money(10_000, ctx.rates.base).units,
     };
     const budget = buildBudget({ month: DEC, tag, outcome: limit }, { user: actual.user });
     const forecast = plannedByDay(

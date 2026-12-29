@@ -5,6 +5,7 @@ import { compareSearch } from "#/lib/compare.ts";
 import { documentTitle } from "#/lib/document-title.ts";
 import { formatDate, formatMonth } from "#/lib/format-date.ts";
 import { currentMonth, monthSchema } from "#/lib/month.ts";
+import { optionalParam } from "#/lib/search-param.ts";
 import { reportFiltersSchema } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 import { getLocale } from "#/shared/i18n/runtime.js";
@@ -16,17 +17,17 @@ import { OverviewPage } from "./-components/overview-page.tsx";
 export const Route = createFileRoute("/(app)/overview/")({
   validateSearch: z.object({
     ...reportFiltersSchema,
-    month: z.catch(z.optional(monthSchema), undefined),
+    month: optionalParam(monthSchema),
     // what the month is compared with; without it, nothing (`#/lib/compare.ts`)
     compare: compareSearch,
     // a day picked on the spending chart: the list shows its transactions
-    day: z.catch(z.optional(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))), undefined),
+    day: optionalParam(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))),
     // the last day of a range dragged on the chart; `day` is its first
-    to: z.catch(z.optional(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))), undefined),
+    to: optionalParam(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))),
     // Overlay lines are independent of category filters.
-    series: z.catch(z.optional(z.array(z.string())), undefined),
+    series: optionalParam(z.array(z.string())),
     // a transaction from the list, open in the editor over the Overview
-    open: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+    open: optionalParam(z.string().check(z.minLength(1))),
   }),
   head: ({ match: { search } }) => ({
     meta: [

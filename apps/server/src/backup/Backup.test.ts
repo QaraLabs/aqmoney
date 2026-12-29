@@ -5,6 +5,8 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 import { layerServer, post, signUp, space, zenmoneyAccount } from "../zenmoney/testing.ts";
 
+import * as Schema from "effect/Schema";
+
 const layer = layerServer(() => new Response(JSON.stringify(zenmoneyAccount)));
 
 /** A backup of the made-up account, as a file. */
@@ -30,10 +32,35 @@ const get = (token: string | undefined) =>
 const fullSync = (token: string) =>
   HttpClientRequest.post("/v8/diff/").pipe(
     HttpClientRequest.bearerToken(token),
-    HttpClientRequest.bodyJsonUnsafe({ currentClientTimestamp: 1800000000, serverTimestamp: 0 }),
+    HttpClientRequest.bodyJsonUnsafe({ currentClientTimestamp: 1_800_000_000, serverTimestamp: 0 }),
     HttpClient.execute,
     Effect.flatMap((response) => response.json),
   );
+
+const decodeBackup = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    format: Schema.String,
+    version: Schema.Number,
+    exportedAt: Schema.String,
+    entities: Schema.Record(
+      Schema.String,
+      Schema.Array(
+        Schema.Struct({
+          title: Schema.optional(Schema.NullOr(Schema.String)),
+          balance: Schema.optional(Schema.NullOr(Schema.Number)),
+        }),
+      ),
+    ),
+  }),
+);
+const decodeSync = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    user: Schema.Array(Schema.Struct({ id: Schema.Number })),
+    account: Schema.Array(
+      Schema.Struct({ title: Schema.String, instrument: Schema.Number, balance: Schema.Number }),
+    ),
+  }),
+);
 
 it.effect("exports the account as a backup file", () =>
   Effect.gen(function* () {
@@ -44,12 +71,7 @@ it.effect("exports the account as a backup file", () =>
     assert.strictEqual(response.status, 200);
     assert.include(response.headers["content-type"] ?? "", "application/json");
     assert.include(response.headers["content-disposition"] ?? "", "attachment");
-    const backup = (yield* response.json) as {
-      format: string;
-      version: number;
-      exportedAt: string;
-      entities: Record<string, ReadonlyArray<{ title?: string; balance?: number }>>;
-    };
+    const backup = yield* decodeBackup(yield* response.json);
     assert.strictEqual(backup.format, "aqmoney-backup");
     assert.strictEqual(backup.version, 1);
     assert.strictEqual(backup.exportedAt, "2027-01-15T08:00:00.000Z");
@@ -106,10 +128,7 @@ it.effect("restores a backup into a new account, once", () =>
       },
     });
 
-    const sync = (yield* fullSync(token)) as {
-      user: ReadonlyArray<{ id: number }>;
-      account: ReadonlyArray<{ title: string; instrument: number; balance: number }>;
-    };
+    const sync = yield* decodeSync(yield* fullSync(token));
     assert.deepStrictEqual(
       sync.account
         .map(({ title, instrument, balance }) => ({ title, instrument, balance }))

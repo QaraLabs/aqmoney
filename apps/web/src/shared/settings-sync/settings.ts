@@ -20,13 +20,14 @@ import {
   transactionAccount,
   transactionColumns,
   transactionsView,
-  type PersistedAtom,
 } from "#/lib/device-preferences.ts";
+import type { PersistedAtom } from "#/lib/device-preferences.ts";
 import { changeLocale, localeAtom } from "#/lib/locale.ts";
 import { changeTheme, storedTheme, themeAtom, themePreferences } from "#/lib/theme.ts";
 import { cookieName, isLocale } from "#/shared/i18n/runtime.js";
 
-import { syncItems, type Base, type PreferencesApi, type SyncItem } from "./sync.ts";
+import { syncItems } from "./sync.ts";
+import type { Base, PreferencesApi, SyncItem } from "./sync.ts";
 
 const unsubscribeOf = (subscription: { unsubscribe(): void }) => () => subscription.unsubscribe();
 
@@ -39,20 +40,28 @@ const stored = (key: string, preference: PersistedAtom): SyncItem => ({
 
 const theme: SyncItem = {
   key: "theme",
-  fallback: "system",
-  read: storedTheme,
+  fallback: JSON.stringify("system"),
+  read: () => {
+    const preference = storedTheme();
+    return preference && JSON.stringify(preference);
+  },
   adopt: (value) => {
     const preference = themePreferences.find((p) => p === value);
-    if (preference) changeTheme(preference);
+    if (preference) {
+      changeTheme(preference);
+    }
   },
   watch: (changed) => unsubscribeOf(themeAtom.subscribe(changed)),
 };
 
 const locale: SyncItem = {
   key: "locale",
-  read: () => (document.cookie.includes(`${cookieName}=`) ? localeAtom.get() : undefined),
+  read: () =>
+    document.cookie.includes(`${cookieName}=`) ? JSON.stringify(localeAtom.get()) : undefined,
   adopt: (value) => {
-    if (isLocale(value)) changeLocale(value);
+    if (isLocale(value)) {
+      changeLocale(value);
+    }
   },
   watch: (changed) => unsubscribeOf(localeAtom.subscribe(changed)),
 };
@@ -60,7 +69,7 @@ const locale: SyncItem = {
 export const SETTING_GROUPS = ["appearance", "entry", "accounts", "layout"] as const;
 export type SettingGroup = (typeof SETTING_GROUPS)[number];
 
-const groups: Record<SettingGroup, readonly SyncItem[]> = {
+const groups: Record<SettingGroup, ReadonlyArray<SyncItem>> = {
   appearance: [
     theme,
     locale,
@@ -145,7 +154,9 @@ export function deviceSettingsSync(): SettingsSync {
       ];
       return () => {
         clearTimeout(timer);
-        for (const stop of stops) stop();
+        for (const stop of stops) {
+          stop();
+        }
       };
     },
     reset: () => {

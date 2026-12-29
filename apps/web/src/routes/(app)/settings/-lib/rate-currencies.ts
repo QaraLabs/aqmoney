@@ -10,11 +10,15 @@ export function rateCurrencies(
     instruments,
     accountsById,
   }: Pick<Ledger, "currency" | "instruments" | "accountsById">,
-  transactions: readonly Pick<Transaction, "incomeInstrument" | "outcomeInstrument">[],
+  transactions: ReadonlyArray<Pick<Transaction, "incomeInstrument" | "outcomeInstrument">>,
 ) {
   const used = new Set<number>();
-  for (const a of accountsById.values()) used.add(a.instrument);
-  for (const t of transactions) used.add(t.incomeInstrument).add(t.outcomeInstrument);
+  for (const a of accountsById.values()) {
+    used.add(a.instrument);
+  }
+  for (const t of transactions) {
+    used.add(t.incomeInstrument).add(t.outcomeInstrument);
+  }
 
   const available = [...instruments.values()].filter((i) => i.id !== currency);
   const common = COMMON.flatMap((code) => available.filter((i) => i.shortTitle === code));

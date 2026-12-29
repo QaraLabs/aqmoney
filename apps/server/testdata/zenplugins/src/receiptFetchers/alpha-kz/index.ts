@@ -9,9 +9,9 @@ export async function fetchReceipt({ code, isInBackground }: Options): Promise<u
   if (!isInBackground || code.format !== "qr") {
     throw new Error("a receipt is fetched in the background, from a QR code");
   }
-  if (ZenMoney.manifest.id !== "alpha-kz") throw new Error("the manifest is the fetcher's own");
-  if (code.value.includes("missing")) return { status: "notFound" };
-  if (code.value.includes("later")) return { status: "pending" };
+  if (ZenMoney.manifest.id !== "alpha-kz") {throw new Error("the manifest is the fetcher's own");}
+  if (code.value.includes("missing")) {return { status: "notFound" };}
+  if (code.value.includes("later")) {return { status: "pending" };}
   // As the wofd-kz fetcher answers, with made-up values.
   return {
     status: "found",

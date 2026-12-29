@@ -1,4 +1,4 @@
-import { ArrowsClockwiseIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { IoAlertCircle, IoSync } from "react-icons/io5";
 import { useState } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
@@ -19,7 +19,7 @@ export function SyncButton({
   size = "icon-lg",
 }: {
   side?: "right" | "top";
-  size?: "icon" | "icon-lg" | "icon-sm";
+  size?: "icon" | "icon-lg";
 }) {
   const { status, label, warning } = useSyncLabel();
   const syncNow = useSyncNow();
@@ -45,9 +45,9 @@ export function SyncButton({
           {status.syncing ? (
             <Spinner aria-hidden />
           ) : status.error ? (
-            <WarningCircleIcon className="text-negative" />
+            <IoAlertCircle className="text-negative" />
           ) : (
-            <ArrowsClockwiseIcon />
+            <IoSync />
           )}
           {review && (
             <span

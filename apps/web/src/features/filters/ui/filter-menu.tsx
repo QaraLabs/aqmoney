@@ -1,4 +1,4 @@
-import { CaretLeftIcon, CaretRightIcon, FunnelSimpleIcon } from "@phosphor-icons/react";
+import { IoChevronBack, IoChevronForward, IoFunnel } from "react-icons/io5";
 import { useAppHotkeys, useFormatForAria, useHotkey } from "@tanstack/react-hotkeys";
 import { useSelector } from "@tanstack/react-store";
 import { Fragment, useRef, useState } from "react";
@@ -49,15 +49,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import { m } from "#/shared/i18n/messages.js";
 
 import { fieldInfo } from "../lib/fields.ts";
-import { matchingRows, type ValueRow } from "../lib/filter-values.ts";
-import {
-  EXCLUDE_KEYS,
-  FLAG_FIELDS,
-  isExcludable,
-  VALUE_FIELDS,
-  type Filters,
-  type ValueField,
-} from "../lib/use-filters.ts";
+import { matchingRows } from "../lib/filter-values.ts";
+import type { ValueRow } from "../lib/filter-values.ts";
+import { EXCLUDE_KEYS, FLAG_FIELDS, isExcludable, VALUE_FIELDS } from "../lib/use-filters.ts";
+import type { Filters, ValueField } from "../lib/use-filters.ts";
 import { hasArchived, pressed, valueRows } from "../lib/value-rows.ts";
 
 // The filter menu (DESIGN.md, Filter menu), the same on every screen that can be narrowed: Filter,
@@ -113,10 +108,10 @@ export function FilterMenu({ filters, ledger }: MenuProps) {
         {count}
       </span>
     ) : (
-      <FunnelSimpleIcon />
+      <IoFunnel />
     );
   const [query, setQuery] = useState("");
-  if (phone)
+  if (phone) {
     return (
       <>
         <Button
@@ -153,13 +148,16 @@ export function FilterMenu({ filters, ledger }: MenuProps) {
         </Sheet>
       </>
     );
+  }
 
   return (
     <DropdownMenuFilter filter={null} value={query} onValueChange={setQuery}>
       <DropdownMenu
         open={open}
         onOpenChange={(next) => {
-          if (!next) setQuery("");
+          if (!next) {
+            setQuery("");
+          }
           setOpen(next);
         }}
       >
@@ -172,7 +170,7 @@ export function FilterMenu({ filters, ledger }: MenuProps) {
             <ShortcutKeys keys={caps(shortcuts.filter)} />
           </TooltipContent>
         </Tooltip>
-        <DropdownMenuContent align="end" finalFocus={trigger} className="w-66">
+        <DropdownMenuContent align="start" finalFocus={trigger} className="w-66">
           <DropdownMenuInput aria-label={m.tx_filter_by()} placeholder={m.tx_filter_by()} />
           {open && <DesktopFields filters={filters} ledger={ledger} query={query} />}
         </DropdownMenuContent>
@@ -243,7 +241,7 @@ function DesktopValues({
   ledger,
   rows,
   exclude,
-}: MenuProps & { field: ValueField; rows: readonly ValueRow[]; exclude: boolean }) {
+}: MenuProps & { field: ValueField; rows: ReadonlyArray<ValueRow>; exclude: boolean }) {
   return rows.map((row) => (
     <DropdownMenuCheckboxItem
       key={row.value}
@@ -271,10 +269,13 @@ function ValuesSubmenu({ field, filters, ledger }: MenuProps & { field: ValueFie
       <DropdownMenuSub
         open={open}
         onOpenChange={(next) => {
-          if (next) filters.open(field);
-          else {
+          if (next) {
+            filters.open(field);
+          } else {
             setQuery("");
-            if (open) filters.open();
+            if (open) {
+              filters.open();
+            }
           }
         }}
       >
@@ -392,7 +393,9 @@ function FilterPanel({
         className="min-h-0"
         onKeyDown={(event) => {
           // an empty search steps back to the fields, as a command menu's pages do
-          if (event.key !== "Backspace" || field === null || query !== "") return;
+          if (event.key !== "Backspace" || field === null || query !== "") {
+            return;
+          }
           event.preventDefault();
           filters.open();
         }}
@@ -405,7 +408,7 @@ function FilterPanel({
               aria-label={m.tx_filter_back()}
               onClick={() => filters.open()}
             >
-              <CaretLeftIcon />
+              <IoChevronBack />
             </Button>
             <span className="type-label text-foreground">{name}</span>
             {hasArchived(field, ledger) && (
@@ -480,7 +483,7 @@ function FieldValues({
   none,
   valueItem,
 }: {
-  rows: readonly ValueRow[];
+  rows: ReadonlyArray<ValueRow>;
   none: React.ReactNode;
   valueItem: (row: ValueRow) => React.ReactNode;
 }) {
@@ -497,10 +500,10 @@ function fieldCount(values: Filters["values"], field: ValueField) {
 function matchingFields(
   fields: Filters["fields"],
   query: string,
-  rowsOf: (field: ValueField) => readonly ValueRow[],
+  rowsOf: (field: ValueField) => ReadonlyArray<ValueRow>,
 ) {
   const text = fold(query.trim());
-  const named = <F extends (typeof fields)[number]>(all: readonly F[]) =>
+  const named = <F extends (typeof fields)[number]>(all: ReadonlyArray<F>) =>
     all.filter((f) => fields.includes(f) && fold(fieldInfo[f].label()).includes(text));
   const valueFields = named(VALUE_FIELDS);
   const flags = named(FLAG_FIELDS);
@@ -523,12 +526,14 @@ function FieldList({
   filters: Filters;
   query: string;
   none: React.ReactNode;
-  rowsOf: (field: ValueField) => readonly ValueRow[];
+  rowsOf: (field: ValueField) => ReadonlyArray<ValueRow>;
   valueItem: (field: ValueField, row: ValueRow) => React.ReactNode;
 }) {
   const { fields, values, change } = filters;
   const { valueFields, flags, found } = matchingFields(fields, query, rowsOf);
-  if (valueFields.length + flags.length + found.length === 0) return none;
+  if (valueFields.length + flags.length + found.length === 0) {
+    return none;
+  }
   return (
     <>
       {valueFields.length > 0 && (
@@ -543,7 +548,7 @@ function FieldList({
                 <span className="ml-auto text-muted-foreground tabular-nums">{on || null}</span>
                 {/* the shortcut slot: it stands in for the row's own tick */}
                 <CommandShortcut className="ml-0">
-                  <CaretRightIcon />
+                  <IoChevronForward />
                 </CommandShortcut>
               </CommandItem>
             );
@@ -631,7 +636,9 @@ function ValueGlyph({
   }
   if (field === "categories") {
     const tag = ledger.tagsById.get(value);
-    if (!tag) return null;
+    if (!tag) {
+      return null;
+    }
     // the runtime value: the category's colour
     const paint: React.CSSProperties & { "--chip": string } = {
       "--chip": categoryColor(tag, ledger.tagsById),

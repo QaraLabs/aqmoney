@@ -1,10 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowCounterClockwiseIcon,
-  CopyIcon,
-  FunnelSimpleIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
+import { IoArrowUndo, IoCopy, IoFunnel, IoTrash } from "react-icons/io5";
 import type { ReactNode } from "react";
 
 import {
@@ -19,7 +14,8 @@ import { toast } from "#/components/ui/toast.tsx";
 import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { filtersOf, onlyFilter } from "#/lib/transaction-filters.ts";
-import { useRestoreTransaction, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { useRestoreTransaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // A transaction row's right-click menu, in every list of them: restore it when it is deleted,
@@ -44,7 +40,7 @@ export function RowMenu({
         {t.deleted && (
           <ContextMenuItem
             onClick={() =>
-              restore.mutateAsync(t).catch(() =>
+              void restore.mutateAsync(t).catch(() =>
                 toast.add({
                   title: m.tx_restore_failed(),
                   description: m.editor_undone(),
@@ -53,7 +49,7 @@ export function RowMenu({
               )
             }
           >
-            <ArrowCounterClockwiseIcon />
+            <IoArrowUndo />
             {m.tx_restore()}
           </ContextMenuItem>
         )}
@@ -69,7 +65,7 @@ export function RowMenu({
             />
           }
         >
-          <CopyIcon />
+          <IoCopy />
           {m.editor_duplicate()}
         </ContextMenuItem>
         <ContextMenuSeparator />
@@ -89,7 +85,7 @@ export function RowMenu({
                 />
               }
             >
-              <FunnelSimpleIcon />
+              <IoFunnel />
               {filter.label}
             </ContextMenuItem>
           ))}
@@ -98,7 +94,7 @@ export function RowMenu({
           <>
             <ContextMenuSeparator />
             <ContextMenuItem variant="destructive" onClick={() => deleteWithUndo([t])}>
-              <TrashIcon />
+              <IoTrash />
               {m.editor_delete()}
             </ContextMenuItem>
           </>

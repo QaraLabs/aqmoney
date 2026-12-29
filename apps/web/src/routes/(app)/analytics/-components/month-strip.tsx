@@ -18,8 +18,10 @@ import {
 import { Amount } from "#/components/money/amount.tsx";
 import type { StripMonth } from "#/lib/breakdown.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits, type CurrencyInfo } from "#/lib/money.ts";
-import { monthSchema, type Month, type PeriodUnit } from "#/lib/month.ts";
+import { fromUnits } from "#/lib/money.ts";
+import type { CurrencyInfo } from "#/lib/money.ts";
+import { monthSchema } from "#/lib/month.ts";
+import type { Month, PeriodUnit } from "#/lib/month.ts";
 import { unitName, unitTick } from "#/lib/period-label.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -35,7 +37,7 @@ export function MonthStrip({
   currency,
   onPick,
 }: {
-  strip: readonly StripMonth[];
+  strip: ReadonlyArray<StripMonth>;
   unit: PeriodUnit;
   selected: Month;
   tone: "income" | "plain";

@@ -51,9 +51,13 @@ export class Authentication extends Context.Service<
  */
 const bearerToken = (headers: Headers.Headers): string | undefined => {
   const header = headers["authorization"];
-  if (header === undefined || header === "") return undefined;
+  if (header === undefined || header === "") {
+    return undefined;
+  }
   const space = header.indexOf(" ");
-  if (space < 0 || header.slice(0, space).toLowerCase() !== "bearer") return "";
+  if (space < 0 || header.slice(0, space).toLowerCase() !== "bearer") {
+    return "";
+  }
   return header.slice(space + 1).trim();
 };
 
@@ -65,11 +69,17 @@ const make = Effect.gen(function* () {
   return Authentication.of({
     authenticate: Effect.fn("Authentication.authenticate")(function* (headers: Headers.Headers) {
       const token = bearerToken(headers);
-      if (token === undefined) return yield* new Unauthorized({ invalidToken: false });
+      if (token === undefined) {
+        return yield* new Unauthorized({ invalidToken: false });
+      }
       const authUser = token === "" ? undefined : yield* auth.tokenUser(token);
-      if (authUser === undefined) return yield* new Unauthorized({ invalidToken: true });
+      if (authUser === undefined) {
+        return yield* new Unauthorized({ invalidToken: true });
+      }
       const caller = yield* users.ensure(authUser);
-      if (!(yield* limiter.allow(caller.user))) return yield* new TooManyRequests();
+      if (!(yield* limiter.allow(caller.user))) {
+        return yield* new TooManyRequests();
+      }
       return caller;
     }),
   });

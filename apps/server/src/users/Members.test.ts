@@ -13,8 +13,10 @@ import * as Mcp from "../mcp/Mcp.ts";
 import * as Sync from "../sync/Sync.ts";
 import { layerServer, password, signUp } from "../oauth/testing.ts";
 
-type Sent = Record<string, unknown>;
-type Answer = Record<string, ReadonlyArray<Record<string, unknown>>>;
+import type * as Json from "../json/Json.ts";
+
+type Sent = Json.Members;
+type Answer = Record<string, ReadonlyArray<Json.Members>>;
 
 const ids = {
   general: "00000000-0000-4000-8000-0000000000a1",
@@ -60,7 +62,7 @@ const diff = Effect.fnUntraced(function* (token: string, cursor: number, extra: 
 const byId = (answer: Answer, kind: string, id: string) =>
   answer[kind]?.find((item) => item["id"] === id);
 
-const account = (id: string, user: number, role: number | null, startBalance = 0): Sent => ({
+const account = (id: string, user: number, role: number | null, startBalance = 0) => ({
   id,
   user,
   role,
@@ -87,7 +89,7 @@ const transaction = (
   to: string,
   amount: number,
   words: string,
-): Sent => ({
+) => ({
   id,
   user,
   created: 1,
@@ -222,14 +224,14 @@ describe("shared access", () => {
         // A role copied from a ZenMoney account names a ZenMoney user, not one of ours.
         const imported = "00000000-0000-4000-8000-0000000000a4";
         const sync = yield* Sync.Sync;
-        yield* sync.push(mainId, { account: [account(imported, mainId, 424242, 7)] });
+        yield* sync.push(mainId, { account: [account(imported, mainId, 424_242, 7)] });
         yield* diff(anna, 0, {
-          account: [{ ...account(ids.general, mainId, 424242, 100), changed: yield* later }],
+          account: [{ ...account(ids.general, mainId, 424_242, 100), changed: yield* later }],
         });
         const seen = yield* diff(anna, 0);
         // Anna's write of a holder who is nobody is not taken; the account stays general.
         assert.deepInclude(byId(seen.body, "account", ids.general), { role: null, balance: 115 });
-        assert.deepInclude(byId(seen.body, "account", imported), { role: 424242, balance: 7 });
+        assert.deepInclude(byId(seen.body, "account", imported), { role: 424_242, balance: 7 });
       }),
     );
 

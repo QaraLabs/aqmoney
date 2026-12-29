@@ -18,7 +18,8 @@ import {
   paging,
   Text,
 } from "./arguments.ts";
-import { type Call, kinds } from "./Ledger.ts";
+import { kinds } from "./Ledger.ts";
+import type { Call } from "./Ledger.ts";
 import { merchantByName } from "./transactions.ts";
 import { byName, compare, normalize, rank, ranks, words } from "./text.ts";
 
@@ -115,13 +116,19 @@ export const upsertCategories = Effect.fnUntraced(function* (call: Call, args: u
     }
     const base = stored ?? { ...Entities.newTag, id, user: call.space };
     const title = item.name === undefined ? base.title : (item.name ?? "").trim();
-    if (title === "") return yield* fail(`${path}.name: must not be empty`);
+    if (title === "") {
+      return yield* fail(`${path}.name: must not be empty`);
+    }
     const parent = item.parentId === undefined ? base.parent : item.parentId;
-    if (parent === id) return yield* fail(`${path}.parentId: a category cannot be its own parent`);
+    if (parent === id) {
+      return yield* fail(`${path}.parentId: a category cannot be its own parent`);
+    }
     const showIncome = item.isIncome === undefined ? base.showIncome : (item.isIncome ?? false);
     const showOutcome = item.isExpense === undefined ? base.showOutcome : (item.isExpense ?? false);
     const icon = item.icon === undefined ? base.icon : item.icon === null ? null : item.icon.trim();
-    if (icon === "") return yield* fail(`${path}.icon: must not be empty`);
+    if (icon === "") {
+      return yield* fail(`${path}.icon: must not be empty`);
+    }
     const tag: Entities.Tag = {
       ...base,
       title,
@@ -155,7 +162,9 @@ export const upsertCategories = Effect.fnUntraced(function* (call: Call, args: u
   // and against the final tree: one a diff client left odd must not block unrelated writes.
   const parents = new Set([...after.values()].flatMap((tag) => tag.parent ?? []));
   for (const tag of new Set(written.map((tag) => after.get(tag.id) ?? tag))) {
-    if (tag.parent === null) continue;
+    if (tag.parent === null) {
+      continue;
+    }
     const parent = after.get(tag.parent);
     if (parent === undefined) {
       return yield* fail(`category ${tag.id}: unknown parent ${tag.parent}`);
@@ -188,12 +197,18 @@ const merchantArguments = decode(Schema.Struct({ id: absent(Text), name: absent(
 export const upsertMerchant = Effect.fnUntraced(function* (call: Call, args: unknown) {
   const input = yield* merchantArguments(args);
   const name = words(input.name ?? "").join(" ");
-  if (name === "") return yield* fail("name: must not be empty");
+  if (name === "") {
+    return yield* fail("name: must not be empty");
+  }
   const stored = input.id ? (yield* call.merchants).get(input.id) : undefined;
-  if (input.id && stored === undefined) return yield* fail(`id: unknown merchant ${input.id}`);
+  if (input.id && stored === undefined) {
+    return yield* fail(`id: unknown merchant ${input.id}`);
+  }
   const existing = yield* merchantByName(call, name);
   if (existing !== undefined && existing.id !== stored?.id) {
-    if (stored !== undefined) return yield* fail(`name: merchant ${existing.id} already has it`);
+    if (stored !== undefined) {
+      return yield* fail(`name: merchant ${existing.id} already has it`);
+    }
     return { status: "already_exists", merchant: { id: existing.id, name: existing.title } };
   }
   const base = stored ?? { ...Entities.newMerchant, id: randomUUID(), user: call.space };
@@ -217,9 +232,9 @@ export const deleteCategories = Effect.fnUntraced(function* (
     results.push({ id, status: live ? "deleted" : "already_deleted" });
   }
   yield* call.push({
-    deletion: results
-      .filter((result) => result.status === "deleted")
-      .map(({ id }) => ({ object: "tag", id })),
+    deletion: results.flatMap(({ id, status }) =>
+      status === "deleted" ? { object: "tag", id } : [],
+    ),
   });
   return results;
 });
@@ -280,7 +295,9 @@ interface MerchantHit {
 export const searchMerchants = Effect.fnUntraced(function* (call: Call, args: unknown) {
   const input = yield* searchArguments(args);
   const query = input.query ?? "";
-  if (normalize(query) === "") return yield* fail("query: required");
+  if (normalize(query) === "") {
+    return yield* fail("query: required");
+  }
   const page = yield* paging(input.limit, input.cursor);
   // countryCode narrows public brands only. There is no brand base here, and the user's own
   // merchants carry no country.
@@ -299,7 +316,9 @@ export const searchMerchants = Effect.fnUntraced(function* (call: Call, args: un
   // Payees that were typed and never saved as a merchant.
   const history = new Map<string, MerchantHit>();
   for (const transaction of yield* call.all(kinds.transaction)) {
-    if (transaction.deleted) continue;
+    if (transaction.deleted) {
+      continue;
+    }
     let hit = saved.get(transaction.merchant ?? "");
     const payee = normalize(transaction.payee ?? "");
     if (hit === undefined && payee !== "" && !names.has(payee)) {
@@ -312,13 +331,19 @@ export const searchMerchants = Effect.fnUntraced(function* (call: Call, args: un
       };
       history.set(payee, hit);
     }
-    if (hit === undefined) continue;
+    if (hit === undefined) {
+      continue;
+    }
     hit.transactionCount++;
-    if (hit.lastUsed === null || transaction.date > hit.lastUsed) hit.lastUsed = transaction.date;
+    if (hit.lastUsed === null || transaction.date > hit.lastUsed) {
+      hit.lastUsed = transaction.date;
+    }
   }
   const hits = [...saved.values(), ...history.values()]
-    .map((hit) => ({ hit, rank: rank(query, hit.name) }))
-    .filter(({ rank }) => rank < ranks.length)
+    .flatMap((hit) => {
+      const place = rank(query, hit.name);
+      return place < ranks.length ? { hit, rank: place } : [];
+    })
     .sort(
       (a, b) =>
         a.rank - b.rank ||
@@ -343,7 +368,9 @@ export const searchMerchants = Effect.fnUntraced(function* (call: Call, args: un
 export const searchFinancialInstitutions = Effect.fnUntraced(function* (call: Call, args: unknown) {
   const input = yield* searchArguments(args);
   const wanted = words(normalize(input.query ?? ""));
-  if (wanted.length === 0) return yield* fail("query: required");
+  if (wanted.length === 0) {
+    return yield* fail("query: required");
+  }
   const page = yield* paging(input.limit, input.cursor);
   const country = input.countryCode?.toUpperCase();
   const used = new Set([...(yield* call.accounts).values()].map((account) => account.company));

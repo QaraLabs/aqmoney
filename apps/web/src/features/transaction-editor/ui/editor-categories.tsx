@@ -1,11 +1,4 @@
-import {
-  CaretDownIcon,
-  CaretUpIcon,
-  CheckIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { IoAdd, IoCheckmark, IoChevronDown, IoChevronUp, IoClose, IoSearch } from "react-icons/io5";
 import { cn } from "cn";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 
@@ -28,7 +21,8 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { categoryColor } from "#/lib/category.ts";
 import { fold } from "#/lib/transaction-query.ts";
-import { buildTag, useSaveTag, type Tag } from "#/shared/api/zenmoney/tags.ts";
+import { buildTag, useSaveTag } from "#/shared/api/zenmoney/tags.ts";
+import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import type { CategoryOption } from "../lib/options.ts";
@@ -69,10 +63,10 @@ export function EditorCategories({
   onValueChange,
 }: {
   ledger: Ledger;
-  options: readonly CategoryOption[];
+  options: ReadonlyArray<CategoryOption>;
   /** Category ids, likeliest first. */
-  suggested: readonly string[];
-  value: readonly string[];
+  suggested: ReadonlyArray<string>;
+  value: ReadonlyArray<string>;
   /** Which side a newly created category belongs to. */
   side: "expense" | "income";
   /** Optional Expense / Refund (or Income / Refund) switch inside the category picker. */
@@ -81,7 +75,7 @@ export function EditorCategories({
   phone?: boolean;
   /** All was opened: the grid needs the room. */
   onBrowse?: () => void;
-  onValueChange: (value: string[]) => void;
+  onValueChange: (value: Array<string>) => void;
 }) {
   const byId = useMemo<OptionsById>(() => new Map(options.map((o) => [o.value, o])), [options]);
   const [browsing, setBrowsing] = useState(false);
@@ -92,7 +86,7 @@ export function EditorCategories({
     ...new Set([...suggested, ...options.filter((o) => o.parent === null).map((o) => o.value)]),
   ];
   // the order the row had when the pointer or the focus came to it
-  const [held, setHeld] = useState<readonly string[] | null>(null);
+  const [held, setHeld] = useState<ReadonlyArray<string> | null>(null);
   const pills = offeredCategories(
     (held ?? ranked).filter((id) => byId.has(id)),
     value.filter((id) => byId.has(id)),
@@ -103,15 +97,18 @@ export function EditorCategories({
     onValueChange(value.includes(id) ? value.filter((other) => other !== id) : [...value, id]);
   const browse = (open: boolean) => {
     setBrowsing(open);
-    if (open) onBrowse?.();
+    if (open) {
+      onBrowse?.();
+    }
   };
 
   // a chosen pill further along the phone's row is brought into view, as is one picked in All
   useEffect(() => {
-    if (phone && !browsing)
+    if (phone && !browsing) {
       row.current
         ?.querySelector("[aria-pressed=true]")
         ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
   }, [phone, browsing]);
 
   const size = phone ? "default" : "xs";
@@ -205,9 +202,11 @@ const tile = ({ chosen }: { chosen: boolean }) =>
     chosen ? "bg-selected text-foreground" : "text-muted-foreground",
   );
 
-function chunk<T>(items: readonly T[], size: number): T[][] {
-  const rows: T[][] = [];
-  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
+function chunk<T>(items: ReadonlyArray<T>, size: number): Array<Array<T>> {
+  const rows: Array<Array<T>> = [];
+  for (let i = 0; i < items.length; i += size) {
+    rows.push(items.slice(i, i + size));
+  }
   return rows;
 }
 
@@ -228,18 +227,20 @@ function CategoryBrowser({
 }: {
   id: string;
   ledger: Ledger;
-  options: readonly CategoryOption[];
+  options: ReadonlyArray<CategoryOption>;
   byId: OptionsById;
-  value: readonly string[];
+  value: ReadonlyArray<string>;
   side: "expense" | "income";
   refundSwitch?: RefundSwitchProps;
-  onValueChange: (value: string[]) => void;
+  onValueChange: (value: Array<string>) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState<string | null>(() => {
     const first = value.length > 0 ? byId.get(value[0]) : undefined;
-    if (!first) return null;
+    if (!first) {
+      return null;
+    }
     const parentId = first.parent ?? first.value;
     return options.some((o) => o.parent === parentId) ? parentId : null;
   });
@@ -251,9 +252,11 @@ function CategoryBrowser({
 
   const tops = useMemo(() => options.filter((o) => o.parent === null), [options]);
   const childrenMap = useMemo(() => {
-    const map = new Map<string, CategoryOption[]>();
+    const map = new Map<string, Array<CategoryOption>>();
     for (const o of options) {
-      if (o.parent === null) continue;
+      if (o.parent === null) {
+        continue;
+      }
       const list = map.get(o.parent) ?? [];
       list.push(o);
       map.set(o.parent, list);
@@ -263,7 +266,9 @@ function CategoryBrowser({
 
   const searching = query.trim() !== "";
   const matches = useMemo(() => {
-    if (!searching) return [];
+    if (!searching) {
+      return [];
+    }
     const needle = fold(query);
     return options.filter((o) => fold(o.label).includes(needle));
   }, [searching, query, options]);
@@ -287,7 +292,9 @@ function CategoryBrowser({
 
   const submitNew = () => {
     const trimmed = newTitle.trim();
-    if (!trimmed || !creating) return;
+    if (!trimmed || !creating) {
+      return;
+    }
     const created = buildTag(
       {
         title: trimmed,
@@ -335,7 +342,7 @@ function CategoryBrowser({
 
       <InputGroup variant="filled">
         <InputGroupAddon>
-          <MagnifyingGlassIcon />
+          <IoSearch />
         </InputGroupAddon>
         <InputGroupInput
           placeholder={m.editor_category_search()}
@@ -346,8 +353,11 @@ function CategoryBrowser({
           onKeyDown={(event) => {
             if (event.key === "Escape") {
               event.stopPropagation();
-              if (query) setQuery("");
-              else onClose();
+              if (query) {
+                setQuery("");
+              } else {
+                onClose();
+              }
             } else if (event.key === "Enter" && searching && matches[0]) {
               event.preventDefault();
               toggle(matches[0].value);
@@ -362,7 +372,7 @@ function CategoryBrowser({
               aria-label={m.combobox_clear()}
               onClick={() => setQuery("")}
             >
-              <XIcon />
+              <IoClose />
             </InputGroupButton>
           </InputGroupAddon>
         )}
@@ -394,7 +404,7 @@ function CategoryBrowser({
                     {option.label}
                     {tag?.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
                   </span>
-                  {chosen && <CheckIcon className="size-4 shrink-0 text-foreground" />}
+                  {chosen && <IoCheckmark className="size-4 shrink-0 text-foreground" />}
                 </button>
               );
             })
@@ -430,7 +440,7 @@ function CategoryBrowser({
                           }}
                         >
                           <IconChip>
-                            <PlusIcon />
+                            <IoAdd />
                           </IconChip>
                           <span className="w-full truncate">{m.editor_category_add()}</span>
                         </button>
@@ -468,9 +478,9 @@ function CategoryBrowser({
                               className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full border border-border bg-card text-muted-foreground"
                             >
                               {isExpanded ? (
-                                <CaretUpIcon className="size-2.5" weight="bold" />
+                                <IoChevronUp className="size-2.5" />
                               ) : (
-                                <CaretDownIcon className="size-2.5" weight="bold" />
+                                <IoChevronDown className="size-2.5" />
                               )}
                             </span>
                           )}
@@ -515,7 +525,7 @@ function CategoryBrowser({
                         }}
                       >
                         <IconChip>
-                          <PlusIcon />
+                          <IoAdd />
                         </IconChip>
                         <span className="w-full truncate">{m.editor_category_add()}</span>
                       </button>
@@ -563,7 +573,9 @@ function CategoryBrowser({
           {value.map((categoryId) => {
             const tag = ledger.tagsById.get(categoryId);
             const opt = byId.get(categoryId);
-            if (!opt) return null;
+            if (!opt) {
+              return null;
+            }
             return (
               <span
                 key={categoryId}
@@ -583,14 +595,14 @@ function CategoryBrowser({
                   className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
                   onClick={() => toggle(categoryId)}
                 >
-                  <XIcon className="size-3" />
+                  <IoClose className="size-3" />
                 </button>
               </span>
             );
           })}
         </div>
         <Button type="button" size="sm" variant="secondary" onClick={onClose}>
-          <CheckIcon data-icon="inline-start" />
+          <IoCheckmark data-icon="inline-start" />
           {m.editor_category_done()}
         </Button>
       </div>
@@ -639,7 +651,7 @@ function InlineCreateCategory({
         aria-label={m.editor_category_add()}
         onClick={onSubmit}
       >
-        <CheckIcon />
+        <IoCheckmark />
       </Button>
       <Button
         type="button"
@@ -648,7 +660,7 @@ function InlineCreateCategory({
         aria-label={m.cancel()}
         onClick={onCancel}
       >
-        <XIcon />
+        <IoClose />
       </Button>
     </div>
   );

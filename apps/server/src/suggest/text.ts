@@ -9,9 +9,13 @@ export const fields = (text: string): Array<string> => {
   for (const raw of text) {
     // Lower case of one code point is one code point: İ is i.
     const [ch = raw] = raw.toLowerCase();
-    if (ch === "ё") out += "е";
-    else if (ch === "'" || ch === "’" || ch === "`") continue;
-    else out += letter.test(ch) || digit.test(ch) ? ch : " ";
+    if (ch === "ё") {
+      out += "е";
+    } else if (ch === "'" || ch === "’" || ch === "`") {
+      continue;
+    } else {
+      out += letter.test(ch) || digit.test(ch) ? ch : " ";
+    }
   }
   return out.split(" ").filter((word) => word !== "");
 };

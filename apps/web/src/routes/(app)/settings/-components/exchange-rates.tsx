@@ -1,10 +1,11 @@
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { IoOpen } from "react-icons/io5";
 import { useSelector } from "@tanstack/react-store";
 import { useMemo } from "react";
 
 import { Amount } from "#/components/money/amount.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "#/hooks/use-ledger.ts";
 import { currencyName } from "#/lib/currency-name.ts";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
@@ -21,7 +22,9 @@ const RATES_SOURCE = "https://frankfurter.dev";
 export function ExchangeRates() {
   const state = useLedger();
   const ledger = state.status === "ready" ? state.ledger : null;
-  if (!ledger) return null;
+  if (!ledger) {
+    return null;
+  }
   return <RatesCard ledger={ledger} />;
 }
 
@@ -42,22 +45,18 @@ function RatesCard({ ledger }: { ledger: Ledger }) {
         <CardTitle>{m.settings_rates()}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1 type-label font-normal text-muted-foreground">
-          <p>{m.settings_rates_current()}</p>
-          <p>
-            {m.settings_rates_history()}{" "}
-            <a
-              href={RATES_SOURCE}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-md text-foreground underline-offset-4 hover:underline"
-            >
-              {m.settings_rates_source()}
-              <ArrowSquareOutIcon aria-hidden className="size-3.5" />
-            </a>
-          </p>
-          <p>{m.settings_rates_list()}</p>
-        </div>
+        <p className="text-muted-foreground">
+          {m.settings_rates_history()}{" "}
+          <a
+            href={RATES_SOURCE}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-md text-foreground underline-offset-4 hover:underline"
+          >
+            {m.settings_rates_source()}
+            <IoOpen aria-hidden className="size-3.5" />
+          </a>
+        </p>
         {currencies.length === 0 ? (
           <p className="text-muted-foreground">
             {m.settings_rates_none({ currency: main.shortTitle })}

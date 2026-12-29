@@ -1,44 +1,263 @@
 import { cn } from "cn";
-import { useMemo } from "react";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
+import { GOLD_PETALS, INK_PETALS } from "#/components/logo.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { packBounds, packCircles } from "#/lib/bubble-pack.ts";
+import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { categoryColor } from "#/lib/category.ts";
+import { formatPercent } from "#/lib/format-percent.ts";
+import { ratio } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
-import { dateOf } from "#/lib/month.ts";
 
+import { mondayFirst } from "../-lib/wrapped.ts";
 import type { CardOf } from "../-lib/wrapped.ts";
 
-// The pictures of Year Wrapped (DESIGN.md, Year Wrapped). Each draws its card's own finding, most of
-// them in the petal of the logo, so four of them make the tört qulaq. They repeat what the card says
-// in words, so they are hidden from screen readers.
+// The pictures of Year Wrapped (DESIGN.md, Year Wrapped). Each draws its card's own finding across
+// the screen under the words: money in banknotes and coins, visits in the logo's petals, the days as
+// a city. They repeat what the card says in words, so they are hidden from screen readers.
 
 /** Each piece comes in after the one before; the whole picture takes this long. */
-const STAGGER_MS = 700;
-const piece =
-  "animate-in fade-in-0 zoom-in-50 fill-mode-backwards duration-300 [transform-box:fill-box] origin-center motion-reduce:animate-none";
+const STAGGER_MS = 800;
 const delay = (index: number, count: number) => ({
   animationDelay: `${Math.round((index / Math.max(count, 1)) * STAGGER_MS)}ms`,
 });
+const rise = "animate-poster-rise motion-reduce:animate-none";
+const pop =
+  "animate-in fade-in-0 zoom-in-50 fill-mode-backwards duration-300 [transform-box:fill-box] origin-center motion-reduce:animate-none";
 
-const artSize = "max-h-[38dvh] w-full lg:max-h-[62dvh]";
+/** The cover: the mark, larger than the screen, a smaller one in each petal. */
+export function CoverArt() {
+  const layers = [1, 0.72, 0.46, 0.22];
+  const petals = [
+    {
+      path: GOLD_PETALS,
+      colors: ["var(--foreground)", "var(--background)", "var(--poster-accent)"],
+    },
+    { path: INK_PETALS, colors: ["var(--poster-accent)", "#fbf2e2", "var(--foreground)"] },
+  ];
+  return (
+    <svg
+      aria-hidden
+      viewBox="16 16 68 68"
+      className="absolute -right-[22vmin] -bottom-[16vmin] h-[104vmin] w-[104vmin] animate-poster-unfold motion-reduce:animate-none"
+    >
+      {petals.map(({ path, colors }) =>
+        layers.map((scale, i) => (
+          <path
+            key={`${path}${scale}`}
+            d={path}
+            fill={colors[i % colors.length]}
+            // towards the middle of the mark, where the petals meet
+            transform={`translate(${50 * (1 - scale)} ${50 * (1 - scale)}) scale(${scale})`}
+          />
+        )),
+      )}
+    </svg>
+  );
+}
+
+const NOTE = { width: 260, height: 118, edge: 6 };
+
+interface NoteColors {
+  readonly paper: string;
+  readonly edge: string;
+  readonly ink: string;
+}
+
+const NOTES = {
+  earned: { paper: "#a8e2c1", edge: "#79c69b", ink: "#1c5b3d" },
+  spent: { paper: "#efe5cf", edge: "#cfc1a0", ink: "#5d4f33" },
+  kept: { paper: "#f0c75f", edge: "#c79a35", ink: "#5f430c" },
+} satisfies Record<string, NoteColors>;
+
+/** A pile of `count` banknotes, the mark on the top one. */
+function Banknotes({ count, colors }: { count: number; colors: NoteColors }) {
+  const { width, height } = NOTE;
+  // a phone's narrow piles take thicker notes, to stand as tall
+  const edge = useMediaQuery("(min-width: 1024px)") ? NOTE.edge : NOTE.edge * 2.6;
+  return (
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${width} ${height + count * edge}`}
+      className="w-full max-w-[min(40dvh,calc(70dvh-17rem))]"
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <rect
+          key={i}
+          x={(i * 5) % 3}
+          y={height + (count - i - 2) * edge}
+          width={width - 3}
+          height={edge * 2}
+          rx={3}
+          fill={i % 2 === 0 ? colors.edge : colors.paper}
+          className={pop}
+          style={delay(i, count)}
+        />
+      ))}
+      <g className={pop} style={delay(count, count)}>
+        <rect width={width} height={height} rx={6} fill={colors.paper} />
+        <rect
+          x={9}
+          y={9}
+          width={width - 18}
+          height={height - 18}
+          rx={4}
+          fill="none"
+          stroke={colors.ink}
+          strokeOpacity={0.5}
+          strokeWidth={2}
+        />
+        <circle cx={width / 2} cy={height / 2} r={39} fill={colors.ink} fillOpacity={0.14} />
+        <g
+          transform={`translate(${width / 2 - 26} ${height / 2 - 26}) scale(${52 / 68}) translate(-16 -16)`}
+        >
+          <path d={GOLD_PETALS} fill={colors.ink} />
+          <path d={INK_PETALS} fill={colors.ink} fillOpacity={0.55} />
+        </g>
+        {[34, width - 34].map((x) => (
+          <circle
+            key={x}
+            cx={x}
+            cy={height / 2}
+            r={9}
+            fill="none"
+            stroke={colors.ink}
+            strokeOpacity={0.5}
+            strokeWidth={2}
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** The most notes a pile has. */
+const NOTES_IN_PILE = 34;
+
+/** What was earned, spent and kept, each a pile of notes as tall as it is large. */
+export function PilesArt({
+  piles,
+}: {
+  piles: ReadonlyArray<{
+    id: keyof typeof NOTES;
+    money: Money;
+    value: React.ReactNode;
+    label: string;
+  }>;
+}) {
+  const most = Math.max(...piles.map(({ money }) => money.units), 1);
+  return (
+    <div className="grid size-full auto-cols-fr grid-flow-col items-end gap-4 sm:gap-10 lg:gap-16">
+      {piles.map(({ id, money, value, label }) => (
+        <div key={id} className="flex min-w-0 flex-col gap-2">
+          <span className="font-semibold whitespace-nowrap tabular-nums max-sm:text-[13px] sm:type-headline">
+            {value}
+          </span>
+          <Banknotes
+            count={Math.max(1, Math.round((money.units / most) * NOTES_IN_PILE))}
+            colors={NOTES[id]}
+          />
+          <span className="border-t border-input pt-2 font-medium text-muted-foreground">
+            {label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The year's spending as one block split between its categories, the biggest first. */
+export function CategoriesArt({
+  card,
+  ledger,
+  locale,
+}: {
+  card: CardOf<"category">;
+  ledger: Ledger;
+  locale: string;
+}) {
+  const whole = card.total.units / card.share;
+  const listed = card.largest.reduce((sum, { total }) => sum + total.units, 0);
+  const rest = whole - listed;
+  return (
+    <div
+      aria-hidden
+      className="flex size-full gap-1.5 [--category-l-max:0.82] [--category-l-min:0.7] max-lg:flex-col"
+    >
+      {card.largest.map(({ tag, total }, i) => {
+        const share = ratio(total, { ...total, units: whole }) ?? 0;
+        return (
+          <div
+            key={tag.id}
+            className={cn(
+              rise,
+              "flex min-h-0 min-w-0 overflow-hidden rounded-lg lg:flex-col lg:justify-between lg:rounded-2xl",
+              // a sliver has room for its colour only
+              share >= 0.04 && "p-2 max-lg:items-center max-lg:gap-3 max-lg:px-4 lg:p-5",
+            )}
+            style={{
+              flex: `${share} 1 0`,
+              background: categoryColor(tag, ledger.tagsById),
+              ...delay(i, card.largest.length),
+            }}
+          >
+            {share >= 0.04 && (
+              <span className="flex [&_svg]:size-5 lg:[&_svg]:size-[clamp(20px,2.6vw,40px)]">
+                <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
+              </span>
+            )}
+            {share >= 0.09 && (
+              <span className="flex min-w-0 max-lg:flex-1 max-lg:items-baseline max-lg:justify-between lg:flex-col">
+                <span className="truncate font-medium">{tag.title}</span>
+                <span className={cn("font-semibold tabular-nums", i === 0 && "type-headline")}>
+                  {formatPercent(share, locale)}
+                </span>
+              </span>
+            )}
+          </div>
+        );
+      })}
+      {rest > 0 && (
+        <div
+          className="rounded-lg bg-secondary lg:rounded-2xl"
+          style={{ flex: `${rest / whole} 1 0` }}
+        />
+      )}
+    </div>
+  );
+}
 
 /** One petal in a 30 by 30 box, its point at the bottom right; a quarter turn for each next one. */
 const PETAL = "M30 30H15A15 15 0 1 1 30 15Z";
 const CELL = 34;
+/** More petals than this are too small to tell apart. */
+const MAX_VISITS = 400;
 
-/** `colors.length` petals in rows of `columns`: every two by two of them is the logo's mark. */
-function Petals({ colors, columns }: { colors: readonly string[]; columns: number }) {
-  const rows = Math.ceil(colors.length / columns);
+/** A petal for every visit; four of them make the mark. */
+export function VisitsArt({ visits }: { visits: number }) {
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const count = Math.min(visits, MAX_VISITS);
+  // as wide as the room under the words, in an even row, so the petals pair up into marks
+  const columns = Math.max(4, Math.ceil(Math.sqrt(count * (wide ? 3.2 : 0.9)) / 2) * 2);
+  const rows = Math.ceil(count / columns);
   return (
-    <svg aria-hidden viewBox={`0 0 ${columns * CELL} ${rows * CELL}`} className={artSize}>
-      {colors.map((color, i) => {
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${columns * CELL} ${rows * CELL}`}
+      preserveAspectRatio="xMinYMax meet"
+      className="size-full"
+    >
+      {Array.from({ length: count }, (_, i) => {
         const [x, y] = [i % columns, Math.floor(i / columns)];
         const turn = y % 2 === 0 ? (x % 2) * 90 : 270 - (x % 2) * 90;
         return (
           <g key={i} transform={`translate(${x * CELL + 2} ${y * CELL + 2}) rotate(${turn} 15 15)`}>
-            <path d={PETAL} fill={color} className={piece} style={delay(i, colors.length)} />
+            <path
+              d={PETAL}
+              fill={(x + y) % 2 === 0 ? "var(--poster-accent)" : "var(--foreground)"}
+              className={pop}
+              style={delay(i, count)}
+            />
           </g>
         );
       })}
@@ -46,227 +265,254 @@ function Petals({ colors, columns }: { colors: readonly string[]; columns: numbe
   );
 }
 
-/** The cover: the mark, over and over, in the logo's two colours. */
-export function OrnamentArt() {
-  const columns = 10;
-  const colors = Array.from({ length: columns * columns }, (_, i) =>
-    ((i % columns) + Math.floor(i / columns)) % 2 === 0 ? "var(--brand)" : "var(--foreground)",
-  );
-  return <Petals colors={colors} columns={columns} />;
-}
+/** A tag with its corners cut and a hole for the string. */
+const TAG = "polygon(24% 0, 76% 0, 100% 20%, 100% 100%, 0 100%, 0 20%)";
+/** More tags than this say nothing more. */
+const MAX_TAGS = 72;
 
-/**
- * A hundred petals for the income, those kept in green. Overspent, a hundred for the spending, and
- * the ones no income covered in red.
- */
-export function KeptArt({ card }: { card: CardOf<"total"> }) {
-  const { income, expense, kept } = card;
-  const over = kept.units < 0;
-  const whole = over ? expense.units : income.units;
-  if (whole <= 0) return null;
-  const marked = Math.min(100, Math.round((Math.abs(kept.units) / whole) * 100));
-  const mark = over ? "var(--negative)" : "var(--income)";
+/** The largest purchase on its price tag, and beside it the ordinary ones it is worth. */
+export function TagArt({ times, children }: { times: number; children: React.ReactNode }) {
   return (
-    <Petals
-      columns={10}
-      colors={Array.from({ length: 100 }, (_, i) =>
-        // from the last row up, as a jar fills
-        i >= 100 - marked ? mark : "var(--selected)",
-      )}
-    />
-  );
-}
-
-/** More petals than this are too small to tell apart. */
-const MAX_VISITS = 400;
-
-/** A petal for every visit. */
-export function VisitsArt({ visits }: { visits: number }) {
-  const count = Math.min(visits, MAX_VISITS);
-  // an even row, so the petals pair up into marks
-  const columns = Math.max(2, Math.ceil(Math.sqrt(count) / 2) * 2);
-  return (
-    <Petals
-      columns={columns}
-      colors={Array.from({ length: count }, (_, i) =>
-        i === count - 1 ? "var(--brand)" : "var(--foreground)",
-      )}
-    />
-  );
-}
-
-/** The year's categories as circles by what was spent on them, the biggest in its full colour. */
-export function CategoriesArt({ card, ledger }: { card: CardOf<"category">; ledger: Ledger }) {
-  const { circles, box } = useMemo(() => {
-    const circles = packCircles(
-      card.largest.map(({ total }) => Math.sqrt(total.units / card.total.units) * 100),
-      { gap: 5, stretch: 1.1 },
-    );
-    return { circles, box: packBounds(circles) };
-  }, [card]);
-  const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
-  const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
-  return (
-    <div
-      aria-hidden
-      className="relative [--art-height:38dvh] lg:[--art-height:62dvh]"
-      // as wide as fits while the height does too, so the circles stay round
-      style={{
-        aspectRatio: `${width} / ${height}`,
-        width: `min(100%, calc(var(--art-height) * ${width / height}))`,
-      }}
-    >
-      {circles.map(({ index, x, y, r }) => {
-        const tag = card.largest[index]?.tag;
-        if (!tag) return null;
-        const color = categoryColor(tag, ledger.tagsById);
-        return (
-          <span
-            key={tag.id}
-            className={cn(
-              piece,
-              "absolute flex items-center justify-center rounded-full [&_[data-slot=icon-chip-mask]]:size-[45%] [&_svg]:size-[45%]",
-              index === 0 && "text-background",
-            )}
-            style={{
-              left: percent(x - r - box.minX, width),
-              top: percent(y - r - box.minY, height),
-              width: percent(2 * r, width),
-              height: percent(2 * r, height),
-              ...(index === 0
-                ? { background: color }
-                : { color, background: `color-mix(in oklab, ${color} 16%, transparent)` }),
-              ...delay(index, circles.length),
-            }}
-          >
-            <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
-const TEETH = 14;
-/** A slip torn off along its foot. */
-const TORN = `polygon(0 0, 100% 0, 100% calc(100% - 10px), ${Array.from(
-  { length: TEETH * 2 },
-  (_, i) =>
-    `${(100 - ((i + 1) / (TEETH * 2)) * 100).toFixed(2)}% ${i % 2 === 0 ? "100%" : "calc(100% - 10px)"}`,
-).join(", ")})`;
-
-/** Bars of a made-up barcode, in px. */
-const BARCODE = Array.from({ length: 34 }, (_, i) => [2, 1, 4, 1, 3, 2, 1, 5][(i * 5) % 8]);
-
-/** The largest purchase on its receipt. */
-export function ReceiptArt({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      className="mx-auto flex w-full max-w-sm -rotate-3 animate-in flex-col gap-5 bg-popover px-6 pt-6 pb-10 sm:px-8 sm:pt-8 text-popover-foreground duration-500 fade-in-0 slide-in-from-top-10 motion-reduce:animate-none"
-      style={{ clipPath: TORN }}
-    >
-      {children}
-      <div aria-hidden className="flex h-12 items-stretch justify-between opacity-80">
-        {BARCODE.map((width, i) => (
-          <span key={i} className="bg-foreground" style={{ width }} />
-        ))}
+    <div className="flex size-full items-end justify-between gap-10 max-lg:justify-center">
+      <div aria-hidden className="flex max-w-[38%] flex-wrap content-end gap-2.5 max-lg:hidden">
+        {times > 1 &&
+          Array.from({ length: Math.min(times, MAX_TAGS) }, (_, i) => (
+            <span
+              key={i}
+              className={cn(pop, "h-11 w-8 bg-(--poster-accent) opacity-70")}
+              style={{ clipPath: TAG, ...delay(i, Math.min(times, MAX_TAGS)) }}
+            />
+          ))}
+      </div>
+      <div className="relative w-[min(25rem,86%)] origin-[50%_-60dvh] animate-poster-swing motion-reduce:rotate-3 motion-reduce:animate-none lg:mr-[4vw] lg:mb-[4dvh]">
+        <span
+          aria-hidden
+          className="absolute bottom-[calc(100%-2.75rem)] left-1/2 h-dvh w-0.5 bg-foreground/60 max-lg:h-[32dvh] max-lg:bg-transparent max-lg:bg-linear-to-t max-lg:from-foreground/60"
+        />
+        <div
+          className="flex flex-col gap-5 bg-foreground px-8 pt-7 pb-8 text-background lg:pb-10"
+          style={{ clipPath: TAG }}
+        >
+          <span aria-hidden className="mx-auto size-7 rounded-full bg-background" />
+          {children}
+        </div>
       </div>
     </div>
   );
 }
 
-/** What was spent in each month: the busiest solid, the quietest an outline. */
-export function MonthsArt({ card }: { card: CardOf<"months"> }) {
-  const { all, busiest, quietest } = card;
-  return (
-    <div aria-hidden className="flex h-[34dvh] w-full items-end gap-1.5 sm:gap-2 lg:h-[56dvh]">
-      {all.map(({ month, total }, i) => (
-        <span
-          key={month}
-          className={cn(
-            "min-h-1 flex-1 animate-in rounded-lg duration-500 fade-in-0 fill-mode-backwards slide-in-from-bottom-10 motion-reduce:animate-none",
-            month === busiest.month
-              ? "bg-foreground"
-              : month === quietest.month
-                ? "border-2 border-foreground"
-                : "bg-selected",
-          )}
-          style={{
-            height: `${Math.max(0, (total.units / busiest.total.units) * 100)}%`,
-            ...delay(i, all.length),
-          }}
-        />
-      ))}
-    </div>
-  );
+const COIN = { width: 104, step: 120, rim: 13, face: 30 };
+
+/** The round amount one coin stands for, so the tallest pile has from 14 to 36. */
+export function coinWorth(most: number): number {
+  const rough = most / 36;
+  const power = 10 ** Math.floor(Math.log10(Math.max(rough, 1)));
+  return power * ([1, 2, 5].find((step) => step * power >= rough) ?? 10);
 }
 
-const DAY = 14;
-
-/**
- * Every day of the year, Monday at the top, in two halves so a day can be seen on a phone: darker
- * with more purchases, the favourite weekday in ink, the longest quiet run ringed in gold.
- */
-export function DaysArt({ card }: { card: CardOf<"habits"> }) {
-  const { days, quiet, weekday } = card;
-  const favourite = dateOf(weekday).getDay();
-  const offset = (dateOf(days[0]?.date ?? weekday).getDay() + 6) % 7;
-  const weeks = Math.ceil((offset + 366) / 7);
-  const half = Math.ceil(weeks / 2);
+/** What each month cost, in coins of `worth`: the busiest in gold, the quietest in outline. */
+export function CoinsArt({
+  card,
+  worth,
+  monthName,
+}: {
+  card: CardOf<"months">;
+  worth: number;
+  monthName: (month: CardOf<"months">["busiest"]["month"], wide: boolean) => string;
+}) {
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const { all, busiest, quietest } = card;
+  const { width, step, face } = COIN;
+  // a phone's narrow piles take thicker coins, to stand as tall
+  const rim = wide ? COIN.rim : COIN.rim * 3;
+  const label = wide ? 18 : 44;
+  const coinsOf = (units: number) => (units > 0 ? Math.max(1, Math.round(units / worth)) : 0);
+  const floor = coinsOf(busiest.total.units) * rim + face / 2 + 1;
+  const [rx, ry] = [width / 2 - 2, face / 2];
   return (
-    <svg aria-hidden viewBox={`0 0 ${half * DAY} ${15 * DAY}`} className={artSize}>
-      {days.map(({ date, purchases }, i) => {
-        const week = Math.floor((offset + i) / 7);
-        const inRun = quiet !== null && date >= quiet.from && date <= quiet.to;
-        const own = dateOf(date).getDay() === favourite;
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${all.length * step - (step - width)} ${floor + ry + label * 1.8}`}
+      preserveAspectRatio="xMidYMax meet"
+      className="size-full"
+    >
+      {all.map(({ month, total }, at) => {
+        const count = coinsOf(total.units);
+        const top = month === busiest.month;
+        const low = month === quietest.month;
+        const color = top
+          ? "var(--poster-accent)"
+          : low
+            ? "var(--foreground)"
+            : shade("var(--foreground)", 42);
         return (
-          <rect
-            key={date}
-            x={(week % half) * DAY + 1.5}
-            y={(((offset + i) % 7) + (week < half ? 0 : 8)) * DAY + 1.5}
-            width={DAY - 3}
-            height={DAY - 3}
-            rx={3}
-            fill={purchases === 0 ? "var(--selected)" : "var(--foreground)"}
-            fillOpacity={purchases === 0 ? 0.6 : own ? 1 : Math.min(0.15 + purchases * 0.1, 0.45)}
-            stroke={inRun ? "var(--brand)" : "none"}
-            strokeWidth={2}
-            className={piece}
-            style={delay(week, weeks)}
-          />
+          <g key={month} transform={`translate(${at * step} 0)`}>
+            {Array.from({ length: count }, (_, i) => {
+              const y = floor - (i + 1) * rim;
+              return (
+                <g
+                  key={i}
+                  className={pop}
+                  style={delay(i, 36)}
+                  stroke={low ? color : "var(--background)"}
+                  strokeWidth={2}
+                >
+                  <path
+                    d={`M2 ${y}V${y + rim}A${rx} ${ry} 0 0 0 ${width - 2} ${y + rim}V${y}`}
+                    fill={low ? "var(--background)" : shade(color, 72)}
+                  />
+                  <ellipse
+                    cx={width / 2}
+                    cy={y}
+                    rx={rx}
+                    ry={ry}
+                    fill={low ? "var(--background)" : color}
+                  />
+                </g>
+              );
+            })}
+            <text
+              x={width / 2}
+              y={floor + ry + label * 1.4}
+              textAnchor="middle"
+              fontSize={label}
+              fontWeight={500}
+              fill={top || low ? color : "var(--muted-foreground)"}
+            >
+              {monthName(month, wide)}
+            </text>
+          </g>
         );
       })}
     </svg>
   );
 }
 
-/** Net worth over the year, across the whole foot of the screen. */
-export function WorthArt({ path, grew }: { path: readonly Money[]; grew: boolean }) {
-  const values = path.map((money) => money.units);
-  const [low, high] = [Math.min(...values), Math.max(...values)];
-  const points = values.map((value, i) => [
-    (i / Math.max(values.length - 1, 1)) * 100,
-    // room over the line and under it
-    90 - ((value - low) / Math.max(high - low, 1)) * 80,
-  ]);
-  const line = points.map(([x = 0, y = 0], i) => `${i === 0 ? "M" : "L"}${x} ${y}`).join("");
-  const color = grew ? "var(--income)" : "var(--negative)";
+const BLOCK = { width: 17, step: 20, dx: 8, dy: 9, tallest: 300 };
+
+/** The year's days as a city: a street for each weekday, a tower as tall as the day's purchases. */
+function City({
+  days,
+  offset,
+  favourite,
+  most,
+}: {
+  days: CardOf<"habits">["days"];
+  /** How many days of the first week come before the first of these. */
+  offset: number;
+  /** The weekday in front, Monday 0. */
+  favourite: number;
+  most: number;
+}) {
+  const { width, step, dx, dy, tallest } = BLOCK;
+  const weeks = Math.ceil((offset + days.length) / 7);
+  const towers = days
+    .map(({ date, purchases }, i) => {
+      const weekday = (offset + i) % 7;
+      // the favourite's street is the one in front, the others behind it in their order
+      const street = (weekday - favourite + 7) % 7;
+      return { date, purchases, week: Math.floor((offset + i) / 7), street };
+    })
+    .sort((a, b) => b.street - a.street || a.week - b.week);
+  const box = { width: weeks * step + 7 * dx, height: tallest + 8 * dy };
   return (
     <svg
-      aria-hidden
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      className="absolute inset-x-0 bottom-0 h-[46dvh] w-full animate-in duration-700 fade-in-0 slide-in-from-bottom-16 motion-reduce:animate-none"
+      viewBox={`0 0 ${box.width} ${box.height}`}
+      preserveAspectRatio="xMidYMax meet"
+      className="min-h-0 w-full flex-1"
     >
-      <path d={`${line}L100 100L0 100Z`} fill={color} fillOpacity={0.16} />
-      <path
-        d={line}
-        fill="none"
-        stroke={color}
-        strokeWidth={3}
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
+      {towers.map(({ date, purchases, week, street }) => {
+        const x = week * step + street * dx;
+        const floor = box.height - 1 - street * dy;
+        const height = purchases === 0 ? 0 : Math.max((purchases / most) * tallest, 8);
+        const y = floor - height;
+        const color = street === 0 ? "var(--poster-accent)" : "var(--foreground)";
+        const roof = `M${x} ${y}l${dx} ${-dy}h${width}l${-dx} ${dy}Z`;
+        if (height === 0) {
+          return <path key={date} d={roof} fill="var(--foreground)" fillOpacity={0.12} />;
+        }
+        return (
+          <g key={date} className={rise} style={delay(week, weeks)}>
+            <path d={`M${x} ${y}h${width}V${floor}h${-width}Z`} fill={shade(color, 78)} />
+            <path
+              d={`M${x + width} ${y}l${dx} ${-dy}V${floor - dy}l${-dx} ${dy}Z`}
+              fill={shade(color, 55)}
+            />
+            <path d={roof} fill={color} />
+          </g>
+        );
+      })}
     </svg>
+  );
+}
+
+const shade = (color: string, share: number) =>
+  `color-mix(in oklab, ${color} ${share}%, var(--background))`;
+
+export function CityArt({ card }: { card: CardOf<"habits"> }) {
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const { days, weekday } = card;
+  const offset = mondayFirst(days[0]?.date ?? weekday);
+  const shared = {
+    favourite: mondayFirst(weekday),
+    most: Math.max(...days.map((day) => day.purchases), 1),
+  };
+  // on a phone half a year is as much as can be told apart
+  const half = 26 * 7 - offset;
+  return (
+    <div aria-hidden className="flex size-full flex-col gap-2">
+      {wide ? (
+        <City days={days} offset={offset} {...shared} />
+      ) : (
+        <>
+          <City days={days.slice(0, half)} offset={offset} {...shared} />
+          {days.length > half && <City days={days.slice(half)} offset={0} {...shared} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Net worth over the year as a ridge across the whole foot of the screen, the sun over its end. */
+export function RidgeArt({ path }: { path: ReadonlyArray<Money> }) {
+  const values = path.map((money) => money.units);
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  const points = values.map((value, i) => ({
+    x: (i / Math.max(values.length - 1, 1)) * 100,
+    y: 82 - ((value - low) / Math.max(high - low, 1)) * 66,
+  }));
+  // level at every month's end, so the curve never passes a value it did not have
+  const curve = points
+    .map(({ x, y }, i) => {
+      const before = points[i - 1];
+      if (!before) {
+        return `M${x} ${y}`;
+      }
+      const middle = (before.x + x) / 2;
+      return `C${middle} ${before.y} ${middle} ${y} ${x} ${y}`;
+    })
+    .join("");
+  const end = points.at(-1);
+  return (
+    <div
+      aria-hidden
+      className="absolute inset-x-0 bottom-0 h-[62dvh] animate-in duration-700 fade-in-0 slide-in-from-bottom-16 motion-reduce:animate-none"
+    >
+      <span
+        className="absolute size-[22vmin] -translate-y-3/4 rounded-full bg-[#f0b43c]"
+        style={{ right: "6vw", top: `${end?.y ?? 0}%` }}
+      />
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
+        <defs>
+          <linearGradient id="wrapped-ridge">
+            <stop offset="0" stopColor="#3b1c8f" />
+            <stop offset="0.45" stopColor="#6b2bd0" />
+            <stop offset="0.75" stopColor="#c8402f" />
+            <stop offset="1" stopColor="#ee8b34" />
+          </linearGradient>
+        </defs>
+        <path d={`${curve}L100 100L0 100Z`} fill="url(#wrapped-ridge)" />
+      </svg>
+    </div>
   );
 }

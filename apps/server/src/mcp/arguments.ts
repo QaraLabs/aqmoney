@@ -40,7 +40,9 @@ export const decode = <T, E>(schema: Schema.Codec<T, E>) => {
   return (args: unknown): Effect.Effect<T, ToolError> =>
     decodeUnknown(args, { onExcessProperty: "error" }).pipe(
       // The issue names the path and what was expected, not the value.
-      Effect.mapError((error) => fail(`invalid arguments: ${error.message.replace(/\s+/g, " ")}`)),
+      Effect.mapError((error) =>
+        fail(`invalid arguments: ${error.message.replaceAll(/\s+/g, " ")}`),
+      ),
     );
 };
 
@@ -50,7 +52,7 @@ export const add = (...amounts: ReadonlyArray<Money.Money>): Money.Money =>
 
 // ---- dates ----
 
-const millisPerDay = 86400000;
+const millisPerDay = 86_400_000;
 
 /** Days since 1970-01-01 of a valid YYYY-MM-DD. */
 export const dayNumber = (date: string): number => {
@@ -93,7 +95,7 @@ export const date = (field: string, value: string): Effect.Effect<string, ToolEr
 // ---- amounts ----
 
 /** ZenMoney's limit. */
-const maxAmount = 999999999999999n;
+const maxAmount = 999_999_999_999_999n;
 
 /** Whether the decimal `digits` x 10^`exponent` is above the integer `bound`. */
 const above = (digits: bigint, exponent: number, bound: bigint): boolean =>
@@ -210,7 +212,9 @@ export const paging = (
   if (cursor === null || cursor === undefined || cursor === "") {
     return Effect.succeed({ limit: limit ?? 30, offset: 0 });
   }
-  if (!/^[A-Za-z0-9_-]+$/.test(cursor)) return Effect.fail(badCursor);
+  if (!/^[A-Za-z0-9_-]+$/.test(cursor)) {
+    return Effect.fail(badCursor);
+  }
   const match = /^o(\d{1,15})$/.exec(Buffer.from(cursor, "base64url").toString("latin1"));
   return match === null
     ? Effect.fail(badCursor)
@@ -221,10 +225,7 @@ export const paging = (
  * Cuts one page; the cursor is the next offset, so rows can repeat or be skipped when the data
  * changes between two pages.
  */
-export const pageOf = <T>(
-  all: ReadonlyArray<T>,
-  page: Page,
-): { readonly rows: ReadonlyArray<T>; readonly nextCursor: string | null } => {
+export const pageOf = <T>(all: ReadonlyArray<T>, page: Page) => {
   const end = Math.min(page.offset + page.limit, all.length);
   return {
     rows: all.slice(page.offset, end),

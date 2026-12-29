@@ -28,7 +28,9 @@ const rowsSchema = z.array(z.looseObject({ date: isoDate, quote: z.string(), rat
 
 async function getJson(url: string, fetchImpl: typeof fetch, signal?: AbortSignal) {
   const response = await fetchImpl(url, { signal });
-  if (!response.ok) throw new Error(`Exchange rates: HTTP ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`Exchange rates: HTTP ${response.status}`);
+  }
   return (await response.json()) as unknown;
 }
 
@@ -46,9 +48,14 @@ export async function fetchRateCurrencies({
  * `base`. Codes in lowercase, as the source lists them.
  */
 export async function fetchRates(
-  { base, quotes, from, to }: { base: string; quotes: readonly string[]; from: string; to: string },
+  {
+    base,
+    quotes,
+    from,
+    to,
+  }: { base: string; quotes: ReadonlyArray<string>; from: string; to: string },
   { fetch: fetchImpl = fetch, signal }: { fetch?: typeof fetch; signal?: AbortSignal } = {},
-): Promise<RatesDay[]> {
+): Promise<Array<RatesDay>> {
   const params = new URLSearchParams({
     base: base.toUpperCase(),
     quotes: quotes.map((q) => q.toUpperCase()).join(","),
@@ -58,7 +65,9 @@ export async function fetchRates(
   const rows = rowsSchema.parse(await getJson(`${RATES_API}/rates?${params}`, fetchImpl, signal));
   const days = new Map<string, Map<string, number>>();
   for (const row of rows) {
-    if (typeof row.rate !== "number" || !Number.isFinite(row.rate) || row.rate <= 0) continue;
+    if (typeof row.rate !== "number" || !Number.isFinite(row.rate) || row.rate <= 0) {
+      continue;
+    }
     const day = days.get(row.date) ?? new Map<string, number>();
     day.set(row.quote.toLowerCase(), row.rate);
     days.set(row.date, day);

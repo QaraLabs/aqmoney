@@ -54,7 +54,11 @@ const make = Effect.gen(function* () {
       Effect.map(Clock.currentTimeMillis, (now) => {
         if (now - swept >= minute) {
           swept = now;
-          for (const [key, { until }] of counts) if (now >= until) counts.delete(key);
+          for (const [key, { until }] of counts) {
+            if (now >= until) {
+              counts.delete(key);
+            }
+          }
         }
         const { max, window } = limits[action];
         const key = `${action} ${addressOf(request)}`;

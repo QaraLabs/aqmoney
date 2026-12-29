@@ -26,12 +26,12 @@ import {
   pageOf,
   Text,
 } from "./arguments.ts";
-import { type Call, kinds } from "./Ledger.ts";
+import { kinds } from "./Ledger.ts";
+import type { Call } from "./Ledger.ts";
 import { compare } from "./text.ts";
 import {
   applyOperation,
   filterFields,
-  type Legs,
   legsOf,
   operationFields,
   operationOut,
@@ -39,6 +39,7 @@ import {
   passes,
   references,
 } from "./transactions.ts";
+import type { Legs } from "./transactions.ts";
 
 const scheduleOut = (call: Call, reminder: Entities.Reminder) => {
   const offsets = (reminder.points ?? []).map(Math.trunc);
@@ -82,10 +83,14 @@ export const occurrences = (
   to: string,
 ): ReadonlyArray<string> => {
   const { interval, step, startDate } = reminder;
-  if (interval === null || step === null || step < 1 || !isCalendarDate(startDate)) return [];
+  if (interval === null || step === null || step < 1 || !isCalendarDate(startDate)) {
+    return [];
+  }
   const last = reminder.endDate !== null && reminder.endDate < to ? reminder.endDate : to;
   const first = from < startDate ? startDate : from;
-  if (first > last) return [];
+  if (first > last) {
+    return [];
+  }
   const start = dayNumber(startDate);
   const [year, month, day] = startDate.split("-").map(Number);
   // The k-th period's day; a month keeps the start's day, clamped: 31 January + 1 month is the
@@ -114,10 +119,14 @@ export const occurrences = (
   const dates = new Set<string>();
   for (let k = skipped; ; k++) {
     const at = base(k);
-    if (at === undefined || dateOfDay(at) > last) break;
+    if (at === undefined || dateOfDay(at) > last) {
+      break;
+    }
     for (const offset of offsets) {
       const found = dateOfDay(at + Math.trunc(offset));
-      if (found >= first && found <= last) dates.add(found);
+      if (found >= first && found <= last) {
+        dates.add(found);
+      }
     }
   }
   return [...dates].sort();
@@ -161,7 +170,9 @@ const topUp = Effect.fnUntraced(function* (call: Call) {
   const added: Array<Entities.ReminderMarker> = [];
   for (const id of yield* call.schedules) {
     const reminder = yield* call.get(kinds.reminder, id);
-    if (reminder === undefined || reminder.interval === null) continue;
+    if (reminder === undefined || reminder.interval === null) {
+      continue;
+    }
     const from = (yield* markersOf(call, id))
       .map((marker) => addDays(marker.date, 1))
       .reduce((latest, next) => (next > latest ? next : latest), call.today);
@@ -187,7 +198,9 @@ export const listScheduledTransactions = Effect.fnUntraced(function* (call: Call
   const input = yield* listArguments(args);
   const filter = yield* parseFilter(input);
   const wanted = states.get(input.state ?? "");
-  if (wanted === undefined) return yield* fail("state: planned, processed or all");
+  if (wanted === undefined) {
+    return yield* fail("state: planned, processed or all");
+  }
   yield* topUp(call);
   const reminders = new Map(
     (yield* call.all(kinds.reminder)).map((reminder) => [reminder.id, reminder]),
@@ -299,13 +312,17 @@ const applyRecurrence = Effect.fnUntraced(function* (
   if (endDate !== null && endDate < startDate) {
     return yield* fail(`${path}.endDate: before startDate`);
   }
-  if (item.recurrence === undefined) return { ...reminder, startDate, endDate };
+  if (item.recurrence === undefined) {
+    return { ...reminder, startDate, endDate };
+  }
   const unit = item.recurrence?.unit ?? "";
   const length = item.recurrence?.length ?? 0;
   if (!["day", "week", "month", "year"].includes(unit)) {
     return yield* fail(`${path}.recurrence.unit: day, week, month or year`);
   }
-  if (length < 1 || length > 366) return yield* fail(`${path}.recurrence.length: 1-366`);
+  if (length < 1 || length > 366) {
+    return yield* fail(`${path}.recurrence.length: 1-366`);
+  }
   const offsets = item.recurrence?.dayOffsets ?? [];
   for (const offset of offsets) {
     if (offset !== 0 && (unit !== "day" || length % 7 !== 0)) {
@@ -388,7 +405,9 @@ export const upsertScheduledTransactions = Effect.fnUntraced(function* (call: Ca
       const money = sameMoney(marker, before) && !sameMoney(marker, reminder);
       const labels = !sameLabels(marker, reminder);
       const comment = marker.comment === before.comment && marker.comment !== reminder.comment;
-      if (!money && !labels && !comment && marker.notify === reminder.notify) continue;
+      if (!money && !labels && !comment && marker.notify === reminder.notify) {
+        continue;
+      }
       markers.push({
         ...marker,
         ...(money && {
@@ -407,7 +426,9 @@ export const upsertScheduledTransactions = Effect.fnUntraced(function* (call: Ca
       planChanged = true;
     }
     for (const day of wanted) {
-      if (taken.has(day)) continue;
+      if (taken.has(day)) {
+        continue;
+      }
       markers.push(newMarker(call, reminder, day));
       planChanged = true;
     }
@@ -422,7 +443,9 @@ export const upsertScheduledTransactions = Effect.fnUntraced(function* (call: Ca
     const day = item.date === undefined ? undefined : yield* date(`${path}.date`, item.date ?? "");
     let marker: Entities.ReminderMarker;
     if (stored !== undefined && !create) {
-      if (item.scheduleId !== undefined) return yield* fail(`${path}.scheduleId: only on create`);
+      if (item.scheduleId !== undefined) {
+        return yield* fail(`${path}.scheduleId: only on create`);
+      }
       if (stored.state !== "planned") {
         return yield* fail(
           `${path}.id: scheduled transaction ${id} is ${stored.state} and cannot be changed`,
@@ -430,8 +453,9 @@ export const upsertScheduledTransactions = Effect.fnUntraced(function* (call: Ca
       }
       const reminder = yield* call.get(kinds.reminder, stored.reminder);
       // The sync engine deletes a reminder's markers with it.
-      if (reminder === undefined)
+      if (reminder === undefined) {
         return yield* Effect.die(new Error("A marker without a reminder"));
+      }
       const { legs } = yield* applyOperation(call, path, item, legsOf(stored), false);
       marker = {
         ...stored,
@@ -531,7 +555,9 @@ export const upsertScheduledTransactions = Effect.fnUntraced(function* (call: Ca
       paymentResults,
       Effect.fnUntraced(function* (result) {
         const marker = yield* call.get(kinds.reminderMarker, result.id);
-        if (marker === undefined || marker.state === "deleted") return result;
+        if (marker === undefined || marker.state === "deleted") {
+          return result;
+        }
         const reminder = yield* call.get(kinds.reminder, marker.reminder);
         return { ...result, scheduledTransaction: scheduledOut(call, marker, reminder) };
       }),
@@ -577,7 +603,9 @@ export const deleteScheduled = Effect.fnUntraced(function* (
     // The schedule stops: planned payments go, and the done ones stay with a schedule that
     // ended yesterday.
     for (const marker of own) {
-      if (marker.state === "planned") deletion.push({ object: "reminderMarker", id: marker.id });
+      if (marker.state === "planned") {
+        deletion.push({ object: "reminderMarker", id: marker.id });
+      }
     }
     reminders.push({ ...reminder, endDate: addDays(call.today, -1), changed: call.now });
     scheduleResults.push({ id, status: "stopped", processedKept: processed });

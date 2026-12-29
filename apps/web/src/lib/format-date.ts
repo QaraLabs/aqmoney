@@ -1,5 +1,6 @@
 import { dateFormat, relativeFormat } from "./intl.ts";
-import { dateOf, isoDate, monthStart, type Month } from "./month";
+import { dateOf, isoDate, monthStart } from "./month";
+import type { Month } from "./month";
 
 // Dates in the reader's language. English dates read day first ("Monday, 30 November"), as the
 // designs set them (intl.ts).
@@ -38,7 +39,7 @@ export function formatDay(date: string, locale: string, now: Date = new Date()):
   const dayMonth = dateFormat(locale, {
     day: "numeric",
     month: "long",
-    ...(sameYear ? {} : { year: "numeric" }),
+    year: sameYear ? undefined : "numeric",
   }).format(day);
   const today = isoDate(now);
   const yesterday = isoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
@@ -79,11 +80,17 @@ export function formatTime(seconds: number, locale: string): string {
 export function formatAgo(at: number, locale: string, now: number = Date.now()): string {
   const seconds = Math.round((at - now) / 1000);
   const relative = relativeFormat(locale);
-  if (Math.abs(seconds) < 60) return relative.format(0, "second");
+  if (Math.abs(seconds) < 60) {
+    return relative.format(0, "second");
+  }
   const minutes = Math.round(seconds / 60);
-  if (Math.abs(minutes) < 60) return relative.format(minutes, "minute");
+  if (Math.abs(minutes) < 60) {
+    return relative.format(minutes, "minute");
+  }
   const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return relative.format(hours, "hour");
+  if (Math.abs(hours) < 24) {
+    return relative.format(hours, "hour");
+  }
   return relative.format(Math.round(hours / 24), "day");
 }
 
@@ -93,10 +100,12 @@ export function formatAgo(at: number, locale: string, now: number = Date.now()):
  */
 export function formatComparedMonth(month: Month, locale: string): string {
   const date = monthStart(month);
-  if (locale !== "ru") return dateFormat(locale, { month: "long" }).format(date);
+  if (locale !== "ru") {
+    return dateFormat(locale, { month: "long" }).format(date);
+  }
   return dateFormat("ru", { day: "numeric", month: "long" })
     .format(date)
-    .replace(/[\d\s]+/g, "");
+    .replaceAll(/[\d\s]+/g, "");
 }
 
 /** "6 Sept", or "6 Sept 2025" outside this year: a date in a crowded row. */
@@ -105,7 +114,7 @@ export function formatShortDate(date: string, locale: string, now: Date = new Da
   return dateFormat(locale, {
     day: "numeric",
     month: "short",
-    ...(day.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+    year: day.getFullYear() === now.getFullYear() ? undefined : "numeric",
   }).format(day);
 }
 
@@ -123,7 +132,7 @@ export function formatDayRange(
   return dateFormat(locale, {
     day: "numeric",
     month: "short",
-    ...(from.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+    year: from.getFullYear() === now.getFullYear() ? undefined : "numeric",
   }).formatRange(from, dateOf(last));
 }
 

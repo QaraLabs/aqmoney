@@ -7,7 +7,9 @@ import { mergeTransactions } from "./merge.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const base = d.transaction?.[0];
-if (!base) throw new Error("fixture changed");
+if (!base) {
+  throw new Error("fixture changed");
+}
 const { KZT, EUR } = demoIds.instrument;
 const { card, wallet } = demoIds.account;
 
@@ -38,7 +40,9 @@ it("nets a purchase and its change into one expense on the purchase, and deletes
   const fuel = row({ outcome: 3000, tag: [demoIds.tag.fuel], payee: "Lukoil", comment: "Fuel" });
   const change = row({ income: 120, comment: "Change to the card" });
   const result = mergeTransactions([change, fuel]);
-  if (!result.ok) throw new Error(result.problem);
+  if (!result.ok) {
+    throw new Error(result.problem);
+  }
   expect(result.kind).toBe("expense");
   expect(result.merged).toMatchObject({
     id: fuel.id,
@@ -58,7 +62,9 @@ it("keeps the largest row on the winning side and fills what it lacks from the o
   const small = row({ outcome: 500, tag: [demoIds.tag.cafe], merchant: "m1", qrCode: "qr" });
   const large = row({ outcome: 1500 });
   const result = mergeTransactions([small, large]);
-  if (!result.ok) throw new Error(result.problem);
+  if (!result.ok) {
+    throw new Error(result.problem);
+  }
   expect(result.merged).toMatchObject({
     id: large.id,
     outcome: 2000,
@@ -70,7 +76,9 @@ it("keeps the largest row on the winning side and fills what it lacks from the o
 
 it("turns into income when the income is larger", () => {
   const result = mergeTransactions([row({ outcome: 100 }), row({ income: 400 })]);
-  if (!result.ok) throw new Error(result.problem);
+  if (!result.ok) {
+    throw new Error(result.problem);
+  }
   expect(result.kind).toBe("income");
   expect(result.merged).toMatchObject({ income: 300, outcome: 0 });
 });
@@ -79,11 +87,15 @@ it("keeps the original currency only when every row has the same one", () => {
   const eur = (outcome: number, op: number) =>
     row({ outcome, opOutcome: op, opOutcomeInstrument: EUR });
   const same = mergeTransactions([eur(5000, 10), eur(2500, 5)]);
-  if (!same.ok) throw new Error(same.problem);
+  if (!same.ok) {
+    throw new Error(same.problem);
+  }
   expect(same.merged).toMatchObject({ outcome: 7500, opOutcome: 15, opOutcomeInstrument: EUR });
 
   const mixed = mergeTransactions([eur(5000, 10), row({ outcome: 2500 })]);
-  if (!mixed.ok) throw new Error(mixed.problem);
+  if (!mixed.ok) {
+    throw new Error(mixed.problem);
+  }
   expect(mixed.merged).toMatchObject({ opOutcome: null, opOutcomeInstrument: null });
 });
 

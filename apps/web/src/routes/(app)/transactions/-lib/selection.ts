@@ -7,7 +7,7 @@
  */
 export function tickRows(
   ticked: ReadonlySet<string>,
-  order: readonly string[],
+  order: ReadonlyArray<string>,
   anchor: string | undefined,
   id: string,
   range: boolean,
@@ -18,9 +18,14 @@ export function tickRows(
   if (range && anchor !== undefined && from >= 0 && to >= 0) {
     const tick = ticked.has(anchor);
     for (const row of order.slice(Math.min(from, to), Math.max(from, to) + 1)) {
-      if (tick) next.add(row);
-      else next.delete(row);
+      if (tick) {
+        next.add(row);
+      } else {
+        next.delete(row);
+      }
     }
-  } else if (!next.delete(id)) next.add(id);
+  } else if (!next.delete(id)) {
+    next.add(id);
+  }
   return next;
 }

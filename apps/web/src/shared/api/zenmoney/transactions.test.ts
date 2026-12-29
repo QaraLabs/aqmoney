@@ -13,9 +13,8 @@ import {
   restoredTransaction,
   InvalidDraftError,
   transactionsQuery,
-  type TransactionDraft,
-  type TransactionFilter,
 } from "./transactions";
+import type { TransactionDraft, TransactionFilter } from "./transactions";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const { KZT, USDT } = demoIds.instrument;
@@ -59,10 +58,10 @@ describe("buildTransaction", () => {
     expect(transactionKind(expense, accountTypes)).toBe("expense");
 
     const income = buildTransaction(
-      { kind: "income", account: card, amount: money(650000, KZT), date: "2026-11-10" },
+      { kind: "income", account: card, amount: money(650_000, KZT), date: "2026-11-10" },
       context,
     );
-    expect(income).toMatchObject({ income: 650000, outcome: 0, tag: null });
+    expect(income).toMatchObject({ income: 650_000, outcome: 0, tag: null });
     expect(transactionKind(income, accountTypes)).toBe("income");
 
     const transfer = buildTransaction(
@@ -70,7 +69,7 @@ describe("buildTransaction", () => {
         kind: "transfer",
         from: card,
         to: usdt,
-        outcome: money(27750, KZT),
+        outcome: money(27_750, KZT),
         income: money(61.4, USDT),
         date: "2026-11-15",
       },
@@ -79,7 +78,7 @@ describe("buildTransaction", () => {
     expect(transfer).toMatchObject({
       outcomeAccount: card.id,
       outcomeInstrument: KZT,
-      outcome: 27750,
+      outcome: 27_750,
       incomeAccount: usdt.id,
       incomeInstrument: USDT,
       income: 61.4,
@@ -123,16 +122,16 @@ describe("buildTransaction", () => {
         direction: "borrowed",
         account: card,
         debt: debtAccount,
-        amount: money(25000, KZT),
+        amount: money(25_000, KZT),
         date: "2026-11-18",
       },
       context,
     );
     expect(borrowed).toMatchObject({
       outcomeAccount: debtAccount.id,
-      outcome: 25000,
+      outcome: 25_000,
       incomeAccount: card.id,
-      income: 25000,
+      income: 25_000,
     });
   });
 
@@ -145,7 +144,7 @@ describe("buildTransaction", () => {
   });
 
   it("rejects drafts ZenMoney would not accept", () => {
-    const bad: [TransactionDraft, string][] = [
+    const bad: Array<[TransactionDraft, string]> = [
       [
         { kind: "expense", account: card, amount: money(0, KZT), date: "2026-11-18" },
         "amount-not-positive",

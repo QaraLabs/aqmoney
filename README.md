@@ -16,9 +16,10 @@ your browser with no analytics — connect ZenMoney, use an AqMoney server, or t
 
 - **Overview & accounts** — multi-currency balances, monthly totals, and daily spending.
 - **Transactions & receipts** — search, filter, edit, split, merge, and scan receipts.
-- **Savings & net worth** — contributions, interest, currency impact, trends, and a forecast
-  against loans.
-- **Budgets & plans** — recurring plans, a payment calendar, and monthly or yearly category budgets.
+- **Net worth & savings** — contributions, interest, currency impact, and loans paid off.
+- **Breakdown** — a cash flow diagram, spending by category or payee, and what changed.
+- **Budget** — monthly or yearly category limits, and what is safe to spend.
+- **Schedule** — recurring plans, a payment calendar, and what was missed.
 - **Two-way sync** — syncs directly with ZenMoney or an AqMoney server, with optional bank sync via
   [ZenPlugins](https://github.com/zenmoney/ZenPlugins).
 - **Installable & offline** — changes made without a connection are sent when it returns.

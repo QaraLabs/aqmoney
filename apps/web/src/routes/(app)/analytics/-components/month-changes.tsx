@@ -19,12 +19,8 @@ import { localeAtom } from "#/lib/locale.ts";
 import type { Month } from "#/lib/month.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import {
-  lineTrends,
-  TREND_PATTERNS,
-  type LineTrend,
-  type TrendPattern,
-} from "../-lib/line-trends.ts";
+import { lineTrends, TREND_PATTERNS } from "../-lib/line-trends.ts";
+import type { LineTrend, TrendPattern } from "../-lib/line-trends.ts";
 
 // What changed (DESIGN.md, Breakdown): every line of the last six months, grouped by the shape of
 // those months (growing, falling, up and down, steady), each with its months as a sparkline up to
@@ -51,7 +47,7 @@ export function MonthChanges({
   ledger,
 }: {
   /** Consecutive periods, oldest first, with `selected` among them. */
-  months: readonly MonthBreakdown[];
+  months: ReadonlyArray<MonthBreakdown>;
   selected: Month;
   /** The chosen month's breakdown, which names and colours the lines. */
   breakdown: MonthBreakdown;

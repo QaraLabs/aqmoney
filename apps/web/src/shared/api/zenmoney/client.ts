@@ -1,15 +1,8 @@
 // Browser client for POST /v8/diff/. API: https://github.com/zenmoney/ZenPlugins/wiki/ZenMoney-API
 // The browser talks to the server directly: ZenMoney, or an AqMoney server, which speaks the same protocol. Sync never
 // passes through the app's own worker.
-import {
-  apiErrorBodySchema,
-  diffResponseSchema,
-  type DiffPayload,
-  type DiffRequest,
-  type DiffResponse,
-  type PayloadKey,
-  type Entities,
-} from "./schema";
+import { apiErrorBodySchema, diffResponseSchema } from "./schema";
+import type { DiffPayload, DiffRequest, DiffResponse, PayloadKey, Entities } from "./schema";
 
 export const ZENMONEY_BASE_URL = "https://api.zenmoney.ru";
 
@@ -47,7 +40,7 @@ export class ZenMoneyError extends Error {
 
 /** HTTP 200 with a body that is not a diff. Carries the failing paths only, never the data. */
 export class InvalidResponseError extends Error {
-  constructor(paths: string[]) {
+  constructor(paths: Array<string>) {
     super(`ZenMoney sent an unexpected response at ${paths.slice(0, 5).join(", ")}`);
     this.name = "InvalidResponseError";
   }
@@ -65,25 +58,32 @@ export class PartialPushError extends Error {
   }
 }
 
-const sleepMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-const BACKOFF_MS = [1000, 3000, 10000];
+const sleepMs = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+const BACKOFF_MS = [1000, 3000, 10_000];
 
 /** Concatenates the entity arrays of several payloads (requests or responses); cursors are left out. */
-function mergePayloads(payloads: DiffPayload[]): DiffPayload {
+function mergePayloads(payloads: Array<DiffPayload>): DiffPayload {
   const merged: DiffPayload = {};
   for (const payload of payloads) {
-    for (const key of PAYLOAD_KEYS) appendRows(merged, payload, key);
+    for (const key of PAYLOAD_KEYS) {
+      appendRows(merged, payload, key);
+    }
   }
   return merged;
 }
 
 /** A payload seen through one generic key, so reads and writes of `payload[key]` keep the row type of `K`. */
-type Slice<K extends PayloadKey> = { [P in K]?: Entities[P][] };
+type Slice<K extends PayloadKey> = { [P in K]?: Array<Entities[P]> };
 
 function appendRows<K extends PayloadKey>(target: Slice<K>, source: Slice<K>, key: K): void {
-  const rows: Entities[K][] | undefined = source[key];
-  if (!rows) return;
-  const existing: Entities[K][] | undefined = target[key];
+  const rows: Array<Entities[K]> | undefined = source[key];
+  if (!rows) {
+    return;
+  }
+  const existing: Array<Entities[K]> | undefined = target[key];
   target[key] = existing ? [...existing, ...rows] : [...rows];
 }
 
@@ -104,7 +104,7 @@ const PAYLOAD_KEYS = [
   "transaction",
   "budget",
   "deletion",
-] as const satisfies readonly PayloadKey[];
+] as const satisfies ReadonlyArray<PayloadKey>;
 
 export function createDiffClient(options: DiffClientOptions): DiffClient {
   const {
@@ -131,8 +131,10 @@ export function createDiffClient(options: DiffClientOptions): DiffClient {
           signal: AbortSignal.timeout(timeoutMs),
         });
       } catch (error) {
-        if (attempt >= retries) throw error;
-        await sleep(BACKOFF_MS[attempt] ?? 10000);
+        if (attempt >= retries) {
+          throw error;
+        }
+        await sleep(BACKOFF_MS[attempt] ?? 10_000);
         continue;
       }
       if (res.ok) {
@@ -148,7 +150,7 @@ export function createDiffClient(options: DiffClientOptions): DiffClient {
       }
       const retryAfter = Number(res.headers.get("Retry-After"));
       await sleep(
-        retryAfter > 0 ? Math.min(retryAfter, 120) * 1000 : (BACKOFF_MS[attempt] ?? 10000),
+        retryAfter > 0 ? Math.min(retryAfter, 120) * 1000 : (BACKOFF_MS[attempt] ?? 10_000),
       );
     }
   }
@@ -156,8 +158,10 @@ export function createDiffClient(options: DiffClientOptions): DiffClient {
   return {
     async diff(request) {
       const chunks = splitRequest(request, chunkBytes);
-      if (chunks.length === 1) return send(request);
-      const answers: DiffPayload[] = [];
+      if (chunks.length === 1) {
+        return send(request);
+      }
+      const answers: Array<DiffPayload> = [];
       let serverTimestamp = request.serverTimestamp;
       // Every chunk reads from the original cursor, so the last response already covers the earlier ones;
       // concatenating is still safe because applying a diff is idempotent and later rows win.
@@ -166,7 +170,9 @@ export function createDiffClient(options: DiffClientOptions): DiffClient {
         try {
           res = await send(chunk);
         } catch (error) {
-          if (i === 0) throw error;
+          if (i === 0) {
+            throw error;
+          }
           throw new PartialPushError(
             { ...mergePayloads(answers), serverTimestamp },
             mergePayloads(chunks.slice(i)),
@@ -184,21 +190,25 @@ export function createDiffClient(options: DiffClientOptions): DiffClient {
 const byteLength = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
 
 /** Packs entity rows into requests of at most `maxBytes`, in dependency order. */
-export function splitRequest(request: DiffRequest, maxBytes: number): DiffRequest[] {
+export function splitRequest(request: DiffRequest, maxBytes: number): Array<DiffRequest> {
   const { currentClientTimestamp, serverTimestamp, forceFetch } = request;
   const base: DiffRequest = forceFetch
     ? { currentClientTimestamp, serverTimestamp, forceFetch }
     : { currentClientTimestamp, serverTimestamp };
   const hasRows = PAYLOAD_KEYS.some((key) => (request[key]?.length ?? 0) > 0);
-  if (!hasRows || byteLength(request) <= maxBytes) return [request];
+  if (!hasRows || byteLength(request) <= maxBytes) {
+    return [request];
+  }
 
-  const chunks: DiffRequest[] = [];
+  const chunks: Array<DiffRequest> = [];
   let chunk: DiffRequest = { ...base };
   let size = byteLength(base);
   let empty = true;
   for (const key of PAYLOAD_KEYS) {
     const rows = request[key];
-    if (!rows) continue;
+    if (!rows) {
+      continue;
+    }
     for (const index of rows.keys()) {
       const rowSize = byteLength(rows[index]) + key.length + 4;
       if (size + rowSize > maxBytes && !empty) {
@@ -222,14 +232,24 @@ function moveRow<K extends PayloadKey>(
   index: number,
 ): void {
   const row = source[key]?.[index];
-  if (row === undefined) return;
+  if (row === undefined) {
+    return;
+  }
   const existing = target[key];
-  if (existing) existing.push(row);
-  else target[key] = [row];
+  if (existing) {
+    existing.push(row);
+  } else {
+    target[key] = [row];
+  }
 }
 
 /** Identity of a row: `id`, or `tag#date` for budgets (they have no id). */
-export function entityKey(object: string, row: Readonly<Record<string, unknown>>): string {
-  if (object !== "budget") return String(row.id);
+export function entityKey(
+  object: string,
+  row: { readonly id?: unknown; readonly tag?: unknown; readonly date?: unknown },
+): string {
+  if (object !== "budget") {
+    return String(row.id);
+  }
   return `${typeof row.tag === "string" ? row.tag : "null"}#${String(row.date)}`;
 }

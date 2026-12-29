@@ -7,10 +7,12 @@ function ShortcutKeys({
   keys,
   className,
 }: {
-  keys: readonly string[] | undefined;
+  keys: ReadonlyArray<string> | undefined;
   className?: string;
 }) {
-  if (!keys?.length) return null;
+  if (!keys?.length) {
+    return null;
+  }
   return (
     <KbdGroup aria-hidden className={className}>
       {keys.map((key) => (

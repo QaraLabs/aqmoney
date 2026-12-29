@@ -1,23 +1,31 @@
-import { DownloadSimpleIcon, FileArchiveIcon } from "@phosphor-icons/react";
+import { IoDownload } from "react-icons/io5";
 import { getRouteApi } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { PeriodPicker } from "#/components/period-picker.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
+import { Card, CardContent } from "#/components/ui/card.tsx";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldTitle,
+} from "#/components/ui/field.tsx";
+import { useLedger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "#/hooks/use-ledger.ts";
+import { useToday } from "#/hooks/use-today.ts";
 import { downloadFile } from "#/lib/download.ts";
 import { accountsCsv, backupJson, categoriesCsv, payeesCsv } from "#/lib/export-files.ts";
 import { firstDatedDay } from "#/lib/ledger.ts";
-import { isoDate } from "#/lib/month.ts";
 import {
   PERIOD_PRESETS,
   periodFromSearch,
   periodToSearch,
   rangeDays,
   resolvePeriod,
-  type Period,
 } from "#/lib/period.ts";
+import type { Period } from "#/lib/period.ts";
 import { transactionsCsv } from "#/lib/transactions-csv.ts";
 import { useCollections } from "#/shared/api/zenmoney/session.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
@@ -28,19 +36,24 @@ const DEFAULT_PERIOD = "all";
 
 // Settings, Export: the transactions of a period, all by default, as a CSV file made in the
 // browser (`lib/transactions-csv.ts`), the other lists as CSV, and the whole replica as a JSON
-// backup (`lib/export-files.ts`). The period is in the URL like on Savings and Trends.
+// backup (`lib/export-files.ts`). The period is in the URL.
 export function ExportData() {
   const state = useLedger();
-  if (state.status !== "ready") return null;
+  if (state.status !== "ready") {
+    return null;
+  }
   return <ExportCard ledger={state.ledger} />;
 }
+
+const csv = (name: string, text: string) =>
+  downloadFile(`aqmoney-${name}.csv`, text, "text/csv;charset=utf-8");
 
 function ExportCard({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const transactions = useTransactions().data;
   const collections = useCollections();
-  const today = isoDate(new Date());
+  const today = useToday();
   const period = periodFromSearch(search, {
     presets: PERIOD_PRESETS,
     fallback: DEFAULT_PERIOD,
@@ -63,10 +76,10 @@ function ExportCard({ ledger }: { ledger: Ledger }) {
       "text/csv;charset=utf-8",
     );
   };
-  const csv = (name: string, text: string) =>
-    downloadFile(`aqmoney-${name}.csv`, text, "text/csv;charset=utf-8");
   const backup = () => {
-    if (!collections) return;
+    if (!collections) {
+      return;
+    }
     downloadFile(
       `aqmoney-backup-${today}.json`,
       backupJson((name) => collections[name].toArray, new Date()),
@@ -76,55 +89,77 @@ function ExportCard({ ledger }: { ledger: Ledger }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{m.settings_export()}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-wrap items-center gap-2">
-        <PeriodPicker
-          className="max-sm:w-full"
-          period={period}
-          resolve={resolve}
-          presets={PERIOD_PRESETS}
-          first={first}
-          today={today}
-          onPeriodChange={(next) =>
-            void navigate({
-              search: (prev) => ({ ...prev, ...periodToSearch(next, DEFAULT_PERIOD) }),
-              replace: true,
-            })
-          }
-        />
-        <Button
-          variant="secondary"
-          className="max-sm:w-full"
-          disabled={rows.length === 0}
-          onClick={download}
-        >
-          <DownloadSimpleIcon data-icon="inline-start" />
-          {m.settings_export_download()}
-        </Button>
-      </CardContent>
-      <CardContent className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={() => csv("accounts", accountsCsv(ledger))}>
-          <DownloadSimpleIcon data-icon="inline-start" />
-          {m.settings_export_accounts()}
-        </Button>
-        <Button variant="secondary" onClick={() => csv("categories", categoriesCsv(ledger))}>
-          <DownloadSimpleIcon data-icon="inline-start" />
-          {m.settings_export_categories()}
-        </Button>
-        <Button variant="secondary" onClick={() => csv("payees", payeesCsv(ledger))}>
-          <DownloadSimpleIcon data-icon="inline-start" />
-          {m.settings_export_payees()}
-        </Button>
-      </CardContent>
-      <CardContent className="flex flex-col items-start gap-2">
-        <Button variant="secondary" disabled={!collections} onClick={backup}>
-          <FileArchiveIcon data-icon="inline-start" />
-          {m.settings_export_backup()}
-        </Button>
-        <p className="text-sm text-muted-foreground">{m.settings_export_backup_hint()}</p>
+      <CardContent>
+        <FieldGroup className="gap-5">
+          <Field orientation="responsive" className="justify-between">
+            <FieldTitle>{m.settings_export_transactions()}</FieldTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <PeriodPicker
+                className="max-sm:w-full"
+                period={period}
+                resolve={resolve}
+                presets={PERIOD_PRESETS}
+                first={first}
+                today={today}
+                onPeriodChange={(next) =>
+                  void navigate({
+                    search: (prev) => ({ ...prev, ...periodToSearch(next, DEFAULT_PERIOD) }),
+                    replace: true,
+                  })
+                }
+              />
+              <DownloadButton
+                file={m.settings_export_transactions()}
+                className="max-sm:w-full"
+                disabled={rows.length === 0}
+                onClick={download}
+              />
+            </div>
+          </Field>
+          {[
+            {
+              title: m.settings_export_accounts(),
+              save: () => csv("accounts", accountsCsv(ledger)),
+            },
+            {
+              title: m.settings_export_categories(),
+              save: () => csv("categories", categoriesCsv(ledger)),
+            },
+            { title: m.settings_export_payees(), save: () => csv("payees", payeesCsv(ledger)) },
+          ].map(({ title, save }) => (
+            <Field key={title} orientation="horizontal" className="justify-between">
+              <FieldTitle>{title}</FieldTitle>
+              <DownloadButton file={title} onClick={save} />
+            </Field>
+          ))}
+          <Field orientation="horizontal" className="justify-between">
+            <FieldContent>
+              <FieldTitle>{m.settings_export_backup()}</FieldTitle>
+              <FieldDescription>{m.settings_export_backup_hint()}</FieldDescription>
+            </FieldContent>
+            <DownloadButton
+              file={m.settings_export_backup()}
+              disabled={!collections}
+              onClick={backup}
+            />
+          </Field>
+        </FieldGroup>
       </CardContent>
     </Card>
+  );
+}
+
+function DownloadButton({
+  file,
+  ...props
+}: Pick<React.ComponentProps<typeof Button>, "className" | "disabled" | "onClick"> & {
+  /** What it saves, for a screen reader. */
+  file: string;
+}) {
+  return (
+    <Button variant="secondary" aria-label={`${m.settings_export_download()}: ${file}`} {...props}>
+      <IoDownload data-icon="inline-start" />
+      {m.settings_export_download()}
+    </Button>
   );
 }

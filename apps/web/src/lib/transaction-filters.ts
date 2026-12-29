@@ -1,16 +1,15 @@
 import { z } from "zod/mini";
 
+import { optionalParam } from "#/lib/search-param.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import {
-  shownAccount,
-  sidesOf,
-  type JoinedAccounts,
-} from "#/shared/api/zenmoney/joined-accounts.ts";
+import { shownAccount, sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
+import type { JoinedAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { categoryOf, isRefund, movementOf } from "./ledger.ts";
-import { fold, type Lookups } from "./transaction-query.ts";
+import { fold } from "./transaction-query.ts";
+import type { Lookups } from "./transaction-query.ts";
 
 // The filters every screen shares (DESIGN.md, Filter menu): each is its own search param, so a
 // filtered screen is a link, and the filter menu, the chips under the header, the accounts panel
@@ -33,13 +32,13 @@ import { fold, type Lookups } from "./transaction-query.ts";
 export const TYPE_VALUES = ["expense", "income", "transfer", "debt"] as const;
 export type TypeValue = (typeof TYPE_VALUES)[number];
 
-const ids = z.catch(z.optional(z.array(z.string())), undefined);
-const flag = z.catch(z.optional(z.boolean()), undefined);
+const ids = optionalParam(z.array(z.string()));
+const flag = optionalParam(z.boolean());
 
 /** The account selection, for the shell's `validateSearch`: every screen under it has it. */
 export const accountFilterSchema = { accounts: ids };
 
-/** The filters a report takes (Overview, Breakdown, Trends), for a route's `validateSearch`. */
+/** The filters a report takes (Overview, Breakdown, Budget, Schedule), for a route's `validateSearch`. */
 export const reportFiltersSchema = {
   ...accountFilterSchema,
   categories: ids,
@@ -49,7 +48,7 @@ export const reportFiltersSchema = {
 
 /** Every filter's search param, for a route's `validateSearch`. */
 export const transactionFiltersSchema = {
-  types: z.catch(z.optional(z.array(z.enum(TYPE_VALUES))), undefined),
+  types: optionalParam(z.array(z.enum(TYPE_VALUES))),
   ...reportFiltersSchema,
   payees: ids,
   uncategorised: flag,
@@ -59,12 +58,12 @@ export const transactionFiltersSchema = {
 };
 
 export interface TransactionFilters {
-  readonly types?: TypeValue[] | undefined;
-  readonly accounts?: string[] | undefined;
-  readonly categories?: string[] | undefined;
-  readonly excludeAccounts?: string[] | undefined;
-  readonly excludeCategories?: string[] | undefined;
-  readonly payees?: string[] | undefined;
+  readonly types?: Array<TypeValue> | undefined;
+  readonly accounts?: Array<string> | undefined;
+  readonly categories?: Array<string> | undefined;
+  readonly excludeAccounts?: Array<string> | undefined;
+  readonly excludeCategories?: Array<string> | undefined;
+  readonly payees?: Array<string> | undefined;
   readonly uncategorised?: boolean | undefined;
   readonly refunds?: boolean | undefined;
   readonly receipts?: boolean | undefined;
@@ -72,7 +71,9 @@ export interface TransactionFilters {
 }
 
 export type FilterKey = keyof typeof transactionFiltersSchema;
-export const FILTER_KEYS = Object.keys(transactionFiltersSchema) as FilterKey[];
+export const FILTER_KEYS: ReadonlyArray<FilterKey> = z.keyof(
+  z.object(transactionFiltersSchema),
+).options;
 
 /** Every filter off, to spread into a navigation that clears them. */
 export const NO_FILTERS = {
@@ -99,7 +100,7 @@ export const activeFilters = (filters: TransactionFilters): number =>
 export const pickFilters = (search: TransactionFilters): TransactionFilters =>
   Object.fromEntries(FILTER_KEYS.map((key) => [key, search[key]]));
 
-const sameIds = (a: readonly string[] | undefined, b: readonly string[]): boolean =>
+const sameIds = (a: ReadonlyArray<string> | undefined, b: ReadonlyArray<string>): boolean =>
   a?.length === b.length && b.every((id) => a.includes(id));
 
 /**
@@ -110,7 +111,9 @@ export function soleAccount(
   { accounts }: TransactionFilters,
   joined: JoinedAccounts,
 ): string | undefined {
-  if (accounts?.length === 1) return accounts[0];
+  if (accounts?.length === 1) {
+    return accounts[0];
+  }
   const whole = joined.get(accounts?.[0] ?? "");
   return whole &&
     sameIds(
@@ -128,7 +131,7 @@ export function soleAccount(
  */
 export function selectAccount<S extends TransactionFilters>(
   search: S,
-  ids: readonly string[],
+  ids: ReadonlyArray<string>,
 ): S & Pick<TransactionFilters, "accounts" | "excludeAccounts"> {
   const rest = search.excludeAccounts?.filter((other) => !ids.includes(other));
   return {
@@ -145,34 +148,56 @@ export function matchesFilters(
   lookups: Lookups,
 ): boolean {
   const { types, accounts, categories, excludeAccounts, excludeCategories, payees } = filters;
-  if (types?.length && !types.includes(typeOf(t, lookups.accountsById))) return false;
-  const onAny = (ids: readonly string[]) =>
+  if (types?.length && !types.includes(typeOf(t, lookups.accountsById))) {
+    return false;
+  }
+  const onAny = (ids: ReadonlyArray<string>) =>
     [t.incomeAccount, t.outcomeAccount].some((id) => ids.includes(id ?? ""));
-  if (accounts?.length && !onAny(accounts)) return false;
-  if (excludeAccounts?.length && onAny(excludeAccounts)) return false;
-  const inAny = (ids: readonly string[]) => {
+  if (accounts?.length && !onAny(accounts)) {
+    return false;
+  }
+  if (excludeAccounts?.length && onAny(excludeAccounts)) {
+    return false;
+  }
+  const inAny = (ids: ReadonlyArray<string>) => {
     const category = categoryOf(t, lookups.tagsById);
     return (
       category !== undefined && (ids.includes(category.id) || ids.includes(category.parent ?? ""))
     );
   };
-  if (categories?.length && !inAny(categories)) return false;
-  if (excludeCategories?.length && inAny(excludeCategories)) return false;
+  if (categories?.length && !inAny(categories)) {
+    return false;
+  }
+  if (excludeCategories?.length && inAny(excludeCategories)) {
+    return false;
+  }
   if (payees?.length) {
     const merchant = t.merchant === null ? undefined : lookups.merchantsById.get(t.merchant);
-    const names = [merchant?.title, t.payee].flatMap((name) => (name ? [fold(name)] : []));
-    if (!payees.some((payee) => names.includes(fold(payee)))) return false;
+    const names = new Set([merchant?.title, t.payee].flatMap((name) => (name ? [fold(name)] : [])));
+    if (!payees.some((payee) => names.has(fold(payee)))) {
+      return false;
+    }
   }
-  if (filters.uncategorised && !isUncategorised(t, lookups)) return false;
-  if (filters.refunds && !isRefund(t, lookups.accountsById, lookups.tagsById)) return false;
-  if (filters.receipts && !t.qrCode) return false;
+  if (filters.uncategorised && !isUncategorised(t, lookups)) {
+    return false;
+  }
+  if (filters.refunds && !isRefund(t, lookups.accountsById, lookups.tagsById)) {
+    return false;
+  }
+  if (filters.receipts && !t.qrCode) {
+    return false;
+  }
   if (filters.inBalance) {
     const touchesInBalance = [t.incomeAccount, t.outcomeAccount].some((id) => {
-      if (id === null) return false;
+      if (id === null) {
+        return false;
+      }
       const acc = lookups.accountsById.get(id);
       return acc !== undefined && acc.inBalance && !acc.archive;
     });
-    if (!touchesInBalance) return false;
+    if (!touchesInBalance) {
+      return false;
+    }
   }
   return true;
 }
@@ -199,7 +224,7 @@ export function isUncategorised(
 export interface RowFilter {
   readonly key: "payees" | "categories" | "accounts";
   /** What the filter is set to: one value, or every currency of a joined account. */
-  readonly values: readonly string[];
+  readonly values: ReadonlyArray<string>;
   readonly label: string;
 }
 
@@ -210,7 +235,7 @@ export interface RowFilter {
 export function filtersOf(
   t: Transaction,
   lookups: Lookups & { readonly joined: JoinedAccounts },
-): RowFilter[] {
+): Array<RowFilter> {
   const merchant = t.merchant === null ? undefined : lookups.merchantsById.get(t.merchant);
   const payee = merchant?.title ?? t.payee;
   const category = categoryOf(t, lookups.tagsById);

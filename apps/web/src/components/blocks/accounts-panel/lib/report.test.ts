@@ -10,14 +10,14 @@ const KZT = 1;
 const USD = 2;
 
 const rates = new Map([
-  [KZT, { id: KZT, rate: 1, changed: 1700000000 }],
-  [USD, { id: USD, rate: 500, changed: 1700000000 }],
+  [KZT, { id: KZT, rate: 1, changed: 1_700_000_000 }],
+  [USD, { id: USD, rate: 500, changed: 1_700_000_000 }],
 ]);
 
 function account(overrides: Partial<Account> & Pick<Account, "id" | "balance">): Account {
   return {
     user: 1,
-    changed: 1700000000,
+    changed: 1_700_000_000,
     instrument: KZT,
     type: "ccard",
     role: null,
@@ -54,7 +54,7 @@ const emptyDebts: Debts = {
 
 describe("accountsReport", () => {
   it("separates in-balance accounts from all accounts and computes currency shares", () => {
-    const accounts: Account[] = [
+    const accounts: Array<Account> = [
       account({ id: "card", balance: 1000, inBalance: true }),
       account({ id: "overdraft", balance: -200, inBalance: true }),
       account({ id: "usd-savings", balance: 4, instrument: USD, inBalance: false, savings: true }),

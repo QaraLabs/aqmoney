@@ -1,23 +1,13 @@
-import {
-  monthBreakdown,
-  monthStrip,
-  type AnalyticsContext,
-  type BreakdownGroup,
-  type LargestTransaction,
-} from "#/lib/breakdown.ts";
+import { monthBreakdown, monthStrip } from "#/lib/breakdown.ts";
+import type { AnalyticsContext, BreakdownGroup, LargestTransaction } from "#/lib/breakdown.ts";
 import { comparison } from "#/lib/compare.ts";
 import { categoryOf, flowOf } from "#/lib/ledger.ts";
-import { change, ratio, shareOf, subtractMoney, type Money } from "#/lib/money.ts";
-import {
-  dateOf,
-  monthOf,
-  monthSchema,
-  monthsBetween,
-  shiftMonth,
-  unitRange,
-  type Month,
-} from "#/lib/month.ts";
-import { netWorthByMonth, type NetWorthMonth } from "#/lib/net-worth.ts";
+import { change, ratio, shareOf, subtractMoney } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
+import { dateOf, monthOf, monthSchema, monthsBetween, shiftMonth, unitRange } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
+import { netWorthByMonth } from "#/lib/net-worth.ts";
+import type { NetWorthMonth } from "#/lib/net-worth.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
@@ -55,7 +45,7 @@ export type WrappedCard =
       /** Its share of the year before's expenses; null when that year had none. */
       readonly previousShare: number | null;
       /** The largest categories, this one first. */
-      readonly largest: readonly { readonly tag: Tag; readonly total: Money }[];
+      readonly largest: ReadonlyArray<{ readonly tag: Tag; readonly total: Money }>;
     }
   | {
       readonly kind: "payee";
@@ -78,7 +68,7 @@ export type WrappedCard =
       readonly busiest: { readonly month: Month; readonly total: Money };
       readonly quietest: { readonly month: Month; readonly total: Money };
       /** The year's twelve, those yet to come empty. */
-      readonly all: readonly { readonly month: Month; readonly total: Money }[];
+      readonly all: ReadonlyArray<{ readonly month: Month; readonly total: Money }>;
     }
   | {
       readonly kind: "habits";
@@ -88,7 +78,7 @@ export type WrappedCard =
       /** The longest run of days without a purchase; null when every day had one. */
       readonly quiet: { readonly from: string; readonly to: string; readonly days: number } | null;
       /** Every day of the year so far with how many purchases it had, in order. */
-      readonly days: readonly { readonly date: string; readonly purchases: number }[];
+      readonly days: ReadonlyArray<{ readonly date: string; readonly purchases: number }>;
     }
   | {
       readonly kind: "worth";
@@ -98,7 +88,7 @@ export type WrappedCard =
       /** Null when nothing was in savings at either end. */
       readonly savings: Money | null;
       /** Net worth at the opening and at each month's end since. */
-      readonly path: readonly Money[];
+      readonly path: ReadonlyArray<Money>;
     };
 
 export type CardOf<K extends WrappedCard["kind"]> = Extract<WrappedCard, { kind: K }>;
@@ -108,8 +98,11 @@ export interface YearWrapped {
   /** The year is still running, so it is compared with the same days of the one before. */
   readonly partial: boolean;
   /** In the order they play; none when nothing was earned or spent. */
-  readonly cards: readonly WrappedCard[];
+  readonly cards: ReadonlyArray<WrappedCard>;
 }
+
+/** A date's weekday counted from Monday, 0 to 6. */
+export const mondayFirst = (date: string) => (dateOf(date).getDay() + 6) % 7;
 
 export const yearStart = (year: number): Month => monthSchema.parse(`${year}-01`);
 export const yearOf = (month: Month): number => Number(month.slice(0, 4));
@@ -122,9 +115,9 @@ export function yearWrapped({
   first,
   ctx,
 }: {
-  transactions: readonly Transaction[];
+  transactions: ReadonlyArray<Transaction>;
   /** Every account, archived too. */
-  accounts: readonly Account[];
+  accounts: ReadonlyArray<Account>;
   year: number;
   today: string;
   /** The ledger's first month. */
@@ -148,8 +141,9 @@ export function yearWrapped({
     // every purchase, for what an ordinary one is
     largestLimit: Number.POSITIVE_INFINITY,
   });
-  if (income.groups.length === 0 && expense.groups.length === 0)
+  if (income.groups.length === 0 && expense.groups.length === 0) {
     return { year, partial, cards: [] };
+  }
 
   const byId = new Map(transactions.map((t) => [t.id, t]));
   const isPurchase = (t: Transaction) => {
@@ -157,7 +151,7 @@ export function yearWrapped({
     return flow?.side === "expense" && !flow.refund;
   };
 
-  const cards: (WrappedCard | null)[] = [
+  const cards: Array<WrappedCard | null> = [
     {
       kind: "total",
       income: income.total,
@@ -175,10 +169,12 @@ export function yearWrapped({
   ];
   return { year, partial, cards: cards.filter((card) => card !== null) };
 
-  function categoryCard(groups: readonly BreakdownGroup[], before: Money): WrappedCard | null {
+  function categoryCard(groups: ReadonlyArray<BreakdownGroup>, before: Money): WrappedCard | null {
     // a year of refunds can leave a group, or the whole side, below zero
     const top = groups.find((g) => g.tag !== null && g.total.units > 0);
-    if (!top?.tag || top.share === null || expense.total.units <= 0) return null;
+    if (!top?.tag || top.share === null || expense.total.units <= 0) {
+      return null;
+    }
     return {
       kind: "category",
       tag: top.tag,
@@ -196,13 +192,17 @@ export function yearWrapped({
     let best: CardOf<"payee"> | null = null;
     const groups = monthBreakdown(transactions, start, "expense", "payee", ctx, options).groups;
     for (const { payee, total, transactionIds } of groups) {
-      if (payee === null || total.units <= 0) continue;
+      if (payee === null || total.units <= 0) {
+        continue;
+      }
       const visits = transactionIds.filter((id) => {
         const t = byId.get(id);
         return t !== undefined && isPurchase(t);
       }).length;
       // the groups come largest first, so of two with as many visits the one paid more stays
-      if (visits < FAVOURITE_VISITS || (best && visits <= best.visits)) continue;
+      if (visits < FAVOURITE_VISITS || (best && visits <= best.visits)) {
+        continue;
+      }
       const average = { units: shareOf(total.units, 1, visits), instrument: total.instrument };
       best = { kind: "payee", payee, total, visits, average };
     }
@@ -213,7 +213,9 @@ export function yearWrapped({
     const purchase = expense.largest[0];
     const t = purchase && byId.get(purchase.id);
     const median = expense.largest[Math.floor(expense.largest.length / 2)];
-    if (!t || !median) return null;
+    if (!t || !median) {
+      return null;
+    }
     return {
       kind: "purchase",
       purchase,
@@ -231,10 +233,14 @@ export function yearWrapped({
       ({ month, total }) =>
         total.units > 0 && (!partial || month < lastMonth) && first !== undefined && month > first,
     );
-    if (months.length < RANKED_MONTHS) return null;
+    if (months.length < RANKED_MONTHS) {
+      return null;
+    }
     const ranked = [...months].sort((a, b) => b.total.units - a.total.units);
     const [busiest, quietest] = [ranked[0], ranked.at(-1)];
-    if (!busiest || !quietest || busiest.total.units <= quietest.total.units) return null;
+    if (!busiest || !quietest || busiest.total.units <= quietest.total.units) {
+      return null;
+    }
     return { kind: "months", busiest, quietest, all };
   }
 
@@ -242,7 +248,9 @@ export function yearWrapped({
     const days = transactions
       .filter((t) => t.date >= range.from && t.date <= last && isPurchase(t))
       .map((t) => t.date);
-    if (days.length < HABIT_PURCHASES) return null;
+    if (days.length < HABIT_PURCHASES) {
+      return null;
+    }
     const weekdays = new Map<number, { weekday: string; purchases: number }>();
     for (const date of days) {
       const day = dateOf(date).getDay();
@@ -250,10 +258,14 @@ export function yearWrapped({
       weekdays.set(day, { weekday: date, purchases });
     }
     const [top] = [...weekdays.values()].sort((a, b) => b.purchases - a.purchases);
-    if (!top) return null;
+    if (!top) {
+      return null;
+    }
 
     const perDay = new Map<string, number>();
-    for (const date of days) perDay.set(date, (perDay.get(date) ?? 0) + 1);
+    for (const date of days) {
+      perDay.set(date, (perDay.get(date) ?? 0) + 1);
+    }
     // from the first purchase, so the days before the ledger began are no achievement
     const firstDay = [...perDay.keys()].sort()[0] ?? last;
     let quiet: CardOf<"habits">["quiet"] = null;
@@ -267,7 +279,9 @@ export function yearWrapped({
       }
       from ??= date;
       run += 1;
-      if (run > (quiet?.days ?? 0)) quiet = { from, to: date, days: run };
+      if (run > (quiet?.days ?? 0)) {
+        quiet = { from, to: date, days: run };
+      }
     }
     return {
       kind: "habits",
@@ -289,10 +303,14 @@ export function yearWrapped({
       )[0];
     const opening = on(shiftDate(range.from, -1));
     const closing = on(last);
-    if (!opening || !closing) return null;
+    if (!opening || !closing) {
+      return null;
+    }
     const [before, after] = [opening.byGroup.get("savings"), closing.byGroup.get("savings")];
     const moved = subtractMoney(closing.total, opening.total);
-    if (moved.units === 0) return null;
+    if (moved.units === 0) {
+      return null;
+    }
     const months = monthsBetween(start, monthOf(last, startDay));
     const ends = netWorthByMonth(accounts, transactions, months, ctx.rates, last, startDay);
     return {

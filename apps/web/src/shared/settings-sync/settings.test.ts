@@ -36,5 +36,5 @@ it("remembers both repayment choices and syncs them only with Layout", async () 
   second.includeCreditPayments.set(false);
   await second.sync.run(api);
   expect(values["include-credit-payments"]).toBe("false");
-  expect((await openDevice()).includeCreditPayments.stored()).toBe(false);
+  expect((await openDevice()).includeCreditPayments.stored()).toBe("false");
 });

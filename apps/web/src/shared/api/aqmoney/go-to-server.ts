@@ -1,6 +1,7 @@
 import { getLocale } from "#/shared/i18n/runtime.js";
 
-import { AQMONEY_SERVER, oauthClient, startSignIn, type SignInPurpose } from "./oauth.ts";
+import { AQMONEY_SERVER, oauthClient, startSignIn } from "./oauth.ts";
+import type { SignInPurpose } from "./oauth.ts";
 
 /**
  * Leaves for an AqMoney server's own page (ours unless another is named), to sign in or to create an account. It

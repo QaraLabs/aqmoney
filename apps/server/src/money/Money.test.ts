@@ -5,9 +5,12 @@ import * as Money from "./Money.ts";
 
 const parse = (text: string) => Option.getOrThrow(Money.parse(text));
 
+const convert = (text: string, from: number, to: number) =>
+  Option.map(Money.convert(parse(text), from, to), Money.format);
+
 describe("Money", () => {
   it("reads a number exactly and prints it like JavaScript", () => {
-    const cases: Record<string, string> = {
+    const cases = {
       "0": "0",
       "1000": "1000",
       "-689": "-689",
@@ -40,12 +43,10 @@ describe("Money", () => {
   });
 
   it("refuses a sum out of range", () => {
-    assert.isTrue(Option.isNone(Money.sum([9223372036854775807n - 1n, 2n])));
+    assert.isTrue(Option.isNone(Money.sum([9_223_372_036_854_775_807n - 1n, 2n])));
   });
 
   it("converts at two rates and rounds once, half away from zero", () => {
-    const convert = (text: string, from: number, to: number) =>
-      Option.map(Money.convert(parse(text), from, to), Money.format);
     assert.deepStrictEqual(convert("10", 90, 0.2), Option.some("4500"));
     assert.deepStrictEqual(convert("1", 1, 3), Option.some("0.3333"));
     assert.deepStrictEqual(convert("0.0001", 1, 2), Option.some("0.0001"));

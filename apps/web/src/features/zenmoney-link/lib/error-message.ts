@@ -9,7 +9,9 @@ import { m } from "#/shared/i18n/messages.js";
  */
 export function zenmoneySyncErrorMessage(error: unknown, storedToken: boolean): string {
   if (error instanceof AqMoneyError) {
-    if (error.status === 401) return m.import_error_signed_out();
+    if (error.status === 401) {
+      return m.import_error_signed_out();
+    }
     switch (error.code) {
       case "not_linked":
         return m.zsync_error_not_linked();
@@ -31,22 +33,29 @@ export function zenmoneySyncErrorMessage(error: unknown, storedToken: boolean): 
   if (
     error instanceof TypeError ||
     (error instanceof DOMException && error.name === "TimeoutError")
-  )
+  ) {
     return m.aqmoney_error_network();
+  }
   return m.auth_error_unknown();
 }
 
 /** A failed attempt to turn on "Also write to ZenMoney", in the reader's language. */
 export function mirrorErrorMessage(error: unknown): string {
-  if (error instanceof InvalidTokenError) return m.auth_error_token();
-  if (error instanceof ZenMoneyError || error instanceof InvalidResponseError)
+  if (error instanceof InvalidTokenError) {
+    return m.auth_error_token();
+  }
+  if (error instanceof ZenMoneyError || error instanceof InvalidResponseError) {
     return m.auth_error_server();
+  }
   if (
     error instanceof TypeError ||
     (error instanceof DOMException && error.name === "TimeoutError")
-  )
+  ) {
     return m.auth_error_network();
+  }
   // IndexedDB fails with other DOMExceptions: full disk, blocked storage, private modes
-  if (error instanceof DOMException) return m.auth_error_storage();
+  if (error instanceof DOMException) {
+    return m.auth_error_storage();
+  }
   return m.auth_error_unknown();
 }

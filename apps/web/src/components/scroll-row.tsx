@@ -62,6 +62,11 @@ function ScrollRow({
   );
 }
 
+const swallow = (click: MouseEvent) => {
+  click.preventDefault();
+  click.stopPropagation();
+};
+
 /**
  * Marks which ends have more beyond them (`data-more-start`, `data-more-end`) and lets a mouse drag
  * the row. A drag that moved swallows the click it ends in, so it never toggles the control it
@@ -77,7 +82,9 @@ function scrollable(row: HTMLDivElement): () => void {
   const observe = () => {
     sizes.disconnect();
     sizes.observe(row);
-    for (const child of row.children) sizes.observe(child);
+    for (const child of row.children) {
+      sizes.observe(child);
+    }
   };
   const children = new MutationObserver(observe);
   children.observe(row, { childList: true });
@@ -85,14 +92,22 @@ function scrollable(row: HTMLDivElement): () => void {
 
   let drag: { pointer: number; x: number; left: number; moved: boolean } | null = null;
   const down = (event: PointerEvent) => {
-    if (event.pointerType !== "mouse" || event.button !== 0) return;
-    if (row.scrollWidth <= row.clientWidth) return;
+    if (event.pointerType !== "mouse" || event.button !== 0) {
+      return;
+    }
+    if (row.scrollWidth <= row.clientWidth) {
+      return;
+    }
     drag = { pointer: event.pointerId, x: event.clientX, left: row.scrollLeft, moved: false };
   };
   const move = (event: PointerEvent) => {
-    if (!drag || event.pointerId !== drag.pointer) return;
+    if (!drag || event.pointerId !== drag.pointer) {
+      return;
+    }
     const dx = event.clientX - drag.x;
-    if (!drag.moved && Math.abs(dx) < 4) return;
+    if (!drag.moved && Math.abs(dx) < 4) {
+      return;
+    }
     if (!drag.moved) {
       drag.moved = true;
       row.setPointerCapture(event.pointerId);
@@ -100,13 +115,11 @@ function scrollable(row: HTMLDivElement): () => void {
     row.scrollLeft = drag.left - dx;
   };
   const up = (event: PointerEvent) => {
-    if (!drag || event.pointerId !== drag.pointer) return;
+    if (!drag || event.pointerId !== drag.pointer) {
+      return;
+    }
     if (drag.moved) {
       row.releasePointerCapture(event.pointerId);
-      const swallow = (click: MouseEvent) => {
-        click.preventDefault();
-        click.stopPropagation();
-      };
       row.addEventListener("click", swallow, { capture: true, once: true });
       // a click that never comes must not swallow the next real one
       setTimeout(() => row.removeEventListener("click", swallow, { capture: true }));

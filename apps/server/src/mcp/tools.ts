@@ -33,6 +33,8 @@ import { getMonthlyReport, upsertMonthlyReportBudgets } from "./report.ts";
 import { listScheduledTransactions, upsertScheduledTransactions } from "./scheduled.ts";
 import { getTransactionReceipts, listTransactions, upsertTransactions } from "./transactions.ts";
 
+import type * as Json from "../json/Json.ts";
+
 /**
  * Runs a tool on its arguments. The result is plain JSON, except that an amount is a bigint
  * (money/Money.ts).
@@ -46,30 +48,32 @@ export type Run = (
   ToolError | ValidationError | Sync.ServerError | Sync.Conflict | DatabaseError
 >;
 
-export const runs: Readonly<Record<string, Run>> = {
-  get_user: getUser,
-  update_user: updateUser,
-  list_accounts: listAccounts,
-  get_account_balances: getAccountBalances,
-  list_categories: listCategories,
-  list_transactions: listTransactions,
-  upsert_transactions: upsertTransactions,
-  upsert_accounts: upsertAccounts,
-  upsert_categories: upsertCategories,
-  upsert_merchant: upsertMerchant,
-  search_merchants: searchMerchants,
-  search_financial_institutions: searchFinancialInstitutions,
-  list_scheduled_transactions: listScheduledTransactions,
-  upsert_scheduled_transactions: upsertScheduledTransactions,
-  get_monthly_report: getMonthlyReport,
-  upsert_monthly_report_budgets: upsertMonthlyReportBudgets,
-  get_instrument_rates: getInstrumentRates,
-  get_transaction_receipts: getTransactionReceipts,
-  list_financial_context_items: listFinancialContextItems,
-  upsert_financial_context_items: upsertFinancialContextItems,
-  get_goal_progress: getGoalProgress,
-  delete: deleteObjects,
-};
+export const runs = new Map<string, Run>(
+  Object.entries({
+    get_user: getUser,
+    update_user: updateUser,
+    list_accounts: listAccounts,
+    get_account_balances: getAccountBalances,
+    list_categories: listCategories,
+    list_transactions: listTransactions,
+    upsert_transactions: upsertTransactions,
+    upsert_accounts: upsertAccounts,
+    upsert_categories: upsertCategories,
+    upsert_merchant: upsertMerchant,
+    search_merchants: searchMerchants,
+    search_financial_institutions: searchFinancialInstitutions,
+    list_scheduled_transactions: listScheduledTransactions,
+    upsert_scheduled_transactions: upsertScheduledTransactions,
+    get_monthly_report: getMonthlyReport,
+    upsert_monthly_report_budgets: upsertMonthlyReportBudgets,
+    get_instrument_rates: getInstrumentRates,
+    get_transaction_receipts: getTransactionReceipts,
+    list_financial_context_items: listFinancialContextItems,
+    upsert_financial_context_items: upsertFinancialContextItems,
+    get_goal_progress: getGoalProgress,
+    delete: deleteObjects,
+  }),
+);
 
 /** What a tool publishes about itself. */
 export interface Published {
@@ -82,7 +86,7 @@ export interface Published {
     readonly openWorldHint: boolean;
   };
   /** The JSON Schema of the arguments. */
-  readonly inputSchema: { readonly [key: string]: unknown };
+  readonly inputSchema: Json.Members;
 }
 
 export const published: ReadonlyArray<Published> = catalog;

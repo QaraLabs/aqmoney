@@ -3,17 +3,13 @@
 // session; this year's query names the last day it covers, so a new day is a new query. Screens that cover the same
 // year share it, so a transaction is worth the same on each of them. Whatever could not be fetched falls back to
 // ZenMoney's current rate inside the table, marked as such. Today itself always takes ZenMoney's current rate.
-import { queryOptions, useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import {
-  buildRateTable,
-  MAX_RATE_AGE_DAYS,
-  rateCode,
-  type RatesDay,
-  type RateTable,
-} from "#/lib/rates.ts";
+import { buildRateTable, MAX_RATE_AGE_DAYS, rateCode } from "#/lib/rates.ts";
+import type { RatesDay, RateTable } from "#/lib/rates.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 
@@ -22,7 +18,7 @@ import { fetchRateCurrencies, fetchRates } from "./client.ts";
 export const ratesKeys = {
   all: ["rates"] as const,
   currencies: () => ["rates", "currencies"] as const,
-  year: (base: string, quotes: readonly string[], year: number, to: string) =>
+  year: (base: string, quotes: ReadonlyArray<string>, year: number, to: string) =>
     ["rates", base, quotes.join(","), year, to] as const,
 };
 
@@ -38,7 +34,7 @@ export const rateCurrenciesQuery = (fetchImpl?: typeof fetch) =>
 /** Every day of `year` up to `to` (the year's last day, or today in this year). */
 export const ratesYearQuery = (
   base: string,
-  quotes: readonly string[],
+  quotes: ReadonlyArray<string>,
   year: number,
   to: string,
   fetchImpl?: typeof fetch,
@@ -57,9 +53,9 @@ export function rateYears(
   first: string,
   last: string,
   today: string,
-): { year: number; to: string }[] {
+): Array<{ year: number; to: string }> {
   const end = last < today ? last : today;
-  const years: { year: number; to: string }[] = [];
+  const years: Array<{ year: number; to: string }> = [];
   for (let y = Number(first.slice(0, 4)); y <= Number(end.slice(0, 4)); y++) {
     const yearEnd = `${y}-12-31`;
     years.push({ year: y, to: yearEnd < today ? yearEnd : today });
@@ -75,12 +71,14 @@ export function rateQuotes(
     readonly instruments: ReadonlyMap<number, Instrument>;
   },
   listed: ReadonlySet<string>,
-): string[] {
+): Array<string> {
   const codes = new Set<string>();
   for (const account of ledger.accountsById.values()) {
     const instrument = ledger.instruments.get(account.instrument);
     const code = instrument && instrument.id !== base.id ? rateCode(instrument) : null;
-    if (code !== null && listed.has(code)) codes.add(code);
+    if (code !== null && listed.has(code)) {
+      codes.add(code);
+    }
   }
   return [...codes].sort();
 }
@@ -98,7 +96,7 @@ export interface RateTableResult {
 export function combineRateYears(
   base: Instrument,
   instruments: ReadonlyMap<number, Instrument>,
-  results: readonly Pick<UseQueryResult<RatesDay[]>, "data" | "isPending" | "isError">[],
+  results: ReadonlyArray<Pick<UseQueryResult<Array<RatesDay>>, "data" | "isPending" | "isError">>,
   today: string,
 ): RateTableResult {
   return {
@@ -145,7 +143,7 @@ export function useRateTable({
     [key, first, last, today],
   );
   const combine = useCallback(
-    (results: UseQueryResult<RatesDay[]>[]) =>
+    (results: Array<UseQueryResult<Array<RatesDay>>>) =>
       combineRateYears(base, ledger.instruments, results, today),
     [base, ledger.instruments, today],
   );

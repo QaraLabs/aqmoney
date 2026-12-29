@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useRef } from "react";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import { cn } from "cn";
 
@@ -11,7 +11,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "#/components/ui/input-group.tsx";
-import { CaretDownIcon, XIcon, CheckIcon } from "@phosphor-icons/react";
+import { IoCheckmark, IoChevronDown, IoClose } from "react-icons/io5";
 import { m } from "#/shared/i18n/messages.js";
 
 const Combobox = ComboboxPrimitive.Root;
@@ -35,7 +35,7 @@ function ComboboxTrigger({
       {...props}
     >
       {children}
-      {showIcon && <CaretDownIcon className="pointer-events-none size-4 text-muted-foreground" />}
+      {showIcon && <IoChevronDown className="pointer-events-none size-4 text-muted-foreground" />}
     </ComboboxPrimitive.Trigger>
   );
 }
@@ -49,7 +49,7 @@ function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
       className={cn(className)}
       {...props}
     >
-      <XIcon className="pointer-events-none" />
+      <IoClose className="pointer-events-none" />
     </ComboboxPrimitive.Clear>
   );
 }
@@ -170,7 +170,7 @@ function ComboboxItem({
           <span className="pointer-events-none absolute right-3 flex size-4 items-center justify-center" />
         }
       >
-        <CheckIcon className="pointer-events-none" />
+        <IoCheckmark className="pointer-events-none" />
       </ComboboxPrimitive.ItemIndicator>
     </ComboboxPrimitive.Item>
   );
@@ -259,7 +259,7 @@ function ComboboxChip({
           className="-ml-1 opacity-50 hover:opacity-100"
           data-slot="combobox-chip-remove"
         >
-          <XIcon className="pointer-events-none" />
+          <IoClose className="pointer-events-none" />
         </ComboboxPrimitive.ChipRemove>
       )}
     </ComboboxPrimitive.Chip>
@@ -280,7 +280,7 @@ function ComboboxChipsInput({ className, ...props }: ComboboxPrimitive.Input.Pro
 const useComboboxFilteredItems = ComboboxPrimitive.useFilteredItems;
 
 function useComboboxAnchor() {
-  return React.useRef<HTMLDivElement | null>(null);
+  return useRef<HTMLDivElement | null>(null);
 }
 
 export {

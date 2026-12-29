@@ -16,7 +16,9 @@ export function RestoreBackupCard() {
       <CardContent>
         <RestoreBackup
           description={backend === "zenmoney" ? m.restore_zenmoney_description() : undefined}
-          restore={(file) => restore.mutateAsync(file)}
+          restore={async (file) => {
+            await restore.mutateAsync(file);
+          }}
           onRestored={() => toast.add({ title: m.restore_done(), type: "success" })}
         />
       </CardContent>

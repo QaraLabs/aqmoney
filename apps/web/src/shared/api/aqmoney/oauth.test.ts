@@ -11,13 +11,12 @@ import {
   oauthClient,
   randomToken,
   startSignIn,
-  type Tokens,
 } from "./oauth";
+import type { Tokens } from "./oauth";
 
 const SERVER = "https://aq.example";
 const bodyOf = (init: RequestInit | undefined) => (typeof init?.body === "string" ? init.body : "");
-const href = (url: RequestInfo | URL) =>
-  typeof url === "string" ? url : url instanceof URL ? url.href : url.url;
+const href = (url: RequestInfo | URL) => new Request(url).url;
 const client = oauthClient("https://app.example");
 
 function memoryStorage() {
@@ -34,7 +33,7 @@ const tokenAnswer = (access: string, refresh: string) =>
   Response.json({
     access_token: access,
     token_type: "bearer",
-    expires_in: 86400,
+    expires_in: 86_400,
     refresh_token: refresh,
   });
 
@@ -47,6 +46,8 @@ async function started() {
   const state = url.searchParams.get("state") ?? "";
   return { storage, url, state };
 }
+
+const refusedGrant = async () => Response.json({ error: "invalid_grant" }, { status: 400 });
 
 describe("PKCE", () => {
   it("makes the RFC 7636 challenge of a verifier", async () => {
@@ -102,7 +103,7 @@ describe("sign-in", () => {
     expect(result).toEqual({
       server: SERVER,
       created: true,
-      tokens: { accessToken: "a1", refreshToken: "r1", expiresAt: 1000 + 86400_000 },
+      tokens: { accessToken: "a1", refreshToken: "r1", expiresAt: 1000 + 86_400_000 },
     });
     const [url, init] = fetch.mock.calls[0] ?? [];
     expect(url).toBe(`${SERVER}/oauth2/token/`);
@@ -163,44 +164,48 @@ describe("sign-in", () => {
     ).rejects.toMatchObject({ code: "access_denied" });
 
     const badCode = await started();
-    const fetch = async () => Response.json({ error: "invalid_grant" }, { status: 400 });
     await expect(
       finishSignIn(
         new URLSearchParams({ code: "c", state: badCode.state, iss: SERVER }),
         client,
         badCode.storage,
-        { fetch },
+        { fetch: refusedGrant },
       ),
     ).rejects.toEqual(new OAuthError("invalid_grant"));
   });
 });
 
+function setup(initial: Tokens, api: (token: string) => Response, refresh: () => Response) {
+  let stored: Tokens | undefined = initial;
+  const store = {
+    read: async () => stored,
+    write: vi.fn(async (tokens: Tokens) => void (stored = tokens)),
+  };
+  const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (href(url).endsWith("/oauth2/token/")) {
+      return refresh();
+    }
+    const auth = new Headers(init?.headers).get("Authorization") ?? "";
+    return api(auth.replace("Bearer ", ""));
+  });
+  const signed = authorizedFetch(SERVER, client.clientId, initial, store, {
+    fetch,
+    now: () => 1_000_000,
+  });
+  return { signed, store, fetch, setStored: (t: Tokens) => void (stored = t) };
+}
+
+/** An API that takes only these access tokens. */
+const accepting =
+  (...tokens: Array<string>) =>
+  (token: string) =>
+    new Response(token, { status: tokens.includes(token) ? 200 : 401 });
+
 describe("authorized fetch", () => {
   const fresh: Tokens = { accessToken: "a1", refreshToken: "r1", expiresAt: 10_000_000 };
 
-  function setup(initial: Tokens, api: (token: string) => Response, refresh: () => Response) {
-    let stored: Tokens | undefined = initial;
-    const store = {
-      read: async () => stored,
-      write: vi.fn(async (tokens: Tokens) => void (stored = tokens)),
-    };
-    const fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
-      if (href(url).endsWith("/oauth2/token/")) return refresh();
-      const auth = new Headers(init?.headers).get("Authorization") ?? "";
-      return api(auth.replace("Bearer ", ""));
-    });
-    const signed = authorizedFetch(SERVER, client.clientId, initial, store, {
-      fetch,
-      now: () => 1_000_000,
-    });
-    return { signed, store, fetch, setStored: (t: Tokens) => void (stored = t) };
-  }
-
-  const ok = (token: string) =>
-    new Response(token, { status: token === "a2" || token === "a1" ? 200 : 401 });
-
   it("signs requests with the access token", async () => {
-    const { signed, fetch } = setup(fresh, ok, () => tokenAnswer("a2", "r2"));
+    const { signed, fetch } = setup(fresh, accepting("a1", "a2"), () => tokenAnswer("a2", "r2"));
     const response = await signed(`${SERVER}/v8/diff/`, { method: "POST", body: "{}" });
     expect(await response.text()).toBe("a1");
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -208,7 +213,9 @@ describe("authorized fetch", () => {
 
   it("refreshes a token about to run out, rotating the refresh token", async () => {
     const expiring = { ...fresh, expiresAt: 1_000_000 + 30_000 };
-    const { signed, store, fetch } = setup(expiring, ok, () => tokenAnswer("a2", "r2"));
+    const { signed, store, fetch } = setup(expiring, accepting("a1", "a2"), () =>
+      tokenAnswer("a2", "r2"),
+    );
     const [first, second] = await Promise.all([
       signed(`${SERVER}/v8/diff/`),
       signed(`${SERVER}/v8/diff/`),
@@ -228,28 +235,25 @@ describe("authorized fetch", () => {
     expect(store.write).toHaveBeenCalledWith({
       accessToken: "a2",
       refreshToken: "r2",
-      expiresAt: 1_000_000 + 86400_000,
+      expiresAt: 1_000_000 + 86_400_000,
     });
   });
 
   it("refreshes once on a 401 and retries", async () => {
-    const api = (token: string) => new Response(token, { status: token === "a2" ? 200 : 401 });
-    const { signed } = setup(fresh, api, () => tokenAnswer("a2", "r2"));
+    const { signed } = setup(fresh, accepting("a2"), () => tokenAnswer("a2", "r2"));
     expect(await (await signed(`${SERVER}/v8/diff/`)).text()).toBe("a2");
   });
 
   it("takes the tokens another tab rotated instead of spending a used refresh token", async () => {
-    const api = (token: string) => new Response(token, { status: token === "a3" ? 200 : 401 });
     const refresh = vi.fn(() => tokenAnswer("never", "never"));
-    const { signed, setStored } = setup(fresh, api, refresh);
+    const { signed, setStored } = setup(fresh, accepting("a3"), refresh);
     setStored({ accessToken: "a3", refreshToken: "r3", expiresAt: 10_000_000 });
     expect(await (await signed(`${SERVER}/v8/diff/`)).text()).toBe("a3");
     expect(refresh).not.toHaveBeenCalled();
   });
 
   it("answers 401 when the refresh token is refused, so the session expires", async () => {
-    const api = () => new Response(null, { status: 401 });
-    const { signed, store } = setup(fresh, api, () =>
+    const { signed, store } = setup(fresh, accepting(), () =>
       Response.json({ error: "invalid_grant" }, { status: 400 }),
     );
     expect((await signed(`${SERVER}/v8/diff/`)).status).toBe(401);
@@ -257,8 +261,7 @@ describe("authorized fetch", () => {
   });
 
   it("reports a failing token endpoint as a server error, not an expired sign-in", async () => {
-    const api = () => new Response(null, { status: 401 });
-    const { signed } = setup(fresh, api, () => new Response(null, { status: 503 }));
+    const { signed } = setup(fresh, accepting(), () => new Response(null, { status: 503 }));
     await expect(signed(`${SERVER}/v8/diff/`)).rejects.toBeInstanceOf(ZenMoneyError);
   });
 });

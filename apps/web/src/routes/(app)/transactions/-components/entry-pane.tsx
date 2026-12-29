@@ -2,7 +2,8 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { Pane } from "#/components/page.tsx";
-import { TransactionEditor, type EditorValues } from "#/features/transaction-editor/index.ts";
+import { TransactionEditor } from "#/features/transaction-editor/index.ts";
+import type { EditorValues } from "#/features/transaction-editor/index.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { soleAccount } from "#/lib/transaction-filters.ts";
 
@@ -26,7 +27,9 @@ export function EntryPane({ ledger }: { ledger: Ledger }) {
 
   // `open=new` is a request to type a new one, and the form is already here: focus it
   useEffect(() => {
-    if (open !== "new") return;
+    if (open !== "new") {
+      return;
+    }
     pane.current?.querySelector<HTMLInputElement>("#editor-amount")?.focus();
     void navigate({
       search: (prev) => ({ ...prev, open: undefined, kind: undefined }),
@@ -64,7 +67,9 @@ export function EntryPane({ ledger }: { ledger: Ledger }) {
                 date: values.date,
               },
             });
-            if (copy) void navigate({ search: (prev) => ({ ...prev, copy: undefined }) });
+            if (copy) {
+              void navigate({ search: (prev) => ({ ...prev, copy: undefined }) });
+            }
           }}
         />
       )}

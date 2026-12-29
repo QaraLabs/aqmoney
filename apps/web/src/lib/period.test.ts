@@ -12,9 +12,8 @@ import {
   resolvePeriod,
   stepPeriod,
   stepRange,
-  type Period,
-  type PeriodPreset,
 } from "./period";
+import type { Period, PeriodPreset } from "./period";
 
 const TODAY = "2026-12-02";
 const day = { today: TODAY, first: null };
@@ -120,8 +119,8 @@ describe("a month as days", () => {
 
 describe("the URL", () => {
   const schema = z.object(periodSearchSchema);
-  const presets: PeriodPreset[] = ["1m", "3m", "ytd", "1y", "last-year", "all"];
-  const read = (raw: Record<string, unknown>) =>
+  const presets: Array<PeriodPreset> = ["1m", "3m", "ytd", "1y", "last-year", "all"];
+  const read = (raw: Record<string, string>) =>
     periodFromSearch(schema.parse(raw), { presets, fallback: "1y", today: TODAY });
 
   it("reads a preset in any case, so the old 1Y and All links keep their meaning", () => {
@@ -169,11 +168,12 @@ describe("the URL", () => {
   });
 });
 
+// Intl sets thin and no-break spaces; compare them as plain ones
+const label = (from: string, to: string, locale: string) =>
+  formatDateRange({ from, to }, locale).replaceAll(/\s/g, " ");
+
 describe("labels", () => {
   it("write a range with its shared parts once, in the reader's language", () => {
-    // Intl sets thin and no-break spaces; compare them as plain ones
-    const label = (from: string, to: string, locale: string) =>
-      formatDateRange({ from, to }, locale).replace(/\s/g, " ");
     expect(label("2026-01-01", "2026-07-01", "en")).toBe("1 Jan – 30 Jun 2026");
     expect(label("2025-12-12", "2026-07-01", "en")).toBe("12 Dec 2025 – 30 Jun 2026");
     expect(label("2026-12-03", "2026-12-04", "en")).toBe("3 Dec 2026");

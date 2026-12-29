@@ -1,4 +1,4 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 
@@ -6,7 +6,8 @@ import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Field, FieldDescription, FieldError, FieldTitle } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { readBackup, type BackupPreview } from "#/lib/backup-file.ts";
+import { readBackup } from "#/lib/backup-file.ts";
+import type { BackupPreview } from "#/lib/backup-file.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { restoreErrorMessage } from "../lib/error-message.ts";
@@ -19,7 +20,7 @@ export function RestoreBackup({
   onRestored,
 }: {
   description?: string;
-  restore: (file: BackupPreview["file"]) => Promise<unknown>;
+  restore: (file: BackupPreview["file"]) => Promise<void>;
   disabled?: boolean;
   /** The data is in. */
   onRestored?: () => void;
@@ -36,7 +37,9 @@ export function RestoreBackup({
   const selectFile = async (file: File | undefined) => {
     restoring.reset();
     setSelection(file ? { file } : undefined);
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     const parsed = await file.text().then(readBackup, () => null);
     // An earlier read must not replace the preview for a more recently selected file.
     setSelection((current) =>
@@ -84,7 +87,7 @@ export function RestoreBackup({
       </Field>
       {restoring.error && (
         <Alert variant="destructive" role="alert">
-          <WarningIcon />
+          <IoWarning />
           <AlertTitle>{m.restore_failed()}</AlertTitle>
           <AlertDescription>{restoreErrorMessage(restoring.error)}</AlertDescription>
         </Alert>

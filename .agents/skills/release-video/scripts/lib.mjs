@@ -8,11 +8,15 @@ import { chromium } from "playwright-core";
 
 /** `CHROME`, else the newest headless shell or Chromium in the Playwright cache. */
 export function findChrome() {
-  if (process.env.CHROME) return process.env.CHROME;
+  if (process.env.CHROME) {
+    return process.env.CHROME;
+  }
   const cache = join(homedir(), "Library/Caches/ms-playwright");
   const linuxCache = join(homedir(), ".cache/ms-playwright");
   const root = existsSync(cache) ? cache : linuxCache;
-  if (!existsSync(root)) throw new Error("No Playwright browser cache; set CHROME=/path/to/chrome");
+  if (!existsSync(root)) {
+    throw new Error("No Playwright browser cache; set CHROME=/path/to/chrome");
+  }
   const candidates = readdirSync(root)
     .filter((d) => d.startsWith("chromium_headless_shell-") || d.startsWith("chromium-"))
     .sort((a, b) => Number(b.split("-").at(-1)) - Number(a.split("-").at(-1)));
@@ -26,7 +30,9 @@ export function findChrome() {
       "chrome-linux/chrome",
     ]) {
       const path = join(root, dir, rel);
-      if (existsSync(path)) return path;
+      if (existsSync(path)) {
+        return path;
+      }
     }
   }
   throw new Error(`No Chromium found under ${root}; set CHROME=/path/to/chrome`);
@@ -57,9 +63,9 @@ export function serve(dir) {
     res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" });
     res.end(readFileSync(path));
   });
-  return new Promise((resolve) =>
+  return new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () =>
       resolve({ url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() }),
-    ),
-  );
+    );
+  });
 }

@@ -28,7 +28,9 @@ const createCommand = Command.make(
       yield* Console.log(`client_id: ${created.id}`);
       // Shown once: it is kept encrypted under AQMONEY_AUTH_SECRET, which must be the one
       // `serve` runs with.
-      if (created.secret !== undefined) yield* Console.log(`client_secret: ${created.secret}`);
+      if (created.secret !== undefined) {
+        yield* Console.log(`client_secret: ${created.secret}`);
+      }
     }).pipe(withAdmin(db)),
 ).pipe(
   Command.withDescription(

@@ -3,12 +3,8 @@ import { expect, it } from "vite-plus/test";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import {
-  CREDIT_PAYMENTS_KEY,
-  monthBreakdown,
-  PAYEE_CHILD,
-  type AnalyticsContext,
-} from "./breakdown.ts";
+import { CREDIT_PAYMENTS_KEY, monthBreakdown, PAYEE_CHILD } from "./breakdown.ts";
+import type { AnalyticsContext } from "./breakdown.ts";
 import { money } from "./money.ts";
 import { monthSchema } from "./month.ts";
 import { buildRateTable } from "./rates.ts";
@@ -28,7 +24,9 @@ const ctx: AnalyticsContext = {
   }),
 };
 const base = d.transaction?.[0];
-if (!base) throw new Error("fixture changed");
+if (!base) {
+  throw new Error("fixture changed");
+}
 const KZT = demoIds.instrument.KZT;
 const salary = (id: string, amount: number, payee: string | null): Transaction => ({
   ...base,
@@ -80,15 +78,16 @@ it("leaves a category from one payee whole", () => {
   expect(b.groups[0]?.children).toEqual([]);
 });
 
+const spend = (id: string, amount: number, tag: string, date: string): Transaction => ({
+  ...salary(id, 0, null),
+  date,
+  income: 0,
+  outcome: amount,
+  tag: [tag],
+});
+
 it("keeps only optional categories when asked, in the month and the month before", () => {
   const T = demoIds.tag;
-  const spend = (id: string, amount: number, tag: string, date: string): Transaction => ({
-    ...salary(id, 0, null),
-    date,
-    income: 0,
-    outcome: amount,
-    tag: [tag],
-  });
   const b = monthBreakdown(
     [
       spend("a", 300, T.cafe, "2026-10-03"),
@@ -106,29 +105,32 @@ it("keeps only optional categories when asked, in the month and the month before
   expect(b.groups.map((g) => g.key)).toEqual([T.food]);
 });
 
+const transfer = (
+  id: string,
+  from: string,
+  to: string,
+  amount: number,
+  overrides: Partial<Transaction> = {},
+): Transaction => ({
+  ...salary(id, amount, null),
+  incomeAccount: to,
+  outcomeAccount: from,
+  outcome: amount,
+  tag: [],
+  ...overrides,
+});
+
 it("shows credit repayments separately when requested and excludes other transfers", () => {
   const { card, loan, deposit, usdCard } = demoIds.account;
   const everyday = ctx.accountsById.get(card);
-  if (!everyday) throw new Error("fixture changed");
-  const creditCard = { ...everyday, id: "credit-card", type: "ccard", creditLimit: 15000 };
+  if (!everyday) {
+    throw new Error("fixture changed");
+  }
+  const creditCard = { ...everyday, id: "credit-card", type: "ccard", creditLimit: 15_000 };
   const context = {
     ...ctx,
     accountsById: new Map([...ctx.accountsById, [creditCard.id, creditCard]]),
   };
-  const transfer = (
-    id: string,
-    from: string,
-    to: string,
-    amount: number,
-    overrides: Partial<Transaction> = {},
-  ): Transaction => ({
-    ...salary(id, amount, null),
-    incomeAccount: to,
-    outcomeAccount: from,
-    outcome: amount,
-    tag: [],
-    ...overrides,
-  });
   const rows = [
     transfer("loan", card, loan, 350),
     transfer("credit-card", card, creditCard.id, 250, {

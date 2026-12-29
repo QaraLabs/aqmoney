@@ -1,10 +1,5 @@
-import {
-  ArrowsLeftRightIcon,
-  GearSixIcon,
-  HouseIcon,
-  PiggyBankIcon,
-  SquaresFourIcon,
-} from "@phosphor-icons/react";
+import { IoGrid, IoHome, IoSettings } from "react-icons/io5";
+import { PiggyBankIcon, SwapIcon } from "#/components/icons.tsx";
 import { cn } from "cn";
 
 import { Amount } from "#/components/money/amount.tsx";
@@ -81,23 +76,23 @@ const typeStyles = [
 ] as const;
 
 const radii = [
-  ["rounded-md", "4px", "Key caps, the checkbox"],
-  ["rounded-xl", "6px", "Rows, menu items"],
-  ["rounded-2xl", "8px", "Popovers, menus, toasts"],
-  ["rounded-4xl", "6px", "Buttons, fields, chips, badges, dialogs"],
-  ["rounded-panel", "12px", "The screen's panel, a pane"],
+  ["rounded-md", "6px", "Key caps, the checkbox"],
+  ["rounded-xl", "8px", "Rows, menu items"],
+  ["rounded-2xl", "10px", "Popovers, menus, toasts"],
+  ["rounded-4xl", "8px", "Buttons, fields, chips, badges, dialogs"],
+  ["rounded-panel", "14px", "The screen's panel, a pane"],
 ] as const;
 
 const sizes = [
-  ["h-row", "48px", "A list row with a 24px icon"],
-  ["h-row-compact", "40px", "A ranked row with a 20px icon"],
-  ["size-chip", "24px", "The icon's slot in a row"],
-  ["size-chip-sm", "20px", "The icon's slot in a compact row"],
+  ["h-row", "60px", "A list row with a 40px icon"],
+  ["h-row-compact", "40px", "A ranked row with a 28px icon"],
+  ["size-chip", "40px", "The icon in a row"],
+  ["size-chip-sm", "28px", "The icon in a compact row"],
   ["h-10", "40px", "Buttons, fields, selects, tabs (default control)"],
   ["h-9", "36px", "Small controls: chips, toolbars, the month picker"],
   ["size-12", "48px", "Rail buttons, 24px icons"],
   ["w-sidebar", "272px", "The sidebar with accounts"],
-  ["w-rail", "72px", "The rail of icons"],
+  ["w-rail", "70px", "The rail of icons"],
   ["w-panel", "340px", "The accounts sheet"],
   ["w-pane", "420px", "The detail pane"],
   ["w-sheet", "520px", "The transaction editor's sheet"],
@@ -153,9 +148,9 @@ export function Foundations() {
         </div>
         <p className="max-w-prose">
           Body text runs at 15px on 22px lines. Amounts set like{" "}
-          <Amount value={money(623362.47, KZT)} currency={{ shortTitle: "KZT" }} /> keep their
+          <Amount value={money(623_362.47, KZT)} currency={{ shortTitle: "KZT" }} /> keep their
           digits in columns, and a whole amount such as{" "}
-          <Amount value={money(37300, KZT)} currency={{ shortTitle: "KZT" }} /> shows no minor
+          <Amount value={money(37_300, KZT)} currency={{ shortTitle: "KZT" }} /> shows no minor
           units. Tenge, Cyrillic and Kazakh letters (Ә Ғ Қ Ң Ө Ұ Ү Һ І) come from Inter itself.
         </p>
       </Section>
@@ -215,18 +210,16 @@ export function Foundations() {
           </Example>
         </div>
         <Example
-          title="Phosphor icons"
-          caption="Regular at 18 to 24px; filled for a movement and the open page."
+          title="Ionicons"
+          caption="Filled at 18 to 24px, with a few of our own in icons.tsx."
         >
-          {[SquaresFourIcon, ArrowsLeftRightIcon, PiggyBankIcon, HouseIcon, GearSixIcon].map(
-            (Icon, index) => (
-              <span key={index} className="flex items-center gap-2">
-                <Icon className="size-[18px]" />
-                <Icon className="size-6 text-muted-foreground" />
-                <Icon className="size-6" weight="fill" />
-              </span>
-            ),
-          )}
+          {[IoGrid, SwapIcon, PiggyBankIcon, IoHome, IoSettings].map((Icon, index) => (
+            <span key={index} className="flex items-center gap-2">
+              <Icon className="size-[18px]" />
+              <Icon className="size-6 text-muted-foreground" />
+              <Icon className="size-6" />
+            </span>
+          ))}
         </Example>
         <Example
           title="Motion"

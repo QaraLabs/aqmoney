@@ -1,4 +1,4 @@
-import { CaretDownIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { IoChevronBack, IoChevronDown, IoChevronForward } from "react-icons/io5";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { useRef, useState } from "react";
@@ -8,16 +8,11 @@ import { Button } from "#/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover.tsx";
 import { Separator } from "#/components/ui/separator.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
+import { useCurrentMonth } from "#/hooks/use-today.ts";
 import { dateFormat } from "#/lib/intl.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import {
-  currentMonth,
-  currentYear,
-  monthSchema,
-  shiftUnit,
-  unitStart,
-  type Month,
-} from "#/lib/month.ts";
+import { currentYear, monthSchema, shiftUnit, unitStart } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
 import { unitName, unitTick } from "#/lib/period-label.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
@@ -34,7 +29,7 @@ import { m } from "#/shared/i18n/messages.js";
 // which it stops at `first` too. With `unit="quarter"` (Breakdown) it is the same control for the
 // quarter `month` falls in: it steps three months and picks from the year's four quarters.
 //
-// A screen adds to the picker what belongs to its time: `header` over the months (Plans' switch
+// A screen adds to the picker what belongs to its time: `header` over the months (Budget's switch
 // between a month and a year), `footer` under them (what the month is compared with).
 //
 //   <MonthPicker month={month} onMonthChange={(month) => navigate({ search: … })} />
@@ -44,7 +39,7 @@ const COLUMNS = 3;
 type GridUnit = "month" | "quarter";
 
 /** The months, or the quarters by their first months, of a year. */
-const periodsOf = (year: number | string, unit: GridUnit): Month[] =>
+const periodsOf = (year: number | string, unit: GridUnit): Array<Month> =>
   Array.from({ length: unit === "month" ? 12 : 4 }, (_, index) =>
     shiftUnit(monthSchema.parse(`${year}-01`), index, unit),
   );
@@ -126,7 +121,7 @@ function MonthPicker({
               </span>
             ))}
           </span>
-          {!title && <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />}
+          {!title && <IoChevronDown data-icon="inline-end" className="text-muted-foreground" />}
         </PopoverTrigger>
         <PopoverContent
           align={title ? "start" : "end"}
@@ -151,7 +146,7 @@ function MonthPicker({
   );
 }
 
-// The year a screen shows (Plans' year table), stepped and picked as a month is: the year in the
+// The year a screen shows (Budget's year table), stepped and picked as a month is: the year in the
 // period stepper, and a picker of the years from `first` to the one after this one.
 function YearPicker({
   year,
@@ -211,7 +206,7 @@ function YearPicker({
           <span className={cn("tabular-nums", !title && "min-w-14 text-center")} aria-live="polite">
             {year}
           </span>
-          {!title && <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />}
+          {!title && <IoChevronDown data-icon="inline-end" className="text-muted-foreground" />}
         </PopoverTrigger>
         <PopoverContent
           align={title ? "start" : "end"}
@@ -265,11 +260,15 @@ const CELL =
 
 // Up and down move a whole row of a picker's grid; the group itself moves left and right.
 function rowKeys(event: React.KeyboardEvent<HTMLDivElement>) {
-  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+  if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
+    return;
+  }
   const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
-  const index = items.indexOf(document.activeElement as HTMLButtonElement);
+  const index = items.findIndex((item) => item.contains(document.activeElement));
   const next = items[index + (event.key === "ArrowDown" ? COLUMNS : -COLUMNS)];
-  if (index === -1 || !next) return;
+  if (index === -1 || !next) {
+    return;
+  }
   event.preventDefault();
   next.focus();
 }
@@ -290,7 +289,7 @@ function MonthGrid({
   onPick: (month: Month) => void;
 }) {
   const locale = useSelector(localeAtom);
-  const today = currentMonth(useMonthStartDay());
+  const today = useCurrentMonth(useMonthStartDay());
   const [year, setYear] = useState(() => Number(month.slice(0, 4)));
   const months = periodsOf(year, unit);
   const quarterly = unit === "quarter";
@@ -299,7 +298,9 @@ function MonthGrid({
   const pick = (value: Month) => onPick(value === current ? today : value);
   const short = dateFormat(locale, { month: "short" });
   const name = (value: Month) => {
-    if (quarterly) return unitTick(value, unit, locale);
+    if (quarterly) {
+      return unitTick(value, unit, locale);
+    }
     const text = short.format(new Date(year, Number(value.slice(5, 7)) - 1, 1, 12));
     return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
   };
@@ -314,7 +315,7 @@ function MonthGrid({
           disabled={first !== undefined && year <= Number(first.slice(0, 4))}
           onClick={() => setYear((y) => y - 1)}
         >
-          <CaretLeftIcon />
+          <IoChevronBack />
         </Button>
         <span className="type-title tabular-nums" aria-live="polite">
           {year}
@@ -325,7 +326,7 @@ function MonthGrid({
           aria-label={m.month_picker_next_year()}
           onClick={() => setYear((y) => y + 1)}
         >
-          <CaretRightIcon />
+          <IoChevronForward />
         </Button>
       </div>
       <ToggleGroup

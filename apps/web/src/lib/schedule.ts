@@ -11,7 +11,7 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 // made from it) or `deleted` (that occurrence was skipped).
 
 export type Repeat = "once" | "day" | "week" | "month" | "year";
-export const REPEATS: readonly Repeat[] = ["once", "day", "week", "month", "year"];
+export const REPEATS: ReadonlyArray<Repeat> = ["once", "day", "week", "month", "year"];
 
 /** How far ahead markers are written, as ZenMoney's apps do. */
 export const HORIZON_DAYS = 366;
@@ -21,6 +21,8 @@ export const repeatOf = (r: Pick<Reminder, "interval">): Repeat =>
     ? r.interval
     : "once";
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 /** The same day `months` later, clamped to the month's last day, as ZenMoney's reminders do. */
 export function addMonths(date: string, months: number): string {
   const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
@@ -28,7 +30,6 @@ export function addMonths(date: string, months: number): string {
   const year = Math.floor(index / 12);
   const month = (index % 12) + 1;
   const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const pad = (n: number) => String(n).padStart(2, "0");
   return `${year}-${pad(month)}-${pad(Math.min(d, last))}`;
 }
 
@@ -37,10 +38,12 @@ export function scheduleDates(
   r: Pick<Reminder, "interval" | "step" | "points" | "startDate" | "endDate">,
   from: string,
   until: string,
-): string[] {
+): Array<string> {
   const last = r.endDate !== null && r.endDate < until ? r.endDate : until;
   const repeat = repeatOf(r);
-  if (repeat === "once") return r.startDate >= from && r.startDate <= last ? [r.startDate] : [];
+  if (repeat === "once") {
+    return r.startDate >= from && r.startDate <= last ? [r.startDate] : [];
+  }
   const step = Math.max(1, r.step ?? 1);
   const points = r.points && r.points.length > 0 ? [...r.points].sort((a, b) => a - b) : [0];
   const at = (n: number) =>
@@ -49,13 +52,17 @@ export function scheduleDates(
       : repeat === "week"
         ? shiftDate(r.startDate, n * 7)
         : addMonths(r.startDate, repeat === "month" ? n : n * 12);
-  const dates: string[] = [];
+  const dates: Array<string> = [];
   for (let k = 0; ; k++) {
     const first = at(k * step);
-    if (first > last) break;
+    if (first > last) {
+      break;
+    }
     for (const p of points) {
       const date = at(k * step + p);
-      if (date >= from && date <= last) dates.push(date);
+      if (date >= from && date <= last) {
+        dates.push(date);
+      }
     }
   }
   return dates;
@@ -87,6 +94,10 @@ export const markerOf = (
   isForecast: false,
 });
 
+// If an occurrence moved off a date and later moved back, a planned marker sits beside the
+// deleted slot marker on the same day: processed wins over planned, planned over deleted.
+const rank = (state: string) => (state === "processed" ? 2 : state === "planned" ? 1 : 0);
+
 /**
  * What saving a new or edited reminder writes: the reminder, and its markers from today on brought
  * in line with it. A planned marker on a date the rule still has takes the new legs and keeps its
@@ -95,28 +106,31 @@ export const markerOf = (
  */
 export function saveReminderChanges(
   reminder: Reminder,
-  markers: readonly ReminderMarker[],
+  markers: ReadonlyArray<ReminderMarker>,
   today: string,
 ): DiffPayload {
   const own = markers.filter((mk) => mk.reminder === reminder.id && mk.date >= today);
-  // If an occurrence moved off a date and later moved back, a planned marker sits beside the
-  // deleted slot marker on the same day: processed wins over planned, planned over deleted.
-  const rank = (state: string) => (state === "processed" ? 2 : state === "planned" ? 1 : 0);
   const byDate = new Map<string, ReminderMarker>();
   for (const mk of own) {
     const prev = byDate.get(mk.date);
-    if (prev === undefined || rank(mk.state) > rank(prev.state)) byDate.set(mk.date, mk);
+    if (prev === undefined || rank(mk.state) > rank(prev.state)) {
+      byDate.set(mk.date, mk);
+    }
   }
   const dates = scheduleDates(reminder, today, shiftDate(today, HORIZON_DAYS));
   const wanted = new Set(dates);
   const reminderMarker = dates.flatMap((date) => {
     const existing = byDate.get(date);
-    if (existing === undefined) return [markerOf(reminder, date)];
+    if (existing === undefined) {
+      return [markerOf(reminder, date)];
+    }
     return existing.state === "planned" ? [markerOf(reminder, date, existing.id)] : [];
   });
-  const deletion = own
-    .filter((mk) => mk.state === "planned" && !wanted.has(mk.date))
-    .map((mk) => deletionRow("reminderMarker", mk.id, mk.user));
+  const deletion = own.flatMap((mk) =>
+    mk.state === "planned" && !wanted.has(mk.date)
+      ? [deletionRow("reminderMarker", mk.id, mk.user)]
+      : [],
+  );
   return { reminder: [reminder], reminderMarker, deletion };
 }
 
@@ -159,10 +173,12 @@ export function repeatChanges(
   const recorded = transaction.date <= today;
   // a one-off keeps its marker however far ahead it is, or it would be nowhere to see
   const until = repeat === "once" ? transaction.date : shiftDate(today, HORIZON_DAYS);
-  const planned = scheduleDates(reminder, today, until)
-    .filter((date) => !recorded || date !== transaction.date)
-    .map((date) => markerOf(reminder, date));
-  if (!recorded) return { reminder: [reminder], reminderMarker: planned };
+  const planned = scheduleDates(reminder, today, until).flatMap((date) =>
+    !recorded || date !== transaction.date ? [markerOf(reminder, date)] : [],
+  );
+  if (!recorded) {
+    return { reminder: [reminder], reminderMarker: planned };
+  }
   const first: ReminderMarker = { ...markerOf(reminder, transaction.date), state: "processed" };
   return {
     reminder: [reminder],
@@ -194,7 +210,7 @@ export function aheadChanges(
  */
 export function deleteReminderChanges(
   reminder: Reminder,
-  markers: readonly ReminderMarker[],
+  markers: ReadonlyArray<ReminderMarker>,
   today: string,
 ): DiffPayload {
   const own = markers.filter((mk) => mk.reminder === reminder.id);
@@ -214,9 +230,9 @@ export function deleteReminderChanges(
         endDate: yesterday < reminder.startDate ? reminder.startDate : yesterday,
       },
     ],
-    deletion: own
-      .filter((mk) => mk.state === "planned")
-      .map((mk) => deletionRow("reminderMarker", mk.id, mk.user)),
+    deletion: own.flatMap((mk) =>
+      mk.state === "planned" ? [deletionRow("reminderMarker", mk.id, mk.user)] : [],
+    ),
   };
 }
 
@@ -288,7 +304,7 @@ export function saveMarkerChanges(
   marker: ReminderMarker,
   reminder: Reminder | undefined,
   next: ReminderMarker,
-  markers: readonly ReminderMarker[],
+  markers: ReadonlyArray<ReminderMarker>,
   id: () => string = () => crypto.randomUUID(),
 ): DiffPayload {
   if (reminder !== undefined && repeatOf(reminder) === "once") {

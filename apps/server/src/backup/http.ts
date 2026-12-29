@@ -12,7 +12,9 @@ import * as ZenMoney from "../http/zenmoney.ts";
 import * as Access from "../sync/access.ts";
 import * as Backup from "./Backup.ts";
 
-const refusal = (status: number, error: string, extra?: object) =>
+import type * as Json from "../json/Json.ts";
+
+const refusal = (status: number, error: string, extra?: Json.Members) =>
   HttpServerResponse.jsonUnsafe({ error, ...extra }, { status });
 
 /** The log names the failure, never its content: a message can quote a document. */
@@ -43,7 +45,9 @@ const route = (
     path,
     Effect.fnUntraced(
       function* (request: HttpServerRequest.HttpServerRequest) {
-        if (request.method !== method) return refusal(405, "method_not_allowed");
+        if (request.method !== method) {
+          return refusal(405, "method_not_allowed");
+        }
         const authentication = yield* Authentication.Authentication;
         return yield* run(yield* authentication.authenticate(request.headers), request);
       },

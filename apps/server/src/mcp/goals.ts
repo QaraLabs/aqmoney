@@ -20,7 +20,6 @@ import {
   decode,
   fail,
   filter,
-  type Mutable,
   nullable,
   pageOf,
   paging,
@@ -29,7 +28,9 @@ import {
   Text,
   Texts,
 } from "./arguments.ts";
-import { type Call, type ContextItem, kinds } from "./Ledger.ts";
+import type { Mutable } from "./arguments.ts";
+import { kinds } from "./Ledger.ts";
+import type { Call, ContextItem } from "./Ledger.ts";
 import { compare } from "./text.ts";
 
 const RecordData = Schema.Struct({ description: Text, relatedGoals: Texts });
@@ -62,7 +63,9 @@ const goals = stored(GoalData);
 /** An item as the tools show it: {id, type, ...fields, created, changed}. */
 const itemOut = Effect.fnUntraced(function* (item: ContextItem, liveGoals: ReadonlySet<string>) {
   const { id, type, created, changed } = item;
-  if (type === "goal") return { id, type, ...(yield* goals.read(item.data)), created, changed };
+  if (type === "goal") {
+    return { id, type, ...(yield* goals.read(item.data)), created, changed };
+  }
   const record = yield* records.read(item.data);
   // A deleted goal is no longer related.
   const relatedGoals = record.relatedGoals.filter((goal) => liveGoals.has(goal));
@@ -70,7 +73,7 @@ const itemOut = Effect.fnUntraced(function* (item: ContextItem, liveGoals: Reado
 });
 
 const liveGoalsOf = (items: ReadonlyArray<ContextItem>): ReadonlySet<string> =>
-  new Set(items.filter((item) => !item.deleted && item.type === "goal").map((item) => item.id));
+  new Set(items.flatMap((item) => (!item.deleted && item.type === "goal" ? [item.id] : [])));
 
 // ---- list_financial_context_items ----
 
@@ -125,7 +128,9 @@ const applyGoal = Effect.fnUntraced(function* (
   const goal: Mutable<GoalData> = { ...before };
   if (create) {
     for (const key of ["goalType", "title", "amount"] as const) {
-      if (item[key] === undefined) return yield* fail(`${path}.${key}: required to create a goal`);
+      if (item[key] === undefined) {
+        return yield* fail(`${path}.${key}: required to create a goal`);
+      }
     }
   }
   if (item.goalType !== undefined) {
@@ -136,9 +141,13 @@ const applyGoal = Effect.fnUntraced(function* (
   }
   if (item.title !== undefined) {
     goal.title = (item.title ?? "").trim();
-    if (goal.title === "") return yield* fail(`${path}.title: must not be empty`);
+    if (goal.title === "") {
+      return yield* fail(`${path}.title: must not be empty`);
+    }
   }
-  if (item.amount !== undefined) goal.amount = yield* signedAmount(`${path}.amount`, item.amount);
+  if (item.amount !== undefined) {
+    goal.amount = yield* signedAmount(`${path}.amount`, item.amount);
+  }
   if (goal.goalType !== "DEBT" && goal.amount < 100n) {
     return yield* fail(
       `${path}.amount: must be at least 0.01 (only DEBT goals may target 0 or less)`,
@@ -154,7 +163,9 @@ const applyGoal = Effect.fnUntraced(function* (
   }
   for (const key of ["targetDate", "completionDate"] as const) {
     const day = item[key];
-    if (day !== undefined) goal[key] = day === null ? null : yield* date(`${path}.${key}`, day);
+    if (day !== undefined) {
+      goal[key] = day === null ? null : yield* date(`${path}.${key}`, day);
+    }
   }
   if (item.accountIds !== undefined) {
     if (item.accountIds !== null) {
@@ -203,7 +214,9 @@ export const upsertFinancialContextItems = Effect.fnUntraced(function* (call: Ca
   for (const [i, item] of items.entries()) {
     const path = `items[${i}]`;
     const { type } = item;
-    if (type !== "record" && type !== "goal") return yield* fail(`${path}.type: record or goal`);
+    if (type !== "record" && type !== "goal") {
+      return yield* fail(`${path}.type: record or goal`);
+    }
     const foreign = Object.keys(type === "goal" ? recordFields : goalFields).find(
       (key) => key in item,
     );
@@ -231,7 +244,9 @@ export const upsertFinancialContextItems = Effect.fnUntraced(function* (call: Ca
       if (description === undefined) {
         return yield* fail(`${path}.description: required to create a record`);
       }
-      if (description === "") return yield* fail(`${path}.description: must not be empty`);
+      if (description === "") {
+        return yield* fail(`${path}.description: must not be empty`);
+      }
       for (const goal of item.relatedGoals ?? []) {
         const related = known.get(goal);
         if (related === undefined || related.deleted || related.type !== "goal") {
@@ -291,12 +306,14 @@ export const deleteContext = Effect.fnUntraced(function* (call: Call, ids: Reado
   const results = [];
   for (const [i, id] of ids.entries()) {
     const item = known.get(id);
-    if (item === undefined) return yield* fail(`contextIds[${i}]: unknown item ${id}`);
+    if (item === undefined) {
+      return yield* fail(`contextIds[${i}]: unknown item ${id}`);
+    }
     results.push({ id, status: item.deleted ? "already_deleted" : "deleted" });
   }
   // Records that mention a deleted goal stay.
   yield* call.deleteContextItems(
-    results.filter((result) => result.status === "deleted").map((result) => result.id),
+    results.flatMap((result) => (result.status === "deleted" ? [result.id] : [])),
   );
   return results;
 });
@@ -308,7 +325,9 @@ const balancesAt = Effect.fnUntraced(function* (call: Call, day: string) {
   const balances = new Map<string, Money.Money>();
   const instruments = new Map<string, number>();
   for (const account of (yield* call.accounts).values()) {
-    if (account.type === "debt") continue;
+    if (account.type === "debt") {
+      continue;
+    }
     instruments.set(account.id, account.instrument);
     // The sync engine's rule: a loan or deposit starts from nothing.
     if (account.type !== "loan" && account.type !== "deposit") {
@@ -316,12 +335,16 @@ const balancesAt = Effect.fnUntraced(function* (call: Call, day: string) {
     }
   }
   for (const transaction of yield* call.dated(kinds.transaction, undefined, day)) {
-    if (transaction.deleted) continue;
+    if (transaction.deleted) {
+      continue;
+    }
     for (const [account, amount] of [
       [transaction.incomeAccount ?? "", transaction.income],
       [transaction.outcomeAccount ?? "", -transaction.outcome],
     ] as const) {
-      if (instruments.has(account)) balances.set(account, add(balances.get(account) ?? 0n, amount));
+      if (instruments.has(account)) {
+        balances.set(account, add(balances.get(account) ?? 0n, amount));
+      }
     }
   }
   for (const line of (yield* debts(call, day)).values()) {
@@ -332,13 +355,13 @@ const balancesAt = Effect.fnUntraced(function* (call: Call, day: string) {
     /** An account's balance in another currency at the rates of `at`. */
     in: (account: string, instrument: number, at: string) =>
       call.convert(balances.get(account) ?? 0n, instruments.get(account) ?? 0, instrument, at),
-    positive: [...balances].filter(([, balance]) => balance > 0n).map(([account]) => account),
+    positive: [...balances].flatMap(([account, balance]) => (balance > 0n ? account : [])),
   };
 });
 
 /** a/b within 0..1, rounded to four places. */
 const ratio = (a: Money.Money, b: Money.Money): number =>
-  b <= 0n ? 1 : Math.round(Math.min(Math.max(Number(a) / Number(b), 0), 1) * 10000) / 10000;
+  b <= 0n ? 1 : Math.round(Math.min(Math.max(Number(a) / Number(b), 0), 1) * 10_000) / 10_000;
 
 const progressArguments = decode(Schema.Struct({ date: absent(Text), goalIds: absent(Texts) }));
 
@@ -349,7 +372,9 @@ export const getGoalProgress = Effect.fnUntraced(function* (call: Call, args: un
   const wanted = yield* filter("goalIds", input.goalIds);
   const live = (yield* call.contextItems).filter((item) => !item.deleted && item.type === "goal");
   const unknown = wanted?.find((id) => !live.some((item) => item.id === id));
-  if (unknown !== undefined) return yield* fail(`goalIds: unknown goal ${unknown}`);
+  if (unknown !== undefined) {
+    return yield* fail(`goalIds: unknown goal ${unknown}`);
+  }
   const ids = wanted ?? live.map((item) => item.id);
   const accounts = [...(yield* call.accounts).values()].filter(
     (account) => !account.archive && account.type !== "debt",
@@ -365,11 +390,13 @@ export const getGoalProgress = Effect.fnUntraced(function* (call: Call, args: un
   for (const account of balances.positive) {
     available.set(account, yield* balances.in(account, currency, day));
   }
-  const progress = new Map<string, Record<string, unknown>>();
+  const progress = new Map<string, Json.Members>();
   const competing = [];
   for (const id of new Set(ids)) {
     const item = live.find((each) => each.id === id);
-    if (item === undefined) continue;
+    if (item === undefined) {
+      continue;
+    }
     const goal = yield* goals.read(item.data);
     const instrument = yield* call.instrument(goal.instrument, "goal instrument");
     const accountIds =
@@ -440,7 +467,9 @@ export const getGoalProgress = Effect.fnUntraced(function* (call: Call, args: un
     for (const account of accountIds) {
       const have = available.get(account) ?? 0n;
       const take = have < target - taken ? have : target - taken;
-      if (take <= 0n) continue;
+      if (take <= 0n) {
+        continue;
+      }
       available.set(account, have - take);
       taken += take;
     }

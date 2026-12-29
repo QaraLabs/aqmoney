@@ -52,14 +52,18 @@ const backUpBeforeMigrating = Effect.fn(function* (migrationsFolder: string) {
   // Drizzle's own record of the migrations it applied, one row each.
   const journal = yield* sql`
     SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '__drizzle_migrations'`;
-  if (journal.length === 0) return;
+  if (journal.length === 0) {
+    return;
+  }
   const [row] = yield* sql`SELECT count(*) AS applied FROM __drizzle_migrations`;
   const migrations = yield* fs.readDirectory(migrationsFolder);
-  if (Number(row?.["applied"]) >= migrations.length) return;
+  if (Number(row?.["applied"]) >= migrations.length) {
+    return;
+  }
 
   const directory = path.join(path.dirname(dbPath), "backups");
   yield* fs.makeDirectory(directory, { recursive: true });
-  const name = `${DateTime.formatIso(yield* DateTime.now).replace(/[:.]/g, "-")}.db`;
+  const name = `${DateTime.formatIso(yield* DateTime.now).replaceAll(/[:.]/g, "-")}.db`;
   yield* sql`VACUUM INTO ${path.join(directory, name)}`;
   const copies = (yield* fs.readDirectory(directory)).filter((file) => file.endsWith(".db")).sort();
   for (const old of copies.slice(0, -backupsKept)) {

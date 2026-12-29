@@ -1,4 +1,4 @@
-import { XIcon } from "@phosphor-icons/react";
+import { IoClose } from "react-icons/io5";
 import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
@@ -7,8 +7,7 @@ import { m } from "#/shared/i18n/messages.js";
 // A removable filter above a list (DESIGN.md, Chip filter): a pill on the raised surface, one
 // control tall (`h-control`) like the controls beside it. A leading 32px icon chip (a category's)
 // sits 4px in, as the remove button does at the end.
-// A chip for one value of a field leads with the field's name, in a darker segment that fills the
-// pill's start, as GitLab's filter tokens do: "Category | Food › Groceries ×".
+// A chip for a field leads with the field's name in muted ink: "Category Food › Groceries ×".
 // Removing it is the caller's navigation.
 //
 //   <FilterChip>
@@ -28,7 +27,7 @@ function FilterChip({
       data-slot="filter-chip"
       data-size={size}
       className={cn(
-        "inline-flex h-control max-w-full min-w-0 items-center gap-1 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1 has-[>[data-slot=filter-chip-key]:first-child]:pl-0 has-[>button>[data-slot=filter-chip-key]]:pl-0 data-[size=sm]:h-8 data-[size=sm]:px-3 data-[size=sm]:has-data-[slot=filter-chip-remove]:pr-0.5 data-[size=sm]:has-[>button:first-child]:pl-1 data-[size=sm]:has-[>[data-slot=filter-chip-key]:first-child]:pl-0 data-[size=sm]:has-[>button>[data-slot=filter-chip-key]]:pl-0",
+        "inline-flex h-control max-w-full min-w-0 items-center gap-1.5 rounded-4xl bg-muted px-4 type-label text-foreground has-data-[slot=filter-chip-remove]:pr-1 has-[>[data-slot=icon-chip]:first-child]:pl-1 has-[>button:first-child]:pl-1 data-[size=sm]:h-8 data-[size=sm]:px-3 data-[size=sm]:has-data-[slot=filter-chip-remove]:pr-0.5 data-[size=sm]:has-[>button:first-child]:pl-1",
         className,
       )}
       {...props}
@@ -40,10 +39,7 @@ function FilterChipKey({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="filter-chip-key"
-      className={cn(
-        "mr-1 inline-flex h-full shrink-0 items-center rounded-l-4xl bg-foreground/8 pr-2.5 pl-4 text-muted-foreground in-data-[size=sm]:pl-3",
-        className,
-      )}
+      className={cn("shrink-0 font-normal text-muted-foreground", className)}
       {...props}
     />
   );
@@ -61,7 +57,7 @@ function FilterChipTrigger({ className, ...props }: React.ComponentProps<"button
       type="button"
       data-slot="filter-chip-trigger"
       className={cn(
-        "inline-flex h-8 min-w-0 items-center gap-1 rounded-4xl pr-1 pl-3 outline-none has-[>[data-slot=filter-chip-key]]:h-full has-[>[data-slot=filter-chip-key]]:pl-0 has-[>[data-slot=icon-chip]:first-child]:pl-0 in-data-[size=sm]:h-full hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-popup-open:bg-foreground/5",
+        "inline-flex h-8 min-w-0 items-center gap-1.5 rounded-4xl pr-1 pl-3 outline-none has-[>[data-slot=icon-chip]:first-child]:pl-0 in-data-[size=sm]:h-full in-data-[size=sm]:pl-2 hover:bg-foreground/5 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-popup-open:bg-foreground/5",
         className,
       )}
       {...props}
@@ -83,7 +79,7 @@ function FilterChipRemove({
       aria-label={ariaLabel ?? m.filter_remove()}
       {...props}
     >
-      <XIcon />
+      <IoClose />
     </Button>
   );
 }

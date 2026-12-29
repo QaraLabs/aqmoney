@@ -12,7 +12,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as ServerConfig from "../config.ts";
 import * as Json from "../json/Json.ts";
-import { Message, type Output } from "./protocol.ts";
+import { Message } from "./protocol.ts";
+import type { Output } from "./protocol.ts";
 
 /**
  * The plugin reported a failure. `kind` is the class of ZenPlugins' error
@@ -58,7 +59,7 @@ export interface Prompt {
 export interface Scrape {
   /** The plugin's module (`Catalog`). */
   readonly entry: string;
-  readonly preferences: { readonly [key: string]: unknown };
+  readonly preferences: Json.Members;
   /** The plugin's data of the connection, as JSON text. */
   readonly data: string;
   readonly fromDate: Date;
@@ -135,6 +136,23 @@ const decodeMessage = Schema.decodeUnknownEffect(Message);
 
 const failed = (reason: HostFailed["reason"]) => () => new HostFailed({ reason });
 
+/** Where a module is, as a file sees it; undefined when it is not installed. */
+const resolve = (from: string, module: string): string | undefined => {
+  try {
+    return createRequire(from).resolve(module);
+  } catch {
+    return undefined;
+  }
+};
+
+const pluginFailed = ({ error }: Extract<Message, { type: "error" }>) =>
+  new PluginFailed({ kind: error.name, detail: error.message, fatal: error.fatal });
+
+const isAnswer = <T extends Message["type"]>(
+  type: T,
+  value: Message,
+): value is Extract<Message, { type: T }> => value.type === type;
+
 const make = Effect.gen(function* () {
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -157,15 +175,6 @@ const make = Effect.gen(function* () {
     hostFile,
   ];
 
-  /** Where a module is, as a file sees it; undefined when it is not installed. */
-  const resolve = (from: string, module: string): string | undefined => {
-    try {
-      return createRequire(from).resolve(module);
-    } catch {
-      return undefined;
-    }
-  };
-
   // The server's own esbuild, run as a program: no code of the checkout runs in or beside the
   // server to bundle a plugin.
   const esbuild = resolve(import.meta.filename, "esbuild/package.json");
@@ -179,7 +188,9 @@ const make = Effect.gen(function* () {
    * name that loads it (the top of host.ts).
    */
   const bundle = Effect.fnUntraced(function* (modules: { readonly [name: string]: string }) {
-    if (binary === undefined) return yield* new HostFailed({ reason: "dependencies" });
+    if (binary === undefined) {
+      return yield* new HostFailed({ reason: "dependencies" });
+    }
     const checkout = path.join(zenPlugins, "package.json");
     const all = {
       ...modules,
@@ -238,7 +249,7 @@ const make = Effect.gen(function* () {
    */
   const start = Effect.fnUntraced(function* (
     modules: { readonly [name: string]: string },
-    job: { readonly [key: string]: unknown },
+    job: Json.Members,
   ) {
     const code = yield* bundle(modules);
     const lines = yield* Queue.unbounded<string>();
@@ -270,9 +281,6 @@ const make = Effect.gen(function* () {
     return { messages, send };
   });
 
-  const pluginFailed = ({ error }: Extract<Message, { type: "error" }>) =>
-    new PluginFailed({ kind: error.name, detail: error.message, fatal: error.fatal });
-
   /**
    * Runs a job that nobody is asked anything in and that ends with a line of one type; any other
    * last line is a failure.
@@ -280,17 +288,19 @@ const make = Effect.gen(function* () {
   const answer = <T extends Message["type"]>(
     type: T,
     modules: { readonly [name: string]: string },
-    job: { readonly [key: string]: unknown },
+    job: Json.Members,
   ) =>
     Effect.gen(function* () {
       const { messages } = yield* start(modules, job);
       const last = yield* Stream.runLast(messages);
-      if (last._tag === "None") return yield* new HostFailed({ reason: "exit" });
+      if (last._tag === "None") {
+        return yield* new HostFailed({ reason: "exit" });
+      }
       const message = last.value;
-      if (message.type === "error") return yield* pluginFailed(message);
-      const isAnswer = (value: Message): value is Extract<Message, { type: T }> =>
-        value.type === type;
-      return isAnswer(message) ? message : yield* new HostFailed({ reason: "protocol" });
+      if (message.type === "error") {
+        return yield* pluginFailed(message);
+      }
+      return isAnswer(type, message) ? message : yield* new HostFailed({ reason: "protocol" });
     }).pipe(Effect.scoped);
 
   return PluginHost.of({
@@ -340,7 +350,9 @@ const make = Effect.gen(function* () {
                 output = { accounts: message.accounts, transactions: message.transactions };
                 return false;
               case "error":
-                if (message.data !== undefined) yield* handlers.save(Json.stringify(message.data));
+                if (message.data !== undefined) {
+                  yield* handlers.save(Json.stringify(message.data));
+                }
                 failure = pluginFailed(message);
                 return false;
               default:
@@ -348,7 +360,9 @@ const make = Effect.gen(function* () {
             }
           }),
         );
-        if (failure !== undefined) return yield* failure;
+        if (failure !== undefined) {
+          return yield* failure;
+        }
         return output ?? (yield* new HostFailed({ reason: "exit" }));
       }).pipe(Effect.scoped);
     }),

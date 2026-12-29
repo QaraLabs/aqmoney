@@ -1,4 +1,4 @@
-import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
+import { IoSync } from "react-icons/io5";
 import { useState } from "react";
 
 import { Alert, AlertDescription } from "#/components/ui/alert.tsx";
@@ -23,11 +23,7 @@ export function BankSync({ connection }: { connection: string }) {
         disabled={running}
         onClick={() => start.mutate()}
       >
-        {running ? (
-          <Spinner data-icon="inline-start" />
-        ) : (
-          <ArrowsClockwiseIcon data-icon="inline-start" />
-        )}
+        {running ? <Spinner data-icon="inline-start" /> : <IoSync data-icon="inline-start" />}
         {m.banks_sync()}
       </Button>
       {job?.state === "input" && job.prompt?.inputType === "files" && (
@@ -88,7 +84,9 @@ function Files({ id, onAnswer }: { id: string; onAnswer: (value: string | null) 
           multiple
           onChange={(event) => {
             const files = [...(event.target.files ?? [])];
-            if (files.length === 0) return;
+            if (files.length === 0) {
+              return;
+            }
             void Promise.all(files.map(base64)).then((read) => onAnswer(JSON.stringify(read)));
           }}
         />

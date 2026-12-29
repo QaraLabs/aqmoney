@@ -2,13 +2,13 @@ import { Link, useMatchRoute, useSearch } from "@tanstack/react-router";
 import { not, useLiveQuery } from "@tanstack/react-db";
 import { useSelector } from "@tanstack/react-store";
 import {
-  CaretDownIcon,
-  ChartPieSliceIcon,
-  EyeIcon,
-  EyeSlashIcon,
-  MinusCircleIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+  IoChevronDown,
+  IoEye,
+  IoEyeOff,
+  IoPieChart,
+  IoRemoveCircle,
+  IoWarning,
+} from "react-icons/io5";
 import { cn } from "cn";
 import { Fragment, useState } from "react";
 
@@ -41,24 +41,22 @@ import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { selectAccount } from "#/lib/transaction-filters.ts";
 import { hideGroupShortcut, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
-import { otherHolder, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { shownAccounts, type JoinedAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
+import { useLedger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "#/hooks/use-ledger.ts";
+import { otherHolder } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { shownAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
+import type { JoinedAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { useCollections } from "#/shared/api/zenmoney/session.ts";
 import { userName } from "#/shared/api/zenmoney/user.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { roundUnits, SCALE, totalConverted, type Money } from "#/lib/money.ts";
+import { roundUnits, SCALE, totalConverted } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import {
-  balanceOf,
-  debtFilters,
-  joinedBalance,
-  outOfBalance,
-  type Debt,
-  type Debts,
-  type PanelGroup,
-} from "../lib/panel.ts";
+import { balanceOf, debtFilters, joinedBalance, outOfBalance } from "../lib/panel.ts";
+import type { Debt, Debts, PanelGroup } from "../lib/panel.ts";
+import { AccountMenu } from "./account-menu.tsx";
 import { AccountEditDialog } from "./account-edit-dialog.tsx";
 import { AccountsReportDialog } from "./accounts-report-dialog.tsx";
 import { BalanceDialog } from "./balance-dialog.tsx";
@@ -97,7 +95,7 @@ export function AccountsPanel({ onSelect }: { onSelect?: () => void }) {
   if (state.status === "error") {
     return (
       <Alert variant="destructive" className="mx-3 w-auto">
-        <WarningIcon />
+        <IoWarning />
         <AlertTitle>{m.region_error_title()}</AlertTitle>
         <AlertDescription>{syncErrorMessage(state.error.code)}</AlertDescription>
         <AlertAction>
@@ -108,7 +106,9 @@ export function AccountsPanel({ onSelect }: { onSelect?: () => void }) {
       </Alert>
     );
   }
-  if (state.status === "pending") return <PanelSkeleton />;
+  if (state.status === "pending") {
+    return <PanelSkeleton />;
+  }
   return (
     <LayoutMenu title={m.layout_panel()} layout={layout} accounts className="min-h-full">
       <PanelContent ledger={state.ledger} onSelect={onSelect} />
@@ -118,18 +118,18 @@ export function AccountsPanel({ onSelect }: { onSelect?: () => void }) {
 
 function PanelSkeleton() {
   return (
-    <div className="flex flex-col gap-7 px-6 xl:px-3" aria-busy aria-label={m.status_loading()}>
-      <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-7 px-6 lg:px-3" aria-busy aria-label={m.status_loading()}>
+      <div className="flex justify-between">
         <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-8 w-40" />
+        <Skeleton className="h-4 w-24" />
       </div>
       {[0, 1].map((group) => (
         <div key={group} className="flex flex-col gap-1">
           <Skeleton className="mb-2 h-4 w-32" />
           {[0, 1, 2].map((row) => (
             <div key={row} className="flex h-row-compact items-center gap-3">
-              <Skeleton className="size-chip rounded-full" />
-              <Skeleton className="h-4 flex-1" />
+              <Skeleton className="size-chip-sm rounded-full lg:size-6" />
+              <Skeleton className="mr-auto h-4 w-24" />
               <Skeleton className="h-4 w-16" />
             </div>
           ))}
@@ -164,26 +164,26 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
     archivedShown.set(open ? [...shown, group] : shown.filter((g) => g !== group));
 
   return (
-    <div className="flex flex-col gap-6 xl:gap-0.5">
-      <div className="group/balance relative flex min-h-control-sm flex-col gap-1 px-6 xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-2 xl:px-3">
+    <div className="flex flex-col gap-6 lg:gap-0.5">
+      <div className="group/balance relative flex min-h-control-sm flex-col gap-1 px-6 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-2 lg:px-3">
         {isShown("balance") && (
           <>
-            <span className="type-body text-muted-foreground xl:order-first xl:type-label">
+            <span className="type-body text-muted-foreground lg:order-first lg:type-label">
               {m.accounts_balance()}
             </span>
             <Amount
               value={balance.money}
               currency={main}
-              size={onSelect ? "headline" : "title"}
+              size={onSelect ? "headline" : "label"}
               // dots keep no sign, so no red either
               tone={balance.money.units < 0 && !hidden.includes("accounts") ? "negative" : "plain"}
               // Balance is mostly cards and accounts: hiding them hides it too
               hidden={hidden.includes("accounts")}
-              className="w-fit xl:ml-auto"
+              className="w-fit lg:ml-auto"
             />
           </>
         )}
-        <div className="absolute -top-1 right-3 flex items-center xl:static xl:-order-1">
+        <div className="absolute -top-1 right-3 flex items-center lg:static lg:-order-1">
           <Tooltip>
             <TooltipTrigger
               render={
@@ -200,7 +200,7 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
                 />
               }
             >
-              <ChartPieSliceIcon />
+              <IoPieChart />
             </TooltipTrigger>
             <TooltipContent>{m.accounts_report_title()}</TooltipContent>
           </Tooltip>
@@ -229,7 +229,7 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
                 hidden={secret}
                 debts={group.group === "debts" ? debts : null}
               />
-              <CollapsibleContent className="flex flex-col px-3 xl:px-0">
+              <CollapsibleContent className="flex flex-col px-3 lg:px-0">
                 {group.group === "debts" ? (
                   <DebtRows ledger={ledger} debts={debts} hidden={secret} onSelect={onSelect} />
                 ) : (
@@ -277,12 +277,12 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
 /** Savings and Settings do not filter by an account, so a row there opens its transactions. */
 export function useUnfilteredPage(): boolean {
   const matchRoute = useMatchRoute();
-  return Boolean(matchRoute({ to: "/savings" }) || matchRoute({ to: "/settings", fuzzy: true }));
+  return Boolean(matchRoute({ to: "/net-worth" }) || matchRoute({ to: "/settings", fuzzy: true }));
 }
 
 // In the sidebar, leave room for the name until the reader points at or focuses the row.
 const sidebarBalanceMark =
-  "xl:pointer-fine:sr-only xl:pointer-fine:group-hover/account:not-sr-only xl:pointer-fine:group-has-focus-visible/account:not-sr-only";
+  "lg:pointer-fine:sr-only lg:pointer-fine:group-hover/account:not-sr-only lg:pointer-fine:group-has-focus-visible/account:not-sr-only";
 
 interface AccountRowProps {
   ledger: Ledger;
@@ -300,7 +300,7 @@ interface AccountRowProps {
 
 type AccountGroupRow =
   | { kind: "currencies"; whole: JoinedAccount }
-  | { kind: "deposits"; lead: Account; accounts: readonly Account[]; bank: string };
+  | { kind: "deposits"; lead: Account; accounts: ReadonlyArray<Account>; bank: string };
 
 /** A row per standalone account, joined card or bank with several deposits. */
 function AccountRows({
@@ -308,11 +308,11 @@ function AccountRows({
   bankTitles,
   ...props
 }: AccountRowProps & {
-  accounts: readonly Account[];
+  accounts: ReadonlyArray<Account>;
   bankTitles: ReadonlyMap<number, string>;
 }) {
   const { ledger, savings } = props;
-  const deposits = new Map<number, Account[]>();
+  const deposits = new Map<number, Array<Account>>();
   if (savings) {
     for (const account of accounts) {
       const { company } = account;
@@ -323,8 +323,11 @@ function AccountRows({
         otherHolder(account, ledger.users, ledger.user.id) === undefined
       ) {
         const atBank = deposits.get(company);
-        if (atBank) atBank.push(account);
-        else deposits.set(company, [account]);
+        if (atBank) {
+          atBank.push(account);
+        } else {
+          deposits.set(company, [account]);
+        }
       }
     }
   }
@@ -392,7 +395,7 @@ function GroupedAccountRow({
       hidden={hidden}
     />
   );
-  return (
+  const rows = (
     <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col">
       <div className="group/account relative flex min-w-0">
         <Row
@@ -408,7 +411,7 @@ function GroupedAccountRow({
             )
           }
         >
-          <AccountGlyph account={lead} savings={savings} className="xl:hidden" />
+          <AccountGlyph account={lead} savings={savings} />
           <RowContent>
             <div className="flex min-w-0 items-center gap-1.5">
               <RowTitle title={title}>{title}</RowTitle>
@@ -458,7 +461,7 @@ function GroupedAccountRow({
               }
             >
               <span className="sr-only">{disclosure}</span>
-              <CaretDownIcon className="text-muted-foreground transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
+              <IoChevronDown className="text-muted-foreground transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
               {amount}
             </TooltipTrigger>
             <TooltipContent>
@@ -483,6 +486,13 @@ function GroupedAccountRow({
         ))}
       </CollapsibleContent>
     </Collapsible>
+  );
+  return group.kind === "currencies" ? (
+    <AccountMenu account={lead} ledger={ledger}>
+      {rows}
+    </AccountMenu>
+  ) : (
+    rows
   );
 }
 
@@ -538,11 +548,11 @@ function AccountRow({
       }
     >
       {side ? (
-        <span className="flex size-chip-sm shrink-0 items-center justify-center type-label text-muted-foreground">
+        <span className="flex size-chip-sm shrink-0 items-center justify-center type-label text-muted-foreground lg:size-6 lg:text-[0.625rem]">
           {ledger.currencyOf(account.instrument).shortTitle}
         </span>
       ) : (
-        <AccountGlyph account={account} savings={savings} className="xl:hidden" />
+        <AccountGlyph account={account} savings={savings} />
       )}
       <RowContent>
         <div className="flex min-w-0 items-center gap-1.5">
@@ -571,11 +581,13 @@ function AccountRow({
       </RowTrailing>
     </Row>
   );
-  if (holder !== undefined) return row;
+  if (holder !== undefined) {
+    return row;
+  }
   // The amount is a button of its own, laid over the row: a button cannot sit inside the row's link.
   // In the sidebar both are small, so the row's own half stays the link's.
   const compact = !onSelect && !touch;
-  return (
+  const whole = (
     <div className="group/account relative flex min-w-0">
       {row}
       <div
@@ -607,6 +619,14 @@ function AccountRow({
       )}
     </div>
   );
+  // one currency of a joined account has the joined account's menu
+  return side ? (
+    whole
+  ) : (
+    <AccountMenu account={account} ledger={ledger}>
+      {whole}
+    </AccountMenu>
+  );
 }
 
 /**
@@ -626,7 +646,7 @@ export function NotInBalanceMark({ className }: { className?: string }) {
           />
         }
       >
-        <MinusCircleIcon aria-hidden />
+        <IoRemoveCircle aria-hidden />
       </TooltipTrigger>
       <TooltipContent>{m.accounts_not_in_balance()}</TooltipContent>
     </Tooltip>
@@ -637,9 +657,9 @@ export function NotInBalanceMark({ className }: { className?: string }) {
 function ArchivedToggle({ open }: { open: boolean }) {
   return (
     <CollapsibleTrigger render={<Row density="sidebar" render={<button type="button" />} />}>
-      {/* in the glyph's place in the sheet, at the end in the sidebar, whose rows have none */}
-      <span className="flex size-chip shrink-0 items-center justify-center text-muted-foreground xl:order-last xl:-mr-1 xl:size-5">
-        <CaretDownIcon className="transition-transform duration-150 group-aria-expanded/row:rotate-180 motion-reduce:transition-none" />
+      {/* in the glyph's place, so its label starts where the names do */}
+      <span className="flex size-chip-sm shrink-0 items-center justify-center text-muted-foreground lg:size-6">
+        <IoChevronDown className="transition-transform duration-150 group-aria-expanded/row:rotate-180 motion-reduce:transition-none" />
       </span>
       <RowContent>
         <RowDescription>
@@ -675,7 +695,7 @@ function GroupEye({ group, hidden }: { group: AccountGroup; hidden: boolean }) {
             />
           }
         >
-          {hidden ? <EyeSlashIcon /> : <EyeIcon />}
+          {hidden ? <IoEyeOff /> : <IoEye />}
         </TooltipTrigger>
         <TooltipContent>
           {hidden ? hideLabel[group].show() : hideLabel[group].hide()}
@@ -709,20 +729,21 @@ function GroupHeader({
   return (
     <div
       data-slot="group-header"
-      className="group/header flex min-h-11 flex-wrap items-center gap-x-1 px-6 xl:min-h-9 xl:px-3 xl:pointer-coarse:min-h-11"
+      className="group/header flex min-h-11 flex-wrap items-center gap-x-1 px-6 lg:min-h-9 lg:px-3 lg:pointer-coarse:min-h-11"
     >
       {/* a quiet label over its rows, as the "Balance" label is, not a title */}
       <CollapsibleTrigger
         render={<Button variant="label" size="xs" className="relative -ml-2.75" />}
       >
         {title}
-        <CaretDownIcon
+        <IoChevronDown
           data-icon="inline-end"
-          className="transition-[transform,opacity] duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none xl:absolute xl:-left-1.5 xl:not-group-aria-expanded/button:-rotate-90 xl:group-aria-expanded/button:rotate-0 xl:pointer-fine:[[data-slot=group-header]:not(:hover,:has(:focus-visible))_[aria-expanded=true]_&]:opacity-0"
+          className="transition-[transform,opacity] duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none lg:absolute lg:-left-1.5 lg:not-group-aria-expanded/button:-rotate-90 lg:group-aria-expanded/button:rotate-0 lg:pointer-fine:[[data-slot=group-header]:not(:hover,:has(:focus-visible))_[aria-expanded=true]_&]:opacity-0"
         />
       </CollapsibleTrigger>
-      <span className="relative ml-auto flex h-7 items-center gap-1">
-        <GroupEye group={group.group} hidden={hidden} />
+      {/* by the name, whose width is fixed: beside the total it would move as the dots replace it */}
+      <GroupEye group={group.group} hidden={hidden} />
+      <span className="ml-auto flex h-7 items-center">
         {debts ? (
           <span className="type-label text-muted-foreground tabular-nums">
             <Amount
@@ -767,7 +788,9 @@ function DebtRows({
   hidden: boolean;
   onSelect?: () => void;
 }) {
-  if (!debts) return null;
+  if (!debts) {
+    return null;
+  }
   if (debts.owedToMePeople.length === 0 && debts.iOwePeople.length === 0) {
     return <p className="px-3 py-2 type-body text-muted-foreground">{m.accounts_no_debts()}</p>;
   }
@@ -786,7 +809,7 @@ function DebtRows({
           density="sidebar"
           render={<Link to="/transactions" search={debtFilters(debt)} onClick={onSelect} />}
         >
-          <AccountGlyph type="debt" className="xl:hidden" />
+          <AccountGlyph type="debt" />
           <RowContent>
             <RowTitle>{debt.name || m.accounts_someone()}</RowTitle>
           </RowContent>

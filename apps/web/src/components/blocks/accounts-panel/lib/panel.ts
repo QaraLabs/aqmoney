@@ -1,15 +1,7 @@
-import {
-  money,
-  negate,
-  sumMoney,
-  totalConverted,
-  transactionLegs,
-  type ConvertedTotal,
-  type InstrumentId,
-  type Money,
-  type Rate,
-} from "#/lib/money.ts";
-import { groupAccounts, type Account, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { money, negate, sumMoney, totalConverted, transactionLegs } from "#/lib/money.ts";
+import type { ConvertedTotal, InstrumentId, Money, Rate } from "#/lib/money.ts";
+import { groupAccounts } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { JoinedAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
 import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -22,9 +14,9 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 export interface PanelGroup {
   readonly group: AccountGroup;
   /** Open accounts, by title. */
-  readonly accounts: readonly Account[];
+  readonly accounts: ReadonlyArray<Account>;
   /** Archived accounts, by title, for the "More accounts" expander; empty in most groups. */
-  readonly archived: readonly Account[];
+  readonly archived: ReadonlyArray<Account>;
   /** Over the open accounts. */
   readonly total: ConvertedTotal;
   /** Over the archived accounts; usually zero, as an account is archived once it is emptied. */
@@ -59,14 +51,14 @@ export const outOfBalance = (a: Account): boolean =>
  * is in balance (an archived account is a closed one; it is kept for its history, not counted).
  */
 export function panelGroups(
-  accounts: readonly Account[],
+  accounts: ReadonlyArray<Account>,
   currency: InstrumentId,
   rates: ReadonlyMap<InstrumentId, Rate>,
-): { readonly balance: ConvertedTotal; readonly groups: readonly PanelGroup[] } {
+) {
   return {
     balance: totalConverted(
       currency,
-      accounts.filter((a) => a.inBalance && !a.archive).map(balanceOf),
+      accounts.flatMap((a) => (a.inBalance && !a.archive ? balanceOf(a) : [])),
       rates,
     ),
     groups: groupAccounts(accounts).map(({ group, accounts: open, archived }) => ({
@@ -88,7 +80,7 @@ export interface Debt {
   /** What is owed, positive, in the main currency. */
   readonly amount: Money;
   /** What is owed per currency the debt was recorded in, positive, nothing settled. */
-  readonly native: readonly Money[];
+  readonly native: ReadonlyArray<Money>;
   /** Unix seconds of the oldest rate used for `amount`, or null when nothing was converted. */
   readonly rateDate: number | null;
 }
@@ -104,9 +96,9 @@ export const debtFilters = (debt: Pick<Debt, "name">) => ({
 
 export interface Debts {
   /** "Owe me": each person once, by name. */
-  readonly owedToMePeople: readonly Debt[];
+  readonly owedToMePeople: ReadonlyArray<Debt>;
   /** "I owe": each person once, by name. */
-  readonly iOwePeople: readonly Debt[];
+  readonly iOwePeople: ReadonlyArray<Debt>;
   /** Totals of the two lists, in the main currency. */
   readonly owedToMe: Money;
   readonly iOwe: Money;
@@ -114,7 +106,7 @@ export interface Debts {
 }
 
 /** One person under every spelling: trimmed, inner spaces collapsed, case folded. */
-const normalise = (name: string) => name.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+const normalise = (name: string) => name.trim().replaceAll(/\s+/g, " ").toLocaleLowerCase();
 
 /**
  * Debts per person from the transactions that move money between the debt account and another one:
@@ -140,30 +132,48 @@ export function debtsOf(
   const parent = new Map<string, string>();
   const find = (id: string): string => {
     let root = id;
-    for (let next = parent.get(root); next !== undefined && next !== root; next = parent.get(root))
+    for (
+      let next = parent.get(root);
+      next !== undefined && next !== root;
+      next = parent.get(root)
+    ) {
       root = next;
+    }
     parent.set(id, root);
     return root;
   };
   const union = (a: string, b: string) => parent.set(find(a), find(b));
 
-  const rows: { ids: string[]; date: string; title: string | null; payee: string; leg: Money }[] =
-    [];
+  const rows: Array<{
+    ids: Array<string>;
+    date: string;
+    title: string | null;
+    payee: string;
+    leg: Money;
+  }> = [];
   for (const t of transactions) {
-    if (t.deleted) continue;
+    if (t.deleted) {
+      continue;
+    }
     const into = t.incomeAccount !== null && debtAccounts.has(t.incomeAccount);
     const outOf = t.outcomeAccount !== null && debtAccounts.has(t.outcomeAccount);
-    if (into === outOf) continue;
+    if (into === outOf) {
+      continue;
+    }
     const legs = transactionLegs(t);
     const title = t.merchant === null ? null : (merchantsById.get(t.merchant)?.title ?? null);
     const payee = t.payee?.trim() ?? "";
-    const names = [title, payee]
-      .filter((name): name is string => name !== null && name !== "")
-      .map((name) => `name:${normalise(name)}`);
+    const names = [title ?? "", payee].flatMap((name) =>
+      name === "" ? [] : `name:${normalise(name)}`,
+    );
     const ids = [...(t.merchant === null ? [] : [`merchant:${t.merchant}`]), ...names];
     // rows that name nobody are one "someone"
-    if (ids.length === 0) ids.push("name:");
-    for (const id of ids) union(ids[0] ?? id, id);
+    if (ids.length === 0) {
+      ids.push("name:");
+    }
+    for (const id of ids) {
+      union(ids[0] ?? id, id);
+    }
     rows.push({ ids, date: t.date, title, payee, leg: into ? legs.income : negate(legs.outcome) });
   }
 
@@ -187,15 +197,19 @@ export function debtsOf(
   }
 
   let rateDate: number | null = null;
-  const people: Debt[] = [];
+  const people: Array<Debt> = [];
   for (const [key, { units, name }] of byPerson) {
-    const owed = [...units]
-      .filter(([, u]) => u !== 0)
-      .map(([instrument, u]) => ({ units: u, instrument }));
-    if (owed.length === 0) continue;
+    const owed = [...units].flatMap(([instrument, u]) => (u === 0 ? [] : { units: u, instrument }));
+    if (owed.length === 0) {
+      continue;
+    }
     const total = totalConverted(currency, owed, rates);
-    if (total.money.units === 0) continue;
-    if (total.rateDate !== null) rateDate = Math.min(rateDate ?? total.rateDate, total.rateDate);
+    if (total.money.units === 0) {
+      continue;
+    }
+    if (total.rateDate !== null) {
+      rateDate = Math.min(rateDate ?? total.rateDate, total.rateDate);
+    }
     const owedToMe = total.money.units > 0;
     people.push({
       key,
@@ -236,13 +250,13 @@ export function accountsPanel({
   currency,
   rates,
 }: {
-  readonly accounts: readonly Account[];
+  readonly accounts: ReadonlyArray<Account>;
   readonly transactions: Iterable<Transaction>;
   readonly merchantsById: ReadonlyMap<string, Merchant>;
   readonly currency: InstrumentId;
   readonly rates: ReadonlyMap<InstrumentId, Rate>;
 }): ReturnType<typeof panelGroups> & { readonly debts: Debts } {
-  const debtAccounts = new Set(accounts.filter((a) => a.type === "debt").map((a) => a.id));
+  const debtAccounts = new Set(accounts.flatMap((a) => (a.type === "debt" ? [a.id] : [])));
   return {
     ...panelGroups(accounts, currency, rates),
     debts: debtsOf(transactions, debtAccounts, merchantsById, currency, rates),

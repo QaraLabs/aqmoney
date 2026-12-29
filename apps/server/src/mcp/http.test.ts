@@ -17,6 +17,8 @@ import {
   text,
 } from "./testing.ts";
 
+import type * as Json from "../json/Json.ts";
+
 const ping = '{"jsonrpc":"2.0","id":1,"method":"ping"}';
 
 it.effect("refuses a request without a live token the way ZenMoney does", () =>
@@ -74,7 +76,7 @@ it.effect("shakes hands and answers the protocol's own requests", () =>
     assert.strictEqual(note.text, "");
     assert.isDefined((yield* mcp.rpc("ping"))["result"]);
     const unknown = yield* mcp.rpc("tools/call", { name: "no_such_tool", arguments: {} });
-    assert.strictEqual(members(unknown["error"])["code"], -32602);
+    assert.strictEqual(members(unknown["error"])["code"], -32_602);
     assert.include((yield* mcp.post('{"jsonrpc":')).text, "-32700");
     assert.include((yield* mcp.post('{"jsonrpc":"1.0","id":1,"method":"ping"}')).text, "-32600");
 
@@ -91,7 +93,7 @@ it.effect("shakes hands and answers the protocol's own requests", () =>
 
 const modernVersion = "2026-07-28";
 
-const modernBody = (method: string, params: Readonly<Record<string, unknown>>) =>
+const modernBody = (method: string, params: Json.Members) =>
   JSON.stringify({
     jsonrpc: "2.0",
     id: 7,
@@ -135,7 +137,7 @@ it.effect("serves discovery and a stable private catalog without opening a sessi
 
     const mismatch = yield* mcp.send("POST", body, { ...headers, "mcp-method": "ping" });
     assert.strictEqual(mismatch.status, 400);
-    assert.strictEqual(members(members(JSON.parse(mismatch.text))["error"])["code"], -32020);
+    assert.strictEqual(members(members(JSON.parse(mismatch.text))["error"])["code"], -32_020);
     const denied = yield* mcp.send("POST", body, { ...headers, authorization: "" });
     assert.strictEqual(denied.status, 401);
     assert.include(
@@ -220,9 +222,11 @@ it.effect("keeps stateless writes atomic and retryable and pages transactions co
       },
     );
     assert.strictEqual(mismatch.status, 400);
-    assert.strictEqual(members(members(JSON.parse(mismatch.text))["error"])["code"], -32020);
+    assert.strictEqual(members(members(JSON.parse(mismatch.text))["error"])["code"], -32_020);
   }).pipe(Effect.provide(layerServer)),
 );
+
+const properties = (schema: unknown) => members(members(schema)["properties"]);
 
 it.effect("publishes its tools", () =>
   Effect.gen(function* () {
@@ -255,7 +259,6 @@ it.effect("publishes its tools", () =>
         "delete",
       ],
     );
-    const properties = (schema: unknown) => members(members(schema)["properties"]);
     for (const tool of tools) {
       const name = text(tool["name"]);
       assert.notStrictEqual(text(tool["title"]), "", name);

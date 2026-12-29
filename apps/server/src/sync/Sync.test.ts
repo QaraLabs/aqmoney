@@ -16,7 +16,7 @@ import * as Documents from "./Documents.ts";
 import * as Sync from "./Sync.ts";
 import { parseDate } from "./validation.ts";
 
-const space = 1000001;
+const space = 1_000_001;
 const acc1 = "00000000-0000-4000-8000-000000000001";
 const acc2 = "00000000-0000-4000-8000-000000000002";
 const tx1 = "00000000-0000-4000-8000-000000000011";
@@ -37,7 +37,7 @@ const later = TestClock.adjust("10 seconds");
 /** A fresh engine with one instrument and the user, at a fixed time. */
 const engine = <A, E>(test: Effect.Effect<A, E, Sync.Sync | Documents.Documents>) =>
   Effect.gen(function* () {
-    yield* TestClock.setTime(1800000000 * 1000);
+    yield* TestClock.setTime(1_800_000_000 * 1000);
     const documents = yield* Documents.Documents;
     yield* documents.put(
       Documents.shared,
@@ -56,9 +56,19 @@ const engine = <A, E>(test: Effect.Effect<A, E, Sync.Sync | Documents.Documents>
     return yield* test;
   }).pipe(Effect.provide(layerEngine));
 
-type Sent = Record<string, unknown>;
+type Sent = Json.Members;
 
-const account = (id: string, type: string, startBalance: number): Sent => ({
+const loanTerms = {
+  startDate: "2026-01-01",
+  endDateOffset: 12,
+  endDateOffsetInterval: "month",
+  capitalization: true,
+  percent: 10.5,
+  payoffStep: 1,
+  payoffInterval: "month",
+};
+
+const account = (id: string, type: string, startBalance: number) => ({
   id,
   user: space,
   role: null,
@@ -76,20 +86,10 @@ const account = (id: string, type: string, startBalance: number): Sent => ({
   inBalance: true,
   creditLimit: 0,
   enableCorrection: false,
-  ...(type === "loan" || type === "deposit"
-    ? {
-        startDate: "2026-01-01",
-        endDateOffset: 12,
-        endDateOffsetInterval: "month",
-        capitalization: true,
-        percent: 10.5,
-        payoffStep: 1,
-        payoffInterval: "month",
-      }
-    : {}),
+  ...(type === "loan" || type === "deposit" ? loanTerms : null),
 });
 
-const transaction = (id: string, from: string, to: string, amount: number): Sent => ({
+const transaction = (id: string, from: string, to: string, amount: number) => ({
   id,
   user: space,
   created: 1,
@@ -117,7 +117,7 @@ const transaction = (id: string, from: string, to: string, amount: number): Sent
   deleted: false,
 });
 
-const tag = (id: string, parent: string | null, changed: number): Sent => ({
+const tag = (id: string, parent: string | null, changed: number) => ({
   id,
   changed,
   user: space,
@@ -249,7 +249,7 @@ describe("Sync", () => {
     engine(
       Effect.gen(function* () {
         const response = yield* sync(1, {
-          account: [account(acc1, "loan", 50000), account(acc2, "cash", 0)],
+          account: [account(acc1, "loan", 50_000), account(acc2, "cash", 0)],
           transaction: [transaction(tx1, acc2, acc1, 1000)],
         });
         assert.deepStrictEqual(
@@ -702,7 +702,7 @@ describe("Sync", () => {
 
 describe("parseDate", () => {
   it("reads the forms ZenMoney takes, the dotted one month first", () => {
-    const dates: Record<string, string> = {
+    const dates = {
       "2026-12-05": "2026-12-05",
       "2026-12-05T10:00:00Z": "2026-12-05",
       "05.12.2026": "2026-05-12",

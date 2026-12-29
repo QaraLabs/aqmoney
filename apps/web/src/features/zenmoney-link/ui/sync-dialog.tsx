@@ -1,5 +1,5 @@
-import { WarningIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { IoWarning } from "react-icons/io5";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -64,11 +64,17 @@ function SyncSteps({ onClose }: { onClose: () => void }) {
     );
   // the stored token is used at once; the dialog opens already comparing
   const started = useRef(false);
-  useEffect(() => {
-    if (!stored || started.current) return;
-    started.current = true;
-    compare(undefined);
+  const start = useEffectEvent(() => {
+    if (!started.current) {
+      started.current = true;
+      compare(undefined);
+    }
   });
+  useEffect(() => {
+    if (stored) {
+      start();
+    }
+  }, [stored]);
 
   const failure = sync.error
     ? { title: m.zsync_failed(), message: zenmoneySyncErrorMessage(sync.error, stored) }
@@ -87,7 +93,7 @@ function SyncSteps({ onClose }: { onClose: () => void }) {
           <>
             {failure ? (
               <Alert variant="destructive" role="alert">
-                <WarningIcon />
+                <IoWarning />
                 <AlertTitle>{failure.title}</AlertTitle>
                 <AlertDescription>{failure.message}</AlertDescription>
               </Alert>
@@ -165,7 +171,7 @@ function SyncSteps({ onClose }: { onClose: () => void }) {
       {skipped > 0 && <p className="text-muted-foreground">{m.zsync_skipped_note()}</p>}
       {failure && (
         <Alert variant="destructive" role="alert">
-          <WarningIcon />
+          <IoWarning />
           <AlertTitle>{failure.title}</AlertTitle>
           <AlertDescription>{failure.message}</AlertDescription>
         </Alert>

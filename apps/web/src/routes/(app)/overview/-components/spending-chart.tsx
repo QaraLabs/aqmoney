@@ -1,14 +1,5 @@
-import {
-  areaY,
-  crosshair,
-  defineChart,
-  dot,
-  lineY,
-  ruleX,
-  whenFocused,
-  type ChartInteractionController,
-  type ChartPoint,
-} from "@tanstack/charts";
+import { areaY, crosshair, defineChart, dot, lineY, ruleX, whenFocused } from "@tanstack/charts";
+import type { ChartInteractionController, ChartPoint } from "@tanstack/charts";
 import { controlledSignal } from "@tanstack/charts/interaction/signal";
 import { decorative } from "@tanstack/charts/mark/decorative";
 import { Chart } from "@tanstack/charts/react/tooltip";
@@ -16,9 +7,10 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { keyedSelection, whenSelected } from "@tanstack/charts/selection";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
+import { useToday } from "#/hooks/use-today.ts";
 import { hiddenGroups } from "#/lib/device-preferences.ts";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useSelector } from "@tanstack/react-store";
+import { createAtom, useSelector } from "@tanstack/react-store";
 import { useMemo, useRef, useState } from "react";
 
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
@@ -45,8 +37,8 @@ import { Amount } from "#/components/money/amount.tsx";
 import { formatDay, formatShortDate } from "#/lib/format-date.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits, negate, sumMoney, type CurrencyInfo } from "#/lib/money.ts";
-import { isoDate } from "#/lib/month.ts";
+import { fromUnits, negate, sumMoney } from "#/lib/money.ts";
+import type { CurrencyInfo } from "#/lib/money.ts";
 import type { PeriodEnd } from "#/lib/period-end.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -77,8 +69,8 @@ export interface CategoryLine {
   readonly color: string;
   /** The dashed month before; a quieter step of `color`. */
   readonly previousColor: string;
-  readonly current: readonly SpendingDay[];
-  readonly previous: readonly SpendingDay[];
+  readonly current: ReadonlyArray<SpendingDay>;
+  readonly previous: ReadonlyArray<SpendingDay>;
 }
 
 export function SpendingChart({
@@ -97,12 +89,12 @@ export function SpendingChart({
   onRangeChange,
   onPlannedDay,
 }: {
-  categories: readonly CategoryLine[];
+  categories: ReadonlyArray<CategoryLine>;
   periodEnd: PeriodEnd | null;
-  current: readonly SpendingDay[];
+  current: ReadonlyArray<SpendingDay>;
   /** The days ahead by the plan, after the last of `current`; empty for a month that has ended. */
-  planned: readonly PlannedDay[];
-  previous: readonly SpendingDay[];
+  planned: ReadonlyArray<PlannedDay>;
+  previous: ReadonlyArray<SpendingDay>;
   daysInMonth: number;
   currency: CurrencyInfo;
   monthName: string;
@@ -119,6 +111,7 @@ export function SpendingChart({
   onPlannedDay: (date: string) => void;
 }) {
   const locale = useSelector(localeAtom);
+  const today = useToday();
   const frame = useRef<HTMLDivElement>(null);
   // the chart's own focus, so the arrow keys can carry the selection to the day they reach
   const focused = useRef<Point | null>(null);
@@ -129,23 +122,34 @@ export function SpendingChart({
   // set until the click that ends the drag, so that click does not also pick a single day.
   const dragFrom = useRef<string | null>(null);
   const dragTo = useRef<string | null>(null);
-  const dragged = useRef(false);
+  const [dragged] = useState(() => createAtom(false));
   const [drag, setDrag] = useState<{ from: string; to: string } | null>(null);
   // the range drawn: the drag while it lasts, else the one in the URL
-  const range = drag ? ordered(drag.from, drag.to) : day && to ? ([day, to] as const) : null;
+  const range = useMemo(() => {
+    if (drag) {
+      return ordered(drag.from, drag.to);
+    }
+    return day && to ? ([day, to] as const) : null;
+  }, [drag, day, to]);
   // a range's end, the day the pin and the arrows work from
   const anchor = range ? range[0] : day;
   const select = (date: string | undefined) => {
-    if (date !== day || to !== undefined) onDayChange(date);
+    if (date !== day || to !== undefined) {
+      onDayChange(date);
+    }
   };
   const pickRange = (a: string, b: string) => {
-    if (a === b) return select(a);
+    if (a === b) {
+      return select(a);
+    }
     const [from, last] = ordered(a, b);
-    if (from !== day || last !== to) onRangeChange(from, last);
+    if (from !== day || last !== to) {
+      onRangeChange(from, last);
+    }
   };
 
   const definition = useMemo(() => {
-    const points: Point[] = current.map((c) => ({
+    const points: Array<Point> = current.map((c) => ({
       key: c.date,
       day: c.day,
       total: fromUnits(c.total.units),
@@ -157,23 +161,27 @@ export function SpendingChart({
     // the last day that happened is the first one of the plan; its plan is the line's first step
     // ahead, so the dotted line starts where the solid one ends
     const last = points.at(-1);
-    const ahead: Point[] = planned
-      .filter((p) => p.day > (last?.day ?? 0))
-      .map((p) => ({
-        key: p.date,
-        day: p.day,
-        total: fromUnits(p.total.units),
-        date: p.date,
-        current: undefined,
-        planned: p,
-        previous: previous[p.day - 1],
-      }));
+    const ahead: Array<Point> = planned.flatMap((p) =>
+      p.day > (last?.day ?? 0)
+        ? [
+            {
+              key: p.date,
+              day: p.day,
+              total: fromUnits(p.total.units),
+              date: p.date,
+              current: undefined,
+              planned: p,
+              previous: previous[p.day - 1],
+            },
+          ]
+        : [],
+    );
     const all = [...points, ...ahead];
     const first = ahead[0];
     // day against day: a longer month before is cut at this month's last day
-    const before = previous
-      .filter((p) => p.day <= daysInMonth)
-      .map((p) => ({ day: p.day, total: fromUnits(p.total.units) }));
+    const before = previous.flatMap((p) =>
+      p.day <= daysInMonth ? [{ day: p.day, total: fromUnits(p.total.units) }] : [],
+    );
     const categoryMarks = categories.map((line) => ({
       line,
       days: line.current.map((c) => ({ day: c.day, total: fromUnits(c.total.units) })),
@@ -186,21 +194,21 @@ export function SpendingChart({
         planned: undefined,
         previous: undefined,
       })),
-      before: line.previous
-        .filter((p) => p.day <= daysInMonth)
-        .map((p) => ({ day: p.day, total: fromUnits(p.total.units) })),
+      before: line.previous.flatMap((p) =>
+        p.day <= daysInMonth ? [{ day: p.day, total: fromUnits(p.total.units) }] : [],
+      ),
     }));
     const chosen = all.find((p) => p.key === day);
     const ends = range
-      ? all.filter((p) => p.key === range[0] || p.key === range[1]).map((p) => p.day)
+      ? all.flatMap((p) => (p.key === range[0] || p.key === range[1] ? [p.day] : []))
       : [];
-    const today = last?.key === isoDate(new Date()) ? last : undefined;
+    const now = last?.key === today ? last : undefined;
     // the definition is rebuilt with the accepted day; picking the selected day again clears it
     const selection = keyedSelection<Point, string, number, number>({
       selected: controlledSignal(range ? null : (day ?? null), (next, { reason }) => {
         // the click that ends a drag has picked its range already
-        if (dragged.current) {
-          dragged.current = false;
+        if (dragged.get()) {
+          dragged.set(false);
           return;
         }
         if (reason.type === "select" && next !== null && ahead.some((p) => p.key === next)) {
@@ -213,7 +221,7 @@ export function SpendingChart({
       }),
       key: (p) => p.key,
     });
-    const marked = [...(range ? ends : [chosen?.day]), today?.day].filter((d) => d !== undefined);
+    const marked = [...(range ? ends : [chosen?.day]), now?.day].filter((d) => d !== undefined);
     const regular = [1, 5, 10, 15, 20, 25, daysInMonth];
     const ticks = [...regular, ...marked.filter((d) => !regular.includes(d))];
     return defineChart({
@@ -318,8 +326,8 @@ export function SpendingChart({
           dot(all, { x: "day", y: "total", key: "key", r: 4.5, fill: money.ink }),
           selection,
         ),
-        ...(today && today !== chosen
-          ? [decorative(dot([today], { x: "day", y: "total", r: 3.5, fill: money.ink }))]
+        ...(now && now !== chosen
+          ? [decorative(dot([now], { x: "day", y: "total", r: 3.5, fill: money.ink }))]
           : []),
       ],
       scales: {
@@ -332,7 +340,7 @@ export function SpendingChart({
               values: ticks,
               // the date's day of the month: a month that starts on the 25th reads 25, 26, … 1, 2
               format: (value: number) =>
-                value === today?.day
+                value === now?.day
                   ? m.overview_today()
                   : String(Number(all.find((p) => p.day === value)?.date.slice(8) ?? value)),
             },
@@ -343,7 +351,7 @@ export function SpendingChart({
                 (range ? ends.includes(value) : value === chosen?.day) ? 700 : 400,
               // "Today" in the month's last days ends at its tick instead of running off the plot
               anchor: ({ value }) =>
-                value === today?.day && value > daysInMonth - 3 ? "end" : undefined,
+                value === now?.day && value > daysInMonth - 3 ? "end" : undefined,
               thin: marked.length > 0 ? { keep: marked } : true,
             },
           },
@@ -383,27 +391,35 @@ export function SpendingChart({
     day,
     onDayChange,
     onPlannedDay,
-    range?.[0],
-    range?.[1],
+    range,
+    dragged,
+    today,
   ]);
 
   const focusSelected = () => {
     const point = pinPoint.current;
     // the arrows went past today, which the pick does not follow
-    if (focused.current && !focused.current.current) return;
-    if (day && point && focused.current?.key !== day)
+    if (focused.current && !focused.current.current) {
+      return;
+    }
+    if (day && point && focused.current?.key !== day) {
       interaction.current?.setControlledFocus(point);
+    }
   };
 
   // With a day selected, the arrow keys move the selection: the chart moves its focus first, then
   // the day follows to where the focus landed. A day ahead has no transactions to pick: there the
   // keys move the tooltip alone, and Enter opens the schedule.
   const follow = () => {
-    if (day && focused.current?.current) select(focused.current.key);
+    if (day && focused.current?.current) {
+      select(focused.current.key);
+    }
   };
   // Shift with an arrow stretches the selection from the day it started on to where focus lands.
   const stretch = () => {
-    if (anchor && focused.current?.current) pickRange(anchor, focused.current.key);
+    if (anchor && focused.current?.current) {
+      pickRange(anchor, focused.current.key);
+    }
   };
   const moves = { target: frame, enabled: day !== undefined, preventDefault: false } as const;
   useHotkey("ArrowLeft", follow, moves);
@@ -422,13 +438,17 @@ export function SpendingChart({
       // Keyboard focus arriving with a day selected starts on that day, not on the 1st, and an
       // arrow key moves on from the selected day even after a click or a pointer left the chart.
       onFocus={() => {
-        if (document.documentElement.dataset.focus !== "pointer") focusSelected();
+        if (document.documentElement.dataset.focus !== "pointer") {
+          focusSelected();
+        }
       }}
       // A drag over the plot picks the days it crosses. It ends wherever the button is let go,
       // inside the chart or not.
       onPointerDown={(event) => {
-        if (event.button !== 0 || !event.isPrimary) return;
-        dragged.current = false;
+        if (event.button !== 0 || !event.isPrimary) {
+          return;
+        }
+        dragged.set(false);
         dragFrom.current = focused.current?.key ?? null;
         const finish = (event: PointerEvent) => {
           window.removeEventListener("pointerup", finish);
@@ -438,11 +458,12 @@ export function SpendingChart({
           dragFrom.current = null;
           dragTo.current = null;
           setDrag(null);
-          if (event.type === "pointerup" && dragged.current && from && through)
+          if (event.type === "pointerup" && dragged.get() && from && through) {
             pickRange(from, through);
+          }
           // the click that follows this pointerup, if any, comes first
           setTimeout(() => {
-            dragged.current = false;
+            dragged.set(false);
           });
         };
         window.addEventListener("pointerup", finish);
@@ -451,14 +472,22 @@ export function SpendingChart({
       onPointerMove={(event) => {
         const from = dragFrom.current;
         const at = focused.current?.key;
-        if (!from || !at || !(event.buttons & 1)) return;
-        if (at !== from) dragged.current = true;
-        if (!dragged.current || dragTo.current === at) return;
+        if (!from || !at || !(event.buttons & 1)) {
+          return;
+        }
+        if (at !== from) {
+          dragged.set(true);
+        }
+        if (!dragged.get() || dragTo.current === at) {
+          return;
+        }
         dragTo.current = at;
         setDrag({ from, to: at });
       }}
       onKeyDownCapture={(event) => {
-        if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) focusSelected();
+        if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+          focusSelected();
+        }
       }}
     >
       <Chart
@@ -475,10 +504,14 @@ export function SpendingChart({
         }}
         renderTooltipBody={({ points }) => {
           const point = points[0]?.datum;
-          if (!point) return null;
+          if (!point) {
+            return null;
+          }
           const { current: actual, planned: plan, previous: before, date } = point;
           const at = actual ?? plan;
-          if (!at) return null;
+          if (!at) {
+            return null;
+          }
           const rangeDays =
             range && current.filter((d) => d.date >= range[0] && d.date <= range[1]);
           if (range && rangeDays?.length && (drag || (date >= range[0] && date <= range[1]))) {
@@ -518,7 +551,7 @@ export function SpendingChart({
                   <Amount value={at.total} currency={currency} size="label" />
                 </ChartTooltipRow>
               </ChartTooltipSummary>
-              {periodEnd && date >= isoDate(new Date()) && (
+              {periodEnd && date >= today && (
                 <ChartTooltipRow>
                   <ChartTooltipLabel>{m.period_end_title()}</ChartTooltipLabel>
                   <Amount
@@ -613,7 +646,9 @@ function CategoryRows({
 }) {
   const current = line.current[day - 1];
   const previous = line.previous[day - 1];
-  if (!current) return null;
+  if (!current) {
+    return null;
+  }
   return (
     <>
       <ChartTooltipRow>

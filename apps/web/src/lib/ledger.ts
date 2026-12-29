@@ -1,4 +1,5 @@
-import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
+import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -9,12 +10,8 @@ import {
   totalConverted,
   transactionKind,
   transactionLegs,
-  type ConvertedTotal,
-  type InstrumentId,
-  type Legs,
-  type Money,
-  type Rate,
 } from "./money.ts";
+import type { ConvertedTotal, InstrumentId, Legs, Money, Rate } from "./money.ts";
 
 // What a transaction means for the reader: earned, spent, moved between own accounts, moved into or out of
 // savings, or a debt. Totals are built from these meanings, so a transfer is never income or an expense, and a
@@ -47,11 +44,17 @@ export const isSavingsAccount = (account: Account | undefined): boolean =>
 
 export function movementOf(t: Legs, accountsById: ReadonlyMap<string, Account>): Movement {
   const kind = transactionKind(t, accountsById);
-  if (kind !== "transfer") return kind;
+  if (kind !== "transfer") {
+    return kind;
+  }
   const into = isSavingsAccount(accountsById.get(t.incomeAccount ?? ""));
   const outOf = isSavingsAccount(accountsById.get(t.outcomeAccount ?? ""));
-  if (into && !outOf) return "to-savings";
-  if (outOf && !into) return "from-savings";
+  if (into && !outOf) {
+    return "to-savings";
+  }
+  if (outOf && !into) {
+    return "from-savings";
+  }
   return "transfer";
 }
 
@@ -63,7 +66,9 @@ export function shownAmount(t: Legs, movement: Movement): Money {
 
 /** The other side of a transfer when it arrived in another currency, else null. */
 export function counterAmount(t: Transaction, movement: Movement): Money | null {
-  if (movement === "income" || movement === "expense") return null;
+  if (movement === "income" || movement === "expense") {
+    return null;
+  }
   const legs = transactionLegs(t);
   return legs.income.instrument === legs.outcome.instrument ? null : legs.income;
 }
@@ -76,7 +81,9 @@ export function originalAmount(t: Transaction, movement: Movement): Money | null
       : movement === "expense"
         ? [t.opOutcome, t.opOutcomeInstrument]
         : [null, null];
-  if (amount === null || instrument === null || amount <= 0) return null;
+  if (amount === null || instrument === null || amount <= 0) {
+    return null;
+  }
   const shown = shownAmount(t, movement);
   return instrument === shown.instrument ? null : money(amount, instrument);
 }
@@ -123,12 +130,14 @@ export interface Flows {
  * of each date instead (`flowOf`). An opening amount (`isUndated`) is listed and counts in none of the sums.
  */
 export function flowsOf(transactions: Iterable<Transaction>, context: LedgerContext): Flows {
-  const income: Money[] = [];
-  const expenses: Money[] = [];
-  const transfers: Money[] = [];
-  const debts: Money[] = [];
+  const income: Array<Money> = [];
+  const expenses: Array<Money> = [];
+  const transfers: Array<Money> = [];
+  const debts: Array<Money> = [];
   for (const t of transactions) {
-    if (t.deleted || isUndated(t)) continue;
+    if (t.deleted || isUndated(t)) {
+      continue;
+    }
     const movement = movementOf(t, context.accountsById);
     const legs = transactionLegs(t);
     switch (movement) {
@@ -148,7 +157,7 @@ export function flowsOf(transactions: Iterable<Transaction>, context: LedgerCont
         break;
     }
   }
-  const total = (items: Money[]) => totalConverted(context.currency, items, context.rates);
+  const total = (items: Array<Money>) => totalConverted(context.currency, items, context.rates);
   return {
     income: total(income),
     expenses: total(expenses),
@@ -161,9 +170,15 @@ export function flowsOf(transactions: Iterable<Transaction>, context: LedgerCont
 
 /** The side of a category that only ever shows on one side; null when it shows on both or neither. */
 export function categorySide(tag: Tag | undefined): "income" | "expense" | null {
-  if (!tag) return null;
-  if (tag.showOutcome && !tag.showIncome) return "expense";
-  if (tag.showIncome && !tag.showOutcome) return "income";
+  if (!tag) {
+    return null;
+  }
+  if (tag.showOutcome && !tag.showIncome) {
+    return "expense";
+  }
+  if (tag.showIncome && !tag.showOutcome) {
+    return "income";
+  }
   return null;
 }
 
@@ -197,12 +212,18 @@ export function flowOf(
   accountsById: ReadonlyMap<string, Account>,
   tagsById: ReadonlyMap<string, Tag>,
 ): Flow | null {
-  if (t.deleted || isUndated(t)) return null;
+  if (t.deleted || isUndated(t)) {
+    return null;
+  }
   const movement = movementOf(t, accountsById);
-  if (movement !== "income" && movement !== "expense") return null;
+  if (movement !== "income" && movement !== "expense") {
+    return null;
+  }
   const value = shownAmount(t, movement);
   const side = categorySide(categoryOf(t, tagsById));
-  if (side !== null && side !== movement) return { side, amount: negate(value), refund: true };
+  if (side !== null && side !== movement) {
+    return { side, amount: negate(value), refund: true };
+  }
   return { side: movement, amount: value, refund: false };
 }
 
@@ -210,7 +231,9 @@ export function flowOf(
 
 /** What one transaction did to one account's balance, in the account's currency; zero when it does not touch it. */
 export function balanceEffect(t: Transaction, accountId: string): number {
-  if (t.deleted) return 0;
+  if (t.deleted) {
+    return 0;
+  }
   const legs = transactionLegs(t);
   return (
     (t.incomeAccount === accountId ? legs.income.units : 0) -
@@ -229,8 +252,12 @@ export function firstDatedDay(
 ): string | null {
   let first: string | null = null;
   for (const t of transactions) {
-    if (t.deleted || isUndated(t) || !touches(t)) continue;
-    if (first === null || t.date < first) first = t.date;
+    if (t.deleted || isUndated(t) || !touches(t)) {
+      continue;
+    }
+    if (first === null || t.date < first) {
+      first = t.date;
+    }
   }
   return first;
 }
@@ -245,12 +272,20 @@ export function lastUse(
   transactions: Iterable<Transaction>,
 ): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
-  for (const a of accounts) if (a.archive) out.set(a.id, "");
+  for (const a of accounts) {
+    if (a.archive) {
+      out.set(a.id, "");
+    }
+  }
   for (const t of transactions) {
-    if (t.deleted) continue;
+    if (t.deleted) {
+      continue;
+    }
     for (const id of [t.incomeAccount, t.outcomeAccount]) {
       const last = id === null ? undefined : out.get(id);
-      if (id !== null && last !== undefined && t.date > last) out.set(id, t.date);
+      if (id !== null && last !== undefined && t.date > last) {
+        out.set(id, t.date);
+      }
     }
   }
   return out;
@@ -275,8 +310,8 @@ export function lastUse(
 export function balanceHistory(
   accounts: Iterable<Pick<Account, "id" | "instrument" | "balance" | "archive">>,
   transactions: Iterable<Transaction>,
-  dates: readonly string[],
-): ReadonlyMap<string, readonly Money[]> {
+  dates: ReadonlyArray<string>,
+): ReadonlyMap<string, ReadonlyArray<Money>> {
   const list = [...accounts];
   const running = new Map(list.map((a) => [a.id, toUnits(a.balance)]));
   const live = [...transactions]
@@ -298,20 +333,26 @@ export function balanceHistory(
     // undo everything dated after this day
     for (; next < live.length && (live[next]?.date ?? "") > date; next++) {
       const t = live[next];
-      if (!t) continue;
+      if (!t) {
+        continue;
+      }
       const legs = transactionLegs(t);
       const into = running.get(t.incomeAccount ?? "");
-      if (into !== undefined && t.incomeAccount !== null)
+      if (into !== undefined && t.incomeAccount !== null) {
         running.set(t.incomeAccount, into - legs.income.units);
+      }
       const outOf = running.get(t.outcomeAccount ?? "");
-      if (outOf !== undefined && t.outcomeAccount !== null)
+      if (outOf !== undefined && t.outcomeAccount !== null) {
         running.set(t.outcomeAccount, outOf + legs.outcome.units);
+      }
     }
     for (const a of list) {
       const series = out.get(a.id);
       const last = closed.get(a.id);
       const units = last !== undefined && date > last ? 0 : (running.get(a.id) ?? 0);
-      if (series) series[i] = { units, instrument: a.instrument };
+      if (series) {
+        series[i] = { units, instrument: a.instrument };
+      }
     }
   }
   return out;

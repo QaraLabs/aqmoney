@@ -8,7 +8,9 @@ import { bulkEdit } from "./bulk-edit.ts";
 const d = demoDiff(new Date(2026, 10, 18));
 const base = d.transaction?.[0];
 const merchant = d.merchant?.[0];
-if (!base || !merchant) throw new Error("fixture changed");
+if (!base || !merchant) {
+  throw new Error("fixture changed");
+}
 const { card, wallet } = demoIds.account;
 
 const row = (change: Partial<Transaction>): Transaction => ({

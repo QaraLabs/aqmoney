@@ -1,7 +1,7 @@
 import { launch } from "./lib.mjs";
 const out = process.argv[2];
 const browser = await launch();
-for (const [tag, app] of [[process.argv[3], "http://localhost:3100"]])
+for (const [tag, app] of [[process.argv[3], "http://localhost:3100"]]) {
   for (const scheme of ["light", "dark"]) {
     const ctx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
@@ -39,4 +39,5 @@ for (const [tag, app] of [[process.argv[3], "http://localhost:3100"]])
     }
     await ctx.close();
   }
+}
 await browser.close();

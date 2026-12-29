@@ -1,5 +1,6 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { categoryOf, categorySide, movementOf, type Movement } from "#/lib/ledger.ts";
+import { categoryOf, categorySide, movementOf } from "#/lib/ledger.ts";
+import type { Movement } from "#/lib/ledger.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import { shownTitle } from "#/shared/api/zenmoney/joined-accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -53,8 +54,9 @@ export function transactionParts(t: Transaction, ledger: Ledger): TransactionPar
     default: {
       // from one currency of an account to another of the same: nothing left the account
       const whole = ledger.joined.get(t.outcomeAccount ?? "");
-      if (whole && whole === ledger.joined.get(t.incomeAccount ?? ""))
+      if (whole && whole === ledger.joined.get(t.incomeAccount ?? "")) {
         return { movement, category, label: m.tx_exchange(), account: from, payee };
+      }
       return {
         movement,
         category,

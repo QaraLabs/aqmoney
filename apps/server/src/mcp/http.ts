@@ -113,7 +113,9 @@ const layerTools = Layer.unwrap(
           Effect.catchCause(
             (cause): Effect.Effect<never, McpSchema.InternalError | Cause.NoSuchElementError> => {
               const failure = Cause.squash(cause);
-              if (failure instanceof Cause.NoSuchElementError) return Effect.fail(failure);
+              if (Cause.isNoSuchElementError(failure)) {
+                return Effect.fail(failure);
+              }
               return Effect.andThen(
                 Effect.logError("MCP tool failed", {
                   tool: name,

@@ -1,4 +1,4 @@
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { IoChevronDown } from "react-icons/io5";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -16,14 +16,8 @@ import { calendarOptions } from "#/lib/calendar-options.ts";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { dateOf, isoDate } from "#/lib/month.ts";
-import {
-  isPreset,
-  rangeDays,
-  stepPeriod,
-  type DateRange,
-  type Period,
-  type PeriodPreset,
-} from "#/lib/period.ts";
+import { isPreset, rangeDays, stepPeriod } from "#/lib/period.ts";
+import type { DateRange, Period, PeriodPreset } from "#/lib/period.ts";
 import { periodLabel, presetLabel } from "#/lib/period-label.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -48,7 +42,7 @@ interface PeriodPickerProps {
   /** The dates a period covers on this screen. */
   resolve: (period: Period) => DateRange;
   /** The presets this screen offers, in the order listed. */
-  presets: readonly PeriodPreset[];
+  presets: ReadonlyArray<PeriodPreset>;
   /** The first date with data, the earliest day the calendar offers; null while unknown. */
   first: string | null;
   today: string;
@@ -83,7 +77,7 @@ function PeriodPicker({
   const range = resolve(period);
   const label = periodLabel(period, range, today, locale);
 
-  const step = { presets, resolve, today, first, ...(startDay === undefined ? {} : { startDay }) };
+  const step = { presets, resolve, today, first, startDay };
   const before = stepPeriod(period, -1, step);
   const after = stepPeriod(period, 1, step);
   useHotkey(shortcuts.previousMonth, () => before && onPeriodChange(before), {
@@ -101,8 +95,23 @@ function PeriodPicker({
   };
   const face = (
     <>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {!title && <CaretDownIcon data-icon="inline-end" className="text-muted-foreground" />}
+      {title ? (
+        // the presets sit unseen in the same cell, so the name is as wide as the longest of them and
+        // what follows the title does not move; a phone has no room to spare
+        <span className="grid min-w-0 justify-items-start">
+          <span className="max-w-full truncate [grid-area:1/1]">{label}</span>
+          {presets.map((preset) => (
+            <span key={preset} aria-hidden className="invisible [grid-area:1/1] max-sm:hidden">
+              {presetLabel(preset, today)}
+            </span>
+          ))}
+        </span>
+      ) : (
+        <>
+          <span className="min-w-0 flex-1 truncate">{label}</span>
+          <IoChevronDown data-icon="inline-end" className="text-muted-foreground" />
+        </>
+      )}
     </>
   );
   const body = (
@@ -219,11 +228,15 @@ function PeriodPanel({
 
   // The list stands in a column on wide screens: up and down move through it, as left and right do.
   const onListKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (phone || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+    if (phone || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) {
+      return;
+    }
     const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
-    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const index = items.findIndex((item) => item.contains(document.activeElement));
     const next = items[index + (event.key === "ArrowDown" ? 1 : -1)];
-    if (index === -1 || !next) return;
+    if (index === -1 || !next) {
+      return;
+    }
     event.preventDefault();
     next.focus();
   };
@@ -236,10 +249,15 @@ function PeriodPanel({
         value={[value]}
         onValueChange={(next) => {
           const picked = presets.find((p) => next.includes(p));
-          if (picked !== undefined) onPick(picked);
+          if (picked !== undefined) {
+            onPick(picked);
+          }
           // Custom, or the chosen item pressed again: a preset applies again, Custom goes to days
-          else if (isPreset(period) && !next.includes(CUSTOM)) onPick(period);
-          else toCalendar();
+          else if (isPreset(period) && !next.includes(CUSTOM)) {
+            onPick(period);
+          } else {
+            toCalendar();
+          }
         }}
         onKeyDown={onListKeyDown}
         className={cn(
@@ -279,7 +297,9 @@ function PeriodPanel({
           }
           onSelect={(_, pressed) => {
             const day = isoDate(pressed);
-            if (start === null) return setStart(day);
+            if (start === null) {
+              return setStart(day);
+            }
             setStart(null);
             onPick(start <= day ? { first: start, last: day } : { first: day, last: start });
           }}

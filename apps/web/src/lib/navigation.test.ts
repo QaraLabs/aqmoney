@@ -7,8 +7,8 @@ import {
   readEntry,
   sameHref,
   STEP_WINDOW_MS,
-  type EntryState,
 } from "./navigation";
+import type { EntryState } from "./navigation";
 
 const DOC = "this-page";
 const step = (
@@ -43,7 +43,7 @@ describe("hrefs", () => {
     );
     expect(sameHref("/transactions/", "/transactions")).toBe(true);
     expect(sameHref("/transactions?q=a", "/transactions")).toBe(false);
-    expect(sameHref("/overview", "/savings")).toBe(false);
+    expect(sameHref("/overview", "/net-worth")).toBe(false);
   });
 
   it("tell a detail opening, switching and closing apart from other changes", () => {
@@ -59,12 +59,12 @@ describe("hrefs", () => {
   });
 
   it("tell a detail apart from another that stays as it was", () => {
-    const day = "/plan?view=schedule&day=2026-12-16";
+    const day = "/schedule?day=2026-12-16";
     expect(detailChange(day, `${day}&plan=a`)).toBe("open");
     expect(detailChange(`${day}&plan=a`, `${day}&occurrence=c`)).toBe("switch");
     expect(detailChange(`${day}&occurrence=c`, `${day}&record=b`)).toBe("switch");
     expect(detailChange(`${day}&record=b`, day)).toBe("close");
-    expect(detailChange(day, "/plan?view=schedule")).toBe("close");
+    expect(detailChange(day, "/schedule")).toBe("close");
   });
 
   it("know a month step, with the day it clears", () => {
@@ -78,20 +78,22 @@ describe("hrefs", () => {
 
 describe("history steps", () => {
   it("push a move to another screen and record where it came from", () => {
-    expect(step("/overview", "/savings")).toEqual({
+    expect(step("/overview", "/net-worth")).toEqual({
       kind: "push",
       entry: { from: "/overview", doc: DOC, stepAt: undefined },
     });
   });
 
   it("push a move back to the previous screen: Back returns to where the reader just was", () => {
-    expect(step("/savings", "/overview", { entry: { from: "/overview", doc: DOC } }).kind).toBe(
+    expect(step("/net-worth", "/overview", { entry: { from: "/overview", doc: DOC } }).kind).toBe(
       "push",
     );
   });
 
   it("push a detail opening and replace a switch to another, whatever the caller asked", () => {
-    expect(step("/savings", "/savings?bucket=interest", { action: "replace" }).kind).toBe("push");
+    expect(step("/net-worth", "/net-worth?bucket=interest", { action: "replace" }).kind).toBe(
+      "push",
+    );
     expect(
       step("/transactions?open=a", "/transactions?open=b", {
         entry: { from: "/transactions", doc: DOC },
@@ -112,10 +114,10 @@ describe("history steps", () => {
   it("replace when closing a detail that was opened cold or from another screen", () => {
     expect(step("/transactions?open=a", "/transactions").kind).toBe("replace");
     expect(
-      step("/transactions?open=a", "/transactions", { entry: { from: "/savings", doc: DOC } }),
+      step("/transactions?open=a", "/transactions", { entry: { from: "/net-worth", doc: DOC } }),
     ).toEqual({
       kind: "replace",
-      entry: { from: "/savings", doc: DOC },
+      entry: { from: "/net-worth", doc: DOC },
     });
   });
 
@@ -187,7 +189,7 @@ describe("history steps", () => {
 
   it("replace an overlay with the place picked in it, so Back does not reopen it", () => {
     const entry = { from: "/overview", doc: DOC, overlay: "more" as const };
-    expect(step("/overview", "/trends", { entry })).toEqual({
+    expect(step("/overview", "/net-worth", { entry })).toEqual({
       kind: "replace",
       entry: { from: "/overview", doc: DOC, stepAt: undefined },
     });

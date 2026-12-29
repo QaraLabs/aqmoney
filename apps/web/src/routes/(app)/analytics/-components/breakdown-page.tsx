@@ -1,4 +1,4 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
 
@@ -26,20 +26,14 @@ import {
   REPORT_FILTERS,
   SavedExclusions,
   useFilters,
-  type Filters,
 } from "#/features/filters/index.ts";
+import type { Filters } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
+import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
 import { comparisons } from "#/lib/compare.ts";
-import {
-  currentMonth,
-  isoDate,
-  PERIOD_UNITS,
-  shiftMonth,
-  shiftUnit,
-  unitStart,
-  type Month,
-} from "#/lib/month.ts";
+import { PERIOD_UNITS, shiftMonth, shiftUnit, unitStart } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
@@ -47,10 +41,10 @@ import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { BreakdownContent } from "./breakdown-content.tsx";
-import { BreakdownSkeleton } from "./breakdown-layout.tsx";
+import { BreakdownSkeleton } from "./breakdown-skeleton.tsx";
 
 // Breakdown (DESIGN.md, Breakdown): one month, quarter or year of expenses or income taken apart by category or
-// payee. Trends over months are a page of their own.
+// payee. Net worth over months is a page of its own.
 
 const route = getRouteApi("/(app)/analytics/");
 
@@ -85,7 +79,7 @@ export function BreakdownPage() {
         <Card>
           <CardContent>
             <Alert variant="destructive">
-              <WarningIcon />
+              <IoWarning />
               <AlertTitle>{m.region_error_title()}</AlertTitle>
               <AlertDescription>{syncErrorMessage(state.error.code)}</AlertDescription>
               <AlertAction>
@@ -109,7 +103,7 @@ function BreakdownControls({ filters }: { filters: Filters }) {
   const navigate = route.useNavigate();
   const ledger = useLedger().ledger;
   const startDay = useMonthStartDay();
-  const now = currentMonth(startDay);
+  const now = useCurrentMonth(startDay);
   const month = search.month ?? now;
   const unit = search.unit ?? "month";
   const show = (next: Month) =>
@@ -120,7 +114,7 @@ function BreakdownControls({ filters }: { filters: Filters }) {
     enabled: first === undefined || unitStart(month, unit) > unitStart(first, unit),
   });
   useHotkey(shortcuts.nextMonth, () => show(shiftUnit(month, 1, unit)), monthStepOptions);
-  const options = comparisons(month, { today: isoDate(new Date()), startDay, first, unit });
+  const options = comparisons(month, { today: useToday(), startDay, first, unit });
   const comparison = ledger && (
     <CompareOptions
       base={search.compare}
@@ -130,7 +124,7 @@ function BreakdownControls({ filters }: { filters: Filters }) {
       }
     />
   );
-  // the period's unit is chosen where the period is, at the top of its picker, as on Plans
+  // the period's unit is chosen where the period is, at the top of its picker, as on Budget
   const unitSwitch = (
     <SegmentedControl
       aria-label={m.period_picker_label()}
@@ -151,8 +145,7 @@ function BreakdownControls({ filters }: { filters: Filters }) {
   );
   return (
     <>
-      {/* the switch follows the title, so the title does not push it to the end */}
-      <PageHeaderTitle className="mr-0">
+      <PageHeaderTitle>
         <span className="sr-only">{m.nav_breakdown()}</span>
         {unit === "year" ? (
           <YearPicker
@@ -178,19 +171,20 @@ function BreakdownControls({ filters }: { filters: Filters }) {
         )}
       </PageHeaderTitle>
       <PageHeaderControls>
-        <KindSwitch
-          kind={search.kind ?? "expense"}
-          onKindChange={(next) =>
-            void navigate({
-              search: (prev) => ({ ...prev, kind: next === "expense" ? undefined : next }),
-              replace: true,
-            })
-          }
-          className="max-sm:w-full"
-        />
-      </PageHeaderControls>
-      <PageHeaderActions className="ml-auto">
         {ledger && <FilterMenu filters={filters} ledger={ledger} />}
+      </PageHeaderControls>
+      <KindSwitch
+        kind={search.kind ?? "expense"}
+        onKindChange={(next) =>
+          void navigate({
+            search: (prev) => ({ ...prev, kind: next === "expense" ? undefined : next }),
+            replace: true,
+          })
+        }
+        // a row of its own on a phone
+        className="max-sm:order-last max-sm:w-full"
+      />
+      <PageHeaderActions>
         <NewTransactionButton />
       </PageHeaderActions>
     </>

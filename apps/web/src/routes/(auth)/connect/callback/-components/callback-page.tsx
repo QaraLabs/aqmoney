@@ -1,4 +1,4 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
@@ -8,13 +8,8 @@ import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { setupApi } from "#/shared/api/aqmoney/account.ts";
 import { finishSignIn, oauthClient } from "#/shared/api/aqmoney/oauth.ts";
-import {
-  InvalidTokenError,
-  useConnect,
-  useEnableMirror,
-  type ServerLink,
-  type SignIn,
-} from "#/shared/api/zenmoney/session.ts";
+import { InvalidTokenError, useConnect, useEnableMirror } from "#/shared/api/zenmoney/session.ts";
+import type { ServerLink, SignIn } from "#/shared/api/zenmoney/session.ts";
 import { indexedDbStorage, LocalData } from "#/shared/api/zenmoney/storage.ts";
 import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -40,7 +35,9 @@ type AqMoneyTokens = SignIn & { aqmoney: NonNullable<SignIn["aqmoney"]> };
 /** Connects the ZenMoney sign-in kept on this device to the server, for syncing. */
 async function connectForSync(link: ServerLink): Promise<void> {
   const stored = await LocalData.open(indexedDbStorage());
-  if (!stored || stored.aqmoney) throw new Error("No ZenMoney sign-in on this device");
+  if (!stored || stored.aqmoney) {
+    throw new Error("No ZenMoney sign-in on this device");
+  }
   await stored.data.writeLink(link);
   deviceSettingsSync().reset();
 }
@@ -61,7 +58,9 @@ export function CallbackPage() {
   const started = useRef(false);
 
   useEffect(() => {
-    if (started.current) return;
+    if (started.current) {
+      return;
+    }
     started.current = true;
     const open = async () => {
       const { server, created, tokens, purpose } = await finishSignIn(
@@ -79,14 +78,20 @@ export function CallbackPage() {
         location.assign("/settings?section=sync");
         return;
       }
-      if (created) return setStep({ kind: "choose", signIn });
+      if (created) {
+        return setStep({ kind: "choose", signIn });
+      }
       // an older server, or one out of reach for this call, has nothing to restore
       const setup = await setupApi(server, { accessToken: tokens.accessToken })
         .read()
         .catch(() => null);
-      if (!setup) return connect.mutate(signIn);
+      if (!setup) {
+        return connect.mutate(signIn);
+      }
       const { backend, zenmoneyToken } = setup;
-      if (backend === "zenmoney") return setStep({ kind: "restore", signIn, zenmoneyToken });
+      if (backend === "zenmoney") {
+        return setStep({ kind: "restore", signIn, zenmoneyToken });
+      }
       await connect.mutateAsync(signIn);
       await enableMirror
         .mutateAsync(zenmoneyToken)
@@ -94,11 +99,15 @@ export function CallbackPage() {
     };
     // a connect that fails shows from the mutation
     open().catch((error: unknown) => {
-      if (!(error instanceof InvalidTokenError)) setStep({ kind: "failed", error });
+      if (!(error instanceof InvalidTokenError)) {
+        setStep({ kind: "failed", error });
+      }
     });
   }, [connect, enableMirror]);
 
-  if (step.kind === "choose") return <ImportChoice signIn={step.signIn} />;
+  if (step.kind === "choose") {
+    return <ImportChoice signIn={step.signIn} />;
+  }
   if (step.kind === "restore" && !connect.isPending && !connect.error) {
     const { signIn, zenmoneyToken } = step;
     return (
@@ -131,7 +140,7 @@ export function CallbackPage() {
   return (
     <>
       <Alert variant="destructive" role="alert">
-        <WarningIcon />
+        <IoWarning />
         <AlertTitle>{m.connect_failed()}</AlertTitle>
         <AlertDescription>
           {error instanceof InvalidTokenError

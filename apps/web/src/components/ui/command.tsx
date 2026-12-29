@@ -1,7 +1,6 @@
 "use client";
 
 import { m } from "#/shared/i18n/messages.js";
-import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 
@@ -13,7 +12,7 @@ import {
   DialogTitle,
 } from "#/components/ui/dialog.tsx";
 import { InputGroup, InputGroupAddon } from "#/components/ui/input-group.tsx";
-import { MagnifyingGlassIcon, CheckIcon } from "@phosphor-icons/react";
+import { IoCheckmark, IoSearch } from "react-icons/io5";
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
@@ -78,7 +77,7 @@ function CommandInput({
           {...props}
         />
         <InputGroupAddon>
-          <MagnifyingGlassIcon className="size-5 shrink-0 text-muted-foreground" />
+          <IoSearch className="size-5 shrink-0 text-muted-foreground" />
         </InputGroupAddon>
       </InputGroup>
     </div>
@@ -156,7 +155,7 @@ function CommandItem({
       {...props}
     >
       {children}
-      <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
+      <IoCheckmark className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
     </CommandPrimitive.Item>
   );
 }

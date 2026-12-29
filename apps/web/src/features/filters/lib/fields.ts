@@ -1,15 +1,15 @@
+import type { IconType } from "react-icons";
 import {
-  ArrowUUpLeftIcon,
-  ArrowsLeftRightIcon,
-  QuestionIcon,
-  TagIcon,
-  ReceiptIcon,
-  ScalesIcon,
-  SquaresFourIcon,
-  StorefrontIcon,
-  WalletIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+  IoArrowUndo,
+  IoGrid,
+  IoHelpCircle,
+  IoPricetag,
+  IoReceipt,
+  IoScale,
+  IoStorefront,
+  IoWallet,
+} from "react-icons/io5";
+import { SwapIcon } from "#/components/icons.tsx";
 
 import { m } from "#/shared/i18n/messages.js";
 
@@ -17,16 +17,16 @@ import type { ExcludableField, FilterField, FlagField } from "./use-filters.ts";
 
 // What each filter is called and marked with in the menu, and on its chip.
 
-export const fieldInfo: Record<FilterField, { label: () => string; icon: Icon }> = {
-  accounts: { label: m.search_key_account, icon: WalletIcon },
-  categories: { label: m.search_key_category, icon: SquaresFourIcon },
-  payees: { label: m.search_key_payee, icon: StorefrontIcon },
-  types: { label: m.search_key_type, icon: ArrowsLeftRightIcon },
-  inBalance: { label: m.tx_filter_menu_in_balance, icon: ScalesIcon },
-  uncategorised: { label: m.tx_filter_menu_uncategorised, icon: QuestionIcon },
-  refunds: { label: m.tx_filter_menu_refunds, icon: ArrowUUpLeftIcon },
-  optional: { label: m.analytics_optional_only, icon: TagIcon },
-  receipts: { label: m.tx_filter_menu_receipts, icon: ReceiptIcon },
+export const fieldInfo: Record<FilterField, { label: () => string; icon: IconType }> = {
+  accounts: { label: m.search_key_account, icon: IoWallet },
+  categories: { label: m.search_key_category, icon: IoGrid },
+  payees: { label: m.search_key_payee, icon: IoStorefront },
+  types: { label: m.search_key_type, icon: SwapIcon },
+  inBalance: { label: m.tx_filter_menu_in_balance, icon: IoScale },
+  uncategorised: { label: m.tx_filter_menu_uncategorised, icon: IoHelpCircle },
+  refunds: { label: m.tx_filter_menu_refunds, icon: IoArrowUndo },
+  optional: { label: m.analytics_optional_only, icon: IoPricetag },
+  receipts: { label: m.tx_filter_menu_receipts, icon: IoReceipt },
 };
 
 /** A switch on its chip, where no field's name leads it: "Refunds only". */

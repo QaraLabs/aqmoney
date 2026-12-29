@@ -2,7 +2,8 @@ import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { m } from "#/shared/i18n/messages.js";
 
-import { isDebtKind, type EditorKind } from "../lib/draft.ts";
+import { isDebtKind } from "../lib/draft.ts";
+import type { EditorKind } from "../lib/draft.ts";
 
 export const kindLabel: Record<EditorKind, () => string> = {
   expense: m.editor_expense,
@@ -25,7 +26,7 @@ export function EditorKind({
   className,
 }: {
   value: EditorKind;
-  kinds: readonly EditorKind[];
+  kinds: ReadonlyArray<EditorKind>;
   onValueChange: (kind: EditorKind) => void;
   variant?: "outline" | "pill";
   className?: string;

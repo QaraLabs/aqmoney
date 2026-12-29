@@ -1,8 +1,7 @@
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { IoAdd, IoTrash } from "react-icons/io5";
 import { useState } from "react";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
-import { Page, PageHeader } from "#/components/page.tsx";
 import { Alert, AlertDescription } from "#/components/ui/alert.tsx";
 import {
   AlertDialog,
@@ -29,7 +28,7 @@ import {
 import { m } from "#/shared/i18n/messages.js";
 import { getLocale } from "#/shared/i18n/runtime.js";
 
-import { SubpageTitle } from "../../-components/subpage-title.tsx";
+import { SettingsSection } from "../../-components/settings-section.tsx";
 import { bankErrorMessage } from "./bank-error-message.ts";
 import { bankName } from "./bank-name.ts";
 import { BankSync } from "./bank-sync.tsx";
@@ -39,22 +38,13 @@ export function BanksPage() {
   const aqmoney = useBackend() === "aqmoney";
   const main = useIsMainUser();
   return (
-    <Page>
-      <PageHeader>
-        <SubpageTitle>{m.banks_title()}</SubpageTitle>
-      </PageHeader>
-      <div className="flex w-full max-w-2xl flex-col gap-10">
-        {aqmoney && main ? (
-          <Banks />
-        ) : (
-          <Card>
-            <CardContent>
-              <p>{aqmoney ? m.banks_main_only() : m.banks_needs_aqmoney()}</p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    </Page>
+    <SettingsSection id="banks">
+      {aqmoney && main ? (
+        <Banks />
+      ) : (
+        <p>{aqmoney ? m.banks_main_only() : m.banks_needs_aqmoney()}</p>
+      )}
+    </SettingsSection>
   );
 }
 
@@ -74,12 +64,18 @@ function Banks() {
       </Alert>
     );
   }
-  if (!list) return <Spinner className="self-center" />;
+  if (!list) {
+    return <Spinner className="self-center" />;
+  }
   const on = wanted || list.length > 0;
   const turn = (next: boolean) => {
-    if (next) setWanted(true);
-    else if (list.length > 0) setConfirming(true);
-    else setWanted(false);
+    if (next) {
+      setWanted(true);
+    } else if (list.length > 0) {
+      setConfirming(true);
+    } else {
+      setWanted(false);
+    }
   };
 
   return (
@@ -113,7 +109,7 @@ function Banks() {
             />
           ))}
           <Button variant="secondary" className="self-start" onClick={() => setConnecting(true)}>
-            <PlusIcon data-icon="inline-start" />
+            <IoAdd data-icon="inline-start" />
             {m.banks_add()}
           </Button>
         </>
@@ -175,7 +171,7 @@ function Connection({
           disabled={disconnect.isPending}
           onClick={() => disconnect.mutate([connection.id])}
         >
-          <TrashIcon />
+          <IoTrash />
         </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

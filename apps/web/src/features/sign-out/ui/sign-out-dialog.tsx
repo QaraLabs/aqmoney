@@ -1,4 +1,4 @@
-import { SignOutIcon } from "@phosphor-icons/react";
+import { IoLogOut } from "react-icons/io5";
 
 import {
   AlertDialog,
@@ -32,7 +32,7 @@ export function SignOutDialog({
   return (
     <AlertDialog>
       <AlertDialogTrigger render={<Button variant="destructive" className={className} />}>
-        <SignOutIcon data-icon="inline-start" />
+        <IoLogOut data-icon="inline-start" />
         {m.sign_out()}
       </AlertDialogTrigger>
       <AlertDialogContent>

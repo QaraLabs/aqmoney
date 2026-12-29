@@ -1,4 +1,4 @@
-import { EyeSlashIcon } from "@phosphor-icons/react";
+import { IoEyeOff } from "react-icons/io5";
 import { cn } from "cn";
 
 import { ScrollRow } from "#/components/scroll-row.tsx";
@@ -62,7 +62,7 @@ function ChartLegendItem({
       {/* one slot for the swatch or the eye, so hiding a group does not change the chip's width */}
       <span className="flex w-3.5 shrink-0 justify-center">
         {concealed ? (
-          <EyeSlashIcon className="size-3.5" />
+          <IoEyeOff className="size-3.5" />
         ) : (
           <ChartSwatch
             color={pressed ? color : "var(--on-surface-faint)"}

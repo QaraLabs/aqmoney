@@ -27,20 +27,16 @@
 // - Auto-sync (start, focus, visibility, every 60 s while visible) and cross-tab catch-up start with the session and
 //   stop with it. Nothing to mount.
 import type { BanksApi } from "#/shared/api/aqmoney/banks.ts";
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type QueryClient,
-} from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { createAtom, useSelector } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
 import type { BackupPreview } from "#/lib/backup-file.ts";
 import { DEMO_FLAG_KEY } from "#/lib/boot.ts";
 import { clearCaches } from "#/lib/pwa.ts";
-import { deviceSettingsSync, type SettingsSync } from "#/shared/settings-sync/settings.ts";
+import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
+import type { SettingsSync } from "#/shared/settings-sync/settings.ts";
 
 import type {
   ImportSummary,
@@ -50,38 +46,25 @@ import type {
   ZenMoneySyncReport,
 } from "#/shared/api/aqmoney/account.ts";
 
-import { createDiffClient, ZenMoneyError, type DiffClient } from "./client";
+import { createDiffClient, ZenMoneyError } from "./client";
+import type { DiffClient } from "./client";
 import { sessionKeys, syncStatusQuery, zenmoneyKeys } from "./keys";
-import { exclusiveZenMoneySync, MIRROR_OFF, ZenMoneyMirror, type MirrorStatus } from "./mirror";
-import {
-  browserAutoSyncEnv,
-  createReplica,
-  startAutoSync,
-  type AutoSyncEnv,
-  type Collections,
-  type Replica,
-  type ReplicaOptions,
-} from "./replica";
+import { exclusiveZenMoneySync, MIRROR_OFF, ZenMoneyMirror } from "./mirror";
+import type { MirrorStatus } from "./mirror";
+import { browserAutoSyncEnv, createReplica, startAutoSync } from "./replica";
+import type { AutoSyncEnv, Collections, Replica, ReplicaOptions } from "./replica";
 import type { ReceiptDetails } from "./receipts";
 import type { DiffPayload } from "./schema";
-import {
-  aqmoneySource,
-  demoSource,
-  linkedServer,
-  zenmoneySource,
-  type DataSource,
-  type LinkedServer,
-} from "./source";
-import {
-  deleteEncryptedVault,
-  indexedDbStorage,
-  LocalData,
-  type AqMoneySignIn,
-  type DataStorage,
-  type MirrorRecord,
-  type ServerLink,
-  type SignIn,
-  type SignInStore,
+import { aqmoneySource, demoSource, linkedServer, zenmoneySource } from "./source";
+import type { DataSource, LinkedServer } from "./source";
+import { deleteEncryptedVault, indexedDbStorage, LocalData } from "./storage";
+import type {
+  AqMoneySignIn,
+  DataStorage,
+  MirrorRecord,
+  ServerLink,
+  SignIn,
+  SignInStore,
 } from "./storage";
 
 export type { ServerLink, SignIn } from "./storage";
@@ -188,14 +171,18 @@ export class Session {
     this.channel = deps.channel?.() ?? null;
     this.channel?.addEventListener("message", (event) => {
       const parsed = messageSchema.safeParse(event.data);
-      if (parsed.success) void this.receive(parsed.data);
+      if (parsed.success) {
+        void this.receive(parsed.data);
+      }
     });
   }
 
   /** The state without the network: what is open, else what reopens on its own (this tab's demo, a stored token). */
   async probe(): Promise<KnownState> {
     const active = this.active;
-    if (active) return active.mode;
+    if (active) {
+      return active.mode;
+    }
     const resumed = await this.resume();
     // another transition may have opened a session meanwhile; it wins
     return this.active?.mode ?? resumed ?? "empty";
@@ -203,13 +190,17 @@ export class Session {
 
   /** The open replica. Throws NoSessionError when none is open. */
   replica(): Replica {
-    if (!this.active) throw new NoSessionError();
+    if (!this.active) {
+      throw new NoSessionError();
+    }
     return this.active.replica;
   }
 
   /** A receipt's items, asked of ZenMoney with this session's token. Throws NoSessionError when none is open. */
   receipt(code: string): Promise<ReceiptDetails> {
-    if (!this.active) throw new NoSessionError();
+    if (!this.active) {
+      throw new NoSessionError();
+    }
     return this.active.source.receipt(code);
   }
 
@@ -217,7 +208,7 @@ export class Session {
   async connect(signIn: SignIn, link: ServerLink | null = null): Promise<void> {
     const generation = await this.close();
     // Tokens rotated before the sign-in is stored are kept here, then stored with it.
-    let data: LocalData | undefined;
+    let data: LocalData | null = null;
     let latest = signIn;
     const { source, mirror } = this.sourceFor(
       signIn,
@@ -249,10 +240,14 @@ export class Session {
     const stored = await LocalData.create(this.deps.storage, latest.token, latest.aqmoney);
     data = stored;
     // before the other tabs hear of the sign-in, so they reopen with it
-    if (link) await stored.writeLink(link);
+    if (link) {
+      await stored.writeLink(link);
+    }
     this.post({ type: "signed-in-or-out" });
     this.assertCurrent(generation, replica);
-    if (unsent.length > 0) replica.load({ ...replica.snapshot(), outbox: unsent });
+    if (unsent.length > 0) {
+      replica.load({ ...replica.snapshot(), outbox: unsent });
+    }
     await replica.attachPersistence((changes) => stored.writeCache(changes));
     this.assertCurrent(generation, replica);
     // another account: its server's settings win over what was last agreed with another
@@ -260,13 +255,17 @@ export class Session {
     this.activate("ready", replica, source, mirror, stored, link, signIn);
     void this.syncSettings();
     // the error lands in the sync status
-    if (unsent.length > 0) replica.sync().catch(() => {});
+    if (unsent.length > 0) {
+      replica.sync().catch(() => {});
+    }
   }
 
   /** The saves still waiting on this device, when the stored sign-in is of the account `replica` just synced. */
-  private async unsent(signIn: SignIn, replica: Replica): Promise<readonly DiffPayload[]> {
+  private async unsent(signIn: SignIn, replica: Replica): Promise<ReadonlyArray<DiffPayload>> {
     const stored = await LocalData.open(this.deps.storage);
-    if (!stored || stored.aqmoney?.server !== signIn.aqmoney?.server) return [];
+    if (!stored || stored.aqmoney?.server !== signIn.aqmoney?.server) {
+      return [];
+    }
     const cache = await stored.data.loadCache();
     // the signed-in user comes first
     const user = cache?.collections.user?.[0]?.id;
@@ -291,7 +290,9 @@ export class Session {
     const demo = this.active?.mode === "demo";
     // a server out of reach or unreadable storage must not keep the reader signed in here
     await this.active?.source.revoke?.().catch(() => {});
-    if (this.active?.data) await this.active.sync?.revoke().catch(() => {});
+    if (this.active?.data) {
+      await this.active.sync?.revoke().catch(() => {});
+    }
     await this.close();
     if (!demo) {
       this.deps.settings?.reset();
@@ -304,8 +305,12 @@ export class Session {
 
   /** The stored ZenMoney token, for the token page; null in the demo and on AqMoney, which have none. */
   async token(): Promise<string | null> {
-    if (!this.active) throw new NoSessionError();
-    if (this.active.mode === "demo") return null;
+    if (!this.active) {
+      throw new NoSessionError();
+    }
+    if (this.active.mode === "demo") {
+      return null;
+    }
     const stored = await LocalData.open(this.deps.storage);
     return stored && !stored.aqmoney ? stored.token : null;
   }
@@ -342,24 +347,32 @@ export class Session {
   /** What the open session keeps on its server. Throws without one. */
   savedSetup(): SetupApi {
     const sync = this.active?.sync;
-    if (!sync) throw new NoSessionError();
+    if (!sync) {
+      throw new NoSessionError();
+    }
     return sync.api;
   }
 
   /** Saves this session's ZenMoney token on its server, or (false) deletes what is saved there. */
   async keepToken(keep: boolean): Promise<void> {
     const setup = this.savedSetup();
-    if (!keep) return setup.forget();
+    if (!keep) {
+      return setup.forget();
+    }
     const mirror = this.active?.mirror;
     const zenmoneyToken = mirror ? mirror.token : await this.token();
-    if (!zenmoneyToken) throw new Error("No ZenMoney token to save");
+    if (!zenmoneyToken) {
+      throw new Error("No ZenMoney token to save");
+    }
     await setup.save({ backend: mirror ? "aqmoney" : "zenmoney", zenmoneyToken });
   }
 
   /** Disconnects a ZenMoney session from its server. What is saved there stays. */
   async stopSync(): Promise<void> {
     const active = this.active;
-    if (!active?.data || !active.sync || active.source.setup) throw new NoSessionError();
+    if (!active?.data || !active.sync || active.source.setup) {
+      throw new NoSessionError();
+    }
     await active.sync.revoke().catch(() => {});
     await active.data.writeLink(null);
     this.active = { ...active, sync: null };
@@ -371,7 +384,9 @@ export class Session {
   /** One round of settings between this device and the session's server, if it has one. Never rejects. */
   async syncSettings(): Promise<void> {
     const sync = this.active?.sync;
-    if (sync) await this.deps.settings?.run(sync.api).catch(() => {});
+    if (sync) {
+      await this.deps.settings?.run(sync.api).catch(() => {});
+    }
   }
 
   /**
@@ -381,11 +396,14 @@ export class Session {
    */
   async syncWithZenMoney(dryRun: boolean, token?: string): Promise<ZenMoneySyncReport> {
     const active = this.active;
-    if (!active) throw new NoSessionError();
+    if (!active) {
+      throw new NoSessionError();
+    }
     const run = active.source.syncZenMoney;
     const zenmoneyToken = token ?? active.mirror?.token;
-    if (!run || !zenmoneyToken)
+    if (!run || !zenmoneyToken) {
       throw new Error("No AqMoney session or no ZenMoney token to sync with");
+    }
     const report = await exclusiveZenMoneySync(() => run(zenmoneyToken, dryRun));
     if (!dryRun) {
       await active.mirror?.level();
@@ -398,14 +416,18 @@ export class Session {
   /** Bank sync on the open AqMoney account's server. Throws without an AqMoney session. */
   banks(): BanksApi {
     const banks = this.active?.source.banks;
-    if (!banks) throw new NoSessionError();
+    if (!banks) {
+      throw new NoSessionError();
+    }
     return banks;
   }
 
   /** The open AqMoney account's members (docs/internals/shared-access.md). Throws without an AqMoney session. */
   members(): MembersApi {
     const members = this.active?.source.members;
-    if (!members) throw new NoSessionError();
+    if (!members) {
+      throw new NoSessionError();
+    }
     return members;
   }
 
@@ -421,7 +443,9 @@ export class Session {
   /** Restores on the active backend and refreshes the local copy. */
   async restoreBackup(file: BackupPreview["file"]): Promise<ImportSummary> {
     const active = this.active;
-    if (active?.mode !== "ready") throw new NoSessionError();
+    if (active?.mode !== "ready") {
+      throw new NoSessionError();
+    }
     if (active.source.restoreBackup) {
       const imported = await active.source.restoreBackup(file);
       // A pull failure lands in sync status. The server already holds the restored data.
@@ -433,7 +457,9 @@ export class Session {
 
   private mirrorOf(): ZenMoneyMirror {
     const mirror = this.active?.mirror;
-    if (!mirror) throw new NoSessionError();
+    if (!mirror) {
+      throw new NoSessionError();
+    }
     return mirror;
   }
 
@@ -463,8 +489,12 @@ export class Session {
       return "demo";
     }
     const stored = await LocalData.open(this.deps.storage);
-    if (!stored) return null;
-    if (generation !== this.generation || this.active) return null;
+    if (!stored) {
+      return null;
+    }
+    if (generation !== this.generation || this.active) {
+      return null;
+    }
     this.openStored(stored.data, stored, stored.mirror, stored.link);
     return "ready";
   }
@@ -475,13 +505,17 @@ export class Session {
     store: SignInStore,
     record: MirrorRecord | null,
     save: (record: MirrorRecord | null) => Promise<void>,
-  ): { source: DataSource; mirror: ZenMoneyMirror | null } {
-    if (!signIn.aqmoney) return { source: this.deps.source(signIn.token), mirror: null };
+  ) {
+    if (!signIn.aqmoney) {
+      return { source: this.deps.source(signIn.token), mirror: null };
+    }
     const mirror: ZenMoneyMirror = new ZenMoneyMirror(record, {
       client: this.deps.zenmoney,
       save,
       publish: (status) => {
-        if (this.active?.mirror === mirror) this.mirrorAtom.set(status);
+        if (this.active?.mirror === mirror) {
+          this.mirrorAtom.set(status);
+        }
       },
     });
     const source = mirror.wrap(this.deps.aqmoneySource(signIn.token, signIn.aqmoney, store));
@@ -524,12 +558,19 @@ export class Session {
     return {
       onStatus: (status) => {
         client.setQueryData(syncStatusQuery().queryKey, status);
-        if (status.syncing) return;
-        if (status.error?.code === "unauthorized") this.expire();
-        else if (!status.error) this.unexpire();
+        if (status.syncing) {
+          return;
+        }
+        if (status.error?.code === "unauthorized") {
+          this.expire();
+        } else if (!status.error) {
+          this.unexpire();
+        }
       },
       onChanged: () => {
-        if (this.active?.mode === "ready") this.post({ type: "synced" });
+        if (this.active?.mode === "ready") {
+          this.post({ type: "synced" });
+        }
       },
     };
   }
@@ -555,7 +596,9 @@ export class Session {
     this.collectionsAtom.set(replica.collections);
     this.backendAtom.set(mode === "demo" ? null : signIn?.aqmoney ? "aqmoney" : "zenmoney");
     this.mirrorAtom.set(mirror?.status ?? MIRROR_OFF);
-    if (mode === "demo") this.deps.demoFlag.set(true);
+    if (mode === "demo") {
+      this.deps.demoFlag.set(true);
+    }
     this.setState(mode);
   }
 
@@ -565,7 +608,9 @@ export class Session {
    */
   syncNow(): Promise<void> {
     const active = this.active;
-    if (!active) throw new NoSessionError();
+    if (!active) {
+      throw new NoSessionError();
+    }
     return this.syncAll(active, true);
   }
 
@@ -577,7 +622,9 @@ export class Session {
     void this.syncSettings();
     await replica.sync();
     const run = source.syncZenMoney;
-    if (mirror && run && (await mirror.catchUp(run, force))) await replica.sync();
+    if (mirror && run && (await mirror.catchUp(run, force))) {
+      await replica.sync();
+    }
   }
 
   /** Auto-sync and the watch on the settings, while the session is open and accepted. */
@@ -596,7 +643,9 @@ export class Session {
   /** ZenMoney refused the stored token: keep what is open, stop syncing on its own. */
   private expire(): void {
     const active = this.active;
-    if (active?.mode !== "ready") return;
+    if (active?.mode !== "ready") {
+      return;
+    }
     active.stop();
     this.active = { ...active, mode: "expired", stop: () => {} };
     this.setState("expired");
@@ -605,13 +654,17 @@ export class Session {
   /** A sync went through after all (the token works again): back to syncing on its own. */
   private unexpire(): void {
     const active = this.active;
-    if (active?.mode !== "expired") return;
+    if (active?.mode !== "expired") {
+      return;
+    }
     this.active = { ...active, mode: "ready", stop: this.start(active) };
     this.setState("ready");
   }
 
   private assertCurrent(generation: number, replica: Replica): void {
-    if (generation === this.generation) return;
+    if (generation === this.generation) {
+      return;
+    }
     replica.dispose();
     throw new SessionChangedError();
   }
@@ -626,7 +679,9 @@ export class Session {
       this.backendAtom.set(null);
       this.mirrorAtom.set(MIRROR_OFF);
       this.syncServerAtom.set(null);
-      if (active.mode === "demo") this.deps.demoFlag.set(false);
+      if (active.mode === "demo") {
+        this.deps.demoFlag.set(false);
+      }
       active.stop();
       active.replica.dispose();
       await this.clearData();
@@ -650,11 +705,15 @@ export class Session {
 
   private async receive(message: Message): Promise<void> {
     if (message.type === "synced") {
-      if (this.active?.mode === "ready") this.active.replica.sync().catch(() => {});
+      if (this.active?.mode === "ready") {
+        this.active.replica.sync().catch(() => {});
+      }
       return;
     }
     // a demo is not tied to what is stored
-    if (this.active?.mode === "demo") return;
+    if (this.active?.mode === "demo") {
+      return;
+    }
     // reopen what is stored now: the new sign-in, or nothing after a sign-out
     await this.close();
     this.setState(await this.probe());
@@ -664,7 +723,9 @@ export class Session {
 function defaultDeps(): SessionDeps {
   const browser = typeof window !== "undefined";
   // the encrypted vault of earlier versions is not migrated; connecting again rebuilds the data
-  if (browser) deleteEncryptedVault().catch(() => {});
+  if (browser) {
+    deleteEncryptedVault().catch(() => {});
+  }
   return {
     storage: indexedDbStorage(),
     source: (token) => zenmoneySource(token),
@@ -690,8 +751,11 @@ function defaultDeps(): SessionDeps {
       },
       set: (on) => {
         try {
-          if (on) sessionStorage.setItem(DEMO_FLAG_KEY, "on");
-          else sessionStorage.removeItem(DEMO_FLAG_KEY);
+          if (on) {
+            sessionStorage.setItem(DEMO_FLAG_KEY, "on");
+          } else {
+            sessionStorage.removeItem(DEMO_FLAG_KEY);
+          }
         } catch {
           // not remembered: a reload leaves the demo
         }
@@ -728,7 +792,9 @@ export function useSession(): SessionState {
   const session = sessionFor(useQueryClient());
   const { data, isError } = useQuery(session.stateQuery);
   // no readable storage (e.g. blocked by the browser): nothing to reopen; connecting will report why
-  if (isError) return "empty";
+  if (isError) {
+    return "empty";
+  }
   return data ?? "loading";
 }
 
@@ -880,8 +946,10 @@ export function useBanks() {
       onSuccess: refresh,
     }),
     disconnect: useMutation({
-      mutationFn: async (ids: readonly string[]) => {
-        for (const id of ids) await session.banks().disconnect(id);
+      mutationFn: async (ids: ReadonlyArray<string>) => {
+        for (const id of ids) {
+          await session.banks().disconnect(id);
+        }
       },
       onSettled: refresh,
     }),
@@ -948,10 +1016,7 @@ export function useCollections(): Collections | null {
 }
 
 /** A live query's result as the entity hooks return it: no data until the query is ready. */
-export function liveResult<T>(query: { data: T; isReady: boolean }): {
-  data: T | undefined;
-  isPending: boolean;
-} {
+export function liveResult<T>(query: { data: T; isReady: boolean }) {
   return { data: query.isReady ? query.data : undefined, isPending: !query.isReady };
 }
 
@@ -961,7 +1026,8 @@ export function useReplica(): () => Replica {
   return () => session.replica();
 }
 
-const isList = <T>(value: T | readonly T[]): value is readonly T[] => Array.isArray(value);
+const isList = <T>(value: T | ReadonlyArray<T>): value is ReadonlyArray<T> => Array.isArray(value);
 
 /** One row or several, as the array a save takes. */
-export const toRows = <T>(rows: T | readonly T[]): T[] => (isList(rows) ? [...rows] : [rows]);
+export const toRows = <T>(rows: T | ReadonlyArray<T>): Array<T> =>
+  isList(rows) ? [...rows] : [rows];

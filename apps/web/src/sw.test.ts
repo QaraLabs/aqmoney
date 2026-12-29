@@ -5,10 +5,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 const SW_SOURCE = readFileSync(new URL("./sw.js", import.meta.url), "utf8");
 
+const keyOf = (req: Request | string) =>
+  typeof req === "string" ? new URL(req, "https://aqmoney.app").href : req.url;
+
 function makeCaches() {
   const stores = new Map<string, Map<string, Response>>();
-  const keyOf = (req: Request | string) =>
-    typeof req === "string" ? new URL(req, "https://aqmoney.app").href : req.url;
 
   return {
     stores,
@@ -38,7 +39,7 @@ function loadWorker({
   online = true,
 }: {
   version?: string;
-  precache?: string[];
+  precache?: Array<string>;
   fetchImpl: (request: Request) => Promise<Response>;
   online?: boolean;
 }) {
@@ -69,9 +70,9 @@ function loadWorker({
     caches,
     fetch: (input: Request | string, init?: RequestInit) => {
       const req =
-        input instanceof Request
-          ? new Request(input, init)
-          : new Request(new URL(input, "https://aqmoney.app"), init);
+        typeof input === "string"
+          ? new Request(new URL(input, "https://aqmoney.app"), init)
+          : new Request(input, init);
       return fetchImpl(req);
     },
     Request: class extends Request {
@@ -89,7 +90,7 @@ function loadWorker({
   vm.runInContext(source, context);
 
   async function runInstall() {
-    const waits: Promise<unknown>[] = [];
+    const waits: Array<Promise<unknown>> = [];
     for (const fn of listeners.get("install") ?? []) {
       fn({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
     }
@@ -170,7 +171,7 @@ describe("service worker cache validation", () => {
   });
 
   it("evicts poisoned HTML from CacheStorage and refuses to cache HTML or 404 for /assets/*", async () => {
-    const fetchModes: RequestCache[] = [];
+    const fetchModes: Array<RequestCache> = [];
     const { caches, runFetch } = loadWorker({
       fetchImpl: async (req) => {
         fetchModes.push(req.cache);

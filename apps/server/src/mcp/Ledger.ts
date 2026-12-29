@@ -18,7 +18,8 @@ import * as Documents from "../sync/Documents.ts";
 import * as Entities from "../sync/entities.ts";
 import * as Sync from "../sync/Sync.ts";
 import type { ValidationError } from "../sync/validation.ts";
-import { fail, type ToolError } from "./arguments.ts";
+import { fail } from "./arguments.ts";
+import type { ToolError } from "./arguments.ts";
 
 /** A bank or payment service of the shared dictionary. Only ZenMoney's own dictionary has any. */
 const Company = Schema.Struct({
@@ -226,7 +227,9 @@ const make = Effect.gen(function* () {
     );
     const stored = yield* documents.get(space, "user", String(caller.user));
     // Authentication creates the user before any tool runs.
-    if (stored === undefined) return yield* Effect.die(new Error("The user has no user object"));
+    if (stored === undefined) {
+      return yield* Effect.die(new Error("The user has no user object"));
+    }
     const user = yield* userKind.read(stored);
     const code = (instrument: number) =>
       instruments.get(instrument)?.shortTitle ?? String(instrument);
@@ -255,7 +258,9 @@ const make = Effect.gen(function* () {
     const rates = new Map<string, number | undefined>();
     const rate = Effect.fnUntraced(function* (instrument: number, date: string) {
       const key = `${instrument}@${date}`;
-      if (rates.has(key)) return rates.get(key);
+      if (rates.has(key)) {
+        return rates.get(key);
+      }
       const known = instruments.get(instrument);
       const current = known !== undefined && known.rate > 0 ? known.rate : undefined;
       const value =
@@ -302,18 +307,28 @@ const make = Effect.gen(function* () {
       tombstoned: (object, id) => documents.tombstoned(space, object, id),
       rate,
       convert: Effect.fnUntraced(function* (amount, from, to, date) {
-        if (from === to || amount === 0n) return amount;
+        if (from === to || amount === 0n) {
+          return amount;
+        }
         const [rateFrom, rateTo] = [yield* rate(from, date), yield* rate(to, date)];
-        if (rateFrom === undefined) return yield* fail(`no exchange rate for ${code(from)}`);
-        if (rateTo === undefined) return yield* fail(`no exchange rate for ${code(to)}`);
+        if (rateFrom === undefined) {
+          return yield* fail(`no exchange rate for ${code(from)}`);
+        }
+        if (rateTo === undefined) {
+          return yield* fail(`no exchange rate for ${code(to)}`);
+        }
         return yield* Option.match(Money.convert(amount, rateFrom, rateTo), {
           onNone: () => Effect.fail(fail(`no exchange rate for ${code(from)}`)),
           onSome: Effect.succeed,
         });
       }),
       push: Effect.fnUntraced(function* (writes) {
-        if (Object.values(writes).every((items) => items.length === 0)) return;
-        for (const reset of forget) reset();
+        if (Object.values(writes).every((items) => items.length === 0)) {
+          return;
+        }
+        for (const reset of forget) {
+          reset();
+        }
         hidden = undefined;
         // A tool removes payments the app already holds, so it must be told about each.
         yield* sync.push(space, yield* Effect.orDie(encodeWrites(writes)), {

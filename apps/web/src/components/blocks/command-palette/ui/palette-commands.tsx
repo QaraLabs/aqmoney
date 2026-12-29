@@ -1,20 +1,21 @@
 import {
-  ArrowsClockwiseIcon,
-  EyeIcon,
-  EyeSlashIcon,
-  GearSixIcon,
-  KeyIcon,
-  MonitorIcon,
-  MoonIcon,
-  PlusIcon,
-  SidebarSimpleIcon,
-  SignOutIcon,
-  StorefrontIcon,
-  SunIcon,
-  TagIcon,
-  TranslateIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+  IoAdd,
+  IoDesktop,
+  IoEye,
+  IoEyeOff,
+  IoKey,
+  IoLanguage,
+  IoLogOut,
+  IoMoon,
+  IoPricetag,
+  IoSettings,
+  IoSparkles,
+  IoStorefront,
+  IoSunny,
+  IoSync,
+} from "react-icons/io5";
+import type { IconType } from "react-icons";
+import { SidebarIcon } from "#/components/icons.tsx";
 import { useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 
@@ -30,10 +31,11 @@ import {
 } from "#/components/ui/command.tsx";
 import { useNewTransaction } from "#/features/transaction-editor/index.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
-import { useScreens } from "#/hooks/use-screens.ts";
+import { useScreens, wrappedLink } from "#/hooks/use-screens.ts";
 import { hiddenGroups, setGroupHidden } from "#/lib/device-preferences.ts";
 import { changeLocale } from "#/lib/locale.ts";
-import { hideGroupShortcut, shortcuts, useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
+import { hideGroupShortcut, shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
+import type { Shortcut } from "#/lib/shortcuts.ts";
 import { changeTheme } from "#/lib/theme.ts";
 import { useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
@@ -47,9 +49,9 @@ import { locales } from "#/shared/i18n/runtime.js";
 interface PaletteItem {
   id: string;
   label: string;
-  icon: Icon;
+  icon: IconType;
   shortcut?: Shortcut;
-  keywords?: string[];
+  keywords?: Array<string>;
   onSelect: () => void;
 }
 
@@ -72,8 +74,9 @@ export function PaletteCommands({
   const hiddenAll = useSelector(hiddenGroups.atom);
   const caps = useShortcutCaps();
   const newTransaction = useNewTransaction();
+  const wrapped = wrappedLink();
 
-  const groups: { heading: string; items: PaletteItem[] }[] = [
+  const groups: Array<{ heading: string; items: Array<PaletteItem> }> = [
     {
       heading: m.palette_group_go(),
       items: [
@@ -84,32 +87,43 @@ export function PaletteCommands({
           shortcut,
           onSelect: () => void navigate(link),
         })),
+        ...(wrapped
+          ? [
+              {
+                id: "wrapped",
+                label: wrapped.label,
+                icon: IoSparkles,
+                onSelect: () => void navigate({ to: "/wrapped", search: wrapped.search }),
+              },
+            ]
+          : []),
         {
           id: "settings",
           label: m.nav_settings(),
-          icon: GearSixIcon,
+          icon: IoSettings,
           shortcut: shortcuts.settings,
           onSelect: () => void navigate({ to: "/settings", search: { accounts } }),
         },
         {
           id: "categories",
           label: m.categories_title(),
-          icon: TagIcon,
+          icon: IoPricetag,
           shortcut: shortcuts.categories,
           onSelect: () => void navigate({ to: "/settings/categories", search: { accounts } }),
         },
         {
           id: "payees",
           label: m.payees_title(),
-          icon: StorefrontIcon,
+          icon: IoStorefront,
           shortcut: shortcuts.payees,
           onSelect: () => void navigate({ to: "/settings/payees", search: { accounts } }),
         },
         {
           id: "token",
           label: m.token_title(),
-          icon: KeyIcon,
-          onSelect: () => void navigate({ to: "/token", search: { accounts } }),
+          icon: IoKey,
+          onSelect: () =>
+            void navigate({ to: "/settings", search: { accounts, section: "account" } }),
         },
       ],
     },
@@ -119,14 +133,14 @@ export function PaletteCommands({
         {
           id: "new",
           label: m.transactions_new(),
-          icon: PlusIcon,
+          icon: IoAdd,
           shortcut: shortcuts.newTransaction,
           onSelect: newTransaction,
         },
         {
           id: "sync",
           label: m.sync_now(),
-          icon: ArrowsClockwiseIcon,
+          icon: IoSync,
           shortcut: shortcuts.syncNow,
           onSelect: () => syncNow.mutate(),
         },
@@ -143,7 +157,7 @@ export function PaletteCommands({
           return {
             id: `hide-${group}`,
             label: off ? show() : hide(),
-            icon: off ? EyeIcon : EyeSlashIcon,
+            icon: off ? IoEye : IoEyeOff,
             shortcut: hideGroupShortcut[group],
             onSelect: () => setGroupHidden(group, !off),
           };
@@ -151,7 +165,7 @@ export function PaletteCommands({
         {
           id: "panel",
           label: panelLabel,
-          icon: SidebarSimpleIcon,
+          icon: SidebarIcon,
           shortcut: shortcuts.togglePanel,
           onSelect: onTogglePanel,
         },
@@ -162,7 +176,7 @@ export function PaletteCommands({
               {
                 id: "leave-demo",
                 label: m.demo_leave(),
-                icon: SignOutIcon,
+                icon: IoLogOut,
                 onSelect: () => signOut.mutate(),
               },
             ]
@@ -175,19 +189,19 @@ export function PaletteCommands({
         {
           id: "theme-system",
           label: m.palette_theme({ theme: m.theme_system() }),
-          icon: MonitorIcon,
+          icon: IoDesktop,
           onSelect: () => changeTheme("system"),
         },
         {
           id: "theme-dark",
           label: m.palette_theme({ theme: m.theme_dark() }),
-          icon: MoonIcon,
+          icon: IoMoon,
           onSelect: () => changeTheme("dark"),
         },
         {
           id: "theme-light",
           label: m.palette_theme({ theme: m.theme_light() }),
-          icon: SunIcon,
+          icon: IoSunny,
           onSelect: () => changeTheme("light"),
         },
         ...locales.map((locale): PaletteItem => ({
@@ -201,7 +215,7 @@ export function PaletteCommands({
             "тіл",
             new Intl.DisplayNames(["en"], { type: "language" }).of(locale) ?? locale,
           ],
-          icon: TranslateIcon,
+          icon: IoLanguage,
           onSelect: () => changeLocale(locale),
         })),
       ],

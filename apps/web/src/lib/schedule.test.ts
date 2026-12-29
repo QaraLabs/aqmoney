@@ -55,20 +55,24 @@ describe("schedule", () => {
   });
 
   it("brings a reminder's markers from today on in line with it, leaving history alone", () => {
-    if (!rent) throw new Error("no rent reminder");
-    const edited = { ...rent, outcome: 200000 };
+    if (!rent) {
+      throw new Error("no rent reminder");
+    }
+    const edited = { ...rent, outcome: 200_000 };
     const changes = saveReminderChanges(edited, markers, TODAY);
     const written = changes.reminderMarker ?? [];
     // the planned December marker keeps its id and takes the new amount
-    expect(written.find((mk) => mk.id === demoIds.marker.rent2)?.outcome).toBe(200000);
+    expect(written.find((mk) => mk.id === demoIds.marker.rent2)?.outcome).toBe(200_000);
     // a year ahead, monthly, nothing before today
     expect(written.length).toBe(12);
-    expect(written.every((mk) => mk.date >= TODAY && mk.outcome === 200000)).toBe(true);
+    expect(written.every((mk) => mk.date >= TODAY && mk.outcome === 200_000)).toBe(true);
     expect(changes.deletion).toEqual([]);
   });
 
   it("ends a plan that has recorded operations instead of deleting it", () => {
-    if (!rent) throw new Error("no rent reminder");
+    if (!rent) {
+      throw new Error("no rent reminder");
+    }
     const changes = deleteReminderChanges(rent, markers, TODAY);
     expect(changes.reminder?.[0]?.endDate).toBe("2026-11-17");
     expect(changes.deletion?.map((x) => x.id)).toEqual([demoIds.marker.rent2]);
@@ -80,14 +84,18 @@ describe("schedule", () => {
 
   it("starts saving a planned operation from its legs, dated today when planned for later", () => {
     const marker = markers.find((mk) => mk.id === demoIds.marker.rent2);
-    if (!marker) throw new Error("no marker");
-    expect(recordingOf(marker, TODAY)).toMatchObject({ outcome: 180000, date: TODAY });
+    if (!marker) {
+      throw new Error("no marker");
+    }
+    expect(recordingOf(marker, TODAY)).toMatchObject({ outcome: 180_000, date: TODAY });
     expect(recordingOf(marker, marker.date)).toMatchObject({ date: marker.date });
   });
 
   it("starts a plan from a repeating transaction, recorded as its first operation", () => {
     const base = d.transaction?.[0];
-    if (!base) throw new Error("no transaction");
+    if (!base) {
+      throw new Error("no transaction");
+    }
     const changes = repeatChanges({ ...base, date: TODAY }, "month", TODAY);
     const [first, ...rest] = changes.reminderMarker ?? [];
     expect(changes.reminder?.[0]?.startDate).toBe(TODAY);
@@ -106,7 +114,9 @@ describe("schedule", () => {
   it("plans a transaction dated ahead instead of recording it", () => {
     const base = d.transaction?.[0];
     const marker = markers.find((mk) => mk.id === demoIds.marker.rent2);
-    if (!base || !marker) throw new Error("no fixture row");
+    if (!base || !marker) {
+      throw new Error("no fixture row");
+    }
     // past the horizon it still gets its marker
     const row = { ...base, date: "2028-01-05" };
 
@@ -125,20 +135,24 @@ describe("schedule", () => {
   });
 
   it("edits a single occurrence without touching its series and keeps the vacated date skipped", () => {
-    if (!rent) throw new Error("no rent reminder");
+    if (!rent) {
+      throw new Error("no rent reminder");
+    }
     const marker = markers.find((mk) => mk.id === demoIds.marker.rent2);
-    if (!marker) throw new Error("no marker");
+    if (!marker) {
+      throw new Error("no marker");
+    }
 
     // Changing only details keeps the marker on its date with no extra tombstone.
     const repriced = saveMarkerChanges(
       marker,
       rent,
-      { ...marker, outcome: 195000 },
+      { ...marker, outcome: 195_000 },
       markers,
       () => "tombstone-1",
     );
     expect(repriced.reminder).toBeUndefined();
-    expect(repriced.reminderMarker).toEqual([{ ...marker, outcome: 195000 }]);
+    expect(repriced.reminderMarker).toEqual([{ ...marker, outcome: 195_000 }]);
 
     // Moving the date marks the original slot deleted so the series does not refill it.
     const moved = saveMarkerChanges(
@@ -187,7 +201,9 @@ describe("schedule", () => {
 
   it("skips and restores a single occurrence", () => {
     const marker = markers.find((mk) => mk.id === demoIds.marker.rent2);
-    if (!marker) throw new Error("no marker");
+    if (!marker) {
+      throw new Error("no marker");
+    }
     expect(skipMarkerChanges(marker)).toEqual({
       reminderMarker: [{ ...marker, state: "deleted" }],
     });

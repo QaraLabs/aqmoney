@@ -1,5 +1,5 @@
 import { useAppHotkeys, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
-import { PlusIcon, QrCodeIcon, XIcon } from "@phosphor-icons/react";
+import { IoAdd, IoClose, IoQrCode } from "react-icons/io5";
 import { Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -47,9 +47,9 @@ export function AppShell() {
   const syncNow = useSyncNow();
   const matchRoute = useMatchRoute();
   // Settings, its Categories and Payees, and the token hold no transactions to add to.
-  const floatNew = !matchRoute({ to: "/settings", fuzzy: true }) && !matchRoute({ to: "/token" });
+  const floatNew = !matchRoute({ to: "/settings", fuzzy: true });
   const phone = useMediaQuery("(max-width: 639px)");
-  const wide = useMediaQuery("(min-width: 1280px)");
+  const wide = useMediaQuery("(min-width: 1024px)");
   const collapsed = useSelector(panelCollapsed.atom);
   const hidden = useSelector(hiddenGroups.atom);
   // Back closes the accounts sheet and the palette (lib/navigation.ts, overlays).
@@ -64,28 +64,16 @@ export function AppShell() {
   const everywhere = useSelector(panelEverywhere.atom);
   const beside =
     everywhere || Boolean(matchRoute({ to: "/overview" }) || matchRoute({ to: "/transactions" }));
-  const panelOpen = wide ? beside && !collapsed : sheetOpen;
-  const togglePanel = () => {
-    if (!wide) return setSheetOpen((open) => !open);
-    if (beside) return panelCollapsed.set(!collapsed);
-    // asked for on a page that leaves it out: it comes back to every page
-    panelEverywhere.set(true);
-    panelCollapsed.set(false);
-  };
+  // on a wide screen it folds the sidebar, the accounts with it, whichever page is open
+  const panelOpen = wide ? !collapsed : sheetOpen;
+  const togglePanel = () => (wide ? panelCollapsed.set(!collapsed) : setSheetOpen((open) => !open));
   const panelLabel = wide
     ? panelOpen
-      ? m.accounts_collapse()
-      : m.accounts_expand()
+      ? m.sidebar_collapse()
+      : m.sidebar_expand()
     : sheetOpen
       ? m.rail_hide_accounts()
       : m.rail_show_accounts();
-  // The toggle that was pressed is replaced by the other state's toggle: keep focus on it.
-  const toggleFromButton = () => {
-    togglePanel();
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>("[data-panel-toggle]")?.focus(),
-    );
-  };
 
   // Fetch the palette commands once the browser is idle after the first screen.
   useEffect(() => {
@@ -138,12 +126,12 @@ export function AppShell() {
       )}
     >
       <AppRail
+        wide={wide}
         panelOpen={panelOpen}
-        panelLabel={panelLabel}
         inlineAccounts={
           wide && beside ? collapsed ? <AccountsStrip /> : <AccountsPanel /> : undefined
         }
-        onTogglePanel={wide && beside ? toggleFromButton : togglePanel}
+        onTogglePanel={togglePanel}
         onOpenPalette={() => setPaletteOpen(true)}
         onNewTransaction={newTransaction}
       />
@@ -161,7 +149,10 @@ export function AppShell() {
       </div>
       {/* After the screen and before the bar in the focus order; sheets and dialogs cover it. */}
       {floatNew && (
-        <div className="absolute right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+--spacing(3))] z-10 flex flex-col items-center gap-3 sm:hidden">
+        <div
+          data-slot="floating-actions"
+          className="absolute right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+--spacing(3))] z-10 flex flex-col items-center gap-3 sm:hidden"
+        >
           <Button
             variant="floating-quiet"
             size="icon"
@@ -170,7 +161,7 @@ export function AppShell() {
             className="relative after:absolute after:-inset-1.5"
             onClick={scanReceipt}
           >
-            <QrCodeIcon />
+            <IoQrCode />
           </Button>
           <Button
             variant="floating"
@@ -181,7 +172,7 @@ export function AppShell() {
               flushSync(newTransaction);
             }}
           >
-            <PlusIcon />
+            <IoAdd />
           </Button>
         </div>
       )}
@@ -200,7 +191,7 @@ export function AppShell() {
                 <SheetClose
                   render={<Button variant="quiet" size="icon-sm" aria-label={m.close()} />}
                 >
-                  <XIcon />
+                  <IoClose />
                 </SheetClose>
               </div>
             ) : (

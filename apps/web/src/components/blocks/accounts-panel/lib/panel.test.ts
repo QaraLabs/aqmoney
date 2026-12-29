@@ -13,7 +13,9 @@ const d = demoDiff(new Date(2026, 10, 18));
 const accounts = (d.account ?? []).filter((a) => a.id !== demoIds.account.service);
 const base = d.transaction?.[0];
 const wallet = accounts.find((a) => a.id === demoIds.account.wallet);
-if (!base || !wallet) throw new Error("fixture changed");
+if (!base || !wallet) {
+  throw new Error("fixture changed");
+}
 const rates = new Map((d.instrument ?? []).map((i) => [i.id, i]));
 const merchants = new Map((d.merchant ?? []).map((m) => [m.id, m]));
 const { KZT, USD } = demoIds.instrument;
@@ -47,7 +49,7 @@ function debt(
   });
 }
 
-const debts = (rows: Transaction[]) => {
+const debts = (rows: Array<Transaction>) => {
   const result = debtsOf(rows, debtAccounts, merchants, KZT, rates);
   // both lists, by name: the cases below are about who is listed, not under which heading
   const people = [...result.owedToMePeople, ...result.iOwePeople].sort((a, b) =>
@@ -55,7 +57,7 @@ const debts = (rows: Transaction[]) => {
   );
   return { ...result, people };
 };
-const amounts = (people: readonly { name: string; amount: { units: number } }[]) =>
+const amounts = (people: ReadonlyArray<{ name: string; amount: { units: number } }>) =>
   people.map((p) => [p.name, p.amount.units / 10_000]);
 
 describe("accounts panel", () => {
@@ -103,7 +105,9 @@ describe("accounts panel", () => {
 
   it("counts a card kept out of the balance in its group total, not in Balance, and marks it", () => {
     const card = accounts.find((a) => a.id === A.businessCard);
-    if (!card) throw new Error("fixture changed");
+    if (!card) {
+      throw new Error("fixture changed");
+    }
     const others = accounts.filter((a) => a.id !== card.id);
     const before = panelGroups(others, KZT, rates);
     const after = panelGroups(accounts, KZT, rates);
@@ -128,9 +132,9 @@ describe("accounts panel", () => {
       rates,
     });
     expect(amounts(demo.owedToMePeople)).toEqual([["Arman", 5000]]);
-    expect(amounts(demo.iOwePeople)).toEqual([["Dana", 25000]]);
+    expect(amounts(demo.iOwePeople)).toEqual([["Dana", 25_000]]);
     expect(demo.owedToMe).toEqual(money(5000, KZT));
-    expect(demo.iOwe).toEqual(money(25000, KZT));
+    expect(demo.iOwe).toEqual(money(25_000, KZT));
   });
 });
 

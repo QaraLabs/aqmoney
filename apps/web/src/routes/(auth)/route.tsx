@@ -26,7 +26,7 @@ export const Route = createFileRoute("/(auth)")({
     }
     const state = await ensureSessionState(context.queryClient).catch(() => "empty" as const);
     if (state === "ready" || state === "demo") {
-      throw redirect({ href: search.redirect ?? homePage.atom.get(), replace: true });
+      redirect({ href: search.redirect ?? homePage.atom.get(), replace: true, throw: true });
     }
     rememberBootScreen("connect");
   },

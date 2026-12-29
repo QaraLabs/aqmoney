@@ -129,19 +129,27 @@ const connectCommand = Command.make(
       const banks = yield* Banks.Banks;
       const user = yield* userOf(email);
       const plugin = (yield* banks.plugins).find((candidate) => candidate.id === id);
-      if (plugin === undefined) return yield* new Banks.UnknownPlugin({ plugin: id });
+      if (plugin === undefined) {
+        return yield* new Banks.UnknownPlugin({ plugin: id });
+      }
       const ask = yield* asking;
-      const settings: { [key: string]: string } = { ...preferences };
+      const settings = new Map(Object.entries(preferences));
       for (const field of plugin.preferences ?? []) {
         const secret = isSecret(field);
-        if (secret && field.key in settings) return yield* new SecretInFlag({ key: field.key });
+        if (secret && settings.has(field.key)) {
+          return yield* new SecretInFlag({ key: field.key });
+        }
         // What the form leaves optional or fills in itself is not asked.
-        if (field.key in settings || !field.required || field.default !== "") continue;
+        if (settings.has(field.key) || !field.required || field.default !== "") {
+          continue;
+        }
         const answer = yield* ask(`${field.title || field.key} (${field.key})`, secret);
-        if (answer === undefined) return yield* new PreferenceMissing({ key: field.key });
-        settings[field.key] = answer;
+        if (answer === undefined) {
+          return yield* new PreferenceMissing({ key: field.key });
+        }
+        settings.set(field.key, answer);
       }
-      const created = yield* banks.connect(user, plugin.id, settings);
+      const created = yield* banks.connect(user, plugin.id, Object.fromEntries(settings));
       yield* Console.log(created.id);
     }).pipe(withBankAdmin(db)),
 ).pipe(

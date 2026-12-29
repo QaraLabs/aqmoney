@@ -1,10 +1,12 @@
 import { useSelector } from "@tanstack/react-store";
-import { cva, type VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 import { currencyFormat } from "#/lib/device-preferences.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { formatMoneyParts, type CurrencyInfo, type Money } from "#/lib/money.ts";
+import { formatMoneyParts } from "#/lib/money.ts";
+import type { CurrencyInfo, Money } from "#/lib/money.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 // An amount as DESIGN.md sets it (Amounts): tabular numerals, minor units only when they are not

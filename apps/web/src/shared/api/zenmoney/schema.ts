@@ -291,10 +291,13 @@ export type PayloadKey = keyof Entities;
 /** Kept entities; `deletion` is an instruction, not a collection. */
 export type EntityName = Exclude<PayloadKey, "deletion">;
 /** Rows of a diff, either direction. */
-export type DiffPayload = { [K in PayloadKey]?: Entities[K][] };
+export type DiffPayload = { [K in PayloadKey]?: Array<Entities[K]> };
 
-/** A row parser per collection, typed per key so callers with a generic name keep the row type. */
-export const rowParsers: { [K in EntityName]: (row: unknown) => Entities[K] } = {
+/** Typed per key, so callers with a generic name keep the row type. */
+type RowParsers = { [K in EntityName]: (row: unknown) => Entities[K] };
+
+/** A row parser per collection. */
+export const rowParsers: RowParsers = {
   instrument: (row) => instrumentSchema.parse(row),
   country: (row) => countrySchema.parse(row),
   company: (row) => companySchema.parse(row),
@@ -308,7 +311,8 @@ export const rowParsers: { [K in EntityName]: (row: unknown) => Entities[K] } = 
   transaction: (row) => transactionSchema.parse(row),
 };
 
-export const ENTITY_NAMES: readonly EntityName[] = Object.keys(entitySchemas).filter(isEntityName);
+export const ENTITY_NAMES: ReadonlyArray<EntityName> =
+  Object.keys(entitySchemas).filter(isEntityName);
 
 export function isEntityName(name: string): name is EntityName {
   return Object.hasOwn(entitySchemas, name);
@@ -335,7 +339,7 @@ export type DiffRequest = DiffPayload & {
   /** Cursor from the previous response; 0 = full sync. */
   serverTimestamp: number;
   /** Entities to return in full, as on a first sync. */
-  forceFetch?: EntityName[];
+  forceFetch?: Array<EntityName>;
 };
 
 /** Unknown top-level keys are dropped: there is nothing to keep them for. */

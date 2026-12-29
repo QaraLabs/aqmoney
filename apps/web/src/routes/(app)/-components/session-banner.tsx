@@ -1,9 +1,4 @@
-import {
-  ArrowClockwiseIcon,
-  CloudSlashIcon,
-  FlaskIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { IoAlertCircle, IoCloudOffline, IoFlask, IoRefresh } from "react-icons/io5";
 import { Link, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 
@@ -25,13 +20,19 @@ export function SessionBanner() {
   const session = useSession();
   const update = useUpdateReady();
   const online = useOnline();
-  if (update) return <UpdateBanner />;
-  if (session === "demo") return <DemoBanner />;
-  if (session === "expired") return <ExpiredBanner />;
+  if (update) {
+    return <UpdateBanner />;
+  }
+  if (session === "demo") {
+    return <DemoBanner />;
+  }
+  if (session === "expired") {
+    return <ExpiredBanner />;
+  }
   if (!online) {
     return (
       <Row
-        icon={<CloudSlashIcon />}
+        icon={<IoCloudOffline />}
         note={m.pwa_offline_banner()}
         shortNote={m.pwa_offline_banner_short()}
       />
@@ -45,7 +46,7 @@ function UpdateBanner() {
     <Row
       // A modal traps focus and intercepts clicks. Offer reload once the editor is closed.
       className="in-[body:has(:is([role=dialog],[role=alertdialog])[data-open])]:hidden"
-      icon={<ArrowClockwiseIcon />}
+      icon={<IoRefresh />}
       note={m.pwa_update_banner()}
       shortNote={m.pwa_update_banner_short()}
     >
@@ -59,7 +60,7 @@ function UpdateBanner() {
 function DemoBanner() {
   const leave = useSignOut();
   return (
-    <Row icon={<FlaskIcon />} note={m.demo_banner()} shortNote={m.demo_banner_short()}>
+    <Row icon={<IoFlask />} note={m.demo_banner()} shortNote={m.demo_banner_short()}>
       <Button variant="ghost" size="sm" disabled={leave.isPending} onClick={() => leave.mutate()}>
         {leave.isPending && <Spinner data-icon="inline-start" />}
         <span className="max-sm:hidden">{m.demo_leave()}</span>
@@ -73,7 +74,7 @@ function ExpiredBanner() {
   const { href } = useLocation();
   return (
     <Row
-      icon={<WarningCircleIcon className="text-negative" />}
+      icon={<IoAlertCircle className="text-negative" />}
       note={m.session_expired_banner()}
       shortNote={m.session_expired_banner_short()}
     >

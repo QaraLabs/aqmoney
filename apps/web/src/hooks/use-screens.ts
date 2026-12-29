@@ -1,11 +1,5 @@
-import {
-  ArrowsLeftRightIcon,
-  CalendarCheckIcon,
-  ChartLineUpIcon,
-  ChartPieSliceIcon,
-  PiggyBankIcon,
-  SquaresFourIcon,
-} from "@phosphor-icons/react";
+import { IoBarChart, IoCalendar, IoGrid, IoPieChart, IoSpeedometer } from "react-icons/io5";
+import { SwapIcon } from "#/components/icons.tsx";
 import { linkOptions } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 
@@ -13,6 +7,7 @@ import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { screenOrder } from "#/lib/device-preferences.ts";
 import { arrange, phoneBar, SCREENS } from "#/lib/layout.ts";
 import { screenShortcuts } from "#/lib/shortcuts.ts";
+import { wrappedSeasonYear } from "#/lib/wrapped-season.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 /**
@@ -25,33 +20,33 @@ export function useScreens() {
   const screens = {
     overview: {
       label: m.nav_overview(),
-      icon: SquaresFourIcon,
+      icon: IoGrid,
       link: linkOptions({ to: "/overview", search: keep.month }),
     },
     transactions: {
       label: m.nav_transactions(),
-      icon: ArrowsLeftRightIcon,
+      icon: SwapIcon,
       link: linkOptions({ to: "/transactions", search: { accounts: keep.accounts.accounts } }),
     },
-    plan: {
-      label: m.nav_plan(),
-      icon: CalendarCheckIcon,
-      link: linkOptions({ to: "/plan", search: keep.plan }),
+    budget: {
+      label: m.nav_budget(),
+      icon: IoSpeedometer,
+      link: linkOptions({ to: "/budget", search: keep.budget }),
+    },
+    schedule: {
+      label: m.nav_schedule(),
+      icon: IoCalendar,
+      link: linkOptions({ to: "/schedule", search: keep.accounts }),
     },
     analytics: {
       label: m.nav_breakdown(),
-      icon: ChartPieSliceIcon,
+      icon: IoPieChart,
       link: linkOptions({ to: "/analytics", search: keep.month }),
     },
-    savings: {
-      label: m.nav_savings(),
-      icon: PiggyBankIcon,
-      link: linkOptions({ to: "/savings", search: keep.savings }),
-    },
-    trends: {
-      label: m.nav_trends(),
-      icon: ChartLineUpIcon,
-      link: linkOptions({ to: "/trends", search: keep.trends }),
+    networth: {
+      label: m.nav_networth(),
+      icon: IoBarChart,
+      link: linkOptions({ to: "/net-worth", search: keep.networth }),
     },
   };
   const bar = phoneBar(order);
@@ -61,4 +56,17 @@ export function useScreens() {
     onPhoneBar: bar.includes(id),
     ...screens[id],
   }));
+}
+
+/** Year Wrapped while it is in season. It is not one of the screens: no shortcut, and no place in the sidebar. */
+export function wrappedLink() {
+  const today = new Date();
+  const year = wrappedSeasonYear(today);
+  if (year === undefined) {
+    return undefined;
+  }
+  return {
+    label: m.wrapped_title({ year: String(year) }),
+    search: { year: year === today.getFullYear() ? undefined : year },
+  };
 }

@@ -1,5 +1,5 @@
-import { ImageIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { IoImage } from "react-icons/io5";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -18,7 +18,8 @@ import {
 } from "#/components/ui/input-group.tsx";
 import { m } from "#/shared/i18n/messages.js";
 
-import { parseReceipt, type Receipt } from "../lib/receipt.ts";
+import { parseReceipt } from "../lib/receipt.ts";
+import type { Receipt } from "../lib/receipt.ts";
 
 // Reads a fiscal receipt's QR code from the camera, from a photo, or as pasted text. Decoding is
 // jsQR in the page: Safari has no BarcodeDetector, and nothing leaves the browser.
@@ -37,7 +38,9 @@ async function decode(image: CanvasImageSource, width: number, height: number) {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return null;
+  if (!context) {
+    return null;
+  }
   context.drawImage(image, 0, 0, width, height);
   const { data } = context.getImageData(0, 0, width, height);
   return jsQR(data, width, height)?.data ?? null;
@@ -69,14 +72,20 @@ export function ReceiptScanner({
 function Scanner({ onScan }: { onScan: (receipt: Receipt) => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const photo = useRef<HTMLInputElement>(null);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(
+    // no camera API at all (an insecure origin, an old browser): the photo and the code remain
+    () => ("mediaDevices" in navigator ? null : "camera"),
+  );
   const [text, setText] = useState("");
 
   const accept = (code: string): boolean => {
     const receipt = parseReceipt(code);
-    if (receipt) onScan(receipt);
+    if (receipt) {
+      onScan(receipt);
+    }
     return receipt !== null;
   };
+  const scanned = useEffectEvent(accept);
 
   useEffect(() => {
     let stream: MediaStream | undefined;
@@ -84,7 +93,9 @@ function Scanner({ onScan }: { onScan: (receipt: Receipt) => void }) {
     let stopped = false;
     const tick = async () => {
       const element = video.current;
-      if (stopped || !element) return;
+      if (stopped || !element) {
+        return;
+      }
       if (element.readyState >= element.HAVE_ENOUGH_DATA && element.videoWidth > 0) {
         // a smaller frame decodes fast enough to run every animation frame
         const scale = Math.min(1, 640 / element.videoWidth);
@@ -93,22 +104,26 @@ function Scanner({ onScan }: { onScan: (receipt: Receipt) => void }) {
           Math.round(element.videoWidth * scale),
           Math.round(element.videoHeight * scale),
         );
-        if (stopped) return;
+        if (stopped) {
+          return;
+        }
         if (code !== null) {
-          if (accept(code)) return;
+          if (scanned(code)) {
+            return;
+          }
           setProblem("not-receipt");
         }
       }
       frame = requestAnimationFrame(() => void tick());
     };
-    // no camera API at all (an insecure origin, an old browser): the photo and the code remain
-    if (!("mediaDevices" in navigator)) setProblem("camera");
-    else
+    if ("mediaDevices" in navigator) {
       navigator.mediaDevices
         .getUserMedia({ video: { facingMode: "environment" }, audio: false })
         .then((media) => {
           stream = media;
-          if (stopped) return media.getTracks().forEach((track) => track.stop());
+          if (stopped) {
+            return media.getTracks().forEach((track) => track.stop());
+          }
           if (video.current) {
             video.current.srcObject = media;
             void video.current.play();
@@ -116,6 +131,7 @@ function Scanner({ onScan }: { onScan: (receipt: Receipt) => void }) {
           frame = requestAnimationFrame(() => void tick());
         })
         .catch(() => setProblem("camera"));
+    }
     return () => {
       stopped = true;
       cancelAnimationFrame(frame);
@@ -133,8 +149,11 @@ function Scanner({ onScan }: { onScan: (receipt: Receipt) => void }) {
       Math.round(bitmap.height * scale),
     );
     bitmap.close();
-    if (code === null) setProblem("not-found");
-    else if (!accept(code)) setProblem("not-receipt");
+    if (code === null) {
+      setProblem("not-found");
+    } else if (!accept(code)) {
+      setProblem("not-receipt");
+    }
   };
 
   return (
@@ -153,7 +172,7 @@ function Scanner({ onScan }: { onScan: (receipt: Receipt) => void }) {
         <p className="type-label text-destructive">{problemText[problem]()}</p>
       )}
       <Button type="button" variant="secondary" onClick={() => photo.current?.click()}>
-        <ImageIcon data-icon="inline-start" />
+        <IoImage data-icon="inline-start" />
         {m.receipt_photo()}
       </Button>
       {/* the picker behind the button above; not a visible control */}
@@ -165,14 +184,18 @@ function Scanner({ onScan }: { onScan: (receipt: Receipt) => void }) {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) void readPhoto(file).catch(() => setProblem("not-found"));
+          if (file) {
+            void readPhoto(file).catch(() => setProblem("not-found"));
+          }
         }}
       />
       <form
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          if (!accept(text)) setProblem("not-receipt");
+          if (!accept(text)) {
+            setProblem("not-receipt");
+          }
         }}
       >
         <Field>

@@ -1,4 +1,4 @@
-import { PlusIcon, TagIcon, WarningIcon } from "@phosphor-icons/react";
+import { IoAdd, IoPricetag, IoWarning } from "react-icons/io5";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useMemo, useState } from "react";
@@ -6,22 +6,21 @@ import { useMemo, useState } from "react";
 import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
-import { Page, PageHeader, PageHeaderActions } from "#/components/page.tsx";
 import { Row, RowContent, RowDescription, RowTitle } from "#/components/row.tsx";
+import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card } from "#/components/ui/card.tsx";
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "#/components/ui/empty.tsx";
-import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
-import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "#/hooks/use-ledger.ts";
 import { categoryColor } from "#/lib/category.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
@@ -29,7 +28,7 @@ import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { SubpageTitle } from "../../-components/subpage-title.tsx";
+import { SettingsSection } from "../../-components/settings-section.tsx";
 import { categoryTree, tagUsage } from "../-lib/tree.ts";
 import { CategoryEditor } from "./category-editor.tsx";
 
@@ -41,27 +40,24 @@ export function CategoriesPage() {
   const state = useLedger();
   const syncNow = useSyncNow();
   return (
-    <Page width="list">
-      <PageHeader>
-        <SubpageTitle>{m.categories_title()}</SubpageTitle>
-        <PageHeaderActions>
-          <Button
-            render={
-              <Link to="/settings/categories" search={(prev) => ({ ...prev, open: "new" })} />
-            }
-            nativeButton={false}
-          >
-            <PlusIcon data-icon="inline-start" />
-            {m.categories_new_short()}
-          </Button>
-        </PageHeaderActions>
-      </PageHeader>
+    <SettingsSection
+      id="categories"
+      actions={
+        <Button
+          render={<Link to="/settings/categories" search={(prev) => ({ ...prev, open: "new" })} />}
+          nativeButton={false}
+        >
+          <IoAdd data-icon="inline-start" />
+          {m.categories_new_short()}
+        </Button>
+      }
+    >
       <Card>
         {state.status === "ready" ? (
           <CategoryList ledger={state.ledger} />
         ) : state.status === "error" ? (
-          <Alert variant="destructive" className="">
-            <WarningIcon />
+          <Alert variant="destructive">
+            <IoWarning />
             <AlertTitle>{m.region_error_title()}</AlertTitle>
             <AlertDescription>{syncErrorMessage(state.error.code)}</AlertDescription>
             <AlertAction>
@@ -75,7 +71,7 @@ export function CategoriesPage() {
         )}
       </Card>
       {state.status === "ready" && <CategoryEditor ledger={state.ledger} />}
-    </Page>
+    </SettingsSection>
   );
 }
 
@@ -99,10 +95,9 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <TagIcon />
+            <IoPricetag />
           </EmptyMedia>
           <EmptyTitle>{m.categories_empty_title()}</EmptyTitle>
-          <EmptyDescription>{m.categories_empty_description()}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button
@@ -111,7 +106,7 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
             }
             nativeButton={false}
           >
-            <PlusIcon data-icon="inline-start" />
+            <IoAdd data-icon="inline-start" />
             {m.categories_new()}
           </Button>
         </EmptyContent>
@@ -197,16 +192,8 @@ function CategoryRow({
 
 function ListSkeleton() {
   return (
-    <div className="flex flex-col" aria-busy aria-label={m.status_loading()}>
-      {[0, 1, 2, 3, 4, 5].map((row) => (
-        <div key={row} className="flex h-row items-center gap-4 px-3">
-          <Skeleton className="size-chip" />
-          <div className="flex flex-1 flex-col gap-2">
-            <Skeleton className="h-4 w-1/3" />
-            <Skeleton className="h-3.5 w-1/4" />
-          </div>
-        </div>
-      ))}
+    <div aria-busy aria-label={m.status_loading()}>
+      <RowsSkeleton count={7} described amounts={false} />
     </div>
   );
 }

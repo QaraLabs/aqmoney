@@ -13,7 +13,9 @@ export function NewTransactionSheet() {
   const [scanning, setScanning] = useOverlay("scan-receipt");
   const search = useSearch({ strict: false });
   const state = useLedger();
-  if (!(typing || scanning) || state.status !== "ready") return null;
+  if (!(typing || scanning) || state.status !== "ready") {
+    return null;
+  }
 
   const close = () => (scanning ? setScanning(false) : setTyping(false));
   return (

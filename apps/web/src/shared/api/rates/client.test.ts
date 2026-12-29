@@ -9,17 +9,27 @@ import { combineRateYears, rateQuotes, rateYears, ratesKeys, ratesYearQuery } fr
 
 /** A fetch that answers every request with `answer` and records what it was asked. */
 function fakeFetch(answer: unknown) {
-  const calls: string[] = [];
+  const calls: Array<string> = [];
   const impl: typeof fetch = async (input) => {
-    calls.push(input instanceof Request ? input.url : input.toString());
-    if (answer === "offline") throw new TypeError("Failed to fetch");
-    if (typeof answer === "number") return new Response("{}", { status: answer });
+    calls.push(new Request(input).url);
+    if (answer === "offline") {
+      throw new TypeError("Failed to fetch");
+    }
+    if (typeof answer === "number") {
+      return new Response("{}", { status: answer });
+    }
     return Response.json(answer);
   };
   return { impl, calls };
 }
 
 const row = (date: string, quote: string, rate: unknown) => ({ date, base: "KZT", quote, rate });
+
+const ask = (answer: unknown) =>
+  fetchRates(
+    { base: "kzt", quotes: ["usd"], from: "2026-01-01", to: "2026-01-06" },
+    { fetch: fakeFetch(answer).impl },
+  );
 
 describe("fetchRates", () => {
   it("groups the rows by day, drops unusable rates, and asks for nothing but codes and days", async () => {
@@ -50,11 +60,6 @@ describe("fetchRates", () => {
   });
 
   it("fails on an error status, a network failure or a body that is not rows", async () => {
-    const ask = (answer: unknown) =>
-      fetchRates(
-        { base: "kzt", quotes: ["usd"], from: "2026-01-01", to: "2026-01-06" },
-        { fetch: fakeFetch(answer).impl },
-      );
     await expect(ask(422)).rejects.toThrow("HTTP 422");
     await expect(ask("offline")).rejects.toBeInstanceOf(TypeError);
     await expect(ask({ date: "2026-01-05" })).rejects.toThrow();
@@ -74,7 +79,7 @@ const instrument = (id: number, shortTitle: string, rate: number): Instrument =>
   symbol: shortTitle,
   changed: Date.UTC(2026, 11, 1, 12) / 1000,
 });
-const KZT = instrument(10543, "KZT", 0.16);
+const KZT = instrument(10_543, "KZT", 0.16);
 const USD = instrument(1, "USD", 84);
 const TON = instrument(7, "TON", 300);
 const instruments = new Map([KZT, USD, TON].map((i) => [i.id, i]));

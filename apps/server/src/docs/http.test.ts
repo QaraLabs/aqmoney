@@ -44,7 +44,9 @@ it.layer(layerServer)("docs", (it) => {
         for (const method of Object.keys(operations)) {
           const verb = method.toUpperCase();
           assert.isTrue(HttpMethod.isHttpMethod(verb));
-          if (!HttpMethod.isHttpMethod(verb)) continue;
+          if (!HttpMethod.isHttpMethod(verb)) {
+            continue;
+          }
           const url = path.replaceAll(/\{[^}]+\}/g, "x");
           const response = yield* HttpClient.execute(HttpClientRequest.make(verb)(url));
           const nginx = response.status === 404 && (yield* response.text).includes("nginx");

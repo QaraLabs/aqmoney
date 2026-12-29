@@ -19,17 +19,16 @@ export interface BackupPreview {
 
 /** The file's text as a preview, or undefined when it is not a backup this app can restore. */
 export function readBackup(text: string): BackupPreview | undefined {
-  const file = z.safeParse(
-    backupSchema,
-    (() => {
-      try {
-        return JSON.parse(text);
-      } catch {
-        return undefined;
-      }
-    })(),
-  );
-  if (!file.success) return undefined;
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+  const file = z.safeParse(backupSchema, json);
+  if (!file.success) {
+    return undefined;
+  }
   const count = (name: string) => file.data.entities[name]?.length ?? 0;
   return {
     file: file.data,

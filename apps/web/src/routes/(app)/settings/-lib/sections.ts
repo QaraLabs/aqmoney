@@ -8,4 +8,8 @@ export const SETTINGS_SECTIONS = [
   "files",
   "account",
 ] as const;
-export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
+
+/** Sections with a route of their own, which keeps what is open or searched in them. */
+export const SETTINGS_ROUTES = ["categories", "payees", "banks"] as const;
+
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number] | (typeof SETTINGS_ROUTES)[number];

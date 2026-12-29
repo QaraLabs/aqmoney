@@ -108,10 +108,16 @@ const distance = (a: string, b: string): number => {
 };
 
 const rankForms = (query: string, name: string): number => {
-  if (query === name) return 0;
-  if (name.startsWith(query) || name.includes(` ${query}`)) return 1;
+  if (query === name) {
+    return 0;
+  }
+  if (name.startsWith(query) || name.includes(` ${query}`)) {
+    return 1;
+  }
   const fragments = words(query);
-  if (fragments.every((fragment) => name.includes(fragment))) return 2;
+  if (fragments.every((fragment) => name.includes(fragment))) {
+    return 2;
+  }
   const close = (fragment: string): boolean => {
     const length = Array.from(fragment).length;
     const limit = length > 5 ? 2 : 1;

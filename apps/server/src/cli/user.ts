@@ -24,13 +24,17 @@ export class PasswordMissing extends Schema.TaggedError<PasswordMissing>()("Pass
  */
 const readPassword = Effect.gen(function* () {
   const fromEnvironment = yield* Config.option(Config.Redacted("AQMONEY_PASSWORD"));
-  if (Option.isSome(fromEnvironment)) return fromEnvironment.value;
+  if (Option.isSome(fromEnvironment)) {
+    return fromEnvironment.value;
+  }
   const stdio = yield* Stdio.Stdio;
   if (yield* stdio.stdinIsTerminal) {
     return yield* Prompt.run(Prompt.Password({ message: "Password" }));
   }
   const line = yield* stdio.stdin.pipe(Stream.decodeText(), Stream.splitLines, Stream.runHead);
-  if (Option.isNone(line)) return yield* new PasswordMissing();
+  if (Option.isNone(line)) {
+    return yield* new PasswordMissing();
+  }
   return Redacted.make(line.value);
 });
 

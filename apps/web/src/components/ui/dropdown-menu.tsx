@@ -1,7 +1,6 @@
-import * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
-import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
+import { IoCheckmark, IoChevronForward } from "react-icons/io5";
 
 import { CheckboxMark } from "#/components/ui/checkbox.tsx";
 
@@ -179,7 +178,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <CaretRightIcon className="ml-auto text-muted-foreground" />
+      <IoChevronForward className="ml-auto text-muted-foreground" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }
@@ -247,7 +246,7 @@ function DropdownMenuCheckboxItem({
           data-slot="dropdown-menu-checkbox-item-indicator"
         >
           <MenuPrimitive.CheckboxItemIndicator>
-            <CheckIcon />
+            <IoCheckmark />
           </MenuPrimitive.CheckboxItemIndicator>
         </span>
       )}
@@ -283,7 +282,7 @@ function DropdownMenuRadioItem({
         data-slot="dropdown-menu-radio-item-indicator"
       >
         <MenuPrimitive.RadioItemIndicator>
-          <CheckIcon />
+          <IoCheckmark />
         </MenuPrimitive.RadioItemIndicator>
       </span>
       {children}

@@ -1,24 +1,23 @@
 import { lineOf } from "#/components/breakdown/items.ts";
-import { ChartLegend } from "#/components/charts/chart-legend.tsx";
-import { Toggle } from "#/components/ui/toggle.tsx";
 import { categorySpending } from "../-lib/category-spending.ts";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
-  CaretRightIcon,
-  DotsThreeIcon,
-  PlusIcon,
-  TrayIcon,
-  WarningIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+  IoAdd,
+  IoChevronDown,
+  IoChevronForward,
+  IoClose,
+  IoFileTray,
+  IoWarning,
+} from "react-icons/io5";
 import { useCallback, useMemo } from "react";
 
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import { CompareOptions, comparedLabel, comparedName } from "#/components/compare-picker.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
+import { RepaymentsMenu } from "#/components/repayments-menu.tsx";
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
 import { useShown } from "#/components/layout-parts.ts";
 import { BlocksMenu, PageBlocks } from "#/components/page-blocks.tsx";
@@ -26,9 +25,11 @@ import {
   Page,
   PageHeader,
   PageHeaderActions,
+  PageHeaderControls,
   PageHeaderTitle,
   PageToolbar,
 } from "#/components/page.tsx";
+import { BarsSkeleton, RingSkeleton } from "#/components/skeletons.tsx";
 import {
   StatAction,
   StatCard,
@@ -50,7 +51,6 @@ import {
 import {
   Empty,
   EmptyContent,
-  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
@@ -68,8 +68,8 @@ import {
   REPORT_FILTERS,
   SavedExclusions,
   useFilters,
-  type Filters,
 } from "#/features/filters/index.ts";
+import type { Filters } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import {
   NewTransactionButton,
@@ -77,9 +77,12 @@ import {
   TransactionEditorSheet,
   useNewTransaction,
 } from "#/features/transaction-editor/index.ts";
-import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "#/hooks/use-ledger.ts";
+import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
 import { groupByDay } from "#/lib/day-groups.ts";
-import { analyticsRange, monthBreakdown, type AnalyticsContext } from "#/lib/breakdown.ts";
+import { analyticsRange, monthBreakdown } from "#/lib/breakdown.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
 import { comparisons } from "#/lib/compare.ts";
 import { includeCreditPayments } from "#/lib/device-preferences.ts";
 import { formatDay, formatMonth, formatShortDate, formatMonthInText } from "#/lib/format-date.ts";
@@ -88,10 +91,13 @@ import { useFirstMonth } from "#/hooks/use-first-month.ts";
 import { flowsOf } from "#/lib/ledger.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { currentMonth, isoDate, monthRange, shiftMonth, type Month } from "#/lib/month.ts";
+import { monthRange, shiftMonth } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
 import { balancePath, periodEnd } from "#/lib/period-end.ts";
 import { transactionOf } from "#/lib/schedule.ts";
-import { subtractMoney, type CurrencyInfo, type Money } from "#/lib/money.ts";
+import { payeeWebsites } from "#/lib/merchant-usage.ts";
+import { subtractMoney } from "#/lib/money.ts";
+import type { CurrencyInfo, Money } from "#/lib/money.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 import { monthToSearch } from "#/lib/period.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
@@ -101,15 +107,18 @@ import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { useRateTable } from "#/shared/api/rates/queries.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { useTransactions, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { monthSummary, type Stat as StatData } from "#/lib/month-summary.ts";
+import { monthSummary } from "#/lib/month-summary.ts";
+import type { Stat as StatData } from "#/lib/month-summary.ts";
 import { averageSpending, plannedByDay, spendingByDay } from "../-lib/spending.ts";
 import { ComingUp } from "./coming-up.tsx";
 import { NetCard, ProjectedCard } from "./month-figures.tsx";
 import { OverviewTransactions } from "./overview-transactions.tsx";
-import { SpendingChart, type CategoryLine } from "./spending-chart.tsx";
+import { SpendingChart } from "./spending-chart.tsx";
+import type { CategoryLine } from "./spending-chart.tsx";
 
 const route = getRouteApi("/(app)/overview/");
 
@@ -119,7 +128,8 @@ export function OverviewPage() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const state = useLedger();
-  const month = search.month ?? currentMonth(state.ledger?.user.monthStartDay);
+  const now = useCurrentMonth(state.ledger?.user.monthStartDay);
+  const month = search.month ?? now;
   const syncNow = useSyncNow();
 
   const show = (next: Month) =>
@@ -157,7 +167,7 @@ export function OverviewPage() {
         <Card>
           <CardContent>
             <Alert variant="destructive">
-              <WarningIcon />
+              <IoWarning />
               <AlertTitle>{m.region_error_title()}</AlertTitle>
               <AlertDescription>{syncErrorMessage(state.error.code)}</AlertDescription>
               <AlertAction>
@@ -191,7 +201,7 @@ function OverviewHeader({
   const navigate = route.useNavigate();
   const ledger = useLedger().ledger;
   const startDay = ledger?.user.monthStartDay ?? 1;
-  const options = comparisons(month, { today: isoDate(new Date()), startDay, first });
+  const options = comparisons(month, { today: useToday(), startDay, first });
   return (
     <PageHeader>
       <PageHeaderTitle>
@@ -214,8 +224,10 @@ function OverviewHeader({
           }
         />
       </PageHeaderTitle>
-      <PageHeaderActions>
+      <PageHeaderControls>
         {ledger && <FilterMenu filters={filters} ledger={ledger} />}
+      </PageHeaderControls>
+      <PageHeaderActions>
         <NewTransactionButton />
       </PageHeaderActions>
     </PageHeader>
@@ -241,8 +253,10 @@ function Month({
   const creditPayments = useSelector(includeCreditPayments.atom);
   // the days picked on the chart: one, a range, or none
   const last = to ?? day;
-  const picked = (date: string) =>
-    day !== undefined && last !== undefined && date >= day && date <= last;
+  const picked = useCallback(
+    (date: string) => day !== undefined && last !== undefined && date >= day && date <= last,
+    [day, last],
+  );
   const shown = useShown("figures");
   const newTransaction = useNewTransaction();
   const navigate = route.useNavigate();
@@ -259,8 +273,8 @@ function Month({
   const openPlanned = useCallback(
     (date: string) =>
       void navigate({
-        to: "/plan",
-        search: (prev) => ({ ...pickFilters(prev), view: "schedule" as const, day: date }),
+        to: "/schedule",
+        search: (prev) => ({ ...pickFilters(prev), day: date }),
       }),
     [navigate],
   );
@@ -278,7 +292,7 @@ function Month({
   );
   const monthRows = useTransactions(monthRange(month, startDay)).data;
   const current = useMemo(() => monthRows?.filter(keep), [monthRows, keep]);
-  const today = isoDate(new Date());
+  const today = useToday();
   // what the month is compared with under each base; the page compares with the picked one
   const options = useMemo(
     () => comparisons(month, { today, startDay, first }),
@@ -294,7 +308,7 @@ function Month({
   const earlier = useMemo(() => earlierRows?.filter(keep), [earlierRows, keep]);
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers(monthRange(month, startDay)).data;
-  // Each amount at the rate of its own date, as Breakdown and Trends convert it, so this month reads
+  // Each amount at the rate of its own date, as Breakdown and Net worth convert it, so this month reads
   // the same there. Until the rates arrive its dates convert at ZenMoney's current rate.
   const range = useMemo(
     () => analyticsRange(earliest, month, today, startDay),
@@ -307,6 +321,15 @@ function Month({
     last: range.last,
     today,
   }).table;
+  const payeeDomain = useMemo(
+    () =>
+      payeeWebsites(
+        ledger.merchants,
+        [...(monthRows ?? []), ...(earlierRows ?? [])],
+        ledger.accountsById,
+      ),
+    [ledger.merchants, ledger.accountsById, monthRows, earlierRows],
+  );
   const analytics = useMemo(
     (): AnalyticsContext => ({
       accountsById: ledger.accountsById,
@@ -314,8 +337,9 @@ function Month({
       merchantsById: ledger.merchantsById,
       rates,
       monthStartDay: startDay,
+      payeeDomain,
     }),
-    [ledger, rates, startDay],
+    [ledger, rates, startDay, payeeDomain],
   );
   const actual = useMemo(() => current?.filter((t) => t.date <= today), [current, today]);
   const summary = useMemo(
@@ -331,11 +355,12 @@ function Month({
         : null,
     [actual, earlier, compared, analytics],
   );
+  const running = month === useCurrentMonth(startDay);
   // Will the money last: only the month running now has an end still ahead. It is about the whole
   // balance, so a filtered screen leaves it out rather than mix the two.
   const end = useMemo(
     () =>
-      markers && !filtered && month === currentMonth(startDay)
+      markers && !filtered && running
         ? periodEnd(
             ledger.accounts,
             markers,
@@ -344,7 +369,7 @@ function Month({
             ledger.instruments,
           )
         : null,
-    [markers, filtered, month, startDay, ledger],
+    [markers, filtered, running, month, startDay, ledger],
   );
   // the same figure day by day, for the line in its popover
   const days = useMemo(
@@ -362,7 +387,9 @@ function Month({
     [end, markers, monthRows, month, startDay, today, ledger],
   );
   const charts = useMemo(() => {
-    if (!current || !actual || !earlier) return null;
+    if (!current || !actual || !earlier) {
+      return null;
+    }
     const spending = spendingByDay(actual, month, analytics, today);
     // the plan is filtered as the transactions are
     const plans = (markers ?? []).filter((p) => keep(transactionOf(p, p.date)));
@@ -414,7 +441,9 @@ function Month({
   // The categories to draw beside the month's line: every one the month or its base spent on,
   // this month's largest first, and the lines of those picked. Uncategorised spending is not one.
   const categoryLines = useMemo(() => {
-    if (!charts || !current || !earlier) return null;
+    if (!charts || !current || !earlier) {
+      return null;
+    }
     const { expenses, expensesBefore } = charts;
     const all = [
       ...new Map(
@@ -429,13 +458,12 @@ function Month({
       ).values(),
     ];
     const both = [...current, ...earlier];
-    const shown = all
-      .filter((c) => series?.includes(c.key))
-      .map((c): CategoryLine => ({
-        ...c,
-        previousColor: `color-mix(in oklab, ${c.color} 50%, var(--card))`,
-        ...categorySpending(both, expenses, expensesBefore, c.key, analytics, today),
-      }));
+    const picked = all.filter((c) => series?.includes(c.key));
+    const shown = picked.map((c): CategoryLine => ({
+      ...c,
+      previousColor: `color-mix(in oklab, ${c.color} 50%, var(--card))`,
+      ...categorySpending(both, expenses, expensesBefore, c.key, analytics, today),
+    }));
     return { all, shown };
   }, [charts, current, earlier, ledger, series, analytics, today]);
   const toggleCategory = (key: string, on: boolean) =>
@@ -447,14 +475,16 @@ function Month({
       replace: true,
     });
   const groups = useMemo(() => {
-    if (!current) return [];
+    if (!current) {
+      return [];
+    }
     const listed = day ? current.filter((t) => picked(t.date)) : current;
     return groupByDay(listed, {
       currency: ledger.currency,
       rates: ledger.instruments,
       accountsById: ledger.accountsById,
     });
-  }, [current, day, last, ledger]);
+  }, [current, day, picked, ledger]);
   // the picked day as a whole: what it spent, earned, and the two together
   const dayFlows = useMemo(
     () =>
@@ -468,9 +498,11 @@ function Month({
             },
           )
         : null,
-    [current, day, last, ledger],
+    [current, day, picked, ledger],
   );
-  if (!current || !summary || !charts) return <OverviewSkeleton />;
+  if (!current || !summary || !charts) {
+    return <OverviewSkeleton />;
+  }
 
   const main = ledger.currencyOf(ledger.currency);
   // Whether the ledger has ever had a loan, archived ones too: the net then always names loans,
@@ -487,7 +519,6 @@ function Month({
   const { from: monthFrom, to: monthTo } = monthRange(month, startDay);
   const monthEnd = shiftDate(monthTo, -1);
   const daysInMonth = eachDay(monthFrom, monthEnd).length;
-  const running = month === currentMonth(startDay);
   // the line runs the base's whole month, whatever part of it the figures above count
   const baseLabel = compared && comparedLabel({ ...compared, days: undefined }, locale);
   const monthName = formatMonthInText(month, locale);
@@ -497,7 +528,7 @@ function Month({
       <BlocksMenu page="overview">
         <PageBlocks
           page="overview"
-          beside={{ spending: 2, daily: 1, transactions: 2, coming: 1 }}
+          pairs={[["transactions", "coming"]]}
           blocks={{
             // the month's figures, a card each (DESIGN.md, Overview)
             figures: FIGURES.some(shown) && (
@@ -519,35 +550,42 @@ function Month({
                       expensesWithCredit ?? summary.expenses,
                     ],
                   ] as const
-                )
-                  .filter(([id]) => shown(id))
-                  .map(([id, kind, label, action, stat]) => (
-                    <StatCard key={id}>
-                      <StatLabel>{label}</StatLabel>
-                      <StatValue>
-                        <Amount
-                          value={stat.total}
-                          currency={main}
-                          tone={kind === "income" ? "income" : "plain"}
-                          size="headline"
-                        />
-                      </StatValue>
-                      {compared && <StatDetail>{comparison(stat)}</StatDetail>}
-                      <StatAction
-                        opens="page"
-                        aria-label={action}
-                        render={
-                          <Link
-                            to="/analytics"
-                            search={{ ...pickFilters(search), month: search.month, compare, kind }}
+                ).map(
+                  ([id, kind, label, action, stat]) =>
+                    shown(id) && (
+                      <StatCard key={id}>
+                        <StatLabel>{label}</StatLabel>
+                        <StatValue>
+                          <Amount
+                            value={stat.total}
+                            currency={main}
+                            tone={kind === "income" ? "income" : "plain"}
+                            size="headline"
                           />
-                        }
-                      />
-                    </StatCard>
-                  ))}
+                        </StatValue>
+                        {compared && <StatDetail>{comparison(stat)}</StatDetail>}
+                        <StatAction
+                          opens="page"
+                          aria-label={action}
+                          render={
+                            <Link
+                              to="/analytics"
+                              search={{
+                                ...pickFilters(search),
+                                month: search.month,
+                                compare,
+                                kind,
+                              }}
+                            />
+                          }
+                        />
+                      </StatCard>
+                    ),
+                )}
                 {shown("projected") &&
                   (end && days ? (
                     <ProjectedCard
+                      summary={summary}
                       end={end}
                       days={days}
                       today={today}
@@ -571,32 +609,11 @@ function Month({
                       title={m.nav_breakdown()}
                     >
                       {m.overview_spending()}
-                      <CaretRightIcon className="size-4 text-muted-foreground" />
+                      <IoChevronForward className="size-4 text-muted-foreground" />
                     </Link>
                   </CardTitle>
                   <CardAction className="-mr-2">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button
-                            variant="quiet"
-                            size="icon-sm"
-                            aria-label={m.overview_spending_options()}
-                          />
-                        }
-                      >
-                        <DotsThreeIcon weight="bold" className="size-5" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-max">
-                        <DropdownMenuCheckboxItem
-                          variant="box"
-                          checked={creditPayments}
-                          onCheckedChange={includeCreditPayments.set}
-                        >
-                          {m.overview_include_credit_payments()}
-                        </DropdownMenuCheckboxItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <RepaymentsMenu />
                   </CardAction>
                 </CardHeader>
                 <CardContent className="flex flex-1 flex-col">
@@ -609,7 +626,7 @@ function Month({
                     detail={formatMonth(month, locale)}
                     steady
                     short
-                    donutSize={200}
+                    donutSize={260}
                     className="flex-1"
                   />
                 </CardContent>
@@ -619,8 +636,41 @@ function Month({
               <Card>
                 <CardHeader>
                   <CardTitle>{m.block_spending_daily()}</CardTitle>
+                  {categoryLines && categoryLines.all.length > 0 && (
+                    <CardAction className="-mr-3.5">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="quiet"
+                              size="sm"
+                              aria-label={m.overview_spending_categories()}
+                            />
+                          }
+                        >
+                          {m.categories_title()}
+                          <IoChevronDown data-icon="inline-end" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="max-h-80 w-max min-w-56">
+                          {categoryLines.all.map((c) => (
+                            <DropdownMenuCheckboxItem
+                              key={c.key}
+                              variant="box"
+                              closeOnClick={false}
+                              checked={series?.includes(c.key) ?? false}
+                              onCheckedChange={(on) => toggleCategory(c.key, on)}
+                            >
+                              <ChartSwatch color={c.color} shape="block" />
+                              {c.label}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </CardAction>
+                  )}
                 </CardHeader>
-                <CardContent className="flex flex-1 flex-col gap-4">
+                <CardContent className="flex flex-col gap-4">
+                  {/* only what is drawn; the menu above adds a category's line */}
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1 type-label font-normal text-muted-foreground">
                     <span className="flex items-center gap-2">
                       <ChartSwatch color="var(--on-surface)" />
@@ -639,6 +689,12 @@ function Month({
                         {baseLabel}
                       </span>
                     )}
+                    {categoryLines?.shown.map((c) => (
+                      <span key={c.key} className="flex items-center gap-2">
+                        <ChartSwatch color={c.color} />
+                        {c.label}
+                      </span>
+                    ))}
                   </div>
                   <SpendingChart
                     categories={categoryLines?.shown ?? []}
@@ -656,21 +712,6 @@ function Month({
                     onRangeChange={pickRange}
                     onPlannedDay={openPlanned}
                   />
-                  {categoryLines && categoryLines.all.length > 0 && (
-                    <ChartLegend aria-label={m.overview_spending_categories()}>
-                      {categoryLines.all.map((c) => (
-                        <Toggle
-                          key={c.key}
-                          size="xs"
-                          pressed={series?.includes(c.key) ?? false}
-                          onPressedChange={(on) => toggleCategory(c.key, on)}
-                        >
-                          <ChartSwatch color={c.color} />
-                          {c.label}
-                        </Toggle>
-                      ))}
-                    </ChartLegend>
-                  )}
                 </CardContent>
               </Card>
             ),
@@ -731,7 +772,7 @@ function Month({
                           })
                         }
                       >
-                        <XIcon data-icon="inline-start" />
+                        <IoClose data-icon="inline-start" />
                         {m.overview_clear_day()}
                       </Button>
                     ) : (
@@ -748,37 +789,35 @@ function Month({
                         nativeButton={false}
                       >
                         {m.overview_all_transactions()}
-                        <CaretRightIcon data-icon="inline-end" />
+                        <IoChevronForward data-icon="inline-end" />
                       </Button>
                     )}
                   </CardAction>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2">
                   <OverviewTransactions
-                    key={`${month}:${day ?? ""}:${to ?? ""}`}
                     groups={groups}
                     days={!day || to !== undefined}
                     ledger={ledger}
-                    search={{ ...pickFilters(search), ...monthToSearch(month, startDay) }}
-                    monthCount={current.length}
+                    search={{
+                      ...pickFilters(search),
+                      ...(day ? { from: day, to: to ?? day } : monthToSearch(month, startDay)),
+                    }}
                     empty={
                       <Empty className="py-0">
                         <EmptyHeader>
                           <EmptyMedia variant="icon">
-                            <TrayIcon />
+                            <IoFileTray />
                           </EmptyMedia>
                           <EmptyTitle>
                             {day
                               ? m.overview_empty_day_title()
                               : m.tx_empty_month_title({ month: monthName })}
                           </EmptyTitle>
-                          <EmptyDescription>
-                            {day ? m.overview_empty_day_description() : m.tx_empty_description()}
-                          </EmptyDescription>
                         </EmptyHeader>
                         <EmptyContent>
                           <Button onClick={newTransaction}>
-                            <PlusIcon data-icon="inline-start" />
+                            <IoAdd data-icon="inline-start" />
                             {m.transactions_new()}
                           </Button>
                         </EmptyContent>
@@ -837,20 +876,24 @@ function OverviewSkeleton() {
         {[0, 1, 2].map((stat) => (
           <StatCard key={stat}>
             <Skeleton className="h-4 w-16" />
-            <Skeleton className="h-8 w-32" />
-            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-8 w-44 max-w-full" />
           </StatCard>
         ))}
       </StatCards>
       <Card>
-        <CardContent className="flex flex-col">
-          {[0, 1, 2, 3].map((row) => (
-            <div key={row} className="flex h-row items-center gap-4">
-              <Skeleton className="size-chip" />
-              <Skeleton className="h-4 flex-1" />
-              <Skeleton className="h-4 w-20" />
-            </div>
-          ))}
+        <CardHeader>
+          <Skeleton className="h-5 w-28" />
+        </CardHeader>
+        <CardContent>
+          <RingSkeleton rows={6} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-5 w-36" />
+        </CardHeader>
+        <CardContent>
+          <BarsSkeleton className="h-60" />
         </CardContent>
       </Card>
     </div>

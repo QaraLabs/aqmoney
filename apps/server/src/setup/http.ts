@@ -71,10 +71,14 @@ const route = (path: HttpRouter.PathInput, handlers: { readonly [method: string]
     Effect.fnUntraced(
       function* (request: HttpServerRequest.HttpServerRequest) {
         const handler = handlers[request.method];
-        if (handler === undefined) return refusal(405, "method_not_allowed");
+        if (handler === undefined) {
+          return refusal(405, "method_not_allowed");
+        }
         const authentication = yield* Authentication.Authentication;
         const { user } = yield* authentication.authenticate(request.headers);
-        if (!(yield* fromWebApp(request))) return refusal(403, "web_app_only");
+        if (!(yield* fromWebApp(request))) {
+          return refusal(403, "web_app_only");
+        }
         return yield* handler(user, ZenMoney.readJson(request, ZenMoney.smallBody));
       },
       Effect.catchTags({

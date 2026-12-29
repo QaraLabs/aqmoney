@@ -1,10 +1,13 @@
 import { z } from "zod/mini";
 
+import { optionalParam } from "#/lib/search-param.ts";
+
 import { dateFormat } from "./intl.ts";
-import { dateOf, monthOf, monthRange, shiftMonth, type Month } from "./month.ts";
+import { dateOf, monthOf, monthRange, shiftMonth } from "./month.ts";
+import type { Month } from "./month.ts";
 import { shiftDate } from "./rates.ts";
 
-// The span a screen covers (Savings, Trends): a named preset, or days the reader picked. A period
+// The span a screen covers (Savings, Transactions): a named preset, or days the reader picked. A period
 // is what the URL says; `resolvePeriod` turns it into dates against today and the first date with
 // data. Dates are local calendar dates ('YYYY-MM-DD') and all arithmetic is on strings.
 //
@@ -37,10 +40,8 @@ export interface CustomPeriod {
 
 export type Period = PeriodPreset | CustomPeriod;
 
-// Savings and Trends cover one span between them (DESIGN.md, Period picker): the same presets, and
-// the span chosen on one is the span the other opens with. Each has its own default, the span it
-// shows when the URL names none.
-export const RANGE_PRESETS: readonly PeriodPreset[] = [
+// What Savings can cover (DESIGN.md, Period picker), and the span it shows when the URL names none.
+export const RANGE_PRESETS: ReadonlyArray<PeriodPreset> = [
   "1m",
   "3m",
   "ytd",
@@ -49,8 +50,7 @@ export const RANGE_PRESETS: readonly PeriodPreset[] = [
   "3y",
   "all",
 ];
-export const SAVINGS_DEFAULT_PERIOD = "ytd" satisfies PeriodPreset;
-export const TRENDS_DEFAULT_PERIOD = "1y" satisfies PeriodPreset;
+export const NET_WORTH_DEFAULT_PERIOD = "1y" satisfies PeriodPreset;
 
 /** Inclusive `from`, exclusive `to`. */
 export interface DateRange {
@@ -65,7 +65,9 @@ const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** A real calendar date: 2026-02-30 is not one. */
 function isCalendarDate(value: string): boolean {
   const match = DATE.exec(value);
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
   const [, y, mo, d] = match.map(Number);
   const date = new Date(Date.UTC(y ?? 0, (mo ?? 1) - 1, d ?? 1));
   return date.getUTCFullYear() === y && date.getUTCMonth() + 1 === mo && date.getUTCDate() === d;
@@ -78,12 +80,9 @@ function isCalendarDate(value: string): boolean {
  * dropped; `periodFromSearch` decides what the rest means.
  */
 export const periodSearchSchema = {
-  period: z.catch(
-    z.optional(z.pipe(z.string().check(z.toLowerCase()), z.enum(PERIOD_PRESETS))),
-    undefined,
-  ),
-  from: z.catch(z.optional(z.string().check(z.refine(isCalendarDate))), undefined),
-  to: z.catch(z.optional(z.string().check(z.refine(isCalendarDate))), undefined),
+  period: optionalParam(z.pipe(z.string().check(z.toLowerCase()), z.enum(PERIOD_PRESETS))),
+  from: optionalParam(z.string().check(z.refine(isCalendarDate))),
+  to: optionalParam(z.string().check(z.refine(isCalendarDate))),
 };
 
 export interface PeriodSearch {
@@ -99,28 +98,29 @@ export interface PeriodSearch {
  */
 export function periodFromSearch(
   search: PeriodSearch,
-  options: { presets: readonly PeriodPreset[]; fallback: PeriodPreset; today: string },
+  options: { presets: ReadonlyArray<PeriodPreset>; fallback: PeriodPreset; today: string },
 ): Period {
   const { from, to } = search;
   if (from !== undefined && to !== undefined) {
     const [first, last] = from <= to ? [from, to] : [to, from];
-    if (first <= options.today) return { first, last };
+    if (first <= options.today) {
+      return { first, last };
+    }
   }
   const preset = search.period;
   return preset !== undefined && options.presets.includes(preset) ? preset : options.fallback;
 }
 
 /** The search params for a period: none for the screen's default, so its URL stays bare. */
-export function periodToSearch(
-  period: Period,
-  fallback: PeriodPreset,
-): { period: PeriodPreset | undefined; from: string | undefined; to: string | undefined } {
-  if (!isPreset(period)) return { period: undefined, from: period.first, to: period.last };
+export function periodToSearch(period: Period, fallback: PeriodPreset) {
+  if (!isPreset(period)) {
+    return { period: undefined, from: period.first, to: period.last };
+  }
   return { period: period === fallback ? undefined : period, from: undefined, to: undefined };
 }
 
 /** The search params that show one month as its days, for a link from a screen that goes by month. */
-export function monthToSearch(month: Month, startDay: number): { from: string; to: string } {
+export function monthToSearch(month: Month, startDay: number) {
   const { first, last } = rangeDays(monthRange(month, startDay));
   return { from: first, to: last };
 }
@@ -142,7 +142,7 @@ const ROLLING = { "1m": 1, "3m": 3, "1y": 12, "3y": 36 } as const;
  *
  * - `1m`, `3m`, `1y`, `3y` roll back from today. Counted in days (`unit: "day"`, Savings) they open
  *   the day after the same date that many months back, so a year to 2 Dec 2026 opens at the
- *   balance of 2 Dec 2025. Counted in months (`unit: "month"`, Trends) they are that many months,
+ *   balance of 2 Dec 2025. Counted in months (`unit: "month"`, Net worth) they are that many months,
  *   this one included, each opening on `startDay` (the user's month start, 1 by default).
  * - `today` and `yesterday` are that one day. `month` is this month to today and `last-month` the
  *   whole month before, each opening on `startDay`.
@@ -232,8 +232,12 @@ export function stepRange(
     next = { from: shiftDate(from, days), to: shiftDate(to, days) };
   }
   const end = shiftDate(next.to, -1);
-  if (next.from > today) return null;
-  if (first !== null && end < first) return null;
+  if (next.from > today) {
+    return null;
+  }
+  if (first !== null && end < first) {
+    return null;
+  }
   return { first: next.from, last: end > today ? today : end };
 }
 
@@ -246,7 +250,7 @@ export function stepPeriod(
   period: Period,
   direction: -1 | 1,
   options: {
-    presets: readonly PeriodPreset[];
+    presets: ReadonlyArray<PeriodPreset>;
     /** The dates a period covers on this screen. */
     resolve: (period: Period) => DateRange;
     today: string;
@@ -254,10 +258,14 @@ export function stepPeriod(
     startDay?: number;
   },
 ): Period | null {
-  if (period === "all") return null;
+  if (period === "all") {
+    return null;
+  }
   const { presets, resolve } = options;
   const next = stepRange(resolve(period), direction, options);
-  if (next === null) return null;
+  if (next === null) {
+    return null;
+  }
   const range = resolve(next);
   const same = (preset: PeriodPreset) => {
     const other = resolve(preset);

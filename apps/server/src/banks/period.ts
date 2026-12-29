@@ -19,9 +19,13 @@ export const parseStartDate = (text: string): Date | undefined => {
     return Number.isNaN(time.getTime()) ? undefined : time;
   }
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (iso !== null) return calendar(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  if (iso !== null) {
+    return calendar(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  }
   const dotted = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
-  if (dotted !== null) return calendar(Number(dotted[3]), Number(dotted[2]), Number(dotted[1]));
+  if (dotted !== null) {
+    return calendar(Number(dotted[3]), Number(dotted[2]), Number(dotted[1]));
+  }
   return undefined;
 };
 
@@ -39,7 +43,9 @@ export const fromDate = (startDate: string, lastSync: number | null, now: Date):
   if (lastSync !== null) {
     const last = new Date(lastSync * 1000);
     const earlier = new Date(last.getFullYear(), last.getMonth(), last.getDate() - 14);
-    if (earlier.getTime() > start.getTime()) from = earlier;
+    if (earlier.getTime() > start.getTime()) {
+      from = earlier;
+    }
   }
   return from.getTime() > now.getTime() ? now : from;
 };

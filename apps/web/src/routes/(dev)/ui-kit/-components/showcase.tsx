@@ -50,7 +50,7 @@ export function Example({
       <figcaption className="flex flex-col gap-0.5">
         <span className="type-label">
           {verdict === "do" && <span className="text-income">Do · </span>}
-          {verdict === "dont" && <span className="text-negative">Don't · </span>}
+          {verdict === "dont" && <span className="text-negative">Don’t · </span>}
           {title}
         </span>
         {caption && <span className="type-label font-normal text-muted-foreground">{caption}</span>}
@@ -75,8 +75,8 @@ export function StateMatrix<Row extends string>({
   states = defaultStates,
   render,
 }: {
-  rows: readonly Row[];
-  states?: readonly string[];
+  rows: ReadonlyArray<Row>;
+  states?: ReadonlyArray<string>;
   render: (row: Row, state: string) => React.ReactNode;
 }) {
   return (
@@ -118,8 +118,10 @@ export function StateMatrix<Row extends string>({
 
 /** Spread onto a component to pin a state without interaction (see the custom variants in
  *  styles.css). */
-export function previewState(state: string): { disabled?: true; "data-preview"?: string } {
-  if (state === "disabled") return { disabled: true };
+export function previewState(state: string) {
+  if (state === "disabled") {
+    return { disabled: true };
+  }
   if (state === "hover" || state === "focus" || state === "active") {
     return { "data-preview": state };
   }
@@ -131,7 +133,9 @@ function toRgb(color: string, backdrop: string): [number, number, number] | null
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) return null;
+  if (!context) {
+    return null;
+  }
   context.fillStyle = backdrop;
   context.fillRect(0, 0, 1, 1);
   context.fillStyle = color;
@@ -164,14 +168,20 @@ export function ColorPair({
 
   useEffect(() => {
     const element = ref.current;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const measure = () => {
       const style = getComputedStyle(element);
       const page = getComputedStyle(document.body).backgroundColor;
       const bg = toRgb(style.backgroundColor, page);
-      if (!bg) return;
+      if (!bg) {
+        return;
+      }
       const fg = toRgb(style.color, `rgb(${bg.join(" ")})`);
-      if (!fg) return;
+      if (!fg) {
+        return;
+      }
       const [light, dark] = [luminance(bg), luminance(fg)].sort((x, y) => y - x);
       setRatio(((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05));
     };

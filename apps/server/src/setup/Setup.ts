@@ -66,7 +66,9 @@ const make = Effect.gen(function* () {
       .from(savedSetups)
       .where(eq(savedSetups.user, user))
       .pipe(Database.failed("read a saved setup"));
-    if (row === undefined) return null;
+    if (row === undefined) {
+      return null;
+    }
     return Option.getOrNull(decode(open(key, row.sealed, associated(user))));
   });
 

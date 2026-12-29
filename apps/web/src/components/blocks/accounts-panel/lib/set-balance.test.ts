@@ -8,7 +8,9 @@ import { adjustmentTo, parseBalance, withBalance } from "./set-balance";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const wallet = d.account?.find((a) => a.id === demoIds.account.wallet);
-if (!wallet) throw new Error("fixture changed");
+if (!wallet) {
+  throw new Error("fixture changed");
+}
 const rows = d.transaction ?? [];
 const account = { ...wallet, balance: accountBalance(wallet, rows) };
 const details = { user: account.user, date: "2026-11-18", category: "", comment: "adjustment" };
@@ -21,7 +23,7 @@ describe("setting an account's balance", () => {
     expect(parseBalance("abc")).toBeNull();
   });
 
-  it.each([123456.78, -50.25, 0])("reaches %d with or without a transaction", (target) => {
+  it.each([123_456.78, -50.25, 0])("reaches %d with or without a transaction", (target) => {
     const units = toUnits(target);
     expect(accountBalance(withBalance(account, units), rows)).toBe(target);
     expect(accountBalance(account, [...rows, adjustmentTo(account, units, details)])).toBe(target);

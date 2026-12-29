@@ -233,7 +233,9 @@ const make = Effect.gen(function* () {
           };
         }
         const { userId } = await auth.api.oauthAccessTokenUser({ body: { token } });
-        if (userId === null) return undefined;
+        if (userId === null) {
+          return undefined;
+        }
         const [user] = await db
           .select({
             id: authSchema.user.id,
@@ -282,12 +284,14 @@ const make = Effect.gen(function* () {
         catch: (cause) => cause,
       }).pipe(
         Effect.map((created) => ({ id: created.client_id, secret: created.client_secret })),
-        Effect.catch((cause) => {
+        Effect.catch((error) => {
           // By name: the provider throws the APIError of its own copy of better-call.
-          if (!(cause instanceof Error) || cause.name !== "APIError") return Effect.die(cause);
+          if (!(error instanceof Error) || error.name !== "APIError") {
+            return Effect.die(error);
+          }
           return Effect.fail(
             new ClientRefused({
-              reason: Option.match(refusalReason(cause), {
+              reason: Option.match(refusalReason(error), {
                 onNone: () => "the provider refused the client",
                 onSome: (refusal) => refusal.body.error_description,
               }),
@@ -296,24 +300,25 @@ const make = Effect.gen(function* () {
         }),
       ),
     createUser: Effect.fn("Auth.createUser")(function* (user: NewUser) {
+      const { countryCode } = user;
+      const body = {
+        email: user.email,
+        name: user.name,
+        password: Redacted.value(user.password),
+        currency: user.currency,
+      };
       const { token } = yield* Effect.tryPromise({
         try: () =>
           auth.api.signUpEmail({
-            body: {
-              email: user.email,
-              name: user.name,
-              password: Redacted.value(user.password),
-              currency: user.currency,
-              ...(user.countryCode === undefined ? {} : { countryCode: user.countryCode }),
-            },
+            body: countryCode === undefined ? body : { ...body, countryCode },
           }),
         catch: (cause) => cause,
       }).pipe(
         // The code only: a message may quote what was sent. Anything else is a defect.
-        Effect.catch((cause) =>
-          cause instanceof APIError
-            ? Effect.fail(new SignUpRefused({ code: cause.body?.code ?? String(cause.status) }))
-            : Effect.die(cause),
+        Effect.catch((error) =>
+          error instanceof APIError
+            ? Effect.fail(new SignUpRefused({ code: error.body?.code ?? String(error.status) }))
+            : Effect.die(error),
         ),
       );
       // A sign-up signs in. Nobody holds this session, so it does not stay.
@@ -325,11 +330,15 @@ const make = Effect.gen(function* () {
     }),
     setPassword: Effect.fn("Auth.setPassword")(function* (email, password) {
       const text = Redacted.value(password);
-      if (text.length < minPasswordLength || text.length > 128) return yield* new PasswordRefused();
+      if (text.length < minPasswordLength || text.length > 128) {
+        return yield* new PasswordRefused();
+      }
       const found = yield* Effect.promise(async () => {
         const { internalAdapter, password: passwords } = await auth.$context;
         const user = (await internalAdapter.findUserByEmail(email.toLowerCase()))?.user;
-        if (user === undefined) return false;
+        if (user === undefined) {
+          return false;
+        }
         await internalAdapter.updatePassword(user.id, await passwords.hash(text));
         await internalAdapter.deleteUserSessions(user.id);
         const { oauthAccessToken, oauthRefreshToken } = authSchema;
@@ -337,7 +346,9 @@ const make = Effect.gen(function* () {
         await db.delete(oauthRefreshToken).where(eq(oauthRefreshToken.userId, user.id));
         return true;
       });
-      if (!found) return yield* new UserNotFound();
+      if (!found) {
+        return yield* new UserNotFound();
+      }
     }),
     deleteUser: (id) =>
       Effect.promise(async () => {
@@ -353,7 +364,9 @@ const make = Effect.gen(function* () {
         const found = await internalAdapter.findUserByEmail(email.toLowerCase());
         return found === null ? undefined : internalAdapter.createSession(found.user.id);
       });
-      if (session === undefined) return yield* new UserNotFound();
+      if (session === undefined) {
+        return yield* new UserNotFound();
+      }
       return { token: Redacted.make(session.token), expiresAt: session.expiresAt };
     }),
   });

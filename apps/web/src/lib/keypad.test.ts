@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { pressKey, type KeypadKey } from "./keypad.ts";
+import { pressKey } from "./keypad.ts";
+import type { KeypadKey } from "./keypad.ts";
 import { evaluateAmount, toUnits } from "./money.ts";
 
 const keyOf = (char: string): KeypadKey => {
-  if (char === "<") return { type: "back" };
-  if (char === ",") return { type: "decimal", mark: "," };
-  if (char === "÷" || char === "×" || char === "−" || char === "+")
+  if (char === "<") {
+    return { type: "back" };
+  }
+  if (char === ",") {
+    return { type: "decimal", mark: "," };
+  }
+  if (char === "÷" || char === "×" || char === "−" || char === "+") {
     return { type: "operator", operator: char };
+  }
   return { type: "digit", digit: char };
 };
 

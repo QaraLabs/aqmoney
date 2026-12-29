@@ -1,19 +1,18 @@
 import {
-  ArrowsClockwiseIcon,
-  ArrowsLeftRightIcon,
-  BasketIcon,
-  CaretDownIcon,
-  ChartDonutIcon,
-  ChatTextIcon,
-  GearSixIcon,
-  HouseIcon,
-  MagnifyingGlassIcon,
-  PiggyBankIcon,
-  PlusIcon,
-  SquaresFourIcon,
-  StorefrontIcon,
-  WalletIcon,
-} from "@phosphor-icons/react";
+  IoAdd,
+  IoBasket,
+  IoChatbox,
+  IoChevronDown,
+  IoGrid,
+  IoHome,
+  IoPieChart,
+  IoSearch,
+  IoSettings,
+  IoStorefront,
+  IoWallet,
+} from "react-icons/io5";
+import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
+import { PiggyBankIcon, SwapIcon } from "#/components/icons.tsx";
 import { useSelector } from "@tanstack/react-store";
 import { useRef, useState } from "react";
 
@@ -38,7 +37,7 @@ import {
 } from "#/components/blocks/accounts-panel/index.ts";
 import { ArrangeDialog } from "#/components/arrange-dialog.tsx";
 import { LayoutMenu } from "#/components/layout-menu.tsx";
-import { RailItem } from "#/components/blocks/app-rail/index.ts";
+import { RailMark } from "#/components/blocks/app-rail/index.ts";
 import {
   FilterChip,
   FilterChipKey,
@@ -46,14 +45,19 @@ import {
   FilterChipRemove,
   FilterChipTrigger,
 } from "#/components/filter-chip.tsx";
-import { IconChip, IconChipMask } from "#/components/icon-chip.tsx";
+import { CategoryIcon } from "#/components/category-glyph.tsx";
+import { IconChip } from "#/components/icon-chip.tsx";
 import { Logo } from "#/components/logo.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
 import { Keypad, typeKey } from "#/components/money/keypad.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
+import { ScrollBox } from "#/components/scroll-box.tsx";
+import { BarsSkeleton, RingSkeleton, RowsSkeleton } from "#/components/skeletons.tsx";
+import { useToday } from "#/hooks/use-today.ts";
 import type { BreakdownKind } from "#/lib/breakdown.ts";
-import { comparisons, type CompareBase } from "#/lib/compare.ts";
+import { comparisons } from "#/lib/compare.ts";
+import type { CompareBase } from "#/lib/compare.ts";
 import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
@@ -69,13 +73,15 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "#/compone
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import {
-  Stat,
   StatAction,
   StatCard,
   StatCards,
   StatDetail,
-  StatGroup,
   StatLabel,
+  StatRow,
+  StatRowLabel,
+  StatRows,
+  StatRowValue,
   StatValue,
 } from "#/components/stat.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -103,7 +109,6 @@ import {
 } from "#/components/ui/select.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { tagColor } from "#/lib/category.ts";
-import { categoryIconAsset } from "#/lib/category-icon.ts";
 import { currencyFormat } from "#/lib/device-preferences.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import {
@@ -113,8 +118,10 @@ import {
   formatMoney,
   money,
 } from "#/lib/money.ts";
-import { currentMonth, isoDate, type Month } from "#/lib/month.ts";
-import { resolvePeriod, type Period } from "#/lib/period.ts";
+import { currentMonth } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
+import { resolvePeriod } from "#/lib/period.ts";
+import type { Period } from "#/lib/period.ts";
 import { shiftDate } from "#/lib/rates.ts";
 
 import { KZT, USDT, accounts, categories, currencyOf, transactions } from "./fixtures.ts";
@@ -125,13 +132,14 @@ const tones = ["plain", "income", "negative", "savings", "transfer", "muted"] as
 const sizes = ["label", "body", "title", "headline", "display"] as const;
 const periods = ["1m", "3m", "ytd", "1y", "all"] as const;
 // Logos with their own ground and without one (dark marks on nothing), to check the backing.
-const logoSamples = [4624, 4902, 15395, 12574, 15371, 15380, 15538, 15620, 15654, 15693];
+const logoSamples = [4624, 4902, 15_395, 12_574, 15_371, 15_380, 15_538, 15_620, 15_654, 15_693];
 const iconSamples = ["1008_lunch", "3004_taxi", "5401_exterior", "6502_pill", "9013_portfolio"];
 
 function Amounts() {
+  const scrollBox = useRef<HTMLDivElement>(null);
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
-  const example = money(-123456.78, KZT);
+  const example = money(-123_456.78, KZT);
   return (
     <Section
       id="amounts"
@@ -145,7 +153,7 @@ function Amounts() {
               const value =
                 tone === "negative"
                   ? money(-7200, KZT)
-                  : money(tone === "plain" ? 31240 : 160000, KZT);
+                  : money(tone === "plain" ? 31_240 : 160_000, KZT);
               return (
                 <div key={tone} className="flex flex-col gap-1">
                   <span className="font-mono type-label font-normal text-muted-foreground">
@@ -162,14 +170,14 @@ function Amounts() {
             {sizes.map((size) => (
               <Amount
                 key={size}
-                value={money(8519200, KZT)}
+                value={money(8_519_200, KZT)}
                 currency={{ shortTitle: "KZT" }}
                 size={size}
               />
             ))}
             <Amount value={money(61.4, USDT)} currency={{ shortTitle: "USDT" }} />
             <Amount
-              value={money(3940000, KZT)}
+              value={money(3_940_000, KZT)}
               currency={{ shortTitle: "KZT" }}
               tone="savings"
               hidden
@@ -203,33 +211,33 @@ function Amounts() {
         </Example>
         <Example
           title="Category icons"
-          caption="24px, or 20px in compact rows; outlined, in their own colour, with nothing behind."
+          caption="A filled icon on a solid disc of its colour: 40px, or 28px in compact rows."
         >
           <IconChip color={categories[0].color}>
-            <HouseIcon />
+            <IoHome />
           </IconChip>
           <IconChip color={categories[1].color}>
-            <BasketIcon />
+            <IoBasket />
           </IconChip>
           <IconChip tone="transfer">
-            <ArrowsLeftRightIcon />
+            <SwapIcon />
           </IconChip>
           <IconChip tone="transfer">
             <PiggyBankIcon />
           </IconChip>
           <IconChip tone="savings">
-            <ArrowsLeftRightIcon />
+            <SwapIcon />
           </IconChip>
           <IconChip tone="income">
-            <WalletIcon />
+            <IoWallet />
           </IconChip>
           <IconChip color={categories[4].color}>
             <span className="type-label">T</span>
           </IconChip>
         </Example>
         <Example
-          title="Bank logos and ZenMoney icons"
-          caption="An account's logo is drawn bare at its own shape, in the row's icon slot; cash, an unknown bank and a logo that fails show the type's glyph bare in muted ink, savings in gold. Category icons are ZenMoney's one-colour files drawn in the category's colour, at 24 and 20px, with nothing behind them."
+          title="Bank logos and category icons"
+          caption="An account's logo is drawn bare at its own shape, in the row's icon slot; cash, an unknown bank and a logo that fails show the type's glyph bare in muted ink. A category's icon is our filled glyph for its ZenMoney id, on a disc of the category's colour, 40 or 28px."
         >
           <div className="flex w-full flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -239,26 +247,17 @@ function Amounts() {
               <AccountGlyph type="cash" company={logoSamples[0]} />
               <AccountGlyph type="ccard" company={1} />
               <AccountGlyph type="deposit" savings />
-              <AccountGlyph type="deposit" icon={15492} savings />
+              <AccountGlyph type="deposit" icon={15_492} savings />
               <AccountGlyph type="deposit" icon="star" savings />
               <AccountGlyph type="debt" />
             </div>
             {(["default", "sm"] as const).map((size) => (
               <div key={size} className="flex flex-wrap items-center gap-2">
-                {iconSamples.map((icon, i) => {
-                  const src = categoryIconAsset(icon);
-                  return (
-                    src && (
-                      <IconChip
-                        key={icon}
-                        size={size}
-                        color={categories[i % categories.length]?.color}
-                      >
-                        <IconChipMask src={src} />
-                      </IconChip>
-                    )
-                  );
-                })}
+                {iconSamples.map((icon, i) => (
+                  <IconChip key={icon} size={size} color={categories[i % categories.length]?.color}>
+                    <CategoryIcon icon={icon} />
+                  </IconChip>
+                ))}
               </div>
             ))}
           </div>
@@ -285,6 +284,23 @@ function Amounts() {
           </div>
         </Example>
         <Example
+          title="Loading"
+          caption="The shapes of what is coming, at its own sizes: a ring with its list, and bars."
+        >
+          <div className="flex w-full flex-col gap-10">
+            <RingSkeleton rows={5} />
+            <BarsSkeleton className="h-24" />
+          </div>
+        </Example>
+        <Example
+          title="Scroll box"
+          caption="A long list in a section scrolls, and an end with more beyond it fades. On a phone the page scrolls instead."
+        >
+          <ScrollBox ref={scrollBox} className="w-full sm:max-h-52">
+            <RowsSkeleton count={8} described />
+          </ScrollBox>
+        </Example>
+        <Example
           title="Stat cards"
           caption="A screen's headline figures take a card each, and each card opens what its figure is made of: another screen, or its arithmetic in a popover."
           stage="page"
@@ -295,7 +311,7 @@ function Amounts() {
               <StatLabel>Expenses</StatLabel>
               <StatValue>
                 <Amount
-                  value={money(356238, KZT)}
+                  value={money(356_238, KZT)}
                   currency={currencyOf(money(0, KZT))}
                   size="headline"
                 />
@@ -306,7 +322,7 @@ function Amounts() {
               <StatLabel>Projected balance</StatLabel>
               <StatValue>
                 <Amount
-                  value={money(952452, KZT)}
+                  value={money(952_452, KZT)}
                   currency={currencyOf(money(0, KZT))}
                   size="headline"
                 />
@@ -321,6 +337,26 @@ function Amounts() {
               </Popover>
             </StatCard>
           </StatCards>
+          <StatRows className="w-full max-w-80">
+            <StatRow>
+              <StatRowLabel>
+                <ChartSwatch color="var(--foreground)" />
+                Spent
+              </StatRowLabel>
+              <StatRowValue>
+                <Amount value={money(412_600, KZT)} currency={{ shortTitle: "KZT" }} />
+              </StatRowValue>
+            </StatRow>
+            <StatRow>
+              <StatRowLabel>
+                <ChartSwatch color="var(--on-surface-variant)" shape="dashed" />
+                Plan
+              </StatRowLabel>
+              <StatRowValue>
+                <Amount value={money(520_000, KZT)} currency={{ shortTitle: "KZT" }} />
+              </StatRowValue>
+            </StatRow>
+          </StatRows>
         </Example>
       </div>
     </Section>
@@ -333,7 +369,7 @@ function Rows() {
     <Section
       id="rows"
       title="Rows"
-      description="48px rows with a 24px icon, 40px compact rows and 36px rows in the desktop sidebar, with no line between them. Hover is the wash, selection the selected fill, both hanging 12px outside the text."
+      description="60px rows with a 40px icon, 40px compact rows with a 28px one and 36px rows in the desktop sidebar, with no line between them. Hover is the wash, selection the selected fill, both hanging 12px outside the text."
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <Example title="Transactions" stage="page">
@@ -342,11 +378,11 @@ function Rows() {
               <Row key={t.id} selected={index === 2} render={<button type="button" />}>
                 {t.category ? (
                   <IconChip color={t.category.color}>
-                    {index === 0 ? <HouseIcon /> : <BasketIcon />}
+                    {index === 0 ? <IoHome /> : <IoBasket />}
                   </IconChip>
                 ) : (
                   <IconChip tone={t.tone === "income" ? "income" : "transfer"}>
-                    {t.tone === "income" ? <WalletIcon /> : <ArrowsLeftRightIcon />}
+                    {t.tone === "income" ? <IoWallet /> : <SwapIcon />}
                   </IconChip>
                 )}
                 <RowContent>
@@ -391,7 +427,7 @@ function Rows() {
                 </div>
               </RowContent>
               <RowTrailing>
-                <Amount value={money(420000, KZT)} currency={currencyOf(money(420000, KZT))} />
+                <Amount value={money(420_000, KZT)} currency={currencyOf(money(420_000, KZT))} />
               </RowTrailing>
             </Row>
             {showArchived && (
@@ -413,13 +449,12 @@ function Rows() {
         </Example>
         <Example
           title="Accounts, collapsed"
-          caption="The account section of the 72px rail. a chip per account, groups apart by a short rule, the selected one on its square. Hover or focus a chip for its card: the name and balance, and the converted amount for another currency."
+          caption="The account section of the folded sidebar: a chip per account, groups apart by a short rule, the selected one on its square. Hover or focus a chip for its card: the name and balance, and the converted amount for another currency."
           stage="page"
         >
           <div className="flex h-[26rem]">
             <div className="w-rail shrink-0">
               <Strip>
-                <PanelToggle expanded={false} onToggle={() => {}} side="right" />
                 <StripDivider />
                 {accounts.slice(0, 4).map((a, index) => (
                   <StripItem
@@ -460,7 +495,7 @@ function Rows() {
                 {...previewState(state)}
               >
                 <IconChip color={categories[2].color}>
-                  <BasketIcon />
+                  <IoBasket />
                 </IconChip>
                 <RowContent>
                   <RowTitle>Restaurants</RowTitle>
@@ -489,7 +524,7 @@ function Controls() {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [kind, setKind] = useState<BreakdownKind>("expense");
   const [compare, setCompare] = useState<CompareBase | undefined>(undefined);
-  const options = comparisons(month, { today: isoDate(new Date()), startDay: 1, first: undefined });
+  const options = comparisons(month, { today: useToday(), startDay: 1, first: undefined });
   return (
     <Section
       id="product-controls"
@@ -546,7 +581,7 @@ function Controls() {
         >
           <InputGroup className="w-64">
             <InputGroupAddon>
-              <MagnifyingGlassIcon />
+              <IoSearch />
             </InputGroupAddon>
             <InputGroupInput type="search" aria-label="Search" placeholder="Search" />
             <InputGroupAddon align="inline-end">
@@ -554,15 +589,15 @@ function Controls() {
             </InputGroupAddon>
           </InputGroup>
           <Button>
-            <PlusIcon data-icon="inline-start" />
+            <IoAdd data-icon="inline-start" />
             New
             <ShortcutKeys keys={["N"]} />
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" />}>
-              <ChartDonutIcon data-icon="inline-start" />
+              <IoPieChart data-icon="inline-start" />
               Donut
-              <CaretDownIcon data-icon="inline-end" />
+              <IoChevronDown data-icon="inline-end" />
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem>Donut</DropdownMenuItem>
@@ -623,7 +658,7 @@ function Controls() {
         </Example>
         <Example
           title="Year picker"
-          caption="The same stepper for a year, as the Plans table has it."
+          caption="The same stepper for a year, as Budget's table has it."
         >
           <YearPicker year={year} first={year - 3} onYearChange={setYear} />
         </Example>
@@ -692,7 +727,7 @@ function Controls() {
 
 // A preset, and days picked; the data starts two years back.
 function PeriodPickers() {
-  const today = isoDate(new Date());
+  const today = useToday();
   const first = shiftDate(today, -730);
   const [preset, setPreset] = useState<Period>("1y");
   const [days, setDays] = useState<Period>({
@@ -724,7 +759,7 @@ function PeriodPickers() {
 
 function Editing() {
   const [icon, setIcon] = useState<string | null>("1016_coffee_cup");
-  const [color, setColor] = useState<number | null>(0x4db6ac);
+  const [color, setColor] = useState<number | null>(0x4d_b6_ac);
   const [sheet, setSheet] = useState(false);
   const paint = color === null ? categories[1].color : tagColor(color);
   return (
@@ -736,7 +771,7 @@ function Editing() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Example
           title="Category icon"
-          caption="A button showing the chosen icon opens the grid of ZenMoney's icons, No icon first; arrows move, Enter picks."
+          caption="A button showing the chosen icon opens the grid of icons, No icon first; arrows move, Enter picks."
         >
           <CategoryIconPicker value={icon} onValueChange={setIcon} color={paint ?? ""} />
           <CategoryIconPicker value={null} onValueChange={() => {}} color={categories[3].color} />
@@ -753,7 +788,7 @@ function Editing() {
           />
           <CategoryColorPicker
             aria-label="Colour, not one of ours"
-            value={0x123456}
+            value={0x12_34_56}
             onValueChange={() => {}}
             auto={categories[1].color}
           />
@@ -792,10 +827,10 @@ function Rules() {
     <Section id="rules" title="Do and don't" description="The rules that are easiest to break.">
       <div className="grid gap-4 md:grid-cols-2">
         <Example title="Expenses are plain ink" verdict="do">
-          <Amount value={money(23456.78, KZT)} currency={{ shortTitle: "KZT" }} />
+          <Amount value={money(23_456.78, KZT)} currency={{ shortTitle: "KZT" }} />
         </Example>
         <Example title="Colour an expense red" verdict="dont">
-          <Amount value={money(23456.78, KZT)} currency={{ shortTitle: "KZT" }} tone="negative" />
+          <Amount value={money(23_456.78, KZT)} currency={{ shortTitle: "KZT" }} tone="negative" />
           <span className={caption}>Red means a negative balance or an overspend.</span>
         </Example>
         <Example title="One primary action" verdict="do">
@@ -828,16 +863,9 @@ function Screen() {
     >
       <div className="flex min-h-[560px] overflow-hidden rounded-panel bg-background p-2 ring-1 ring-border max-md:flex-col">
         <aside className="flex w-sidebar shrink-0 flex-col gap-4 p-3 pl-1 max-lg:hidden">
-          <div className="flex h-10 items-center gap-2.5 px-3 type-title">
-            <Logo className="h-5" aria-hidden />
-            AqMoney
-            <span className="flex-1" />
-            <RailItem label="Sync now" side="right">
-              <Button variant="quiet" size="icon-sm">
-                <ArrowsClockwiseIcon />
-              </Button>
-            </RailItem>
+          <div className="flex h-10 items-center">
             <PanelToggle expanded onToggle={() => {}} />
+            <RailMark />
           </div>
           <nav className="flex flex-col gap-0.5">
             <Button
@@ -846,17 +874,21 @@ function Screen() {
               className="data-active:bg-surface-raised data-active:text-foreground"
               data-active
             >
-              <SquaresFourIcon weight="fill" />
+              <IoGrid />
               Overview
             </Button>
             <Button size="sidebar" variant="quiet">
-              <ArrowsLeftRightIcon />
+              <SwapIcon />
               Transactions
             </Button>
           </nav>
           <div className="flex items-center justify-between px-3">
             <span className="type-label text-muted-foreground">Balance</span>
-            <Amount value={money(2113376.21, KZT)} currency={{ shortTitle: "KZT" }} size="title" />
+            <Amount
+              value={money(2_113_376.21, KZT)}
+              currency={{ shortTitle: "KZT" }}
+              size="title"
+            />
           </div>
           <div className="flex flex-col">
             <span className="px-3 type-label text-muted-foreground">Accounts</span>
@@ -877,7 +909,7 @@ function Screen() {
             ))}
           </div>
           <Button className="mt-auto" variant="quiet" size="sidebar">
-            <GearSixIcon />
+            <IoSettings />
             Settings
           </Button>
         </aside>
@@ -888,52 +920,48 @@ function Screen() {
             </PageHeaderTitle>
             <PageHeaderActions>
               <Button>
-                <PlusIcon data-icon="inline-start" />
+                <IoAdd data-icon="inline-start" />
                 New
               </Button>
             </PageHeaderActions>
           </PageHeader>
-          <Card>
-            <CardContent>
-              <StatGroup>
-                <Stat>
-                  <StatLabel>Income</StatLabel>
-                  <StatValue>
-                    <Amount
-                      value={money(648000, KZT)}
-                      currency={{ shortTitle: "KZT" }}
-                      tone="income"
-                      size="headline"
-                    />
-                  </StatValue>
-                  <StatDetail>4% more than the month before</StatDetail>
-                </Stat>
-                <Stat>
-                  <StatLabel>Expenses</StatLabel>
-                  <StatValue>
-                    <Amount
-                      value={money(412600, KZT)}
-                      currency={{ shortTitle: "KZT" }}
-                      size="headline"
-                    />
-                  </StatValue>
-                  <StatDetail>8% less than the month before</StatDetail>
-                </Stat>
-                <Stat>
-                  <StatLabel>Moved to savings</StatLabel>
-                  <StatValue>
-                    <Amount
-                      value={money(160000, KZT)}
-                      currency={{ shortTitle: "KZT" }}
-                      tone="transfer"
-                      size="headline"
-                    />
-                  </StatValue>
-                  <StatDetail>25% of income</StatDetail>
-                </Stat>
-              </StatGroup>
-            </CardContent>
-          </Card>
+          <StatCards>
+            <StatCard>
+              <StatLabel>Income</StatLabel>
+              <StatValue>
+                <Amount
+                  value={money(648_000, KZT)}
+                  currency={{ shortTitle: "KZT" }}
+                  tone="income"
+                  size="headline"
+                />
+              </StatValue>
+              <StatDetail>4% more than the month before</StatDetail>
+            </StatCard>
+            <StatCard>
+              <StatLabel>Expenses</StatLabel>
+              <StatValue>
+                <Amount
+                  value={money(412_600, KZT)}
+                  currency={{ shortTitle: "KZT" }}
+                  size="headline"
+                />
+              </StatValue>
+              <StatDetail>8% less than the month before</StatDetail>
+            </StatCard>
+            <StatCard>
+              <StatLabel>Moved to savings</StatLabel>
+              <StatValue>
+                <Amount
+                  value={money(160_000, KZT)}
+                  currency={{ shortTitle: "KZT" }}
+                  tone="transfer"
+                  size="headline"
+                />
+              </StatValue>
+              <StatDetail>25% of income</StatDetail>
+            </StatCard>
+          </StatCards>
           <Card className="flex-1">
             <CardHeader>
               <CardTitle>Latest</CardTitle>
@@ -942,7 +970,7 @@ function Screen() {
               {transactions.slice(0, 3).map((t, index) => (
                 <Row key={t.id}>
                   <IconChip color={t.category?.color} tone="transfer">
-                    {index === 1 ? <ArrowsLeftRightIcon /> : <BasketIcon />}
+                    {index === 1 ? <SwapIcon /> : <IoBasket />}
                   </IconChip>
                   <RowContent>
                     <RowTitle>{t.title}</RowTitle>
@@ -1002,13 +1030,13 @@ function EditorParts() {
           <div className="flex flex-wrap items-center justify-center gap-2">
             <FilterChip>
               <IconChip size="sm" color={categories[1].color}>
-                <BasketIcon />
+                <IoBasket />
               </IconChip>
               <FilterChipLabel>Food › Groceries</FilterChipLabel>
               <FilterChipRemove aria-label="Remove Food › Groceries" />
             </FilterChip>
             <Button variant="secondary" size="icon" aria-label="Add a category">
-              <PlusIcon />
+              <IoAdd />
             </Button>
           </div>
         </div>
@@ -1046,14 +1074,14 @@ function EditorParts() {
         </DatePicker>
         <InputGroup variant="filled">
           <InputGroupAddon>
-            <StorefrontIcon />
+            <IoStorefront />
           </InputGroupAddon>
           <InputGroupInput aria-label="Payee" placeholder="Who was paid or who paid" />
         </InputGroup>
         <InputGroup variant="filled">
           <InputGroupTextarea aria-label="Comment" rows={1} placeholder="Add a comment" />
           <InputGroupAddon>
-            <ChatTextIcon />
+            <IoChatbox />
           </InputGroupAddon>
         </InputGroup>
         <InputGroup variant="filled">
@@ -1074,11 +1102,15 @@ function EditorParts() {
             decimalMark="."
             onKey={(key) => {
               const input = editor.current?.querySelector("input");
-              if (input) typeKey(input, key);
+              if (input) {
+                typeKey(input, key);
+              }
             }}
             onEquals={() => {
               const result = evaluateAmount(amount);
-              if (result !== null) setAmount(amountInputText(result, "en"));
+              if (result !== null) {
+                setAmount(amountInputText(result, "en"));
+              }
             }}
             onHide={() => setKeypad(false)}
           />

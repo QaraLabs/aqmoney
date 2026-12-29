@@ -21,8 +21,12 @@ const internal = (failure: string, operation?: string) =>
 
 const diff = Effect.fnUntraced(
   function* (request: HttpServerRequest.HttpServerRequest) {
-    if (request.method === "OPTIONS") return ZenMoney.preflight(request);
-    if (request.method !== "POST") return ZenMoney.notFound(); // probe 031: GET is nginx's 404
+    if (request.method === "OPTIONS") {
+      return ZenMoney.preflight(request);
+    }
+    if (request.method !== "POST") {
+      return ZenMoney.notFound();
+    } // probe 031: GET is nginx's 404
     const authentication = yield* Authentication.Authentication;
     const sync = yield* Sync.Sync;
     // ZenMoney parses the body before it looks at the token (probe 034 beats 032), but how much
@@ -32,7 +36,9 @@ const diff = Effect.fnUntraced(
       request,
       Result.isSuccess(user) ? ZenMoney.maxBody : ZenMoney.smallBody,
     );
-    if (Result.isFailure(user)) return yield* user.failure;
+    if (Result.isFailure(user)) {
+      return yield* user.failure;
+    }
     const result = yield* sync.diff(user.success, body);
     return ZenMoney.json(200, result.body, {
       ...ZenMoney.allowOrigin,

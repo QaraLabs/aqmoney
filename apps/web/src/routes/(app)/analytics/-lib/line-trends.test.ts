@@ -5,12 +5,12 @@ import { monthSchema, shiftMonth } from "#/lib/month.ts";
 
 import { lineTrends, patternOf } from "./line-trends.ts";
 
-const KZT = 10543;
+const KZT = 10_543;
 const kzt = (amount: number) => ({ units: toUnits(amount), instrument: KZT });
 const JUN = monthSchema.parse("2026-06");
 
 // only what lineTrends reads: each month's groups by key and total
-function months(lines: Record<string, readonly number[]>) {
+function months(lines: Record<string, ReadonlyArray<number>>) {
   const count = Math.max(...Object.values(lines).map((v) => v.length));
   return Array.from({ length: count }, (_, i) => {
     const groups = Object.entries(lines)

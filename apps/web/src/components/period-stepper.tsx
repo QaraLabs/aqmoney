@@ -1,10 +1,11 @@
-import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { IoChevronBack, IoChevronForward } from "react-icons/io5";
 import { cn } from "cn";
 
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import { useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
+import { useShortcutCaps } from "#/lib/shortcuts.ts";
+import type { Shortcut } from "#/lib/shortcuts.ts";
 
 // The frame every period control shares (DESIGN.md, Period control): one control tall and quiet, with
 // the step back and the step on at its ends and, between them, the trigger that names the period and
@@ -38,11 +39,12 @@ function PeriodStepper({
   /** It stands as the screen's title. */
   title?: boolean;
 }) {
-  // a title with nowhere to step (all time) stands alone
-  const steps = !title || !previous.disabled || !next.disabled;
+  // On a phone a title with nowhere to step (all time) stands alone, for the room; elsewhere the
+  // steps keep their place, disabled, so nothing after them moves.
+  const stuck = title && previous.disabled && next.disabled ? "max-sm:hidden" : undefined;
   const back = (
-    <StepButton step={previous}>
-      <CaretLeftIcon />
+    <StepButton step={previous} className={stuck}>
+      <IoChevronBack />
     </StepButton>
   );
   return (
@@ -55,17 +57,23 @@ function PeriodStepper({
     >
       {!title && back}
       {children}
-      {title && steps && back}
-      {steps && (
-        <StepButton step={next}>
-          <CaretRightIcon />
-        </StepButton>
-      )}
+      {title && back}
+      <StepButton step={next} className={stuck}>
+        <IoChevronForward />
+      </StepButton>
     </div>
   );
 }
 
-function StepButton({ step, children }: { step: Step; children: React.ReactNode }) {
+function StepButton({
+  step,
+  className,
+  children,
+}: {
+  step: Step;
+  className?: string | undefined;
+  children: React.ReactNode;
+}) {
   const caps = useShortcutCaps();
   return (
     <Tooltip>
@@ -74,6 +82,7 @@ function StepButton({ step, children }: { step: Step; children: React.ReactNode 
           <Button
             variant="quiet"
             size="icon-sm"
+            className={className}
             aria-label={step.label}
             disabled={step.disabled}
             onClick={step.onClick}

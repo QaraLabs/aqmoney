@@ -7,18 +7,19 @@ import {
   subtractMoney,
   sumMoney,
   transactionLegs,
-  type Money,
 } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
 import { convertAt, convertLeg } from "#/lib/rates.ts";
-import { accountGroup, type AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // The Overview's numbers for one month (DESIGN.md, Overview): what came in, what went out on
 // expenses and on loans, and the month's result, with where that result sits.
 //
-// Income and expenses are `flowOf`'s, as in Breakdown and Trends: a refund lowers its category's
+// Income and expenses are `flowOf`'s, as in Breakdown and Net worth: a refund lowers its category's
 // expenses instead of counting as income, and each amount is converted at the rate of its own date.
-// So the stats are the totals Breakdown shows and the month's bars in Trends.
+// So the stats are the totals Breakdown shows and the month's bars in Net worth.
 //
 // The result is income − expenses − loans: how much all the money grew by the month's operations,
 // cards and savings together. Moving money between a card and a deposit changes where the result
@@ -78,26 +79,34 @@ interface Moves {
  * transfer inside the group is neither. Exchange-rate change is not an operation and is not here.
  */
 function movesOf(
-  transactions: readonly Transaction[],
+  transactions: ReadonlyArray<Transaction>,
   group: AccountGroup,
   ctx: AnalyticsContext,
 ): Moves {
-  const into: Money[] = [];
-  const outOf: Money[] = [];
+  const into: Array<Money> = [];
+  const outOf: Array<Money> = [];
   const inGroup = (id: string | null) => {
     const account = id === null ? undefined : ctx.accountsById.get(id);
     return account !== undefined && accountGroup(account) === group;
   };
   for (const t of transactions) {
     // an opening amount is what the account started with, not money put into it this month
-    if (t.deleted || isUndated(t)) continue;
+    if (t.deleted || isUndated(t)) {
+      continue;
+    }
     const to = inGroup(t.incomeAccount);
     const from = inGroup(t.outcomeAccount);
-    if (!to && !from) continue;
+    if (!to && !from) {
+      continue;
+    }
     const legs = transactionLegs(t);
     if (t.incomeAccount === t.outcomeAccount) {
-      if (legs.income.units > 0) into.push(convertAt(legs.income, t.date, ctx.rates).money);
-      if (legs.outcome.units > 0) outOf.push(convertAt(legs.outcome, t.date, ctx.rates).money);
+      if (legs.income.units > 0) {
+        into.push(convertAt(legs.income, t.date, ctx.rates).money);
+      }
+      if (legs.outcome.units > 0) {
+        outOf.push(convertAt(legs.outcome, t.date, ctx.rates).money);
+      }
     } else if (to && !from) {
       into.push(convertLeg(legs.income, legs.outcome, t.date, ctx.rates).money);
     } else if (from && !to) {
@@ -116,14 +125,18 @@ interface Totals {
   readonly result: Money;
 }
 
-function totalsOf(transactions: readonly Transaction[], ctx: AnalyticsContext): Totals {
+function totalsOf(transactions: ReadonlyArray<Transaction>, ctx: AnalyticsContext): Totals {
   const base = ctx.rates.base;
-  const income: Money[] = [];
-  const expenses: Money[] = [];
+  const income: Array<Money> = [];
+  const expenses: Array<Money> = [];
   for (const t of transactions) {
-    if (t.deleted) continue;
+    if (t.deleted) {
+      continue;
+    }
     const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
-    if (flow === null) continue;
+    if (flow === null) {
+      continue;
+    }
     const value = convertAt(flow.amount, t.date, ctx.rates).money;
     (flow.side === "income" ? income : expenses).push(value);
   }
@@ -148,8 +161,8 @@ function totalsOf(transactions: readonly Transaction[], ctx: AnalyticsContext): 
  * each period the month is compared with (`comparison`); with none, nothing has a change.
  */
 export function monthSummary(
-  month: readonly Transaction[],
-  bases: readonly (readonly Transaction[])[],
+  month: ReadonlyArray<Transaction>,
+  bases: ReadonlyArray<ReadonlyArray<Transaction>>,
   ctx: AnalyticsContext,
 ): MonthSummary {
   const now = totalsOf(month, ctx);

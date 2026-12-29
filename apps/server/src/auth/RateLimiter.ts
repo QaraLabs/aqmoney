@@ -32,7 +32,11 @@ const make = Effect.gen(function* () {
       Effect.map(Clock.currentTimeMillis, (now) => {
         if (now - swept >= full) {
           swept = now;
-          for (const [idle, { last }] of buckets) if (now - last >= full) buckets.delete(idle);
+          for (const [idle, { last }] of buckets) {
+            if (now - last >= full) {
+              buckets.delete(idle);
+            }
+          }
         }
         const bucket = buckets.get(user) ?? { tokens: rateBurst, last: now };
         buckets.set(user, bucket);
@@ -40,7 +44,9 @@ const make = Effect.gen(function* () {
         const refill = every > 0 ? Math.max(0, now - bucket.last) / every : rateBurst;
         bucket.tokens = Math.min(rateBurst, bucket.tokens + refill);
         bucket.last = now;
-        if (bucket.tokens < 1) return false;
+        if (bucket.tokens < 1) {
+          return false;
+        }
         bucket.tokens -= 1;
         return true;
       }),

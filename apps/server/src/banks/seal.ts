@@ -29,7 +29,9 @@ export const seal = (key: Buffer, plain: string, associated: string): Buffer => 
 
 /** The sealed text; undefined when the key is another one or the value was changed or moved. */
 export const open = (key: Buffer, sealed: Uint8Array, associated: string): string | undefined => {
-  if (sealed.length < nonceSize + tagSize) return undefined;
+  if (sealed.length < nonceSize + tagSize) {
+    return undefined;
+  }
   const bytes = Buffer.from(sealed.buffer, sealed.byteOffset, sealed.length);
   const decipher = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, nonceSize));
   decipher.setAAD(Buffer.from(associated));

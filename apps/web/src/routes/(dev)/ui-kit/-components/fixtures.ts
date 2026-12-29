@@ -1,13 +1,14 @@
-import { money, type CurrencyInfo, type InstrumentId, type Money } from "#/lib/money.ts";
+import { money } from "#/lib/money.ts";
+import type { CurrencyInfo, InstrumentId, Money } from "#/lib/money.ts";
 
 // Synthetic data for the design system page. Every figure is invented; none comes from a real
 // account. Category colours stand in for the ones ZenMoney stores per category.
 
-export const KZT: InstrumentId = 10543;
+export const KZT: InstrumentId = 10_543;
 export const USD: InstrumentId = 1;
 export const RUB: InstrumentId = 2;
 // USDT is not an ISO currency; ZenMoney gives it its own instrument.
-export const USDT: InstrumentId = 90001;
+export const USDT: InstrumentId = 90_001;
 
 const currencies = new Map<InstrumentId, CurrencyInfo>([
   [KZT, { shortTitle: "KZT" }],
@@ -30,9 +31,9 @@ export const categories = [
 ] as const;
 
 export const accounts = [
-  { value: "kaspi", label: "Kaspi Gold", balance: money(48210.5, KZT) },
-  { value: "halyk", label: "Halyk", balance: money(13075.4, KZT) },
-  { value: "cash", label: "Cash", balance: money(21500, KZT) },
+  { value: "kaspi", label: "Kaspi Gold", balance: money(48_210.5, KZT) },
+  { value: "halyk", label: "Halyk", balance: money(13_075.4, KZT) },
+  { value: "cash", label: "Cash", balance: money(21_500, KZT) },
   { value: "wallet", label: "Crypto wallet", balance: money(312.08, USDT) },
   { value: "deposit", label: "Term deposit", balance: money(2_450_000, KZT) },
 ] as const;
@@ -50,7 +51,7 @@ export const transactions = [
     category: categories[0],
     title: "Household",
     detail: "Kaspi Gold · Home & Garden",
-    amount: money(18640, KZT),
+    amount: money(18_640, KZT),
     tone: "plain",
   },
   {
@@ -58,7 +59,7 @@ export const transactions = [
     category: null,
     title: "Halyk → Kaspi Gold",
     detail: "Transfer",
-    amount: money(12000, KZT),
+    amount: money(12_000, KZT),
     tone: "transfer",
   },
   {
@@ -74,7 +75,7 @@ export const transactions = [
     category: null,
     title: "Salary",
     detail: "Halyk · Northwind",
-    amount: money(412000, KZT),
+    amount: money(412_000, KZT),
     tone: "income",
   },
 ] as const;

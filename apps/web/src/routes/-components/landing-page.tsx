@@ -1,4 +1,4 @@
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { IoOpen } from "react-icons/io5";
 import { ClientOnly, Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useEffect } from "react";
@@ -51,7 +51,7 @@ export function LandingPage() {
               nativeButton={false}
             >
               {m.landing_nav_github()}
-              <ArrowSquareOutIcon data-icon="inline-end" />
+              <IoOpen data-icon="inline-end" />
             </Button>
           </div>
         </Column>

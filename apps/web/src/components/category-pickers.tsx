@@ -1,16 +1,16 @@
-import { CircleDashedIcon, ProhibitIcon } from "@phosphor-icons/react";
+import { IoBan, IoColorWand } from "react-icons/io5";
 import { cn } from "cn";
 
-import { IconChipMask } from "#/components/icon-chip.tsx";
+import { CategoryIcon } from "#/components/category-glyph.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { CATEGORY_COLORS, tagColor } from "#/lib/category.ts";
-import { CATEGORY_ICON_IDS, categoryIconAsset } from "#/lib/category-icon.ts";
+import { CATEGORY_ICON_IDS, categoryIcon } from "#/lib/category-icon.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// How a category looks, picked from what ZenMoney offers: one of its icons (its own artwork, the
-// set AqMoney ships) and a colour. Each is a single choice that may be empty, laid out
+// How a category looks, picked from what ZenMoney offers: one of its icons (as the
+// app draws them, category-icon.ts) and a colour. Each is a single choice that may be empty, laid out
 // as a wrapping grid of one-control squares; Tab reaches the grid, the arrows move through it, and
 // Enter or Space picks. The chosen square sits on `selected`.
 
@@ -34,8 +34,9 @@ function CategoryIconPicker({
   color: string;
   className?: string;
 }) {
-  const current = value ?? NONE;
-  const chosen = categoryIconAsset(value);
+  const chosen = categoryIcon(value);
+  // another client may have saved an id whose glyph is offered under another one
+  const pressed = CATEGORY_ICON_IDS.find((id) => categoryIcon(id) === chosen) ?? NONE;
   // the runtime value: the category's colour, read by the icons below
   const paint: React.CSSProperties & { "--chip": string } = { "--chip": color };
   return (
@@ -44,7 +45,7 @@ function CategoryIconPicker({
         render={<Button id={id} type="button" variant="outline" className={className} />}
       >
         <span className="flex size-5 items-center justify-center text-(--chip)" style={paint}>
-          {chosen ? <IconChipMask src={chosen} className="size-5" /> : <ProhibitIcon />}
+          {chosen ? <CategoryIcon icon={value} className="size-5" /> : <IoBan />}
         </span>
         {m.category_icon_choose()}
       </PopoverTrigger>
@@ -55,28 +56,27 @@ function CategoryIconPicker({
           spacing={1}
           className="max-h-72 w-full flex-wrap overflow-y-auto p-1"
           style={paint}
-          value={[current]}
+          value={[pressed]}
           // pressing the chosen icon again would empty the group: it stays chosen
           onValueChange={([picked]) => {
-            if (picked !== undefined) onValueChange(picked === NONE ? null : picked);
+            if (picked !== undefined) {
+              onValueChange(picked === NONE ? null : picked);
+            }
           }}
         >
           <ToggleGroupItem value={NONE} aria-label={m.category_icon_none()}>
-            <ProhibitIcon className="size-5" />
+            <IoBan className="size-5" />
           </ToggleGroupItem>
-          {CATEGORY_ICON_IDS.map((icon, index) => {
-            const src = categoryIconAsset(icon);
-            return (
-              <ToggleGroupItem
-                key={icon}
-                value={icon}
-                aria-label={m.category_icon_option({ number: index + 1 })}
-                className="text-(--chip) aria-pressed:text-(--chip)"
-              >
-                {src && <IconChipMask src={src} className="size-5" />}
-              </ToggleGroupItem>
-            );
-          })}
+          {CATEGORY_ICON_IDS.map((icon, index) => (
+            <ToggleGroupItem
+              key={icon}
+              value={icon}
+              aria-label={m.category_icon_option({ number: index + 1 })}
+              className="text-(--chip) aria-pressed:text-(--chip)"
+            >
+              <CategoryIcon icon={icon} className="size-5" />
+            </ToggleGroupItem>
+          ))}
         </ToggleGroup>
       </PopoverContent>
     </Popover>
@@ -114,7 +114,9 @@ function CategoryColorPicker({
       className={cn("flex-wrap", className)}
       value={[current]}
       onValueChange={([picked]) => {
-        if (picked !== undefined) onValueChange(picked === NONE ? null : Number(picked));
+        if (picked !== undefined) {
+          onValueChange(picked === NONE ? null : Number(picked));
+        }
       }}
       {...props}
     >
@@ -123,7 +125,7 @@ function CategoryColorPicker({
         aria-label={m.category_color_auto()}
         title={m.category_color_auto()}
       >
-        <CircleDashedIcon weight="bold" className="size-6" style={{ color: auto }} />
+        <IoColorWand className="size-6" style={{ color: auto }} />
       </ToggleGroupItem>
       {colors.map((rgb, index) => (
         <ToggleGroupItem

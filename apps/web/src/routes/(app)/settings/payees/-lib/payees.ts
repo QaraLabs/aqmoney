@@ -1,4 +1,5 @@
-import { foldPayee, payeeMatch, type MerchantUsage } from "#/lib/merchant-usage.ts";
+import { foldPayee, payeeMatch } from "#/lib/merchant-usage.ts";
+import type { MerchantUsage } from "#/lib/merchant-usage.ts";
 import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 
 // The payees screen lists ZenMoney's payee records (merchants). A transaction with only a typed
@@ -17,11 +18,11 @@ export interface PayeeEntry {
  * duplicates ("Green Market", "GREEN MARKET") sit next to each other.
  */
 export function payeeEntries(
-  merchants: readonly Merchant[],
+  merchants: ReadonlyArray<Merchant>,
   usage: ReadonlyMap<string, MerchantUsage>,
   query: string,
   locale: string,
-): PayeeEntry[] {
+): Array<PayeeEntry> {
   const words = foldPayee(query).split(" ").filter(Boolean);
   return merchants
     .filter((merchant) => payeeMatch(merchant.title, usage.get(merchant.id), words) !== null)

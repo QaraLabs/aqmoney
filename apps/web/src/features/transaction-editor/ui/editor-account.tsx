@@ -1,4 +1,4 @@
-import { CheckIcon, XIcon } from "@phosphor-icons/react";
+import { IoCheckmark, IoClose } from "react-icons/io5";
 import { Fragment, useState } from "react";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
@@ -25,7 +25,8 @@ import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { groupOf, type AccountOption } from "../lib/options.ts";
+import { groupOf } from "../lib/options.ts";
+import type { AccountOption } from "../lib/options.ts";
 import { AccountCurrencies } from "./account-currencies.tsx";
 
 // An account row of the editor: the account's logo or glyph and its name, as the accounts panel
@@ -43,7 +44,7 @@ export function EditorAccount({
 }: {
   id: string;
   label: string;
-  options: readonly AccountOption[];
+  options: ReadonlyArray<AccountOption>;
   value: string;
   onValueChange: (value: string) => void;
   error: string | undefined;
@@ -79,7 +80,7 @@ export function EditorAccount({
             <div className="flex items-center justify-between px-4 py-3">
               <SheetTitle>{label}</SheetTitle>
               <SheetClose render={<Button variant="quiet" size="icon-sm" aria-label={m.close()} />}>
-                <XIcon />
+                <IoClose />
               </SheetClose>
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain px-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -105,7 +106,7 @@ export function EditorAccount({
                     </RowContent>
                     <RowTrailing>
                       {option.account?.archive && m.accounts_archived()}
-                      {option.value === value && <CheckIcon aria-hidden />}
+                      {option.value === value && <IoCheckmark aria-hidden />}
                     </RowTrailing>
                   </Row>
                 </Fragment>
@@ -130,7 +131,9 @@ export function EditorAccount({
             <SelectValue className={value ? "-ml-1.5" : undefined}>
               {(selected: string | null) => {
                 const option = options.find((o) => o.value === selected);
-                if (!option) return m.editor_account_placeholder();
+                if (!option) {
+                  return m.editor_account_placeholder();
+                }
                 return (
                   <>
                     <AccountMark option={option} />
@@ -179,12 +182,17 @@ const GROUP_LABELS = {
   debts: m.accounts_group_debts,
 };
 
+const key = (o: AccountOption) => (o.frequent ? "frequent" : groupOf(o));
+
 /** The group's name where one starts, and only when the list holds more than one group. */
-function heading(options: readonly AccountOption[], i: number) {
-  const key = (o: AccountOption) => (o.frequent ? "frequent" : groupOf(o));
-  const group = key(options[i]!);
-  if (i > 0 && key(options[i - 1]!) === group) return null;
-  if (options.every((o) => key(o) === group)) return null;
+function heading(options: ReadonlyArray<AccountOption>, i: number) {
+  const group = key(options[i]);
+  if (i > 0 && key(options[i - 1]) === group) {
+    return null;
+  }
+  if (options.every((o) => key(o) === group)) {
+    return null;
+  }
   return group === "frequent" ? m.editor_accounts_frequent() : GROUP_LABELS[group]();
 }
 

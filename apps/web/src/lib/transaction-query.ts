@@ -24,7 +24,9 @@ export const fold = (text: string) => text.toLocaleLowerCase().replaceAll("ё", 
 /** Whether a transaction matches the search text; an empty search lets everything through. */
 export function matchesSearch(t: Transaction, query: string, lookups: Lookups): boolean {
   const words = query.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return true;
+  if (words.length === 0) {
+    return true;
+  }
   const category = categoryOf(t, lookups.tagsById);
   const merchant = t.merchant === null ? undefined : lookups.merchantsById.get(t.merchant);
   const text = fold(
@@ -40,11 +42,13 @@ export function matchesSearch(t: Transaction, query: string, lookups: Lookups): 
       .filter(Boolean)
       .join("\n"),
   );
-  const amounts = [t.income, t.outcome]
-    .filter((amount) => amount > 0)
-    .map((amount) => toDecimalString(toUnits(amount)));
+  const amounts = [t.income, t.outcome].flatMap((amount) =>
+    amount > 0 ? [toDecimalString(toUnits(amount))] : [],
+  );
   return joinGroupedNumbers(words).every((word) => {
-    if (text.includes(fold(word))) return true;
+    if (text.includes(fold(word))) {
+      return true;
+    }
     const digits = word.replace(",", ".");
     return NUMBER.test(digits) && amounts.some((a) => a.startsWith(digits));
   });
@@ -55,13 +59,15 @@ const THOUSANDS = /^\d{3}([.,]\d*)?$/;
 
 // a number typed with grouping spaces is one word to the reader: "31 240" is 31240, and a group of
 // three digits after a number belongs to it
-function joinGroupedNumbers(words: readonly string[]): string[] {
-  const out: string[] = [];
+function joinGroupedNumbers(words: ReadonlyArray<string>): Array<string> {
+  const out: Array<string> = [];
   for (const word of words) {
     const last = out.at(-1);
-    if (last !== undefined && /^\d+$/.test(last) && THOUSANDS.test(word))
+    if (last !== undefined && /^\d+$/.test(last) && THOUSANDS.test(word)) {
       out[out.length - 1] = last + word;
-    else out.push(word);
+    } else {
+      out.push(word);
+    }
   }
   return out;
 }

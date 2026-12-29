@@ -11,7 +11,7 @@ const d = demoDiff(new Date(2026, 10, 18));
 const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
 const accounts = (d.account ?? []).filter((a) => a.id !== demoIds.account.service);
 const ledger: Ledger = {
-  user: (d.user ?? [])[0]!,
+  user: (d.user ?? [])[0],
   users: d.user ?? [],
   enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,
@@ -37,10 +37,11 @@ describe("editor draft", () => {
     expect(newValues(ledger, A.debt, today).account).not.toBe(A.debt);
   });
 
-  it("uses the configured open account unless the screen filters a usable account", () => {
-    expect(newValues(ledger, undefined, today, A.usdCard).account).toBe(A.usdCard);
-    expect(newValues(ledger, A.card, today, A.usdCard).account).toBe(A.card);
-    expect(newValues(ledger, undefined, today, A.debt).account).toBe(A.card);
+  it("starts on the first default that can be used, unless the screen filters an account", () => {
+    expect(newValues(ledger, undefined, today, [A.usdCard, A.card]).account).toBe(A.usdCard);
+    expect(newValues(ledger, A.card, today, [A.usdCard]).account).toBe(A.card);
+    expect(newValues(ledger, undefined, today, ["", A.debt, A.wallet]).account).toBe(A.wallet);
+    expect(newValues(ledger, undefined, today, [A.debt]).account).toBe(A.card);
   });
 
   it("evaluates math and builds an expense with its category", () => {
@@ -115,7 +116,7 @@ describe("editor draft", () => {
     expect(result).toMatchObject({
       ok: true,
       draft: {
-        outcome: money(27750, demoIds.instrument.KZT),
+        outcome: money(27_750, demoIds.instrument.KZT),
         income: money(61.4, demoIds.instrument.USDT),
       },
     });
@@ -126,10 +127,12 @@ describe("editor draft", () => {
     const base = { ...newValues(ledger, A.card, today), amount: "100", currency: usd };
     expect(toDraft(base, ledger)).toMatchObject({ field: "charged", problem: "charged-missing" });
     const result = toDraft({ ...base, charged: "51 200" }, ledger);
-    if (!result.ok) throw new Error(result.problem);
+    if (!result.ok) {
+      throw new Error(result.problem);
+    }
     const saved = transactionFrom(result.draft, undefined, ledger.user.id);
     expect(saved).toMatchObject({
-      outcome: 51200,
+      outcome: 51_200,
       outcomeInstrument: demoIds.instrument.KZT,
       opOutcome: 100,
       opOutcomeInstrument: demoIds.instrument.USD,
@@ -142,7 +145,7 @@ describe("editor draft", () => {
     });
     // the account moves by what it was charged
     expect(balanceAfter(card, { ...base, charged: "51 200" }, undefined, ledger)).toEqual(
-      money(card.balance - 51200, card.instrument),
+      money(card.balance - 51_200, card.instrument),
     );
   });
 
@@ -170,7 +173,9 @@ describe("editor draft", () => {
       problem: "person-missing",
     });
     const result = toDraft({ ...base, payee: "payee:Sam" }, ledger);
-    if (!result.ok) throw new Error(result.problem);
+    if (!result.ok) {
+      throw new Error(result.problem);
+    }
     const row = transactionFrom(result.draft, undefined, ledger.user.id);
     expect(row).toMatchObject({
       outcomeAccount: A.usdCard,
@@ -198,7 +203,9 @@ describe("editor draft", () => {
     const values = valuesOf(original, ledger, "en");
     expect(values.kind).toBe("expense");
     const result = toDraft({ ...values, amount: `${values.amount}+100` }, ledger);
-    if (!result.ok) throw new Error(result.problem);
+    if (!result.ok) {
+      throw new Error(result.problem);
+    }
     const saved = transactionFrom(result.draft, original, ledger.user.id);
     expect(saved.id).toBe(original.id);
     expect(saved.outcomeBankID).toBe("op-1002");
@@ -239,7 +246,7 @@ describe("editor draft", () => {
       received: "61.40",
     };
     expect(balanceAfter(card, values, undefined, ledger)).toEqual(
-      money(card.balance - 27750, card.instrument),
+      money(card.balance - 27_750, card.instrument),
     );
     expect(balanceAfter(usdt, values, undefined, ledger)).toEqual(
       money(usdt.balance + 61.4, usdt.instrument),

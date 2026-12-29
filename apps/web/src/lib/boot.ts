@@ -29,11 +29,20 @@ const pickScreen = `var screen = "connect";
 
 /**
  * Runs as an inline script in the document head, before the first paint. It sets `data-boot` on
- * <html>, which the boot skeleton's classes and the route preloads of the built shell read.
+ * <html>, which the boot skeleton's classes and the route preloads of the built shell read, and
+ * what the skeleton must match: `data-boot-page`, the URL's page, `data-boot-folded` when the
+ * sidebar was left folded, and `data-boot-alone` when it has no accounts on this page
+ * (`panelCollapsed` and `panelEverywhere` in `device-preferences.ts` own those choices).
  */
 export const bootScript = `(function () {
   ${pickScreen}
-  document.documentElement.dataset.boot = screen;
+  var root = document.documentElement.dataset;
+  root.boot = screen;
+  root.bootPage = location.pathname.split("/")[1];
+  try {
+    if (localStorage.getItem("qaramoney-panel-collapsed") === "true") root.bootFolded = "";
+    if (localStorage.getItem("qaramoney-panel-everywhere") === "false" && !/^(overview|transactions)$/.test(root.bootPage)) root.bootAlone = "";
+  } catch (e) {}
 })();`;
 
 /**

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { demoDiff } from "./fixture";
-import { createReplica, type Snapshot } from "./replica";
+import { createReplica } from "./replica";
+import type { Snapshot } from "./replica";
 import { fixtureSource } from "./source";
 import { LocalData, memoryStorage, SignedOutError } from "./storage";
 
@@ -13,6 +14,9 @@ const snapshot: Snapshot = {
 const never = (): never => {
   throw new Error("fixture row");
 };
+
+const comments = async (data: LocalData) =>
+  (await data.loadCache())?.outbox?.map((payload) => payload.transaction?.[0]?.comment);
 
 describe("local data", () => {
   it("stores the token and opens it again", async () => {
@@ -106,7 +110,9 @@ describe("local data", () => {
     );
     await replica.sync();
     const t = d.transaction?.[0];
-    if (!t) throw new Error("fixture has transactions");
+    if (!t) {
+      throw new Error("fixture has transactions");
+    }
     await replica.save({ transaction: [{ ...t, comment: "offline" }] });
     await vi.waitFor(async () => expect((await data.loadCache())?.outbox).toHaveLength(1));
     expect((await data.loadCache())?.outbox?.[0]?.transaction?.[0]?.comment).toBe("offline");
@@ -118,8 +124,6 @@ describe("local data", () => {
     const b = (await LocalData.open(storage))?.data ?? never();
     const t = d.transaction?.[0] ?? never();
     const save = (comment: string) => ({ transaction: [{ ...t, comment }] });
-    const comments = async (data: LocalData) =>
-      (await data.loadCache())?.outbox?.map((payload) => payload.transaction?.[0]?.comment);
     const [first, second] = [save("tab A"), save("tab B")];
     const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000_000_000);
     await a.writeCache({ cursor: 5, collections: {}, outbox: [first] });

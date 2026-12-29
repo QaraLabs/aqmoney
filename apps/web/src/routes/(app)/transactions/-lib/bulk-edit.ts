@@ -11,14 +11,20 @@ export interface BulkChange {
 }
 
 /** The rows that change, ready to save; income and expenses only. */
-export function bulkEdit(rows: readonly Transaction[], change: BulkChange): Transaction[] {
-  return rows
-    .filter((t) => t.incomeAccount !== null && t.incomeAccount === t.outcomeAccount)
-    .map((t) => ({
-      ...t,
-      ...(change.category === undefined ? {} : { tag: [change.category] }),
-      ...(change.merchant === undefined
-        ? {}
-        : { merchant: change.merchant.id, payee: change.merchant.title }),
-    }));
+export function bulkEdit(rows: ReadonlyArray<Transaction>, change: BulkChange): Array<Transaction> {
+  const { category, merchant } = change;
+  return rows.flatMap((t) => {
+    if (t.incomeAccount === null || t.incomeAccount !== t.outcomeAccount) {
+      return [];
+    }
+    const edited = { ...t };
+    if (category !== undefined) {
+      edited.tag = [category];
+    }
+    if (merchant !== undefined) {
+      edited.merchant = merchant.id;
+      edited.payee = merchant.title;
+    }
+    return edited;
+  });
 }

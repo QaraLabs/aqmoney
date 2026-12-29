@@ -38,7 +38,9 @@ describe("split", () => {
       ],
       context,
     );
-    if (!result.ok) throw new Error(result.problem);
+    if (!result.ok) {
+      throw new Error(result.problem);
+    }
     const [kept, soap, rest] = result.rows;
     expect(kept).toMatchObject({
       id: "orig",
@@ -73,7 +75,9 @@ describe("split", () => {
       ],
       context,
     );
-    if (!result.ok) throw new Error(result.problem);
+    if (!result.ok) {
+      throw new Error(result.problem);
+    }
     expect(result.rows).toHaveLength(3);
     const [kept, cats, drinks] = result.rows;
     expect(kept).toMatchObject({

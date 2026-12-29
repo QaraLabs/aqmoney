@@ -1,4 +1,4 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
 import { useMutation } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
@@ -36,7 +36,8 @@ import {
   useSyncServer,
 } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
-import { SETTING_GROUPS, type SettingGroup } from "#/shared/settings-sync/settings.ts";
+import { SETTING_GROUPS } from "#/shared/settings-sync/settings.ts";
+import type { SettingGroup } from "#/shared/settings-sync/settings.ts";
 
 // Settings: what follows the reader to their other devices, and what of it. An AqMoney account syncs with its own
 // server; a ZenMoney session first signs in to one, on the server's own page.
@@ -77,7 +78,7 @@ function Choices({ server }: { server: string }) {
       <p className="text-muted-foreground">{m.setup_connected({ server: new URL(server).host })}</p>
       {saved.isError && (
         <Alert variant="destructive" role="alert">
-          <WarningIcon />
+          <IoWarning />
           <AlertDescription>{m.setup_failed()}</AlertDescription>
         </Alert>
       )}
@@ -151,8 +152,12 @@ function Connect() {
   const invalid = address.trim() !== "" && !server;
   const go = useMutation({
     mutationFn: async (page: "login" | "create") => {
-      if (server && !(await serverAnswers(server))) throw new Error("unreachable");
-      if (server) ownServer.set(server);
+      if (server && !(await serverAnswers(server))) {
+        throw new Error("unreachable");
+      }
+      if (server) {
+        ownServer.set(server);
+      }
       await goToServer({ page, server, purpose: "sync" });
     },
   });
@@ -180,7 +185,7 @@ function Connect() {
       </Field>
       {go.error && (
         <Alert variant="destructive" role="alert">
-          <WarningIcon />
+          <IoWarning />
           <AlertDescription>
             {m.connect_server_unreachable({ origin: location.origin })}
           </AlertDescription>

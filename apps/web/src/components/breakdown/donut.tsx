@@ -6,7 +6,8 @@ import { useMemo } from "react";
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { fromUnits } from "#/lib/money.ts";
 
-import { litBy, type BreakdownItem, type BreakdownSlice, type FocusLink } from "./items.ts";
+import { litBy } from "./items.ts";
+import type { BreakdownItem, BreakdownSlice, FocusLink } from "./items.ts";
 
 // The donut (DESIGN.md, Charts): categories on the inner ring; the outer ring only over a category
 // that has subcategories, split into them in stepped tints of its colour inside its angle. A
@@ -19,7 +20,7 @@ const dimUnlit = [
   {
     when: (ctx: {
       datum: BreakdownSlice;
-      focus: { group: readonly { datum: BreakdownSlice }[] };
+      focus: { group: ReadonlyArray<{ datum: BreakdownSlice }> };
     }) => !ctx.focus.group.some((p) => litBy(p.datum, ctx.datum)),
     style: { opacity: 0.3 },
   },
@@ -29,12 +30,12 @@ export function Donut({
   items,
   label,
   onActiveChange,
-  link,
+  onLink,
 }: {
-  items: readonly BreakdownItem[];
+  items: ReadonlyArray<BreakdownItem>;
   label: string;
   onActiveChange: (key: string | null) => void;
-  link: FocusLink;
+  onLink: (focus: FocusLink) => void;
 }) {
   const definition = useMemo(() => {
     const amount = (s: BreakdownSlice) => fromUnits(s.total.units);
@@ -93,11 +94,12 @@ export function Donut({
         aspectRatio={1}
         ariaLabel={label}
         onRender={({ scene, interaction }) => {
-          link.current = (key) =>
+          onLink((key) =>
             interaction.setControlledFocus(
               key === null ? null : (scene.points.find((p) => p.datum.key === key) ?? null),
               { source: "programmatic" },
-            );
+            ),
+          );
         }}
         onFocusChange={(point) => onActiveChange(point?.datum.key ?? null)}
       />

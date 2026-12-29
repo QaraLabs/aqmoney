@@ -1,6 +1,6 @@
 import { useForm } from "@tanstack/react-form";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
 
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 
@@ -138,7 +138,7 @@ function ZenMoneySignIn() {
           </form.Field>
           {connect.error && (
             <Alert variant="destructive" role="alert">
-              <WarningIcon />
+              <IoWarning />
               <AlertTitle>{m.connect_failed()}</AlertTitle>
               <AlertDescription>{sessionErrorMessage(connect.error)}</AlertDescription>
             </Alert>

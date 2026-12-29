@@ -3,7 +3,13 @@ import { describe, expect, it } from "vite-plus/test";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import { buildMerchant } from "#/shared/api/zenmoney/merchants.ts";
 
-import { foldPayee, merchantUsage, payeeMatch, websiteDomain } from "./merchant-usage.ts";
+import {
+  foldPayee,
+  merchantUsage,
+  payeeMatch,
+  payeeWebsites,
+  websiteDomain,
+} from "./merchant-usage.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const transactions = d.transaction ?? [];
@@ -53,9 +59,20 @@ describe("merchantUsage", () => {
   });
 });
 
+describe("payeeWebsites", () => {
+  const website = payeeWebsites(merchants, transactions, accountsById);
+
+  it("finds a payee's website by its name, from its wording or the name itself", () => {
+    expect(website("Wolt")).toBe("wolt.com");
+    expect(website("APPLE.COM/BILL")).toBe("apple.com");
+    expect(website("Arman")).toBeNull();
+  });
+});
+
+const words = (query: string) => foldPayee(query).split(" ");
+
 describe("payeeMatch", () => {
   const usage = merchantUsage(merchants, transactions, accountsById).get(M.magnum);
-  const words = (query: string) => foldPayee(query).split(" ");
 
   it("ranks the name over the bank's wording", () => {
     expect(payeeMatch("Magnum", usage, words("magn"))).toBe(0);

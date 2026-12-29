@@ -130,7 +130,9 @@ const poll = (
     const job = yield* HttpClientResponse.schemaBodyJson(JobView)(
       yield* call("GET", `/v1/banks/jobs/${id}`),
     );
-    if (states.includes(job.state)) return job;
+    if (states.includes(job.state)) {
+      return job;
+    }
     yield* Effect.sleep("50 millis");
     return yield* poll(id, states);
   });
@@ -142,6 +144,12 @@ const uploading = (lines: string) => ({
   ask: () => Effect.succeed(JSON.stringify([Buffer.from(lines).toString("base64")])),
   alert: () => Effect.void,
 });
+
+const refusal = (response: HttpClientResponse.HttpClientResponse) =>
+  Effect.map(HttpClientResponse.schemaBodyJson(Refusal)(response), ({ error }) => [
+    response.status,
+    error,
+  ]);
 
 // Real processes and real time: no test clock.
 it.layer(layerServer, { excludeTestServices: true })("bank sync", (it) => {
@@ -288,7 +296,9 @@ it.layer(layerServer, { excludeTestServices: true })("bank sync", (it) => {
             transaction: Schema.Array(Entities.Transaction),
           }),
         );
-        if (card === undefined || taxi === undefined) return assert.fail("nothing was imported");
+        if (card === undefined || taxi === undefined) {
+          return assert.fail("nothing was imported");
+        }
         yield* sync.push(
           probeUser,
           yield* encode({
@@ -478,7 +488,9 @@ it.layer(layerServer, { excludeTestServices: true })("bank sync", (it) => {
           Schema.Struct({ transaction: Schema.Array(Entities.Transaction) }),
         );
         const cafe = (yield* transactionsOf).find((t) => t.outcomeBankID === "op2");
-        if (cafe === undefined) return assert.fail("no cafe from the tests above");
+        if (cafe === undefined) {
+          return assert.fail("no cafe from the tests above");
+        }
         const rewrite = (change: Partial<Entities.Transaction>) =>
           Effect.flatMap(
             encode({ transaction: [{ ...cafe, ...change, changed: cafe.changed + 10 }] }),
@@ -566,11 +578,6 @@ it.layer(layerServer, { excludeTestServices: true })("bank sync", (it) => {
 
   it.effect("answers what is wrong with a request by a code", () =>
     Effect.gen(function* () {
-      const refusal = (response: HttpClientResponse.HttpClientResponse) =>
-        Effect.map(HttpClientResponse.schemaBodyJson(Refusal)(response), ({ error }) => [
-          response.status,
-          error,
-        ]);
       const anonymous = yield* HttpClient.get("/v1/banks/connections");
       assert.deepStrictEqual(yield* refusal(anonymous), [401, "unauthorized"]);
       const cases: ReadonlyArray<readonly [unknown, number, string]> = [
@@ -604,14 +611,14 @@ it.layer(layerServer, { excludeTestServices: true })("bank sync", (it) => {
   );
 });
 
-describe("bank connections without a usable key", () => {
-  const layerConnections = (key: string | null) =>
-    Connections.layer.pipe(
-      Layer.provide(Database.layer),
-      Layer.provide(layerConfig("http://localhost", key)),
-      Layer.provide(NodeServices.layer),
-    );
+const layerConnections = (key: string | null) =>
+  Connections.layer.pipe(
+    Layer.provide(Database.layer),
+    Layer.provide(layerConfig("http://localhost", key)),
+    Layer.provide(NodeServices.layer),
+  );
 
+describe("bank connections without a usable key", () => {
   it.effect("stores nothing when the server has no key", () =>
     Effect.gen(function* () {
       const connections = yield* Connections.Connections;

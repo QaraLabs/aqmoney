@@ -19,9 +19,10 @@ export function breakdown({ pushed, pulled, skipped }: ZenMoneySyncReport) {
     [m.zsync_kind_planned(), (c: SyncCounts) => c.reminder + c.reminderMarker],
     [m.zsync_kind_deletion(), (c: SyncCounts) => c.deletion],
   ] as const;
-  const rows: BreakdownRow[] = kinds
-    .map(([label, pick]) => ({ label, toZenMoney: pick(pushed), fromZenMoney: pick(pulled) }))
-    .filter((row) => row.toZenMoney + row.fromZenMoney > 0);
+  const rows = kinds.flatMap(([label, pick]): BreakdownRow | [] => {
+    const row = { label, toZenMoney: pick(pushed), fromZenMoney: pick(pulled) };
+    return row.toZenMoney + row.fromZenMoney > 0 ? row : [];
+  });
   const sent = total(pushed);
   const received = total(pulled);
   return { rows, sent, received, skipped, inStep: sent + received === 0 };

@@ -1,4 +1,4 @@
-import { PlusIcon } from "@phosphor-icons/react";
+import { IoAdd } from "react-icons/io5";
 
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { Button } from "#/components/ui/button.tsx";
@@ -23,7 +23,7 @@ export function NewTransactionButton() {
           />
         }
       >
-        <PlusIcon data-icon="inline-start" />
+        <IoAdd data-icon="inline-start" />
         {m.new_short()}
       </TooltipTrigger>
       <TooltipContent>

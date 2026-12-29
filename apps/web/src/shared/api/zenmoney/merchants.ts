@@ -2,7 +2,8 @@
 import { useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
-import { referrersOf, rewriteReferences, type Referrers } from "./references";
+import { referrersOf, rewriteReferences } from "./references";
+import type { Referrers } from "./references";
 import { deletionRow } from "./replica";
 import type { DiffPayload, Merchant } from "./schema";
 import { liveResult, toRows, useCollections, useReplica } from "./session";
@@ -21,7 +22,7 @@ export function useMerchants() {
 export function useSaveMerchant() {
   const replica = useReplica();
   return useMutation({
-    mutationFn: (rows: Merchant | readonly Merchant[]) =>
+    mutationFn: (rows: Merchant | ReadonlyArray<Merchant>) =>
       replica().save({ merchant: toRows(rows) }),
   });
 }
@@ -73,7 +74,9 @@ export function planMerchantMerge(
   target: Merchant,
   referrers: Referrers,
 ): DiffPayload {
-  if (source.id === target.id) throw new Error(`Payee ${source.id} cannot be merged into itself`);
+  if (source.id === target.id) {
+    throw new Error(`Payee ${source.id} cannot be merged into itself`);
+  }
   return {
     ...rewriteReferences(referrers, (row) =>
       row.merchant === source.id

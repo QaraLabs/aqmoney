@@ -11,7 +11,9 @@ import {
 
 function setBuildMeta(build: string | null) {
   document.head.querySelector('meta[name="app-build"]')?.remove();
-  if (build === null) return;
+  if (build === null) {
+    return;
+  }
   const meta = document.createElement("meta");
   meta.name = "app-build";
   meta.content = build;
@@ -20,11 +22,11 @@ function setBuildMeta(build: string | null) {
 
 function fakeWorker(version: string | null, state: ServiceWorkerState = "activated") {
   const listeners = new Map<string, Set<EventListener>>();
-  const messages: unknown[] = [];
+  const messages: Array<unknown> = [];
   const worker = {
     state,
     messages,
-    postMessage(data: unknown, transfer?: Transferable[]) {
+    postMessage(data: unknown, transfer?: Array<Transferable>) {
       messages.push(data);
       if (data === "get-version") {
         const port = transfer?.[0];

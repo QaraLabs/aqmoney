@@ -6,7 +6,6 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import {
-  type Call,
   debt,
   layerServer,
   post,
@@ -16,6 +15,7 @@ import {
   webOrigin,
   zenmoneyAccount,
 } from "./testing.ts";
+import type { Call } from "./testing.ts";
 
 const path = "/v1/import/zenmoney";
 
@@ -48,7 +48,7 @@ const FullSync = Schema.Struct({
 const fullSync = <A, I>(token: string, schema: Schema.Codec<A, I>) =>
   HttpClientRequest.post("/v8/diff/").pipe(
     HttpClientRequest.bearerToken(token),
-    HttpClientRequest.bodyJsonUnsafe({ currentClientTimestamp: 1800000000, serverTimestamp: 0 }),
+    HttpClientRequest.bodyJsonUnsafe({ currentClientTimestamp: 1_800_000_000, serverTimestamp: 0 }),
     HttpClient.execute,
     Effect.flatMap(HttpClientResponse.schemaBodyJson(schema)),
   );
@@ -78,7 +78,7 @@ it.effect("imports an account: instrument ids are ours, the starter data is repl
       [{ url: "https://api.zenmoney.ru/v8/diff/", authorization: "Bearer zenmoney-secret" }],
     );
     assert.deepStrictEqual(JSON.parse(calls[0]?.body ?? ""), {
-      currentClientTimestamp: 1800000000,
+      currentClientTimestamp: 1_800_000_000,
       serverTimestamp: 0,
     });
 

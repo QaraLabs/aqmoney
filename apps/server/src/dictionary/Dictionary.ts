@@ -102,7 +102,9 @@ const make = Effect.gen(function* () {
       const existing = stored.get(currency.code);
       const id = existing?.id ?? currency.num;
       const rate = currency.code === "RUB" ? 1 : known.get(id);
-      if (rate === undefined || !(rate > 0) || existing?.rate === rate) continue;
+      if (rate === undefined || !(rate > 0) || existing?.rate === rate) {
+        continue;
+      }
       const instrument = yield* encodeInstrument({
         id,
         title: existing?.title ?? currency.name,
@@ -150,7 +152,9 @@ const make = Effect.gen(function* () {
     seedIfEmpty: documents.transaction(
       Effect.gen(function* () {
         const rows = yield* documents.count(Documents.shared, ["instrument", "country", "company"]);
-        if (rows > 0) return false;
+        if (rows > 0) {
+          return false;
+        }
         yield* seed;
         return true;
       }),
@@ -216,6 +220,8 @@ export const layer = Layer.effect(Dictionary, make);
 export const layerSeed = Layer.effectDiscard(
   Effect.gen(function* () {
     const dictionary = yield* Dictionary;
-    if (yield* dictionary.seedIfEmpty) yield* Effect.logInfo("Dictionary seeded");
+    if (yield* dictionary.seedIfEmpty) {
+      yield* Effect.logInfo("Dictionary seeded");
+    }
   }),
 );

@@ -17,9 +17,15 @@ const isAssetPath = (pathname) => pathname.startsWith("/assets/") || /\.[a-z0-9]
 // Ensures a non-HTML asset (JS, CSS, font, icon, manifest) is never stored or served as HTML,
 // which can happen if a fallback page was cached under an asset URL.
 function isValidResponse(pathname, response) {
-  if (!response.ok) return false;
-  if (pathname === SHELL) return !response.redirected && isHtml(response);
-  if (isAssetPath(pathname)) return !isHtml(response);
+  if (!response.ok) {
+    return false;
+  }
+  if (pathname === SHELL) {
+    return !response.redirected && isHtml(response);
+  }
+  if (isAssetPath(pathname)) {
+    return !isHtml(response);
+  }
   return true;
 }
 
@@ -62,7 +68,9 @@ self.addEventListener("fetch", (event) => {
   }
   if (request.mode === "navigate") {
     // Any app page is the one prerendered shell. A path with an extension is a file, not a page.
-    if (!/\.[a-z0-9]+$/i.test(url.pathname)) event.respondWith(fromNetworkFirst(SHELL));
+    if (!/\.[a-z0-9]+$/i.test(url.pathname)) {
+      event.respondWith(fromNetworkFirst(SHELL));
+    }
     return;
   }
   event.respondWith(fromCache(request, request, url.pathname.startsWith("/assets/")));
@@ -97,7 +105,9 @@ async function precacheAll() {
 async function fromNetworkFirst(shell) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(shell);
-  if (cached && !self.navigator.onLine) return cached;
+  if (cached && !self.navigator.onLine) {
+    return cached;
+  }
   const controller = cached ? new AbortController() : undefined;
   const timer = controller
     ? setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS)
@@ -107,15 +117,21 @@ async function fromNetworkFirst(shell) {
       signal: controller?.signal,
     });
     if (isValidResponse(shell, response)) {
-      if (!cached) void cache.put(shell, response.clone());
+      if (!cached) {
+        void cache.put(shell, response.clone());
+      }
       return response;
     }
   } catch {
     // Offline, aborted, or network error: fall back to the cached shell below.
   } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
   }
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   return fetch(new Request(shell, { cache: "no-cache" }));
 }
 
@@ -127,13 +143,17 @@ async function fromCache(key, request, keep = true) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(key);
   if (hit) {
-    if (isValidResponse(pathname, hit)) return hit;
+    if (isValidResponse(pathname, hit)) {
+      return hit;
+    }
     await cache.delete(key);
   }
   let response = await fetch(request);
   if (isAssetPath(pathname) && response.ok && isHtml(response)) {
     response = await fetch(new Request(request, { cache: "reload" }));
   }
-  if (keep && isValidResponse(pathname, response)) void cache.put(key, response.clone());
+  if (keep && isValidResponse(pathname, response)) {
+    void cache.put(key, response.clone());
+  }
   return response;
 }

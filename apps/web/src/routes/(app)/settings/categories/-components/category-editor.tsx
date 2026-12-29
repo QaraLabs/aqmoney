@@ -1,4 +1,4 @@
-import { ArrowsMergeIcon, TrashIcon } from "@phosphor-icons/react";
+import { IoGitMerge, IoTrash } from "react-icons/io5";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
@@ -13,6 +13,7 @@ import {
   EditorSheetFooter,
   EditorSheetHeader,
 } from "#/components/editor-sheet.tsx";
+import { Gone } from "#/components/gone.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import {
@@ -60,8 +61,8 @@ import {
   useDeleteTag,
   useMergeTag,
   useSaveTag,
-  type Tag,
 } from "#/shared/api/zenmoney/tags.ts";
+import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Referrers } from "#/shared/api/zenmoney/references.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import { CategoryCombobox } from "#/features/transaction-editor/index.ts";
@@ -80,28 +81,28 @@ export function CategoryEditor({ ledger }: { ledger: Ledger }) {
   useEffect(() => {
     closing.current = false;
   }, [open]);
-  if (!open) return null;
+  if (!open) {
+    return null;
+  }
 
   const close = () => {
-    if (closing.current) return;
+    if (closing.current) {
+      return;
+    }
     closing.current = true;
     void navigate({ search: (prev) => ({ ...prev, open: undefined }) });
   };
   const tag = open === "new" ? undefined : ledger.tagsById.get(open);
   // an old link, or a category deleted on another device: the list is what the reader sees next
-  if (open !== "new" && !tag) return <Gone onClose={close} />;
+  if (open !== "new" && !tag) {
+    return <Gone onClose={close} />;
+  }
   return (
     <EditorSheet onClose={close}>
       {/* a new key per opened category starts the form afresh */}
       <CategoryForm key={open} ledger={ledger} tag={tag} onClose={close} />
     </EditorSheet>
   );
-}
-
-function Gone({ onClose }: { onClose: () => void }) {
-  // once, when it is found missing; the close handler is a new function on every render
-  useEffect(() => onClose(), []);
-  return null;
 }
 
 interface Values {
@@ -126,6 +127,24 @@ const switchLabel: Record<SwitchName, () => string> = {
   budgetIncome: m.category_budget_income,
 };
 
+/** An on/off setting: its label, and the switch at the row's end. */
+function SwitchRow({
+  name,
+  checked,
+  onCheckedChange,
+}: {
+  name: SwitchName;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <Field orientation="horizontal" className="justify-between">
+      <FieldLabel htmlFor={`category-${name}`}>{switchLabel[name]()}</FieldLabel>
+      <Switch id={`category-${name}`} checked={checked} onCheckedChange={onCheckedChange} />
+    </Field>
+  );
+}
+
 function CategoryForm({
   ledger,
   tag,
@@ -139,11 +158,8 @@ function CategoryForm({
   const caps = useShortcutCaps();
   const save = useSaveTag();
   // a new category starts as ZenMoney's own do: an expense category, counted in the budget
-  const base = useMemo(
-    () => tag ?? buildTag({ title: "" }, { user: ledger.user.id }),
-    // the form is keyed by what it opened; later data changes must not reset it
-    [],
-  );
+  // the form is keyed by what it opened; later data changes must not reset it
+  const [base] = useState(() => tag ?? buildTag({ title: "" }, { user: ledger.user.id }));
   const hasChildren = childrenOf(base, ledger.tags).length > 0;
 
   const defaultValues: Values = {
@@ -202,23 +218,6 @@ function CategoryForm({
   };
   const autoColor = categoryColor({ ...preview, color: null }, ledger.tagsById);
 
-  // each on/off setting: its label, and the switch at the row's end
-  const switches = (names: readonly SwitchName[]) =>
-    names.map((name) => (
-      <form.Field key={name} name={name}>
-        {(field) => (
-          <Field orientation="horizontal" className="justify-between">
-            <FieldLabel htmlFor={`category-${name}`}>{switchLabel[name]()}</FieldLabel>
-            <Switch
-              id={`category-${name}`}
-              checked={field.state.value}
-              onCheckedChange={(checked) => field.handleChange(checked)}
-            />
-          </Field>
-        )}
-      </form.Field>
-    ));
-
   const parents = useMemo(
     () =>
       ledger.tags
@@ -226,7 +225,7 @@ function CategoryForm({
           (t) => t.parent === null && t.id !== base.id && (!t.archive || t.id === base.parent),
         )
         .sort((a, b) => a.title.localeCompare(b.title, locale)),
-    [ledger.tags, base.id, locale],
+    [ledger.tags, base.id, base.parent, locale],
   );
 
   return (
@@ -349,14 +348,34 @@ function CategoryForm({
             <FieldLegend variant="label" className="mb-2">
               {m.category_offer()}
             </FieldLegend>
-            {switches(["showOutcome", "showIncome"])}
+            {(["showOutcome", "showIncome"] as const).map((name) => (
+              <form.Field key={name} name={name}>
+                {(field) => (
+                  <SwitchRow
+                    name={name}
+                    checked={field.state.value}
+                    onCheckedChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
+            ))}
           </FieldSet>
 
           <FieldSet className="gap-3">
             <FieldLegend variant="label" className="mb-2">
               {m.category_budget()}
             </FieldLegend>
-            {switches(["budgetOutcome", "budgetIncome"])}
+            {(["budgetOutcome", "budgetIncome"] as const).map((name) => (
+              <form.Field key={name} name={name}>
+                {(field) => (
+                  <SwitchRow
+                    name={name}
+                    checked={field.state.value}
+                    onCheckedChange={field.handleChange}
+                  />
+                )}
+              </form.Field>
+            ))}
           </FieldSet>
 
           {/* rarer than a save and not undone by one, so out of the footer's reach */}
@@ -394,7 +413,7 @@ function DeleteCategory({ tag, ledger, onDone }: { tag: Tag; ledger: Ledger; onD
   return (
     <AlertDialog>
       <AlertDialogTrigger render={<Button type="button" variant="destructive" />}>
-        <TrashIcon data-icon="inline-start" />
+        <IoTrash data-icon="inline-start" />
         {m.editor_delete()}
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -442,12 +461,14 @@ function MergeCategory({ tag, ledger, onDone }: { tag: Tag; ledger: Ledger; onDo
   );
   const target = ledger.tagsById.get(targetId);
   const hasChildren = childrenOf(tag, ledger.tags).length > 0;
-  if (!ledger.tags.some(offered)) return null;
+  if (!ledger.tags.some(offered)) {
+    return null;
+  }
 
   return (
     <AlertDialog onOpenChange={(open) => !open && setTargetId("")}>
       <AlertDialogTrigger render={<Button type="button" variant="outline" className="w-fit" />}>
-        <ArrowsMergeIcon data-icon="inline-start" />
+        <IoGitMerge data-icon="inline-start" />
         {m.merge_into()}
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -474,7 +495,9 @@ function MergeCategory({ tag, ledger, onDone }: { tag: Tag; ledger: Ledger; onDo
           <AlertDialogAction
             disabled={!target}
             onClick={() => {
-              if (!target) return;
+              if (!target) {
+                return;
+              }
               onDone();
               merge.mutate(
                 { source: tag, target },

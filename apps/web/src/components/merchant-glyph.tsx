@@ -1,4 +1,4 @@
-import { StorefrontIcon, UserIcon } from "@phosphor-icons/react";
+import { IoPerson, IoStorefront } from "react-icons/io5";
 import { cn } from "cn";
 import { useState } from "react";
 
@@ -55,8 +55,11 @@ function MerchantLogo({
           )}
           onLoad={(event) => {
             // for a site it has no icon for, Google answers with a 16px globe whatever size is asked
-            if (event.currentTarget.naturalWidth <= 16) fail(wanted);
-            else setLoaded(wanted);
+            if (event.currentTarget.naturalWidth <= 16) {
+              fail(wanted);
+            } else {
+              setLoaded(wanted);
+            }
           }}
           onError={() => fail(wanted)}
         />
@@ -77,7 +80,7 @@ function MerchantGlyph({
   person?: boolean;
   className?: string;
 }) {
-  const Glyph = person ? UserIcon : StorefrontIcon;
+  const Glyph = person ? IoPerson : IoStorefront;
   return (
     <span
       data-slot="merchant-glyph"

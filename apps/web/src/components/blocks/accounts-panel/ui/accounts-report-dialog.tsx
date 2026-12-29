@@ -11,7 +11,8 @@ import { localeAtom } from "#/lib/locale.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import type { Debts } from "../lib/panel.ts";
-import { accountsReport, type BalanceSlice } from "../lib/report.ts";
+import { accountsReport } from "../lib/report.ts";
+import type { BalanceSlice } from "../lib/report.ts";
 
 // Structure of the ledger's accounts and debts (on balance accounts, on all accounts, person
 // debts, and positive holdings distributed by currency). Respects hidden balance groups.

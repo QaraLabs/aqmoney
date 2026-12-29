@@ -7,8 +7,10 @@ interface ImportMetaEnv {
 // The worker's bindings (worker.config.ts), for server code. Declared by hand: the Workers
 // runtime's own types would clash with the DOM types the app needs.
 declare module "cloudflare:workers" {
+  import type { RateLimit } from "#/routes/api/receipt/-lib/relay.server";
+
   export const env: {
     readonly ASSETS?: { fetch(request: Request | string | URL): Promise<Response> };
-    readonly RECEIPT_LIMIT: import("#/routes/api/receipt/-lib/relay.server").RateLimit;
+    readonly RECEIPT_LIMIT: RateLimit;
   };
 }

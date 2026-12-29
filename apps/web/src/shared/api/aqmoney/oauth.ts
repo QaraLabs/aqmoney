@@ -145,9 +145,13 @@ async function grant(
   if (response.status === 400 || response.status === 401) {
     throw new OAuthError(tokenErrorSchema.safeParse(body).data?.error ?? "invalid_grant");
   }
-  if (!response.ok) throw new ZenMoneyError(response.status, body);
+  if (!response.ok) {
+    throw new ZenMoneyError(response.status, body);
+  }
   const parsed = tokenResponseSchema.safeParse(body);
-  if (!parsed.success) throw new OAuthError("invalid_response");
+  if (!parsed.success) {
+    throw new OAuthError("invalid_response");
+  }
   return {
     accessToken: parsed.data.access_token,
     refreshToken: parsed.data.refresh_token,
@@ -174,12 +178,20 @@ export async function finishSignIn(
   } catch {
     pending = undefined;
   }
-  if (!pending || params.get("state") !== pending.state) throw new OAuthError("state_mismatch");
-  if (params.get("iss") !== pending.server) throw new OAuthError("issuer_mismatch");
+  if (!pending || params.get("state") !== pending.state) {
+    throw new OAuthError("state_mismatch");
+  }
+  if (params.get("iss") !== pending.server) {
+    throw new OAuthError("issuer_mismatch");
+  }
   const error = params.get("error");
-  if (error) throw new OAuthError(error);
+  if (error) {
+    throw new OAuthError(error);
+  }
   const code = params.get("code");
-  if (!code) throw new OAuthError("invalid_request");
+  if (!code) {
+    throw new OAuthError("invalid_request");
+  }
   const tokens = await grant(
     pending.server,
     {
@@ -219,7 +231,9 @@ export function revokeSignIn(
 
 /** Runs `job` while no other tab of this site runs one under the same name (Web Locks), else just runs it. */
 function withLock<T>(job: () => Promise<T>): Promise<T> {
-  if (typeof navigator === "undefined" || !("locks" in navigator)) return job();
+  if (typeof navigator === "undefined" || !("locks" in navigator)) {
+    return job();
+  }
   return navigator.locks.request("aqmoney-token-refresh", job);
 }
 
@@ -248,7 +262,9 @@ export function authorizedFetch(
   const refresh = (stale: Tokens): Promise<Tokens | undefined> => {
     refreshing ??= lock(async () => {
       const stored = await store.read();
-      if (stored && stored.accessToken !== stale.accessToken) return stored;
+      if (stored && stored.accessToken !== stale.accessToken) {
+        return stored;
+      }
       try {
         const fresh = await grant(
           server,
@@ -258,12 +274,16 @@ export function authorizedFetch(
         await store.write(fresh);
         return fresh;
       } catch (error) {
-        if (error instanceof OAuthError) return undefined;
+        if (error instanceof OAuthError) {
+          return undefined;
+        }
         throw error;
       }
     })
       .then((fresh) => {
-        if (fresh) tokens = fresh;
+        if (fresh) {
+          tokens = fresh;
+        }
         return fresh;
       })
       .finally(() => {
@@ -279,10 +299,13 @@ export function authorizedFetch(
       return fetchFn(input, { ...init, headers });
     };
     let current = tokens;
-    if (current.expiresAt - REFRESH_EARLY_MS <= now())
+    if (current.expiresAt - REFRESH_EARLY_MS <= now()) {
       current = (await refresh(current)) ?? current;
+    }
     const response = await send(current);
-    if (response.status !== 401) return response;
+    if (response.status !== 401) {
+      return response;
+    }
     const fresh = await refresh(current);
     return fresh ? send(fresh) : response;
   };

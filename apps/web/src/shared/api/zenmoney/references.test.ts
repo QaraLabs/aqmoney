@@ -4,9 +4,11 @@ import { z } from "zod/mini";
 
 import { demoDiff, demoIds } from "./fixture";
 import { planMerchantDeletion, planMerchantMerge } from "./merchants";
-import { referrersOf, type Referrers } from "./references";
+import { referrersOf } from "./references";
+import type { Referrers } from "./references";
 import { createReplica } from "./replica";
-import { diffResponseSchema, type Merchant, type Tag, type Transaction } from "./schema";
+import { diffResponseSchema } from "./schema";
+import type { Merchant, Tag, Transaction } from "./schema";
 import { zenmoneySource } from "./source";
 import { buildBudget } from "./budgets";
 import { canMergeInto, mergedBudgets, planTagDeletion, planTagMerge } from "./tags";
@@ -25,35 +27,42 @@ const referrers: Referrers = {
 
 function tag(id: string): Tag {
   const found = tags.find((t) => t.id === id);
-  if (!found) throw new Error(`fixture has tag ${id}`);
+  if (!found) {
+    throw new Error(`fixture has tag ${id}`);
+  }
   return found;
 }
 function merchant(id: string): Merchant {
   const found = merchants.find((m) => m.id === id);
-  if (!found) throw new Error(`fixture has merchant ${id}`);
+  if (!found) {
+    throw new Error(`fixture has merchant ${id}`);
+  }
   return found;
 }
 const first = live(referrers.transaction)[0];
-if (!first) throw new Error("fixture has transactions");
+if (!first) {
+  throw new Error("fixture has transactions");
+}
 const base: Transaction = first;
-const only = (transaction: Transaction[]): Referrers => ({
+const only = (transaction: Array<Transaction>): Referrers => ({
   transaction,
   reminder: [],
   reminderMarker: [],
 });
 const requestSchema = z.extend(diffResponseSchema, { currentClientTimestamp: z.number() });
 
-function live(rows: readonly Transaction[]): Transaction[] {
+function live(rows: ReadonlyArray<Transaction>): Array<Transaction> {
   return rows.filter((t) => !t.deleted);
 }
-const sorted = (values: readonly string[] = []) => [...values].sort((a, b) => a.localeCompare(b));
-const tagged = (rows: readonly { tag: string[] | null }[], id: string) =>
+const sorted = (values: ReadonlyArray<string> = []) =>
+  [...values].sort((a, b) => a.localeCompare(b));
+const tagged = (rows: ReadonlyArray<{ tag: Array<string> | null }>, id: string) =>
   rows.filter((row) => row.tag?.includes(id));
 
 describe("category deletion", () => {
   it("removes the category and its subcategories from every live row, and deletes them", () => {
     const plan = planTagDeletion(tag(T.home), tags, referrers);
-    const removed: string[] = [T.home, T.rent, T.utilities, T.household];
+    const removed: Array<string> = [T.home, T.rent, T.utilities, T.household];
     expect(sorted(plan.deletion?.map((row) => `${row.object} ${row.id}`))).toEqual(
       sorted(removed.map((id) => `tag ${id}`)),
     );
@@ -101,6 +110,12 @@ describe("category deletion", () => {
   });
 });
 
+const row = (tag: string, month: string, outcome: number, outcomeLock: boolean) => ({
+  ...buildBudget({ month, tag }, { user: demoIds.user, now: 0 }),
+  outcome,
+  outcomeLock,
+});
+
 describe("category merge", () => {
   it("retags every row once, moves subcategories, and deletes the source", () => {
     const plan = planTagMerge(
@@ -117,31 +132,28 @@ describe("category merge", () => {
     expect(sorted(top.tag?.map((t) => `${t.id} ${t.parent}`))).toEqual(
       sorted([`${T.fuel} ${T.food}`, `${T.taxi} ${T.food}`]),
     );
-    for (const t of top.transaction ?? []) expect(t.tag).not.toContain(T.transport);
+    for (const t of top.transaction ?? []) {
+      expect(t.tag).not.toContain(T.transport);
+    }
     expect(top.transaction?.length ?? 0).toBe(
       tagged(live(referrers.transaction), T.transport).length,
     );
   });
 
   it("adds the source's budgets to the target's, month by month", () => {
-    const row = (tag: string, month: string, outcome: number, outcomeLock: boolean) => ({
-      ...buildBudget({ month, tag }, { user: demoIds.user, now: 0 }),
-      outcome,
-      outcomeLock,
-    });
     const rows = [
-      row(T.cafe, "2026-10", 20000, true),
+      row(T.cafe, "2026-10", 20_000, true),
       row(T.coffee, "2026-10", 5000.5, true),
-      row(T.cafe, "2026-11", 15000, true),
+      row(T.cafe, "2026-11", 15_000, true),
       // nothing typed and nothing locked: carries nothing
       row(T.cafe, "2026-12", 0, false),
-      row(T.groceries, "2026-10", 60000, true),
+      row(T.groceries, "2026-10", 60_000, true),
     ];
     expect(
       mergedBudgets(T.cafe, T.coffee, rows).map((b) => [b.tag, b.date, b.outcome, b.outcomeLock]),
     ).toEqual([
-      [T.coffee, "2026-10-01", 25000.5, true],
-      [T.coffee, "2026-11-01", 15000, true],
+      [T.coffee, "2026-10-01", 25_000.5, true],
+      [T.coffee, "2026-11-01", 15_000, true],
     ]);
     // in the plan, with the source's own rows left to the deletion
     const plan = planTagMerge(tag(T.cafe), tag(T.coffee), tags, only([]), rows);
@@ -200,15 +212,16 @@ describe("payee deletion and merge", () => {
 
 describe("the write path", () => {
   it("sends the rewrite and the deletion in one diff, then rolls all of it back when refused", async () => {
-    const bodies: z.infer<typeof requestSchema>[] = [];
+    const bodies: Array<z.infer<typeof requestSchema>> = [];
     let refuse = false;
     const fetch: typeof globalThis.fetch = async (_input, init) => {
       const body = requestSchema.parse(
         JSON.parse(typeof init?.body === "string" ? init.body : "null"),
       );
       bodies.push(body);
-      if (refuse)
+      if (refuse) {
         return new Response(JSON.stringify({ error: { message: "no" } }), { status: 400 });
+      }
       // a pull gets the demo account; a push is echoed back, as ZenMoney answers it
       const { currentClientTimestamp: _clock, serverTimestamp: _cursor, ...rows } = body;
       const answer = bodies.length === 1 ? d : { ...rows, serverTimestamp: d.serverTimestamp + 1 };

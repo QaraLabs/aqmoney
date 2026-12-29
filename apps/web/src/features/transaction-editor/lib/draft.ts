@@ -9,17 +9,18 @@ import {
   roundUnits,
   sumMoney,
   toUnits,
-  type Money,
 } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
 import { isoDate } from "#/lib/month.ts";
-import { otherHolder, type Account } from "#/shared/api/zenmoney/accounts.ts";
-import { buildMerchant, type Merchant } from "#/shared/api/zenmoney/merchants.ts";
-import {
-  buildTransaction,
-  InvalidDraftError,
-  type DraftProblem,
-  type Transaction,
-  type TransactionDraft,
+import { otherHolder } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import { buildMerchant } from "#/shared/api/zenmoney/merchants.ts";
+import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
+import { buildTransaction, InvalidDraftError } from "#/shared/api/zenmoney/transactions.ts";
+import type {
+  DraftProblem,
+  Transaction,
+  TransactionDraft,
 } from "#/shared/api/zenmoney/transactions.ts";
 
 // The editor's values and the transaction they become. The form holds text as typed (an amount
@@ -30,9 +31,9 @@ import {
 // debt account, naming the person as the payee (`lib/ledger.ts` reads them back as "debt").
 export type EditorKind = "expense" | "income" | "transfer" | "lent" | "borrowed";
 /** Money earned, spent or moved: what a plan can be too. */
-export const EDITOR_KINDS: readonly EditorKind[] = ["expense", "income", "transfer"];
+export const EDITOR_KINDS: ReadonlyArray<EditorKind> = ["expense", "income", "transfer"];
 /** Debts, which the transaction editor offers after them when there is a debt account. */
-export const DEBT_KINDS: readonly EditorKind[] = ["lent", "borrowed"];
+export const DEBT_KINDS: ReadonlyArray<EditorKind> = ["lent", "borrowed"];
 
 export const isDebtKind = (kind: EditorKind): kind is "lent" | "borrowed" =>
   kind === "lent" || kind === "borrowed";
@@ -48,7 +49,7 @@ export interface EditorValues {
   readonly from: string;
   readonly to: string;
   /** Tag ids; the first is the category. ZenMoney allows several on an expense or an income. */
-  readonly categories: readonly string[];
+  readonly categories: ReadonlyArray<string>;
   /** `merchant:<id>`, `payee:<text>`, or ''. For a debt, the person. */
   readonly payee: string;
   /** 'YYYY-MM-DD'. */
@@ -92,16 +93,11 @@ export function debtAccountOf(ledger: Ledger): Account | undefined {
   return debts.find((a) => !a.archive) ?? debts[0];
 }
 
-/** A filtered account takes precedence over the device's default. Both must be open. */
-export function defaultAccount(
-  ledger: Ledger,
-  preferred: string | undefined,
-  configured?: string,
-): string {
+/** The first of `wanted` the reader can enter on (open, and theirs), else an everyday card. */
+function startAccount(ledger: Ledger, wanted: ReadonlyArray<string | undefined>): string {
   const usable = ledger.accounts.filter((a) => a.type !== "debt" && !othersOf(ledger, a));
   const chosen =
-    usable.find((a) => a.id === preferred) ??
-    usable.find((a) => a.id === configured) ??
+    wanted.map((id) => usable.find((a) => a.id === id)).find((account) => account !== undefined) ??
     usable.find(
       (a) => a.type === "ccard" && a.inBalance && !a.savings && a.instrument === ledger.currency,
     ) ??
@@ -110,13 +106,14 @@ export function defaultAccount(
   return chosen?.id ?? "";
 }
 
+/** A new entry on `account`, the one the screen is filtered to, else on the first of `defaults`. */
 export function newValues(
   ledger: Ledger,
   account: string | undefined,
   today: Date = new Date(),
-  configured?: string,
+  defaults: ReadonlyArray<string> = [],
 ): EditorValues {
-  const first = defaultAccount(ledger, account, configured);
+  const first = startAccount(ledger, [account, ...defaults]);
   // another account, not another currency of the same one
   const whole = ledger.joined.get(first);
   const second =
@@ -207,8 +204,12 @@ export function suggestedCharged(values: EditorValues, ledger: Ledger): Money | 
   const account = ledger.accountsById.get(values.account);
   const currency = originalCurrency(values, ledger);
   const units = evaluateAmount(values.amount);
-  if (!account || currency === null || units === null || units <= 0) return null;
-  if (!ledger.instruments.has(currency)) return null;
+  if (!account || currency === null || units === null || units <= 0) {
+    return null;
+  }
+  if (!ledger.instruments.has(currency)) {
+    return null;
+  }
   const { money: converted } = convert(
     { units, instrument: currency },
     account.instrument,
@@ -222,7 +223,9 @@ export function suggestedReceived(values: EditorValues, ledger: Ledger): Money |
   const from = ledger.accountsById.get(values.from);
   const to = ledger.accountsById.get(values.to);
   const units = evaluateAmount(values.amount);
-  if (!from || !to || units === null || units <= 0) return null;
+  if (!from || !to || units === null || units <= 0) {
+    return null;
+  }
   const { money: converted } = convert(
     { units, instrument: from.instrument },
     to.instrument,
@@ -257,7 +260,9 @@ const fail = (problem: EditorProblem): DraftResult => ({
 /** The values as a draft for `buildTransaction`, or the first problem and the field it belongs to. */
 export function toDraft(values: EditorValues, ledger: Ledger): DraftResult {
   const units = evaluateAmount(values.amount);
-  if (units === null) return fail("amount-invalid");
+  if (units === null) {
+    return fail("amount-invalid");
+  }
   const [merchantId, payeeText] = values.payee.startsWith("merchant:")
     ? [
         values.payee.slice("merchant:".length),
@@ -275,16 +280,28 @@ export function toDraft(values: EditorValues, ledger: Ledger): DraftResult {
   if (values.kind === "transfer") {
     const from = ledger.accountsById.get(values.from);
     const to = ledger.accountsById.get(values.to);
-    if (!from) return { ok: false, field: "from", problem: "account-missing" };
-    if (!to) return { ok: false, field: "to", problem: "account-missing" };
+    if (!from) {
+      return { ok: false, field: "from", problem: "account-missing" };
+    }
+    if (!to) {
+      return { ok: false, field: "to", problem: "account-missing" };
+    }
     // money goes into another user's personal account, never out of it (docs/internals/shared-access.md)
-    if (othersOf(ledger, from)) return { ok: false, field: "from", problem: "account-not-yours" };
+    if (othersOf(ledger, from)) {
+      return { ok: false, field: "from", problem: "account-not-yours" };
+    }
     let income: Money = { units, instrument: to.instrument };
     if (from.instrument !== to.instrument) {
       const received = evaluateAmount(values.received);
-      if (values.received.trim() === "") return fail("received-missing");
-      if (received === null) return { ok: false, field: "received", problem: "amount-invalid" };
-      if (received <= 0) return { ok: false, field: "received", problem: "amount-not-positive" };
+      if (values.received.trim() === "") {
+        return fail("received-missing");
+      }
+      if (received === null) {
+        return { ok: false, field: "received", problem: "amount-invalid" };
+      }
+      if (received <= 0) {
+        return { ok: false, field: "received", problem: "amount-not-positive" };
+      }
       income = { units: received, instrument: to.instrument };
     }
     return check({
@@ -298,13 +315,21 @@ export function toDraft(values: EditorValues, ledger: Ledger): DraftResult {
   }
 
   const account = ledger.accountsById.get(values.account);
-  if (!account) return fail("account-missing");
-  if (othersOf(ledger, account)) return fail("account-not-yours");
+  if (!account) {
+    return fail("account-missing");
+  }
+  if (othersOf(ledger, account)) {
+    return fail("account-not-yours");
+  }
   if (isDebtKind(values.kind)) {
     const debt = debtAccountOf(ledger);
-    if (!debt) return fail("account-missing");
+    if (!debt) {
+      return fail("account-missing");
+    }
     // a debt is owed by someone: ZenMoney sums debts per person
-    if (!merchantId && !payeeText?.trim()) return fail("person-missing");
+    if (!merchantId && !payeeText?.trim()) {
+      return fail("person-missing");
+    }
     const amount = { units, instrument: account.instrument };
     return check({ ...details, kind: "debt", direction: values.kind, account, debt, amount });
   }
@@ -314,9 +339,15 @@ export function toDraft(values: EditorValues, ledger: Ledger): DraftResult {
   if (currency !== null) {
     // typed in the purchase's currency; the account's leg is what it was charged
     const charged = evaluateAmount(values.charged);
-    if (values.charged.trim() === "") return fail("charged-missing");
-    if (charged === null) return { ok: false, field: "charged", problem: "amount-invalid" };
-    if (charged <= 0) return { ok: false, field: "charged", problem: "amount-not-positive" };
+    if (values.charged.trim() === "") {
+      return fail("charged-missing");
+    }
+    if (charged === null) {
+      return { ok: false, field: "charged", problem: "amount-invalid" };
+    }
+    if (charged <= 0) {
+      return { ok: false, field: "charged", problem: "amount-not-positive" };
+    }
     original = { units, instrument: currency };
     amount = { units: charged, instrument: account.instrument };
   }
@@ -340,7 +371,9 @@ export function newPayee(
   initial: EditorValues,
   user: number,
 ): Merchant | null {
-  if (values.kind === "transfer" || values.payee === initial.payee) return null;
+  if (values.kind === "transfer" || values.payee === initial.payee) {
+    return null;
+  }
   const title = values.payee.startsWith("payee:") ? values.payee.slice("payee:".length).trim() : "";
   return title ? buildMerchant({ title }, { user }) : null;
 }
@@ -355,7 +388,9 @@ function check(draft: TransactionDraft): DraftResult {
     buildTransaction(draft, { user: 0, now: 0, id: "check" });
     return { ok: true, draft };
   } catch (error) {
-    if (error instanceof InvalidDraftError) return fail(error.problem);
+    if (error instanceof InvalidDraftError) {
+      return fail(error.problem);
+    }
     throw error;
   }
 }
@@ -370,7 +405,9 @@ export function transactionFrom(
   user: number,
 ): Transaction {
   const built = buildTransaction(draft, { user });
-  if (!original) return built;
+  if (!original) {
+    return built;
+  }
   return {
     ...original,
     incomeAccount: built.incomeAccount,
@@ -405,24 +442,33 @@ export function balanceAfter(
   // paid in another currency, the account moves by what it was charged
   const other = originalCurrency(values, ledger) !== null;
   const units = evaluateAmount(other ? values.charged : values.amount);
-  if (units === null) return null;
-  const effects: Money[] = [money(account.balance, account.instrument)];
+  if (units === null) {
+    return null;
+  }
+  const effects: Array<Money> = [money(account.balance, account.instrument)];
   if (original && !original.deleted) {
-    if (original.incomeAccount === account.id)
+    if (original.incomeAccount === account.id) {
       effects.push(negate(money(original.income, original.incomeInstrument)));
-    if (original.outcomeAccount === account.id)
+    }
+    if (original.outcomeAccount === account.id) {
       effects.push(money(original.outcome, original.outcomeInstrument));
+    }
   }
   const value: Money = { units, instrument: account.instrument };
   if (values.kind !== "transfer") {
-    if (values.account === account.id)
+    if (values.account === account.id) {
       effects.push(values.kind === "income" || values.kind === "borrowed" ? value : negate(value));
+    }
   } else {
-    if (values.from === account.id) effects.push(negate(value));
+    if (values.from === account.id) {
+      effects.push(negate(value));
+    }
     if (values.to === account.id) {
       // what arrives: the amount typed for it between currencies, else the same amount
       const into = crossCurrency(values, ledger) ? evaluateAmount(values.received) : units;
-      if (into === null) return null;
+      if (into === null) {
+        return null;
+      }
       effects.push({ units: into, instrument: account.instrument });
     }
   }

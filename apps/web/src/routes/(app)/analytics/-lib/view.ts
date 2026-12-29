@@ -1,10 +1,13 @@
-import { shiftUnit, unitStart, type Month, type PeriodUnit } from "#/lib/month.ts";
+import { shiftUnit, unitStart } from "#/lib/month.ts";
+import type { Month, PeriodUnit } from "#/lib/month.ts";
 
 // What the Breakdown page can show, as its search params spell it (DESIGN.md, Breakdown).
 
 export const BREAKDOWN_KINDS = ["expense", "income"] as const;
 export const BREAKDOWN_GROUPINGS = ["category", "payee"] as const;
-export const BREAKDOWN_CHARTS = ["donut", "trend", "tiles", "bubbles"] as const;
+export const BREAKDOWN_CHARTS = ["donut", "trend", "tiles", "bubbles", "flow"] as const;
+export type BreakdownView = (typeof BREAKDOWN_CHARTS)[number];
+export type BreakdownGrouping = (typeof BREAKDOWN_GROUPINGS)[number];
 
 /** How many periods the strip and the trend chart show. */
 export const STRIP_PERIODS: Record<PeriodUnit, number> = { month: 12, quarter: 12, year: 6 };

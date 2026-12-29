@@ -1,4 +1,4 @@
-import { WarningIcon } from "@phosphor-icons/react";
+import { IoWarning } from "react-icons/io5";
 import { useMutation } from "@tanstack/react-query";
 
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
@@ -20,7 +20,7 @@ export function AqMoneySignIn() {
       <FieldDescription>{m.connect_aqmoney_lead()}</FieldDescription>
       {go.error && (
         <Alert variant="destructive" role="alert">
-          <WarningIcon />
+          <IoWarning />
           <AlertTitle>{m.connect_failed()}</AlertTitle>
           <AlertDescription>{aqmoneyErrorMessage(go.error)}</AlertDescription>
         </Alert>

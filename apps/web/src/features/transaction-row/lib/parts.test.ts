@@ -10,7 +10,7 @@ import { transactionParts } from "./parts";
 const d = demoDiff(new Date(2026, 10, 18));
 const accounts = d.account ?? [];
 const ledger: Ledger = {
-  user: (d.user ?? [])[0]!,
+  user: (d.user ?? [])[0],
   users: d.user ?? [],
   enteredBy: () => undefined,
   currency: demoIds.instrument.KZT,

@@ -19,7 +19,8 @@ import * as Database from "../persistence/Database.ts";
 import { objects } from "../persistence/schema/documents.ts";
 import * as Entities from "../sync/entities.ts";
 import * as TagSuggester from "../sync/TagSuggester.ts";
-import { type Category, categories, legalForms, mccs, trailingNoise } from "./categories.ts";
+import { categories, legalForms, mccs, trailingNoise } from "./categories.ts";
+import type { Category } from "./categories.ts";
 import * as Text from "./text.ts";
 
 /** Caps one array request: each element reads the user's history. ZenMoney's limit is not recorded. */
@@ -83,8 +84,9 @@ const longest = (text: string, words: (category: Category) => ReadonlyArray<stri
   for (const category of categories) {
     for (const word of words(category)) {
       const length = Text.length(word);
-      if (length > best.length && Text.matchWord(text, word))
+      if (length > best.length && Text.matchWord(text, word)) {
         best = { name: category.name, length };
+      }
     }
   }
   return best;
@@ -110,7 +112,9 @@ const forCategory = (tags: Tags, name: string): string | undefined => {
     const [best] = [...tags.values()]
       .filter((tag) => tag.usable && tag.category === category)
       .sort(preferred);
-    if (best !== undefined) return best.id;
+    if (best !== undefined) {
+      return best.id;
+    }
   }
   return undefined;
 };
@@ -124,7 +128,9 @@ const significant = (text: string): ReadonlyArray<string> => {
     const digits = Text.digits(word);
     return digits < 3 && digits !== Text.length(word);
   });
-  while (words.length > 1 && legalForms.has(words[0] ?? "")) words = words.slice(1);
+  while (words.length > 1 && legalForms.has(words[0] ?? "")) {
+    words = words.slice(1);
+  }
   while (
     words.length > 1 &&
     (trailingNoise.has(words.at(-1) ?? "") || legalForms.has(words.at(-1) ?? ""))
@@ -178,6 +184,11 @@ const text = (value: unknown): string => (typeof value === "string" ? value : ""
 
 const decodeTag = Schema.decodeUnknownEffect(Entities.Tag);
 
+// `{}` (probe 007), `{"payee": ""}` and non-object elements (probe 286) come back as they
+// are: ZenMoney only enriches an object when payee, originalPayee or comment is non-empty.
+const hasInput = (item: Json.Members) =>
+  text(item["payee"]) !== "" || text(item["originalPayee"]) !== "" || text(item["comment"]) !== "";
+
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
 
@@ -223,7 +234,9 @@ const make = Effect.gen(function* () {
     for (const payee of payees) {
       const words = significant(payee);
       const [first] = words;
-      if (first === undefined) continue;
+      if (first === undefined) {
+        continue;
+      }
       queries.push(words);
       range(payee, payee);
       const [head = "", ...rest] = Array.from(first);
@@ -231,7 +244,9 @@ const make = Effect.gen(function* () {
         range(start, `${start}\u{10FFFF}`);
       }
     }
-    if (queries.length === 0) return undefined;
+    if (queries.length === 0) {
+      return undefined;
+    }
     // Each range reads at most `historyLimit` ids from an index alone: INDEXED BY makes a plan
     // that would scan the user's transactions an error. UNION counts a row once.
     const ids = [
@@ -265,7 +280,9 @@ const make = Effect.gen(function* () {
     const exact = new Map<string, Score>();
     const near = new Map<string, Score>();
     for (const row of rows) {
-      if (row.tag === null || tags.get(row.tag)?.usable !== true) continue;
+      if (row.tag === null || tags.get(row.tag)?.usable !== true) {
+        continue;
+      }
       const pairs = [row.payee, row.originalPayee]
         .map((payee) => significant(payee ?? ""))
         .flatMap((words) => queries.map((query) => [words, query] as const));
@@ -276,7 +293,9 @@ const make = Effect.gen(function* () {
         : pairs.some(([words, query]) => related(words, query))
           ? near
           : undefined;
-      if (scores === undefined) continue;
+      if (scores === undefined) {
+        continue;
+      }
       const score = scores.get(row.tag) ?? { tag: row.tag, count: 0, date: "", changed: 0 };
       const newer =
         row.date > score.date || (row.date === score.date && row.changed > score.changed);
@@ -296,10 +315,16 @@ const make = Effect.gen(function* () {
     tags: Tags,
     { payee, originalPayee, mcc }: Payee,
   ) {
-    if (tags.size === 0) return undefined;
-    if (payee.trim() === "" && originalPayee.trim() === "" && mcc === null) return undefined;
+    if (tags.size === 0) {
+      return undefined;
+    }
+    if (payee.trim() === "" && originalPayee.trim() === "" && mcc === null) {
+      return undefined;
+    }
     const learned = yield* fromHistory(space, tags, [payee, originalPayee]);
-    if (learned !== undefined) return learned;
+    if (learned !== undefined) {
+      return learned;
+    }
     const code =
       mcc === null ? undefined : mccs.find((range) => mcc >= range.lo && mcc <= range.hi);
     return (
@@ -348,12 +373,6 @@ const make = Effect.gen(function* () {
         return yield* new TooManyItems({ limit: maxItems });
       }
       const tags = yield* loadTags(space);
-      // `{}` (probe 007), `{"payee": ""}` and non-object elements (probe 286) come back as they
-      // are: ZenMoney only enriches an object when payee, originalPayee or comment is non-empty.
-      const hasInput = (item: Json.Members) =>
-        text(item["payee"]) !== "" ||
-        text(item["originalPayee"]) !== "" ||
-        text(item["comment"]) !== "";
       const one = (item: unknown): Effect.Effect<unknown, Database.DatabaseError> =>
         Json.isMembers(item) && hasInput(item) ? element(space, tags, item) : Effect.succeed(item);
       return items === undefined ? yield* one(body) : yield* Effect.forEach(items, one);

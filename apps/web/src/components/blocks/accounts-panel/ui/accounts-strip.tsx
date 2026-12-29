@@ -1,4 +1,4 @@
-import { SidebarSimpleIcon } from "@phosphor-icons/react";
+import { SidebarIcon } from "#/components/icons.tsx";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -11,17 +11,21 @@ import { Button } from "#/components/ui/button.tsx";
 import { ScrollArea } from "#/components/ui/scroll-area.tsx";
 import { Separator } from "#/components/ui/separator.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import { useLedger, type Ledger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "#/hooks/use-ledger.ts";
 import { hiddenGroups } from "#/lib/device-preferences.ts";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { convert, formatMoney, type CurrencyInfo, type Money } from "#/lib/money.ts";
+import { convert, formatMoney } from "#/lib/money.ts";
+import type { CurrencyInfo, Money } from "#/lib/money.ts";
 import { selectAccount } from "#/lib/transaction-filters.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { shownAccounts, sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { balanceOf, debtFilters, joinedBalance, type Debt } from "../lib/panel.ts";
+import { balanceOf, debtFilters, joinedBalance } from "../lib/panel.ts";
+import type { Debt } from "../lib/panel.ts";
+import { AccountMenu } from "./account-menu.tsx";
 import { useUnfilteredPage } from "./accounts-panel.tsx";
 import { useAccountsPanel } from "./use-accounts-panel.ts";
 
@@ -33,38 +37,27 @@ import { useAccountsPanel } from "./use-accounts-panel.ts";
 // the panel shows a row per person, owed to me first, and a chip opens that person's rows on
 // Transactions as the row does. Archived accounts are left to the panel.
 
-/** The toggle between the panel and the strip, with its shortcut in the tooltip. */
-export function PanelToggle({
-  expanded,
-  onToggle,
-  side = "bottom",
-  className,
-}: {
-  expanded: boolean;
-  onToggle: () => void;
-  side?: "bottom" | "right";
-  className?: string;
-}) {
+/** Folds and unfolds the sidebar, shaped as one of its folded links and in one place either way. */
+export function PanelToggle({ expanded, onToggle }: { expanded: boolean; onToggle: () => void }) {
   const caps = useShortcutCaps();
-  const label = expanded ? m.accounts_collapse() : m.accounts_expand();
+  const label = expanded ? m.sidebar_collapse() : m.sidebar_expand();
   return (
     <Tooltip>
       <TooltipTrigger
         render={
           <Button
             variant="quiet"
-            size="icon-sm"
+            size="sidebar"
             aria-label={label}
             aria-expanded={expanded}
-            data-panel-toggle=""
-            className={className}
+            className="w-auto"
             onClick={onToggle}
           />
         }
       >
-        <SidebarSimpleIcon />
+        <SidebarIcon />
       </TooltipTrigger>
-      <TooltipContent side={side}>
+      <TooltipContent side="right">
         {label}
         <ShortcutKeys keys={caps(shortcuts.togglePanel)} />
       </TooltipContent>
@@ -86,7 +79,7 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
   const main = ledger.currencyOf(ledger.currency);
 
   const debtsHidden = hidden.includes("debts");
-  const debtChips = (direction: string, people: readonly Debt[]) =>
+  const debtChips = (direction: string, people: ReadonlyArray<Debt>) =>
     people.map((debt) => {
       const name = debt.name || m.accounts_someone();
       return (
@@ -150,81 +143,84 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
             const isSelected = ids.some((id) => selected?.includes(id));
             const secret = hidden.includes(group.group);
             return (
-              <StripItem
-                key={account.id}
-                selected={isSelected}
-                label={`${account.title}, ${secret ? m.amount_hidden() : formatMoney(value, currency, locale)}`}
-                render={
-                  <Button
-                    variant="quiet"
-                    size="icon-lg"
-                    nativeButton={false}
-                    aria-current={isSelected ? "true" : undefined}
-                    render={
-                      // a loan opens Transactions over all time, as its row in the panel does
-                      unfiltered || (group.group === "loans" && !isSelected) ? (
-                        <Link to="/transactions" search={{ accounts: ids }} />
-                      ) : (
-                        <Link to="." search={(prev) => selectAccount(prev, ids)} />
-                      )
-                    }
-                  />
-                }
-                chip={<AccountGlyph account={account} savings={savings} />}
-              >
-                <StripCardLine title={account.title}>
-                  <BalanceAmount value={value} currency={currency} hidden={secret} />
-                </StripCardLine>
-                {rateDate !== null && (
-                  <StripCardLine
-                    muted
-                    title={m.accounts_strip_rate({
-                      currency: currency.shortTitle,
-                      date: formatDate(rateDate, locale),
-                    })}
-                  />
-                )}
-                {sides.length > 1 &&
-                  sides.map((side) => (
+              <AccountMenu key={account.id} account={account} ledger={ledger}>
+                <StripItem
+                  selected={isSelected}
+                  label={`${account.title}, ${secret ? m.amount_hidden() : formatMoney(value, currency, locale)}`}
+                  render={
+                    <Button
+                      variant="quiet"
+                      size="icon-lg"
+                      nativeButton={false}
+                      aria-current={isSelected ? "true" : undefined}
+                      render={
+                        // a loan opens Transactions over all time, as its row in the panel does
+                        unfiltered || (group.group === "loans" && !isSelected) ? (
+                          <Link to="/transactions" search={{ accounts: ids }} />
+                        ) : (
+                          <Link to="." search={(prev) => selectAccount(prev, ids)} />
+                        )
+                      }
+                    />
+                  }
+                  chip={<AccountGlyph account={account} savings={savings} />}
+                >
+                  <StripCardLine title={account.title}>
+                    <BalanceAmount value={value} currency={currency} hidden={secret} />
+                  </StripCardLine>
+                  {rateDate !== null && (
                     <StripCardLine
-                      key={side.id}
                       muted
-                      title={ledger.currencyOf(side.instrument).shortTitle}
+                      title={m.accounts_strip_rate({
+                        currency: currency.shortTitle,
+                        date: formatDate(rateDate, locale),
+                      })}
+                    />
+                  )}
+                  {sides.length > 1 &&
+                    sides.map((side) => (
+                      <StripCardLine
+                        key={side.id}
+                        muted
+                        title={ledger.currencyOf(side.instrument).shortTitle}
+                      >
+                        <Amount
+                          value={balanceOf(side)}
+                          currency={ledger.currencyOf(side.instrument)}
+                          tone={side.balance < 0 && !secret ? "negative" : "muted"}
+                          size="label"
+                          hidden={secret}
+                        />
+                      </StripCardLine>
+                    ))}
+                  {converted && (
+                    <StripCardLine
+                      muted
+                      title={
+                        converted.rateDate === null
+                          ? m.accounts_strip_in({ currency: main.shortTitle })
+                          : m.accounts_strip_rate({
+                              currency: main.shortTitle,
+                              date: formatDate(converted.rateDate, locale),
+                            })
+                      }
                     >
                       <Amount
-                        value={balanceOf(side)}
-                        currency={ledger.currencyOf(side.instrument)}
-                        tone={side.balance < 0 && !secret ? "negative" : "muted"}
+                        value={converted.money}
+                        currency={main}
+                        tone="muted"
                         size="label"
                         hidden={secret}
                       />
                     </StripCardLine>
-                  ))}
-                {converted && (
-                  <StripCardLine
-                    muted
-                    title={
-                      converted.rateDate === null
-                        ? m.accounts_strip_in({ currency: main.shortTitle })
-                        : m.accounts_strip_rate({
-                            currency: main.shortTitle,
-                            date: formatDate(converted.rateDate, locale),
-                          })
-                    }
-                  >
-                    <Amount
-                      value={converted.money}
-                      currency={main}
-                      tone="muted"
-                      size="label"
-                      hidden={secret}
-                    />
-                  </StripCardLine>
-                )}
-              </StripItem>
+                  )}
+                </StripItem>
+              </AccountMenu>
             );
           });
-    if (chips.length === 0) return null;
+    if (chips.length === 0) {
+      return null;
+    }
     return (
       <Fragment key={group.group}>
         <StripDivider />
@@ -267,7 +263,7 @@ export function Strip({ className, children, ...props }: React.ComponentProps<"d
   );
 }
 
-/** The short rule between the toggle and a group, and between groups. */
+/** The short rule before a group. */
 export function StripDivider() {
   return <Separator className="my-2 w-6!" />;
 }

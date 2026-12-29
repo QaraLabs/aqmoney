@@ -13,12 +13,14 @@ import type { DiffRequest } from "./schema";
 
 type Reply = { status: number; body: unknown; headers?: Record<string, string> };
 
-function fakeFetch(replies: Reply[]) {
-  const calls: { url: string; init: RequestInit | undefined }[] = [];
+function fakeFetch(replies: Array<Reply>) {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = [];
   const fn: typeof fetch = async (input, init) => {
-    calls.push({ url: input instanceof Request ? input.url : input.toString(), init });
+    calls.push({ url: new Request(input).url, init });
     const reply = replies.shift();
-    if (!reply) throw new TypeError("network down");
+    if (!reply) {
+      throw new TypeError("network down");
+    }
     return new Response(JSON.stringify(reply.body), {
       status: reply.status,
       headers: reply.headers ?? {},
@@ -27,11 +29,8 @@ function fakeFetch(replies: Reply[]) {
   return { fn, calls };
 }
 
-const bodyOf = (init: RequestInit | undefined): unknown =>
-  JSON.parse(typeof init?.body === "string" ? init.body : "null");
-
 function recordingSleep() {
-  const waits: number[] = [];
+  const waits: Array<number> = [];
   return { waits, sleep: (ms: number) => (waits.push(ms), Promise.resolve()) };
 }
 
@@ -47,7 +46,7 @@ describe("diff client", () => {
     expect(res.serverTimestamp).toBe(5);
     expect(calls[0]?.url).toBe("https://api.zenmoney.ru/v8/diff/");
     expect(new Headers(calls[0]?.init?.headers).get("Authorization")).toBe("Bearer t0k");
-    expect(bodyOf(calls[0]?.init)).toEqual(pull);
+    expect(calls[0]?.init?.body).toBe(JSON.stringify(pull));
   });
 
   it("retries 429 honouring Retry-After, then 5xx with backoff", async () => {
@@ -69,7 +68,7 @@ describe("diff client", () => {
     ]);
     const error = await createDiffClient({ token: "t", fetch: fn })
       .diff(pull)
-      .catch((e: unknown) => e);
+      .catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(ZenMoneyError);
     expect(error).toMatchObject({ status: 400, message: expect.stringMatching(/bad tag/) });
     expect(calls).toHaveLength(1);
@@ -108,7 +107,7 @@ describe("diff client", () => {
     ]);
     const error = await createDiffClient({ token: "t", fetch: bad.fn })
       .diff(pull)
-      .catch((e: unknown) => e);
+      .catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(InvalidResponseError);
     expect(String(error)).toMatch(/transaction\.0\.income/);
     expect(String(error)).not.toContain(secret);
@@ -153,9 +152,11 @@ describe("diff client", () => {
     ]);
     const error = await createDiffClient({ token: "t", fetch: failing.fn, chunkBytes: 4000 })
       .diff(request)
-      .catch((e: unknown) => e);
+      .catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(PartialPushError);
-    if (!(error instanceof PartialPushError)) return;
+    if (!(error instanceof PartialPushError)) {
+      return;
+    }
     expect(error.response.serverTimestamp).toBe(10);
     expect(error.response.transaction).toEqual(first);
     expect([...first, ...(error.unsent.transaction ?? [])]).toEqual(transactions);

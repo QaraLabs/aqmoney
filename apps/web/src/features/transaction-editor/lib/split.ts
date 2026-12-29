@@ -1,4 +1,5 @@
-import { fromUnits, shareOf, toUnits, type Units } from "#/lib/money.ts";
+import { fromUnits, shareOf, toUnits } from "#/lib/money.ts";
+import type { Units } from "#/lib/money.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // Splitting one expense or income into parts with their own category, as ZenMoney's app does
@@ -16,7 +17,7 @@ export interface SplitPart {
 export type SplitProblem = "amount-not-positive" | "exceeds-total";
 
 export type SplitResult =
-  | { readonly ok: true; readonly rows: Transaction[] }
+  | { readonly ok: true; readonly rows: Array<Transaction> }
   | { readonly ok: false; readonly problem: SplitProblem; readonly part: number };
 
 /** Only an expense or income has one amount to share out. */
@@ -36,14 +37,16 @@ export const splitTotal = (t: Transaction): Units => toUnits(t.outcome > 0 ? t.o
 export function splitTransaction(
   original: Transaction,
   first: Omit<SplitPart, "amount">,
-  parts: readonly SplitPart[],
+  parts: ReadonlyArray<SplitPart>,
   context: { readonly now?: number; readonly id?: () => string } = {},
 ): SplitResult {
   const total = splitTotal(original);
   const expense = original.outcome > 0;
   let taken = 0;
   for (const [index, part] of parts.entries()) {
-    if (part.amount <= 0) return { ok: false, problem: "amount-not-positive", part: index + 1 };
+    if (part.amount <= 0) {
+      return { ok: false, problem: "amount-not-positive", part: index + 1 };
+    }
     taken += part.amount;
   }
   const remainder = total - taken;
@@ -82,7 +85,9 @@ export function splitTransaction(
 
   const created = extraParts.map((part) => {
     const opPart = opUnits === null ? null : shareOf(opUnits, part.amount, total);
-    if (opPart !== null) opTaken += opPart;
+    if (opPart !== null) {
+      opTaken += opPart;
+    }
     return row(
       {
         ...original,

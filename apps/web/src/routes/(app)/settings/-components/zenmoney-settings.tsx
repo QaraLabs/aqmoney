@@ -1,13 +1,7 @@
-import { MinusIcon, PlusIcon } from "@phosphor-icons/react";
+import { IoAdd, IoRemove } from "react-icons/io5";
 import { useState } from "react";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "#/components/ui/card.tsx";
+import { Card, CardContent } from "#/components/ui/card.tsx";
 import {
   Combobox,
   ComboboxContent,
@@ -16,13 +10,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "#/components/ui/combobox.tsx";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "#/components/ui/field.tsx";
+import { Field, FieldGroup, FieldLabel } from "#/components/ui/field.tsx";
 import {
   InputGroup,
   InputGroupAddon,
@@ -33,7 +21,8 @@ import { toast } from "#/components/ui/toast.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { currencyName } from "#/lib/currency-name.ts";
-import { useSaveUser, type User } from "#/shared/api/zenmoney/user.ts";
+import { useSaveUser } from "#/shared/api/zenmoney/user.ts";
+import type { User } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 import { getLocale } from "#/shared/i18n/runtime.js";
 
@@ -48,7 +37,9 @@ export function ZenMoneySettings() {
   const state = useLedger();
   const save = useSaveUser();
   const ledger = state.ledger;
-  if (!ledger) return null;
+  if (!ledger) {
+    return null;
+  }
 
   const update = (patch: Partial<Pick<User, "currency" | "monthStartDay">>) =>
     save.mutate(
@@ -65,10 +56,6 @@ export function ZenMoneySettings() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{m.settings_zenmoney()}</CardTitle>
-        <CardDescription>{m.settings_zenmoney_description()}</CardDescription>
-      </CardHeader>
       <CardContent>
         <FieldGroup className="gap-5">
           <MainCurrencyField ledger={ledger} onPick={(currency) => update({ currency })} />
@@ -100,16 +87,15 @@ function MainCurrencyField({
 
   return (
     <Field orientation="responsive" className="justify-between">
-      <FieldContent>
-        <FieldLabel htmlFor="main-currency">{m.settings_main_currency()}</FieldLabel>
-        <FieldDescription>{m.settings_main_currency_description()}</FieldDescription>
-      </FieldContent>
+      <FieldLabel htmlFor="main-currency">{m.settings_main_currency()}</FieldLabel>
       <Combobox
         items={ids}
         itemToStringLabel={label}
         value={ledger.currency}
         onValueChange={(next: number | null) => {
-          if (next !== null && next !== ledger.currency) onPick(next);
+          if (next !== null && next !== ledger.currency) {
+            onPick(next);
+          }
         }}
       >
         {/* the field sets its controls to auto width beside the label; a currency name needs more */}
@@ -141,20 +127,22 @@ function MonthStartField({ day, onChange }: { day: number; onChange: (day: numbe
   const commit = (next: number) => {
     const clamped = Math.min(Math.max(Math.round(next), FIRST_DAY), LAST_DAY);
     setDraft(String(clamped));
-    if (clamped !== day) onChange(clamped);
+    if (clamped !== day) {
+      onChange(clamped);
+    }
   };
   const typed = () => {
     const next = Number(draft);
-    if (draft.trim() === "" || !Number.isFinite(next)) setDraft(String(day));
-    else commit(next);
+    if (draft.trim() === "" || !Number.isFinite(next)) {
+      setDraft(String(day));
+    } else {
+      commit(next);
+    }
   };
 
   return (
     <Field orientation="responsive" className="justify-between">
-      <FieldContent>
-        <FieldLabel htmlFor="month-start-day">{m.settings_month_start()}</FieldLabel>
-        <FieldDescription>{m.settings_month_start_description()}</FieldDescription>
-      </FieldContent>
+      <FieldLabel htmlFor="month-start-day">{m.settings_month_start()}</FieldLabel>
       <InputGroup className="w-full sm:w-36">
         <InputGroupAddon>
           <InputGroupButton
@@ -163,7 +151,7 @@ function MonthStartField({ day, onChange }: { day: number; onChange: (day: numbe
             disabled={day <= FIRST_DAY}
             onClick={() => commit(day - 1)}
           >
-            <MinusIcon />
+            <IoRemove />
           </InputGroupButton>
         </InputGroupAddon>
         <InputGroupInput
@@ -172,10 +160,12 @@ function MonthStartField({ day, onChange }: { day: number; onChange: (day: numbe
           autoComplete="off"
           className="text-center tabular-nums"
           value={draft}
-          onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
+          onChange={(event) => setDraft(event.target.value.replaceAll(/\D/g, ""))}
           onBlur={typed}
           onKeyDown={(event) => {
-            if (event.key === "Enter") typed();
+            if (event.key === "Enter") {
+              typed();
+            }
           }}
         />
         <InputGroupAddon align="inline-end">
@@ -185,7 +175,7 @@ function MonthStartField({ day, onChange }: { day: number; onChange: (day: numbe
             disabled={day >= LAST_DAY}
             onClick={() => commit(day + 1)}
           >
-            <PlusIcon />
+            <IoAdd />
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>

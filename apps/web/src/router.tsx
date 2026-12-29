@@ -1,9 +1,6 @@
-import { WarningIcon } from "@phosphor-icons/react";
-import {
-  createRouter as createTanStackRouter,
-  useRouter,
-  type ErrorComponentProps,
-} from "@tanstack/react-router";
+import { IoWarning } from "react-icons/io5";
+import { createRouter as createTanStackRouter, useRouter } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { routeTree } from "./routeTree.gen";
 
@@ -51,7 +48,9 @@ export function getRouter() {
   // The routes' `head` writes the page title in the reader's language: a switch writes it again.
   let titled = localeAtom.get();
   localeAtom.subscribe((locale) => {
-    if (locale === titled) return;
+    if (locale === titled) {
+      return;
+    }
     titled = locale;
     void router.invalidate();
   });
@@ -63,7 +62,9 @@ function RouteFailure({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   const chunkError = isChunkLoadError(error);
   useEffect(() => {
-    if (chunkError) recoverChunkLoadError(error);
+    if (chunkError) {
+      recoverChunkLoadError(error);
+    }
   }, [chunkError, error]);
 
   // A failed ES module import stays cached as failed in the browser's module map for the lifetime
@@ -80,7 +81,7 @@ function RouteFailure({ error, reset }: ErrorComponentProps) {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-start gap-3 p-4">
       <Alert variant="destructive">
-        <WarningIcon />
+        <IoWarning />
         <AlertTitle>{m.region_error_title()}</AlertTitle>
       </Alert>
       <Button size="sm" variant="outline" onClick={retry}>

@@ -69,8 +69,8 @@ export const postForm = (
       headers: {
         // Each form from an address of its own, so that the limits by address stay out of the way.
         "x-test-ip": options?.ip ?? randomBytes(8).toString("hex"),
-        ...(options?.origin === null ? {} : { origin: options?.origin ?? issuer }),
-        ...(options?.cookie === undefined ? {} : { cookie: options.cookie }),
+        origin: options?.origin === null ? undefined : (options?.origin ?? issuer),
+        cookie: options?.cookie,
       },
     }).pipe(HttpClientRequest.bodyUrlParams(fields)),
   );

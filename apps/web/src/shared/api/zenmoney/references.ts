@@ -5,9 +5,9 @@ import type { Collections } from "./replica";
 import type { DiffPayload, Reminder, ReminderMarker, Transaction } from "./schema";
 
 export interface Referrers {
-  readonly transaction: readonly Transaction[];
-  readonly reminder: readonly Reminder[];
-  readonly reminderMarker: readonly ReminderMarker[];
+  readonly transaction: ReadonlyArray<Transaction>;
+  readonly reminder: ReadonlyArray<Reminder>;
+  readonly reminderMarker: ReadonlyArray<ReminderMarker>;
 }
 
 /**
@@ -37,7 +37,7 @@ export function rewriteReferences(
   referrers: Referrers,
   edit: (row: ReferenceFields) => Partial<ReferenceFields> | undefined,
 ): Rewrites {
-  const apply = <T extends ReferenceFields>(rows: readonly T[]): T[] =>
+  const apply = <T extends ReferenceFields>(rows: ReadonlyArray<T>): Array<T> =>
     rows.flatMap((row) => {
       const patch = edit(row);
       return patch ? [{ ...row, ...patch }] : [];
@@ -46,8 +46,14 @@ export function rewriteReferences(
   const transaction = apply(referrers.transaction.filter((t) => !t.deleted));
   const reminder = apply(referrers.reminder);
   const reminderMarker = apply(referrers.reminderMarker);
-  if (transaction.length > 0) out.transaction = transaction;
-  if (reminder.length > 0) out.reminder = reminder;
-  if (reminderMarker.length > 0) out.reminderMarker = reminderMarker;
+  if (transaction.length > 0) {
+    out.transaction = transaction;
+  }
+  if (reminder.length > 0) {
+    out.reminder = reminder;
+  }
+  if (reminderMarker.length > 0) {
+    out.reminderMarker = reminderMarker;
+  }
   return out;
 }

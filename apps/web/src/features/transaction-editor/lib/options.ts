@@ -1,6 +1,7 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { topCategoryOf } from "#/lib/ledger.ts";
-import { accountGroup, otherHolder, type Account } from "#/shared/api/zenmoney/accounts.ts";
+import { accountGroup, otherHolder } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 
 import { shownAccounts, sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
 
@@ -16,11 +17,11 @@ export interface AccountOption {
   /** Undefined for an id the replica no longer shows: a deleted account, or another client's data. */
   readonly account: Account | undefined;
   /** A joined account's currencies, each its own `value`; `taken` is the one a transfer's other side is on. */
-  readonly currencies?: readonly {
+  readonly currencies?: ReadonlyArray<{
     readonly value: string;
     readonly code: string;
     readonly taken: boolean;
-  }[];
+  }>;
   /** One of the few accounts this payee or category usually goes through: listed first, apart. */
   readonly frequent?: boolean;
 }
@@ -30,11 +31,11 @@ export interface AccountOption {
  * (`current`), else on its main one, or the next when a transfer's other side (`other`) is on that.
  */
 export function optionsOf(
-  accounts: readonly Account[],
+  accounts: ReadonlyArray<Account>,
   ledger: Ledger,
   current: string,
   other = "",
-): AccountOption[] {
+): Array<AccountOption> {
   return shownAccounts(accounts, ledger.joined).map((account) => {
     const sides = sidesOf(account, ledger.joined);
     const on = sides.find((a) => a.id === current) ?? sides.find((a) => a.id !== other) ?? account;
@@ -65,9 +66,9 @@ export function accountOptions(
   current: string,
   unknown: string,
   receiving = false,
-  frequent: readonly string[] = [],
+  frequent: ReadonlyArray<string> = [],
   other = "",
-): AccountOption[] {
+): Array<AccountOption> {
   const mine = (a: Account) => otherHolder(a, ledger.users, ledger.user.id) === undefined;
   const offered = ledger.accounts.filter(
     (a) => !a.archive && a.type !== "debt" && (receiving || mine(a)),
@@ -92,7 +93,7 @@ const GROUPS = ["accounts", "savings", "loans", "reserves", "debts"] as const;
 /** The group an option sits in; an account that is gone is a plain account. */
 export const groupOf = (o: AccountOption) => (o.account ? accountGroup(o.account) : "accounts");
 const rank = (o: AccountOption) => (o.frequent ? -1 : GROUPS.indexOf(groupOf(o)));
-const likelyOrder = (a: AccountOption, b: AccountOption, likely: readonly string[]) =>
+const likelyOrder = (a: AccountOption, b: AccountOption, likely: ReadonlyArray<string>) =>
   likely.indexOf(a.account?.id ?? "") - likely.indexOf(b.account?.id ?? "");
 const FREQUENT = 3;
 
@@ -115,9 +116,9 @@ export interface CategoryOption {
 export function categoryOptions(
   ledger: Ledger,
   kind: EditorKind,
-  chosen: readonly string[],
+  chosen: ReadonlyArray<string>,
   locale: string,
-): CategoryOption[] {
+): Array<CategoryOption> {
   const offered = ledger.tags.filter(
     (t) =>
       chosen.includes(t.id) || (!t.archive && (kind === "income" ? t.showIncome : t.showOutcome)),

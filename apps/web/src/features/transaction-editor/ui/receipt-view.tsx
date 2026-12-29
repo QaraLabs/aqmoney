@@ -1,5 +1,5 @@
 import { numberLocale } from "#/lib/intl.ts";
-import { ArrowSquareOutIcon, LinkSimpleIcon } from "@phosphor-icons/react";
+import { IoLink, IoOpen } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -18,12 +18,16 @@ import { CategoryChip, transactionParts } from "#/features/transaction-row/index
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { movementTone, shownAmount } from "#/lib/ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { sumMoney, toUnits, type InstrumentId } from "#/lib/money.ts";
-import { ReceiptUnavailableError, type ReceiptItem } from "#/shared/api/zenmoney/receipts.ts";
-import { useReceiptDetails, type Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { sumMoney, toUnits } from "#/lib/money.ts";
+import type { InstrumentId } from "#/lib/money.ts";
+import { ReceiptUnavailableError } from "#/shared/api/zenmoney/receipts.ts";
+import type { ReceiptItem } from "#/shared/api/zenmoney/receipts.ts";
+import { useReceiptDetails } from "#/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { receiptFrameUrl, type Receipt } from "../lib/receipt.ts";
+import { receiptFrameUrl } from "../lib/receipt.ts";
+import type { Receipt } from "../lib/receipt.ts";
 
 // A receipt's items, as ZenMoney reads them through the app's server (shared/api/zenmoney/receipts.ts),
 // and, for a receipt with a public page, that page as its fiscal operator shows it. The page is
@@ -102,17 +106,19 @@ export function ReceiptItems({
             >
               {item.name}
             </span>
-            {item.quantity != null && item.price != null && item.quantity !== 1 && (
-              <span className="type-label text-muted-foreground">
-                {quantity.format(item.quantity)} ×{" "}
-                <Amount
-                  value={{ units: toUnits(item.price), instrument }}
-                  currency={currency}
-                  tone="muted"
-                  size="label"
-                />
-              </span>
-            )}
+            {typeof item.quantity === "number" &&
+              typeof item.price === "number" &&
+              item.quantity !== 1 && (
+                <span className="type-label text-muted-foreground">
+                  {quantity.format(item.quantity)} ×{" "}
+                  <Amount
+                    value={{ units: toUnits(item.price), instrument }}
+                    currency={currency}
+                    tone="muted"
+                    size="label"
+                  />
+                </span>
+              )}
           </span>
         );
         return (
@@ -161,11 +167,13 @@ export function SharedReceiptTransactions({
   currentId,
   ledger,
 }: {
-  transactions: readonly Transaction[];
+  transactions: ReadonlyArray<Transaction>;
   currentId: string | undefined;
   ledger: Ledger;
 }) {
-  if (transactions.length < 2) return null;
+  if (transactions.length < 2) {
+    return null;
+  }
   const parts = transactions.map((t) => {
     const info = transactionParts(t, ledger);
     return { t, info, amount: shownAmount(t, info.movement) };
@@ -184,7 +192,7 @@ export function SharedReceiptTransactions({
     <div className="flex flex-col gap-1.5 border-y border-border py-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 type-label text-muted-foreground">
-          <LinkSimpleIcon aria-hidden className="size-3.5 shrink-0" />
+          <IoLink aria-hidden className="size-3.5 shrink-0" />
           {m.receipt_shared_title({ count: transactions.length })}
         </span>
         {total && (
@@ -265,11 +273,13 @@ export function ReceiptFrame({ receipt, className }: { receipt: Receipt; classNa
       rel="noreferrer noopener"
       className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "self-start")}
     >
-      <ArrowSquareOutIcon data-icon="inline-start" />
+      <IoOpen data-icon="inline-start" />
       {m.receipt_open_tab()}
     </a>
   );
-  if (!frameUrl) return link;
+  if (!frameUrl) {
+    return link;
+  }
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
       <iframe

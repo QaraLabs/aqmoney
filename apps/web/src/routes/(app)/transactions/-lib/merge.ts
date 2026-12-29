@@ -1,4 +1,5 @@
-import { fromUnits, toUnits, type Units } from "#/lib/money.ts";
+import { fromUnits, toUnits } from "#/lib/money.ts";
+import type { Units } from "#/lib/money.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // Merging expenses and income on one account into one transaction: a purchase and the change
@@ -17,7 +18,7 @@ export type MergeResult =
       /** The kept row, with the merged amount. */
       readonly merged: Transaction;
       /** The kept row first, then the others marked deleted: what to save. */
-      readonly rows: Transaction[];
+      readonly rows: Array<Transaction>;
     }
   | { readonly ok: false; readonly problem: MergeProblem };
 
@@ -36,9 +37,11 @@ function signedOriginal(t: Transaction): { units: Units; instrument: number } | 
 }
 
 /** `rows` in the order the reader sees them; at least two. */
-export function mergeTransactions(rows: readonly Transaction[]): MergeResult {
+export function mergeTransactions(rows: ReadonlyArray<Transaction>): MergeResult {
   const [first] = rows;
-  if (first === undefined || rows.length < 2) throw new Error("Merging takes two or more rows");
+  if (first === undefined || rows.length < 2) {
+    throw new Error("Merging takes two or more rows");
+  }
   // income or expense only: one account on both legs; a transfer or debt has two
   if (rows.some((t) => t.incomeAccount !== t.outcomeAccount || t.incomeAccount === null)) {
     return { ok: false, problem: "not-income-or-expense" };
@@ -48,7 +51,9 @@ export function mergeTransactions(rows: readonly Transaction[]): MergeResult {
   }
 
   const total = rows.reduce((sum, t) => sum + signed(t), 0);
-  if (total === 0) return { ok: false, problem: "nets-to-zero" };
+  if (total === 0) {
+    return { ok: false, problem: "nets-to-zero" };
+  }
   const kind = total < 0 ? "expense" : "income";
 
   // the largest on the winning side; the first of equals
@@ -94,6 +99,6 @@ export function mergeTransactions(rows: readonly Transaction[]): MergeResult {
     ok: true,
     kind,
     merged,
-    rows: [merged, ...rows.filter((t) => t !== kept).map((t) => ({ ...t, deleted: true }))],
+    rows: [merged, ...rows.flatMap((t) => (t !== kept ? [{ ...t, deleted: true }] : []))],
   };
 }

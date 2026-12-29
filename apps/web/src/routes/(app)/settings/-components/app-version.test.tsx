@@ -26,7 +26,7 @@ test("seven quick taps on the version switch the displayed name and tab title bo
     component: () => (
       <>
         <HeadContent />
-        <RailMark labelled />
+        <RailMark />
         <AppVersion />
       </>
     ),
@@ -39,10 +39,14 @@ test("seven quick taps on the version switch the displayed name and tab title bo
     root.render(<RouterProvider router={router} />);
   });
   const version = document.querySelector("button");
-  if (!version) throw new Error("Missing version");
+  if (!version) {
+    throw new Error("Missing version");
+  }
   const tap = (count: number) =>
     act(async () => {
-      for (let i = 0; i < count; i++) version.click();
+      for (let i = 0; i < count; i++) {
+        version.click();
+      }
     });
 
   await tap(6);
@@ -52,14 +56,13 @@ test("seven quick taps on the version switch the displayed name and tab title bo
   expect(version.textContent).not.toContain("QaraAqsha");
   await tap(1);
   expect(document.title).toBe("Settings · QaraAqsha");
-  expect(container.querySelector("a")?.textContent).toBe("QaraAqsha");
   expect(container.querySelector("a")?.getAttribute("aria-label")).toContain("QaraAqsha");
   expect(version.textContent).toContain("QaraAqsha");
-  expect(qaraAqsha.stored()).toBe(true);
+  expect(qaraAqsha.stored()).toBe("true");
 
   await tap(7);
   expect(document.title).toBe("Settings · AqMoney");
-  expect(container.querySelector("a")?.textContent).toBe("AqMoney");
-  expect(qaraAqsha.stored()).toBe(false);
+  expect(container.querySelector("a")?.getAttribute("aria-label")).toContain("AqMoney");
+  expect(qaraAqsha.stored()).toBe("false");
   await act(async () => root.unmount());
 });

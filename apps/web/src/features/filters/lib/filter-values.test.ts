@@ -18,8 +18,8 @@ const tags = [
   tag("coffee", "food"),
   tag("restaurants", "food"),
 ];
-const food = tags[1]!;
-const coffee = tags[3]!;
+const food = tags[1];
+const coffee = tags[3];
 
 it("adds a value, takes it out again, and leaves nothing rather than an empty list", () => {
   expect(toggleValue(undefined, "a")).toEqual(["a"]);

@@ -1,15 +1,15 @@
 import {
-  IconContext,
-  DotsThreeIcon,
-  GearSixIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-  SparkleIcon,
-  WalletIcon,
-  type Icon as PhosphorIcon,
-} from "@phosphor-icons/react";
+  IoAdd,
+  IoEllipsisHorizontal,
+  IoSearch,
+  IoSettings,
+  IoSparkles,
+  IoWallet,
+} from "react-icons/io5";
+import type { IconType } from "react-icons";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
+import { cn } from "cn";
 
 import { PanelToggle } from "#/components/blocks/accounts-panel/index.ts";
 import { preloadCommandPalette } from "#/components/blocks/command-palette/index.ts";
@@ -24,24 +24,25 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip
 import { SyncButton } from "#/features/sync-status/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
-import { useScreens } from "#/hooks/use-screens.ts";
+import { useScreens, wrappedLink } from "#/hooks/use-screens.ts";
 import { homePage, qaraAqsha } from "#/lib/device-preferences.ts";
 import { appName } from "#/lib/document-title.ts";
-import type { Screen } from "#/lib/layout.ts";
 import { useOverlay } from "#/lib/navigation.ts";
-import { shortcuts, useShortcutCaps, type Shortcut } from "#/lib/shortcuts.ts";
-import { wrappedSeasonYear } from "#/lib/wrapped-season.ts";
+import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
+import type { Shortcut } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// The named sidebar folds to the same icon rail used on tablets. When accounts
-// are inline, their list and the page links share that one column in either state.
+// The sidebar on a wide screen, an icon rail on a tablet, a bar on a phone. The sidebar folds to its
+// icons in place, on every page alike: its toggle and each icon stay where they are, so what was
+// under the pointer still is. The accounts share the column in either state, where the page has
+// them (Settings, Layout); narrower, the rail opens them in a sheet.
 export function AppRail(props: RailProps) {
   const phone = !useMediaQuery("(min-width: 640px)");
-  const labelled =
-    useMediaQuery("(min-width: 1024px)") && (!props.inlineAccounts || props.panelOpen);
-  const layout = useSidebarParts(!props.inlineAccounts);
+  const layout = useSidebarParts(!props.wide);
   const [, setArranging] = useOverlay("arrange-menu");
-  if (phone) return <PhoneBar {...props} />;
+  if (phone) {
+    return <PhoneBar {...props} />;
+  }
   return (
     <LayoutMenu
       title={m.layout_sidebar()}
@@ -50,211 +51,212 @@ export function AppRail(props: RailProps) {
       onArrange={() => setArranging(true)}
       className="flex shrink-0"
     >
-      {labelled ? <Sidebar {...props} /> : <IconRail {...props} />}
+      {props.wide ? <Sidebar {...props} /> : <IconRail {...props} />}
     </LayoutMenu>
   );
 }
 
 interface RailProps {
+  wide: boolean;
+  /** Absent on a page that leaves the accounts out, and where they open in a sheet. */
   inlineAccounts?: React.ReactNode;
   panelOpen: boolean;
-  panelLabel: string;
   onTogglePanel: () => void;
   onOpenPalette: () => void;
   onNewTransaction: () => void;
 }
 
-/** The screens with Accounts after the first, as every form lists them. */
-function withAccounts<T>(screens: readonly T[]): (T | "accounts")[] {
+/** The screens with Accounts after the first, as the rail and the bar list them. */
+function withAccounts<T>(screens: ReadonlyArray<T>): Array<T | "accounts"> {
   return [...screens.slice(0, 1), "accounts", ...screens.slice(1)];
-}
-
-/** Those the reader kept (`LayoutMenu`); Overview always stays. */
-function useKept<T extends { id: Screen }>(
-  screens: readonly T[],
-  inline: boolean,
-): (T | "accounts")[] {
-  const shown = useShown("sidebar");
-  return withAccounts(screens).filter((screen) =>
-    screen === "accounts" ? !inline && shown(screen) : screen.id === "overview" || shown(screen.id),
-  );
 }
 
 function useRail() {
   const matchRoute = useMatchRoute();
+  const shown = useShown("sidebar");
   const screens = useScreens().map((screen) => ({
     ...screen,
     active: Boolean(matchRoute({ to: screen.link.to })),
   }));
   return {
     screens,
+    /** Those the reader kept (`LayoutMenu`); Overview always stays. */
+    kept: screens.filter(({ id }) => id === "overview" || shown(id)),
+    accountsShown: shown("accounts"),
     accounts: useScreenSearch().accounts.accounts,
     // Categories and Payees are reached from Settings, so Settings stays lit on them
     settingsActive: Boolean(matchRoute({ to: "/settings", fuzzy: true })),
   };
 }
 
-// The seasonal link is outside the numbered screens and never changes their shortcut order.
-function wrappedLink() {
-  const today = new Date();
-  const year = wrappedSeasonYear(today);
-  if (year === undefined) return;
-  return {
-    label: m.wrapped_title({ year: String(year) }),
-    search: { year: year === today.getFullYear() ? undefined : year },
-  };
-}
-
-function Sidebar({ inlineAccounts, panelOpen, onTogglePanel, onOpenPalette }: RailProps) {
-  const { screens, accounts, settingsActive } = useRail();
-  const kept = useKept(screens, Boolean(inlineAccounts));
+function Sidebar({
+  inlineAccounts,
+  panelOpen,
+  onTogglePanel,
+  onOpenPalette,
+  onNewTransaction,
+}: RailProps) {
   const shown = useShown("sidebar");
-  const wrapped = wrappedLink();
+  const { kept, accounts, settingsActive } = useRail();
+  const side = panelOpen ? "top" : "right";
   return (
-    <div className="flex w-sidebar shrink-0 flex-col gap-4 overflow-y-auto p-3">
+    <div
+      className={cn(
+        "flex shrink-0 flex-col gap-4 overflow-y-auto p-3",
+        panelOpen ? "w-sidebar" : "w-rail",
+      )}
+    >
       <div className="flex h-10 shrink-0 items-center">
-        <RailMark labelled />
-        <span className="flex-1" />
-        {shown("search") && (
+        <PanelToggle expanded={panelOpen} onToggle={onTogglePanel} />
+        {panelOpen && <RailMark />}
+        {panelOpen && shown("search") && (
           <RailItem label={m.shortcut_search()} shortcut={shortcuts.palette} side="right">
             <Button
               variant="quiet"
-              size="icon-sm"
+              size="sidebar"
+              className="ml-auto w-auto"
               onClick={onOpenPalette}
               onPointerEnter={preloadCommandPalette}
               onFocus={preloadCommandPalette}
             >
-              <MagnifyingGlassIcon />
+              <IoSearch />
             </Button>
           </RailItem>
         )}
-        <SyncButton side="right" size="icon-sm" />
-        {inlineAccounts && <PanelToggle expanded onToggle={onTogglePanel} />}
       </div>
       <nav aria-label={m.rail_label()} className="flex shrink-0 flex-col gap-0.5">
-        {kept.map((screen) =>
-          screen === "accounts" ? (
-            <SideItem
-              key={screen}
-              icon={WalletIcon}
-              label={m.accounts_title()}
-              shortcut={shortcuts.togglePanel}
-              aria-expanded={panelOpen}
-              onClick={onTogglePanel}
-            />
-          ) : (
-            <SideItem
-              key={screen.id}
-              icon={screen.icon}
-              label={screen.label}
-              shortcut={screen.shortcut}
-              active={screen.active}
-              render={<Link {...screen.link} />}
-            />
-          ),
-        )}
-        {wrapped && (
+        {kept.map((screen) => (
           <SideItem
-            icon={SparkleIcon}
-            label={wrapped.label}
-            render={<Link to="/wrapped" search={wrapped.search} />}
+            key={screen.id}
+            icon={screen.icon}
+            label={screen.label}
+            shortcut={screen.shortcut}
+            active={screen.active}
+            folded={!panelOpen}
+            render={<Link {...screen.link} />}
           />
-        )}
+        ))}
       </nav>
+      {!panelOpen && (
+        <RailItem label={m.transactions_new()} shortcut={shortcuts.newTransaction} side="right">
+          <Button variant="secondary" size="sidebar" onClick={onNewTransaction}>
+            <IoAdd />
+          </Button>
+        </RailItem>
+      )}
       {inlineAccounts ? (
         <aside
           aria-label={m.accounts_title()}
-          className="-mx-3 min-h-40 flex-1 overflow-y-auto px-3"
+          className={cn(
+            "-mx-3 min-h-40 flex-1",
+            panelOpen ? "overflow-y-auto px-3" : "overflow-hidden",
+          )}
         >
           {inlineAccounts}
         </aside>
       ) : (
         <span className="flex-1" />
       )}
-      <div>
-        <SideItem
-          icon={GearSixIcon}
+      {/* 3px in, so the icons stand under those above */}
+      <div className={cn("flex shrink-0 justify-between px-0.75", !panelOpen && "flex-col")}>
+        <SyncButton side={side} size="icon" />
+        <RailItem
           label={m.nav_settings()}
           shortcut={shortcuts.settings}
+          side={side}
           active={settingsActive}
-          render={<Link to="/settings" search={{ accounts }} />}
-        />
+        >
+          <Button
+            variant="quiet"
+            size="icon"
+            render={<Link to="/settings" search={{ accounts }} />}
+            nativeButton={false}
+          >
+            <IoSettings />
+          </Button>
+        </RailItem>
       </div>
     </div>
   );
 }
 
-// One line of the sidebar. The one you are on is on the `selected` fill in full ink with its icon
-// filled. Its shortcut shows while it is pointed at or focused.
+// One line of the sidebar. The one you are on is on the `selected` fill in full ink. Its shortcut
+// shows while it is pointed at or focused. Folded, it is its icon in the same place, and a tooltip.
 function SideItem({
   icon: Icon,
   label,
   shortcut,
   active = false,
+  folded,
   render,
-  ...props
-}: Pick<React.ComponentProps<typeof Button>, "onClick" | "aria-expanded"> & {
-  icon: PhosphorIcon;
+}: {
+  icon: IconType;
   label: string;
-  shortcut?: Shortcut;
+  shortcut: Shortcut;
   active?: boolean;
-  /** The link for an item that goes to a page. */
-  render?: React.ReactElement;
+  folded: boolean;
+  /** The link to its page. */
+  render: React.ReactElement;
 }) {
   const caps = useShortcutCaps();
+  if (folded) {
+    return (
+      <RailItem label={label} shortcut={shortcut} side="right" active={active}>
+        <Button variant="quiet" size="sidebar" render={render} nativeButton={false}>
+          <Icon />
+        </Button>
+      </RailItem>
+    );
+  }
   return (
-    <IconContext.Provider value={active ? filled : regular}>
-      <Button
-        variant="quiet"
-        size="sidebar"
-        className="data-active:bg-surface-raised data-active:text-foreground"
-        data-active={active || undefined}
-        aria-current={active ? "page" : undefined}
-        render={render}
-        role={render ? "link" : undefined}
-        nativeButton={render === undefined}
-        {...props}
-      >
-        <Icon data-icon="inline-start" />
-        <span className="truncate">{label}</span>
-        {shortcut && (
-          <ShortcutKeys
-            keys={caps(shortcut)}
-            className="ml-auto hidden group-hover/button:flex group-focus-visible/button:flex"
-          />
-        )}
-      </Button>
-    </IconContext.Provider>
+    <Button
+      variant="quiet"
+      size="sidebar"
+      className="data-active:bg-surface-raised data-active:text-foreground"
+      data-active={active || undefined}
+      aria-current={active ? "page" : undefined}
+      render={render}
+      role="link"
+      nativeButton={false}
+    >
+      <Icon data-icon="inline-start" />
+      <span className="truncate">{label}</span>
+      <ShortcutKeys
+        keys={caps(shortcut)}
+        className="ml-auto hidden group-hover/button:flex group-focus-visible/button:flex"
+      />
+    </Button>
   );
 }
 
-function IconRail({
-  inlineAccounts,
-  panelOpen,
-  panelLabel,
-  onTogglePanel,
-  onOpenPalette,
-  onNewTransaction,
-}: RailProps) {
-  const { screens, accounts, settingsActive } = useRail();
-  const kept = useKept(screens, Boolean(inlineAccounts));
-  const wrapped = wrappedLink();
-  const shown = useShown("sidebar");
-  const size = inlineAccounts ? "icon" : "icon-lg";
+/** The rail on a tablet: 48px buttons, the accounts in a sheet. */
+function IconRail({ panelOpen, onTogglePanel, onNewTransaction }: RailProps) {
+  const { kept, accountsShown, accounts, settingsActive } = useRail();
   return (
     <nav
       aria-label={m.rail_label()}
       className="flex w-rail shrink-0 flex-col items-center gap-1 overflow-y-auto pt-2 pb-3"
     >
       <RailMark />
-      {inlineAccounts && <PanelToggle expanded={false} onToggle={onTogglePanel} side="right" />}
-      {kept.map((screen) =>
+      {withAccounts(kept).map((screen) =>
         screen === "accounts" ? (
-          <RailItem key={screen} label={panelLabel} shortcut={shortcuts.togglePanel} side="right">
-            <Button variant="quiet" size={size} aria-expanded={panelOpen} onClick={onTogglePanel}>
-              <WalletIcon />
-            </Button>
-          </RailItem>
+          accountsShown && (
+            <RailItem
+              key={screen}
+              label={panelOpen ? m.rail_hide_accounts() : m.rail_show_accounts()}
+              shortcut={shortcuts.togglePanel}
+              side="right"
+            >
+              <Button
+                variant="quiet"
+                size="icon-lg"
+                aria-expanded={panelOpen}
+                onClick={onTogglePanel}
+              >
+                <IoWallet />
+              </Button>
+            </RailItem>
+          )
         ) : (
           <RailItem
             key={screen.id}
@@ -265,7 +267,7 @@ function IconRail({
           >
             <Button
               variant="quiet"
-              size={size}
+              size="icon-lg"
               render={<Link {...screen.link} />}
               nativeButton={false}
             >
@@ -274,47 +276,14 @@ function IconRail({
           </RailItem>
         ),
       )}
-      {wrapped && (
-        <RailItem label={wrapped.label} side="right">
-          <Button
-            variant="quiet"
-            size={size}
-            nativeButton={false}
-            role="link"
-            render={<Link to="/wrapped" search={wrapped.search} />}
-          >
-            <SparkleIcon />
-          </Button>
-        </RailItem>
-      )}
       <Separator className="my-1 data-horizontal:w-8" />
       <RailItem label={m.transactions_new()} shortcut={shortcuts.newTransaction} side="right">
-        <Button variant="secondary" size={size} onClick={onNewTransaction}>
-          <PlusIcon />
+        <Button variant="secondary" size="icon-lg" onClick={onNewTransaction}>
+          <IoAdd />
         </Button>
       </RailItem>
-      {inlineAccounts ? (
-        <aside aria-label={m.accounts_title()} className="min-h-36 w-full flex-1 overflow-hidden">
-          {inlineAccounts}
-        </aside>
-      ) : (
-        <span className="flex-1" />
-      )}
-      {shown("search") && (
-        <RailItem label={m.palette_title()} shortcut={shortcuts.palette} side="right">
-          {/* about to be opened: fetch the palette's commands now if the idle preload has not */}
-          <Button
-            variant="quiet"
-            size={size}
-            onClick={onOpenPalette}
-            onPointerEnter={preloadCommandPalette}
-            onFocus={preloadCommandPalette}
-          >
-            <MagnifyingGlassIcon />
-          </Button>
-        </RailItem>
-      )}
-      <SyncButton side="right" size={size} />
+      <span className="flex-1" />
+      <SyncButton side="right" size="icon-lg" />
       <RailItem
         label={m.nav_settings()}
         shortcut={shortcuts.settings}
@@ -323,11 +292,11 @@ function IconRail({
       >
         <Button
           variant="quiet"
-          size={size}
+          size="icon-lg"
           render={<Link to="/settings" search={{ accounts }} />}
           nativeButton={false}
         >
-          <GearSixIcon />
+          <IoSettings />
         </Button>
       </RailItem>
     </nav>
@@ -345,7 +314,7 @@ function PhoneBar({ panelOpen, onTogglePanel }: RailProps) {
         screen === "accounts" ? (
           <BarItem
             key={screen}
-            icon={WalletIcon}
+            icon={IoWallet}
             label={m.accounts_title()}
             aria-haspopup="dialog"
             aria-expanded={panelOpen}
@@ -377,23 +346,21 @@ function BarItem({
   active = false,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, "children" | "className" | "size" | "variant"> & {
-  icon: PhosphorIcon;
+  icon: IconType;
   label: string;
   active?: boolean;
 }) {
   return (
-    <IconContext.Provider value={active ? filled : regular}>
-      <Button
-        variant="quiet"
-        size="bar"
-        className="flex-1 data-active:bg-surface-raised data-active:text-foreground"
-        data-active={active || undefined}
-        {...props}
-      >
-        <Icon />
-        <span className="max-w-full truncate">{label}</span>
-      </Button>
-    </IconContext.Provider>
+    <Button
+      variant="quiet"
+      size="bar"
+      className="flex-1 data-active:bg-surface-raised data-active:text-foreground"
+      data-active={active || undefined}
+      {...props}
+    >
+      <Icon />
+      <span className="max-w-full truncate">{label}</span>
+    </Button>
   );
 }
 
@@ -417,7 +384,7 @@ function MoreSheet({
   return (
     <>
       <BarItem
-        icon={DotsThreeIcon}
+        icon={IoEllipsisHorizontal}
         label={m.nav_more()}
         active={active}
         aria-haspopup="dialog"
@@ -445,7 +412,7 @@ function MoreSheet({
             ))}
             {wrapped && (
               <MoreItem render={<Link to="/wrapped" search={wrapped.search} onClick={close} />}>
-                <SparkleIcon data-icon="inline-start" />
+                <IoSparkles data-icon="inline-start" />
                 {wrapped.label}
               </MoreItem>
             )}
@@ -453,7 +420,7 @@ function MoreSheet({
               active={settingsActive}
               render={<Link to="/settings" search={{ accounts }} onClick={close} />}
             >
-              <GearSixIcon data-icon="inline-start" />
+              <IoSettings data-icon="inline-start" />
               {m.nav_settings()}
             </MoreItem>
           </div>
@@ -475,27 +442,23 @@ function MoreItem({
   render?: React.ReactElement;
 }) {
   return (
-    <IconContext.Provider value={active ? filled : regular}>
-      <Button
-        variant="ghost"
-        size="lg"
-        className="w-full justify-start data-active:bg-surface-raised"
-        data-active={active || undefined}
-        aria-current={active ? "page" : undefined}
-        render={render}
-        role={render ? "link" : undefined}
-        nativeButton={render === undefined}
-        {...props}
-      />
-    </IconContext.Provider>
+    <Button
+      variant="ghost"
+      size="lg"
+      className="w-full justify-start data-active:bg-surface-raised"
+      data-active={active || undefined}
+      aria-current={active ? "page" : undefined}
+      render={render}
+      role={render ? "link" : undefined}
+      nativeButton={render === undefined}
+      {...props}
+    />
   );
 }
 
 // One rail button with its tooltip. The button is the tooltip's trigger and is named by the
-// label. The active screen's button is on the `selected` fill in full ink with its icon filled,
-// as a navigation rail marks where you are; the rest are outlined and muted.
-const filled = { weight: "fill" } as const;
-const regular = { weight: "regular" } as const;
+// label. The active screen's button is on the `selected` fill in full ink, as a navigation rail marks
+// where you are; the rest are muted.
 
 export function RailItem({
   label,
@@ -513,15 +476,13 @@ export function RailItem({
   const caps = useShortcutCaps();
   return (
     <Tooltip>
-      <IconContext.Provider value={active ? filled : regular}>
-        <TooltipTrigger
-          render={children}
-          aria-label={label}
-          aria-current={active ? "page" : undefined}
-          data-active={active || undefined}
-          className="data-active:bg-surface-raised data-active:text-foreground"
-        />
-      </IconContext.Provider>
+      <TooltipTrigger
+        render={children}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        data-active={active || undefined}
+        className="data-active:bg-surface-raised data-active:text-foreground"
+      />
       <TooltipContent side={side}>
         {label}
         {shortcut && <ShortcutKeys keys={caps(shortcut)} />}
@@ -532,20 +493,18 @@ export function RailItem({
 
 // The mark at the top: a link to the reader's home page with no filters, level with the main zone's first line. Shared with the shell's loading frame,
 // so the mark stays put when the session opens.
-export function RailMark({ labelled = false }: { labelled?: boolean }) {
+export function RailMark() {
   const home = useSelector(homePage.atom);
   const inverted = useSelector(qaraAqsha.atom);
-  const name = appName(inverted);
   return (
     <div className="flex shrink-0 items-center max-sm:hidden">
       <Link
         to={home}
         search={{}}
-        aria-label={m.nav_home({ name })}
-        className="flex h-10 items-center gap-2.5 rounded-xl px-3 type-title outline-none"
+        aria-label={m.nav_home({ name: appName(inverted) })}
+        className="flex h-10 items-center rounded-xl px-3 outline-none"
       >
         <Logo inverted={inverted} className="h-5" aria-hidden />
-        {labelled && name}
       </Link>
     </div>
   );
