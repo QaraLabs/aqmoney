@@ -16,7 +16,6 @@ import {
   savingsAccounts,
   savingsFlowOf,
   savingsHeadline,
-  savingsMovements,
   savingsDates,
   savingsFilters,
   savingsSeries,
@@ -383,25 +382,15 @@ describe("savings series, headline and accounts", () => {
     expect(series.points.at(-1)?.date).toBe("2026-01-31");
   });
 
-  it("tracks value, value per account and currency, and contributions to date", () => {
+  it("tracks value, in total and per account", () => {
     const jan5 = series.points.find((p) => p.date === "2026-01-05");
     expect(jan5?.total).toEqual(kzt(170_000));
-    expect(jan5?.contributed).toEqual(kzt(170_000));
     expect(jan5?.rates.currentRate).toBe(false);
     const last = series.points.at(-1);
     expect(last?.total).toEqual(kzt(247_760));
     expect(last?.native.get("usd")).toEqual({ units: 138 * 10_000, instrument: USD });
     expect(last?.byAccount.get("usd")).toEqual(kzt(71_760));
-    expect([...(last?.byCurrency ?? [])]).toEqual([
-      [KZT, kzt(116_000)],
-      [USD, kzt(71_760)],
-      [EUR, kzt(60_000)],
-    ]);
-    // opening + contributions − withdrawals − expenses + other income; the gap is interest + exchange-rate change
-    expect(last?.contributed).toEqual(kzt(150_000 + 106_000 - 10_600 - 2600 + 520));
-    expect((last?.total.units ?? 0) - (last?.contributed.units ?? 0)).toBe((2040 + 2400) * 10_000);
     expect(series.accounts.map((a) => a.id)).toEqual(["dep", "usd", "eur"]);
-    expect(series.currencies).toEqual([KZT, USD, EUR]);
   });
 
   it("gives the headline change and one row per account", () => {
@@ -476,27 +465,6 @@ describe("savings periods of any length", () => {
       // a long span is sampled, never drawn day by day
       expect(series.points.length).toBeLessThanOrEqual(62);
     }
-  });
-});
-
-describe("savings movements", () => {
-  it("lists transfers into and out of the set, newest first, with how each was valued", () => {
-    const rows = savingsMovements(input());
-    expect(rows.map((r) => [r.id, r.kind, r.rateSource])).toEqual([
-      ["t10", "contribution", "transfer"],
-      ["t06", "withdrawal", "transfer"],
-      ["t04", "contribution", "transfer"],
-      ["t03", "contribution", "same"],
-    ]);
-    expect(rows[1]).toMatchObject({
-      savingsAccount: "usd",
-      otherAccount: "card",
-      native: { units: 20 * 10_000, instrument: USD },
-      counter: kzt(10_600),
-      value: kzt(10_600),
-      rate: 530,
-      rateDate: "2026-01-16",
-    });
   });
 });
 
@@ -580,7 +548,6 @@ describe("savings over the demo data", () => {
         expect(closing?.native.get(a.id)?.units).toBe(Math.round(a.balance * 10_000));
       }
       expect(savingsAccounts(series, rates).length).toBeGreaterThan(0);
-      expect(savingsMovements(i).length).toBeGreaterThan(0);
     }
   });
 });

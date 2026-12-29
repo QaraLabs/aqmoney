@@ -22,16 +22,8 @@ export const PAGE_BLOCKS = {
   overview: ["figures", "spending", "daily", "transactions", "coming"],
   budget: ["safe", "expenses", "income"],
   analytics: ["summary", "chart", "changes", "largest"],
-  networth: [
-    "networth",
-    "cashflow",
-    "growth",
-    "changes",
-    "accounts",
-    "movements",
-    "loans",
-    "balances",
-  ],
+  // the savings block keeps the id readers' arrangements were saved with
+  networth: ["networth", "growth", "flow", "loans", "balances"],
 } as const;
 export type BlockPage = keyof typeof PAGE_BLOCKS;
 

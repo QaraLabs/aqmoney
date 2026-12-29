@@ -15,16 +15,13 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { savingsSeries, savingsWaterfall } from "../-lib/savings.ts";
 import type { SavingsAccountRow, SavingsInput } from "../-lib/savings.ts";
-import { GrowthChart } from "./growth-chart.tsx";
-import type { GrowthSeries } from "./growth-chart.tsx";
-import { bucketLabel } from "./what-changed.tsx";
+import { AccountChart } from "./account-chart.tsx";
+import { bucketLabel } from "./worth-paint.tsx";
 
-// What a row of Accounts opens (DESIGN.md, Net worth 5): the account's balance, what it is worth in
+// What a savings account's name in Balance history opens (DESIGN.md, Net worth): the account's balance, what it is worth in
 // the display currency when that is another one, its history over the period, and what changed it.
-// The parts are counted as What changed counts them, for a savings set of this account alone, so
+// The parts are counted as Savings counts them, for a savings set of this account alone, so
 // here money moved in from another savings account is put in too, and they add up to the change.
-
-const VALUE_LINE: ReadonlySet<GrowthSeries> = new Set<GrowthSeries>(["value"]);
 
 export function AccountSheetBody({
   row,
@@ -92,19 +89,10 @@ export function AccountSheetBody({
             </p>
           )}
         </div>
-        <GrowthChart
-          series={series}
-          view="total"
-          parts={[]}
-          shown={VALUE_LINE}
-          showArchived
-          currency={currency}
-          hidden={hidden}
-          account={account.title}
-        />
+        <AccountChart series={series} account={account.title} currency={currency} hidden={hidden} />
         <dl className="flex flex-col gap-2.5 type-body">
           {parts.map((part) => (
-            <Fact key={part.kind} label={bucketLabel(part.kind)}>
+            <Fact key={part.kind} label={bucketLabel[part.kind]()}>
               <Change value={part.value} currency={currency} hidden={hidden} />
             </Fact>
           ))}

@@ -16,7 +16,7 @@ import {
 } from "#/lib/money.ts";
 import type { InstrumentId, Money } from "#/lib/money.ts";
 import { convertAt, convertLeg, NO_RATES, noteOf, sampleDates, shiftDate } from "#/lib/rates.ts";
-import type { RateNote, RateSource, RateTable, Valued } from "#/lib/rates.ts";
+import type { RateNote, RateTable, Valued } from "#/lib/rates.ts";
 import type { TransactionFilters, TypeValue } from "#/lib/transaction-filters.ts";
 import type { Lookups } from "#/lib/transaction-query.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
@@ -157,10 +157,6 @@ export interface SavingsEntry extends Valued {
   readonly flow: Exclude<SavingsFlow, "internal">;
   /** The savings account the money moved on. */
   readonly account: string;
-  /** For a contribution or withdrawal: the account on the other side. */
-  readonly otherAccount: string | null;
-  /** The leg on the other side, positive; null for income and expenses. */
-  readonly counter: Money | null;
 }
 
 function entryOf(t: Transaction, flow: SavingsEntry["flow"], rates: RateTable): SavingsEntry {
@@ -170,11 +166,10 @@ function entryOf(t: Transaction, flow: SavingsEntry["flow"], rates: RateTable): 
   const account = (intoSavings ? t.incomeAccount : t.outcomeAccount) ?? "";
   const transfer = flow === "contribution" || flow === "withdrawal";
   const counter = transfer ? (intoSavings ? legs.outcome : legs.income) : null;
-  const base = { transaction: t, flow, account, counter };
-  const other = transfer ? ((intoSavings ? t.outcomeAccount : t.incomeAccount) ?? null) : null;
   return {
-    ...base,
-    otherAccount: other,
+    transaction: t,
+    flow,
+    account,
     ...(counter === null
       ? convertAt(native, t.date, rates)
       : convertLeg(native, counter, t.date, rates)),
@@ -275,14 +270,6 @@ export interface SavingsPoint {
   readonly byAccount: ReadonlyMap<string, Money>;
   /** Native balance per savings account. */
   readonly native: ReadonlyMap<string, Money>;
-  /** Converted value per currency: the accounts held in it, summed. */
-  readonly byCurrency: ReadonlyMap<InstrumentId, Money>;
-  /**
-   * The dashed line: the opening value plus everything put in minus everything taken out up to this day
-   * (contributions, other income, withdrawals, direct expenses, write-offs), each at its own date's value. `total - contributed`
-   * is growth nobody deposited: interest and exchange-rate change.
-   */
-  readonly contributed: Money;
   readonly rates: RateNote;
 }
 
@@ -291,8 +278,6 @@ export interface SavingsSeries {
   readonly currency: InstrumentId;
   /** The savings accounts, largest closing value first. */
   readonly accounts: ReadonlyArray<Account>;
-  /** Currencies held, largest closing value first. */
-  readonly currencies: ReadonlyArray<InstrumentId>;
   /** One point per sampled date; the first is the opening balance, the last the closing one. */
   readonly points: ReadonlyArray<SavingsPoint>;
 }
@@ -306,7 +291,6 @@ function valueAt(
 ) {
   const byAccount = new Map<string, Money>();
   const native = new Map<string, Money>();
-  const byCurrency = new Map<InstrumentId, Money>();
   const used: Array<Valued> = [];
   for (const a of accounts) {
     const balance = history.get(a.id)?.[index] ?? { units: 0, instrument: a.instrument };
@@ -316,11 +300,9 @@ function valueAt(
     }
     native.set(a.id, balance);
     byAccount.set(a.id, valued.money);
-    const sum = byCurrency.get(a.instrument)?.units ?? 0;
-    byCurrency.set(a.instrument, { units: sum + valued.money.units, instrument: rates.base });
   }
   const total = sumMoney(rates.base, byAccount.values());
-  return { byAccount, native, byCurrency, total, rates: noteOf(used) };
+  return { byAccount, native, total, rates: noteOf(used) };
 }
 
 export function savingsSeries(input: SavingsInput): SavingsSeries {
@@ -328,37 +310,17 @@ export function savingsSeries(input: SavingsInput): SavingsSeries {
   const accounts = input.accounts.filter((a) => input.savingsIds.has(a.id));
   const dates = savingsDates(input.period);
   const history = balanceHistory(accounts, input.transactions, dates);
-  const { entries } = classify(input);
-  const deposits = [
-    ...entries.flatMap((e) =>
-      e.flow !== "interest" ? [{ date: e.transaction.date, units: e.money.units }] : [],
-    ),
-    ...writeOffs(input).map((w) => ({ date: w.date, units: w.money.units })),
-  ].sort((a, b) => a.date.localeCompare(b.date));
-
-  let next = 0;
-  let contributed = 0;
-  const points = dates.map((date, i): SavingsPoint => {
-    const value = valueAt(accounts, history, i, date, rates);
-    if (i === 0) {
-      contributed = value.total.units;
-    }
-    for (; next < deposits.length && (deposits[next]?.date ?? "") <= date; next++) {
-      contributed += deposits[next]?.units ?? 0;
-    }
-    return { date, ...value, contributed: { units: contributed, instrument: rates.base } };
-  });
+  const points = dates.map((date, i): SavingsPoint => ({
+    date,
+    ...valueAt(accounts, history, i, date, rates),
+  }));
 
   const closing = points.at(-1);
   const closingOf = (id: string) => closing?.byAccount.get(id)?.units ?? 0;
-  const currencyTotal = (c: InstrumentId) => closing?.byCurrency.get(c)?.units ?? 0;
   return {
     currency: rates.base,
     accounts: [...accounts].sort(
       (a, b) => closingOf(b.id) - closingOf(a.id) || a.title.localeCompare(b.title),
-    ),
-    currencies: [...new Set(accounts.map((a) => a.instrument))].sort(
-      (a, b) => currencyTotal(b) - currencyTotal(a),
     ),
     points,
   };
@@ -514,48 +476,6 @@ export function savingsWaterfall(input: SavingsInput): SavingsWaterfall {
     buckets: [...buckets, exchange],
     internalIds: internal.map((t) => t.id),
   };
-}
-
-// ---- movements ----
-
-export interface SavingsMovement {
-  readonly id: string;
-  readonly date: string;
-  readonly kind: "contribution" | "withdrawal";
-  readonly savingsAccount: string;
-  readonly otherAccount: string | null;
-  /** What arrived in or left the savings account, positive, in its currency. */
-  readonly native: Money;
-  /** The other leg, positive, in the other account's currency. */
-  readonly counter: Money | null;
-  /** `native` in the display currency, positive. */
-  readonly value: Money;
-  readonly rate: number;
-  readonly rateDate: string | null;
-  readonly rateSource: RateSource;
-}
-
-/** Every transfer into or out of the set in the period, newest first. Moves inside the set are not movements. */
-export function savingsMovements(input: SavingsInput): Array<SavingsMovement> {
-  return classify(input)
-    .entries.filter(
-      (e): e is SavingsEntry & { flow: "contribution" | "withdrawal" } =>
-        e.flow === "contribution" || e.flow === "withdrawal",
-    )
-    .map((e) => ({
-      id: e.transaction.id,
-      date: e.transaction.date,
-      kind: e.flow,
-      savingsAccount: e.account,
-      otherAccount: e.otherAccount,
-      native: { units: Math.abs(e.source.units), instrument: e.source.instrument },
-      counter: e.counter,
-      value: { units: Math.abs(e.money.units), instrument: e.money.instrument },
-      rate: e.rate,
-      rateDate: e.rateDate,
-      rateSource: e.rateSource,
-    }))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }
 
 // ---- links to the transaction list ----

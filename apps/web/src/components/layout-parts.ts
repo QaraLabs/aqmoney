@@ -91,14 +91,11 @@ export const blockLabels: BlockLabels = {
     largest: m.block_largest(),
   }),
   networth: () => ({
-    growth: m.accounts_group_savings(),
-    changes: m.block_changes(),
-    accounts: m.block_savings_accounts(),
-    movements: m.savings_movements(),
     networth: m.block_net_worth(),
-    cashflow: m.analytics_cashflow(),
-    balances: m.block_balance_history(),
+    growth: m.accounts_group_savings(),
+    flow: m.worth_chart_flow(),
     loans: m.accounts_group_loans(),
+    balances: m.block_balance_history(),
   }),
 };
 

@@ -1,75 +1,16 @@
-import { balanceHistory, flowOf } from "#/lib/ledger.ts";
-import { subtractMoney, sumMoney } from "#/lib/money.ts";
+import { balanceHistory } from "#/lib/ledger.ts";
+import { sumMoney } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
-import { monthOf } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
 import { convertAt, eachDay, noteOf, shiftDate } from "#/lib/rates.ts";
-import type { RateNote, RateTable, Valued } from "#/lib/rates.ts";
+import type { RateNote, RateTable } from "#/lib/rates.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { joinAccounts, shownAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import type { AnalyticsContext } from "#/lib/breakdown.ts";
-
-// Net worth (DESIGN.md, Net worth): income against expenses per month with the amount kept, and balance
-// history by day; net worth by month is `lib/net-worth.ts`. Balances are rebuilt backwards from today's
+// Net worth (DESIGN.md, Net worth): balance history by day; net worth by month is
+// `lib/net-worth.ts`. Balances are rebuilt backwards from today's
 // (`balanceHistory`, which documents the limits) and converted at the rate of their own date.
-
-// ---- income against expenses ----
-
-export interface CashflowMonth {
-  readonly month: Month;
-  /** Income net of reversed income; drawn up. */
-  readonly income: Money;
-  /** Expenses net of refunds, positive; drawn down. */
-  readonly expenses: Money;
-  /** Income minus expenses: the line. */
-  readonly kept: Money;
-  readonly rates: RateNote;
-}
-
-/** Income and expenses per month, refunds netted as in Breakdown; transfers and savings moves never count. */
-export function cashflowByMonth(
-  transactions: ReadonlyArray<Transaction>,
-  months: ReadonlyArray<Month>,
-  ctx: AnalyticsContext,
-): Array<CashflowMonth> {
-  const base = ctx.rates.base;
-  const byMonth = new Map<string, { income: Array<Valued>; expenses: Array<Valued> }>(
-    months.map((m) => [m, { income: [], expenses: [] }]),
-  );
-  for (const t of transactions) {
-    const bucket = byMonth.get(monthOf(t.date, ctx.monthStartDay));
-    if (!bucket) {
-      continue;
-    }
-    const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
-    if (flow === null) {
-      continue;
-    }
-    const valued = convertAt(flow.amount, t.date, ctx.rates);
-    (flow.side === "income" ? bucket.income : bucket.expenses).push(valued);
-  }
-  return months.map((month) => {
-    const { income: incomes = [], expenses: spent = [] } = byMonth.get(month) ?? {};
-    const income = sumMoney(
-      base,
-      incomes.map((v) => v.money),
-    );
-    const expenses = sumMoney(
-      base,
-      spent.map((v) => v.money),
-    );
-    return {
-      month,
-      income,
-      expenses,
-      kept: subtractMoney(income, expenses),
-      rates: noteOf([...incomes, ...spent]),
-    };
-  });
-}
 
 // ---- balance history ----
 

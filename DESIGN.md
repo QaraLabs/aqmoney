@@ -152,8 +152,8 @@ change with the theme. Sources are in `design/logo/`.
    treatments. No total mixes them.
 3. **Color means one thing.** Green is money earned. Red is a negative balance or an overspend.
    Blue is money moving between your own accounts, putting it into savings included. Gold is
-   money taken out of savings, the one move worth a second look; it is also the savings chart's
-   own line. Expenses are plain ink, because spending is the normal case and
+   money taken out of savings, the one move worth a second look; it is also the line of a
+   savings account's value. Expenses are plain ink, because spending is the normal case and
    should not shout.
 4. **Charts answer on hover.** Every chart has a crosshair and a tooltip with the exact figures and
    their breakdown. A chart that cannot be read exactly is decoration.
@@ -277,15 +277,15 @@ A sidebar and a page share the viewport.
   are replaced with dots in the panel, the strip's cards and the sheet, and wherever an account's
   balance is stated outright (the editor's "After this"); transaction amounts stay. Hiding
   Accounts also hides Balance. Savings goes further: hidden, every savings figure is dots
-  everywhere in the app, including chart tooltips and both sides of a transfer in What changed.
-  The change pill and net contributions turn neutral, since their colour says the sign. Net worth
+  everywhere in the app, including chart tooltips and both sides of a transfer in its sheets.
+  The change pill turns neutral, since its colour says the sign. Net worth
   omits the change percentage, account share and deposit rate while hidden. Its tooltip shows the shortcut.
   In a chart that sets groups side by side (net worth, balance history), a
   hidden group is not drawn: it is left out of the stack and of the axis's range, since its height
   or the scale it sets would give away what the dots hide, and its legend chip shows an eye-slash
   and cannot turn it on until the group is shown. Its tooltip line is dots, and so is any total
   that includes it (net worth). Balance history keeps a hidden group's card and rows, with dots
-  for figures and empty plots, so the page does not move. The savings chart is the exception: it
+  for figures and empty plots, so the page does not move. Savings' staircase is the exception: it
   is about savings alone, so it keeps its shape and makes every figure and axis label dots.
 - **Main zone.** One purpose per screen. The shell is exactly the viewport: the sidebar and the
   panel never move, the document never scrolls, and only the screen's page scrolls, inside
@@ -357,7 +357,7 @@ belongs together lines up, and space does the rest.
   (`list-bleed`), so the text itself never moves in.
 - **One column.** Sections stand under one another in the order the page lists them. Parts of one section may
   stand side by side: a ring and its list, a budget row's bar and its sums, Settings' list and its open section. The
-  pairs of sections in halves are Overview's Transactions and Coming up, and Net worth's Accounts and Movements (`pairs` in `page-blocks.tsx`).
+  pair of sections in halves is Overview's Transactions and Coming up (`pairs` in `page-blocks.tsx`).
 - **Space.** 48px between columns, 40px between sections, 16px from a section's title to its content.
 - **Sections.** A section (`Card`) is a title and its content, with no surface of its own. One with a chart and
   figures has the chart on the left and the figures on the right (`StatRows`), one over the other where it is
@@ -386,7 +386,7 @@ tab, a copied URL. The policy lives in one place, the history the router writes 
 - **Screens push.** The sidebar, the phone bar, More, the palette, Option and a digit, the logo:
   each move is an entry, and Back returns to the screen before.
 - **A detail pushes when it opens.** An open transaction (`open`, new or a copy), the day picked
-  on the Overview chart (`day`) and a transaction opened from its list, a What changed bar's sheet (`bucket`) or an account (`open`) on Net worth, a category or payee
+  on the Overview chart (`day`) and a transaction opened from its list, a savings figure's sheet (`bucket`) or an account's (`open`) on Net worth, a category or payee
   open in its editor (`open` on Categories and Payees). Switching to
   another one replaces it, so Back closes the detail rather than stepping through each one.
   Closing it with its × or Esc steps back when the entry before is this screen without it (so
@@ -448,7 +448,7 @@ tab, a copied URL. The policy lives in one place, the history the router writes 
 | `income`             | Income amounts and positive deltas.                   |
 | `negative`           | Negative balances, overspend, destructive actions.    |
 | `caution`            | The middle of a scale, between income and negative.   |
-| `savings`            | Money taken out of savings; the savings chart's line. |
+| `savings`            | Money taken out of savings; a savings account's line. |
 | `transfer`           | Moves between own accounts, into savings too.         |
 | `brand`              | Logo gold: focus ring, text selection, checked.       |
 
@@ -957,13 +957,13 @@ TanStack Charts. Load its Intent skills before building one.
 
 - Prefer classic chart types that people already know how to read: bars for amounts per period,
   diverging bars for income against expenses, a line for a running total. Reach for an area only
-  when the filled region itself means something, as in the savings growth chart.
+  when the filled region itself means something, as in an exchange rate's gap. Net worth's Flow
+  is the exception: it shows what a classic chart cannot.
 - Lines are 2px. Areas fill at 12 to 16% of the line color, flat, no gradient.
 - Axes: no axis lines, horizontal grid in `outline`, labels in `on-surface-faint` at 12px.
 - Hover: a vertical crosshair in `on-surface-variant`, a dot on each series, and a tooltip on
   `surface-raised` with every figure at label size: the total first, a rule, then what it is made
-  of and the rates a converted value used. The savings chart leads with the total, contributions and growth,
-  then the accounts. A result the rows add up to (kept, the exchange gap) closes them instead. The tooltip body is `ChartTooltip` (`components/charts`), which owns its
+  of and the rates a converted value used. A result the rows add up to (kept, growth, the exchange gap) closes them instead. The tooltip body is `ChartTooltip` (`components/charts`), which owns its
   surface; the library only places it. Bars hovered as a column get a 5% ink band instead of a
   line. Several rows of one period (balance history) share one crosshair by date.
 - Every chart has a text equivalent beside it (the ranked list, the accounts table, the waterfall
@@ -1229,30 +1229,31 @@ ended in January. The address works year-round.
 title is the period (the past 12 months when the URL names none), and it covers all of
 the page. One currency covers all of it too, picked from a pill in the row under the header, which is there when the
 savings are in more than one. There is no account
-filter: the page covers the whole ledger. A figure is stated once. In order: Net worth, Income and expenses,
-Savings, What changed, Accounts beside Movements, Loan payoff, Balance history.
+filter: the page covers the whole ledger. A figure is stated once. In order: Net worth, Savings,
+Flow, Loan payoff, Balance history.
 
 The savings are the accounts marked as savings and deposits. The reader can edit the set. With none,
-the savings section says what they are and has a button to choose them, and the parts made of them are left out.
+the savings section says what they are and has a button to choose them.
 Accounts set aside for repayments stay out even if a previous selection included them.
 Everything is shown in one display currency with daily historical rates.
 
-1. **Savings.** The total and its change over the period as a delta pill, over the growth chart. The value line in `savings` over a dashed net-contributions line. The gap
-   between them is growth that the user did not deposit: interest and exchange-rate change. Hover
-   shows the date, the total, each open account, and contributions to date. A quiet select at the end
-   of the legend’s row (Total, By account, By currency) stacks the area. Show archived reveals archived
-   account entries in the legend, stack and tooltips where accounts are broken out. The total
-   value and contributions still cover the whole savings set.
-2. **What changed.** Across the page, the chart on the left and its steps on the right: a waterfall from
-   opening to closing balance: contributions, withdrawals,
-   interest, direct expenses, archived accounts, exchange-rate change. Contributions are transfer
-   blue, as every move into savings is. Each bar opens a sheet with its total. A bar
+1. **Net worth.** The total and its change over the period as a delta pill, over a staircase of
+   months, 340px tall: days up to three weeks, weeks up to three months, quarters and years over long periods.
+   Each starts where the last one ended, goes up by what was
+   earned and down by what was spent, and a thin last step is exchange rates and closed accounts. The axis
+   starts under the lowest step, not at zero. On hover it also says what was kept (income and interest less
+   expenses) and its share of what was earned. The figures under the chart are the whole period's, Kept last, and its legend.
+   A step with none the other way beside it takes both columns, so the staircase has no gaps.
+   Earned money and interest are green, spending ink, exchange rates blue.
+2. **Savings.** The same, of the savings alone, with Edit at its head for the accounts that count: up by
+   contributions, interest and other income, down by withdrawals and direct expenses, then archived accounts
+   and the exchange-rate change. Contributions are transfer
+   blue, as every move into savings is. On hover it also says the growth that the user did not deposit:
+   interest and exchange-rate change. Each figure under it opens a sheet with its total. One
    made of transactions lists them by month, newest first, each month with its subtotal.
    Archived accounts is the balance an archived account still showed after its last transaction:
    it counts until that day and as zero after, as on the accounts panel. Its sheet lists those
-   accounts with the day of their last transaction. If the adjustment is nonzero, Show archived
-   reveals its bar and row. The opening balance, closing balance and other bars’ endpoints include
-   the adjustment with the control folded.
+   accounts with the day of their last transaction.
    Exchange-rate change has no transactions of its own, so its sheet explains it: one line on how
    it is calculated (value at the end minus value at the start, minus money moved in or out), one
    on when money counts (at the rate of the day it reached savings, not the day the currency was
@@ -1264,26 +1265,15 @@ Everything is shown in one display currency with daily historical rates.
    transfer between two savings accounts
    whose conversion left a spread against the market rate, opening its transaction; then any
    rounding. A currency valued at today's rate for want of a historical one says it is
-   approximate. The rows add up to the bar exactly.
-   A transaction row here or in Movements opens it in Transactions, on its month, with the
+   approximate. The rows add up to the figure exactly.
+   A transaction row here opens it in Transactions, on its month, with the
    filters narrowed to the list it came from: the type, the categories when every row has one,
    and the savings accounts involved (Income, Interest, Deposit).
-3. **Movements.** Beside Accounts, about as tall: the latest transfers into or out of the
-   savings set, newest first, and their count, which opens all of them in Transactions. A row has both sides of
-   a cross-currency transfer and the value in the display currency. A contribution is blue, a
-   withdrawal gold, chip and amount alike, as in Transactions. A contribution naming the
-   income it came from, a withdrawal naming the expenses it paid for, and repayment chains need
-   an attribution ZenMoney does not record; they are designed but not built.
-4. **Accounts.** Under What changed, with Movements beside it. One row per savings account, the largest by value first: its name and its balance in its own
-   currency, nothing else. A row opens the rest in a sheet (`open` in the URL): the balance, what it
-   is worth in the display currency with the rate's date (left out when the two are the same
-   currency), its value over the period as one line, and what changed it, counted as What changed
-   counts but for this account alone, so the parts add up to its change. Then its share of the
-   total, its interest rate, and a link to its transactions. Archived accounts are hidden behind a
-   "Show archived" / "Hide archived" button under the list; shown, each is marked Archived.
+3. **Flow.** Each account a lane as thick as its balance, with a ribbon for every transfer between two:
+   blue into savings and between accounts, gold out of savings, red borrowed. Its legend names the colours
+   without amounts, which Savings has. A hidden group's lanes are left out, and so is the section with one account.
 
-**Net worth**, by month, stacked by account group, over **Income and expenses** as diverging monthly
-bars (income up, expenses down) with a line for the amount kept. **Balance history** ends the page: one
+**Balance history** ends the page: one
 card per account group as the accounts panel groups them (cards and accounts, savings,
 loans and reserves), each with its overall row,
 then a row per account, largest first, each account row
@@ -1294,7 +1284,12 @@ archived account counts up to the day of its last transaction and as zero after 
 net worth, so today's figures match the accounts panel. Loan
 rows are in the negative colour. Only the overall row has a line;
 an account row is a filled area alone, in the same tint. Each card has its own crosshair:
-hovering a row moves it across that card's rows only, and they read out that day. The charts
+hovering a row moves it across that card's rows only, and they read out that day.
+A savings account's name opens a sheet (`open` in the URL): the balance, what it
+is worth in the display currency with the rate's date (left out when the two are the same
+currency), its value over the period as one line, and what changed it, counted as Savings
+counts but for this account alone, so the parts add up to its change. Then its share of the
+total, its interest rate, and a link to its transactions. The charts
 draw the calendar months the period touches and count only its days; the change in net worth runs
 from the evening before its first day.
 

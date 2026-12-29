@@ -20,7 +20,7 @@ const PORT = Number(process.env.SCREENSHOTS_PORT ?? 4189);
 const RECEIPT_TX_ID = "60000000-0000-4000-8000-000000000022";
 
 // Where Savings is among Net worth's cards, top to bottom.
-const SAVINGS_CARD = 2;
+const SAVINGS_CARD = 1;
 
 // The demo's day: the last 28th to pass. Early in a month there is
 // little to show.
