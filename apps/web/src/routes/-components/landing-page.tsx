@@ -1,5 +1,4 @@
 import { ClientOnly, Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import { useEffect } from "react";
 import { IoOpen } from "react-icons/io5";
 
@@ -10,15 +9,22 @@ import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
 import { useAppNameToggle } from "#/hooks/use-app-name-toggle.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { LandingAfford } from "./landing-afford.tsx";
+import { LandingAnswers } from "./landing-answers.tsx";
+import { LandingPayees } from "./landing-payees.tsx";
 import { LandingFlow } from "./landing-flow.tsx";
+import { LandingJune } from "./landing-june.tsx";
 import { LandingMonth } from "./landing-month.tsx";
-import { LandingShot } from "./landing-shot.tsx";
+import { Column, column, Words } from "./landing-parts.tsx";
+import { LandingPlans } from "./landing-plans.tsx";
+import { LandingReceipt } from "./landing-receipt.tsx";
+import { LandingWorth } from "./landing-worth.tsx";
 
 const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
 
 // The first screen for a reader with nothing on this device (DESIGN.md, Landing): what the app is
-// for, written on the money parting into its categories, a month of payments sorted, a card from
-// each of three screens, the whole app, and where the data is kept. A reader with a stored token or
+// for, written on the money parting into its categories, a month of payments sorted, and then
+// what else it shows of that money, a picture each. A reader with a stored token or
 // the demo on never sees it (the `/` route sends them on).
 export function LandingPage() {
   const { name, enabled, tap } = useAppNameToggle();
@@ -68,51 +74,17 @@ export function LandingPage() {
 
         <LandingMonth />
 
-        <div className="flex flex-col gap-32 pt-24 sm:gap-60 sm:pt-40">
-          <Column className="grid items-center gap-12 lg:grid-cols-[5fr_8fr] lg:gap-20">
-            <Words title={m.landing_budget_title()} text={m.landing_budget_text()} />
-            <div className="max-w-170">
-              <LandingShot name="budget" alt="" />
-            </div>
-          </Column>
-
-          <Column className="grid items-center gap-12 lg:grid-cols-[8fr_5fr] lg:gap-20">
-            <div className="max-w-170 max-lg:order-last">
-              <LandingShot name="transactions" alt="" />
-            </div>
-            <Words title={m.landing_transactions_title()} text={m.landing_transactions_text()} />
-          </Column>
-
-          <Column className="flex flex-col gap-12 sm:gap-20">
-            <Words
-              title={m.landing_networth_title()}
-              text={m.landing_networth_text()}
-              className="sm:items-center sm:text-center"
-            />
-            <div>
-              <LandingShot name="networth" alt="" />
-            </div>
-          </Column>
-
-          {/* the page turns into the app */}
-          <div className="flex flex-col items-center gap-12 sm:gap-20">
-            <Column className="flex justify-center text-center">
-              <Heading>{m.landing_app_title()}</Heading>
-            </Column>
-            <div data-slot="landing-app" className="w-full">
-              <div className="overflow-clip border-y border-border">
-                <LandingShot name="overview" alt={m.landing_shot_alt({ name })} />
-              </div>
-            </div>
-          </div>
-
-          <Column className="flex flex-col items-center gap-8 text-center">
-            <Words
-              title={m.landing_data_title()}
-              text={m.landing_data_text()}
-              className="items-center"
-            />
-            <Actions />
+        <div className="flex flex-col gap-28 pt-24 sm:gap-48 sm:pt-32">
+          <LandingAfford />
+          <LandingPayees />
+          <LandingReceipt />
+          <LandingJune />
+          <LandingPlans />
+          <LandingWorth />
+          <LandingAnswers />
+          <Column className="flex flex-col items-start gap-6">
+            <Words title={m.landing_start_title()} text={m.landing_start_text()} />
+            <Actions demoFirst />
           </Column>
         </div>
       </main>
@@ -138,43 +110,32 @@ export function LandingPage() {
   );
 }
 
-/** The line under a sentence. */
-const prose = "max-w-[46ch] text-lg/relaxed text-balance text-muted-foreground";
-
-// The page's column: 1136px on a laptop, with the gutter shrinking on smaller screens.
-const column = "mx-auto w-full max-w-300 px-4 sm:px-8";
-
-function Column({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn(column, className)} {...props} />;
-}
-
-function Actions() {
+/** The two ways in. The end of the page is about the demo, so there it comes first. */
+function Actions({ demoFirst = false }: { demoFirst?: boolean }) {
+  const signIn = (
+    <Button
+      size="lg"
+      variant={demoFirst ? "secondary" : "default"}
+      render={<Link to="/connect" />}
+      nativeButton={false}
+    >
+      {m.landing_connect()}
+    </Button>
+  );
+  const demo = (
+    <Button
+      size="lg"
+      variant={demoFirst ? "default" : "secondary"}
+      render={<Link to="/demo" />}
+      nativeButton={false}
+    >
+      {m.connect_demo()}
+    </Button>
+  );
   return (
     <div className="flex justify-center gap-3 pt-2 max-sm:w-full max-sm:flex-col">
-      <Button size="lg" render={<Link to="/connect" />} nativeButton={false}>
-        {m.landing_connect()}
-      </Button>
-      <Button size="lg" variant="secondary" render={<Link to="/demo" />} nativeButton={false}>
-        {m.connect_demo()}
-      </Button>
+      {demoFirst ? demo : signIn}
+      {demoFirst ? signIn : demo}
     </div>
-  );
-}
-
-/** A section's one sentence and the line under it. */
-function Words({ title, text, className }: { title: string; text: string; className?: string }) {
-  return (
-    <div className={cn("flex flex-col gap-5", className)}>
-      <Heading>{title}</Heading>
-      <p className={prose}>{text}</p>
-    </div>
-  );
-}
-
-function Heading({ children }: { children: string }) {
-  return (
-    <h2 className="max-w-[20ch] text-[clamp(30px,2.2vw+18px,48px)] leading-[1.08] font-medium tracking-[-0.035em] text-balance">
-      {children}
-    </h2>
   );
 }

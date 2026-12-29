@@ -1505,41 +1505,64 @@ refuses the token the line says writing stopped and the checkbox is off.
 
 ### Landing
 
-`/` is the page for a reader with nothing on this device. Each scene has one idea in large type, and
-everything it shows is the app: its own parts, or its own screens. Nothing is illustrated, and
-nothing stands in for a screen.
+`/` is the page for a reader with nothing on this device. Each scene has one idea in large type and
+one picture of money, drawn in the app's own forms: streams as thick as their amounts, discs and
+rows in the categories' colours. There are no screenshots.
 
 - The header: the mark and name; the language and theme menus and GitHub.
 - **The first window**: one sentence and the line under it, written on the app's cash flow
   (`landing-flow.tsx`), and the two actions below. The month's money comes in from the left edge as one
   stream and parts into its categories. The sentence's two lines and the line under it lie on a stream
   each, in the ink of `on-brand`. The streams run off the right edge after the words end, and on a phone
-  below them. They are flat and solid, never cross, and go from the logo gold through orange and coral
-  to violet (`flow-1` to `flow-7`), the same in both themes. Their heights are parts of the sentence's
-  own size, so they stay under the words at any width.
+  below them. They are flat and solid, never cross, and go from lime through green and teal to indigo
+  (`flow-1` to `flow-7`), the same in both themes. Their heights are parts of the sentence's own size,
+  so they stay under the words at any width.
 - **The month** (`landing-month.tsx`): a month of payments lies about a sentence. As the reader
   scrolls, the stage stays in the window and each payment goes to its category, until it is Overview's
   Spending, a ring and a list. The discs, rows and amounts are the app's; the shops and sums are
   invented, as the demo's are, and the totals are theirs added up.
-- **Budget, Transactions and Net worth**: a card from each screen of the demo, at about its real size,
-  standing on the page with no frame or ground of its own, with a sentence and a line beside or over
-  it.
-- **The app**: the whole Overview, which grows to the window's edges as it comes up, so the page turns
-  into the app.
-- Where the data is kept and the two actions again; then a footer of one line, the mark and name on the
-  left and a short note on the right.
+- **What else it shows**: a plain title, a muted line and one picture each. They are ordinary sections
+  of the page: none is pinned or as tall as the window.
+  - _What you can still spend_ (`landing-afford.tsx`): a month day by day. The pay
+    comes in on the 1st; spent, planned and a purchase the reader picks take their part of it from
+    below, and the lime left above them is free. What there is no money for rises over it in
+    `negative`.
+  - _Who you pay the most_ (`landing-payees.tsx`): a year of payees, each a disc of its category with
+    the area of its sum.
+  - _A receipt, item by item_ (`landing-receipt.tsx`): the items run into their categories. Pressing
+    one sends it to the other.
+  - _Every month by category_ (`landing-june.tsx`): twelve months, each a pillar of its categories in
+    the same order. One is open and names its parts; pressing another opens that one, and the others
+    are dimmed.
+  - _Payments still ahead_ (`landing-plans.tsx`): the month's days, with a disc on each that has a
+    payment. The payments ahead are what the first picture calls planned.
+  - _Every account over a year_ (`landing-worth.tsx`): a balance under a balance, as Net worth's
+    Balance history draws them, each as tall as its own largest. Pointing at a day gives its figures
+    and the net worth.
+- Four short facts about the app itself (where the data is, offline, privacy, export), each with a
+  disc; an invitation to the demo with the two actions; then a footer of one line, the mark and name
+  on the left and a short note on the right.
 
-There are three sizes of text besides the app's own: the headline (33 to 116px), a
-scene's sentence (30 to 48px) and the line under either (18px muted). Nothing has a card, a tab or a
-shadow. Words say what is on the screen in plain words: no slogans, eyebrows, FAQ, reviews or pricing.
+Money over time is drawn as the app draws it: a straight line from day to day, never smoothed into a
+curve and never regular. Pay lands on one card and leaves it in parts, some days have no spending, a
+deposit mostly lies still. The year of balances is a ledger of such events (`landing-year.ts`), so the
+accounts always agree. The figures are invented and every total is computed.
 
-The flow runs in once as the page opens and brings the words with it. The rest of the motion belongs to
+These pictures take the flow's colours, with a deep teal for money already spent and an ember for
+what should stand out (`land-*`). No pink or violet among them: that gradient reads as another
+company's. Anything that belongs to a category takes the category's colour.
+
+The headline is 33 to 116px and the month's sentence 30 to 48px; every other title is the app's
+`type-display` with a 16px muted line under it, and a figure beside a picture is `type-headline`. Space
+alone separates the sections: no cards, frames, lines, tabs or shadows. Words name what is shown and say
+what can be done with it: no slogans, rhetorical questions, jokes, eyebrows, reviews or pricing.
+
+The flow runs in once as the page opens and brings the words with it. The month's motion belongs to
 the scroll and has no time of its own (CSS scroll timelines, the `landing-*` rules in `styles.css`).
 Without them, with less motion asked for or in a window too small for the whole chart, the month is
-shown sorted and the app at full width.
-
-The screens are the demo in the reader's language and theme, taken into `apps/web/public/landing/` by
-`scripts/capture-screenshots.ts`, without the demo's banner.
+shown sorted. In the sections after it only an answer to the reader's own press moves: the streams and
+pillars ease to their new size while the amounts change at once, and with less motion asked for so do
+the shapes.
 
 ## Motion
 
