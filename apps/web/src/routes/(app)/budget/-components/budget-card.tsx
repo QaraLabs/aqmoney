@@ -10,12 +10,6 @@ import { IconChip } from "#/components/icon-chip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "#/components/ui/dropdown-menu.tsx";
 import { Progress } from "#/components/ui/progress.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
@@ -68,6 +62,8 @@ interface Context {
   /** Today's position in the current month (0–100), or undefined for other months. */
   pace: number | undefined;
   showArchived: boolean;
+  /** Some limit is overspent, so the wide table ends with a column of Cover buttons. */
+  covering: boolean;
 }
 
 export function BudgetCard({
@@ -156,10 +152,12 @@ export function BudgetCard({
     ) : null;
   }
   const left = leftOfPlan(kind, view);
+  const raised = kind === "expense" ? coverOverspending(view.groups) : [];
   const flat = limited.length === 0 && !view.repayments;
   const unlimitedOpen = showUnlimited ?? flat;
   const archived = groups.some((g) => g.tag.archive || g.lines.some((line) => line.tag.archive));
-  const context: Context = { ledger, month, kind, filtered, pace, showArchived };
+  const covering = raised.length > 0;
+  const context: Context = { ledger, month, kind, filtered, pace, showArchived, covering };
   // the sentence around what is left, which alone takes a colour
   const total = { left: SLOT, plan: formatMoney(view.plan, currency, locale, { format }) };
   const [before, after] = (
@@ -192,43 +190,58 @@ export function BudgetCard({
       <CardHeader>
         <CardTitle>{heading}</CardTitle>
         {view.plan.units > 0 && (
-          // a narrow page has no room for the button beside the total, so it goes under it
-          <CardAction className="flex flex-col-reverse items-end @3xl/page:flex-row @3xl/page:items-center @3xl/page:gap-2">
-            {kind === "expense" && (
-              <CoverButton groups={view.groups} month={month} user={ledger.user.id} />
-            )}
-            <span className="text-right type-body text-muted-foreground tabular-nums">
-              {before}
-              <span
-                className={cn(left.over && (kind === "expense" ? "text-negative" : "text-income"))}
-              >
-                {formatMoney(
-                  left.over && kind === "expense" ? negate(left.value) : left.value,
-                  currency,
-                  locale,
-                  { format },
-                )}
-              </span>
-              {after}
+          <CardAction className="text-right type-body text-muted-foreground tabular-nums">
+            {before}
+            <span
+              className={cn(left.over && (kind === "expense" ? "text-negative" : "text-income"))}
+            >
+              {formatMoney(
+                left.over && kind === "expense" ? negate(left.value) : left.value,
+                currency,
+                locale,
+                { format },
+              )}
             </span>
+            {after}
           </CardAction>
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-2 @3xl/page:gap-0">
-        <div aria-hidden className={cn(columns, "grid pb-1 type-label text-muted-foreground")}>
-          <span className="col-start-2 text-right @3xl/page:col-start-3">
+        <div className={cn(columnsOf(covering), "grid pb-1 type-label text-muted-foreground")}>
+          <span
+            aria-hidden
+            className="col-start-2 row-start-2 text-right @3xl/page:col-start-3 @3xl/page:row-start-1"
+          >
             {kind === "expense" ? m.plan_budget_spent() : m.plan_budget_received()}
           </span>
           {!filtered && (
             <>
-              <span className="text-right hidden @3xl/page:block">
+              <span
+                aria-hidden
+                className="hidden text-right @3xl/page:col-start-4 @3xl/page:row-start-1 @3xl/page:block"
+              >
                 {kind === "expense" ? m.plan_budget_left() : m.plan_budget_to_go()}
               </span>
               {/* over the figures, which start inside their fields */}
-              <span className="pr-2.25 text-right">
+              <span
+                aria-hidden
+                className="col-start-3 row-start-2 pr-2.25 text-right @3xl/page:col-start-5 @3xl/page:row-start-1"
+              >
                 {kind === "expense" ? m.budget_limit() : m.plan_budget_planned()}
               </span>
             </>
+          )}
+          {/* at the head of the rows' own buttons; on a narrow page, under the total */}
+          {covering && (
+            <CoverButton
+              raised={raised}
+              month={month}
+              user={ledger.user.id}
+              size="xs"
+              className="col-span-full row-start-1 -mr-2.5 justify-self-end @3xl/page:col-span-1 @3xl/page:col-start-6 @3xl/page:mr-0"
+            >
+              {m.budget_cover()}
+            </CoverButton>
           )}
         </div>
         {view.repayments && (
@@ -251,7 +264,7 @@ export function BudgetCard({
           rest
         ) : (
           <>
-            <div className={rowLayout}>
+            <div className={rowLayout(covering)}>
               <Button
                 variant="quiet"
                 size="sm"
@@ -298,10 +311,17 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 // The name takes what is left, so the bars, the sums and the limits line up down the list whatever a
-// row is indented by. A narrow page has two columns of figures, the wide one five.
-const columns =
-  "grid-cols-[minmax(0,1fr)_6.25rem_5.75rem] @3xl/page:grid-cols-[minmax(0,1fr)_8rem_7.5rem_7.5rem_7.5rem] @4xl/page:grid-cols-[minmax(0,1fr)_13rem_8rem_8rem_8rem] items-center gap-x-2 @md/page:gap-x-4";
-const rowLayout = cn(columns, "grid gap-y-1 py-1.5 @3xl/page:h-11 @3xl/page:py-0");
+// row is indented by. A narrow page has two columns of figures, the wide one five, and a sixth for the
+// Cover buttons while there are any, which the bar makes room for.
+const columnsOf = (covering: boolean) =>
+  cn(
+    "grid-cols-[minmax(0,1fr)_6.25rem_5.75rem] items-center gap-x-2 @md/page:gap-x-4",
+    covering
+      ? "@3xl/page:grid-cols-[minmax(0,1fr)_3rem_7rem_7rem_7rem_5.75rem] @4xl/page:grid-cols-[minmax(0,1fr)_8rem_8rem_8rem_8rem_5.75rem]"
+      : "@3xl/page:grid-cols-[minmax(0,1fr)_8rem_7.5rem_7.5rem_7.5rem] @4xl/page:grid-cols-[minmax(0,1fr)_13rem_8rem_8rem_8rem]",
+  );
+const rowLayout = (covering: boolean) =>
+  cn(columnsOf(covering), "grid gap-y-1 py-1.5 @3xl/page:h-11 @3xl/page:py-0");
 
 // A category and, unfolded, its subcategories. It is folded unless that would hide a limit or
 // something overspent (`groupShape`).
@@ -351,7 +371,8 @@ function BudgetGroupRows({ group, ...context }: Context & { group: BudgetGroup }
 }
 
 // One line: the chip and the name, the bar, what was recorded, what is left and the limit. On a narrow
-// page the bar goes under the name, with what is left at its end.
+// page the bar goes under the name, with what is left at its end. Every cell
+// names its place, so none moves with what another row or width leaves out.
 function BudgetRow({
   line,
   name,
@@ -366,6 +387,7 @@ function BudgetRow({
   kind,
   filtered,
   pace,
+  covering,
 }: Context & {
   line: BudgetLine | (Pick<BudgetLine, "plan" | "actual"> & { inPlan?: Money; tag: null });
   name: string;
@@ -385,12 +407,13 @@ function BudgetRow({
   const share = measured && !filtered ? usedShare({ plan, inPlan }) : null;
   const left = leftOfPlan(kind, { plan, inPlan });
   const over = share !== null && left.over && kind === "expense";
+  const coverable = over && typed && tag !== null;
 
   return (
-    <div className={rowLayout}>
+    <div className={rowLayout(covering)}>
       <span
         className={cn(
-          "flex min-w-0 items-center gap-3 @3xl/page:gap-4",
+          "col-start-1 row-start-1 flex min-w-0 items-center gap-3 @3xl/page:gap-4",
           nested && "pl-4 @3xl/page:pl-10",
         )}
       >
@@ -410,7 +433,7 @@ function BudgetRow({
               ...monthToSearch(month, ledger.user.monthStartDay),
             }}
             title={name}
-            className="line-clamp-2 rounded-md leading-5 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="line-clamp-2 rounded-md leading-5 wrap-break-word outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             {name}
             {tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
@@ -435,10 +458,10 @@ function BudgetRow({
         value={actual}
         currency={currency}
         tone={actual.units === 0 ? "muted" : "plain"}
-        className="text-right @3xl/page:col-start-3"
+        className="col-start-2 row-start-1 text-right @3xl/page:col-start-3"
       />
       {!filtered && (
-        <span className="flex justify-end @3xl/page:col-start-5">
+        <span className="col-start-3 row-start-1 flex justify-end @3xl/page:col-start-5">
           {typed && tag ? (
             <PlanField
               plan={plan}
@@ -468,28 +491,47 @@ function BudgetRow({
           >
             <LimitBar share={share} over={over} pace={pace} name={name} />
           </div>
-          <span className="col-span-2 col-start-2 row-start-2 flex items-baseline justify-end gap-2 @3xl/page:col-span-1 @3xl/page:col-start-4 @3xl/page:row-start-1">
-            <span className="type-label text-muted-foreground @3xl/page:hidden">
+          <span
+            className={cn(
+              "col-start-2 row-start-2 flex items-baseline justify-end gap-2 @3xl/page:col-span-1 @3xl/page:col-start-4 @3xl/page:row-start-1",
+              !coverable && "col-span-2",
+            )}
+          >
+            <span
+              className={cn(
+                "type-label text-muted-foreground @3xl/page:hidden",
+                coverable && "sr-only",
+              )}
+            >
               {kind === "expense" ? m.plan_budget_left() : m.plan_budget_to_go()}
             </span>
-            {over && typed && tag ? (
-              <CoverMenu line={line} left={left.value} name={name} month={month} ledger={ledger} />
-            ) : (
-              <Amount
-                value={left.value}
-                currency={currency}
-                tone={
-                  over
-                    ? "negative"
-                    : left.over
-                      ? "income"
-                      : left.value.units === 0
-                        ? "muted"
-                        : "plain"
-                }
-              />
-            )}
+            <Amount
+              value={left.value}
+              currency={currency}
+              tone={
+                over
+                  ? "negative"
+                  : left.over
+                    ? "income"
+                    : left.value.units === 0
+                      ? "muted"
+                      : "plain"
+              }
+            />
           </span>
+          {/* at the end of the row, or under the limit on a narrow page */}
+          {coverable && (
+            <CoverButton
+              raised={[{ line, amount: inPlan }]}
+              month={month}
+              user={ledger.user.id}
+              size="xs"
+              className="col-start-3 row-start-2 -mr-2.5 justify-self-end @3xl/page:col-start-6 @3xl/page:row-start-1 @3xl/page:mr-0"
+              aria-label={m.plan_budget_cover_category({ name })}
+            >
+              {m.budget_cover_one()}
+            </CoverButton>
+          )}
         </>
       )}
     </div>
@@ -503,22 +545,19 @@ const saveFailed = () =>
     type: "error",
   });
 
-// Raises every overspent limit to what was spent, in one save. It replaces limits typed by hand, so
-// it can be undone.
+// Raises overspent limits to what was spent, in one save: every one of them above the rows, or a
+// category's own on its row. It replaces limits typed by hand, so it can be undone.
 function CoverButton({
-  groups,
+  raised,
   month,
   user,
+  ...props
 }: {
-  groups: ReadonlyArray<BudgetGroup>;
+  raised: ReturnType<typeof coverOverspending>;
   month: Month;
   user: number;
-}) {
+} & Pick<React.ComponentProps<typeof Button>, "size" | "className" | "aria-label" | "children">) {
   const save = useSaveBudget();
-  const raised = coverOverspending(groups);
-  if (raised.length === 0) {
-    return null;
-  }
   const rowOf = (line: BudgetLine, amount: Money | null) =>
     budgetRow(
       { month, tag: line.tag.id, kind: "expense", amount: amount?.units ?? null },
@@ -542,78 +581,7 @@ function CoverButton({
         },
       });
     }, saveFailed);
-  return (
-    <Button
-      variant="quiet"
-      size="sm"
-      className="-mr-3 @3xl/page:mr-0"
-      disabled={save.isPending}
-      onClick={cover}
-    >
-      {m.budget_cover()}
-    </Button>
-  );
-}
-
-// What a category is over by, which opens the one thing to do about it: raising its limit to what
-// was spent.
-function CoverMenu({
-  line,
-  left,
-  name,
-  month,
-  ledger,
-}: {
-  line: BudgetLine;
-  left: Money;
-  name: string;
-  month: Month;
-  ledger: Ledger;
-}) {
-  const locale = useSelector(localeAtom);
-  const format = useSelector(currencyFormat.atom);
-  const save = useSaveBudget();
-  const currency = ledger.currencyOf(ledger.currency);
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="quiet"
-            size="xs"
-            className="-mr-2.5"
-            disabled={save.isPending}
-            aria-label={m.plan_budget_row_over({
-              amount: formatMoney(negate(left), currency, locale, { format }),
-            })}
-          />
-        }
-      >
-        <Amount value={left} currency={currency} tone="negative" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto">
-        <DropdownMenuItem
-          aria-label={m.plan_budget_cover_category({ name })}
-          onClick={() =>
-            save.mutate(
-              budgetRow(
-                { month, tag: line.tag.id, kind: "expense", amount: line.inPlan.units },
-                line.row,
-                ledger.user.id,
-              ),
-              {
-                onError: saveFailed,
-              },
-            )
-          }
-        >
-          {m.budget_raise_limit({
-            amount: formatMoney(line.inPlan, currency, locale, { format }),
-          })}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  return <Button variant="quiet" disabled={save.isPending} onClick={cover} {...props} />;
 }
 
 // The whole bar is the limit; past it, the whole bar is what was spent, the part over it in red.
