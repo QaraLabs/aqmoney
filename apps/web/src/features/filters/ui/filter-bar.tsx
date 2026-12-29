@@ -107,7 +107,7 @@ export function FilterBar({ filters, ledger }: BarProps) {
             />
           ))}
         {filters.count > 1 && (
-          <Button variant="quiet" size="sm" onClick={filters.clear}>
+          <Button variant="quiet" size="xs" onClick={filters.clear}>
             {m.filter_clear_all()}
           </Button>
         )}
