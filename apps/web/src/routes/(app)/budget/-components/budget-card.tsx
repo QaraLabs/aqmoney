@@ -190,54 +190,58 @@ export function BudgetCard({
       <CardHeader>
         <CardTitle>{heading}</CardTitle>
         {view.plan.units > 0 && (
-          // a narrow page has no room for the button beside the total, so it goes under it
-          <CardAction className="flex flex-col items-end @3xl/page:flex-row @3xl/page:items-center @3xl/page:gap-2">
-            <span className="text-right type-body text-muted-foreground tabular-nums">
-              {before}
-              <span
-                className={cn(left.over && (kind === "expense" ? "text-negative" : "text-income"))}
-              >
-                {formatMoney(
-                  left.over && kind === "expense" ? negate(left.value) : left.value,
-                  currency,
-                  locale,
-                  { format },
-                )}
-              </span>
-              {after}
+          <CardAction className="text-right type-body text-muted-foreground tabular-nums">
+            {before}
+            <span
+              className={cn(left.over && (kind === "expense" ? "text-negative" : "text-income"))}
+            >
+              {formatMoney(
+                left.over && kind === "expense" ? negate(left.value) : left.value,
+                currency,
+                locale,
+                { format },
+              )}
             </span>
-            {covering && (
-              <CoverButton
-                raised={raised}
-                month={month}
-                user={ledger.user.id}
-                size="sm"
-                className="-mr-3 @3xl/page:mr-0"
-              >
-                {m.budget_cover()}
-              </CoverButton>
-            )}
+            {after}
           </CardAction>
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-2 @3xl/page:gap-0">
-        <div
-          aria-hidden
-          className={cn(columnsOf(covering), "grid pb-1 type-label text-muted-foreground")}
-        >
-          <span className="col-start-2 text-right @3xl/page:col-start-3">
+        <div className={cn(columnsOf(covering), "grid pb-1 type-label text-muted-foreground")}>
+          <span
+            aria-hidden
+            className="col-start-2 row-start-2 text-right @3xl/page:col-start-3 @3xl/page:row-start-1"
+          >
             {kind === "expense" ? m.plan_budget_spent() : m.plan_budget_received()}
           </span>
           {!filtered && (
             <>
-              <span className="text-right hidden @3xl/page:block">
+              <span
+                aria-hidden
+                className="hidden text-right @3xl/page:col-start-4 @3xl/page:row-start-1 @3xl/page:block"
+              >
                 {kind === "expense" ? m.plan_budget_left() : m.plan_budget_to_go()}
               </span>
               {/* over the figures, which start inside their fields */}
-              <span className="pr-2.25 text-right">
+              <span
+                aria-hidden
+                className="col-start-3 row-start-2 pr-2.25 text-right @3xl/page:col-start-5 @3xl/page:row-start-1"
+              >
                 {kind === "expense" ? m.budget_limit() : m.plan_budget_planned()}
               </span>
             </>
+          )}
+          {/* at the head of the rows' own buttons; on a narrow page, under the total */}
+          {covering && (
+            <CoverButton
+              raised={raised}
+              month={month}
+              user={ledger.user.id}
+              size="xs"
+              className="col-span-full row-start-1 -mr-2.5 justify-self-end @3xl/page:col-span-1 @3xl/page:col-start-6 @3xl/page:mr-0"
+            >
+              {m.budget_cover()}
+            </CoverButton>
           )}
         </div>
         {view.repayments && (
@@ -313,7 +317,7 @@ const columnsOf = (covering: boolean) =>
   cn(
     "grid-cols-[minmax(0,1fr)_6.25rem_5.75rem] items-center gap-x-2 @md/page:gap-x-4",
     covering
-      ? "@3xl/page:grid-cols-[minmax(0,1fr)_3rem_7rem_7rem_7rem_5rem] @4xl/page:grid-cols-[minmax(0,1fr)_8rem_8rem_8rem_8rem_5rem]"
+      ? "@3xl/page:grid-cols-[minmax(0,1fr)_3rem_7rem_7rem_7rem_5.75rem] @4xl/page:grid-cols-[minmax(0,1fr)_8rem_8rem_8rem_8rem_5.75rem]"
       : "@3xl/page:grid-cols-[minmax(0,1fr)_8rem_7.5rem_7.5rem_7.5rem] @4xl/page:grid-cols-[minmax(0,1fr)_13rem_8rem_8rem_8rem]",
   );
 const rowLayout = (covering: boolean) =>
@@ -541,7 +545,7 @@ const saveFailed = () =>
     type: "error",
   });
 
-// Raises overspent limits to what was spent, in one save: every one of them beside the total, or a
+// Raises overspent limits to what was spent, in one save: every one of them above the rows, or a
 // category's own on its row. It replaces limits typed by hand, so it can be undone.
 function CoverButton({
   raised,

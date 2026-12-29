@@ -834,7 +834,7 @@
   "budget_total_above": "{left} above the {plan} plan",
   "budget_no_limit": "No limit",
   "budget_no_plan": "No plan",
-  "budget_cover": "Cover overspending",
+  "budget_cover": "Cover all",
   "budget_cover_one": "Cover",
   "budget_covered": "Overspending covered",
   "plan_unit": "Month or year",

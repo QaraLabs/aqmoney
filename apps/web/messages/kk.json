@@ -834,7 +834,7 @@
   "budget_total_above": "{plan} жоспардан {left} артық",
   "budget_no_limit": "Лимитсіз",
   "budget_no_plan": "Жоспарсыз",
-  "budget_cover": "Артық шығынды жабу",
+  "budget_cover": "Бәрін жабу",
   "budget_cover_one": "Жабу",
   "budget_covered": "Артық шығын жабылды",
   "plan_unit": "Ай не жыл",

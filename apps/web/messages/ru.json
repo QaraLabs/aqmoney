@@ -851,7 +851,7 @@
   "budget_total_above": "на {left} больше плана {plan}",
   "budget_no_limit": "Без лимита",
   "budget_no_plan": "Без плана",
-  "budget_cover": "Покрыть перерасход",
+  "budget_cover": "Покрыть всё",
   "budget_cover_one": "Покрыть",
   "budget_covered": "Перерасход покрыт",
   "plan_unit": "Месяц или год",
