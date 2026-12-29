@@ -189,13 +189,7 @@ describe("forecastOf", () => {
   });
 
   it("counts only transfers across the edge of balance and savings", () => {
-    const dep = account({
-      id: "dep",
-      type: "deposit",
-      savings: true,
-      inBalance: false,
-      balance: 120_000,
-    });
+    const dep = account({ id: "dep", type: "deposit", inBalance: false, balance: 120_000 });
     const off = account({ id: "off", type: "cash", inBalance: false });
     const f = forecastOf({
       ...input,

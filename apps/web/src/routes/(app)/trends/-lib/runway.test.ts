@@ -92,6 +92,7 @@ describe("runwayOf", () => {
     }),
     account({
       id: "reserve",
+      title: "Home - For repayments",
       type: "deposit",
       instrument: KZT,
       savings: false,

@@ -370,7 +370,9 @@ describe("trends", () => {
 
   it("shows reserves after loans without changing the loan balance or net worth", () => {
     const reserved = accounts.map((a) =>
-      a.id === "dep" ? { ...a, savings: false, inBalance: false } : a,
+      a.id === "dep"
+        ? { ...a, title: "Home - For repayments", savings: false, inBalance: false }
+        : a,
     );
     const { blocks } = balanceHistoryRows(
       reserved,

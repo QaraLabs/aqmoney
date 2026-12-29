@@ -63578,7 +63578,7 @@
           "x": 0,
           "y": 11282,
           "name": "Track · Accounts panel",
-          "context": "Set aside a deposit for loan payments in its editor. While reserved, exclude it from Balance and Savings. When present, show Reserves after Loans with its own total and visibility control.",
+          "context": "Set aside a deposit or bank account for loan payments. Show the name suffix and exclude the account from Balance and Savings. Show For repayments after Loans with its own total and visibility control. Offer conversion to a bank account separately, keeping the balance and history.",
           "gap": 120,
           "children": [
             {

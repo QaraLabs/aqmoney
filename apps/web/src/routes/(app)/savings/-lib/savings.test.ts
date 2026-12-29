@@ -194,6 +194,7 @@ describe("the savings set and buckets", () => {
   it("excludes reserves even when they are in a saved selection", () => {
     const reserve = account({
       id: "reserve",
+      title: "Home - For repayments",
       type: "deposit",
       instrument: KZT,
       inBalance: false,
@@ -201,6 +202,32 @@ describe("the savings set and buckets", () => {
     });
     expect(savingsAccountIds([reserve]).size).toBe(0);
     expect([...savingsAccountIds([...accounts, reserve], ["reserve", "usd"])]).toEqual(["usd"]);
+  });
+
+  it("leaves manually tagged interest on a payment account out of savings interest", () => {
+    const all = accounts.map((a) =>
+      a.id === "dep"
+        ? {
+            ...a,
+            type: "checking",
+            title: "Home - На погашение",
+            inBalance: false,
+            savings: false,
+            percent: null,
+          }
+        : a,
+    );
+    const result = savingsWaterfall(
+      input({
+        accounts: all,
+        savingsIds: savingsAccountIds(all, ["dep", "usd", "eur"]),
+        transactions: transactions.map((t) => (t.id === "t05" ? { ...t, tag: ["interest"] } : t)),
+      }),
+    );
+    expect(result.buckets.find((b) => b.kind === "interest")).toMatchObject({
+      value: kzt(1040),
+      transactionIds: ["t13"],
+    });
   });
 
   it("takes savings-flagged accounts and deposits, never the debt account", () => {

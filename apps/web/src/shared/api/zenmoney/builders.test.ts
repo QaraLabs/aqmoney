@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { money } from "#/lib/money";
 
-import { accountGroup, groupAccounts } from "./accounts";
+import { accountGroup, depositToChecking, groupAccounts } from "./accounts";
 import { buildBudget } from "./budgets";
 import { demoDiff, demoIds } from "./fixture";
 import { buildMerchant } from "./merchants";
@@ -16,16 +16,61 @@ const d = demoDiff(new Date(2026, 10, 18));
 const context = { user: demoIds.user, now: 1_800_000_000 };
 
 describe("accounts", () => {
+  it("converts a funded deposit in place without posting its principal again", async () => {
+    const replica = createReplica(fixtureSource(d));
+    await replica.sync();
+    const id = demoIds.account.deposit;
+    const deposit = replica.get("account").get(id);
+    if (!deposit) throw new Error("fixture has a deposit");
+    expect(deposit.startBalance).toBeGreaterThan(0);
+    const history = structuredClone(replica.list("transaction"));
+    await replica.save({ account: [depositToChecking(deposit)] });
+    expect(replica.get("account").get(id)).toMatchObject({
+      type: "checking",
+      id,
+      title: deposit.title,
+      balance: deposit.balance,
+      instrument: deposit.instrument,
+      company: deposit.company,
+      startBalance: 0,
+      capitalization: null,
+      percent: null,
+      startDate: null,
+      endDateOffset: null,
+      endDateOffsetInterval: null,
+      payoffStep: null,
+      payoffInterval: null,
+    });
+    expect(replica.list("transaction")).toEqual(history);
+  });
+
+  it.each(["На погашение", "For repayments", "Несие төлемдеріне"])(
+    "recognises a payment account marked in any language: %s",
+    (suffix) => {
+      const bank = {
+        type: "checking",
+        inBalance: false,
+        savings: false,
+        title: `Home - ${suffix}`,
+      };
+      expect(accountGroup(bank)).toBe("reserves");
+      expect(accountGroup({ ...bank, type: "deposit" })).toBe("reserves");
+      expect(accountGroup({ ...bank, inBalance: true })).toBe("accounts");
+      expect(accountGroup({ ...bank, savings: true })).toBe("savings");
+      expect(accountGroup({ ...bank, title: "Home" })).toBe("accounts");
+    },
+  );
+
   it("groups by account type and flags, in panel order", () => {
-    expect(accountGroup({ inBalance: false, type: "debt", savings: false })).toBe("debts");
-    expect(accountGroup({ inBalance: false, type: "deposit", savings: true })).toBe("savings");
-    expect(accountGroup({ inBalance: false, type: "deposit", savings: null })).toBe("savings");
-    expect(accountGroup({ inBalance: true, type: "deposit", savings: false })).toBe("savings");
-    expect(accountGroup({ inBalance: false, type: "deposit", savings: false })).toBe("reserves");
-    expect(accountGroup({ inBalance: false, type: "loan", savings: null })).toBe("loans");
-    expect(accountGroup({ inBalance: false, type: "ccard", savings: null })).toBe("accounts");
-    expect(accountGroup({ inBalance: false, type: "emoney", savings: false })).toBe("accounts");
-    expect(accountGroup({ inBalance: false, type: "checking", savings: true })).toBe("savings");
+    const off = { title: "Main", inBalance: false };
+    expect(accountGroup({ ...off, type: "debt", savings: false })).toBe("debts");
+    expect(accountGroup({ ...off, type: "deposit", savings: true })).toBe("savings");
+    expect(accountGroup({ ...off, type: "deposit", savings: null })).toBe("savings");
+    expect(accountGroup({ ...off, type: "deposit", savings: false })).toBe("savings");
+    expect(accountGroup({ ...off, type: "loan", savings: null })).toBe("loans");
+    expect(accountGroup({ ...off, type: "ccard", savings: null })).toBe("accounts");
+    expect(accountGroup({ ...off, type: "emoney", savings: false })).toBe("accounts");
+    expect(accountGroup({ ...off, type: "checking", savings: true })).toBe("savings");
     const groups = groupAccounts(d.account ?? []);
     expect(groups.map((g) => g.group)).toEqual(["accounts", "savings", "debts", "loans"]);
     const titles = groups[0]?.accounts.map((a) => a.title) ?? [];

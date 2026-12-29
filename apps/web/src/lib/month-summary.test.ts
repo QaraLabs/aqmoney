@@ -123,7 +123,12 @@ describe("month summary", () => {
     const accountsById = new Map(context.accountsById);
     const deposit = accountsById.get(A.deposit);
     if (!deposit) throw new Error("fixture changed");
-    accountsById.set(A.deposit, { ...deposit, savings: false, inBalance: false });
+    accountsById.set(A.deposit, {
+      ...deposit,
+      title: "Home - For repayments",
+      savings: false,
+      inBalance: false,
+    });
     const summary = monthSummary([toSavings(400), toLoan(100, A.deposit)], [], {
       ...context,
       accountsById,

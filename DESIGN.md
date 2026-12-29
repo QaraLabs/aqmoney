@@ -199,7 +199,7 @@ A sidebar and a page share the viewport.
   focus opens a card to the right: the name and native balance, and for another currency a muted
   line with the converted amount and its rate date; a hidden group shows dots. The strip scrolls
   when the accounts do not fit. "Balance" on top is the total of in-balance accounts. The four standard groups are Cards and
-  accounts, Savings, Debts and Loans. Reserves appears below Loans when a deposit is set aside
+  accounts, Savings, Debts and Loans. For repayments appears below Loans when a deposit or bank account is set aside
   for payments, with its own total. It stays in net worth and out of money in reach. Archived accounts stay in their group
   behind a "More accounts" / "Collapse" expander, each marked Archived, and count in neither the group total nor
   Balance. An open account ZenMoney keeps out of the balance (`inBalance: false`) stays in its place in its group, in
@@ -242,9 +242,12 @@ A sidebar and a page share the viewport.
   before the balance, shown while the row is hovered or holds focus and always on a touch screen,
   opens the account editor for its name, bank logo or symbol, inclusion
   in Balance, savings flag where applicable, and archive status.
-  On a deposit, “Set aside for loan payments” turns off both Balance and Savings. These two
-  flags travel with the deposit to either server. An unset savings flag keeps the usual deposit
-  default. Clearing the reserve returns the deposit to Savings.
+  “Set aside for loan payments” excludes a deposit or standalone bank account from Balance and
+  Savings. It appends “ - For repayments” in the current language to the account name, visible
+  in both clients. Unchecking it removes the suffix. Manually recorded interest remains income
+  and adds to the account, but stays outside the Savings interest figure.
+  A separate one-way choice converts a deposit into a bank account. It explains that the rate
+  and term are removed and the balance and transaction history stay intact.
   A card that holds several currencies is one account everywhere, though ZenMoney keeps an account
   per currency: "Super Card" and "Super Card - USD", joined by those names, so it is the same on
   every device and with any server. "Other currencies of this account" in the editor joins and
@@ -264,7 +267,7 @@ A sidebar and a page share the viewport.
   shown while the header is hovered or holds keyboard focus, always while the group is hidden and always on
   a touch screen; unseen it keeps its place, so nothing moves when it appears. It is remembered on
   the device per group, with a shortcut: `⇧A` Accounts, `⇧H` Savings, `⇧D`
-  Debts, `⇧L` Loans and `⇧R` Reserves, named in its tooltip, the command menu and Settings. A hidden group's total and every balance in it, archived ones included,
+  Debts, `⇧L` Loans and `⇧R` For repayments, named in its tooltip, the command menu and Settings. A hidden group's total and every balance in it, archived ones included,
   are replaced with dots in the panel, the strip's cards and the sheet, and wherever an account's
   balance is stated outright (the editor's "After this"); transaction amounts stay. Hiding
   Accounts also hides Balance. Savings goes further: hidden, every savings figure is dots
@@ -1264,7 +1267,7 @@ ended in January. The address works year-round.
 ### Savings
 
 Savings starts with accounts marked as savings and deposits. The reader can edit the set.
-Reserved deposits stay out even if a previous selection included them.
+Accounts set aside for repayments stay out even if a previous selection included them.
 Everything is shown in one display currency with daily historical rates.
 
 1. **Headline.** Total savings and its change over the period as a delta pill. The currency the

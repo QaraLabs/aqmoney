@@ -64,7 +64,7 @@ export interface SavingsInput {
   /** Every account, archived too; service accounts left out. */
   readonly accounts: readonly Account[];
   readonly transactions: readonly Transaction[];
-  /** The savings set: `defaultSavingsIds`, or the user's own choice on this device. */
+  /** The savings set: `savingsAccountIds`, or the user's own choice on this device. */
   readonly savingsIds: ReadonlySet<string>;
   /** Categories that mark income as interest: `interestTagIds`, or the user's own choice. */
   readonly interestTags: ReadonlySet<string>;
