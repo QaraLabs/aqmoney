@@ -32,21 +32,22 @@ import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Stat, StatGroup, StatLabel, StatValue } from "#/components/stat.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
+import { currencyFormat } from "#/lib/device-preferences.ts";
 import { formatDate, formatMonthInText } from "#/lib/format-date.ts";
 import { dateFormat } from "#/lib/intl.ts";
 import { formatCompact } from "#/lib/format-number.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits, type CurrencyInfo } from "#/lib/money.ts";
+import { formatMoney, fromUnits, type CurrencyInfo } from "#/lib/money.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import type { Forecast, ForecastPoint } from "../-lib/forecast.ts";
 import { FORECAST_AHEADS, type ForecastAhead } from "../-lib/view.ts";
 
-// The forecast (DESIGN.md, Trends): the money in reach and what is left on loans, month by month
-// over the horizon in the URL, with the month the first covers the second marked. Both dashed
+// The forecast (DESIGN.md, Trends): the money in reach and what is left on loans, with the first day
+// they can cover the loans through the next regular income marked. Both dashed
 // lines project scheduled operations and the average of the rest. Left out
 // while the cards and accounts, the savings or the loans are hidden on this device: the lines,
-// the figures and the month would give the balances away.
+// the figures and the date would give the balances away.
 
 interface Row {
   readonly key: string;
@@ -78,6 +79,7 @@ export function ForecastCard({
   currency: CurrencyInfo;
 }) {
   const locale = useSelector(localeAtom);
+  const format = useSelector(currencyFormat.atom);
   const { points, monthlyChange, history, crossing, early } = forecast;
   const first = points[0];
   const last = points.at(-1);
@@ -194,15 +196,14 @@ export function ForecastCard({
     (start === end
       ? formatMonthInText(start, locale)
       : `${formatMonthInText(start, locale)} – ${formatMonthInText(end, locale)}`);
-  const verdict = {
-    "no-debt": m.trends_forecast_no_debt(),
-    covered: m.trends_forecast_covered(),
-    reaches:
-      crossing.kind === "reaches"
-        ? m.trends_forecast_reaches({ date: formatDate(crossing.point.date, locale) })
-        : "",
-    "not-yet": m.trends_forecast_not_yet({ date: formatDate(last.date, locale) }),
-  }[crossing.kind];
+  const verdict =
+    crossing.kind === "no-debt"
+      ? m.trends_forecast_no_debt()
+      : crossing.kind === "not-yet"
+        ? m.trends_forecast_not_yet({ date: formatDate(last.date, locale) })
+        : crossing.kind === "covered"
+          ? m.trends_forecast_covered()
+          : m.trends_forecast_reaches({ date: formatDate(crossing.point.date, locale) });
 
   return (
     <Card>
@@ -254,7 +255,14 @@ export function ForecastCard({
           </Stat>
         </StatGroup>
         <div className="flex flex-col gap-1">
-          <p className="type-body">{verdict}</p>
+          <p className="type-body tabular-nums">
+            {verdict}
+            {(crossing.kind === "covered" || crossing.kind === "reaches") &&
+              ` ${m.trends_forecast_minimum({
+                date: formatDate(crossing.through, locale),
+                amount: formatMoney(crossing.minimum, currency, locale, { format }),
+              })}`}
+          </p>
           <p className="type-label font-normal text-muted-foreground">
             {span ? m.trends_forecast_method({ span }) : m.trends_forecast_plans_only()}
             {early && hasDebt && ` ${m.trends_forecast_payoff()}`}
