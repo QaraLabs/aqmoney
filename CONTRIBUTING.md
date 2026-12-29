@@ -32,6 +32,8 @@ with [Changesets](https://github.com/changesets/changesets) and always carry the
 - A change a user would notice comes with a changeset: run `vp exec changeset`, pick the package it
   changes (the app, the server, or both), `patch`, `minor` or `major`, and write one line for
   users. Commit it with the change.
+- Before a release, check the landing page and README pictures, as
+  [the release skill](.agents/skills/release/SKILL.md) says.
 - To release, on an up-to-date `main`:
 
   ```bash
