@@ -244,7 +244,7 @@ A sidebar and a page share the viewport.
   actually holds, either with an adjustment (an income or expense for the difference, dated
   today, with a category) or without one (the opening balance takes the difference; loans and
   deposits have no such choice). A hidden or archived account's balance is not a button. When the
-  account is shared, the dialog also has a General / Personal switch, saved at once. A pencil
+  account is shared, the dialog also has a General / Personal switch, saved at once. A gear
   before the balance, shown while the row is hovered or holds focus and always on a touch screen,
   opens the account editor for its name, bank logo or symbol, inclusion
   in Balance, savings flag where applicable, and archive status.
@@ -258,7 +258,7 @@ A sidebar and a page share the viewport.
   per currency: "Super Card" and "Super Card - USD", joined by those names, so it is the same on
   every device and with any server. "Other currencies of this account" in the editor joins and
   separates them, and the name, Balance, savings and archive settings apply to all. Its row shows
-  the total in its main currency, with the rate date in the tooltip when something was converted.
+  the total in its main currency, with no tooltip on it.
   The balance has a caret before it and unfolds a muted row per currency: the code in the glyph's
   slot, the currency's name, and its balance, which is set there. The row filters by every currency,
   a currency's row by that one alone. The strip's card lists the currencies under the total.

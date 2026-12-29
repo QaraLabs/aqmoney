@@ -370,7 +370,6 @@ function GroupedAccountRow({
     group.kind === "currencies" ? m.account_currencies_show({ account: title }) : title;
   const { accounts: selected = [] } = useSearch({ strict: false });
   const unfiltered = useUnfilteredPage();
-  const locale = useSelector(localeAtom);
   const touch = useTouchPrimary();
   const compact = !onSelect && !touch;
   const [open, setOpen] = useState(false);
@@ -419,7 +418,7 @@ function GroupedAccountRow({
             </div>
             {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
           </RowContent>
-          {/* room for the buttons laid over it: the caret, the amount, and the pencil while it shows */}
+          {/* room for the buttons laid over it: the caret, the amount, and the gear while it shows */}
           <RowTrailing
             className={cn(
               "invisible",
@@ -427,7 +426,7 @@ function GroupedAccountRow({
                 ? "pl-15"
                 : cn(
                     "pl-6",
-                    editable && "group-hover/account:pl-15 group-has-focus-visible/account:pl-15",
+                    editable && "group-hover/account:pl-17 group-has-focus-visible/account:pl-17",
                   ),
             )}
           >
@@ -446,33 +445,18 @@ function GroupedAccountRow({
               ledger={ledger}
               compact={compact}
               className={cn(
-                "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
-                !touch &&
-                  "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
+                "transition-opacity duration-150 motion-reduce:transition-none",
+                touch
+                  ? "-mr-2"
+                  : "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
               )}
             />
           )}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <CollapsibleTrigger
-                  render={<Button variant="ghost" size={compact ? "xs" : "sm"} />}
-                />
-              }
-            >
-              <span className="sr-only">{disclosure}</span>
-              <IoChevronDown className="text-muted-foreground transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
-              {amount}
-            </TooltipTrigger>
-            <TooltipContent>
-              {total.rateDate === null
-                ? disclosure
-                : m.accounts_strip_rate({
-                    currency: currency.shortTitle,
-                    date: formatDate(total.rateDate, locale),
-                  })}
-            </TooltipContent>
-          </Tooltip>
+          <CollapsibleTrigger render={<Button variant="ghost" size={compact ? "xs" : "sm"} />}>
+            <span className="sr-only">{disclosure}</span>
+            <IoChevronDown className="text-muted-foreground transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
+            {amount}
+          </CollapsibleTrigger>
         </div>
       </div>
       <CollapsibleContent className={cn("flex flex-col", group.kind === "deposits" && "pl-4")}>
@@ -569,12 +553,12 @@ function AccountRow({
           <RowDescription>{m.account_personal_mark({ name: userName(holderName) })}</RowDescription>
         )}
       </RowContent>
-      {/* under the button below it only keeps the amount's room, and the pencil's while it shows */}
+      {/* under the button below it only keeps the amount's room, and the gear's while it shows */}
       <RowTrailing
         className={cn(
           editableBalance && "invisible",
           !side &&
-            (touch ? "pl-9" : "group-hover/account:pl-9 group-has-focus-visible/account:pl-9"),
+            (touch ? "pl-9" : "group-hover/account:pl-11 group-has-focus-visible/account:pl-11"),
         )}
       >
         {amount}
@@ -599,9 +583,10 @@ function AccountRow({
             ledger={ledger}
             compact={compact}
             className={cn(
-              "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
-              !touch &&
-                "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
+              "transition-opacity duration-150 motion-reduce:transition-none",
+              touch
+                ? "-mr-2"
+                : "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
             )}
           />
         )}
