@@ -71,9 +71,10 @@ calculating goal progress, so each call has one intended effect and its own tool
 - `list_*`: offset cursors. Transactions sort by date, then creation, then id. `isReviewed:
   false` means unreviewed and changed since midnight seven days ago at UTC-12.
 - `list_transactions`: `fields` returns only the named ones and `id`. `originalPayee` is left out
-  when it equals `payee`. On 2026-07-28, the default limit is 20 and the lookup tables
-  are included when `includeReferences` is true. Earlier revisions default to 30 and include
-  the lookup tables unless `includeReferences` is false.
+  when it equals `payee`. `hasCategory` filters for transactions with or without a category. On
+  2026-07-28, the default limit is 20 and the lookup tables are included when `includeReferences`
+  is true. Earlier revisions default to 30 and include the lookup tables unless
+  `includeReferences` is false.
 - `list_categories`: roots by name, then children by name.
 - `delete`: transactions, schedules, planned payments, categories, merchants, goals, records and
   accounts in one atomic call. An account goes as a deletion in the diff, so the server does what
@@ -84,7 +85,10 @@ calculating goal progress, so each call has one intended effect and its own tool
   re-tags, then deletes.
 - `update_user`: the main currency and `monthStartDay`, the two fields ZenMoney lets a client
   change. Budgets are not converted.
-- `upsert_categories`: the two-level rule is checked on the state after the batch.
+- `upsert_categories`: the two-level rule is checked on the state after the batch. Supports
+  `budgetIncome`, `budgetOutcome`, `isRequired` (`true`/`null` mandatory, `false` optional), `icon`
+  and `color`; omitted fields keep their stored value (`budgetIncome`/`budgetOutcome` default to
+  `isIncome`/`isExpense` on create), and `null` clears `parentId`, `isRequired`, `icon` or `color`.
 - `search_merchants`: saved merchants and past payees only, for there is no public brand base;
   `countryCode` is taken and ignored. A name is matched as written and in Latin letters: exact,
   prefix (of the name or a word), substring (every fragment), fuzzy (every fragment within a
@@ -102,7 +106,8 @@ calculating goal progress, so each call has one intended effect and its own tool
   Stopping a schedule deletes it when nothing was processed; otherwise it deletes the planned
   payments and ends the schedule yesterday.
 - `get_monthly_report`: month `YYYY-MM` runs from `monthStartDay` of that month to the day before
-  the next one's. Only accounts in the balance, without debts. Rows, each with its children
+  the next one's. Only accounts in the balance, without debts, unless `includeExcludedAccounts` is
+  true (which includes out-of-balance and archived non-debt accounts, matching Plans and Breakdown). Rows, each with its children
   counted in: `income` and `expense`, `<section>:<categoryId>`, `<section>:none`, `transfers`
   with `transfers:debts|loans|deposits|other` (what crossed the balance's edge; transfers inside
   it are left out), and `net`. An income in a category that is only for expenses is a refund:

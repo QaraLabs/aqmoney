@@ -377,6 +377,20 @@ scenario("transactions", (mcp) =>
     });
     assert.lengthOf(data(yield* mcp.ok("list_transactions", { hasReceipt: true })), 1);
 
+    // hasCategory filters categorized vs uncategorized transactions.
+    const categorized = data(yield* mcp.ok("list_transactions", { hasCategory: true })).map(
+      members,
+    );
+    const uncategorized = data(yield* mcp.ok("list_transactions", { hasCategory: false })).map(
+      members,
+    );
+    assert.isTrue(
+      categorized.length > 0 && categorized.every((tx) => tx["categoryId"] !== undefined),
+    );
+    assert.isTrue(
+      uncategorized.length > 0 && uncategorized.every((tx) => tx["categoryId"] === undefined),
+    );
+
     yield* mcp.bad("get_transaction_receipts", { transactionIds: [] }, "1-100");
   }),
 );
@@ -504,7 +518,15 @@ scenario("categories, merchants and institutions", (mcp) =>
     const created = results(
       yield* mcp.ok("upsert_categories", {
         requestId: request1,
-        categories: [category(" Hobby "), category("Pets")],
+        categories: [
+          category(" Hobby ", {
+            isRequired: false,
+            budgetOutcome: false,
+            icon: "2002_dancing",
+            color: 4291571831,
+          }),
+          category("Pets"),
+        ],
       }),
     );
     const hobby = text(created[0]?.["id"]);
@@ -513,7 +535,23 @@ scenario("categories, merchants and institutions", (mcp) =>
       name: "Hobby",
       isExpense: true,
       isIncome: false,
+      budgetIncome: false,
+      budgetOutcome: false,
+      isRequired: false,
+      icon: "2002_dancing",
+      color: 4291571831,
     });
+    assert.deepInclude(members(created[1]?.["category"]), {
+      name: "Pets",
+      budgetIncome: false,
+      budgetOutcome: true,
+    });
+    assert.isUndefined(members(created[1]?.["category"])["isRequired"]);
+    yield* mcp.bad(
+      "upsert_categories",
+      { categories: [{ id: hobby, icon: "   " }] },
+      "must not be empty",
+    );
     const fishing = text(
       results(
         yield* mcp.ok("upsert_categories", {
@@ -543,22 +581,32 @@ scenario("categories, merchants and institutions", (mcp) =>
       { categories: [{ id: hobby, parentId: missing }] },
       "unknown parent",
     );
-    // A parent may move once its children moved in the same batch.
+    // A parent may move once its children moved in the same batch; optional fields keep or clear.
     yield* mcp.ok("upsert_categories", {
       categories: [
-        { id: fishing, parentId: null },
-        { id: hobby, parentId: pets, isArchived: true },
+        { id: fishing, parentId: null, isRequired: true, budgetIncome: true },
+        { id: hobby, parentId: pets, isArchived: true, isRequired: null, icon: null, color: null },
       ],
     });
     const listed = yield* mcp.ok("list_categories", {});
     const categories = data(listed).map(members);
     const firstChild = categories.findIndex((each) => each["parentId"] !== null);
     assert.isTrue(categories.slice(firstChild).every((each) => each["parentId"] !== null));
+    const hobbyOut = categories.find((each) => each["id"] === hobby);
+    assert.deepInclude(hobbyOut, {
+      parentId: pets,
+      isArchived: true,
+      budgetOutcome: false,
+    });
+    assert.isUndefined(hobbyOut?.["isRequired"]);
+    assert.isUndefined(hobbyOut?.["icon"]);
+    assert.isUndefined(hobbyOut?.["color"]);
     assert.deepInclude(
-      categories.find((each) => each["id"] === hobby),
+      categories.find((each) => each["id"] === fishing),
       {
-        parentId: pets,
-        isArchived: true,
+        isRequired: true,
+        budgetIncome: true,
+        budgetOutcome: true,
       },
     );
     assert.isUndefined(listed["balanceAdjustmentCategoryId"]);
@@ -858,6 +906,8 @@ scenario("monthly report", (mcp) =>
           expense: { amount: 100, accountId: card },
           income: { amount: 100, accountId: stash },
         },
+        // Expense on an out-of-balance account: ignored by default, included with includeExcludedAccounts.
+        { date: "2026-02-11", expense: { amount: 400, accountId: stash }, categoryId: food },
         // Within the balance: not in the report.
         {
           date: "2026-02-10",
@@ -913,6 +963,18 @@ scenario("monthly report", (mcp) =>
     assert.deepInclude(rowsOf(both, 1).get("expense"), { fact: 999 });
     assert.isUndefined(rowsOf(both, 1).get(`expense:${food}`)?.["budget"]);
     assert.deepStrictEqual(both["inBalanceAccountIds"], [card, wallet].sort(compare));
+
+    // includeExcludedAccounts counts out-of-balance (and archived) accounts, matching Plans/Breakdown.
+    const allAccounts = yield* mcp.ok("get_monthly_report", {
+      from: "2026-02",
+      to: "2026-02",
+      includeExcludedAccounts: true,
+    });
+    const februaryAll = rowsOf(allAccounts, 0);
+    assert.deepInclude(februaryAll.get(`expense:${food}`), { fact: 700, factWithRefund: 650 });
+    assert.isUndefined(februaryAll.get("transfers:other"));
+    assert.deepStrictEqual(allAccounts["inBalanceAccountIds"], [card, wallet, stash].sort(compare));
+
     yield* mcp.bad("get_monthly_report", { from: "2024-01", to: "2026-03" }, "24 months");
     yield* mcp.bad("get_monthly_report", { from: "2026-13", to: "2026-03" }, "YYYY-MM");
     yield* mcp.bad("get_monthly_report", { from: "2026-03", to: "2026-02" }, "before from");

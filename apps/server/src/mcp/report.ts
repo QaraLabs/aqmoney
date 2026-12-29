@@ -229,7 +229,12 @@ const monthRows = (
 };
 
 /** The report of the months `from`..`to`, both counts of months. */
-const report = Effect.fnUntraced(function* (call: Call, from: number, to: number) {
+const report = Effect.fnUntraced(function* (
+  call: Call,
+  from: number,
+  to: number,
+  includeExcludedAccounts = false,
+) {
   if (to < from) return yield* fail("to: before from");
   if (to - from >= 24) return yield* fail("at most 24 months");
   const { user } = call;
@@ -247,7 +252,9 @@ const report = Effect.fnUntraced(function* (call: Call, from: number, to: number
   const tags = yield* call.tags;
   const inBalance = new Set(
     [...accounts.values()]
-      .filter((account) => account.inBalance && account.type !== "debt")
+      .filter(
+        (account) => (includeExcludedAccounts || account.inBalance) && account.type !== "debt",
+      )
       .map((account) => account.id),
   );
   /** Adds one operation to its row, in the user's currency at the operation's date. */
@@ -320,12 +327,23 @@ const report = Effect.fnUntraced(function* (call: Call, from: number, to: number
   };
 });
 
-const reportArguments = decode(Schema.Struct({ from: absent(Text), to: absent(Text) }));
+const reportArguments = decode(
+  Schema.Struct({
+    from: absent(Text),
+    to: absent(Text),
+    includeExcludedAccounts: absent(Flag),
+  }),
+);
 
 export const getMonthlyReport = Effect.fnUntraced(function* (call: Call, args: unknown) {
   const input = yield* reportArguments(args);
   const from = yield* month("from", input.from ?? "");
-  return yield* report(call, from, yield* month("to", input.to ?? ""));
+  return yield* report(
+    call,
+    from,
+    yield* month("to", input.to ?? ""),
+    input.includeExcludedAccounts === true,
+  );
 });
 
 // ---- upsert_monthly_report_budgets ----
