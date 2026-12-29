@@ -114,21 +114,12 @@ async function settle(page: Page, extraMs = 450) {
   await page.waitForTimeout(extraMs);
 }
 
-// The landing page's window shows the app's main screens at their real size, on a phone in the phone's
-// layout. The sizes are `SIZES` in apps/web/src/routes/-components/landing-shot.tsx.
+// The landing page's window shows the Overview at its real size, on a phone in the phone's layout. The
+// sizes are the ones in apps/web/src/routes/-components/landing-shot.tsx.
 const WINDOWS = [
   { suffix: "", viewport: { width: 1136, height: 720 }, output: [1704, 1080] },
   { suffix: "-phone", viewport: { width: 390, height: 600 }, output: [780, 1200] },
 ] as const;
-
-const SCREENS: ReadonlyArray<{ name: string; route: (month: string) => string }> = [
-  { name: "overview", route: (month) => `/overview?month=${month}&compare=typical` },
-  { name: "breakdown", route: (month) => `/analytics?month=${month}` },
-  { name: "budget", route: () => "/budget" },
-  { name: "schedule", route: () => "/schedule" },
-  { name: "networth", route: () => "/net-worth" },
-  { name: "transactions", route: () => `/transactions?open=${RECEIPT_TX_ID}` },
-];
 
 async function openContext(
   browser: Awaited<ReturnType<typeof chromium.launch>>,
@@ -207,18 +198,10 @@ async function captureLanding(
   for (const { suffix, viewport, output } of WINDOWS) {
     const { context, page } = await openContext(browser, baseUrl, { locale, theme, viewport });
     try {
-      await openDemo(page, baseUrl, "/overview");
-      for (const { name, route } of SCREENS) {
-        await gotoRoute(page, baseUrl, route(month));
-        // the focus an editor takes as it opens is not part of the picture
-        await page.locator(":focus").evaluateAll((focused: ReadonlyArray<HTMLElement>) => {
-          focused[0]?.blur();
-        });
-        await settle(page, 600);
-        const png = path.join(tmpDir, `${locale}-${theme}-${name}${suffix}.png`);
-        await page.screenshot({ path: png });
-        toWebp(png, path.join(outDir, `${name}${suffix}-${theme}.webp`), ...output);
-      }
+      await openDemo(page, baseUrl, `/overview?month=${month}&compare=typical`);
+      const png = path.join(tmpDir, `${locale}-${theme}${suffix}.png`);
+      await page.screenshot({ path: png });
+      toWebp(png, path.join(outDir, `overview${suffix}-${theme}.webp`), ...output);
     } finally {
       await context.close();
     }

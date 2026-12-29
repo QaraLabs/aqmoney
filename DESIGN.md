@@ -1502,42 +1502,48 @@ refuses the token the line says writing stopped and the checkbox is off.
 
 ### Landing
 
-`/` is the page for a reader with nothing on this device. It is one quiet line down the middle of
-the page, with as little on it as it can have:
+`/` is the page for a reader with nothing on this device. It is quiet, with as little on it as it
+can have, and its pictures are drawn in one way: money is a liquid, in the category palette at about
+40% over the page.
 
 - The header: the mark and name; the language and theme menus and GitHub.
-- One sentence, one line under it and the two actions.
-- **The flow**, the page's one picture (`landing-flow.tsx`): the app's cash flow turned on its side.
-  Under the actions the month's money starts as income's green, parts into its categories, each
-  ending in its name, and what stays runs on down into the app's window. The streams take the
-  category palette at about 40% over the page, keep one width along their whole length and turn from
-  the outside in, so none crosses another. The shares are the demo's, rounded, and it has no figures.
-  A narrow window shows the middle of it, the outer streams running off its edges.
-- **The window**: the app at its real size on a laptop, and the phone's own layout on a phone. Under
-  it are the names of the main screens as Tabs, and a line on the one shown. The page keeps its height
-  as they change.
-- Two statements, each a sentence and a line: where the data is kept, and where the app works.
-- The mark with the two actions again, then a footer with the name and a one-line note.
+- One sentence, one line under it and the two actions, centred.
+- **The flow** (`landing-flow.tsx`), the background behind them: the app's cash flow. The month's money
+  comes in from the left edge as one green stream, parts behind the words, and runs off the right edge
+  as its categories, what stays the widest and on top. The streams keep one height along their whole
+  length, the lower ones leave first, so none crosses another, and all of them fade where the words
+  are. It takes the window's width whatever that is, a phone's included.
+- **The window**: the app's Overview at its real size on a laptop, and the phone's own layout on a
+  phone. It stands over the last streams.
+- **Three drawings** (`landing-pictures.tsx`), each with a sentence and a line in the room it leaves:
+  the Budget as six jars, as tall as their limits and as full as what is spent; the Schedule as a month
+  of dots with a drop on each day something is due, the missed one an empty outline in caution; Net
+  worth as layers over a year to the window's edges, accounts, savings, their interest, and debts below
+  the line.
+- The mark, where the data is kept, and the two actions again; then a footer with the name and a
+  one-line note.
 
-Everything is centred on the flow. There are three sizes of text besides the app's own: the headline
-(34 to 60px), a statement (28 to 42px) and the line under either (18px muted). Nothing has a card, an
-icon or a tinted surface. Words say what is on the screen in plain words: no slogans, eyebrows, FAQ,
-reviews or pricing. Nothing moves but the flow, which runs down once as the page opens.
+The drawings have no figures: their sizes are for the eye. There are three sizes of text besides the
+app's own: the headline (34 to 60px), a section's sentence (30 to 48px) and the line under either (18px
+muted). Nothing has a card, an icon or a tab. Words say what is on the screen in plain words: no
+slogans, eyebrows, FAQ, reviews or pricing. The flow runs in once as the page opens, and the jars and
+layers rise as they are scrolled into view; nothing else moves.
 
-The pictures are the demo in the reader's language and theme, taken into `apps/web/public/landing/`
-by `scripts/capture-screenshots.ts`, without the demo's banner.
+The window's pictures are the demo in the reader's language and theme, taken into
+`apps/web/public/landing/` by `scripts/capture-screenshots.ts`, without the demo's banner.
 
 ## Motion
 
 The preset's own transitions, kept restrained: popovers, menus and tooltips fade and zoom in about
 100ms, sheets slide in 200ms, and colour changes on hover and press take 100 to 150ms. Nothing
-springs, glides or bounces, and no animation is added by hand. Motion is there so a reader sees
+springs, glides or bounces, and a screen adds no animation of its own. Motion is there so a reader sees
 where a layer came from, and nowhere else.
 
 - Amounts never animate. Motion is for controls, not for money.
-- Year Wrapped is the one exception to restraint: a card's colour opens over the last one and its
-  picture builds up piece by piece. Its keyframes are the `poster-*` animations in `styles.css`.
-- The landing page's flow runs down once, in 1.8 seconds, and is still after that (Landing).
+- Two places are the exceptions, with keyframes of their own in `styles.css`: in Year Wrapped a
+  card's colour opens over the last one and its picture builds up piece by piece (`poster-*`), and on
+  the landing page the flow runs in once, in 1.8 seconds, and two drawings rise with the scroll
+  (`landing-*`). Reduced motion shows all of them still.
 - The animation utilities come from `tw-animate-css`, which shadcn's styles import.
 - App shortcuts go through TanStack Hotkeys; a `useHotkey("Mod+K")` opens the command menu.
 

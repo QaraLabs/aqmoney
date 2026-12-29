@@ -2,4 +2,4 @@
 "@aqmoney/web": minor
 ---
 
-The landing page is new and much simpler: the cash flow runs from the headline into the app's window, and you can switch the window between the main screens.
+The landing page has been redesigned to be calmer. It now has the cash flow behind the headline and drawings of the budget, schedule, and net worth.

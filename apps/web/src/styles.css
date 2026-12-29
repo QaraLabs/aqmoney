@@ -164,9 +164,17 @@
   --animate-poster-time: poster-time 9s linear forwards;
   --animate-landing-flow: landing-flow 1800ms cubic-bezier(0.4, 0, 0.2, 1);
 
+  /* driven by the scroll, so it takes no time of its own */
+  --animate-landing-rise: landing-rise linear both;
+
+  @keyframes landing-rise {
+    from {
+      transform: scaleY(0);
+    }
+  }
   @keyframes landing-flow {
     from {
-      clip-path: inset(0 0 100% 0);
+      clip-path: inset(0 100% 0 0);
     }
     to {
       clip-path: inset(0);

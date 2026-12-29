@@ -11,24 +11,24 @@ check. Releasing pushes to `main` and production: do it only when asked to.
 
 ## 1. Pictures, before the release
 
-The landing page (`apps/web/public/landing/<en|ru>/<name>[-phone]-<dark|light>.webp`), the README (it shows
-the landing page's Overview) and `design/screens/*.png` all come from one script, on the demo's
+The landing page's window (`apps/web/public/landing/<en|ru>/overview[-phone]-<dark|light>.webp`), the
+README (it shows the same picture) and `design/screens/*.png` all come from one script, on the demo's
 synthetic data. Never replace one by hand or with a shot of a real account.
 
 ```bash
 vp run @aqmoney/web#build
-vp run screenshots          # about a minute; writes every picture
+vp run screenshots          # a few seconds; writes every picture
 ```
 
 - Without Playwright's own browser, point `CHROME` at another Chromium. With a preview already
   running, pass its address as `BASE_URL`.
-- **Look at the pictures**, all names in `en` dark, then one light and one `ru` of each. The script
+- **Look at the pictures**, the landing page's in both languages and themes. The script
   finds `savings` for `design/screens` by its order on Net worth, so after a layout change it can show
   the wrong card and still succeed. Check that each shows what its name says, that nothing is cut in half, and that no
   demo banner or loading shape is in it.
 - **Read the words around them.** The landing page's text (`landing_*` messages, in all three
-  languages) and the README's Features must name what the pictures now show, and nothing that is
-  gone. Open `/` in both themes and on a phone width, and pick each screen's name under the window.
+  languages) and the README's Features must be true of the app as it is now, and name nothing that is
+  gone. Open `/` in both themes and on a phone width, down to the footer.
 - Changed layouts, crops or words go to `main` in a PR before the release. When only the demo's
   figures moved, leave the pictures alone: the tag takes them again.
 
