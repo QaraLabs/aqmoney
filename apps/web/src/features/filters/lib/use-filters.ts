@@ -4,10 +4,9 @@ import { useMemo, useState } from "react";
 import { activeFilters, pickFilters } from "#/lib/transaction-filters.ts";
 import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 
-// What the filter menu and the chips share on a screen (DESIGN.md, Filter menu): the filters, read
-// from the URL and written back to it, and whether the menu is open and on which field, as a chip
-// opens it on its own. Each opening of the menu is one history entry however many values are
-// ticked in it (`filtering`, `#/lib/navigation.ts`); a chip's remove button is one of its own.
+// The filters of a screen (DESIGN.md, Filter bar), read from the URL and written back to it, and
+// which pill's menu is open. Each opening of a menu is one history entry however many values are
+// ticked in it (`filtering`, `#/lib/navigation.ts`); a pill's remove button is one of its own.
 
 export const VALUE_FIELDS = ["accounts", "categories", "payees", "types"] as const;
 export type ValueField = (typeof VALUE_FIELDS)[number];
@@ -33,9 +32,11 @@ export const EXCLUDE_KEYS = {
 export type ExcludableField = keyof typeof EXCLUDE_KEYS;
 export const isExcludable = (field: FilterField): field is ExcludableField => field in EXCLUDE_KEYS;
 
+/** A pill with a menu: a field's values, or the switches under More. */
+type PanelField = ValueField | "more";
+
 interface Panel {
-  /** The field whose values show; null for the list of fields. */
-  readonly field: ValueField | null;
+  readonly field: PanelField;
   readonly exclude: boolean;
   /** This opening of the menu. */
   readonly session: string;
@@ -51,8 +52,9 @@ export interface Filters {
   /** How many of them are on. */
   readonly count: number;
   readonly panel: Panel | null;
-  readonly open: (field?: ValueField | null, exclude?: boolean) => void;
-  readonly close: () => void;
+  readonly open: (field: PanelField, exclude?: boolean) => void;
+  /** Closes the menu of this field; another that has opened since stays. */
+  readonly close: (field: PanelField) => void;
   /** Writes the filters given, leaving the others as they are. */
   readonly change: (change: FilterValues) => void;
   /** Takes off every filter this screen offers; the period and the search text stay. */
@@ -87,9 +89,13 @@ export function useFilters(fields: ReadonlyArray<FilterField>): Filters {
     values,
     count: activeFilters(values) + (values.optional ? 1 : 0),
     panel,
-    open: (field = null, exclude = false) =>
-      setPanel((prev) => ({ field, exclude, session: prev?.session ?? String(Date.now()) })),
-    close: () => setPanel(null),
+    open: (field, exclude = false) =>
+      setPanel((prev) => ({
+        field,
+        exclude,
+        session: prev?.field === field ? prev.session : String(Date.now()),
+      })),
+    close: (field) => setPanel((prev) => (prev?.field === field ? null : prev)),
     change,
     clear: () => change(Object.fromEntries(params.map((key) => [key, undefined]))),
   };

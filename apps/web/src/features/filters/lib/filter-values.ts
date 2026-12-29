@@ -2,7 +2,7 @@ import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 import { fold } from "#/lib/transaction-query.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 
-// What the filter menu's value lists show and what a tick writes (DESIGN.md, Filter menu). The
+// What the filter bar's value lists show and what a tick writes (DESIGN.md, Filter bar). The
 // lists keep no state: a row's tick is read from the filter's search param, and a press returns
 // the param's next value.
 

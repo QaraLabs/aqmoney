@@ -7,6 +7,5 @@ export {
   type FilterField,
   type Filters,
 } from "./lib/use-filters.ts";
-export { FilterChips } from "./ui/filter-chips.tsx";
-export { FilterMenu } from "./ui/filter-menu.tsx";
+export { FilterBar, FilterBarLoading } from "./ui/filter-bar.tsx";
 export { SavedExclusions } from "./ui/saved-exclusions.tsx";

@@ -35,7 +35,7 @@ import {
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import { ALL_FILTERS, FilterChips, FilterMenu, useFilters } from "#/features/filters/index.ts";
+import { ALL_FILTERS, FilterBar, FilterBarLoading, useFilters } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { TransactionSearch } from "#/features/transaction-search/index.ts";
@@ -85,6 +85,11 @@ export function TransactionsPage() {
       ) : (
         <>
           <Header />
+          {state.status !== "error" && (
+            <PageToolbar>
+              <FilterBarLoading fields={ALL_FILTERS} />
+            </PageToolbar>
+          )}
           <Card className="min-h-0 flex-1">
             {state.status === "error" ? (
               <Alert variant="destructive">
@@ -223,7 +228,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
 
   return (
     <>
-      {/* The period is the title; the search, Filter and New follow. While rows are ticked the
+      {/* The period is the title; the search and New follow. While rows are ticked the
           selection's own controls stand in the row, so nothing under it moves. */}
       <PageHeader>
         {selection.size > 0 ? (
@@ -323,8 +328,6 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
               />
             </PageHeaderTitle>
             <PageHeaderControls>
-              {/* before the search, which would push it away as it widens */}
-              <FilterMenu filters={filters} ledger={ledger} />
               <TransactionSearch
                 value={search.q ?? ""}
                 onChange={(q) =>
@@ -343,7 +346,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
         )}
       </PageHeader>
       <PageToolbar>
-        <FilterChips filters={filters} ledger={ledger} />
+        <FilterBar filters={filters} ledger={ledger} />
       </PageToolbar>
       {period !== "all" && shown.length > 0 && (
         <PeriodFigures

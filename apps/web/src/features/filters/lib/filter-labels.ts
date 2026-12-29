@@ -1,9 +1,12 @@
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { TYPE_VALUES } from "#/lib/transaction-filters.ts";
 import type { TypeValue } from "#/lib/transaction-filters.ts";
 import { joinedTitle } from "#/shared/api/zenmoney/joined-accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// What the filter menu and the chips call a filter's values, in the reader's language. The URL
+import type { ValueField } from "./use-filters.ts";
+
+// What the filter bar calls a filter's values, in the reader's language. The URL
 // keeps ids (an account, a category) and English words (a type), so a rename never breaks a link.
 
 const TYPES = {
@@ -54,4 +57,32 @@ export function categoryLabel(id: string, ledger: Pick<Ledger, "tagsById">): str
   }
   const parent = tag.parent === null ? undefined : ledger.tagsById.get(tag.parent);
   return parent ? `${parent.title} › ${tag.title}` : tag.title;
+}
+
+export interface PickedValue {
+  readonly id: string;
+  readonly label: string;
+}
+
+/** The values picked in a field, named; a joined account once. */
+export function pickedValues(
+  field: ValueField,
+  picked: ReadonlyArray<string>,
+  ledger: Pick<Ledger, "accountsById" | "joined" | "currencyOf" | "tagsById">,
+): Array<PickedValue> {
+  switch (field) {
+    case "accounts":
+      return accountEntries(picked, ledger).flatMap(({ ids: [id], label }) =>
+        id === undefined ? [] : [{ id, label }],
+      );
+    case "categories":
+      return picked.map((id) => ({ id, label: categoryLabel(id, ledger) }));
+    case "types":
+      return TYPE_VALUES.filter((type) => picked.includes(type)).map((type) => ({
+        id: type,
+        label: typeLabel(type),
+      }));
+    case "payees":
+      return picked.map((name) => ({ id: name, label: name }));
+  }
 }

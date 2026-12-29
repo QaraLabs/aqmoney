@@ -14,7 +14,7 @@ import { optionalParam } from "#/lib/search-param.ts";
 //   so Forward opens it again and nothing repeats; otherwise closing replaces it.
 // - Stepping the month pushes, but steps within `STEP_WINDOW_MS` of the last one replace it, so
 //   paging through a year is one entry and a month picked after a pause is its own.
-// - Filters set in one opening of the filter menu are one entry: the first pushes and the rest
+// - Filters set in one opening of a filter's menu are one entry: the first pushes and the rest
 //   replace it, so Back undoes them together. A chip's remove button is an entry of its own.
 // - A sheet, menu or palette that Back should close (an overlay) is an entry of its own with the
 //   same URL. Closing it steps back; going anywhere from it replaces it, so Back never reopens it.
@@ -55,7 +55,7 @@ const entrySchema = z.object({
   doc: optionalParam(z.string()),
   /** When the month last changed in this entry. */
   stepAt: optionalParam(z.number()),
-  /** The opening of the filter menu that made this entry. */
+  /** The opening of a filter's menu that made this entry. */
   filtering: optionalParam(z.string()),
 });
 export type EntryState = z.infer<typeof entrySchema>;

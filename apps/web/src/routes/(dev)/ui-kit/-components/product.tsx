@@ -39,12 +39,11 @@ import { ArrangeDialog } from "#/components/arrange-dialog.tsx";
 import { LayoutMenu } from "#/components/layout-menu.tsx";
 import { RailMark } from "#/components/blocks/app-rail/index.ts";
 import {
-  FilterChip,
-  FilterChipKey,
-  FilterChipLabel,
-  FilterChipRemove,
-  FilterChipTrigger,
-} from "#/components/filter-chip.tsx";
+  FilterPill,
+  FilterPillLabel,
+  FilterPillRemove,
+  FilterPillTrigger,
+} from "#/components/filter-pill.tsx";
 import { CategoryIcon } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { Logo } from "#/components/logo.tsx";
@@ -108,6 +107,7 @@ import {
   SelectValue,
 } from "#/components/ui/select.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
+import { Toggle } from "#/components/ui/toggle.tsx";
 import { tagColor } from "#/lib/category.ts";
 import { currencyFormat } from "#/lib/device-preferences.ts";
 import { localeAtom } from "#/lib/locale.ts";
@@ -627,26 +627,6 @@ function Controls() {
             </SelectContent>
           </Select>
           <MonthPicker month={month} onMonthChange={setMonth} />
-          <FilterChip>
-            <FilterChipKey>Account</FilterChipKey>
-            <FilterChipLabel>Kaspi Gold</FilterChipLabel>
-            <FilterChipRemove aria-label="Show every account" />
-          </FilterChip>
-          {/* a chip whose body is a button, as the editor's categories open their list to swap one */}
-          <FilterChip>
-            <FilterChipTrigger aria-label="Replace Food › Groceries">
-              <FilterChipLabel>Food › Groceries</FilterChipLabel>
-            </FilterChipTrigger>
-            <FilterChipRemove aria-label="Remove Food › Groceries" />
-          </FilterChip>
-          {/* a filter that is on, in the row under a screen's controls: the name reopens its field */}
-          <FilterChip size="sm">
-            <FilterChipTrigger aria-label="Change Payee: Magnum">
-              <FilterChipKey>Payee</FilterChipKey>
-              <FilterChipLabel>Magnum</FilterChipLabel>
-            </FilterChipTrigger>
-            <FilterChipRemove aria-label="Remove Magnum" />
-          </FilterChip>
         </Example>
         <Example
           title="Month picker"
@@ -690,25 +670,31 @@ function Controls() {
         </Example>
         <PeriodPickers />
         <EditorParts />
-        <Example title="Filter chips">
-          <FilterChip>
-            <FilterChipKey>Account</FilterChipKey>
-            <FilterChipLabel>Kaspi Gold</FilterChipLabel>
-            <FilterChipRemove aria-label="Show every account" />
-          </FilterChip>
-          {/* a chip whose body is a button, as the editor's categories open their list to swap one */}
-          <FilterChip>
-            <FilterChipTrigger aria-label="Replace Food › Groceries">
-              <FilterChipLabel>Food › Groceries</FilterChipLabel>
-            </FilterChipTrigger>
-            <FilterChipRemove aria-label="Remove Food › Groceries" />
-          </FilterChip>
-          <FilterChip>
-            <FilterChipLabel>
-              A very long account name that has to truncate somewhere
-            </FilterChipLabel>
-            <FilterChipRemove />
-          </FilterChip>
+        <Example
+          title="Filter pills"
+          caption="Off, a field's name and its menu; on, the value picked and ×. A switch has no menu. A long name truncates."
+        >
+          <FilterPill>
+            <FilterPillTrigger>Category</FilterPillTrigger>
+          </FilterPill>
+          <FilterPill active>
+            <FilterPillTrigger aria-label="Change Account: Kaspi Gold">
+              <IoWallet aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <FilterPillLabel>Kaspi Gold</FilterPillLabel>
+            </FilterPillTrigger>
+            <FilterPillRemove aria-label="Remove Kaspi Gold" />
+          </FilterPill>
+          <FilterPill>
+            <FilterPillTrigger menu={false}>Uncategorised</FilterPillTrigger>
+          </FilterPill>
+          <FilterPill active>
+            <FilterPillTrigger>
+              <FilterPillLabel>
+                A very long account name that has to truncate somewhere
+              </FilterPillLabel>
+            </FilterPillTrigger>
+            <FilterPillRemove />
+          </FilterPill>
         </Example>
         <Example title="Shortcut keys" caption="One cap per key; hidden on touch-first devices.">
           <ShortcutKeys keys={["⌘", "K"]} />
@@ -1028,13 +1014,12 @@ function EditorParts() {
             onChange={(event) => setAmount(event.target.value)}
           />
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <FilterChip>
+            <Toggle variant="chip" size="sm" defaultPressed>
               <IconChip size="sm" color={categories[1].color}>
                 <IoBasket />
               </IconChip>
-              <FilterChipLabel>Food › Groceries</FilterChipLabel>
-              <FilterChipRemove aria-label="Remove Food › Groceries" />
-            </FilterChip>
+              Food › Groceries
+            </Toggle>
             <Button variant="secondary" size="icon" aria-label="Add a category">
               <IoAdd />
             </Button>

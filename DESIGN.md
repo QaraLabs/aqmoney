@@ -230,8 +230,8 @@ A sidebar and a page share the viewport.
   balance, on a 48px sheet row. The desktop sidebar has the same mark at 20px before the name, on a 36px row, 44px
   on touch screens. On desktop Balance is the size of the amounts under it, in plain ink where they
   are muted; on the sheet it is a headline figure. Selecting an account shows it alone:
-  it is the Account filter (Filter menu), stored in the URL as `accounts`, kept by every screen and
-  named in the chips under the header. Selecting the only selected one again clears it. Filter can add
+  it is the Account filter (Filter bar), stored in the URL as `accounts`, kept by every screen and
+  named in the filter bar under the header. Selecting the only selected one again clears it. Its menu can add
   more accounts, and the panel, its strip and the phone's sheet highlight every one. Balances and
   totals stay whole whatever is selected. A loan opens Transactions filtered to it over all time instead, as
   a person in Debts opens their rows: a loan moves a few
@@ -400,8 +400,8 @@ tab, a copied URL. The policy lives in one place, the history the router writes 
 - **Adjusting the view replaces.** Search text, the chart type and grouping, income or expenses,
   the span of days, the comparison, the display currency, the growth split: Back leaves the screen in one step.
 - **The month and the filters push.** Back undoes "show me this account" or "go to
-  October". Everything ticked in one opening of the filter menu is one entry, so Back undoes it
-  together; taking off a chip is an entry of its own. Month steps less than 1.5 seconds apart (holding `←`, clicking through the year)
+  October". Everything ticked in one opening of a filter's menu is one entry, so Back undoes it
+  together; taking off a filter with × is an entry of its own. Month steps less than 1.5 seconds apart (holding `←`, clicking through the year)
   make one entry, so paging through months never fills the history; a month picked after a
   pause is its own entry. Returning to the entry before (the month or the filter you came from)
   steps back instead of adding a copy.
@@ -411,7 +411,7 @@ tab, a copied URL. The policy lives in one place, the history the router writes 
   form again by the session gate, so a signed-out app shows nothing.
 - **Everything that goes somewhere is a link** (`Link`, a real `href`): ⌘-, Ctrl- or
   middle-click opens it in a new tab with the same state, and the context menu offers to copy it.
-  Actions (Clear day, a filter chip's ×, the month stepper, the palette's commands, chart marks)
+  Actions (Clear day, a filter's ×, the month stepper, the palette's commands, chart marks)
   stay buttons.
 - **Scroll is kept per entry.** Back and Forward return the page, the transaction list (to the
   same row) and the accounts panel to where that entry left them; a screen reached anew starts at
@@ -520,8 +520,8 @@ the same token one step down), rail buttons 48px, `w-rail` 70px,
 toasts, dialogs, the phone's New transaction button) take `shadow-2xl`, and in dark they also step up to `surface-high`.
 
 One control height. Every control in a page header or a toolbar is exactly one `h-control` tall:
-buttons (New), the search field, segmented controls, selects, a menu's trigger, the period
-control and filter chips. The border is drawn inside that height (a filled button's fill covers its
+buttons (New), the search field, segmented controls, selects, a menu's trigger and the period
+control. The filter bar's pills are a step shorter, 32px. The border is drawn inside that height (a filled button's fill covers its
 transparent border too), and nothing inside a control, an icon, a key cap or a chevron, makes it
 taller. They share the 8px radius and 16px side padding (12px beside a leading or trailing icon
 and inside a segmented control's segments), and centre their label and icons on one line.
@@ -640,67 +640,60 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Corner menus.** The sign-in screen puts language and theme in its top-right corner, each a
   compact quiet select (`variant="quiet"`, no border, muted ink until
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
-- **Chip filter.** Removable chips on `surface-raised`; each maps to a value of a URL search param.
-  A field has one chip, whatever is picked in it: its name in muted ink, the first two values, how
-  many more there are, and the remove button ("Account Kaspi Gold, Wallet +3 ×"). The values left out
-  have a chip of their own ("Except category Rent ×"). A switch's chip ("Refunds only") is its label
-  alone. The whole list is in the chip's tooltip.
-  Alone beside a screen's controls a chip is one control tall; in the filters row (`size="sm"`,
-  32px) it is a step shorter. On every screen with a Filter the chips take a row of their own
-  under the header, or on Transactions under the search, only while a filter is on; the row wraps.
-  Pressing a chip opens the filter menu on its field, × takes the field off and moves the focus to
-  the next chip, and Clear all follows once there are two.
 - **Transaction search.** Free text: every word must appear in the payee, comment, category (or
   its parent) or an account name, and a number may instead be the start of an amount, so words and
   an amount combine ("taxi 1500"). The text is the `q` param. It holds words only: narrowing by a
-  field is Filter's, whose own search finds an account, a category or a payee by name. On
-  Transactions it is an icon beside the title, after Filter, that widens into the field when it is pressed or
+  field is the filter bar's. On
+  Transactions it is an icon beside the title that widens into the field when it is pressed or
   holds text. Each day's heading carries its own totals, muted like the
   day (income keeps its +, not its green), and a list cut to a period opens with what it spent,
   earned and kept, counted as the Overview counts its month.
   `/` focuses it; Esc clears the text, then leaves the field. Deleted rows stay a hidden filter,
-  never a chip. Right-clicking a transaction
+  never a pill. Right-clicking a transaction
   row in any list (Transactions, Overview, Breakdown's largest, a sheet on Net worth) opens its menu:
   Duplicate, then Transactions narrowed to its payee, its category and each of its accounts, each
   of which replaces the filters and the search and keeps the period, then Delete, which ends in a
   toast with Undo and asks nothing first.
-- **Filter menu.** Filter, a quiet icon with its name and key (`F`) in the tooltip, is the
-  one way to narrow a screen, the same on Transactions, Overview, Breakdown, Budget and Schedule: right after
-  the title, as the period and the filters say together what is on the page. While filters
-  are on, their count stands where the funnel was, so the button keeps its width. It opens a panel
-  anchored under it, never a dialog. The panel starts with a field typed into, "Filter
-  by…", over the fields the screen offers, each with its icon, how many values it has applied and a
-  caret. Transactions offers Account, Category, Payee and Type, then under a divider "Accounts in
-  balance", "Uncategorised", "Refunds" and "Has a receipt", ticked in the menu itself; a report
-  offers Account and Category. Typing also finds values of every field under their field's name, so
-  "cash" ticks the Cash account without opening Account.
-  Hovering or opening a field on desktop shows a searchable submenu alongside the fields.
-  On phones, values replace the fields in the sheet, with a back button and the field's name
-  above them. Backspace in an empty search goes back too. Value rows start with a checkbox. Ticking a row applies at once and the menu stays open, so several are picked in
-  one visit and there is no Done and no Apply. Account and Category have an All except switch to exclude the ticked values. An account row shows its logo or glyph
+- **Filter bar.** The one way to narrow a screen, the same on Transactions, Overview, Breakdown, Budget and
+  Schedule: a row of 32px pills under the header, one per field, always there and always in the same
+  order, so what can be filtered is seen without opening anything. Transactions offers Account, Category,
+  Payee, Type and More; a report offers Account and Category. While the ledger loads the pills stand
+  in place, not yet pressable.
+  Off, a pill is outlined in muted ink with a caret. On, it is filled with `selected`, with no
+  border, and says the values in place of the field's name, after the mark of the first: a
+  bank's logo, a category's icon in its colour, a payee's logo, else the field's icon. It names up to
+  two values, or the first and a count ("Food +2"), with the whole list in its tooltip; what is left out
+  reads "Except Rent". Its × takes the field off and keeps the focus on the pill. Clear all follows
+  once two filters are on.
+  Pressing a pill opens its own values under it, never a dialog; `F` opens the first. On a phone the menu is a sheet
+  from the bottom, its search unfocused so the keyboard stays down, and the row scrolls sideways
+  instead of wrapping. More holds the switches: "Accounts in balance", "Uncategorised", "Refunds" and "Has a receipt".
+  One that is on gets a pill of its own after More, so the open menu does not move. A
+  screen with a single switch (Breakdown's "Optional only", Schedule's "Uncategorised") has it as a pill without a
+  caret, turned on by a press.
+  A menu starts with a search, except Type's four values. Value rows start with a checkbox. Ticking a row applies at once and the menu stays open, so several are picked in
+  one visit and there is no Done and no Apply. Account and Category switch between Only these and All except, to leave out the ticked values. An account row shows its logo or glyph
   and a category row its icon in the category's colour. Subcategories sit under their category, their
   checkboxes in the same column and their icons under its name; ticking a category ticks its
   subcategories, and a category with only some of them ticked shows a dash, as does an account in
-  several currencies with only some picked. Its chip then names the currency. Show archived reveals
+  several currencies with only some picked. Its pill then names the currency. Show archived, at the menu's foot, reveals
   archived values, marked Archived; a value already applied stays listed and can be unticked. Payees
-  list the first 50 until text narrows them. Clear filters is at the panel's foot while any filter is
-  on: it keeps the period and the search. Esc closes the panel and returns to the button. On a phone
-  the same panel is a sheet from the bottom, its search unfocused so the keyboard stays down.
+  list the first 50 until text narrows them. Esc closes the menu and returns to the pill.
   Each filter is its own search param (`types`, `accounts`, `categories`, `excludeAccounts`,
   `excludeCategories`, `payees`, `uncategorised`, `refunds`, `receipts`, `inBalance`; accounts and
-  categories by id, so a rename keeps a link), and the menu keeps no state: the chips, the accounts
-  panel, a link and the menu always agree, and nothing the URL does not show changes a figure.
+  categories by id, so a rename keeps a link), and the bar keeps no state: it, the accounts
+  panel and a link always agree, and nothing the URL does not show changes a figure.
   Values of one filter are alternatives; different filters and the search must all hold. A category
   takes its subcategories, and an account matches either side of a transfer. An exclusion wins over
   an inclusion, so "Food except Groceries" works, and adding one drops an inclusion it would empty.
-  An id the ledger does not have shows a removable "Unavailable" chip and an empty screen, never
+  An id the ledger does not have shows a removable "Unavailable" pill and an empty screen, never
   every account. The accounts go along between screens; the other filters belong to the screen they
   were set on, and a link from a filtered report into Transactions carries them. What is about the
   whole balance (the safe-to-spend estimate, net worth, loans) is left out of a
   filtered screen. Accounts and categories once left out on the device by the old Scope dialog are
   offered as filters once, and forgotten either way.
 - **Deleted transactions.** ZenMoney keeps a deleted transaction, so it can come back. They are a
-  hidden filter, with no button, switch or chip: `deleted=true` on Transactions adds deleted rows to
+  hidden filter, with no button, switch or pill: `deleted=true` on Transactions adds deleted rows to
   the list, with any search, filters and period, so a list with them stays a link. No other list
   shows them. A deleted row is listed in its day, faded, its second line starting "Deleted"
   and its amounts struck through; no total counts it, a day's heading or any report.
@@ -730,11 +723,11 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Period control.** The time a screen covers is one control (`PeriodStepper`). It is
   the screen's title: "December 2026" at title size, then the step
   back and the step on; the screen's own name stays for a screen reader, and the sidebar shows it. The name
-  keeps the width of the longest month or preset, so Filter and the search after it stay put. All
+  keeps the width of the longest month or preset, so the search after it stays put. All
   time has nowhere to step: its steps are disabled, and left out on a phone.
   `←` and `→` make the same steps on every screen, and the name opens the period's picker. It
   names a month (Overview, Breakdown, Budget), a quarter (Breakdown), a year (Breakdown, Budget's year table) or a span of days
-  (Net worth, Transactions). What narrows the page follows the title: Filter, then the search on Transactions and
+  (Net worth, Transactions). What narrows the page follows the title: the search on Transactions and
   the calendar on Schedule, or Net worth's currency, and then what a screen is about (Expenses or Income on Breakdown). Only New sits
   at the header's end, and what changes one card (a chart
   type) sits in that card.
@@ -934,7 +927,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
 - **Shortcuts.** Shown as key caps beside their action, except in the phone layout and on a
   touch-first device. `⌘K`
   menu; `⌥1` Overview, `⌥2` Transactions, `⌥3` Schedule, `⌥4` Budget, `⌥5` Breakdown, `⌥6` Net worth (Alt and the digit on Windows and Linux), in the sidebar's order and named in each item of it, the menu and
-  Settings; `N` new transaction, `/` search, `F` the filter menu, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
+  Settings; `N` new transaction, `/` search, `F` the first filter, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
   `→` previous and next month (unless a focused control such as a chart moves with them), `T` switches between expenses and income on Breakdown, `⇧A` `⇧H` `⇧D` `⇧L` `⇧R` hide cards and accounts, savings, debts,
   loans or reserves, `⌘B` the sidebar, `⌥0` Settings, `⇧S` sync now, `⇧N` scan a receipt, `⌘↵` save, `Esc` close.
   Single-key shortcuts can be turned off in Settings; the screens' shortcuts stay on.
@@ -1136,10 +1129,10 @@ or bubbles, with a strip of the periods around it, the change against what it is
 transactions. Its URL is `/analytics`, so old links keep working.
 
 The page header holds what changes the whole page: Expenses | Income (`T` flips it, named in
-the other side's tooltip) after the title and Filter, as it says what the page is about, and the title
+the other side's tooltip) after the title, as it says what the page is about, and the title
 is the period itself, as on Overview; on a phone the switch takes the row under the title,
-full width. For expenses, Filter includes "Optional only". The choice narrows the whole
-page to optional categories (`optional` in the URL) and appears as a removable chip.
+full width. For expenses, the filter bar includes "Optional only", a pill of its own. It narrows the whole
+page to optional categories (`optional` in the URL).
 
 The chart's section has no title: its head is two segmented controls, the chart (Donut, By month,
 Tiles, Bubbles, Cash flow) at the start and the grouping (Categories, Payees) at the end, each option
@@ -1304,7 +1297,7 @@ from the evening before its first day.
 ### Schedule
 
 `/schedule` is every planned operation in one agenda. They are ZenMoney's own, so its apps show the
-same. The header has Filter and New plan; on a phone the page is in More. The missed ones, whose day
+same. The header has New plan, and the filter bar is under it; on a phone the page is in More. The missed ones, whose day
 went by with nothing recorded or skipped, stand together on top, latest first, five of them until
 Show all; then the days to come, soonest first, each heading with how far off it is (for two weeks)
 and what it plans to spend and earn. A row is a transaction row drawn as planned: the category's

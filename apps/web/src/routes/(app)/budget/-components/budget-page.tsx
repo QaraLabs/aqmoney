@@ -8,7 +8,6 @@ import {
   Page,
   PageHeader,
   PageHeaderActions,
-  PageHeaderControls,
   PageHeaderTitle,
   PageToolbar,
 } from "#/components/page.tsx";
@@ -17,7 +16,12 @@ import { BarsSkeleton, RowsSkeleton } from "#/components/skeletons.tsx";
 import { Card, CardContent, CardHeader } from "#/components/ui/card.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { FilterChips, FilterMenu, REPORT_FILTERS, useFilters } from "#/features/filters/index.ts";
+import {
+  FilterBar,
+  FilterBarLoading,
+  REPORT_FILTERS,
+  useFilters,
+} from "#/features/filters/index.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
@@ -49,7 +53,16 @@ export function BudgetPage() {
       <PageHeader>
         <PageHeaderTitle>{m.nav_budget()}</PageHeaderTitle>
       </PageHeader>
-      {state.status === "error" ? <LedgerError code={state.error.code} /> : <Loading />}
+      {state.status === "error" ? (
+        <LedgerError code={state.error.code} />
+      ) : (
+        <>
+          <PageToolbar>
+            <FilterBarLoading fields={REPORT_FILTERS} />
+          </PageToolbar>
+          <Loading />
+        </>
+      )}
     </Page>
   );
 }
@@ -72,15 +85,12 @@ function Budget({ ledger }: { ledger: Ledger }) {
           <span className="sr-only">{m.nav_budget()}</span>
           {yearly ? <BudgetYear /> : <BudgetMonth />}
         </PageHeaderTitle>
-        <PageHeaderControls>
-          <FilterMenu filters={filters} ledger={ledger} />
-        </PageHeaderControls>
         <PageHeaderActions>
           <NewTransactionButton />
         </PageHeaderActions>
       </PageHeader>
       <PageToolbar>
-        <FilterChips filters={filters} ledger={ledger} />
+        <FilterBar filters={filters} ledger={ledger} />
       </PageToolbar>
       {narrowed && (
         <PageToolbar className="type-label text-muted-foreground">
