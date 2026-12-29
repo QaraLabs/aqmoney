@@ -1,5 +1,15 @@
 # @aqmoney/web
 
+## 1.14.0
+
+### Minor Changes
+
+- acea417: The landing page is new and calmer. Payments sort themselves into categories as you scroll, and the page now shows the app's real screens.
+
+### Patch Changes
+
+- 3b5d39b: The petals on the Year Wrapped cover no longer run under its title and buttons.
+
 ## 1.13.0
 
 ### Minor Changes
