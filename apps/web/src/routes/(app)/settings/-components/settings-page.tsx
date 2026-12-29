@@ -23,6 +23,7 @@ import {
 import { useUser } from "#/shared/api/zenmoney/user.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { LabsSettings } from "./labs-settings.tsx";
 import { LayoutSettings } from "./layout-settings.tsx";
 import { HomePageField } from "./home-page-field.tsx";
 import { SettingsSection } from "./settings-section.tsx";
@@ -98,6 +99,8 @@ export function SettingsPage() {
       )}
 
       {section === "keyboard" && <ShortcutSettings />}
+
+      {section === "labs" && <LabsSettings />}
 
       {section === "account" && (
         <>

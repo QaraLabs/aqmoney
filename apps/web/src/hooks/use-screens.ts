@@ -1,11 +1,18 @@
-import { IoBarChart, IoCalendar, IoGrid, IoPieChart, IoSpeedometer } from "react-icons/io5";
+import {
+  IoBarChart,
+  IoCalendar,
+  IoGrid,
+  IoPieChart,
+  IoSpeedometer,
+  IoTelescope,
+} from "react-icons/io5";
 import { SwapIcon } from "#/components/icons.tsx";
 import { linkOptions } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
-import { screenOrder } from "#/lib/device-preferences.ts";
-import { arrange, phoneBar, SCREENS } from "#/lib/layout.ts";
+import { labs, screenOrder } from "#/lib/device-preferences.ts";
+import { phoneBar, shownScreens } from "#/lib/layout.ts";
 import { screenShortcuts } from "#/lib/shortcuts.ts";
 import { wrappedSeasonYear } from "#/lib/wrapped-season.ts";
 import { m } from "#/shared/i18n/messages.js";
@@ -17,6 +24,7 @@ import { m } from "#/shared/i18n/messages.js";
 export function useScreens() {
   const keep = useScreenSearch();
   const order = useSelector(screenOrder.atom);
+  const on = useSelector(labs.atom);
   const screens = {
     overview: {
       label: m.nav_overview(),
@@ -48,9 +56,14 @@ export function useScreens() {
       icon: IoBarChart,
       link: linkOptions({ to: "/net-worth", search: keep.networth }),
     },
+    projections: {
+      label: m.nav_projections(),
+      icon: IoTelescope,
+      link: linkOptions({ to: "/projections", search: keep.accounts }),
+    },
   };
-  const bar = phoneBar(order);
-  return arrange(order, SCREENS).map((id, index) => ({
+  const bar = phoneBar(order, on);
+  return shownScreens(order, on).map((id, index) => ({
     id,
     shortcut: screenShortcuts[index],
     onPhoneBar: bar.includes(id),

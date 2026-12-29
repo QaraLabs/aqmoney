@@ -30,6 +30,7 @@ export const shortcuts = defineAppHotkeys({
   screen4: chord("Alt+[Digit4]"),
   screen5: chord("Alt+[Digit5]"),
   screen6: chord("Alt+[Digit6]"),
+  screen7: chord("Alt+[Digit7]"),
   palette: chord("Mod+K"),
   // with the screens: ⌘ and comma belongs to the browser's own settings
   settings: chord("Alt+[Digit0]"),
@@ -79,6 +80,7 @@ export const screenShortcuts = [
   shortcuts.screen4,
   shortcuts.screen5,
   shortcuts.screen6,
+  shortcuts.screen7,
 ] as const;
 
 // Options for the month (and year) steps. A focused control that moves with the arrow keys keeps

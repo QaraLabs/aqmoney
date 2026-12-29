@@ -3,8 +3,9 @@ import { createAtom } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
 import { HOME_PAGES, SIDEBAR_WIDTH } from "#/lib/boot.ts";
-import type { BlockPage } from "#/lib/layout.ts";
+import type { BlockPage, Lab } from "#/lib/layout.ts";
 import { CURRENCY_FORMATS } from "#/lib/money.ts";
+import { monthSchema } from "#/lib/month.ts";
 import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 
 // Choices that belong to the app, not to the ZenMoney account: kept in localStorage, read once at start, published as
@@ -159,6 +160,14 @@ export const homePage = persistedAtom("home-page", z.enum(HOME_PAGES), HOME_PAGE
 /** The screens' order in the rail, the phone's bar and the digit shortcuts; empty for the default. */
 export const screenOrder = persistedAtom("screen-order", z.array(z.string()), []);
 
+/** The experimental screens turned on (Settings, Labs); all are off at first. */
+export const labs = persistedAtom("labs", z.array(z.string()), []);
+
+export function setLab(lab: Lab, on: boolean) {
+  const rest = labs.atom.get().filter((l) => l !== lab);
+  labs.set(on ? [...rest, lab] : rest);
+}
+
 /** Each page's blocks: their order, and those turned off (`lib/layout.ts`). */
 export const pageBlocks = persistedAtom(
   "page-blocks",
@@ -233,3 +242,30 @@ export const analyticsExclusions = persistedAtom(
   }),
   { accounts: [], categories: [] },
 );
+
+/**
+ * What the reader tries on Projections (DESIGN.md, Projections): what is left each month and what the
+ * savings earn, null while they follow the past year, and the plans typed in. They say how someone's life
+ * may go, so they stay out of the URL and of settings sync, and signing out forgets them.
+ */
+const amountSchema = z.object({ units: z.int(), instrument: z.int() });
+export const projection = persistedAtom(
+  "projection",
+  z.object({
+    left: z.nullable(amountSchema),
+    growth: z.nullable(z.number()),
+    plans: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        amount: amountSchema,
+        month: monthSchema,
+        repeat: z.enum(["once", "month"]),
+        on: z.boolean(),
+      }),
+    ),
+  }),
+  { left: null, growth: null, plans: [] },
+);
+
+export const forgetProjection = () => projection.set({ left: null, growth: null, plans: [] });

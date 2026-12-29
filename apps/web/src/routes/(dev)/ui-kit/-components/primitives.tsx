@@ -129,6 +129,7 @@ import {
 } from "#/components/ui/sheet.tsx";
 import { Progress } from "#/components/ui/progress.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
+import { Slider } from "#/components/ui/slider.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
 import { Tabs, TabsList, TabsTrigger } from "#/components/ui/tabs.tsx";
 import { Textarea } from "#/components/ui/textarea.tsx";
@@ -489,6 +490,12 @@ export function Primitives() {
                 <Switch id="ds-switch-sm" size="sm" defaultChecked />
                 <Label htmlFor="ds-switch-sm">Small</Label>
               </div>
+            </div>
+          </Example>
+          <Example title="Slider" caption="Tries a figure out; the chart beside it follows.">
+            <div className="flex w-full max-w-72 flex-col gap-4">
+              <Slider aria-label="Left each month" defaultValue={60} />
+              <Slider aria-label="Disabled" defaultValue={30} disabled />
             </div>
           </Example>
           <Example title="Calendar" caption="Week starts on Monday; today on the raised fill.">

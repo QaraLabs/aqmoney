@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-store";
 
-import { hiddenParts, pageBlocks, resetPageBlocks } from "#/lib/device-preferences.ts";
+import { labs, hiddenParts, pageBlocks, resetPageBlocks } from "#/lib/device-preferences.ts";
 import type { PartsArea } from "#/lib/device-preferences.ts";
 import { arrange, PAGE_BLOCKS } from "#/lib/layout.ts";
 import type { BlockId, BlockPage } from "#/lib/layout.ts";
@@ -48,16 +48,19 @@ function useArea(area: PartsArea, labels: Record<string, string>): LayoutParts {
 }
 
 /** The sidebar's items. Overview, New transaction and Settings always stay. */
-export const useSidebarParts = (showAccountsShortcut = true) =>
-  useArea("sidebar", {
+export function useSidebarParts(showAccountsShortcut = true) {
+  const projections = useSelector(labs.atom, (on) => on.includes("projections"));
+  return useArea("sidebar", {
     ...(showAccountsShortcut && { accounts: m.accounts_title() }),
     transactions: m.nav_transactions(),
     schedule: m.nav_schedule(),
     budget: m.nav_budget(),
     networth: m.nav_networth(),
+    ...(projections && { projections: m.nav_projections() }),
     analytics: m.nav_breakdown(),
     search: m.shortcut_search(),
   });
+}
 
 export const usePanelParts = () =>
   useArea("panel", {
@@ -96,6 +99,11 @@ export const blockLabels: BlockLabels = {
     flow: m.worth_chart_flow(),
     loans: m.accounts_group_loans(),
     balances: m.block_balance_history(),
+  }),
+  projections: () => ({
+    projection: m.projection_title(),
+    plans: m.projection_plans(),
+    runway: m.projection_runway(),
   }),
 };
 

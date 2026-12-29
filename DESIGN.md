@@ -386,7 +386,7 @@ tab, a copied URL. The policy lives in one place, the history the router writes 
 - **Screens push.** The sidebar, the phone bar, More, the palette, Option and a digit, the logo:
   each move is an entry, and Back returns to the screen before.
 - **A detail pushes when it opens.** An open transaction (`open`, new or a copy), the day picked
-  on the Overview chart (`day`) and a transaction opened from its list, a savings figure's sheet (`bucket`) or an account's (`open`) on Net worth, a category or payee
+  on the Overview chart (`day`) and a transaction opened from its list, a savings figure's sheet (`bucket`) or an account's (`open`) on Net worth, an event (`plan`) on Projections, a category or payee
   open in its editor (`open` on Categories and Payees). Switching to
   another one replaces it, so Back closes the detail rather than stepping through each one.
   Closing it with its × or Esc steps back when the entry before is this screen without it (so
@@ -630,6 +630,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   `surface-raised` track with no border, the chosen one on `segment` with its corners following the
   track's.
 - **Switch.** A pill 44 by 24px (36 by 20 small) with a white thumb 2px from every edge; gold when on.
+- **Slider.** `Slider`, for a figure that is tried rather than typed: a 6px track filled in ink up to a
+  16px thumb. The value stands above it, and what it changes follows as it moves.
 - **Switches above the content.** Prefer a separate page to a tab switch: a different subject is a
   page of its own in the sidebar (Budget, Schedule), and views of one subject stand under each other
   on one page (Net worth). Choices that change how one section is drawn rather than which figures it
@@ -927,7 +929,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   a spinner holds their place if they have not arrived.
 - **Shortcuts.** Shown as key caps beside their action, except in the phone layout and on a
   touch-first device. `⌘K`
-  menu; `⌥1` Overview, `⌥2` Transactions, `⌥3` Schedule, `⌥4` Budget, `⌥5` Breakdown, `⌥6` Net worth (Alt and the digit on Windows and Linux), in the sidebar's order and named in each item of it, the menu and
+  menu; `⌥1` Overview, `⌥2` Transactions, `⌥3` Schedule, `⌥4` Budget, `⌥5` Breakdown, `⌥6` Net worth, `⌥7` Projections once it is on (Alt and the digit on Windows and Linux), in the sidebar's order and named in each item of it, the menu and
   Settings; `N` new transaction, `/` search, `F` the first filter, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
   `→` previous and next month (unless a focused control such as a chart moves with them), `T` switches between expenses and income on Breakdown, `⇧A` `⇧H` `⇧D` `⇧L` `⇧R` hide cards and accounts, savings, debts,
   loans or reserves, `⌘B` the sidebar, `⌥0` Settings, `⇧S` sync now, `⇧N` scan a receipt, `⌘↵` save, `Esc` close.
@@ -958,7 +960,7 @@ TanStack Charts. Load its Intent skills before building one.
 - Prefer classic chart types that people already know how to read: bars for amounts per period,
   diverging bars for income against expenses, a line for a running total. Reach for an area only
   when the filled region itself means something, as in an exchange rate's gap. Net worth's Flow
-  is the exception: it shows what a classic chart cannot.
+  and the dots on Projections are the exceptions: each shows what a classic chart cannot.
 - Lines are 2px. Areas fill at 12 to 16% of the line color, flat, no gradient.
 - Axes: no axis lines, horizontal grid in `outline`, labels in `on-surface-faint` at 12px.
 - Hover: a vertical crosshair in `on-surface-variant`, a dot on each series, and a tooltip on
@@ -1030,6 +1032,7 @@ TanStack Charts. Load its Intent skills before building one.
 | Overview     | How is this month going?                                            |
 | Transactions | What happened, and is it recorded right?                            |
 | Net worth    | What am I worth, how much have I saved, and where did it come from? |
+| Projections  | Where is my money going, and how long would it last?                |
 | Breakdown    | Where did the money go this period, by category or payee?           |
 | Year Wrapped | What was this year like?                                            |
 | Budget       | Am I within this month's limits?                                    |
@@ -1293,6 +1296,31 @@ total, its interest rate, and a link to its transactions. The charts
 draw the calendar months the period touches and count only its days; the change in net worth runs
 from the evening before its first day.
 
+### Projections
+
+`/projections` looks ahead 1, 3, 5 or 10 years (`years` in the URL) from what is on accounts and in
+savings, which is what can be lived on. It is marked Experimental, and off until the reader turns it on in
+Settings, Labs: then it joins the menu after Net worth. Everything is computed in the browser from the past
+year: what each whole month left, how much that varied, and what the savings earned. With fewer than
+three whole months of transactions it says so and draws nothing.
+
+- **Accounts and savings.** The past year as a solid line, then the amount expected, dashed, inside two
+  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did.
+  Dotted lines mark round lengths of living (a year, two), so height reads as time too. An
+  amount in the future is said in three figures, since nobody knows it to the tenge. Exchange rates
+  stay at today's, which the page says when an account is in another currency.
+- **Two sliders** under it: what is left each month and what savings earn in a year. They start from the
+  past year, which the line under each states, and Reset goes back to it. The end of the line can be
+  dragged too, which moves the first slider.
+- **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
+  so the chart answers with it and without it. A loan that ends inside the projection is
+  offered ready-made.
+- **If your income stopped** counts out how long the money lasts: a dot a day, or a week or a month
+  when there are many, filled for today's money, in outline for what the expected money adds, pale for what
+  it would take away.
+- What the reader tries stays in this browser, out of the URL and out of settings sync, and signing
+  out deletes it. A hidden group's figures are dots.
+
 ### Schedule
 
 `/schedule` is every planned operation in one agenda. They are ZenMoney's own, so its apps show the
@@ -1388,7 +1416,8 @@ One screen: the list of sections stays on the left and the open one is on the ri
 `headline`. Categories, Payees and Banks are sections like the rest, each at its own route. On a phone
 the list is the page and a section opens over it, its name as the title after a way back. Item labels are
 regular weight, so none reads as the section's name. Keyboard is left out in the phone layout and on a
-touch-first device.
+touch-first device. Labs lists experimental screens (`LABS` in `lib/layout.ts`), each a switch with one
+line on what it shows, off at first; a link to one that is off opens Labs.
 
 ### Currency and month
 
@@ -1570,6 +1599,7 @@ springs, glides or bounces, and a screen adds no animation of its own. Motion is
 where a layer came from, and nowhere else.
 
 - Amounts never animate. Motion is for controls, not for money.
+- The line on Projections glides to where a slider puts it, over 420ms (`useGlide`), so the change reads as one.
 - Two places are the exceptions, with keyframes of their own in `styles.css`: in Year Wrapped a
   card's colour opens over the last one and its picture builds up piece by piece (`poster-*`), and the
   landing page's scenes move with the scroll (`landing-*`). Reduced motion shows both still.
