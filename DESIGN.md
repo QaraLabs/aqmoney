@@ -244,7 +244,7 @@ A sidebar and a page share the viewport.
   actually holds, either with an adjustment (an income or expense for the difference, dated
   today, with a category) or without one (the opening balance takes the difference; loans and
   deposits have no such choice). A hidden or archived account's balance is not a button. When the
-  account is shared, the dialog also has a General / Personal switch, saved at once. A pencil
+  account is shared, the dialog also has a General / Personal switch, saved at once. A gear
   before the balance, shown while the row is hovered or holds focus and always on a touch screen,
   opens the account editor for its name, bank logo or symbol, inclusion
   in Balance, savings flag where applicable, and archive status.

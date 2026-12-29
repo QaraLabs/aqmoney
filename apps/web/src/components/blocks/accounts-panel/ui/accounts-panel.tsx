@@ -419,7 +419,7 @@ function GroupedAccountRow({
             </div>
             {archived && <RowDescription>{m.accounts_archived()}</RowDescription>}
           </RowContent>
-          {/* room for the buttons laid over it: the caret, the amount, and the pencil while it shows */}
+          {/* room for the buttons laid over it: the caret, the amount, and the gear while it shows */}
           <RowTrailing
             className={cn(
               "invisible",
@@ -427,7 +427,7 @@ function GroupedAccountRow({
                 ? "pl-15"
                 : cn(
                     "pl-6",
-                    editable && "group-hover/account:pl-15 group-has-focus-visible/account:pl-15",
+                    editable && "group-hover/account:pl-17 group-has-focus-visible/account:pl-17",
                   ),
             )}
           >
@@ -446,9 +446,10 @@ function GroupedAccountRow({
               ledger={ledger}
               compact={compact}
               className={cn(
-                "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
-                !touch &&
-                  "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
+                "transition-opacity duration-150 motion-reduce:transition-none",
+                touch
+                  ? "-mr-2"
+                  : "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
               )}
             />
           )}
@@ -569,12 +570,12 @@ function AccountRow({
           <RowDescription>{m.account_personal_mark({ name: userName(holderName) })}</RowDescription>
         )}
       </RowContent>
-      {/* under the button below it only keeps the amount's room, and the pencil's while it shows */}
+      {/* under the button below it only keeps the amount's room, and the gear's while it shows */}
       <RowTrailing
         className={cn(
           editableBalance && "invisible",
           !side &&
-            (touch ? "pl-9" : "group-hover/account:pl-9 group-has-focus-visible/account:pl-9"),
+            (touch ? "pl-9" : "group-hover/account:pl-11 group-has-focus-visible/account:pl-11"),
         )}
       >
         {amount}
@@ -599,9 +600,10 @@ function AccountRow({
             ledger={ledger}
             compact={compact}
             className={cn(
-              "-mr-2 transition-opacity duration-150 motion-reduce:transition-none",
-              !touch &&
-                "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
+              "transition-opacity duration-150 motion-reduce:transition-none",
+              touch
+                ? "-mr-2"
+                : "opacity-0 group-hover/account:opacity-100 group-has-focus-visible/account:opacity-100",
             )}
           />
         )}

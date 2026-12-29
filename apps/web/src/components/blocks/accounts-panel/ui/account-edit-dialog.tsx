@@ -1,4 +1,4 @@
-import { IoPencil, IoTrash } from "react-icons/io5";
+import { IoSettings, IoTrash } from "react-icons/io5";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useId, useState } from "react";
 
@@ -97,7 +97,7 @@ export function AccountEditDialog({
         aria-label={m.account_edit_named({ account: account.title })}
         title={m.account_edit()}
       >
-        <IoPencil />
+        <IoSettings />
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
