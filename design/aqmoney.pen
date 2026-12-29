@@ -86929,7 +86929,7 @@
                               "id": "PuY3z",
                               "name": "Open-source web client for ZenMoney.",
                               "context": "p",
-                              "fill": "$on-surface-variant",
+                              "fill": "$on-surface",
                               "fontFamily": "Inter",
                               "fontSize": 18,
                               "fontWeight": "normal",

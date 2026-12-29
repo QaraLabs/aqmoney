@@ -128,7 +128,7 @@ export function LandingMonth() {
         <div className="relative w-full max-w-116 lg:max-w-220">
           <div
             data-slot="landing-words"
-            className="relative z-1 flex flex-col items-center justify-center gap-4 text-center max-lg:min-h-40 lg:h-38"
+            className="relative z-1 flex flex-col items-center justify-center gap-4 text-center max-lg:min-h-43 lg:h-38"
           >
             <h2 className="max-w-[20ch] text-[clamp(30px,2.2vw+18px,48px)] leading-[1.08] font-medium tracking-[-0.035em] text-balance">
               {m.landing_month_title()}

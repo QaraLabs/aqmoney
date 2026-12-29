@@ -23,8 +23,16 @@ const RECEIPT_TX_ID = "60000000-0000-4000-8000-000000000022";
 // Where Savings is among Net worth's cards, top to bottom.
 const SAVINGS_CARD = 2;
 
-function previousMonth(now = new Date()): string {
-  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+// The demo's day: the last 28th to pass. The cards are cropped at fixed heights, and early in a month
+// their rows are not the same ones.
+function lateInMonth(now = new Date()): Date {
+  const back = now.getDate() < 28 ? 1 : 0;
+  return new Date(now.getFullYear(), now.getMonth() - back, 28, 12);
+}
+const TODAY = lateInMonth();
+
+function previousMonth(): string {
+  const prev = new Date(TODAY.getFullYear(), TODAY.getMonth() - 1, 1);
   return `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
 }
 
@@ -186,6 +194,7 @@ async function openContext(
     localStorage.removeItem("qaramoney-hidden-groups");
     localStorage.removeItem("qaramoney-panel-everywhere");
   }, theme);
+  await context.clock.setFixedTime(TODAY);
   const page = await context.newPage();
   await page.addStyleTag({ content: HIDE_DEMO_BANNER_CSS }).catch(() => {});
   return { context, page };

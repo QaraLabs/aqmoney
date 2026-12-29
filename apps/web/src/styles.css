@@ -518,7 +518,7 @@ html:has(> body [data-slot="app-shell"]) {
 
 @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
   /* Only where the whole chart fits the window; elsewhere it stands finished in the page. */
-  @media (prefers-reduced-motion: no-preference) and (((min-width: 340px) and (min-height: 640px)) or ((min-width: 64rem) and (min-height: 600px))) {
+  @media (prefers-reduced-motion: no-preference) and (((min-width: 360px) and (min-height: 660px)) or ((min-width: 64rem) and (min-height: 600px))) {
     [data-slot="landing-month"] {
       height: 340svh;
       view-timeline: --landing-month block;
@@ -532,10 +532,11 @@ html:has(> body [data-slot="app-shell"]) {
       /* The rows' discs from the stage's middle: the first one's, and how far apart they are. These
          follow the sizes in landing-month.tsx. */
       --disc-x: calc(max(-50cqw, -232px) + 14px);
-      --disc-y: 79px;
+      --disc-y: 84px;
       --disc-step: 44px;
       --disc-scale: 0.7;
       --words-y: 240px;
+      --words-scale: 1.08;
     }
     [data-slot="landing-chip"] {
       position: absolute;
@@ -612,6 +613,9 @@ html:has(> body [data-slot="app-shell"]) {
       }
     }
     @media (width >= 40rem) {
+      [data-slot="landing-stage"] {
+        --words-scale: 1.3;
+      }
       [data-slot="landing-chip"] {
         --from-x: calc(var(--x) * 1cqw);
         --from-y: calc(var(--y) * 1cqh);
@@ -666,6 +670,6 @@ html:has(> body [data-slot="app-shell"]) {
 }
 @keyframes landing-words {
   from {
-    transform: translateY(var(--words-y)) scale(1.3);
+    transform: translateY(var(--words-y)) scale(var(--words-scale));
   }
 }

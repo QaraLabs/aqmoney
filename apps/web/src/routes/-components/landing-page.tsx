@@ -17,9 +17,9 @@ import { LandingShot } from "./landing-shot.tsx";
 const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
 
 // The first screen for a reader with nothing on this device (DESIGN.md, Landing): what the app is
-// for over the money parting into its categories, the app itself, then three drawings of what it does
-// with that money, and where the data is kept. A reader with a stored token or the demo on never sees
-// it (the `/` route sends them on).
+// for over the money parting into its categories, a month of payments sorted, a card from each of
+// three screens, the whole app, and where the data is kept. A reader with a stored token or the demo
+// on never sees it (the `/` route sends them on).
 export function LandingPage() {
   const { name, enabled, tap } = useAppNameToggle();
   useEffect(() => {
@@ -66,7 +66,8 @@ export function LandingPage() {
             <h1 className="max-w-[17ch] text-[clamp(38px,4vw+18px,76px)] leading-[1.04] font-medium tracking-[-0.045em] text-balance">
               {m.landing_title()}
             </h1>
-            <p className={prose}>{m.landing_lead()}</p>
+            {/* not muted: the flow behind it leaves muted text too little contrast */}
+            <p className={cn(prose, "text-foreground")}>{m.landing_lead()}</p>
             <Actions />
           </Column>
         </div>
@@ -76,13 +77,13 @@ export function LandingPage() {
         <div className="flex flex-col gap-32 pt-24 sm:gap-60 sm:pt-40">
           <Column className="grid items-center gap-12 lg:grid-cols-[5fr_8fr] lg:gap-20">
             <Words title={m.landing_budget_title()} text={m.landing_budget_text()} />
-            <div>
+            <div className="max-w-170">
               <LandingShot name="budget" alt="" />
             </div>
           </Column>
 
           <Column className="grid items-center gap-12 lg:grid-cols-[8fr_5fr] lg:gap-20">
-            <div className="max-lg:order-last">
+            <div className="max-w-170 max-lg:order-last">
               <LandingShot name="schedule" alt="" />
             </div>
             <Words title={m.landing_schedule_title()} text={m.landing_schedule_text()} />

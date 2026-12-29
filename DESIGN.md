@@ -1516,16 +1516,18 @@ nothing stands in for a screen.
   scrolls, the stage stays in the window and each payment goes to its category, until it is Overview's
   Spending, a ring and a list. The discs, rows and amounts are the app's; the shops and sums are
   invented, as the demo's are, and the totals are theirs added up.
-- **Budget, Schedule and Net worth**: a card from each screen of the demo, at its real size, standing
-  on the page with no frame or ground of its own, with a sentence and a line beside or over it.
+- **Budget, Schedule and Net worth**: a card from each screen of the demo, at about its real size,
+  standing on the page with no frame or ground of its own, with a sentence and a line beside or over
+  it.
 - **The app**: the whole Overview, which grows to the window's edges as it comes up, so the page turns
   into the app.
 - Where the data is kept and the two actions again; then a footer of one line, the mark and name on the
   left and a short note on the right.
 
 There are three sizes of text besides the app's own: the headline (38 to 76px), a
-scene's sentence (30 to 48px) and the line under either (18px muted). Nothing has a card, a tab or a
-shadow. Words say what is on the screen in plain words: no slogans, eyebrows, FAQ, reviews or pricing.
+scene's sentence (30 to 48px) and the line under either (18px, muted
+everywhere but over the flow). Nothing has a card, a tab or a shadow. Words say what is on the screen
+in plain words: no slogans, eyebrows, FAQ, reviews or pricing.
 
 The flow runs in once as the page opens. The rest of the motion belongs to the scroll and has no time
 of its own (CSS scroll timelines, the `landing-*` rules in `styles.css`). Without them, with less motion
