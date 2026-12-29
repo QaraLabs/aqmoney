@@ -16,15 +16,16 @@ const d = demoDiff(new Date(2026, 10, 18));
 const context = { user: demoIds.user, now: 1_800_000_000 };
 
 describe("accounts", () => {
-  it("groups as ZenMoney does, in panel order", () => {
-    expect(accountGroup({ type: "debt", savings: false })).toBe("debts");
-    expect(accountGroup({ type: "deposit", savings: true })).toBe("savings");
-    // a deposit is savings with or without the flag, as the Savings screen counts it
-    expect(accountGroup({ type: "deposit", savings: false })).toBe("savings");
-    expect(accountGroup({ type: "loan", savings: null })).toBe("loans");
-    expect(accountGroup({ type: "ccard", savings: null })).toBe("accounts");
-    expect(accountGroup({ type: "emoney", savings: false })).toBe("accounts");
-    expect(accountGroup({ type: "checking", savings: true })).toBe("savings");
+  it("groups by account type and flags, in panel order", () => {
+    expect(accountGroup({ inBalance: false, type: "debt", savings: false })).toBe("debts");
+    expect(accountGroup({ inBalance: false, type: "deposit", savings: true })).toBe("savings");
+    expect(accountGroup({ inBalance: false, type: "deposit", savings: null })).toBe("savings");
+    expect(accountGroup({ inBalance: true, type: "deposit", savings: false })).toBe("savings");
+    expect(accountGroup({ inBalance: false, type: "deposit", savings: false })).toBe("reserves");
+    expect(accountGroup({ inBalance: false, type: "loan", savings: null })).toBe("loans");
+    expect(accountGroup({ inBalance: false, type: "ccard", savings: null })).toBe("accounts");
+    expect(accountGroup({ inBalance: false, type: "emoney", savings: false })).toBe("accounts");
+    expect(accountGroup({ inBalance: false, type: "checking", savings: true })).toBe("savings");
     const groups = groupAccounts(d.account ?? []);
     expect(groups.map((g) => g.group)).toEqual(["accounts", "savings", "debts", "loans"]);
     const titles = groups[0]?.accounts.map((a) => a.title) ?? [];
@@ -35,7 +36,7 @@ describe("accounts", () => {
     expect(loans?.archived.map((a) => a.id)).toEqual([demoIds.account.oldLoan]);
     expect(groups[0]?.archived.map((a) => a.id)).toEqual([demoIds.account.oldCard]);
     expect(groups[0]?.accounts.some((a) => a.archive)).toBe(false);
-    // every group is there even when it has no accounts
+    // every standard group is there even when it has no accounts
     expect(groupAccounts([]).map((g) => [g.group, g.accounts.length, g.archived.length])).toEqual([
       ["accounts", 0, 0],
       ["savings", 0, 0],

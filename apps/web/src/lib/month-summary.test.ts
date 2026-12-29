@@ -119,6 +119,20 @@ describe("month summary", () => {
     expect(summary.result.onAccounts).toEqual(money(-100, KZT));
   });
 
+  it("counts a repayment only when the money moves from a reserve to the loan", () => {
+    const accountsById = new Map(context.accountsById);
+    const deposit = accountsById.get(A.deposit);
+    if (!deposit) throw new Error("fixture changed");
+    accountsById.set(A.deposit, { ...deposit, savings: false, inBalance: false });
+    const summary = monthSummary([toSavings(400), toLoan(100, A.deposit)], [], {
+      ...context,
+      accountsById,
+    });
+    expect(summary.result.inSavings).toEqual(money(0, KZT));
+    expect(summary.loans.paid).toEqual(money(100, KZT));
+    expect(summary.expenses.total).toEqual(money(0, KZT));
+  });
+
   it("counts loan payments apart from expenses, from a card or from savings", () => {
     const summary = monthSummary(
       [income(1000), expense(300), toSavings(400), toLoan(100), toLoan(50, A.deposit)],

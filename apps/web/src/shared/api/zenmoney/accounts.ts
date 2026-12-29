@@ -1,4 +1,4 @@
-// Accounts, grouped as ZenMoney groups them. Another client's service data account never appears here.
+// Account groups shared by the panel and reports. Another client's service data account never appears here.
 import { eq, not, useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
@@ -9,17 +9,13 @@ import { liveResult, toRows, useCollections, useReplica } from "./session";
 
 export type { Account };
 
-export type AccountGroup = "accounts" | "savings" | "debts" | "loans";
-/** The order of the accounts panel: Accounts, Savings, Debts, Loans. */
-export const ACCOUNT_GROUPS: readonly AccountGroup[] = ["accounts", "savings", "debts", "loans"];
+export const ACCOUNT_GROUPS = ["accounts", "savings", "debts", "loans", "reserves"] as const;
+export type AccountGroup = (typeof ACCOUNT_GROUPS)[number];
 
-/**
- * The debt account -> debts; the savings flag or a deposit -> savings; a loan -> loans; everything else (cash, cards,
- * bank and e-money accounts) -> accounts. ZenMoney's API has no group field: `type` is one of cash, ccard, checking,
- * loan, deposit, emoney, debt, and `savings` is a flag. A deposit is savings whether or not it carries the flag, as the
- * Savings screen's default set (`defaultSavingsIds`) counts it, so the panel and that screen agree.
- */
-export function accountGroup(a: Pick<Account, "type" | "savings">): AccountGroup {
+// Both servers carry these flags on the deposit. Only explicit false excludes savings.
+// A null flag leaves a deposit in Savings, even outside Balance.
+export function accountGroup(a: Pick<Account, "type" | "savings" | "inBalance">): AccountGroup {
+  if (a.type === "deposit" && a.savings === false && !a.inBalance) return "reserves";
   if (a.type === "debt") return "debts";
   if (a.savings || a.type === "deposit") return "savings";
   if (a.type === "loan") return "loans";
@@ -35,15 +31,16 @@ export interface AccountGroupRows {
 }
 
 /**
- * Every group in panel order, empty ones too (ZenMoney always shows all four), with the open and the archived
- * accounts of each by title.
+ * Keep the four standard headings even when empty. Show Reserves only when there is a deposit to list.
  */
 export function groupAccounts(accounts: Iterable<Account>): AccountGroupRows[] {
   const open = new Map<AccountGroup, Account[]>(ACCOUNT_GROUPS.map((group) => [group, []]));
   const archived = new Map<AccountGroup, Account[]>(ACCOUNT_GROUPS.map((group) => [group, []]));
   for (const a of accounts) (a.archive ? archived : open).get(accountGroup(a))?.push(a);
   const byTitle = (x: Account, y: Account) => x.title.localeCompare(y.title);
-  return ACCOUNT_GROUPS.map((group) => ({
+  return ACCOUNT_GROUPS.filter(
+    (group) => group !== "reserves" || open.get(group)?.length || archived.get(group)?.length,
+  ).map((group) => ({
     group,
     accounts: (open.get(group) ?? []).sort(byTitle),
     archived: (archived.get(group) ?? []).sort(byTitle),

@@ -95,13 +95,13 @@ export interface BalanceBlock {
 }
 
 /** The groups balance history draws, in this order; debts are a ledger of people, not a balance. */
-export const BALANCE_GROUPS = ["accounts", "savings", "loans"] as const;
+export const BALANCE_GROUPS = ["accounts", "savings", "loans", "reserves"] as const;
 export type BalanceGroup = (typeof BALANCE_GROUPS)[number];
 
 export interface BalanceHistoryRows {
   /** Every day of the period. */
   readonly dates: readonly string[];
-  /** Accounts, savings, loans: each a block of its own, left out when no account in it held anything. */
+  /** Accounts, savings, loans and reserves: each a block of its own, left out when no account in it held anything. */
   readonly blocks: readonly BalanceBlock[];
 }
 

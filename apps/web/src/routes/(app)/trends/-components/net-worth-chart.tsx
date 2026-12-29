@@ -50,6 +50,7 @@ export const groupColor: Record<AccountGroup, string> = {
   savings: money.savings,
   debts: "var(--chart-3)",
   loans: money.negative,
+  reserves: "var(--chart-1)",
 };
 
 interface Segment {

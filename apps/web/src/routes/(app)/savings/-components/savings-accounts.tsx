@@ -22,7 +22,7 @@ import type { Ledger } from "#/hooks/use-ledger.ts";
 import { savingsSet } from "#/lib/device-preferences.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import type { SavingsAccountRow } from "../-lib/savings.ts";
+import { canSelectForSavings, type SavingsAccountRow } from "../-lib/savings.ts";
 
 // Accounts (DESIGN.md, Savings 5): one row per savings account with its balance in its own
 // currency, the largest by value first. A row opens what the balance is worth, its history and what
@@ -111,7 +111,7 @@ export function SavingsSetDialog({
   savingsIds: ReadonlySet<string>;
 }) {
   const chosen = useSelector(savingsSet.atom);
-  const candidates = ledger.accounts.filter((a) => a.type !== "debt");
+  const candidates = ledger.accounts.filter(canSelectForSavings);
   const toggle = (id: string, checked: boolean) => {
     const next = new Set(savingsIds);
     if (checked) next.add(id);

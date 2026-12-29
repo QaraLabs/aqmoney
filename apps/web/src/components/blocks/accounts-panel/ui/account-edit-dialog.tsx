@@ -35,6 +35,7 @@ import {
 } from "#/components/ui/dialog.tsx";
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -93,7 +94,7 @@ export function AccountEditDialog({
       >
         <PencilSimpleIcon />
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{m.account_edit()}</DialogTitle>
         </DialogHeader>
@@ -130,7 +131,8 @@ function AccountEditForm({
       sides.length === 1 &&
       !accountInUse(referrersOf(replica().collections), account.id),
   );
-  const savingsFlagEditable = account.type !== "deposit" && account.type !== "loan";
+  const deposit = account.type === "deposit";
+  const reserved = accountGroup(account) === "reserves";
   // cash has no number
   const numbered = account.type !== "cash";
   const digits = (account.syncID ?? []).join(", ");
@@ -140,23 +142,30 @@ function AccountEditForm({
       icon: (accountIcons.atom.get()[account.id] ?? "auto") satisfies AccountIcon,
       inBalance: account.inBalance,
       savings: account.savings === true,
+      reserved,
       archive: account.archive,
       digits,
       currencies: sides.filter((a) => a.id !== account.id).map((a) => a.id),
     },
     onSubmit: async ({ value }) => {
       const title = value.title.trim();
-      const savings =
-        savingsFlagEditable && value.savings !== (account.savings === true)
-          ? value.savings
-          : account.savings;
+      const inBalance = !value.reserved && value.inBalance;
+      let savings = account.savings;
+      if (deposit) {
+        // Preserve an unset flag on unrelated edits. Moving an in-balance deposit with
+        // savings=false out of Balance alone must not silently turn it into a reserve.
+        if (value.reserved) savings = false;
+        else if (reserved || (!inBalance && savings === false)) savings = true;
+      } else if (value.savings !== (account.savings === true)) {
+        savings = value.savings;
+      }
 
       // left as it was unless edited: another app may keep a longer one
       const ids = value.digits === digits ? undefined : parseSyncIds(value.digits);
       const syncID = ids === undefined ? account.syncID : ids.length > 0 ? ids : null;
 
       const rows = joinedRows(
-        { ...account, title, savings, syncID, inBalance: value.inBalance, archive: value.archive },
+        { ...account, title, savings, syncID, inBalance, archive: value.archive },
         sides,
         candidates.filter((a) => value.currencies.includes(a.id)),
         codeOf,
@@ -316,28 +325,42 @@ function AccountEditForm({
           </form.Field>
         )}
         <div className="flex flex-col gap-3">
-          {(
-            [
-              { name: "inBalance", label: m.account_include_in_balance() },
-              ...(savingsFlagEditable
-                ? [{ name: "savings" as const, label: m.account_mark_savings() }]
-                : []),
-              { name: "archive", label: m.accounts_archived() },
-            ] as const
-          ).map(({ name, label }) => (
-            <form.Field key={name} name={name}>
-              {(field) => (
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id={id + "-" + name}
-                    checked={field.state.value}
-                    onCheckedChange={field.handleChange}
-                  />
-                  <FieldLabel htmlFor={id + "-" + name}>{label}</FieldLabel>
-                </Field>
-              )}
-            </form.Field>
-          ))}
+          <form.Subscribe selector={(state) => state.values.reserved}>
+            {(setAside) =>
+              (
+                [
+                  { name: "inBalance", label: m.account_include_in_balance() },
+                  ...(deposit ? [{ name: "reserved" as const, label: m.account_reserve() }] : []),
+                  ...(!deposit && account.type !== "loan"
+                    ? [{ name: "savings" as const, label: m.account_mark_savings() }]
+                    : []),
+                  { name: "archive", label: m.accounts_archived() },
+                ] as const
+              ).map(({ name, label }) => {
+                const disabled = name === "inBalance" && setAside;
+                return (
+                  <form.Field key={name} name={name}>
+                    {(field) => (
+                      <Field orientation="horizontal">
+                        <Checkbox
+                          id={id + "-" + name}
+                          checked={!disabled && field.state.value}
+                          disabled={disabled}
+                          onCheckedChange={field.handleChange}
+                        />
+                        <FieldContent>
+                          <FieldLabel htmlFor={id + "-" + name}>{label}</FieldLabel>
+                          {name === "reserved" && (
+                            <FieldDescription>{m.account_reserve_description()}</FieldDescription>
+                          )}
+                        </FieldContent>
+                      </Field>
+                    )}
+                  </form.Field>
+                );
+              })
+            }
+          </form.Subscribe>
         </div>
         <DialogFooter>
           {deletable && <DeleteAccount account={account} onDone={onClose} />}

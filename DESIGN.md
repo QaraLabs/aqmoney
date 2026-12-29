@@ -198,8 +198,9 @@ A sidebar and a page share the viewport.
   show a person glyph per person. A button does what its row does. Hover or
   focus opens a card to the right: the name and native balance, and for another currency a muted
   line with the converted amount and its rate date; a hidden group shows dots. The strip scrolls
-  when the accounts do not fit. "Balance" on top is the total of in-balance accounts. Groups, always all four: Cards and
-  accounts; Savings (accounts marked savings, and deposits); Debts; Loans. Archived accounts stay in their group
+  when the accounts do not fit. "Balance" on top is the total of in-balance accounts. The four standard groups are Cards and
+  accounts, Savings, Debts and Loans. Reserves appears below Loans when a deposit is set aside
+  for payments, with its own total. It stays in net worth and out of money in reach. Archived accounts stay in their group
   behind a "More accounts" / "Collapse" expander, each marked Archived, and count in neither the group total nor
   Balance. An open account ZenMoney keeps out of the balance (`inBalance: false`) stays in its place in its group, in
   every group, with a small muted minus-circle icon after its name (in the sidebar while the row is hovered) and no text; the tooltip and its label say it is
@@ -241,6 +242,9 @@ A sidebar and a page share the viewport.
   before the balance, shown while the row is hovered or holds focus and always on a touch screen,
   opens the account editor for its name, bank logo or symbol, inclusion
   in Balance, savings flag where applicable, and archive status.
+  On a deposit, “Set aside for loan payments” turns off both Balance and Savings. These two
+  flags travel with the deposit to either server. An unset savings flag keeps the usual deposit
+  default. Clearing the reserve returns the deposit to Savings.
   A card that holds several currencies is one account everywhere, though ZenMoney keeps an account
   per currency: "Super Card" and "Super Card - USD", joined by those names, so it is the same on
   every device and with any server. "Other currencies of this account" in the editor joins and
@@ -260,7 +264,7 @@ A sidebar and a page share the viewport.
   shown while the header is hovered or holds keyboard focus, always while the group is hidden and always on
   a touch screen; unseen it keeps its place, so nothing moves when it appears. It is remembered on
   the device per group, with a shortcut: `⇧A` Accounts, `⇧H` Savings, `⇧D`
-  Debts, `⇧L` Loans, named in its tooltip, the command menu and Settings. A hidden group's total and every balance in it, archived ones included,
+  Debts, `⇧L` Loans and `⇧R` Reserves, named in its tooltip, the command menu and Settings. A hidden group's total and every balance in it, archived ones included,
   are replaced with dots in the panel, the strip's cards and the sheet, and wherever an account's
   balance is stated outright (the editor's "After this"); transaction amounts stay. Hiding
   Accounts also hides Balance. Savings goes further: hidden, every savings figure is dots
@@ -913,8 +917,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   menu; `⌥1` Overview, `⌥2` Transactions, `⌥3` Plan, `⌥4` Savings, `⌥5` Breakdown,
   `⌥6` Trends (Alt and the digit on Windows and Linux), in the sidebar's order and named in each item of it, the menu and
   Settings; `N` new transaction, `/` search, `F` the filter menu, `J` `K` move through a list and `Enter` opens, `X` ticks a row and `⇧X` a range, `←`
-  `→` previous and next month (unless a focused control such as a chart moves with them), `T` switches between expenses and income on Breakdown and the budget, `⇧A` `⇧H` `⇧D` `⇧L` hide cards and accounts, savings, debts or
-  loans, `⌘B` accounts panel, `⌥0` Settings, `⇧S` sync now, `⇧N` scan a receipt, `⌘↵` save, `Esc` close.
+  `→` previous and next month (unless a focused control such as a chart moves with them), `T` switches between expenses and income on Breakdown and the budget, `⇧A` `⇧H` `⇧D` `⇧L` `⇧R` hide cards and accounts, savings, debts,
+  loans or reserves, `⌘B` accounts panel, `⌥0` Settings, `⇧S` sync now, `⇧N` scan a receipt, `⌘↵` save, `Esc` close.
   Single-key shortcuts can be turned off in Settings; the screens' shortcuts stay on.
   - Categories, Payees and switching the theme can be given keys, and have none by default.
   - The keys above are the defaults. Settings → Keyboard reassigns or removes any but `Esc`: press
@@ -1173,8 +1177,8 @@ tabs go, as only Summary's income and expenses can be filtered.
 
 Net worth by month stacked by account group, income and expenses as diverging monthly bars
 (income up, expenses down) with a line for the amount kept, and balance history: one card per
-account group as the accounts panel groups them (cards and accounts, savings, and loans when one
-was open), each with its overall row, then a row per account, largest first, each account row
+account group as the accounts panel groups them (cards and accounts, savings, loans and
+reserves), each with its overall row, then a row per account, largest first, each account row
 starting with its glyph or bank logo as in the accounts panel. An account that held
 nothing all period is left out. Show archived under a card reveals its archived accounts, each
 marked Archived. The overall row includes their historical balances with the control folded. An
@@ -1259,7 +1263,8 @@ ended in January. The address works year-round.
 
 ### Savings
 
-The savings set is every account marked as savings or of type deposit, editable by the user.
+Savings starts with accounts marked as savings and deposits. The reader can edit the set.
+Reserved deposits stay out even if a previous selection included them.
 Everything is shown in one display currency with daily historical rates.
 
 1. **Headline.** Total savings and its change over the period as a delta pill. The currency the

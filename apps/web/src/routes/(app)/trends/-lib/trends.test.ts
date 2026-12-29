@@ -326,6 +326,7 @@ describe("trends", () => {
       ["savings", kzt(0)],
       ["debts", kzt(0)],
       ["loans", kzt(-100000)],
+      ["reserves", kzt(0)],
     ]);
     expect(worth[0]?.total).toEqual(kzt(125800));
     // February 20 is today: 90 $ at ZenMoney's current 100 / 0.2 = 500, as the accounts panel reads it, not the
@@ -335,6 +336,7 @@ describe("trends", () => {
       ["savings", kzt(50000)],
       ["debts", kzt(5000)],
       ["loans", kzt(-100000)],
+      ["reserves", kzt(0)],
     ]);
     expect(worth[1]).toMatchObject({ date: TODAY, total: kzt(300000) });
   });
@@ -364,6 +366,28 @@ describe("trends", () => {
     const feb = cashflowByMonth(transactions, [FEB], { ...ctx, rates: offline })[0];
     // 10 $ at today's 100 / 0.2 = 500
     expect(feb).toMatchObject({ expenses: kzt(26500), rates: { currentRate: true } });
+  });
+
+  it("shows reserves after loans without changing the loan balance or net worth", () => {
+    const reserved = accounts.map((a) =>
+      a.id === "dep" ? { ...a, savings: false, inBalance: false } : a,
+    );
+    const { blocks } = balanceHistoryRows(
+      reserved,
+      transactions,
+      { from: "2026-02-01", to: "2026-02-21" },
+      rates,
+    );
+    expect(blocks.map((b) => [b.group, b.overall.values.at(-1)])).toEqual([
+      ["accounts", kzt(345000)],
+      ["loans", kzt(-100000)],
+      ["reserves", kzt(50000)],
+    ]);
+    expect(blocks.at(-1)?.overall.values[10]).toEqual(kzt(0));
+    const [worth] = netWorthByMonth(reserved, transactions, [FEB], rates, TODAY, 1);
+    expect(worth?.total).toEqual(kzt(300000));
+    expect(worth?.byGroup.get("savings")).toEqual(kzt(0));
+    expect(worth?.byGroup.get("reserves")).toEqual(kzt(50000));
   });
 
   it("draws one block per group, overall first, then accounts by their last value", () => {

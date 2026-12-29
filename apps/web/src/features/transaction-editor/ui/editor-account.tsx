@@ -175,6 +175,7 @@ const GROUP_LABELS = {
   accounts: m.accounts_group_accounts,
   savings: m.accounts_group_savings,
   loans: m.accounts_group_loans,
+  reserves: m.accounts_group_reserves,
   debts: m.accounts_group_debts,
 };
 

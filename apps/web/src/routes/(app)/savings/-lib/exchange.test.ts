@@ -15,7 +15,7 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import { bucketMonths, explainExchange, type ExchangeExplanation } from "./exchange";
 import {
-  defaultSavingsIds,
+  savingsAccountIds,
   firstSavingsDate,
   interestTagIds,
   savingsWaterfall,
@@ -158,7 +158,7 @@ const accounts = [
 const input = (over: Partial<SavingsInput> = {}): SavingsInput => ({
   accounts,
   transactions,
-  savingsIds: defaultSavingsIds(accounts),
+  savingsIds: savingsAccountIds(accounts),
   interestTags: new Set(),
   period: { from: "2026-01-01", to: "2026-02-01" },
   rates: kztRates,
@@ -318,7 +318,7 @@ describe("the exchange-rate change over the demo data", () => {
     const d = demoDiff(new Date(2026, 10, 18));
     const all = d.account ?? [];
     const list = d.instrument ?? [];
-    const ids = defaultSavingsIds(all);
+    const ids = savingsAccountIds(all);
     const txs = d.transaction ?? [];
     const first = firstSavingsDate(txs, ids) ?? "2026-11-18";
     for (const period of [

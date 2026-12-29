@@ -72,7 +72,7 @@ import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import {
-  defaultSavingsIds,
+  savingsAccountIds,
   firstSavingsDate,
   interestTagIds,
   savingsAccounts,
@@ -143,13 +143,7 @@ function Savings({ ledger }: { ledger: Ledger }) {
   });
   const view: GrowthView = search.view ?? "total";
   const accounts = useMemo(() => [...ledger.accountsById.values()], [ledger]);
-  const savingsIds = useMemo(
-    () =>
-      chosen === null
-        ? defaultSavingsIds(accounts)
-        : new Set(chosen.filter((id) => ledger.accountsById.has(id))),
-    [chosen, accounts, ledger],
-  );
+  const savingsIds = useMemo(() => savingsAccountIds(accounts, chosen), [chosen, accounts]);
   // The display currency: the main one, or any currency the savings are held in.
   const currencyIds = useMemo(() => {
     const ids = [ledger.currency];

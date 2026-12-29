@@ -48,10 +48,9 @@ export function AccountsReportDialog({
   );
 
   const hideBalance = hidden.includes("accounts");
-  const hideAll =
-    hidden.includes("accounts") || hidden.includes("savings") || hidden.includes("loans");
+  const hideCurrencies = hideBalance || hidden.includes("savings") || hidden.includes("reserves");
+  const hideAll = hideCurrencies || hidden.includes("loans");
   const hideDebts = hidden.includes("debts");
-  const hideCurrencies = hidden.includes("accounts") || hidden.includes("savings");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

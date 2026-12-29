@@ -83,8 +83,8 @@ export function setGroupHidden(group: AccountGroup, hidden: boolean) {
 }
 
 /**
- * The accounts the Savings screen counts, by id; null for the default set (`defaultSavingsIds`:
- * accounts marked as savings, and deposits), so a new savings account joins without a visit here.
+ * The accounts the Savings screen counts, by id; null for the default set (`savingsAccountIds`:
+ * accounts marked as savings and unreserved deposits), so a new savings account joins without a visit here.
  */
 export const savingsSet = persistedAtom("savings-set", z.nullable(z.array(z.string())), null);
 
@@ -99,6 +99,7 @@ export const collapsedGroups = persistedAtom("collapsed-groups", z.array(z.strin
   "savings",
   "debts",
   "loans",
+  "reserves",
 ]);
 
 /** Account groups whose archived accounts are shown in the panel ("More accounts"). */

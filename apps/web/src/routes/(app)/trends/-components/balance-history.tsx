@@ -31,7 +31,7 @@ import { m } from "#/shared/i18n/messages.js";
 import type { BalanceBlock, BalanceGroup, BalanceHistoryRows, BalanceRow } from "../-lib/trends.ts";
 
 // Balance history (DESIGN.md, Trends): one card per account group, as the accounts panel groups
-// them: cards and accounts, savings, and loans when one was open. Each card has its overall row,
+// them: cards and accounts, savings, loans and reserves. Each card has its overall row,
 // then a row per account, largest first, and its own crosshair: hovering or arrowing through any
 // of its rows moves it in all of them, and every row reads out its balance on that day (the last
 // day when nothing is hovered); the other cards are left alone. Rows share the controller by date,
@@ -51,6 +51,7 @@ const title = (group: BalanceGroup): string =>
     accounts: m.accounts_group_accounts(),
     savings: m.accounts_group_savings(),
     loans: m.accounts_group_loans(),
+    reserves: m.accounts_group_reserves(),
   })[group];
 
 const overallLabel = (group: BalanceGroup): string =>
@@ -58,6 +59,7 @@ const overallLabel = (group: BalanceGroup): string =>
     accounts: m.analytics_all_accounts(),
     savings: m.analytics_all_savings(),
     loans: m.analytics_all_loans(),
+    reserves: m.analytics_all_reserves(),
   })[group];
 
 export function BalanceHistory({

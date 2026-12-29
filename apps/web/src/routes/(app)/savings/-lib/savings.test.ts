@@ -9,7 +9,7 @@ import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import {
-  defaultSavingsIds,
+  savingsAccountIds,
   firstSavingsDate,
   interestTagIds,
   savingsAccounts,
@@ -182,7 +182,7 @@ const accounts = [
 const input = (over: Partial<SavingsInput> = {}): SavingsInput => ({
   accounts,
   transactions,
-  savingsIds: defaultSavingsIds(accounts),
+  savingsIds: savingsAccountIds(accounts),
   interestTags: interestTagIds([interestTag]),
   period: { from: "2026-01-01", to: "2026-02-01" },
   rates: kztRates,
@@ -191,10 +191,22 @@ const input = (over: Partial<SavingsInput> = {}): SavingsInput => ({
 const kzt = (units: number) => ({ units: units * 10_000, instrument: KZT });
 
 describe("the savings set and buckets", () => {
+  it("excludes reserves even when they are in a saved selection", () => {
+    const reserve = account({
+      id: "reserve",
+      type: "deposit",
+      instrument: KZT,
+      inBalance: false,
+      savings: false,
+    });
+    expect(savingsAccountIds([reserve]).size).toBe(0);
+    expect([...savingsAccountIds([...accounts, reserve], ["reserve", "usd"])]).toEqual(["usd"]);
+  });
+
   it("takes savings-flagged accounts and deposits, never the debt account", () => {
-    expect([...defaultSavingsIds(accounts)]).toEqual(["dep", "usd", "eur"]);
+    expect([...savingsAccountIds(accounts)]).toEqual(["dep", "usd", "eur"]);
     expect(
-      defaultSavingsIds([account({ id: "d", type: "debt", instrument: KZT, savings: true })]).size,
+      savingsAccountIds([account({ id: "d", type: "debt", instrument: KZT, savings: true })]).size,
     ).toBe(0);
   });
 
@@ -394,13 +406,13 @@ describe("savings series, headline and accounts", () => {
     expect(empty.points.every((p) => p.total.units === 0)).toBe(true);
     expect(savingsHeadline(empty).changeRatio).toBeNull();
     expect(savingsAccounts(empty, kztRates)).toEqual([]);
-    expect(firstSavingsDate(transactions, defaultSavingsIds(accounts))).toBe("2025-12-10");
+    expect(firstSavingsDate(transactions, savingsAccountIds(accounts))).toBe("2025-12-10");
   });
 
   it("keeps an opening amount dated at the epoch in the opening balance, not on a day in 1970", () => {
     // a deposit's starting sum, as ZenMoney keeps it: income on the deposit, dated 1970-01-01
     const withOpening = [tx("1970-01-01", "dep", 0, "dep", 40000), ...transactions];
-    const ids = defaultSavingsIds(accounts);
+    const ids = savingsAccountIds(accounts);
     expect(firstSavingsDate(withOpening, ids)).toBe("2025-12-10");
     const all = { from: "2025-12-10", to: "2026-02-01" };
     const w = savingsWaterfall(input({ transactions: withOpening, period: all }));
@@ -509,7 +521,7 @@ describe("savings over the demo data", () => {
       maxAgeDays: 8,
       today: "2027-01-01",
     });
-    const ids = defaultSavingsIds(all);
+    const ids = savingsAccountIds(all);
     const from = firstSavingsDate(d.transaction ?? [], ids) ?? "2026-11-18";
     for (const period of [
       { from: "2026-11-01", to: "2026-11-19" },
