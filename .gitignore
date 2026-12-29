@@ -15,10 +15,11 @@ coverage/
 .alchemy/
 # local-only research notes: never committed
 docs/research/
-# local agent tooling; the release-video skill is the project's own and is committed
+# local agent tooling; the release and release-video skills are the project's own and committed
 .agents/*
 !.agents/skills/
 .agents/skills/*
+!.agents/skills/release/
 !.agents/skills/release-video/
 .claude/skills/
 .claude/worktrees/

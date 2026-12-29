@@ -162,8 +162,9 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
 - `docs/` holds project documentation ([`docs/README.md`](docs/README.md)): `docs/internals/` for
   cross-cutting conventions and architectural constraints, and `docs/operations/` for deployment
   and runbooks. `docs/research/` stays local-only and ignored by git.
-- `data/`, `.agents/` and `skills-lock.json` are local-only and ignored by git, except
-  `.agents/skills/release-video`, the project's own skill for a short video of what a release
+- `data/`, `.agents/` and `skills-lock.json` are local-only and ignored by git, except the
+  project's own skills: `.agents/skills/release`, for releasing a version and refreshing the landing
+  page and README pictures, and `.agents/skills/release-video`, for a short video of what a release
   changed.
 
 ## Before editing

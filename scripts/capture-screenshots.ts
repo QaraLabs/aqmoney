@@ -306,6 +306,7 @@ async function captureLocaleTheme(
         content: `
           ${BLEND_CARD_CSS}
           ${HIDE_CHROME_CSS}
+          [data-slot="card-header"] { display: none !important; }
         `,
       });
       await page.waitForTimeout(600);
@@ -433,9 +434,13 @@ async function main() {
   const month = process.env.SCREENSHOTS_MONTH ?? previousMonth();
   await mkdir(DESIGN_DIR, { recursive: true });
   const tmpDir = await mkdtemp(path.join(tmpdir(), "aqmoney-shots-"));
-  const server = await startPreviewServer();
+  // the browser first: when it is missing, no preview server is left running
   const browser = await chromium.launch({
     executablePath: process.env.CHROME || undefined,
+  });
+  const server = await startPreviewServer().catch(async (error: unknown) => {
+    await browser.close();
+    throw error;
   });
 
   try {

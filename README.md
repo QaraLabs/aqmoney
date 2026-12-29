@@ -36,5 +36,5 @@ new features first.
 
 ## License
 
-Licensed under [GPL-3.0](LICENSE). Not affiliated with ZenMoney — bank logos and category icons are
-ZenMoney artwork, used with permission and not covered by the GPL.
+Licensed under [GPL-3.0](LICENSE). Not affiliated with ZenMoney — bank logos are ZenMoney artwork,
+used with permission and not covered by the GPL.
