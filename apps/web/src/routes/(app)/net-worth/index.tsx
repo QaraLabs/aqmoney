@@ -16,17 +16,14 @@ import { getLocale } from "#/shared/i18n/runtime.js";
 import { m } from "#/shared/i18n/messages.js";
 
 import { NetWorthPage } from "./-components/net-worth-page.tsx";
-import { GROWTH_VIEWS, WATERFALL_KINDS } from "./-lib/view.ts";
+import { WATERFALL_KINDS } from "./-lib/view.ts";
 
-// The period (a preset, or the first and last day: `lib/period.ts`), the currency (its code), the
-// growth chart's split and the waterfall bar or account opened are in the URL, so a view can be
-// shared and comes back on reload. Without them: the past 12 months, in the main currency, as one
-// total.
+// The period (a preset, or the first and last day: `lib/period.ts`), the currency (its code), and the savings
+// figure or account opened are in the URL, so a view can be shared and comes back on reload. Without them: the past 12 months, in the main currency.
 export const Route = createFileRoute("/(app)/net-worth/")({
   validateSearch: z.object({
     ...periodSearchSchema,
     currency: optionalParam(z.string().check(z.regex(/^[A-Za-z0-9]{2,10}$/))),
-    view: optionalParam(z.enum(GROWTH_VIEWS)),
     bucket: optionalParam(z.enum(WATERFALL_KINDS)),
     /** The savings account open in its sheet. */
     open: optionalParam(z.string().check(z.minLength(1))),

@@ -24,7 +24,7 @@ import type { BucketMonth, ExchangeExplanation, FxCurrency, FxTransfer } from ".
 import { BUCKET_TYPE, savingsFilters, writeOffs } from "../-lib/savings.ts";
 import type { SavingsInput, SavingsWriteOff, WaterfallBucket } from "../-lib/savings.ts";
 import { FxChart } from "./fx-chart.tsx";
-import { bucketLabel } from "./what-changed.tsx";
+import { bucketLabel } from "./worth-paint.tsx";
 
 // The sheet a waterfall step opens (DESIGN.md, Net worth 3). Every bucket states its total and how
 // many transactions are behind it. A bucket made of transactions lists them by month, newest
@@ -80,7 +80,7 @@ export function BucketSheetBody({
   return (
     <>
       <SheetHeader>
-        <SheetTitle>{bucketLabel(bucket.kind)}</SheetTitle>
+        <SheetTitle>{bucketLabel[bucket.kind]()}</SheetTitle>
         <SheetDescription render={<div />} className="flex flex-wrap items-baseline gap-x-2">
           <ValuedAmount
             value={bucket.value}

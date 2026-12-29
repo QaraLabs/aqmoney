@@ -69,12 +69,17 @@ export function BalanceHistory({
   ledger,
   currency,
   concealed,
+  openable,
+  onOpen,
 }: {
   history: BalanceHistoryRows;
   ledger: Ledger;
   currency: CurrencyInfo;
   /** Groups whose balances are hidden on this device. */
   concealed: ReadonlySet<AccountGroup>;
+  /** The accounts whose name opens them. */
+  openable: ReadonlySet<string>;
+  onOpen: (account: string) => void;
 }) {
   return history.blocks.map((block) => (
     <BalanceBlockCard
@@ -84,6 +89,8 @@ export function BalanceHistory({
       ledger={ledger}
       currency={currency}
       hidden={concealed.has(block.group)}
+      openable={openable}
+      onOpen={onOpen}
     />
   ));
 }
@@ -94,12 +101,16 @@ function BalanceBlockCard({
   ledger,
   currency,
   hidden,
+  openable,
+  onOpen,
 }: {
   block: BalanceBlock;
   dates: ReadonlyArray<string>;
   ledger: Ledger;
   currency: CurrencyInfo;
   hidden: boolean;
+  openable: ReadonlySet<string>;
+  onOpen: (account: string) => void;
 }) {
   const locale = useSelector(localeAtom);
   const [showArchived, setShowArchived] = useState(false);
@@ -146,6 +157,11 @@ function BalanceBlockCard({
             currency={row.native ? ledger.currencyOf(row.native[0]?.instrument ?? 0) : currency}
             displayCurrency={currency}
             hidden={hidden}
+            onOpen={
+              row.account && openable.has(row.account.id)
+                ? () => onOpen(row.account?.id ?? "")
+                : undefined
+            }
           />
         ))}
         {block.accounts.some((row) => row.account?.archive) && (
@@ -168,6 +184,7 @@ function HistoryRow({
   currency,
   displayCurrency,
   hidden,
+  onOpen,
 }: {
   row: BalanceRow;
   dates: ReadonlyArray<string>;
@@ -179,6 +196,7 @@ function HistoryRow({
   currency: CurrencyInfo;
   displayCurrency: CurrencyInfo;
   hidden: boolean;
+  onOpen: (() => void) | undefined;
 }) {
   const locale = useSelector(localeAtom);
   const overall = row.kind === "group";
@@ -233,7 +251,7 @@ function HistoryRow({
         overall && "mb-2",
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="relative flex min-w-0 items-center gap-3">
         {row.account && <AccountGlyph account={row.account} savings={row.group === "savings"} />}
         <div className="flex min-w-0 flex-col">
           <span
@@ -242,7 +260,17 @@ function HistoryRow({
               overall ? "type-body" : "type-label font-normal text-muted-foreground",
             )}
           >
-            {label}
+            {onOpen ? (
+              <button
+                type="button"
+                onClick={onOpen}
+                className="cursor-pointer outline-none after:absolute after:-inset-x-2 after:-inset-y-0.5 after:rounded-xl after:transition-colors hover:after:bg-accent focus-visible:after:ring-2 focus-visible:after:ring-ring"
+              >
+                {label}
+              </button>
+            ) : (
+              label
+            )}
             {archived && <span className="text-faint"> · {m.accounts_archived()}</span>}
           </span>
           {value && (

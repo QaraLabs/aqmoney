@@ -18,7 +18,7 @@ import {
 } from "#/lib/breakdown.ts";
 import type { AnalyticsContext } from "#/lib/breakdown.ts";
 import { netWorthByMonth } from "#/lib/net-worth.ts";
-import { balanceHistoryRows, cashflowByMonth } from "./trends";
+import { balanceHistoryRows } from "./trends";
 
 const USD = 1;
 const RUB = 2;
@@ -343,33 +343,6 @@ describe("trends", () => {
     expect(worth[1]).toMatchObject({ date: TODAY, total: kzt(300_000) });
   });
 
-  it("sets income against expenses with the amount kept", () => {
-    expect(
-      cashflowByMonth(transactions, months, ctx).map((m) => [
-        m.month,
-        m.income.units / 10_000,
-        m.expenses.units / 10_000,
-        m.kept.units / 10_000,
-      ]),
-    ).toEqual([
-      ["2026-01", 180_000, 18_000, 162_000],
-      ["2026-02", 200_700, 26_500, 174_200],
-    ]);
-  });
-
-  it("marks months converted at the current rate when no historical one was fetched", () => {
-    const offline = buildRateTable({
-      base: KZT,
-      instruments,
-      days: [],
-      maxAgeDays: 8,
-      today: TODAY,
-    });
-    const feb = cashflowByMonth(transactions, [FEB], { ...ctx, rates: offline })[0];
-    // 10 $ at today's 100 / 0.2 = 500
-    expect(feb).toMatchObject({ expenses: kzt(26_500), rates: { currentRate: true } });
-  });
-
   it("shows reserves after loans without changing the loan balance or net worth", () => {
     const reserved = accounts.map((a) =>
       a.id === "dep"
@@ -461,8 +434,7 @@ describe("analytics over the demo data", () => {
     };
     const last = monthSchema.parse("2026-11");
     const months = monthsBetween(monthSchema.parse("2025-12"), last);
-    const flows = cashflowByMonth(list, months, demoCtx);
-    for (const [i, month] of months.entries()) {
+    for (const month of months) {
       for (const kind of ["income", "expense"] as const) {
         const b = monthBreakdown(list, month, kind, "category", demoCtx);
         expect(
@@ -471,7 +443,6 @@ describe("analytics over the demo data", () => {
             b.groups.map((g) => g.total),
           ),
         ).toEqual(b.total);
-        expect(b.total).toEqual(kind === "income" ? flows[i]?.income : flows[i]?.expenses);
         for (const g of b.groups) {
           if (g.children.length > 0) {
             expect(
