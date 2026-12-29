@@ -1202,7 +1202,7 @@ ended in January. The address works year-round.
   about (a name, a share, a whole-unit amount) in the accent; under it at most three exact facts in
   the ink at 72%. Everything below is the picture. No surfaces, borders or labels beyond those.
 - **The pictures** are drawn from the card's own data, as things rather than charts: the mark opening
-  across the cover; piles of banknotes for earned, spent and kept, as tall as each is large (overspent,
+  under the cover's sentence, whole, a smaller petal in each; piles of banknotes for earned, spent and kept, as tall as each is large (overspent,
   the two piles on dark red); the year's spending as one block cut by category in their colours; a
   petal for every visit, four of them making the mark; the largest purchase on a swinging price tag,
   the ordinary ones it is worth beside it; a pile of coins for each month, the busiest in gold and the

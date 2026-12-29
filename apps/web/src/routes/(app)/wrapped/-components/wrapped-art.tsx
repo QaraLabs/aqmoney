@@ -25,33 +25,32 @@ const rise = "animate-poster-rise motion-reduce:animate-none";
 const pop =
   "animate-in fade-in-0 zoom-in-50 fill-mode-backwards duration-300 [transform-box:fill-box] origin-center motion-reduce:animate-none";
 
-/** The cover: the mark, larger than the screen, a smaller one in each petal. */
+/** What the smaller petals shrink towards: near the tip, and a rim still shows all around. */
+const HEART = 22;
+const PETAL_LAYERS = [1, 0.74, 0.48, 0.24];
+const PETAL_COLORS = [
+  ["var(--foreground)", "var(--background)", "var(--poster-accent)", "#fbf2e2"],
+  ["var(--poster-accent)", "#fbf2e2", "var(--foreground)", "var(--background)"],
+];
+
+/** The cover: the mark, a smaller petal in each of its own, whole in the room under the sentence. */
 export function CoverArt() {
-  const layers = [1, 0.72, 0.46, 0.22];
-  const petals = [
-    {
-      path: GOLD_PETALS,
-      colors: ["var(--foreground)", "var(--background)", "var(--poster-accent)"],
-    },
-    { path: INK_PETALS, colors: ["var(--poster-accent)", "#fbf2e2", "var(--foreground)"] },
-  ];
   return (
-    <svg
-      aria-hidden
-      viewBox="16 16 68 68"
-      className="absolute -right-[22vmin] -bottom-[16vmin] h-[104vmin] w-[104vmin] animate-poster-unfold motion-reduce:animate-none"
-    >
-      {petals.map(({ path, colors }) =>
-        layers.map((scale, i) => (
-          <path
-            key={`${path}${scale}`}
-            d={path}
-            fill={colors[i % colors.length]}
-            // towards the middle of the mark, where the petals meet
-            transform={`translate(${50 * (1 - scale)} ${50 * (1 - scale)}) scale(${scale})`}
-          />
-        )),
-      )}
+    <svg aria-hidden viewBox="16 16 68 68" preserveAspectRatio="xMaxYMax" className="size-full">
+      <g className="origin-center animate-poster-unfold [transform-box:fill-box] motion-reduce:animate-none">
+        {[0, 1, 2, 3].map((turn) => (
+          <g key={turn} transform={`rotate(${turn * 90} 50 50) translate(16 16)`}>
+            {PETAL_LAYERS.map((scale, i) => (
+              <path
+                key={scale}
+                d={PETAL}
+                fill={PETAL_COLORS[turn % 2]?.[i]}
+                transform={`translate(${HEART * (1 - scale)} ${HEART * (1 - scale)}) scale(${scale})`}
+              />
+            ))}
+          </g>
+        ))}
+      </g>
     </svg>
   );
 }
