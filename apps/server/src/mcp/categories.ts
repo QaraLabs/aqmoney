@@ -31,6 +31,9 @@ const categoryOut = (tag: Entities.Tag) => ({
   isIncome: tag.showIncome,
   isExpense: tag.showOutcome,
   isArchived: tag.archive,
+  budgetIncome: tag.budgetIncome,
+  budgetOutcome: tag.budgetOutcome,
+  isRequired: tag.required,
   icon: tag.icon ?? undefined,
   color: tag.color ?? undefined,
 });
@@ -71,6 +74,11 @@ const categoriesArguments = decode(
           isIncome: absent(Flag),
           isExpense: absent(Flag),
           isArchived: absent(Flag),
+          budgetIncome: absent(Flag),
+          budgetOutcome: absent(Flag),
+          isRequired: absent(Flag),
+          icon: absent(Text),
+          color: absent(Schema.Finite),
         }),
       ),
     ),
@@ -112,6 +120,8 @@ export const upsertCategories = Effect.fnUntraced(function* (call: Call, args: u
     if (parent === id) return yield* fail(`${path}.parentId: a category cannot be its own parent`);
     const showIncome = item.isIncome === undefined ? base.showIncome : (item.isIncome ?? false);
     const showOutcome = item.isExpense === undefined ? base.showOutcome : (item.isExpense ?? false);
+    const icon = item.icon === undefined ? base.icon : item.icon === null ? null : item.icon.trim();
+    if (icon === "") return yield* fail(`${path}.icon: must not be empty`);
     const tag: Entities.Tag = {
       ...base,
       title,
@@ -119,9 +129,22 @@ export const upsertCategories = Effect.fnUntraced(function* (call: Call, args: u
       showIncome,
       showOutcome,
       archive: item.isArchived === undefined ? base.archive : (item.isArchived ?? false),
-      // ZenMoney's budget flags for a new category are not known; ours follow the shown sides.
-      budgetIncome: stored === undefined ? showIncome : base.budgetIncome,
-      budgetOutcome: stored === undefined ? showOutcome : base.budgetOutcome,
+      // ZenMoney's budget flags for a new category are not known; ours follow the shown sides unless set.
+      budgetIncome:
+        item.budgetIncome === undefined
+          ? stored === undefined
+            ? showIncome
+            : base.budgetIncome
+          : (item.budgetIncome ?? false),
+      budgetOutcome:
+        item.budgetOutcome === undefined
+          ? stored === undefined
+            ? showOutcome
+            : base.budgetOutcome
+          : (item.budgetOutcome ?? false),
+      required: item.isRequired === undefined ? base.required : item.isRequired,
+      icon,
+      color: item.color === undefined ? base.color : item.color,
       changed: call.now,
     };
     after.set(id, tag);

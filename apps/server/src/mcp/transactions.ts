@@ -607,6 +607,7 @@ const listArguments = decode(
     ...filterFields,
     isReviewed: absent(Flag),
     hasReceipt: absent(Flag),
+    hasCategory: absent(Flag),
     fields: absent(Schema.Array(listedFields)),
     includeReferences: absent(Flag),
   }),
@@ -621,6 +622,7 @@ export const listTransactions = Effect.fnUntraced(function* (
   const filter = yield* parseFilter(compact ? { ...input, limit: input.limit ?? 20 } : input);
   const reviewed = input.isReviewed ?? undefined;
   const receipt = input.hasReceipt ?? undefined;
+  const categorized = input.hasCategory ?? undefined;
   // isReviewed false: unreviewed and changed since midnight seven days ago at UTC-12, as
   // ZenMoney's description of the tool says.
   const cutoff = (Math.floor((call.now - 12 * 3600) / 86400) - 7) * 86400 + 12 * 3600;
@@ -634,7 +636,9 @@ export const listTransactions = Effect.fnUntraced(function* (
     .map((transaction) => ({ legs: transaction, out: transactionOut(call, transaction) }))
     .filter(
       ({ legs, out }) =>
-        passes(filter, legs, out) && (receipt === undefined || receipt === out.hasReceipt),
+        passes(filter, legs, out) &&
+        (receipt === undefined || receipt === out.hasReceipt) &&
+        (categorized === undefined || categorized === (out.categoryId !== null)),
     )
     // Newest first.
     .sort(
