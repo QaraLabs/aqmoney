@@ -1,24 +1,26 @@
-import { IoOpen } from "react-icons/io5";
 import { ClientOnly, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { IoOpen } from "react-icons/io5";
 
 import { Logo } from "#/components/logo.tsx";
 import { Button } from "#/components/ui/button.tsx";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs.tsx";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
 import { useAppNameToggle } from "#/hooks/use-app-name-toggle.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { LandingFlow } from "./landing-flow.tsx";
 import { LandingShot } from "./landing-shot.tsx";
+import type { Screen } from "./landing-shot.tsx";
 
 const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
 
-// The first screen for a reader with nothing on this device (design: `Track · Landing` in
-// design/aqmoney.pen): what the app is in one line, connecting or the demo, the Overview, then
-// two sections of the app's own cards from the demo: a bento of savings and net worth, and a grid
-// of cards for spending and transactions. A reader with a stored token or the demo on never sees
-// it (the `/` route sends them on). The page holds still: no entrance animations.
+// The first screen for a reader with nothing on this device (DESIGN.md, Landing). One line down the
+// middle of the page: what the app is for, the money parting into its categories, what stays
+// running into the app itself, and two plain statements. A reader with a stored token or the demo
+// on never sees it (the `/` route sends them on).
 export function LandingPage() {
   const { name, enabled, tap } = useAppNameToggle();
   useEffect(() => {
@@ -26,7 +28,7 @@ export function LandingPage() {
   }, [name]);
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <header>
         <Column className="flex h-18 items-center justify-between gap-4">
           <a href="/" className="flex items-center gap-2.5 rounded-md">
@@ -57,225 +59,116 @@ export function LandingPage() {
         </Column>
       </header>
 
-      <main className="pb-24 sm:pb-40">
-        <section className="pt-12 sm:pt-24">
-          <Column className="flex flex-col items-center gap-6 text-center">
-            <h1 className="max-w-3xl text-[clamp(40px,4.4vw+8px,72px)] leading-[1.02] font-medium tracking-[-0.035em] text-balance">
-              {m.landing_title()}
-            </h1>
-            <p className="max-w-xl text-lg/relaxed text-pretty text-muted-foreground">
-              {m.landing_lead()}
-            </p>
-            <div className="flex flex-wrap justify-center gap-3 pt-2 max-sm:w-full max-sm:flex-col max-sm:*:w-full">
-              <ConnectButton size="lg" />
-              <DemoButton size="lg" />
-            </div>
-          </Column>
-          <Column
-            role="img"
-            aria-label={m.landing_hero_alt({ name })}
-            className="relative mt-16 pb-8 sm:mt-20 sm:pb-16"
-          >
-            {/* The laptop window with the phone overlapping its right edge; on a phone screen,
-                where the laptop would be too small to read, only the phone. */}
-            <div className="overflow-hidden rounded-2xl border border-border shadow-2xl max-sm:hidden sm:w-[88%]">
-              <LandingShot name="overview" />
-            </div>
-            <div className="mx-auto w-[72%] rounded-[2.75rem] border border-outline-strong bg-surface-raised p-1.5 shadow-2xl sm:absolute sm:right-8 sm:bottom-0 sm:w-[24%]">
-              {/* The screen keeps clear of the rounded corners, as a phone's safe areas do, so
-                  neither the title nor the tab bar runs into the curve. */}
-              <div className="overflow-hidden rounded-[2.4rem] bg-background pt-8 pb-4">
-                <LandingShot name="phone" />
-              </div>
-            </div>
-          </Column>
-        </section>
+      <main>
+        <Column className="flex flex-col items-center gap-6 pt-16 text-center sm:pt-28">
+          <h1 className="max-w-[17ch] text-[clamp(34px,3.2vw+16px,60px)] leading-[1.06] font-medium tracking-[-0.04em] text-balance">
+            {m.landing_title()}
+          </h1>
+          <p className={prose}>{m.landing_lead()}</p>
+          <Actions />
+        </Column>
 
-        <Section title={m.landing_wealth_heading()} lead={m.landing_wealth_lead()}>
-          <div className="flex flex-col gap-6">
-            <Tile
-              title={m.landing_savings_title()}
-              text={m.landing_savings_text()}
-              inset
-              className="px-5 sm:px-[8.2%]"
-            >
-              <LandingShot name="savings" className="w-full" />
-            </Tile>
-            <div className="grid gap-6 md:grid-cols-2">
-              <Tile
-                title={m.landing_changes_title()}
-                text={m.landing_changes_text()}
-                cut
-                faded
-                inset
-              >
-                <LandingShot name="changes" className="w-full" />
-              </Tile>
-              <Tile title={m.landing_networth_title()} text={m.landing_networth_text()}>
-                <LandingShot name="networth" className="w-[92%]" />
-              </Tile>
-            </div>
-          </div>
-        </Section>
+        <LandingFlow className="mx-auto h-96 max-w-360 sm:h-150" />
 
-        <Section title={m.landing_spending_heading()} lead={m.landing_spending_lead()}>
-          <div className="grid gap-x-6 gap-y-12 md:grid-cols-2 md:gap-y-16">
-            <Card title={m.landing_breakdown_title()} text={m.landing_breakdown_text()} faded>
-              <LandingShot name="breakdown" className={cn(placed, "top-0")} />
-            </Card>
-            <Card title={m.landing_trends_title()} text={m.landing_trends_text()} faded>
-              <LandingShot name="trends" className={cn(placed, "top-0")} />
-            </Card>
-            <Card title={m.landing_month_title()} text={m.landing_month_text()}>
-              <LandingShot name="month" className={cn(placed, "top-[27%]")} />
-            </Card>
-            <Card title={m.landing_transactions_title()} text={m.landing_transactions_text()} faded>
-              <LandingShot
-                name="editor"
-                className="absolute top-[9%] left-[14.3%] w-[71.4%] max-w-none rounded-t-2xl border border-b-0 border-border"
-              />
-            </Card>
+        <Column>
+          <AppWindow />
+        </Column>
+
+        <Column className="flex flex-col items-center gap-28 pt-28 text-center sm:gap-44 sm:pt-44">
+          <Statement title={m.landing_data_title()} text={m.landing_data_text()} />
+          <Statement title={m.landing_anywhere_title()} text={m.landing_anywhere_text()} />
+          <div className="flex flex-col items-center gap-8">
+            <Logo inverted={enabled} className="h-16" aria-hidden />
+            <Actions />
           </div>
-        </Section>
+        </Column>
       </main>
 
-      <footer className="border-t border-border">
-        <Column className="flex flex-wrap items-center justify-between gap-4 py-8">
-          <div className="flex flex-col gap-1">
-            <button
-              type="button"
-              className="-my-2 flex touch-manipulation items-center gap-1.5 self-start py-2 type-label select-none"
-              aria-pressed={enabled}
-              onClick={tap}
-            >
-              {enabled && <Logo inverted className="h-4" aria-hidden />}
-              {name}
-            </button>
-            <p className="type-label font-normal text-muted-foreground">
-              {m.landing_footer_note()}
-            </p>
-          </div>
+      <footer className="pt-28 sm:pt-44">
+        <Column className="flex flex-col items-center gap-1 pb-10 text-center">
+          <button
+            type="button"
+            className="-my-2 flex touch-manipulation items-center gap-1.5 py-2 type-label select-none"
+            aria-pressed={enabled}
+            onClick={tap}
+          >
+            {enabled && <Logo inverted className="h-4" aria-hidden />}
+            {name}
+          </button>
+          <p className="type-label font-normal text-muted-foreground">{m.landing_footer_note()}</p>
         </Column>
       </footer>
     </div>
   );
 }
 
-// The page's column: 1200px on a laptop, with the gutter shrinking on smaller screens.
+/** The line under a heading and under the window. */
+const prose = "max-w-[52ch] text-lg/relaxed text-balance text-muted-foreground";
+
+// The page's column: 1136px on a laptop, with the gutter shrinking on smaller screens.
 function Column({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("mx-auto w-full max-w-300 px-4 sm:px-8", className)} {...props} />;
 }
 
-// A screenshot in a card's stage: as wide as the app card it shows, with the stage's margin on
-// both sides, and running out of the stage at the bottom.
-const placed = "absolute left-[7.8%] w-[84.4%] max-w-none";
-
-// The fade a screenshot runs into where the stage cuts it, so no row ends in half a line.
-const fade =
-  "pointer-events-none absolute inset-x-0 bottom-0 h-[27%] bg-linear-to-t from-background to-transparent";
-
-// One section of the page: a centred heading with a line under it, then its screenshots.
-function Section({
-  title,
-  lead,
-  children,
-}: {
-  title: string;
-  lead: string;
-  children: React.ReactNode;
-}) {
+function Actions() {
   return (
-    <Column className="flex flex-col gap-10 pt-24 sm:gap-16 sm:pt-44">
-      <div className="mx-auto flex max-w-2xl flex-col gap-4 text-center">
-        <h2 className="text-[clamp(28px,2.4vw+12px,44px)] leading-tight font-medium tracking-[-0.03em] text-balance">
-          {title}
-        </h2>
-        <p className="text-lg/relaxed text-pretty text-muted-foreground">{lead}</p>
-      </div>
-      {children}
-    </Column>
-  );
-}
-
-// A bento tile: the name and a line at the top, the screenshot under them. `cut` lets the
-// screenshot run out of the tile at the bottom, `faded` fades it there. A screenshot of a whole
-// card carries the card's own padding, so the text is `inset` to line up with what is in it.
-function Tile({
-  title,
-  text,
-  cut = false,
-  faded = false,
-  inset = false,
-  className,
-  children,
-}: {
-  title: string;
-  text: string;
-  cut?: boolean;
-  inset?: boolean;
-  faded?: boolean;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <article
-      className={cn(
-        "relative flex flex-col gap-6 overflow-hidden rounded-3xl border border-border px-5 pt-8 sm:gap-7 sm:px-11 sm:pt-11",
-        !cut && "pb-8 sm:pb-10",
-        className,
-      )}
-    >
-      <Caption title={title} text={text} className={cn(inset && "sm:px-6")} />
-      {children}
-      {faded && <div className={fade} />}
-    </article>
-  );
-}
-
-// A card of the grid: the screenshot on an outlined stage, the name and a line under it.
-function Card({
-  title,
-  text,
-  faded = false,
-  children,
-}: {
-  title: string;
-  text: string;
-  faded?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <article className="flex flex-col gap-6">
-      <div className="relative aspect-[588/440] overflow-hidden rounded-3xl border border-border">
-        {children}
-        {faded && <div className={fade} />}
-      </div>
-      <Caption title={title} text={text} className="px-1" />
-    </article>
-  );
-}
-
-function Caption({ title, text, className }: { title: string; text: string; className?: string }) {
-  return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
-      <h3 className="text-xl leading-tight font-medium tracking-tight">{title}</h3>
-      <p className="type-body text-pretty text-muted-foreground">{text}</p>
+    <div className="flex justify-center gap-3 pt-2 max-sm:w-full max-sm:flex-col">
+      <Button size="lg" render={<Link to="/connect" />} nativeButton={false}>
+        {m.landing_connect()}
+      </Button>
+      <Button size="lg" variant="secondary" render={<Link to="/demo" />} nativeButton={false}>
+        {m.connect_demo()}
+      </Button>
     </div>
   );
 }
 
-function ConnectButton({ size }: { size: "sm" | "lg" }) {
+function Statement({ title, text }: { title: string; text: string }) {
   return (
-    <Button size={size} render={<Link to="/connect" />} nativeButton={false}>
-      {m.landing_connect()}
-    </Button>
+    <section className="flex flex-col items-center gap-6">
+      <h2 className="max-w-[24ch] text-[clamp(28px,1.6vw+20px,42px)] leading-[1.12] font-medium tracking-[-0.035em] text-balance">
+        {title}
+      </h2>
+      <p className={prose}>{text}</p>
+    </section>
   );
 }
 
-function DemoButton({ size }: { size: "sm" | "lg" }) {
+/** The app at its real size, and its main screens by name: picking one shows it and says what it is. */
+function AppWindow() {
+  const screens: ReadonlyArray<{ screen: Screen; name: string; text: string }> = [
+    { screen: "overview", name: m.nav_overview(), text: m.landing_overview_text() },
+    { screen: "breakdown", name: m.nav_breakdown(), text: m.landing_breakdown_text() },
+    { screen: "budget", name: m.nav_budget(), text: m.landing_budget_text() },
+    { screen: "schedule", name: m.nav_schedule(), text: m.landing_schedule_text() },
+    { screen: "networth", name: m.nav_networth(), text: m.landing_networth_text() },
+    { screen: "transactions", name: m.nav_transactions(), text: m.landing_transactions_text() },
+  ];
+  const [shown, setShown] = useState<Screen>("overview");
   return (
-    <Button size={size} variant="secondary" render={<Link to="/demo" />} nativeButton={false}>
-      {m.connect_demo()}
-    </Button>
+    <Tabs value={shown} onValueChange={setShown} className="relative items-center gap-8">
+      <div className="aspect-[780/1200] w-full overflow-hidden rounded-2xl border border-border bg-background sm:aspect-[1704/1080]">
+        {screens.map(({ screen, name }) => (
+          <TabsContent key={screen} value={screen}>
+            <LandingShot screen={screen} alt={m.landing_shot_alt({ screen: name })} />
+          </TabsContent>
+        ))}
+      </div>
+      <TabsList className="max-sm:h-auto max-sm:flex-wrap max-sm:rounded-3xl max-sm:*:h-control-sm">
+        {screens.map(({ screen, name }) => (
+          <TabsTrigger key={screen} value={screen}>
+            {name}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {/* the lines share one cell, so the page keeps its height as they change */}
+      <div className="grid justify-items-center text-center *:col-start-1 *:row-start-1">
+        {screens.map(({ screen, text }) => (
+          <p key={screen} className={cn(prose, screen !== shown && "invisible")}>
+            {text}
+          </p>
+        ))}
+      </div>
+    </Tabs>
   );
 }

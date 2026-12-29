@@ -10,7 +10,7 @@ import { LandingPage } from "./-components/landing-page.tsx";
 // this tab's demo) is sent to the month overview by a head script, before the page paints.
 export const Route = createFileRoute("/")({
   head: () => ({
-    meta: [{ name: "description", content: m.landing_lead() }],
+    meta: [{ name: "description", content: m.landing_description() }],
     scripts: [{ children: landingRedirectScript }],
   }),
   component: LandingPage,

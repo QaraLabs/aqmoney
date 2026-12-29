@@ -1502,27 +1502,30 @@ refuses the token the line says writing stopped and the checkbox is off.
 
 ### Landing
 
-`/` is the page for a reader with nothing on this device (design: `Track · Landing`). It shows the
-app instead of describing it: a header (mark and name; the language and theme menus, then Star on
-GitHub with a filled `savings` star at the right edge), a centred display title with one line under
-it and the two actions, and the Overview on a laptop with the phone overlapping its right edge (the
-phone alone on a phone screen). Two sections follow, each under a centred heading with one line:
+`/` is the page for a reader with nothing on this device. It is one quiet line down the middle of
+the page, with as little on it as it can have:
 
-- Savings and net worth, a bento of outlined tiles with the name and a line at the top of each: the
-  Savings chart across the full width, then Changes over the period and Net worth side by side.
-- Spending and transactions, a two-column grid of cards, each a screenshot on an outlined stage
-  with the name and a line under it: Spending breakdown, Category trends, Month totals, and
-  Transactions and receipts (the editor with a receipt open).
+- The header: the mark and name; the language and theme menus and GitHub.
+- One sentence, one line under it and the two actions.
+- **The flow**, the page's one picture (`landing-flow.tsx`): the app's cash flow turned on its side.
+  Under the actions the month's money starts as income's green, parts into its categories, each
+  ending in its name, and what stays runs on down into the app's window. The streams take the
+  category palette at about 40% over the page, keep one width along their whole length and turn from
+  the outside in, so none crosses another. The shares are the demo's, rounded, and it has no figures.
+  A narrow window shows the middle of it, the outer streams running off its edges.
+- **The window**: the app at its real size on a laptop, and the phone's own layout on a phone. Under
+  it are the names of the main screens as Tabs, and a line on the one shown. The page keeps its height
+  as they change.
+- Two statements, each a sentence and a line: where the data is kept, and where the app works.
+- The mark with the two actions again, then a footer with the name and a one-line note.
 
-A footer with the name and a one-line note ends the page. Tiles and stages are the page's
-`background` with a 1px `border` outline and a 24px radius; there is no raised or tinted surface
-behind a screenshot. Screenshots are single cards of the demo at their real size, in the reader's
-language and theme, taken from the running demo into `apps/web/public/landing/` with the card's
-surface replaced by the page background, so a card sits in its tile in one tone; the editor keeps
-its surface and outline, being a panel. A screenshot taller than its tile or stage runs out of the
-bottom and fades into the background there. Headings and lines say what is on the screen in plain
-words: no slogans, eyebrows, FAQ, reviews, pricing or closing call to action, and no entrance
-animations; the page holds still.
+Everything is centred on the flow. There are three sizes of text besides the app's own: the headline
+(34 to 60px), a statement (28 to 42px) and the line under either (18px muted). Nothing has a card, an
+icon or a tinted surface. Words say what is on the screen in plain words: no slogans, eyebrows, FAQ,
+reviews or pricing. Nothing moves but the flow, which runs down once as the page opens.
+
+The pictures are the demo in the reader's language and theme, taken into `apps/web/public/landing/`
+by `scripts/capture-screenshots.ts`, without the demo's banner.
 
 ## Motion
 
@@ -1534,6 +1537,7 @@ where a layer came from, and nowhere else.
 - Amounts never animate. Motion is for controls, not for money.
 - Year Wrapped is the one exception to restraint: a card's colour opens over the last one and its
   picture builds up piece by piece. Its keyframes are the `poster-*` animations in `styles.css`.
+- The landing page's flow runs down once, in 1.8 seconds, and is still after that (Landing).
 - The animation utilities come from `tw-animate-css`, which shadcn's styles import.
 - App shortcuts go through TanStack Hotkeys; a `useHotkey("Mod+K")` opens the command menu.
 

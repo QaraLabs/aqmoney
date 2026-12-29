@@ -162,6 +162,16 @@
   --animate-poster-unfold: poster-unfold 1100ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-poster-swing: poster-swing 5s ease-in-out infinite alternate;
   --animate-poster-time: poster-time 9s linear forwards;
+  --animate-landing-flow: landing-flow 1800ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  @keyframes landing-flow {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
 
   @keyframes poster-open {
     from {
