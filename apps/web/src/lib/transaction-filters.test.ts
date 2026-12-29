@@ -5,6 +5,7 @@ import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import {
+  filterCounts,
   filtersOf,
   matchesFilters,
   onlyFilter,
@@ -170,5 +171,22 @@ describe("the accounts panel", () => {
     expect(soleAccount({ accounts: [usdCard, freedomCard] }, joined)).toBe(freedomCard);
     expect(soleAccount({ accounts: [usdCard] }, joined)).toBe(usdCard);
     expect(soleAccount({ accounts: [...ids, demoIds.account.card] }, joined)).toBeUndefined();
+  });
+});
+
+describe("filterCounts", () => {
+  it("counts the live transactions each filter opens", () => {
+    const typed = { ...groceries, id: "typed", merchant: null, payee: "MAGNUM" };
+    const all = [...(d.transaction ?? []), typed, { ...typed, id: "gone", deleted: true }];
+    const counts = filterCounts(all, lookups);
+    const opened = (filters: TransactionFilters) =>
+      all.filter((t) => !t.deleted && matches(filters, t)).length;
+    for (const id of lookups.tagsById.keys()) {
+      expect(counts.category(id)).toBe(opened({ categories: [id] }));
+    }
+    for (const { title } of lookups.merchantsById.values()) {
+      expect(counts.payee(title)).toBe(opened({ payees: [title] }));
+    }
+    expect(counts.category(parent)).toBeGreaterThan(counts.category(demoIds.tag.groceries));
   });
 });

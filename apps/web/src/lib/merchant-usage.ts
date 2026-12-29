@@ -10,8 +10,6 @@ import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 // whether it is a place or a person owed, and the website its logo comes from.
 
 export interface MerchantUsage {
-  /** Live transactions linked to it. */
-  readonly count: number;
   /** Paid or was paid: a shop, an employer. */
   readonly place: boolean;
   /** Named on a debt: someone who owes or is owed. */
@@ -73,7 +71,6 @@ export function merchantUsage(
   accountsById: ReadonlyMap<string, Account>,
 ): Map<string, MerchantUsage> {
   interface Draft {
-    count: number;
     place: boolean;
     person: boolean;
     readonly terms: Set<string>;
@@ -100,10 +97,9 @@ export function merchantUsage(
     }
     let draft = drafts.get(t.merchant);
     if (!draft) {
-      draft = { count: 0, place: false, person: false, terms: new Set(), domains: new Map() };
+      draft = { place: false, person: false, terms: new Set(), domains: new Map() };
       drafts.set(t.merchant, draft);
     }
-    draft.count += 1;
     if (transactionKind(t, accountsById) === "debt") {
       draft.person = true;
     } else {
@@ -135,7 +131,6 @@ export function merchantUsage(
       ([a, countA], [b, countB]) => countB - countA || a.localeCompare(b),
     )[0] ?? [websiteDomain(merchant.title)];
     usage.set(merchant.id, {
-      count: draft?.count ?? 0,
       place: draft?.place ?? false,
       person: draft?.person ?? false,
       terms: [...(draft?.terms ?? [])].filter((term) => term !== title),

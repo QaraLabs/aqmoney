@@ -32,13 +32,12 @@ describe("websiteDomain", () => {
 describe("merchantUsage", () => {
   const usage = merchantUsage(merchants, transactions, accountsById);
 
-  it("counts live linked transactions; a typed payee without a record is not counted", () => {
-    const linked = transactions.filter((t) => !t.deleted && t.merchant === M.magnum);
-    expect(linked.length).toBeGreaterThan(0);
-    expect(usage.get(M.magnum)?.count).toBe(linked.length);
-    // soft-deleted rows do not count
-    const deleted = linked.map((t) => ({ ...t, deleted: true }));
-    expect(merchantUsage(merchants, deleted, accountsById).get(M.magnum)?.count).toBe(0);
+  it("reads live rows only", () => {
+    const deleted = transactions.map((t) => ({ ...t, deleted: true }));
+    expect(merchantUsage(merchants, deleted, accountsById).get(M.magnum)).toMatchObject({
+      place: false,
+      terms: [],
+    });
   });
 
   it("tells a place from a person named on a debt", () => {

@@ -43,6 +43,7 @@ import {
 } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { toast } from "#/components/ui/toast.tsx";
+import { useFilterCounts } from "#/hooks/use-filter-counts.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
@@ -102,6 +103,8 @@ function PayeeForm({
   const caps = useShortcutCaps();
   const save = useSaveMerchant();
   const transactions = useTransactions().data;
+  const counts = useFilterCounts(ledger);
+  // what Merge and Delete rewrite: the transactions linked to the record itself
   const count = transactions?.filter((t) => t.merchant === merchant.id).length ?? 0;
 
   const form = useForm({
@@ -164,9 +167,9 @@ function PayeeForm({
                   {error ? (
                     <FieldError>{error}</FieldError>
                   ) : (
-                    transactions && (
+                    counts && (
                       <FieldDescription id="payee-usage">
-                        {m.usage_transactions({ count })}
+                        {m.usage_transactions({ count: counts.payee(merchant.title) })}
                       </FieldDescription>
                     )
                   )}

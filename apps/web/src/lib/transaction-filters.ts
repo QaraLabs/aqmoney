@@ -141,6 +141,53 @@ export function selectAccount<S extends TransactionFilters>(
   };
 }
 
+/** The ids the category filter finds a transaction by: its category and that one's parent. */
+function categoryIdsOf(t: Transaction, lookups: Pick<Lookups, "tagsById">): Array<string> {
+  const category = categoryOf(t, lookups.tagsById);
+  return category ? [category.id, ...(category.parent === null ? [] : [category.parent])] : [];
+}
+
+/** The folded names the payee filter finds a transaction by: its merchant's and the one typed. */
+function payeeNamesOf(t: Transaction, lookups: Pick<Lookups, "merchantsById">): Set<string> {
+  const merchant = t.merchant === null ? undefined : lookups.merchantsById.get(t.merchant);
+  return new Set([merchant?.title, t.payee].flatMap((name) => (name ? [fold(name)] : [])));
+}
+
+export interface FilterCounts {
+  readonly category: (id: string) => number;
+  readonly payee: (name: string) => number;
+}
+
+const add = (counts: Map<string, number>, key: string) =>
+  counts.set(key, (counts.get(key) ?? 0) + 1);
+
+/**
+ * How many live transactions the category filter and the payee filter each find for one value, so
+ * a count that links to Transactions is the number of rows it opens.
+ */
+export function filterCounts(
+  transactions: ReadonlyArray<Transaction>,
+  lookups: Pick<Lookups, "tagsById" | "merchantsById">,
+): FilterCounts {
+  const categories = new Map<string, number>();
+  const payees = new Map<string, number>();
+  for (const t of transactions) {
+    if (t.deleted) {
+      continue;
+    }
+    for (const id of categoryIdsOf(t, lookups)) {
+      add(categories, id);
+    }
+    for (const name of payeeNamesOf(t, lookups)) {
+      add(payees, name);
+    }
+  }
+  return {
+    category: (id) => categories.get(id) ?? 0,
+    payee: (name) => payees.get(fold(name)) ?? 0,
+  };
+}
+
 /** Whether a transaction passes every filter that is on. */
 export function matchesFilters(
   t: Transaction,
@@ -159,12 +206,8 @@ export function matchesFilters(
   if (excludeAccounts?.length && onAny(excludeAccounts)) {
     return false;
   }
-  const inAny = (ids: ReadonlyArray<string>) => {
-    const category = categoryOf(t, lookups.tagsById);
-    return (
-      category !== undefined && (ids.includes(category.id) || ids.includes(category.parent ?? ""))
-    );
-  };
+  const inAny = (ids: ReadonlyArray<string>) =>
+    categoryIdsOf(t, lookups).some((id) => ids.includes(id));
   if (categories?.length && !inAny(categories)) {
     return false;
   }
@@ -172,8 +215,7 @@ export function matchesFilters(
     return false;
   }
   if (payees?.length) {
-    const merchant = t.merchant === null ? undefined : lookups.merchantsById.get(t.merchant);
-    const names = new Set([merchant?.title, t.payee].flatMap((name) => (name ? [fold(name)] : [])));
+    const names = payeeNamesOf(t, lookups);
     if (!payees.some((payee) => names.has(fold(payee)))) {
       return false;
     }

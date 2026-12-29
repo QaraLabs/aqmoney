@@ -1415,14 +1415,18 @@ rarely, so they are not in the sidebar: two sections of Settings, `/settings/cat
 - **Categories.** One card listing active categories as ZenMoney nests them, one level deep: top-level
   categories by name, each with its subcategories by name indented under its icon. A row is the
   category's icon, its name, and a second line with where it is offered (Expenses, Income, or Not
-  offered) and how many transactions use it. Show archived reveals archived categories with
+  offered). Show archived reveals archived categories with
   faded rows marked Archived. New sits at the end of the title row.
 - **Payees.** ZenMoney's payee records only: a payee typed into one transaction without a record
   is not one and is not listed. A search at the end of the title row (`q`, `/` focuses it), then a
   card with the payees by name, case aside, so duplicates sit next to each other; the search
   matches the name and the bank's wording. Each row is the payee's logo, or its
-  initial when it has none, the name and how many transactions use it. The list can run to thousands, so it is
+  initial when it has none, and the name. The list can run to thousands, so it is
   virtualised and scrolls with the page, one row in the tab order and the arrows moving it.
+- **The count** at the end of a row says how many transactions the category or payee has over all
+  time, under an "All time" heading, and opens them in Transactions. It counts what that filter
+  finds, so the two numbers agree: a category with its subcategories, a payee by name. At zero it
+  is plain text.
 - **The editor** is a sheet from the right (`EditorSheet`, the pane's width, the whole screen on a
   phone), open while `open` holds the record's id (or `new`): a link opens it, Back, Esc, × or a
   click outside close it. A category has its name beside its live chip, its parent (top level, or

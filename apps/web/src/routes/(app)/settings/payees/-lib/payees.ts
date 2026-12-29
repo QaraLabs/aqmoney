@@ -7,8 +7,6 @@ import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 
 export interface PayeeEntry {
   readonly merchant: Merchant;
-  /** Live transactions linked to it. */
-  readonly count: number;
   /** The website its logo comes from. */
   readonly domain: string | null;
 }
@@ -31,8 +29,5 @@ export function payeeEntries(
         a.title.localeCompare(b.title, locale, { sensitivity: "base" }) ||
         a.title.localeCompare(b.title, locale),
     )
-    .map((merchant) => {
-      const used = usage.get(merchant.id);
-      return { merchant, count: used?.count ?? 0, domain: used?.domain ?? null };
-    });
+    .map((merchant) => ({ merchant, domain: usage.get(merchant.id)?.domain ?? null }));
 }
