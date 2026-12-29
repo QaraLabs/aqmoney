@@ -140,25 +140,21 @@ const ROLLING = { "1m": 1, "3m": 3, "1y": 12, "3y": 36 } as const;
 /**
  * The dates a period covers, ending with today at the latest.
  *
- * - `1m`, `3m`, `1y`, `3y` roll back from today. Counted in days (`unit: "day"`, Savings) they open
- *   the day after the same date that many months back, so a year to 2 Dec 2026 opens at the
- *   balance of 2 Dec 2025. Counted in months (`unit: "month"`, Net worth) they are that many months,
- *   this one included, each opening on `startDay` (the user's month start, 1 by default).
+ * - `1m`, `3m`, `1y`, `3y` roll back from today: they open the day after the same date that many
+ *   months back, so a year to 2 Dec 2026 opens at the balance of 2 Dec 2025.
  * - `today` and `yesterday` are that one day. `month` is this month to today and `last-month` the
- *   whole month before, each opening on `startDay`.
+ *   whole month before, each opening on `startDay` (the user's month start, 1 by default).
  * - `ytd` opens on 1 January; `last-year` is the whole of last year.
- * - `all` opens on `first`, the first date with data (its month's first day by month), or today.
+ * - `all` opens on `first`, the first date with data, or today.
  * - Picked days are kept to `first`..today: a span reaching past either is cut there, and one
  *   wholly outside shrinks to the nearest day of it.
  */
 export function resolvePeriod(
   period: Period,
-  options: { today: string; first: string | null; unit?: "day" | "month"; startDay?: number },
+  options: { today: string; first: string | null; startDay?: number },
 ): DateRange {
   const { today, first, startDay = 1 } = options;
-  const byMonth = options.unit === "month";
   const tomorrow = shiftDate(today, 1);
-  const monthStart = (date: string) => monthRange(monthOf(date, startDay), startDay).from;
 
   if (!isPreset(period)) {
     const lower = first === null ? null : first < today ? first : today;
@@ -173,24 +169,17 @@ export function resolvePeriod(
     case "yesterday":
       return { from: shiftDate(today, -1), to: today };
     case "month":
-      return { from: monthStart(today), to: tomorrow };
+      return { from: monthRange(monthOf(today, startDay), startDay).from, to: tomorrow };
     case "last-month":
       return monthRange(shiftMonth(monthOf(today, startDay), -1), startDay);
     case "ytd":
       return { from: `${year}-01-01`, to: tomorrow };
     case "last-year":
       return { from: `${Number(year) - 1}-01-01`, to: `${year}-01-01` };
-    case "all": {
-      const start = first !== null && first < today ? first : today;
-      return { from: byMonth ? monthStart(start) : start, to: tomorrow };
-    }
-    default: {
-      const months = ROLLING[period];
-      const from = byMonth
-        ? monthRange(shiftMonth(monthOf(today, startDay), 1 - months), startDay).from
-        : shiftDate(monthsBefore(today, months), 1);
-      return { from, to: tomorrow };
-    }
+    case "all":
+      return { from: first !== null && first < today ? first : today, to: tomorrow };
+    default:
+      return { from: shiftDate(monthsBefore(today, ROLLING[period]), 1), to: tomorrow };
   }
 }
 

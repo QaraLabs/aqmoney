@@ -159,13 +159,14 @@ describe("budget", () => {
   });
 
   it("folds a category to its row unless that hides a limit or an overspent part", () => {
-    const food = (...budgets: Array<ReturnType<typeof limit>>) => {
-      const group = view("expense", budgets).groups.find((g) => g.tag.id === T.food);
+    const shape = (tag: string, budgets: Array<ReturnType<typeof limit>>) => {
+      const group = view("expense", budgets).groups.find((g) => g.tag.id === tag);
       if (!group) {
         throw new Error("missing category");
       }
       return groupShape(group, "expense");
     };
+    const food = (...budgets: Array<ReturnType<typeof limit>>) => shape(T.food, budgets);
     // no limit, or one on the category itself: its row says it all, and the limit is typed there
     expect(food()).toMatchObject({ typed: true, measured: false, open: false });
     expect(food(limit(T.food, 1))).toMatchObject({ typed: true, measured: true, open: false });
@@ -175,6 +176,11 @@ describe("budget", () => {
       measured: false,
       open: true,
     });
+    // and the category's own limit is then typed on its own line, with nothing recorded there too
+    const own = shape(T.transport, [limit(T.taxi, 1000)]).lines.find(
+      (line) => line.tag.id === T.transport,
+    );
+    expect(own).toMatchObject({ actual: { units: 0 }, plan: { units: 0 } });
     // the whole keeps to its limit while a part of it does not
     expect(food(limit(T.food, 900_000), limit(T.groceries, 1))).toMatchObject({
       measured: true,

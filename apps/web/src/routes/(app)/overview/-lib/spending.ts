@@ -207,7 +207,11 @@ export function plannedByDay(
   });
 }
 
-/** A typed expense budget covers already recorded and known upcoming expenses in its category. */
+/**
+ * What typed expense budgets still hold: one covers the recorded and known upcoming expenses in its
+ * category, and on a category with subcategories it covers theirs too, together with their own
+ * budgets, as its row in Budget counts it.
+ */
 function remainingBudget(
   budgets: ReadonlyArray<Budget>,
   operations: ReadonlyArray<Transaction | ReminderMarker>,
@@ -221,6 +225,12 @@ function remainingBudget(
     return zero;
   }
 
+  const limited = new Set(entered.map((b) => b.tag));
+  /** The category whose budget covers this one: its parent's, when that has one. */
+  const coveredBy = (tag: string | null) => {
+    const parent = tag === null ? null : (ctx.tagsById.get(tag)?.parent ?? null);
+    return parent !== null && limited.has(parent) ? parent : tag;
+  };
   const byCategory = new Map<string | null, Money>();
   for (const operation of operations) {
     if (operation.date < range.from || operation.date >= range.to) {
@@ -230,7 +240,7 @@ function remainingBudget(
     if (flow?.side !== "expense") {
       continue;
     }
-    const category = categoryOf(operation, ctx.tagsById)?.id ?? null;
+    const category = coveredBy(categoryOf(operation, ctx.tagsById)?.id ?? null);
     const amount = convertAt(flow.amount, operation.date, ctx.rates).money;
     byCategory.set(category, sumMoney(base, [byCategory.get(category) ?? zero, amount]));
   }
@@ -240,12 +250,17 @@ function remainingBudget(
     const difference = subtractMoney(budget, covered);
     return difference.units > 0 ? difference : zero;
   };
+  const limits = new Map<string | null, Money>();
+  for (const b of entered) {
+    if (b.tag !== GLOBAL_BUDGET_TAG) {
+      const category = coveredBy(b.tag);
+      limits.set(category, sumMoney(base, [limits.get(category) ?? zero, limit(b)]));
+    }
+  }
   const categoryLeft = sumMoney(
     base,
-    entered.flatMap((b) =>
-      b.tag !== GLOBAL_BUDGET_TAG
-        ? [positiveDifference(limit(b), byCategory.get(b.tag) ?? zero)]
-        : [],
+    [...limits].map(([category, held]) =>
+      positiveDifference(held, byCategory.get(category) ?? zero),
     ),
   );
   const global = entered.find((b) => b.tag === GLOBAL_BUDGET_TAG);

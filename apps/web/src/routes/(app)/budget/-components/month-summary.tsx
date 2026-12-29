@@ -76,7 +76,8 @@ interface TrajectoryProps {
 function useTrajectory({ ledger, base, month }: TrajectoryProps) {
   const today = useToday();
   const startDay = ledger.user.monthStartDay;
-  const isCurrent = month === useCurrentMonth(startDay);
+  const now = useCurrentMonth(startDay);
+  const isCurrent = month === now;
   const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today);
   const budgets = useBudgets(month, month).data;
   const markers = useReminderMarkers().data;
@@ -199,7 +200,7 @@ function useTrajectory({ ledger, base, month }: TrajectoryProps) {
       last: shiftDate(range.to, -1),
     };
   }, [transactions, markers, budgets, month, startDay, today, ctx, isCurrent, withRepayments]);
-  return { series, end, isCurrent, withRepayments };
+  return { series, end, isCurrent, isPast: month < now, withRepayments };
 }
 
 export function MonthSummary(props: TrajectoryProps) {
@@ -208,7 +209,7 @@ export function MonthSummary(props: TrajectoryProps) {
   const format = useSelector(currencyFormat.atom);
   // the projected balance hides with the cards and accounts it starts from
   const hidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("accounts"));
-  const { series, end, isCurrent, withRepayments } = useTrajectory(props);
+  const { series, end, isCurrent, isPast, withRepayments } = useTrajectory(props);
   const expenseLabel = withRepayments ? m.overview_expenses_with_credit() : m.overview_expenses();
 
   const currency = ledger.currencyOf(ledger.currency);
@@ -341,7 +342,7 @@ export function MonthSummary(props: TrajectoryProps) {
   const { income, spent, planned, safe, perDay } = series.figures;
   const until = formatShortDate(series.last, locale);
   // a month that is over has nothing left to spend: what it kept
-  const headline = isCurrent ? safe : subtractMoney(income, spent);
+  const headline = isPast ? subtractMoney(income, spent) : safe;
   const lines = [
     { label: m.overview_income(), value: income, color: money.income },
     { label: m.plan_budget_spent(), value: spent, color: money.ink },
@@ -358,7 +359,7 @@ export function MonthSummary(props: TrajectoryProps) {
           <div className="flex flex-col gap-5 @3xl:order-last">
             <div className="flex flex-col gap-1">
               <p className="text-muted-foreground">
-                {!isCurrent
+                {isPast
                   ? m.analytics_kept()
                   : safe.units < 0
                     ? m.plan_safe_short({ date: until })

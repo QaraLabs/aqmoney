@@ -1132,7 +1132,7 @@ or bubbles, with a strip of the periods around it, the change against what it is
 (Compare with), what grew and fell, and the largest
 transactions. Its URL is `/analytics`, so old links keep working.
 
-The page header holds what changes the whole page: Expenses | Income (`\` flips it, named in
+The page header holds what changes the whole page: Expenses | Income (`T` flips it, named in
 the other side's tooltip) after the title and Filter, as it says what the page is about, and the title
 is the period itself, as on Overview; on a phone the switch takes the row under the title,
 full width. For expenses, Filter includes "Optional only". The choice narrows the whole
@@ -1353,7 +1353,7 @@ folded.
   running now Safe to spend first, the month's income, planned income included, less what was spent and what
   plans and limits still hold, until the month's last day, and that over the days left; then what it is made
   of, and the projected balance. When nothing is left it reads Short, in the negative colour, with no daily
-  figure. A past month leads with what was kept. A filter hides the section.
+  figure. A month ahead reads the same way, all of it planned. A past month leads with what was kept. A filter hides the section.
 - **Expenses and Income.** A table each, both in view, with what is left of all the limits at the end
   of the title's row. A category is one 44px line: chip and name, bar, Spent, Left, Limit (Received, To
   go, Planned in income), the figures lined up whatever a row is indented by. Its name opens the

@@ -74,7 +74,7 @@ export function useNetWorthBlocks({
   const loansHidden = useSelector(hiddenGroups.atom, (groups) => groups.includes("loans"));
   const transactions = useTransactions().data;
   const first = useMemo(() => firstDatedDay(transactions ?? []), [transactions]);
-  const { from, to } = resolvePeriod(period, { today, first, unit: "month", startDay });
+  const { from, to } = resolvePeriod(period, { today, first });
   // the period's last day, today at the latest: the last month's balance is read on it
   const end = shiftDate(to, -1);
   const months = useMemo(
@@ -144,16 +144,16 @@ export function useNetWorthBlocks({
                 value={lastWorth.total}
                 rates={lastWorth.rates}
                 currency={currency}
-                tone={lastWorth.total.units < 0 ? "negative" : "plain"}
+                tone={lastWorth.total.units < 0 && !hidden ? "negative" : "plain"}
                 size="headline"
                 hidden={hidden}
               />
               {change && (
-                <DeltaPill tone={change.units < 0 ? "negative" : "income"}>
+                <DeltaPill tone={hidden ? "neutral" : change.units < 0 ? "negative" : "income"}>
                   <Amount
                     value={change}
                     currency={currency}
-                    tone={change.units < 0 ? "negative" : "income"}
+                    tone={hidden ? "plain" : change.units < 0 ? "negative" : "income"}
                     size="label"
                     signed
                     hidden={hidden}

@@ -238,10 +238,9 @@ export function groupShape(group: BudgetGroup, kind: BreakdownKind) {
   return {
     typed,
     measured,
-    // the category's own part, once it has something to say its row does not
+    // the category's own part, once it has a figure of its own or its plan is typed there
     lines: group.lines.filter(
-      (line) =>
-        line.tag.id !== group.tag.id || line.actual.units !== 0 || (!typed && line.plan.units > 0),
+      (line) => line.tag.id !== group.tag.id || line.actual.units !== 0 || !typed,
     ),
     // plans on a part of it, or a subcategory over a limit the category as a whole keeps to
     open: group.plan.units > 0 && !typed && (!measured || (!over(group) && children.some(over))),

@@ -26,6 +26,7 @@ const ctx: AnalyticsContext = {
     today: "2027-01-01",
   }),
 };
+const kzt = (amount: number) => money(amount, ctx.rates.base);
 const OCT = monthSchema.parse("2026-10");
 const NOV = monthSchema.parse("2026-11");
 const DEC = monthSchema.parse("2026-12");
@@ -181,6 +182,32 @@ describe("planned by day", () => {
     expect(forecast[0]?.budget).toEqual(zero);
     expect(forecast[1]?.budget.units).toBeGreaterThan(0);
     expect(forecast.at(-1)?.total).toEqual(limit);
+  });
+
+  it("counts a subcategory's expenses towards the budget of its category", () => {
+    const { food, groceries } = demoIds.tag;
+    const spent = transactions.find((t) => t.outcome > 0 && t.tag?.[0] === groceries);
+    if (!spent) {
+      throw new Error("missing groceries");
+    }
+    const row = { ...spent, date: "2026-12-05", outcome: 90_000 };
+    const left = (...limits: Array<[string, number]>) =>
+      plannedByDay(
+        [],
+        DEC,
+        ctx,
+        "2026-12-10",
+        kzt(0),
+        [row],
+        limits.map(([tag, limit]) =>
+          buildBudget({ month: DEC, tag, outcome: kzt(limit) }, { user: 1 }),
+        ),
+      ).at(-1)?.total;
+    expect(left([food, 100_000])).toEqual(kzt(10_000));
+    // the category's row plans both, and what is spent in either counts against them together
+    expect(left([food, 100_000], [groceries, 50_000])).toEqual(kzt(60_000));
+    // with no budget on the category, a subcategory's stands alone
+    expect(left([groceries, 50_000], [demoIds.tag.cafe, 20_000])).toEqual(kzt(20_000));
   });
 
   it("counts days from the user's month start day", () => {
