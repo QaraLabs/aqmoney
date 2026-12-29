@@ -133,7 +133,7 @@ export function CoverCard({ year }: { year: number }) {
     <PosterCard
       say={m.wrapped_say_cover({ year: String(year) })}
       accent={String(year)}
-      backdrop={<CoverArt />}
+      art={<CoverArt />}
     />
   );
 }
