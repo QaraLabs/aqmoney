@@ -11,9 +11,9 @@ check. Releasing pushes to `main` and production: do it only when asked to.
 
 ## 1. Pictures, before the release
 
-The landing page's screens (`apps/web/public/landing/<en|ru>/<name>[-phone]-<dark|light>.webp`), the
-README (it shows the landing page's Overview) and `design/screens/*.png` all come from one script, on the demo's
-synthetic data. Never replace one by hand or with a shot of a real account.
+The README's Overview (`apps/web/public/landing/en/overview-<dark|light>.webp`) and
+`design/screens/*.png` come from one script, on the demo's synthetic data. The landing page has no
+screenshots: it draws its pictures itself. Never replace one by hand or with a shot of a real account.
 
 ```bash
 vp run @aqmoney/web#build
@@ -22,9 +22,9 @@ vp run screenshots          # under a minute; writes every picture
 
 - Without Playwright's own browser, point `CHROME` at another Chromium. With a preview already
   running, pass its address as `BASE_URL`.
-- **Look at the pictures**, all names in `en` dark, then one light and one `ru` of each. The script
-  finds the landing page's cards, and `savings` for `design/screens`, by their order on the screen, and
-  takes a fixed height of each, so after a layout change it can show the wrong card, or cut a row, and still succeed. Check that each shows what its name says, that nothing is cut in half, and that no
+- **Look at the pictures.** The script finds `savings` for `design/screens` by its order on the
+  screen, so after a layout change it can show the wrong card and still succeed. Check that each
+  shows what its name says, that nothing is cut in half, and that no
   demo banner or loading shape is in it.
 - **Read the words around them.** The landing page's text (`landing_*` messages, in all three
   languages) and the README's Features must be true of the app as it is now, and name nothing that is

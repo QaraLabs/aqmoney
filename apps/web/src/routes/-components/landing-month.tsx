@@ -1,56 +1,29 @@
 import { cn } from "cn";
-import { IoBagHandle, IoBus, IoFastFood, IoFilm, IoHome, IoMedkit } from "react-icons/io5";
-import type { IconType } from "react-icons";
 
 import { IconChip } from "#/components/icon-chip.tsx";
 import { formatPercent } from "#/lib/format-percent.ts";
-import { formatMoney, money, ratio, sumMoney } from "#/lib/money.ts";
+import { money, ratio, sumMoney } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
 import { m } from "#/shared/i18n/messages.js";
 import { getLocale } from "#/shared/i18n/runtime.js";
+
+import {
+  FOOD,
+  HEALTH,
+  HOME,
+  KZT,
+  LEISURE,
+  SHOPPING,
+  tenge,
+  TRANSPORT,
+} from "../-lib/landing-demo.ts";
+import type { Category } from "../-lib/landing-demo.ts";
 
 // What the app does, done by the scroll (DESIGN.md, Landing): a month of transactions lies about the
 // sentence, then each goes to its category, and what is left is Overview's Spending, its ring and its
 // list. The rows, discs and amounts are the app's own; the shops and sums are the demo's, invented,
 // and the totals are theirs added up. The motion is the `landing-*` rules in styles.css. Without it (a
 // browser without scroll timelines, less motion asked for, a low window) the page has the end of it.
-
-const KZT = 10_543;
-const CURRENCY = { shortTitle: "KZT" };
-const tenge = (value: Money) => formatMoney(value, CURRENCY, getLocale());
-
-interface Category {
-  readonly name: () => string;
-  readonly icon: IconType;
-  readonly color: string;
-}
-
-const HOME: Category = { name: m.landing_category_home, icon: IoHome, color: "var(--category-8)" };
-const SHOPPING: Category = {
-  name: m.landing_category_shopping,
-  icon: IoBagHandle,
-  color: "var(--category-2)",
-};
-const FOOD: Category = {
-  name: m.landing_category_food,
-  icon: IoFastFood,
-  color: "var(--category-3)",
-};
-const TRANSPORT: Category = {
-  name: m.landing_category_transport,
-  icon: IoBus,
-  color: "var(--category-5)",
-};
-const HEALTH: Category = {
-  name: m.landing_category_health,
-  icon: IoMedkit,
-  color: "var(--category-7)",
-};
-const LEISURE: Category = {
-  name: m.landing_category_leisure,
-  icon: IoFilm,
-  color: "var(--category-6)",
-};
 
 type Place = readonly [x: number, y: number];
 

@@ -6,7 +6,7 @@ your browser with no analytics — connect ZenMoney, use an AqMoney server, or t
 [Web app](https://aqmoney.app) · [Server](docs/operations/server.md) ·
 [Self-hosting](docs/operations/deployment.md) · [Docs](docs/README.md)
 
-<!-- The landing page's own screenshot (apps/web/public/landing), so the two never drift apart. -->
+<!-- Taken from the demo by scripts/capture-screenshots.ts. -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/landing/en/overview-dark.webp">
   <img alt="AqMoney month overview with demo data" src="apps/web/public/landing/en/overview-light.webp">
