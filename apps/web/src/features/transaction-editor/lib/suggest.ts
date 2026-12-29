@@ -241,7 +241,10 @@ function likeness(amount: Money, t: Transaction, ledger: Ledger): number {
   return Math.exp(-(distance * distance) / 2);
 }
 
-/** The accounts this reader's expenses in `history` were paid from, the one with the most of them first. */
+/**
+ * The accounts this reader's expenses in `history` were paid from, the one with the most of them
+ * first. In a shared account, what the others entered does not count.
+ */
 export function usualAccounts(
   history: ReadonlyArray<Transaction>,
   ledger: Ledger,
@@ -250,7 +253,7 @@ export function usualAccounts(
   const times = new Map<string, number>();
   for (const t of history) {
     const account = t.outcomeAccount;
-    if (!account || t.deleted || t.date > today) {
+    if (!account || t.deleted || t.date > today || t.user !== ledger.user.id) {
       continue;
     }
     if (movementOf(t, ledger.accountsById) === "expense") {

@@ -170,6 +170,7 @@ function Sidebar({
             variant="quiet"
             size="icon"
             render={<Link to="/settings" search={{ accounts }} />}
+            role="link"
             nativeButton={false}
           >
             <IoSettings />
@@ -202,7 +203,7 @@ function SideItem({
   if (folded) {
     return (
       <RailItem label={label} shortcut={shortcut} side="right" active={active}>
-        <Button variant="quiet" size="sidebar" render={render} nativeButton={false}>
+        <Button variant="quiet" size="sidebar" render={render} role="link" nativeButton={false}>
           <Icon />
         </Button>
       </RailItem>
@@ -269,6 +270,7 @@ function IconRail({ panelOpen, onTogglePanel, onNewTransaction }: RailProps) {
               variant="quiet"
               size="icon-lg"
               render={<Link {...screen.link} />}
+              role="link"
               nativeButton={false}
             >
               <screen.icon />
@@ -294,6 +296,7 @@ function IconRail({ panelOpen, onTogglePanel, onNewTransaction }: RailProps) {
           variant="quiet"
           size="icon-lg"
           render={<Link to="/settings" search={{ accounts }} />}
+          role="link"
           nativeButton={false}
         >
           <IoSettings />
@@ -328,6 +331,7 @@ function PhoneBar({ panelOpen, onTogglePanel }: RailProps) {
             active={screen.active}
             aria-current={screen.active ? "page" : undefined}
             render={<Link {...screen.link} />}
+            role="link"
             nativeButton={false}
           />
         ),

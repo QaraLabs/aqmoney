@@ -283,6 +283,11 @@ describe("usualAccounts", () => {
       { ...row(T.coffee, 100, "2026-11-12"), deleted: true },
     ];
     expect(usualAccounts(rows, ledger, "2026-11-18")).toEqual([cash, card.id]);
+    // the same rows entered by another member of a shared account say nothing of this reader
+    const others = rows.map((t) => ({ ...t, user: ledger.user.id + 1 }));
+    expect(
+      usualAccounts([...others, row(T.coffee, 100, "2026-11-12")], ledger, "2026-11-18"),
+    ).toEqual([card.id]);
   });
 });
 
