@@ -39,22 +39,13 @@ function hasCommand(cmd: string): boolean {
 
 const useCwebp = hasCommand("cwebp");
 
-function toWebp(pngPath: string, webpPath: string, width?: number, height?: number) {
+function toWebp(pngPath: string, webpPath: string) {
   if (useCwebp) {
-    const args = ["-quiet", "-q", "90"];
-    if (width && height) {
-      args.push("-resize", String(width), String(height));
-    }
-    args.push(pngPath, "-o", webpPath);
-    execFileSync("cwebp", args);
+    execFileSync("cwebp", ["-quiet", "-q", "90", pngPath, "-o", webpPath]);
     return;
   }
-  const args = ["-y", "-loglevel", "error", "-i", pngPath];
-  if (width && height) {
-    args.push("-vf", `scale=${width}:${height}:flags=lanczos`);
-  }
-  args.push("-c:v", "libwebp", "-quality", "90", webpPath);
-  execFileSync("ffmpeg", args);
+  const args = ["-y", "-loglevel", "error", "-i", pngPath, "-c:v", "libwebp", "-quality", "90"];
+  execFileSync("ffmpeg", [...args, webpPath]);
 }
 
 async function startPreviewServer(): Promise<{ url: string; stop: () => void }> {
@@ -114,12 +105,50 @@ async function settle(page: Page, extraMs = 450) {
   await page.waitForTimeout(extraMs);
 }
 
-// The landing page's window shows the Overview at its real size, on a phone in the phone's layout. The
-// sizes are the ones in apps/web/src/routes/-components/landing-shot.tsx.
-const WINDOWS = [
-  { suffix: "", viewport: { width: 1136, height: 720 }, output: [1704, 1080] },
-  { suffix: "-phone", viewport: { width: 390, height: 600 }, output: [780, 1200] },
-] as const;
+// The landing page shows the whole Overview and one card from each of three screens, with nothing
+// behind it, on a laptop and in the phone's own layout. The sizes, at twice the ones here, are `SIZES` in
+// apps/web/src/routes/-components/landing-shot.tsx.
+interface Shot {
+  readonly name: string;
+  readonly route: (month: string) => string;
+  /** The card's place among the page's, top to bottom, and how much of it to take. */
+  readonly card?: { readonly index: number; readonly laptop: number; readonly phone: number };
+  readonly laptop: { readonly width: number; readonly height: number };
+}
+
+const PHONE = { width: 390, height: 720 };
+const TALL = 1400;
+const SHOTS: ReadonlyArray<Shot> = [
+  {
+    name: "overview",
+    route: (month) => `/overview?month=${month}&compare=typical`,
+    laptop: { width: 1440, height: 900 },
+  },
+  {
+    name: "budget",
+    route: () => "/budget",
+    card: { index: 1, laptop: 570, phone: 570 },
+    laptop: { width: 1040, height: TALL },
+  },
+  {
+    name: "schedule",
+    route: () => "/schedule",
+    card: { index: 0, laptop: 424, phone: 424 },
+    laptop: { width: 1040, height: TALL },
+  },
+  {
+    name: "networth",
+    route: () => "/net-worth",
+    card: { index: 0, laptop: 400, phone: 392 },
+    laptop: { width: 1496, height: TALL },
+  },
+];
+
+const CARD_ALONE_CSS = `
+  html, body, :has([data-slot="page"]), [data-slot="page"], [data-slot="card"] {
+    background: transparent !important;
+  }
+`;
 
 async function openContext(
   browser: Awaited<ReturnType<typeof chromium.launch>>,
@@ -195,15 +224,33 @@ async function captureLanding(
 ) {
   const outDir = path.join(LANDING_DIR, locale);
   await mkdir(outDir, { recursive: true });
-  for (const { suffix, viewport, output } of WINDOWS) {
-    const { context, page } = await openContext(browser, baseUrl, { locale, theme, viewport });
-    try {
-      await openDemo(page, baseUrl, `/overview?month=${month}&compare=typical`);
-      const png = path.join(tmpDir, `${locale}-${theme}${suffix}.png`);
-      await page.screenshot({ path: png });
-      toWebp(png, path.join(outDir, `overview${suffix}-${theme}.webp`), ...output);
-    } finally {
-      await context.close();
+  for (const { name, route, card, laptop } of SHOTS) {
+    for (const device of ["laptop", "phone"] as const) {
+      const phone = card ? { ...PHONE, height: TALL } : PHONE;
+      const viewport = device === "laptop" ? laptop : phone;
+      const { context, page } = await openContext(browser, baseUrl, { locale, theme, viewport });
+      try {
+        await openDemo(page, baseUrl, route(month));
+        const file = `${name}${device === "phone" ? "-phone" : ""}-${theme}`;
+        const png = path.join(tmpDir, `${locale}-${file}.png`);
+        if (card) {
+          await page.addStyleTag({ content: CARD_ALONE_CSS });
+          const box = await page
+            .locator('[data-slot="page"] [data-slot="card"]')
+            .nth(card.index)
+            .boundingBox();
+          if (!box) {
+            throw new Error(`No card ${card.index} on ${name}`);
+          }
+          const clip = { ...box, height: card[device] };
+          await page.screenshot({ path: png, omitBackground: true, clip });
+        } else {
+          await page.screenshot({ path: png });
+        }
+        toWebp(png, path.join(outDir, `${file}.webp`));
+      } finally {
+        await context.close();
+      }
     }
   }
 }

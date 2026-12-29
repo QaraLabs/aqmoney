@@ -2,4 +2,4 @@
 "@aqmoney/web": minor
 ---
 
-The landing page has been redesigned to be calmer. It now has the cash flow behind the headline and drawings of the budget, schedule, and net worth.
+The landing page is new and calmer. Payments sort themselves into categories as you scroll, and the page now shows the app's real screens.

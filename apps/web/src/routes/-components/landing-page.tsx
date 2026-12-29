@@ -11,7 +11,7 @@ import { useAppNameToggle } from "#/hooks/use-app-name-toggle.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { LandingFlow } from "./landing-flow.tsx";
-import { JarsPicture, LayersPicture, MonthPicture } from "./landing-pictures.tsx";
+import { LandingMonth } from "./landing-month.tsx";
 import { LandingShot } from "./landing-shot.tsx";
 
 const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
@@ -58,53 +58,60 @@ export function LandingPage() {
         </Column>
       </header>
 
-      {/* isolated, so the flow stays between the page and its words */}
-      <main className="relative isolate">
-        <LandingFlow className="absolute inset-x-0 top-0 -z-1 h-150 w-full sm:h-162" />
-        <Column className="flex flex-col items-center gap-6 pt-16 text-center sm:pt-28">
-          <h1 className="max-w-[17ch] text-[clamp(34px,3.2vw+16px,60px)] leading-[1.06] font-medium tracking-[-0.04em] text-balance">
-            {m.landing_title()}
-          </h1>
-          <p className={prose}>{m.landing_lead()}</p>
-          <Actions />
-        </Column>
+      <main>
+        {/* isolated, so the flow stays between the page and its words */}
+        <div className="relative isolate flex min-h-[calc(100svh-(--spacing(18)))] items-center">
+          <LandingFlow className="absolute inset-0 -z-1 size-full" />
+          <Column className="flex flex-col items-center gap-6 pb-18 text-center">
+            <h1 className="max-w-[17ch] text-[clamp(38px,4vw+18px,76px)] leading-[1.04] font-medium tracking-[-0.045em] text-balance">
+              {m.landing_title()}
+            </h1>
+            <p className={prose}>{m.landing_lead()}</p>
+            <Actions />
+          </Column>
+        </div>
 
-        <Column className="pt-40 sm:pt-45">
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-background">
-            <LandingShot alt={m.landing_shot_alt({ name })} />
-          </div>
-        </Column>
+        <LandingMonth />
 
-        <div className="flex flex-col gap-32 pt-32 sm:gap-56 sm:pt-56">
-          {/* the words stand over the low jars */}
-          <Column className="relative">
-            <Words
-              title={m.landing_budget_title()}
-              text={m.landing_budget_text()}
-              className="lg:absolute lg:top-0 lg:left-8 lg:max-w-[46%]"
-            />
-            <JarsPicture className="h-80 max-lg:mt-12 sm:h-140" />
+        <div className="flex flex-col gap-32 pt-24 sm:gap-60 sm:pt-40">
+          <Column className="grid items-center gap-12 lg:grid-cols-[5fr_8fr] lg:gap-20">
+            <Words title={m.landing_budget_title()} text={m.landing_budget_text()} />
+            <div>
+              <LandingShot name="budget" alt="" />
+            </div>
           </Column>
 
-          <Column className="grid items-end gap-12 lg:grid-cols-[7fr_5fr] lg:gap-20">
-            <MonthPicture className="max-lg:order-last" />
+          <Column className="grid items-center gap-12 lg:grid-cols-[8fr_5fr] lg:gap-20">
+            <div className="max-lg:order-last">
+              <LandingShot name="schedule" alt="" />
+            </div>
             <Words title={m.landing_schedule_title()} text={m.landing_schedule_text()} />
           </Column>
 
-          {/* the words stand in the room over the first months */}
-          <div className="relative">
-            <Column className="lg:absolute lg:inset-x-0 lg:top-0">
-              <Words
-                title={m.landing_networth_title()}
-                text={m.landing_networth_text()}
-                className="lg:max-w-[46%]"
-              />
+          <Column className="flex flex-col gap-12 sm:gap-20">
+            <Words
+              title={m.landing_networth_title()}
+              text={m.landing_networth_text()}
+              className="sm:items-center sm:text-center"
+            />
+            <div>
+              <LandingShot name="networth" alt="" />
+            </div>
+          </Column>
+
+          {/* the page turns into the app */}
+          <div className="flex flex-col items-center gap-12 sm:gap-20">
+            <Column className="flex justify-center text-center">
+              <Heading>{m.landing_app_title()}</Heading>
             </Column>
-            <LayersPicture className="h-72 max-lg:mt-12 sm:h-140" />
+            <div data-slot="landing-app" className="w-full">
+              <div className="overflow-clip border-y border-border">
+                <LandingShot name="overview" alt={m.landing_shot_alt({ name })} />
+              </div>
+            </div>
           </div>
 
           <Column className="flex flex-col items-center gap-8 text-center">
-            <Logo inverted={enabled} className="h-14" aria-hidden />
             <Words
               title={m.landing_data_title()}
               text={m.landing_data_text()}
@@ -115,18 +122,21 @@ export function LandingPage() {
         </div>
       </main>
 
+      {/* one quiet line, the name on the left as in the header */}
       <footer className="pt-28 sm:pt-44">
-        <Column className="flex flex-col items-center gap-1 pb-10 text-center">
+        <Column className="flex items-center justify-between gap-6 pb-8">
           <button
             type="button"
-            className="-my-2 flex touch-manipulation items-center gap-1.5 py-2 type-label select-none"
+            className="-my-2 flex touch-manipulation items-center gap-2 py-2 type-label select-none"
             aria-pressed={enabled}
             onClick={tap}
           >
-            {enabled && <Logo inverted className="h-4" aria-hidden />}
+            <Logo inverted={enabled} className="h-4" aria-hidden />
             {name}
           </button>
-          <p className="type-label font-normal text-muted-foreground">{m.landing_footer_note()}</p>
+          <p className="text-right type-label font-normal text-balance text-muted-foreground">
+            {m.landing_footer_note()}
+          </p>
         </Column>
       </footer>
     </div>
@@ -158,10 +168,16 @@ function Actions() {
 function Words({ title, text, className }: { title: string; text: string; className?: string }) {
   return (
     <div className={cn("flex flex-col gap-5", className)}>
-      <h2 className="max-w-[22ch] text-[clamp(30px,2.2vw+18px,48px)] leading-[1.08] font-medium tracking-[-0.035em] text-balance">
-        {title}
-      </h2>
+      <Heading>{title}</Heading>
       <p className={prose}>{text}</p>
     </div>
+  );
+}
+
+function Heading({ children }: { children: string }) {
+  return (
+    <h2 className="max-w-[20ch] text-[clamp(30px,2.2vw+18px,48px)] leading-[1.08] font-medium tracking-[-0.035em] text-balance">
+      {children}
+    </h2>
   );
 }
