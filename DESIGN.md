@@ -1186,21 +1186,23 @@ Breakdown's and Net worth's. "2026 Wrapped" is in the command menu, and in More 
 from 21 December through 14 January in the reader's local calendar. It opens the year that just
 ended in January. The address works year-round.
 
-- **The cards**, in order: the cover with the year; what was kept (or overspent) with what was earned and spent; the biggest
+- **The cards**, in order: the cover with the year; what was kept (or overspent) with what was earned and spent; how many months
+  kept something; the biggest
   category and its share; the favourite place, which is the one gone to most and not the one paid
   most, or rent would win every year; the largest purchase; the month spent most in and the quietest;
   the weekday with the most purchases and the longest run of days without one; how net worth and
   savings moved; then all the main figures together. A card with nothing to say is left out: fewer
-  than three visits make no favourite, fewer than twenty purchases no habit, and months are ranked
-  only when three whole ones have spending.
+  than three visits make no favourite, fewer than twenty purchases no habit, and months are counted or
+  ranked only when three whole ones have income or spending.
 - **A card** is one screen in one flat colour of its own, the same in both themes, from the short list in
   `wrapped/-lib/posters.ts`: a ground, an ink and an accent, with the app's roles set from them, so
   its buttons need no styles of their own. At the top left is one sentence in `poster`, with what it is
   about (a name, a share, a whole-unit amount) in the accent; under it at most three exact facts in
-  the ink at 72%. Everything below is the picture. No surfaces, borders or labels beyond those.
+  the ink at 72%, and a legend when the picture's colours need one. Everything below is the picture. No surfaces, borders or labels beyond those.
 - **The pictures** are drawn from the card's own data, as things rather than charts: the mark opening
   under the cover's sentence, whole, a smaller petal in each; piles of banknotes for earned, spent and kept, as tall as each is large (overspent,
-  the two piles on dark red); the year's spending as one block cut by category in their colours; a
+  the two piles on dark red); the year as a flower, a petal a month as long as what it earned with what it
+  spent inside, red where that was more; the year's spending as one block cut by category in their colours; a
   petal for every visit, four of them making the mark; the largest purchase on a swinging price tag,
   the ordinary ones it is worth beside it; a pile of coins for each month, the busiest in gold and the
   quietest in outline, with what one coin stands for among the facts; every day of the year as a tower

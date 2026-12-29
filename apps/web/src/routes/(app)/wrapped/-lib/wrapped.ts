@@ -27,6 +27,14 @@ const CATEGORIES_DRAWN = 9;
 /** Fewer whole months than this have no busiest and quietest one. */
 const RANKED_MONTHS = 3;
 
+export interface BloomMonth {
+  readonly month: Month;
+  readonly income: Money;
+  readonly expense: Money;
+}
+
+const keptIn = (month: BloomMonth) => month.income.units - month.expense.units;
+
 export type WrappedCard =
   | {
       readonly kind: "total";
@@ -36,6 +44,16 @@ export type WrappedCard =
       /** Against the year before; null when it had nothing. */
       readonly incomeChange: number | null;
       readonly expenseChange: number | null;
+    }
+  | {
+      readonly kind: "bloom";
+      /** The year's twelve, those yet to come empty. */
+      readonly all: ReadonlyArray<BloomMonth>;
+      /** Whole months, and those of them that earned more than they spent. */
+      readonly whole: number;
+      readonly kept: number;
+      /** The month most was kept in. */
+      readonly best: BloomMonth;
     }
   | {
       readonly kind: "category";
@@ -160,6 +178,7 @@ export function yearWrapped({
       incomeChange: change(income.total, income.previous),
       expenseChange: change(expense.total, expense.previous),
     },
+    bloomCard(),
     categoryCard(expense.groups, expense.previous),
     payeeCard(),
     purchaseCard(),
@@ -223,6 +242,27 @@ export function yearWrapped({
       payee: (t.merchant && ctx.merchantsById.get(t.merchant)?.title) || t.payee,
       tag: categoryOf(t, ctx.tagsById) ?? null,
     };
+  }
+
+  function bloomCard(): WrappedCard | null {
+    const [earned, spent] = (["income", "expense"] as const).map((side) =>
+      monthStrip(transactions, shiftMonth(start, 11), side, ctx),
+    );
+    const all = (earned ?? []).flatMap(({ month, total }, i) => {
+      const cost = spent?.[i]?.total;
+      return cost ? [{ month, income: total, expense: cost }] : [];
+    });
+    // whole months only, as for the busiest one
+    const lastMonth = monthOf(last, startDay);
+    const months = all.filter(
+      ({ month, income: of }) =>
+        of.units > 0 && (!partial || month < lastMonth) && first !== undefined && month > first,
+    );
+    const kept = months.filter((month) => keptIn(month) > 0);
+    const best = [...kept].sort((a, b) => keptIn(b) - keptIn(a))[0];
+    return months.length < RANKED_MONTHS || !best
+      ? null
+      : { kind: "bloom", all, whole: months.length, kept: kept.length, best };
   }
 
   function monthsCard(): WrappedCard | null {

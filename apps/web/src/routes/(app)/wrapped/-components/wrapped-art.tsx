@@ -10,7 +10,7 @@ import { ratio } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
 
 import { mondayFirst } from "../-lib/wrapped.ts";
-import type { CardOf } from "../-lib/wrapped.ts";
+import type { BloomMonth, CardOf } from "../-lib/wrapped.ts";
 
 // The pictures of Year Wrapped (DESIGN.md, Year Wrapped). Each draws its card's own finding across
 // the screen under the words: money in banknotes and coins, visits in the logo's petals, the days as
@@ -223,6 +223,81 @@ export function CategoriesArt({
         />
       )}
     </div>
+  );
+}
+
+export const BLOOM = { reach: 150, heart: 9, label: 17, spent: "#80498f", over: "#ff6b57" };
+
+/** The logo's petal drawn to any length: from its point at the middle up to a round end. */
+function petal(length: number): string {
+  // twelve of them share the turn, less a gap between two
+  const half = (Math.PI / 12) * 0.92;
+  const radius = (length * Math.sin(half)) / (1 + Math.sin(half));
+  const side = (length - radius) * Math.cos(half);
+  const [x, y] = [side * Math.sin(half), -BLOOM.heart - side * Math.cos(half)];
+  return `M0 ${-BLOOM.heart}L${-x} ${y}A${radius} ${radius} 0 1 1 ${x} ${y}Z`;
+}
+
+/**
+ * The year as a flower, January at the top: a petal as long as what the month earned, what it spent in purple
+ * inside it. Where more was spent than earned the petal is that long and red, with what was earned inside.
+ */
+export function BloomArt({
+  months,
+  monthName,
+}: {
+  months: ReadonlyArray<BloomMonth>;
+  monthName: (month: BloomMonth["month"]) => string;
+}) {
+  const { reach, heart, label } = BLOOM;
+  const most = Math.max(...months.flatMap((m) => [m.income.units, m.expense.units]), 1);
+  const size = reach + heart + label * 1.6;
+  return (
+    <svg
+      aria-hidden
+      viewBox={`${-size} ${-size} ${size * 2} ${size * 2}`}
+      preserveAspectRatio="xMaxYMax"
+      className="size-full overflow-visible lg:absolute lg:right-16 lg:bottom-28 lg:size-[min(68dvh,46vw)]"
+    >
+      {months.map(({ month, income, expense }, i) => {
+        const over = expense.units > income.units;
+        const [outer, inner] = [income.units, expense.units]
+          .sort((a, b) => b - a)
+          .map((units) => (Math.max(units, 0) / most) * reach);
+        const at = heart + (outer ?? 0) + label;
+        const angle = (i / 12) * Math.PI * 2;
+        return (
+          <g key={month}>
+            <g transform={`rotate(${i * 30})`}>
+              {outer ? (
+                <g
+                  className="origin-bottom animate-poster-petal [transform-box:fill-box] motion-reduce:animate-none"
+                  style={delay(i, 12)}
+                >
+                  <path d={petal(outer)} fill={over ? BLOOM.over : "var(--poster-accent)"} />
+                  {inner ? <path d={petal(inner)} fill={BLOOM.spent} /> : null}
+                </g>
+              ) : (
+                <circle cy={-heart - 4} r={2.5} fill="var(--foreground)" fillOpacity={0.4} />
+              )}
+            </g>
+            {outer ? (
+              <text
+                x={Math.sin(angle) * at}
+                y={-Math.cos(angle) * at}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill="var(--foreground)"
+                fillOpacity={0.72}
+                className="text-[9px] font-medium"
+              >
+                {monthName(month)}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 

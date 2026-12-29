@@ -14,6 +14,7 @@ export const POSTERS = {
   cover: { ground: "#e9b949", ink: "#17130a", accent: "#8a2f12" },
   kept: { ground: "#12291f", ink: "#f3efe4", accent: "#86e3b0" },
   over: { ground: "#3b100d", ink: "#f8ece2", accent: "#ff9d86" },
+  bloom: { ground: "#33173d", ink: "#f8eef4", accent: "#e9b949" },
   category: { ground: "#fbf2e2", ink: "#17130f", accent: "#b3441c" },
   payee: { ground: "#1f3fc4", ink: "#f6f5ff", accent: "#ffd460" },
   purchase: { ground: "#a62c1d", ink: "#fcf0e4", accent: "#ffd9a0" },
