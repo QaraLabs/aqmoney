@@ -370,7 +370,6 @@ function GroupedAccountRow({
     group.kind === "currencies" ? m.account_currencies_show({ account: title }) : title;
   const { accounts: selected = [] } = useSearch({ strict: false });
   const unfiltered = useUnfilteredPage();
-  const locale = useSelector(localeAtom);
   const touch = useTouchPrimary();
   const compact = !onSelect && !touch;
   const [open, setOpen] = useState(false);
@@ -453,27 +452,11 @@ function GroupedAccountRow({
               )}
             />
           )}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <CollapsibleTrigger
-                  render={<Button variant="ghost" size={compact ? "xs" : "sm"} />}
-                />
-              }
-            >
-              <span className="sr-only">{disclosure}</span>
-              <IoChevronDown className="text-muted-foreground transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
-              {amount}
-            </TooltipTrigger>
-            <TooltipContent>
-              {total.rateDate === null
-                ? disclosure
-                : m.accounts_strip_rate({
-                    currency: currency.shortTitle,
-                    date: formatDate(total.rateDate, locale),
-                  })}
-            </TooltipContent>
-          </Tooltip>
+          <CollapsibleTrigger render={<Button variant="ghost" size={compact ? "xs" : "sm"} />}>
+            <span className="sr-only">{disclosure}</span>
+            <IoChevronDown className="text-muted-foreground transition-transform duration-150 group-aria-expanded/button:rotate-180 motion-reduce:transition-none" />
+            {amount}
+          </CollapsibleTrigger>
         </div>
       </div>
       <CollapsibleContent className={cn("flex flex-col", group.kind === "deposits" && "pl-4")}>
