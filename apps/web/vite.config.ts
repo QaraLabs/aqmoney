@@ -81,9 +81,11 @@ function screenPreloads(): Plugin {
           continue;
         }
         const layout = byRoute.get(`(${leaf[1]})/route`) ?? [];
+        // a section with a layout of its own, as Settings has
+        const section = byRoute.get(`(${leaf[1]})/${leaf[2]}/route`) ?? [];
         // the app's screens by their path, the connect screen by its `data-boot` name
         const key = leaf[1] === "app" ? `/${leaf[2]}` : leaf[2];
-        screenChunks.set(key, [...new Set([...layout, ...files])]);
+        screenChunks.set(key, [...new Set([...layout, ...section, ...files])]);
       }
     },
   };
