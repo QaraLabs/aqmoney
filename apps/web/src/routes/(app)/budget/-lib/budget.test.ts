@@ -9,7 +9,7 @@ import { transactionOf } from "#/lib/schedule.ts";
 import { buildBudget } from "#/shared/api/zenmoney/budgets.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 
-import { budgetRow, budgetView, groupShape, leftOfPlan } from "./budget.ts";
+import { budgetRow, budgetView, coverOverspending, groupShape, leftOfPlan } from "./budget.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const NOV = monthSchema.parse("2026-11");
@@ -186,6 +186,44 @@ describe("budget", () => {
       measured: true,
       open: true,
     });
+  });
+
+  it("covers overspending where the limits are, and leaves the rest alone", () => {
+    const cover = (...budgets: ReadonlyArray<ReturnType<typeof limit>>) => {
+      const raised = coverOverspending(view("expense", [...budgets], { markers: [] }).groups);
+      const tagsRaised = new Set(raised.map(({ line }) => line.tag.id));
+      const after = view(
+        "expense",
+        [
+          ...budgets.filter((b) => b.tag === null || !tagsRaised.has(b.tag)),
+          ...raised.map(({ line, amount }) =>
+            budgetRow(
+              { month: NOV, tag: line.tag.id, kind: "expense", amount: amount.units },
+              line.row,
+              1,
+            ),
+          ),
+        ],
+        { markers: [] },
+      );
+      expect(coverOverspending(after.groups)).toEqual([]);
+      expect(after.groups.filter((g) => leftOfPlan("expense", g).over)).toEqual([]);
+      return { raised: [...tagsRaised], after };
+    };
+    const spent = view("expense").groups.find((g) => g.tag.id === T.food)?.actual.units;
+
+    // on the category alone: everything under it
+    const whole = cover(limit(T.food, 1));
+    expect(whole.raised).toEqual([T.food]);
+    expect(whole.after.plan.units).toBe(spent);
+    // on a subcategory alone: the category gets no limit of its own
+    expect(cover(limit(T.groceries, 1)).raised).toEqual([T.groceries]);
+    // on both: together exactly what was spent
+    const both = cover(limit(T.food, 1), limit(T.groceries, 1));
+    expect(new Set(both.raised)).toEqual(new Set([T.food, T.groceries]));
+    expect(both.after.plan.units).toBe(spent);
+    // within its limit: untouched
+    expect(cover(limit(T.food, 900_000)).raised).toEqual([]);
   });
 
   it("splits the month into its categories and what has none", () => {

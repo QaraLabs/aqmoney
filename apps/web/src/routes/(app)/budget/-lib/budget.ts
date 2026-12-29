@@ -208,6 +208,44 @@ export function budgetRow(
     : { ...base, income: value, incomeLock: locked };
 }
 
+const larger = (a: Money, b: Money) => (a.units > b.units ? a : b);
+
+/**
+ * The limits to raise, and to what, so nothing in the month is overspent. A category limited on its own
+ * row takes everything under it. With limits on its subcategories too, each covers what it took, and
+ * the category's own covers what was spent in the ones without a limit.
+ */
+export function coverOverspending(
+  groups: ReadonlyArray<BudgetGroup>,
+): ReadonlyArray<{ readonly line: BudgetLine; readonly amount: Money }> {
+  return groups.flatMap((group) => {
+    const own = group.lines.find((line) => line.tag.id === group.tag.id);
+    const others = group.lines.filter((line) => line !== own && line.plan.units > 0);
+    const needs =
+      !own || others.length === 0
+        ? [{ line: group, amount: group.inPlan }]
+        : [
+            ...others.map((line) => ({ line, amount: line.inPlan })),
+            {
+              line: own,
+              amount: larger(
+                own.inPlan,
+                subtractMoney(
+                  group.inPlan,
+                  sumMoney(
+                    group.inPlan.instrument,
+                    others.map((line) => larger(line.plan, line.inPlan)),
+                  ),
+                ),
+              ),
+            },
+          ];
+    return needs.filter(
+      ({ line, amount }) => line.plan.units > 0 && amount.units > line.plan.units,
+    );
+  });
+}
+
 /**
  * A plan copied to another month: `target`'s row (or a new one) with this side as `source` has it, the
  * amount and whether it is locked, and the other side kept. No source row copies "no plan".

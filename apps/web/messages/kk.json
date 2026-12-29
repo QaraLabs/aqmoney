@@ -835,6 +835,8 @@
   "budget_no_limit": "Лимитсіз",
   "budget_no_plan": "Жоспарсыз",
   "budget_raise_limit": "Лимитті {amount} дейін көтеру",
+  "budget_cover": "Артық шығынды жабу",
+  "budget_covered": "Лимиттер жұмсалған сомаға дейін көтерілді",
   "plan_unit": "Ай не жыл",
   "plan_missed_title": "Өткізіп алынғандар",
   "plan_day_count": "{count} жоспарлы операция",
