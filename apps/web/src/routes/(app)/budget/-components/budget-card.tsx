@@ -62,6 +62,8 @@ interface Context {
   /** Today's position in the current month (0–100), or undefined for other months. */
   pace: number | undefined;
   showArchived: boolean;
+  /** Some limit is overspent, so the wide table ends with a column of Cover buttons. */
+  covering: boolean;
 }
 
 export function BudgetCard({
@@ -154,7 +156,8 @@ export function BudgetCard({
   const flat = limited.length === 0 && !view.repayments;
   const unlimitedOpen = showUnlimited ?? flat;
   const archived = groups.some((g) => g.tag.archive || g.lines.some((line) => line.tag.archive));
-  const context: Context = { ledger, month, kind, filtered, pace, showArchived };
+  const covering = raised.length > 0;
+  const context: Context = { ledger, month, kind, filtered, pace, showArchived, covering };
   // the sentence around what is left, which alone takes a colour
   const total = { left: SLOT, plan: formatMoney(view.plan, currency, locale, { format }) };
   const [before, after] = (
@@ -203,13 +206,13 @@ export function BudgetCard({
               </span>
               {after}
             </span>
-            {raised.length > 0 && (
+            {covering && (
               <CoverButton
                 raised={raised}
                 month={month}
                 user={ledger.user.id}
                 size="sm"
-                className="-mr-3 @3xl/page:-mr-3.5"
+                className="-mr-3 @3xl/page:mr-0"
               >
                 {m.budget_cover()}
               </CoverButton>
@@ -218,7 +221,10 @@ export function BudgetCard({
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-2 @3xl/page:gap-0">
-        <div aria-hidden className={cn(columns, "grid pb-1 type-label text-muted-foreground")}>
+        <div
+          aria-hidden
+          className={cn(columnsOf(covering), "grid pb-1 type-label text-muted-foreground")}
+        >
           <span className="col-start-2 text-right @3xl/page:col-start-3">
             {kind === "expense" ? m.plan_budget_spent() : m.plan_budget_received()}
           </span>
@@ -254,7 +260,7 @@ export function BudgetCard({
           rest
         ) : (
           <>
-            <div className={rowLayout}>
+            <div className={rowLayout(covering)}>
               <Button
                 variant="quiet"
                 size="sm"
@@ -301,10 +307,17 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 // The name takes what is left, so the bars, the sums and the limits line up down the list whatever a
-// row is indented by. A narrow page has two columns of figures, the wide one five.
-const columns =
-  "grid-cols-[minmax(0,1fr)_6.25rem_5.75rem] @3xl/page:grid-cols-[minmax(0,1fr)_8rem_7.5rem_7.5rem_7.5rem] @4xl/page:grid-cols-[minmax(0,1fr)_13rem_8rem_8rem_8rem] items-center gap-x-2 @md/page:gap-x-4";
-const rowLayout = cn(columns, "grid gap-y-1 py-1.5 @3xl/page:h-11 @3xl/page:py-0");
+// row is indented by. A narrow page has two columns of figures, the wide one five, and a sixth for the
+// Cover buttons while there are any, which the bar makes room for.
+const columnsOf = (covering: boolean) =>
+  cn(
+    "grid-cols-[minmax(0,1fr)_6.25rem_5.75rem] items-center gap-x-2 @md/page:gap-x-4",
+    covering
+      ? "@3xl/page:grid-cols-[minmax(0,1fr)_3rem_7rem_7rem_7rem_5rem] @4xl/page:grid-cols-[minmax(0,1fr)_8rem_8rem_8rem_8rem_5rem]"
+      : "@3xl/page:grid-cols-[minmax(0,1fr)_8rem_7.5rem_7.5rem_7.5rem] @4xl/page:grid-cols-[minmax(0,1fr)_13rem_8rem_8rem_8rem]",
+  );
+const rowLayout = (covering: boolean) =>
+  cn(columnsOf(covering), "grid gap-y-1 py-1.5 @3xl/page:h-11 @3xl/page:py-0");
 
 // A category and, unfolded, its subcategories. It is folded unless that would hide a limit or
 // something overspent (`groupShape`).
@@ -355,7 +368,7 @@ function BudgetGroupRows({ group, ...context }: Context & { group: BudgetGroup }
 
 // One line: the chip and the name, the bar, what was recorded, what is left and the limit. On a narrow
 // page the bar goes under the name, with what is left at its end. Every cell
-// names its place, as two of them share one and the rest would be moved out of it.
+// names its place, so none moves with what another row or width leaves out.
 function BudgetRow({
   line,
   name,
@@ -370,6 +383,7 @@ function BudgetRow({
   kind,
   filtered,
   pace,
+  covering,
 }: Context & {
   line: BudgetLine | (Pick<BudgetLine, "plan" | "actual"> & { inPlan?: Money; tag: null });
   name: string;
@@ -392,12 +406,11 @@ function BudgetRow({
   const coverable = over && typed && tag !== null;
 
   return (
-    <div className={rowLayout}>
+    <div className={rowLayout(covering)}>
       <span
         className={cn(
           "col-start-1 row-start-1 flex min-w-0 items-center gap-3 @3xl/page:gap-4",
           nested && "pl-4 @3xl/page:pl-10",
-          coverable && "@3xl/page:pr-20",
         )}
       >
         {icon ??
@@ -416,7 +429,7 @@ function BudgetRow({
               ...monthToSearch(month, ledger.user.monthStartDay),
             }}
             title={name}
-            className="line-clamp-2 rounded-md leading-5 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="line-clamp-2 rounded-md leading-5 wrap-break-word outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             {name}
             {tag.archive && <span className="text-faint"> · {m.accounts_archived()}</span>}
@@ -474,7 +487,12 @@ function BudgetRow({
           >
             <LimitBar share={share} over={over} pace={pace} name={name} />
           </div>
-          <span className="col-span-2 col-start-2 row-start-2 flex items-baseline justify-end gap-2 @3xl/page:col-span-1 @3xl/page:col-start-4 @3xl/page:row-start-1">
+          <span
+            className={cn(
+              "col-start-2 row-start-2 flex items-baseline justify-end gap-2 @3xl/page:col-span-1 @3xl/page:col-start-4 @3xl/page:row-start-1",
+              !coverable && "col-span-2",
+            )}
+          >
             <span
               className={cn(
                 "type-label text-muted-foreground @3xl/page:hidden",
@@ -497,14 +515,14 @@ function BudgetRow({
               }
             />
           </span>
-          {/* at the end of the name's column, or in place of the word Left on a narrow page */}
+          {/* at the end of the row, or under the limit on a narrow page */}
           {coverable && (
             <CoverButton
               raised={[{ line, amount: inPlan }]}
               month={month}
               user={ledger.user.id}
               size="xs"
-              className="relative col-start-2 row-start-2 justify-self-start @3xl/page:col-start-1 @3xl/page:row-start-1 @3xl/page:justify-self-end"
+              className="col-start-3 row-start-2 -mr-2.5 justify-self-end @3xl/page:col-start-6 @3xl/page:row-start-1 @3xl/page:mr-0"
               aria-label={m.plan_budget_cover_category({ name })}
             >
               {m.budget_cover_one()}

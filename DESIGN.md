@@ -1371,9 +1371,9 @@ folded.
     plan is in the year's table; a sum beside them that cannot be typed has no fill. It is saved on Enter or on leaving it. An empty field means ZenMoney's unlocked plan, the month's planned
     operations in that category, shown as the placeholder; with none, it says Set limit.
   - The bar is what was taken of the limit, with a mark for today. Over the limit, the bar is what was
-    spent, the part past the limit in red, and Left is negative in red. Cover, at the end of the name's
-    column (before what is left on a phone), raises that limit to exactly what was spent, with the
-    same Undo. Income short of its plan is not overspending: To go is in plain
+    spent, the part past the limit in red, and Left is negative in red. Cover, in a column of its own
+    after Limit that is there only while something is overspent (under the limit on a phone), raises
+    that limit to exactly what was spent, with the same Undo. Income short of its plan is not overspending: To go is in plain
     ink, and green once more came in.
 - **Year.** The year's budget as one table (`year`, `←` `→`).
   Income, then expenses, each a total row that folds its categories away, and income less
