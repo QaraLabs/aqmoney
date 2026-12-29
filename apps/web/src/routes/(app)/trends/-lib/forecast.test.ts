@@ -336,6 +336,42 @@ describe("forecastOf", () => {
     expect(f?.crossing).toMatchObject({ kind: "reaches", point: { date: salary.startDate } });
   });
 
+  it("keeps checking monthly balances after the last scheduled payday", () => {
+    const f = forecastOf({
+      ...input,
+      ctx: context(card, loan),
+      months: 3,
+      reminders: [{ ...salary, income: 10_000, endDate: salary.startDate }],
+      transactions: [income],
+    });
+    expect(f?.crossing).toMatchObject({
+      kind: "reaches",
+      point: { date: "2026-12-18", reach: money(230_000, KZT) },
+      minimum: money(30_000, KZT),
+      through: "2027-02-18",
+    });
+  });
+
+  it("rejects a monthly estimate if a bill before the next regular income would overdraw it", () => {
+    const f = forecastOf({
+      ...input,
+      ctx: context(card, loan),
+      months: 3,
+      reminders: [
+        { ...salary, income: 10_000, interval: "year" },
+        { ...once, outcome: 50_000, startDate: "2026-12-19" },
+      ],
+      transactions: [income],
+    });
+    // December's 30,000 left over would not cover the next day's bill.
+    expect(f?.crossing).toMatchObject({
+      kind: "reaches",
+      point: { date: "2027-01-18", reach: money(300_000, KZT) },
+      minimum: money(100_000, KZT),
+      through: "2027-11-19",
+    });
+  });
+
   it("looks past the chart edge for bills and skipped paydays without changing the totals", () => {
     const pay = { ...salary, startDate: "2026-12-18" };
     const f = forecastOf({

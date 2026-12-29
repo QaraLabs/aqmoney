@@ -366,11 +366,11 @@ export function forecastOf(input: ForecastInput): Forecast | null {
         changes.push(subtractMoney(reach, opening));
         opening = reach;
       }
-      // Show both sides of a payday jump. Without a known payday keep monthly estimates.
+      // A payday adds a possible payoff date. It can be months away or the last one on file.
       if (date === today || monthly || (loans.size && (payday || beforePaydays.has(date)))) {
         const point = { date, reach, debt: debt(date) };
         if (date !== today) points.push(point);
-        const eligible = date === today ? opened || payday : payday || (monthly && !paydays.size);
+        const eligible = monthly || payday || (date === today && opened);
         opened ||= point.debt.units > 0;
         if (opened && eligible) candidate = point;
       }
