@@ -139,9 +139,10 @@ const SHOTS: ReadonlyArray<Shot> = [
     laptop: { width: 1040, height: TALL },
   },
   {
-    name: "schedule",
-    route: () => "/schedule",
-    card: { index: 0, laptop: 424, phone: 424 },
+    name: "transactions",
+    route: () => "/transactions",
+    // its first three days
+    card: { index: 0, laptop: 552, phone: 552 },
     laptop: { width: 1040, height: TALL },
   },
   {

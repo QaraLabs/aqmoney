@@ -9,7 +9,7 @@ import { getLocale } from "#/shared/i18n/runtime.js";
 const SIZES = {
   overview: { laptop: [2880, 1800], phone: [780, 1440] },
   budget: { laptop: [1360, 1140], phone: [716, 1140] },
-  schedule: { laptop: [1360, 848], phone: [716, 848] },
+  transactions: { laptop: [1360, 1104], phone: [716, 1104] },
   networth: { laptop: [1920, 800], phone: [716, 784] },
 } as const;
 

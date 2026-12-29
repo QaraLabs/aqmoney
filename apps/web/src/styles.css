@@ -162,7 +162,7 @@
   --animate-poster-unfold: poster-unfold 1100ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-poster-swing: poster-swing 5s ease-in-out infinite alternate;
   --animate-poster-time: poster-time 9s linear forwards;
-  --animate-landing-flow: landing-flow 1800ms cubic-bezier(0.4, 0, 0.2, 1);
+  --animate-landing-flow: landing-flow 1400ms cubic-bezier(0.4, 0, 0.2, 1);
 
   @keyframes landing-flow {
     from {
@@ -313,6 +313,16 @@
      checkboxes. */
   --brand: #e9b949;
   --on-brand: #0b0b0c;
+
+  /* The landing page's cash flow, fixed in both themes: from the logo gold to violet, each light
+     enough for `on-brand` words. */
+  --flow-1: var(--brand);
+  --flow-2: #f79c40;
+  --flow-3: #f77c56;
+  --flow-4: #ee6476;
+  --flow-5: #d4599b;
+  --flow-6: #a552b7;
+  --flow-7: #7756c0;
 
   /* A fine outline around the few bank logos drawn in near-black (account-glyph.tsx), so they
      read on the dark surface; nothing in the light theme. Not a backing: the logo stays bare. */

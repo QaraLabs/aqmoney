@@ -17,9 +17,9 @@ import { LandingShot } from "./landing-shot.tsx";
 const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
 
 // The first screen for a reader with nothing on this device (DESIGN.md, Landing): what the app is
-// for over the money parting into its categories, a month of payments sorted, a card from each of
-// three screens, the whole app, and where the data is kept. A reader with a stored token or the demo
-// on never sees it (the `/` route sends them on).
+// for, written on the money parting into its categories, a month of payments sorted, a card from
+// each of three screens, the whole app, and where the data is kept. A reader with a stored token or
+// the demo on never sees it (the `/` route sends them on).
 export function LandingPage() {
   const { name, enabled, tap } = useAppNameToggle();
   useEffect(() => {
@@ -59,15 +59,9 @@ export function LandingPage() {
       </header>
 
       <main>
-        {/* isolated, so the flow stays between the page and its words */}
-        <div className="relative isolate flex min-h-[calc(100svh-(--spacing(18)))] items-center">
-          <LandingFlow className="absolute inset-0 -z-1 size-full" />
-          <Column className="flex flex-col items-center gap-6 pb-18 text-center">
-            <h1 className="max-w-[17ch] text-[clamp(38px,4vw+18px,76px)] leading-[1.04] font-medium tracking-[-0.045em] text-balance">
-              {m.landing_title()}
-            </h1>
-            {/* not muted: the flow behind it leaves muted text too little contrast */}
-            <p className={cn(prose, "text-foreground")}>{m.landing_lead()}</p>
+        <div className="flex min-h-[calc(100svh-(--spacing(18)))] flex-col justify-center pt-[6svh] pb-18">
+          <LandingFlow title={m.landing_title()} lead={m.landing_lead()} className={column} />
+          <Column className="flex flex-col items-start pt-8">
             <Actions />
           </Column>
         </div>
@@ -84,9 +78,9 @@ export function LandingPage() {
 
           <Column className="grid items-center gap-12 lg:grid-cols-[8fr_5fr] lg:gap-20">
             <div className="max-w-170 max-lg:order-last">
-              <LandingShot name="schedule" alt="" />
+              <LandingShot name="transactions" alt="" />
             </div>
-            <Words title={m.landing_schedule_title()} text={m.landing_schedule_text()} />
+            <Words title={m.landing_transactions_title()} text={m.landing_transactions_text()} />
           </Column>
 
           <Column className="flex flex-col gap-12 sm:gap-20">
@@ -148,8 +142,10 @@ export function LandingPage() {
 const prose = "max-w-[46ch] text-lg/relaxed text-balance text-muted-foreground";
 
 // The page's column: 1136px on a laptop, with the gutter shrinking on smaller screens.
+const column = "mx-auto w-full max-w-300 px-4 sm:px-8";
+
 function Column({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("mx-auto w-full max-w-300 px-4 sm:px-8", className)} {...props} />;
+  return <div className={cn(column, className)} {...props} />;
 }
 
 function Actions() {
