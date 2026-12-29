@@ -1,5 +1,32 @@
 # @aqmoney/web
 
+## 1.12.0
+
+### Minor Changes
+
+- 5c951da: Redesign the app on one grid: the screens and your accounts share one sidebar, each page is a single panel without boxes inside boxes, Overview shows the whole spending list, and category colours stay readable in both themes.
+- 85a1618: Cover a category’s overspending in one click by setting its monthly limit to what you spent.
+- d162a4e: See scheduled and recorded credit repayments in Plans when repayment tracking is enabled. Upcoming repayments reduce the amount you can spend.
+- 6cf51d5: Stop the forecast counting an earlier salary on top of the planned one, and show what paying a loan off early would take.
+- ab07e6e: Forecast now uses scheduled income, expenses and loan payments on their planned dates and averages other income and spending separately.
+- 77d989e: Group deposits from the same bank in the account sidebar and sheet, with a combined balance and a row per deposit.
+- fcdcfb9: Set aside deposits and bank accounts for loan payments outside your balance and savings. Convert a deposit to a bank account without changing its balance or transaction history.
+- 342635b: Join accounts in different currencies into one multi-currency card: one row in the accounts panel that unfolds by currency, one entry in pickers and filters with the currency chosen under it, and exchanges inside the card shown as such. It works with ZenMoney and AqMoney servers alike.
+- c96dd8a: Allow editing or skipping a single occurrence of a recurring plan without changing the rest of the series, and allow selecting receipt items directly in the transaction editor and splitting a transaction across categories up to the full amount.
+- c158b4a: Show transactions sharing one fiscal receipt as linked parts (count in the list, sibling highlighting while open, and a linked list with combined total in the receipt card), and accept `qrCode` in MCP `upsert_transactions` so split transactions created via MCP stay linked to the same receipt.
+- fa1cd89: Remember Include repayments across Overview and Breakdown, sync it with Layout, and show common currencies in Kazakhstan alongside your own exchange rates.
+- 32921ed: Show credit repayments in the Overview spending breakdown with an optional switch.
+
+### Patch Changes
+
+- d69b1ef: Use a hyphen before the currency code in multi-currency account names.
+- 20a4f6f: Check paydays and monthly balances to show when you can pay off your loans and still cover expenses until your next regular income.
+- c446788: There’s a small surprise hidden in the landing page and Settings.
+- 16ec6c8: Return 404 without caching for missing static assets, prevent the service worker from caching HTML as an asset, and reload automatically if a lazy route chunk fails to load after an update.
+- 4158f54: Include credit repayments in the Overview expense total and its comparison when the setting is on.
+- a835a69: Refresh Year Wrapped with visible story controls and show it in navigation from December 21 through January 14.
+- 2b139d6: An account's balance now counts transactions that are still waiting to be sent, so it always matches the list.
+
 ## 1.11.0
 
 ### Minor Changes
