@@ -1358,7 +1358,7 @@ folded.
   of, and the projected balance. When nothing is left it reads Short, in the negative colour, with no daily
   figure. A month ahead reads the same way, all of it planned. A past month leads with what was kept. A filter hides the section.
 - **Expenses and Income.** A table each, both in view, with what is left of all the limits at the end
-  of the title's row, after a warning icon once they are overspent. Cover overspending after it (under
+  of the title's row. Cover overspending after it (under
   it on a phone) raises every overspent limit to what was spent, and a toast offers Undo. A category is one 44px line: chip and name, bar, Spent, Left, Limit (Received, To
   go, Planned in income), the figures lined up whatever a row is indented by. Its name opens the
   month's transactions in it. On a page narrower than 48rem the table keeps two columns of figures,

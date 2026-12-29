@@ -1,4 +1,4 @@
-import { IoCard, IoChevronDown, IoWarning } from "react-icons/io5";
+import { IoCard, IoChevronDown } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -190,12 +190,6 @@ export function BudgetCard({
           // a narrow page has no room for the button beside the total, so it goes under it
           <CardAction className="flex flex-col items-end @3xl/page:flex-row @3xl/page:items-center @3xl/page:gap-2">
             <span className="text-right type-body text-muted-foreground tabular-nums">
-              {kind === "expense" && left.over && (
-                <IoWarning
-                  aria-hidden
-                  className="mr-1.5 inline-block size-4 align-[-0.125em] text-negative"
-                />
-              )}
               {before}
               <span
                 className={cn(left.over && (kind === "expense" ? "text-negative" : "text-income"))}
