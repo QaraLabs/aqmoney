@@ -172,6 +172,7 @@
   "accounts_title": "Счета",
   "sidebar_collapse": "Свернуть боковую панель",
   "sidebar_expand": "Развернуть боковую панель",
+  "sidebar_resize": "Изменить ширину боковой панели",
   "accounts_strip_in": "В {currency}",
   "accounts_strip_rate": "В {currency} по курсу на {date}",
   "accounts_balance": "Баланс",

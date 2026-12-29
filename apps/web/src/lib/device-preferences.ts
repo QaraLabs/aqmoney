@@ -2,7 +2,7 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 import { createAtom } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
-import { HOME_PAGES } from "#/lib/boot.ts";
+import { HOME_PAGES, SIDEBAR_WIDTH } from "#/lib/boot.ts";
 import type { BlockPage } from "#/lib/layout.ts";
 import { CURRENCY_FORMATS } from "#/lib/money.ts";
 import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
@@ -98,6 +98,13 @@ export const qaraAqsha = persistedAtom("qara-aqsha", z.boolean(), false);
 
 /** The accounts panel folded away on wide screens. */
 export const panelCollapsed = persistedAtom("panel-collapsed", z.boolean(), false);
+
+/** The open sidebar's width in px, dragged by its edge. `boot.ts` reads it for the first paint. */
+export const sidebarWidth = persistedAtom(
+  "sidebar-width",
+  z.int().check(z.minimum(SIDEBAR_WIDTH.min), z.maximum(SIDEBAR_WIDTH.max)),
+  SIDEBAR_WIDTH.initial,
+);
 
 /** Account groups whose rows are folded in the panel: all but the everyday ones until opened. */
 export const collapsedGroups = persistedAtom("collapsed-groups", z.array(z.string()), [

@@ -32,6 +32,8 @@ import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import type { Shortcut } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { SidebarResizer } from "./sidebar-resizer.tsx";
+
 // The sidebar on a wide screen, an icon rail on a tablet, a bar on a phone. The sidebar folds to its
 // icons in place, on every page alike: its toggle and each icon stay where they are, so what was
 // under the pointer still is. The accounts share the column in either state, where the page has
@@ -49,9 +51,10 @@ export function AppRail(props: RailProps) {
       layout={layout}
       accounts
       onArrange={() => setArranging(true)}
-      className="flex shrink-0"
+      className="relative flex shrink-0"
     >
       {props.wide ? <Sidebar {...props} /> : <IconRail {...props} />}
+      {props.wide && props.panelOpen && <SidebarResizer />}
     </LayoutMenu>
   );
 }

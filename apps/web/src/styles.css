@@ -150,7 +150,8 @@
   --spacing-chip: 40px;
   --spacing-chip-sm: 28px;
   --spacing-rail: 70px;
-  --spacing-sidebar: 272px;
+  /* The reader's own width once dragged (SidebarResizer), never so wide that the page is squeezed. */
+  --spacing-sidebar: min(var(--sidebar-width, 272px), 30vw);
   --spacing-panel: 340px;
   --spacing-pane: 420px;
   --spacing-sheet: 520px;

@@ -91,7 +91,7 @@ const sizes = [
   ["h-10", "40px", "Buttons, fields, selects, tabs (default control)"],
   ["h-9", "36px", "Small controls: chips, toolbars, the month picker"],
   ["size-12", "48px", "Rail buttons, 24px icons"],
-  ["w-sidebar", "272px", "The sidebar with accounts"],
+  ["w-sidebar", "272px", "The sidebar with accounts, until dragged"],
   ["w-rail", "70px", "The rail of icons"],
   ["w-panel", "340px", "The accounts sheet"],
   ["w-pane", "420px", "The detail pane"],

@@ -170,6 +170,7 @@
   "accounts_title": "Accounts",
   "sidebar_collapse": "Collapse sidebar",
   "sidebar_expand": "Expand sidebar",
+  "sidebar_resize": "Resize sidebar",
   "accounts_strip_in": "In {currency}",
   "accounts_strip_rate": "In {currency} at the rate of {date}",
   "accounts_balance": "Balance",
