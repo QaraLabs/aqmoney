@@ -86251,7 +86251,7 @@
                 "mode": "dark"
               },
               "width": 1440,
-              "height": 5861,
+              "height": 5983,
               "fill": "$background",
               "layout": "vertical",
               "clip": true,
@@ -86588,423 +86588,420 @@
                   "children": [
                     {
                       "type": "frame",
-                      "id": "KN2qg",
+                      "id": "ed7Xe",
                       "name": "Hero",
                       "context": "div",
+                      "width": 1440,
                       "height": 828,
+                      "layout": "vertical",
                       "padding": [
+                        54,
                         0,
-                        120
+                        72,
+                        0
                       ],
-                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "clip": true,
                       "children": [
                         {
                           "type": "frame",
-                          "id": "LhwRZ",
-                          "x": 0,
-                          "y": 0,
-                          "name": "Cash flow",
-                          "context": "svg",
-                          "layoutPosition": "absolute",
-                          "width": "fill_container(1440)",
-                          "height": 828,
-                          "layout": "none",
-                          "clip": true,
+                          "id": "KnqTP",
+                          "name": "div",
+                          "context": "div",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "padding": [
+                            17.05,
+                            0,
+                            79.92,
+                            0
+                          ],
+                          "alignItems": "center",
                           "children": [
                             {
-                              "type": "path",
-                              "id": "Aiv4p",
+                              "type": "frame",
+                              "id": "GWsTc",
                               "x": 0,
-                              "y": 12.73846153846154,
-                              "width": 1440,
-                              "height": 286.61538461538464,
-                              "fill": {
-                                "type": "gradient",
-                                "gradientType": "linear",
-                                "enabled": true,
-                                "rotation": -90,
-                                "size": {
-                                  "height": 1
+                              "y": -112.96,
+                              "name": "svg",
+                              "context": "svg",
+                              "layoutPosition": "absolute",
+                              "width": "fill_container(1440)",
+                              "height": 529.6,
+                              "layout": "none",
+                              "clip": true,
+                              "children": [
+                                {
+                                  "type": "path",
+                                  "id": "L4qK3",
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 1440,
+                                  "height": 241.8897384305835,
+                                  "fill": {
+                                    "type": "gradient",
+                                    "gradientType": "linear",
+                                    "enabled": true,
+                                    "rotation": -90,
+                                    "size": {
+                                      "height": 0.085
+                                    },
+                                    "colors": [
+                                      {
+                                        "color": "#E9B949",
+                                        "position": 0
+                                      },
+                                      {
+                                        "color": "#E9B949",
+                                        "position": 1
+                                      }
+                                    ],
+                                    "center": {
+                                      "x": 0.0425,
+                                      "y": 0
+                                    }
+                                  },
+                                  "geometry": "M0 106l1100 0c170 0 170-106 340-106l0 121c-170 0-170 106-340 106l-1100 0 0-121z"
                                 },
-                                "colors": [
-                                  {
-                                    "color": "#4cc38a5c",
-                                    "position": 0.3
+                                {
+                                  "type": "path",
+                                  "id": "mMqxr",
+                                  "x": 0,
+                                  "y": 153.44547283702212,
+                                  "width": 1440,
+                                  "height": 201.39718309859154,
+                                  "fill": {
+                                    "type": "gradient",
+                                    "gradientType": "linear",
+                                    "enabled": true,
+                                    "rotation": -90,
+                                    "size": {
+                                      "height": 0.085
+                                    },
+                                    "colors": [
+                                      {
+                                        "color": "#E9B949",
+                                        "position": 0
+                                      },
+                                      {
+                                        "color": "#F79C40",
+                                        "position": 1
+                                      }
+                                    ],
+                                    "center": {
+                                      "x": 0.0425,
+                                      "y": -0.7619047619047619
+                                    }
                                   },
-                                  {
-                                    "color": "#4cc38a66",
-                                    "position": 0.75
+                                  "geometry": "M0 82l1100 0c170 0 170-82 340-82l0 107c-170 0-170 82-340 82l-1100 0 0-107z"
+                                },
+                                {
+                                  "type": "path",
+                                  "id": "XQR0z",
+                                  "x": 0,
+                                  "y": 295.16941649899394,
+                                  "width": 1440,
+                                  "height": 106.55935613682092,
+                                  "fill": {
+                                    "type": "gradient",
+                                    "gradientType": "linear",
+                                    "enabled": true,
+                                    "rotation": -90,
+                                    "size": {
+                                      "height": 0.085
+                                    },
+                                    "colors": [
+                                      {
+                                        "color": "#E9B949",
+                                        "position": 0
+                                      },
+                                      {
+                                        "color": "#F77C56",
+                                        "position": 1
+                                      }
+                                    ],
+                                    "center": {
+                                      "x": 0.0425,
+                                      "y": -2.77
+                                    }
                                   },
-                                  {
-                                    "color": "#4cc38a6b",
-                                    "position": 1
-                                  }
-                                ],
-                                "center": {
-                                  "y": -0.044444444444444446
+                                  "geometry": "M0 55l1100 0c170 0 170-55 340-55l0 45c-170 0-170 55-340 55l-1100 0 0-45z"
+                                },
+                                {
+                                  "type": "path",
+                                  "id": "bpWSW",
+                                  "x": 0,
+                                  "y": 371.89215291750503,
+                                  "width": 1440,
+                                  "height": 59.67323943661972,
+                                  "fill": {
+                                    "type": "gradient",
+                                    "gradientType": "linear",
+                                    "enabled": true,
+                                    "rotation": -90,
+                                    "size": {
+                                      "height": 0.085
+                                    },
+                                    "colors": [
+                                      {
+                                        "color": "#E9B949",
+                                        "position": 0
+                                      },
+                                      {
+                                        "color": "#EE6476",
+                                        "position": 1
+                                      }
+                                    ],
+                                    "center": {
+                                      "x": 0.0425,
+                                      "y": -6.232142857142857
+                                    }
+                                  },
+                                  "geometry": "M0 27l1100 0c170 0 170-27 340-27l0 29c-170 0-170 27-340 27l-1100 0 0-29z"
+                                },
+                                {
+                                  "type": "path",
+                                  "id": "UMK5P",
+                                  "x": 0,
+                                  "y": 430.49979879275656,
+                                  "width": 1440,
+                                  "height": 22.377464788732393,
+                                  "fill": {
+                                    "type": "gradient",
+                                    "gradientType": "linear",
+                                    "enabled": true,
+                                    "rotation": -90,
+                                    "size": {
+                                      "height": 0.085
+                                    },
+                                    "colors": [
+                                      {
+                                        "color": "#E9B949",
+                                        "position": 0
+                                      },
+                                      {
+                                        "color": "#D4599B",
+                                        "position": 1
+                                      }
+                                    ],
+                                    "center": {
+                                      "x": 0.0425,
+                                      "y": -19.238095238095237
+                                    }
+                                  },
+                                  "geometry": "M0 0l1440 0 0 21-1440 0 0-21z"
+                                },
+                                {
+                                  "type": "path",
+                                  "id": "lWaUq",
+                                  "x": 0,
+                                  "y": 451.81167002012074,
+                                  "width": 1440,
+                                  "height": 42.62374245472837,
+                                  "fill": {
+                                    "type": "gradient",
+                                    "gradientType": "linear",
+                                    "enabled": true,
+                                    "rotation": -90,
+                                    "size": {
+                                      "height": 0.085
+                                    },
+                                    "colors": [
+                                      {
+                                        "color": "#E9B949",
+                                        "position": 0
+                                      },
+                                      {
+                                        "color": "#A552B7",
+                                        "position": 1
+                                      }
+                                    ],
+                                    "center": {
+                                      "x": 0.0425,
+                                      "y": -10.6
+                                    }
+                                  },
+                                  "geometry": "M0 0l160 0c640 0 640 27 1280 27l0 13c-640 0-640-27-1280-27l-160 0 0-13z"
+                                },
+                                {
+                                  "type": "path",
+                                  "id": "f21wt",
+                                  "x": 0,
+                                  "y": 464.59879275653924,
+                                  "width": 1440,
+                                  "height": 66.06680080482897,
+                                  "fill": {
+                                    "type": "gradient",
+                                    "gradientType": "linear",
+                                    "enabled": true,
+                                    "rotation": -90,
+                                    "size": {
+                                      "height": 0.085
+                                    },
+                                    "colors": [
+                                      {
+                                        "color": "#E9B949",
+                                        "position": 0
+                                      },
+                                      {
+                                        "color": "#7756C0",
+                                        "position": 1
+                                      }
+                                    ],
+                                    "center": {
+                                      "x": 0.0425,
+                                      "y": -7.032258064516129
+                                    }
+                                  },
+                                  "geometry": "M0 0l120 0c660 0 660 53 1320 53l0 9c-660 0-660-53-1320-53l-120 0 0-9z"
                                 }
-                              },
-                              "geometry": "M0 95l260 0c460 0 460-95 920-95l260 0 0 130-260 0c-460 0-460 95-920 95l-260 0 0-130z"
+                              ]
                             },
                             {
-                              "type": "path",
-                              "id": "gJbBi",
-                              "x": 0,
-                              "y": 236.9353846153846,
-                              "width": 1440,
-                              "height": 154.13538461538462,
-                              "fill": {
-                                "type": "gradient",
-                                "gradientType": "linear",
-                                "enabled": true,
-                                "rotation": -90,
-                                "size": {
-                                  "height": 1
+                              "type": "frame",
+                              "id": "ZZceA",
+                              "name": "div",
+                              "context": "div",
+                              "width": 1200,
+                              "layout": "vertical",
+                              "gap": 10.65,
+                              "padding": [
+                                0,
+                                32
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "RJ7Li",
+                                  "name": "Your money, month by month",
+                                  "context": "h1",
+                                  "width": 937.73,
+                                  "height": 213.13,
+                                  "fill": "$background",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 106.56,
+                                  "fontWeight": "500",
+                                  "letterSpacing": -5.33,
+                                  "lineHeight": 1,
+                                  "content": "Your money,\nmonth by month",
+                                  "textGrowth": "fixed-width-height"
                                 },
-                                "colors": [
-                                  {
-                                    "color": "#4cc38a5c",
-                                    "position": 0.3
-                                  },
-                                  {
-                                    "color": "#ee6b6366",
-                                    "position": 0.75
-                                  },
-                                  {
-                                    "color": "#ee6b636b",
-                                    "position": 1
-                                  }
-                                ],
-                                "center": {
-                                  "y": -1.537190082644628
+                                {
+                                  "type": "frame",
+                                  "id": "j4jk5",
+                                  "name": "p",
+                                  "context": "p",
+                                  "width": "fill_container",
+                                  "height": 46.88,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "p2cyGi",
+                                      "name": "Open-source web client for ZenMoney.",
+                                      "context": "span",
+                                      "fill": "$background",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 19.18,
+                                      "fontWeight": "500",
+                                      "lineHeight": 1.15,
+                                      "content": "Open-source web client for ZenMoney."
+                                    }
+                                  ]
                                 }
-                              },
-                              "geometry": "M0 49l200 0c510 0 510-49 1020-49l220 0 0 72-220 0c-510 0-510 49-1020 49l-200 0 0-72z"
-                            },
-                            {
-                              "type": "path",
-                              "id": "L4koY",
-                              "x": 0,
-                              "y": 384.70153846153846,
-                              "width": 1440,
-                              "height": 67.51384615384616,
-                              "fill": {
-                                "type": "gradient",
-                                "gradientType": "linear",
-                                "enabled": true,
-                                "rotation": -90,
-                                "size": {
-                                  "height": 1
-                                },
-                                "colors": [
-                                  {
-                                    "color": "#4cc38a5c",
-                                    "position": 0.3
-                                  },
-                                  {
-                                    "color": "#5da9e966",
-                                    "position": 0.75
-                                  },
-                                  {
-                                    "color": "#5da9e96b",
-                                    "position": 1
-                                  }
-                                ],
-                                "center": {
-                                  "y": -5.69811320754717
-                                }
-                              },
-                              "geometry": "M0 5l230 0c505 0 505-5 1010-5l200 0 0 48-200 0c-505 0-505 5-1010 5l-230 0 0-48z"
-                            },
-                            {
-                              "type": "path",
-                              "id": "BAlDy",
-                              "x": 0,
-                              "y": 452.2153846153846,
-                              "width": 1440,
-                              "height": 92.99076923076923,
-                              "fill": {
-                                "type": "gradient",
-                                "gradientType": "linear",
-                                "enabled": true,
-                                "rotation": -90,
-                                "size": {
-                                  "height": 1
-                                },
-                                "colors": [
-                                  {
-                                    "color": "#4cc38a5c",
-                                    "position": 0.3
-                                  },
-                                  {
-                                    "color": "#e8c15a66",
-                                    "position": 0.75
-                                  },
-                                  {
-                                    "color": "#e8c15a6b",
-                                    "position": 1
-                                  }
-                                ],
-                                "center": {
-                                  "y": -4.863013698630137
-                                }
-                              },
-                              "geometry": "M0 0l170 0c515 0 515 41 1030 41l240 0 0 32-240 0c-515 0-515-41-1030-41l-170 0 0-32z"
-                            },
-                            {
-                              "type": "path",
-                              "id": "hqrLM",
-                              "x": 0,
-                              "y": 492.97846153846154,
-                              "width": 1440,
-                              "height": 142.67076923076922,
-                              "fill": {
-                                "type": "gradient",
-                                "gradientType": "linear",
-                                "enabled": true,
-                                "rotation": -90,
-                                "size": {
-                                  "height": 1
-                                },
-                                "colors": [
-                                  {
-                                    "color": "#4cc38a5c",
-                                    "position": 0.3
-                                  },
-                                  {
-                                    "color": "#a68beb66",
-                                    "position": 0.75
-                                  },
-                                  {
-                                    "color": "#a68beb6b",
-                                    "position": 1
-                                  }
-                                ],
-                                "center": {
-                                  "y": -3.455357142857143
-                                }
-                              },
-                              "geometry": "M0 0l140 0c510 0 510 88 1020 88l280 0 0 24-280 0c-510 0-510-88-1020-88l-140 0 0-24z"
-                            },
-                            {
-                              "type": "path",
-                              "id": "aaaKt",
-                              "x": 0,
-                              "y": 523.5507692307692,
-                              "width": 1440,
-                              "height": 184.7076923076923,
-                              "fill": {
-                                "type": "gradient",
-                                "gradientType": "linear",
-                                "enabled": true,
-                                "rotation": -90,
-                                "size": {
-                                  "height": 1
-                                },
-                                "colors": [
-                                  {
-                                    "color": "#4cc38a5c",
-                                    "position": 0.3
-                                  },
-                                  {
-                                    "color": "#e57ba866",
-                                    "position": 0.75
-                                  },
-                                  {
-                                    "color": "#e57ba86b",
-                                    "position": 1
-                                  }
-                                ],
-                                "center": {
-                                  "y": -2.8344827586206898
-                                }
-                              },
-                              "geometry": "M0 0l110 0c505 0 505 131 1010 131l320 0 0 14-320 0c-505 0-505-131-1010-131l-110 0 0-14z"
-                            },
-                            {
-                              "type": "path",
-                              "id": "fLwYo",
-                              "x": 0,
-                              "y": 541.3846153846154,
-                              "width": 1440,
-                              "height": 230.56615384615384,
-                              "fill": {
-                                "type": "gradient",
-                                "gradientType": "linear",
-                                "enabled": true,
-                                "rotation": -90,
-                                "size": {
-                                  "height": 1
-                                },
-                                "colors": [
-                                  {
-                                    "color": "#4cc38a5c",
-                                    "position": 0.3
-                                  },
-                                  {
-                                    "color": "#4cc1c166",
-                                    "position": 0.75
-                                  },
-                                  {
-                                    "color": "#4cc1c16b",
-                                    "position": 1
-                                  }
-                                ],
-                                "center": {
-                                  "y": -2.3480662983425415
-                                }
-                              },
-                              "geometry": "M0 0l80 0c500 0 500 171 1000 171l360 0 0 10-360 0c-500 0-500-171-1000-171l-80 0 0-10z"
-                            },
-                            {
-                              "type": "rectangle",
-                              "id": "Xtkpy",
-                              "x": 0,
-                              "y": 0,
-                              "name": "Fade behind the words",
-                              "width": 1440,
-                              "height": 828,
-                              "fill": {
-                                "type": "gradient",
-                                "gradientType": "radial",
-                                "enabled": true,
-                                "rotation": 0,
-                                "size": {
-                                  "width": 0.8,
-                                  "height": 0.92
-                                },
-                                "colors": [
-                                  {
-                                    "color": "#0b0b0cc7",
-                                    "position": 0.3
-                                  },
-                                  {
-                                    "color": "#0b0b0c00",
-                                    "position": 1
-                                  }
-                                ],
-                                "center": {
-                                  "y": 0.38
-                                }
-                              }
+                              ]
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "nNIt4",
-                          "name": "div",
-                          "context": "div",
-                          "width": 1200,
-                          "height": 362.5,
+                          "id": "f9ojA",
+                          "width": "fill_container",
                           "layout": "vertical",
-                          "gap": 24,
-                          "padding": [
-                            0,
-                            32,
-                            72,
-                            32
-                          ],
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "text",
-                              "id": "Rruqn",
-                              "name": "Your money, month by month",
-                              "context": "h1",
-                              "width": 829.31,
-                              "height": 157.25,
-                              "fill": "$on-surface",
-                              "fontFamily": "Inter",
-                              "fontSize": 75.6,
-                              "fontWeight": "500",
-                              "letterSpacing": -3.4,
-                              "lineHeight": 1.04,
-                              "textAlign": "center",
-                              "content": "Your money,\nmonth by month",
-                              "textGrowth": "fixed-width-height"
-                            },
-                            {
-                              "type": "text",
-                              "id": "PuY3z",
-                              "name": "Open-source web client for ZenMoney.",
-                              "context": "p",
-                              "fill": "$on-surface",
-                              "fontFamily": "Inter",
-                              "fontSize": 18,
-                              "fontWeight": "normal",
-                              "lineHeight": 1.63,
-                              "textAlign": "center",
-                              "content": "Open-source web client for ZenMoney."
-                            },
-                            {
                               "type": "frame",
-                              "id": "Ce0ck",
+                              "id": "cChJe",
                               "name": "div",
                               "context": "div",
-                              "gap": 12,
+                              "width": 1200,
+                              "layout": "vertical",
                               "padding": [
-                                8,
+                                32,
+                                32,
                                 0,
-                                0,
-                                0
+                                32
                               ],
-                              "justifyContent": "center",
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "TvzFK",
-                                  "name": "Sign in with ZenMoney",
-                                  "context": "Fh - a",
-                                  "height": 48,
-                                  "fill": "$on-surface",
-                                  "cornerRadius": 8,
-                                  "layout": "vertical",
+                                  "id": "K47phS",
+                                  "name": "div",
+                                  "context": "div",
+                                  "gap": 12,
                                   "padding": [
-                                    1,
-                                    21
+                                    8,
+                                    0,
+                                    0,
+                                    0
                                   ],
                                   "justifyContent": "center",
                                   "children": [
                                     {
-                                      "type": "text",
-                                      "id": "a19BrK",
-                                      "fill": "$background",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 16,
-                                      "fontWeight": "500",
-                                      "lineHeight": 1.5,
-                                      "textAlign": "center",
-                                      "content": "Sign in with ZenMoney"
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "B4xn0",
-                                  "name": "Try the demo",
-                                  "context": "Fh - a",
-                                  "height": 48,
-                                  "fill": "$surface-raised",
-                                  "cornerRadius": 8,
-                                  "layout": "vertical",
-                                  "padding": [
-                                    1,
-                                    21
-                                  ],
-                                  "justifyContent": "center",
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "KwR2V",
+                                      "type": "frame",
+                                      "id": "qGbaE",
+                                      "name": "Sign in with ZenMoney",
+                                      "context": "Fh - a",
+                                      "height": 48,
                                       "fill": "$on-surface",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 16,
-                                      "fontWeight": "500",
-                                      "lineHeight": 1.5,
-                                      "textAlign": "center",
-                                      "content": "Try the demo"
+                                      "cornerRadius": 8,
+                                      "layout": "vertical",
+                                      "padding": [
+                                        1,
+                                        21
+                                      ],
+                                      "justifyContent": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "X1KVf8",
+                                          "fill": "$background",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 16,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.5,
+                                          "content": "Sign in with ZenMoney"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "s3jUc",
+                                      "name": "Try the demo",
+                                      "context": "Fh - a",
+                                      "height": 48,
+                                      "fill": "$surface-raised",
+                                      "cornerRadius": 8,
+                                      "layout": "vertical",
+                                      "padding": [
+                                        1,
+                                        21
+                                      ],
+                                      "justifyContent": "center",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "S2AUl",
+                                          "fill": "$on-surface",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 16,
+                                          "fontWeight": "500",
+                                          "lineHeight": 1.5,
+                                          "content": "Try the demo"
+                                        }
+                                      ]
                                     }
                                   ]
                                 }
@@ -87828,6 +87825,7 @@
                       "id": "p2DnLR",
                       "name": "div",
                       "context": "div",
+                      "height": 4312.849999999999,
                       "layout": "vertical",
                       "gap": 240,
                       "padding": [
@@ -87912,10 +87910,10 @@
                         {
                           "type": "frame",
                           "id": "UJ4VM",
-                          "name": "Schedule",
+                          "name": "Transactions",
                           "context": "div",
                           "width": 1200,
-                          "height": 405.2,
+                          "height": 527.52,
                           "layout": "none",
                           "children": [
                             {
@@ -87923,14 +87921,14 @@
                               "id": "JVUEP",
                               "x": 32,
                               "y": 0,
-                              "name": "schedule screen",
+                              "name": "transactions screen",
                               "context": "img",
                               "width": 649.84,
-                              "height": 405.2,
+                              "height": 527.52,
                               "fill": {
                                 "type": "image",
                                 "enabled": true,
-                                "url": "../apps/web/public/landing/en/schedule-dark.webp",
+                                "url": "../apps/web/public/landing/en/transactions-dark.webp",
                                 "mode": "stretch"
                               }
                             },
@@ -87938,7 +87936,7 @@
                               "type": "frame",
                               "id": "JnrYc",
                               "x": 761.84,
-                              "y": 111.5,
+                              "y": 158,
                               "name": "div",
                               "context": "div",
                               "width": 406.15,
@@ -87948,7 +87946,7 @@
                                 {
                                   "type": "text",
                                   "id": "qmjp5",
-                                  "name": "Bills and paydays on one schedule",
+                                  "name": "Title",
                                   "context": "h2",
                                   "width": "fill_container",
                                   "height": 103.67,
@@ -87958,22 +87956,22 @@
                                   "fontWeight": "500",
                                   "letterSpacing": -1.68,
                                   "lineHeight": 1.08,
-                                  "content": "Bills and paydays on one schedule",
+                                  "content": "Transactions\ngrouped by day",
                                   "textGrowth": "fixed-width-height"
                                 },
                                 {
                                   "type": "text",
                                   "id": "FjIQ2",
-                                  "name": "Repeating payments and income line up by",
+                                  "name": "Text",
                                   "context": "p",
                                   "width": "fill_container",
-                                  "height": 58.5,
+                                  "height": 87.75,
                                   "fill": "$on-surface-variant",
                                   "fontFamily": "Inter",
                                   "fontSize": 18,
                                   "fontWeight": "normal",
                                   "lineHeight": 1.63,
-                                  "content": "Repeating payments and income line up by date, and anything missed shows up first.",
+                                  "content": "Income is green, while transfers between your own accounts are blue and stay out of the daily totals. Search or filter the list.",
                                   "textGrowth": "fixed-width-height"
                                 }
                               ]
