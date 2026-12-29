@@ -39,7 +39,14 @@ import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-import { budgetRow, budgetView, groupShape, leftOfPlan, usedShare } from "../-lib/budget.ts";
+import {
+  budgetRow,
+  budgetView,
+  coverOverspending,
+  groupShape,
+  leftOfPlan,
+  usedShare,
+} from "../-lib/budget.ts";
 import type { BudgetGroup, BudgetLine } from "../-lib/budget.ts";
 import { PlanField } from "./plan-field.tsx";
 
@@ -185,19 +192,25 @@ export function BudgetCard({
       <CardHeader>
         <CardTitle>{heading}</CardTitle>
         {view.plan.units > 0 && (
-          <CardAction className="type-body text-muted-foreground tabular-nums">
-            {before}
-            <span
-              className={cn(left.over && (kind === "expense" ? "text-negative" : "text-income"))}
-            >
-              {formatMoney(
-                left.over && kind === "expense" ? negate(left.value) : left.value,
-                currency,
-                locale,
-                { format },
-              )}
+          // a narrow page has no room for the button beside the total, so it goes under it
+          <CardAction className="flex flex-col-reverse items-end @3xl/page:flex-row @3xl/page:items-center @3xl/page:gap-2">
+            {kind === "expense" && (
+              <CoverButton groups={view.groups} month={month} user={ledger.user.id} />
+            )}
+            <span className="text-right type-body text-muted-foreground tabular-nums">
+              {before}
+              <span
+                className={cn(left.over && (kind === "expense" ? "text-negative" : "text-income"))}
+              >
+                {formatMoney(
+                  left.over && kind === "expense" ? negate(left.value) : left.value,
+                  currency,
+                  locale,
+                  { format },
+                )}
+              </span>
+              {after}
             </span>
-            {after}
           </CardAction>
         )}
       </CardHeader>
@@ -483,6 +496,65 @@ function BudgetRow({
   );
 }
 
+const saveFailed = () =>
+  toast.add({
+    title: m.editor_save_failed(),
+    description: m.editor_undone(),
+    type: "error",
+  });
+
+// Raises every overspent limit to what was spent, in one save. It replaces limits typed by hand, so
+// it can be undone.
+function CoverButton({
+  groups,
+  month,
+  user,
+}: {
+  groups: ReadonlyArray<BudgetGroup>;
+  month: Month;
+  user: number;
+}) {
+  const save = useSaveBudget();
+  const raised = coverOverspending(groups);
+  if (raised.length === 0) {
+    return null;
+  }
+  const rowOf = (line: BudgetLine, amount: Money | null) =>
+    budgetRow(
+      { month, tag: line.tag.id, kind: "expense", amount: amount?.units ?? null },
+      line.row,
+      user,
+    );
+  const cover = () =>
+    void save.mutateAsync(raised.map(({ line, amount }) => rowOf(line, amount))).then(() => {
+      const shown = toast.add({
+        title: m.budget_covered(),
+        type: "success",
+        timeout: 10_000,
+        actionProps: {
+          children: m.undo(),
+          onClick: () => {
+            toast.close(shown);
+            save
+              .mutateAsync(raised.map(({ line }) => line.row ?? rowOf(line, null)))
+              .catch(saveFailed);
+          },
+        },
+      });
+    }, saveFailed);
+  return (
+    <Button
+      variant="quiet"
+      size="sm"
+      className="-mr-3 @3xl/page:mr-0"
+      disabled={save.isPending}
+      onClick={cover}
+    >
+      {m.budget_cover()}
+    </Button>
+  );
+}
+
 // What a category is over by, which opens the one thing to do about it: raising its limit to what
 // was spent.
 function CoverMenu({
@@ -530,12 +602,7 @@ function CoverMenu({
                 ledger.user.id,
               ),
               {
-                onError: () =>
-                  toast.add({
-                    title: m.editor_save_failed(),
-                    description: m.editor_undone(),
-                    type: "error",
-                  }),
+                onError: saveFailed,
               },
             )
           }

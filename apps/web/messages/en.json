@@ -835,6 +835,8 @@
   "budget_no_limit": "No limit",
   "budget_no_plan": "No plan",
   "budget_raise_limit": "Raise the limit to {amount}",
+  "budget_cover": "Cover overspending",
+  "budget_covered": "Limits raised to what was spent",
   "plan_unit": "Month or year",
   "plan_missed_title": "Missed",
   "plan_day_count": "{count} planned",

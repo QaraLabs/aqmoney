@@ -852,6 +852,8 @@
   "budget_no_limit": "Без лимита",
   "budget_no_plan": "Без плана",
   "budget_raise_limit": "Поднять лимит до {amount}",
+  "budget_cover": "Покрыть перерасход",
+  "budget_covered": "Лимиты подняты до потраченного",
   "plan_unit": "Месяц или год",
   "plan_missed_title": "Просроченные",
   "plan_day_count": [
