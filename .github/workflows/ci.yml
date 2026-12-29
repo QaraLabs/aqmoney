@@ -37,4 +37,8 @@ jobs:
       contents: read
       pull-requests: write
     uses: ./.github/workflows/deploy-web.yml
+    # The tip of main, in one queue with release.yml: a release pushes its screenshots to main while
+    # this runs, and whichever deploy starts last must carry them.
+    with:
+      ref: main
     secrets: inherit
