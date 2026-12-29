@@ -100,7 +100,6 @@ const HIDE_CHROME_CSS = `
 
 const BLEND_CARD_CSS = `
   :root, .dark { --surface: var(--background); }
-  [data-slot="card"] { box-shadow: none !important; }
 `;
 
 async function settle(page: Page, extraMs = 450) {
@@ -113,23 +112,31 @@ async function settle(page: Page, extraMs = 450) {
   await page.waitForTimeout(extraMs);
 }
 
+// The space kept around a section, which draws no padding of its own.
+const MARGIN = 16;
+
+// Clips a section with its margin, `width` x `height` CSS px from its top left corner. The page must
+// lay the section out at exactly that width: a layout change fails here instead of publishing a
+// stretched or cut screenshot.
 async function clipLocator(
   page: Page,
   locator: Locator,
   targetPng: string,
-  { width, height, inset = 0 }: { width?: number; height?: number; inset?: number } = {},
+  { width, height }: { width: number; height: number },
 ) {
   await locator.scrollIntoViewIfNeeded();
   await page.waitForTimeout(250);
   const box = await locator.boundingBox();
   if (!box) throw new Error("Target locator has no bounding box");
-  const clip = {
-    x: Math.max(0, box.x + inset),
-    y: Math.max(0, box.y + inset),
-    width: Math.min(width ?? box.width - inset * 2, box.width - inset * 2),
-    height: Math.min(height ?? box.height - inset * 2, box.height - inset * 2),
-  };
-  await page.screenshot({ path: targetPng, clip });
+  if (Math.abs(box.width + MARGIN * 2 - width) > 1) {
+    throw new Error(
+      `${path.basename(targetPng)}: ${box.width}px wide, not ${width - MARGIN * 2}px`,
+    );
+  }
+  await page.screenshot({
+    path: targetPng,
+    clip: { x: box.x - MARGIN, y: box.y - MARGIN, width, height },
+  });
 }
 
 async function openContext(
@@ -266,12 +273,12 @@ async function captureLocaleTheme(
   }
 
   // 2. Blended card crops at their target card widths so charts and layouts measure natively.
-  // 2a. Savings hero card (2008x1020 -> wide enough for @4xl single-row headline and full legend)
+  // 2a. Savings hero card (2008x1020 -> 1044x530 CSS px, wide enough for the single-row headline)
   {
     const { context, page } = await openContext(browser, baseUrl, {
       locale,
       theme,
-      viewport: { width: 1240, height: 1100 },
+      viewport: { width: 1100, height: 1100 },
     });
     try {
       await openDemo(page, baseUrl, "/savings");
@@ -279,25 +286,24 @@ async function captureLocaleTheme(
         content: `
           ${BLEND_CARD_CSS}
           ${HIDE_CHROME_CSS}
-          [data-slot="page"] { max-width: 1180px !important; margin: 0 auto !important; }
         `,
       });
       await page.waitForTimeout(600);
       const heroCard = page.locator('[data-slot="page"] [data-slot="card"]').first();
       const savingsPng = tmp("savings");
-      await clipLocator(page, heroCard, savingsPng);
+      await clipLocator(page, heroCard, savingsPng, { width: 1044, height: 530 });
       toWebp(savingsPng, shot("savings"), 2008, 1020);
     } finally {
       await context.close();
     }
   }
 
-  // 2b. Narrow card crops (~496px CSS width): changes, networth, breakdown, trends, month
+  // 2b. Narrow card crops (496px CSS width): changes, networth, breakdown, trends, month
   {
     const { context, page } = await openContext(browser, baseUrl, {
       locale,
       theme,
-      viewport: { width: 512, height: 1800 },
+      viewport: { width: 496, height: 1800 },
     });
     try {
       // What changed (992x960 -> 496x480 CSS px)
@@ -319,8 +325,8 @@ async function captureLocaleTheme(
       await clipLocator(page, changesCard, changesPng, { width: 496, height: 480 });
       toWebp(changesPng, shot("changes"), 992, 960);
 
-      // Net worth (912x708 -> 456x354 CSS px, without legend and runway line)
-      await page.setViewportSize({ width: 488, height: 1800 });
+      // Net worth (912x708 -> 480x373 CSS px, without legend and runway line)
+      await page.setViewportSize({ width: 480, height: 1800 });
       await gotoRoute(page, baseUrl, "/trends");
       await page.addStyleTag({
         content: `
@@ -345,11 +351,11 @@ async function captureLocaleTheme(
         .first()
         .locator('[data-slot="card-content"]');
       const networthPng = tmp("networth");
-      await clipLocator(page, networthContent, networthPng, { height: 354 });
+      await clipLocator(page, networthContent, networthPng, { width: 480, height: 373 });
       toWebp(networthPng, shot("networth"), 912, 708);
 
       // Breakdown + Category trends (both 992x880 -> 496x440 CSS px)
-      await page.setViewportSize({ width: 512, height: 1800 });
+      await page.setViewportSize({ width: 496, height: 1800 });
       await gotoRoute(page, baseUrl, `/analytics?month=${month}&compare=typical`);
       await page.addStyleTag({
         content: `
@@ -371,16 +377,19 @@ async function captureLocaleTheme(
       await clipLocator(page, trendsContent, trendsPng, { width: 496, height: 440 });
       toWebp(trendsPng, shot("trends"), 992, 880);
 
-      // Month totals (992x484 -> 496x242 CSS px, keeps each summary card's surface tint)
+      // Month totals (992x404 -> 496x202 CSS px)
       await gotoRoute(page, baseUrl, `/overview?month=${month}&compare=typical`);
       await page.addStyleTag({
-        content: HIDE_CHROME_CSS,
+        content: `
+          ${BLEND_CARD_CSS}
+          ${HIDE_CHROME_CSS}
+        `,
       });
       await page.waitForTimeout(450);
       const summaryCards = page.locator('[data-slot="stat-cards"]').first();
       const monthPng = tmp("month");
-      await clipLocator(page, summaryCards, monthPng, { width: 496, height: 242 });
-      toWebp(monthPng, shot("month"), 992, 484);
+      await clipLocator(page, summaryCards, monthPng, { width: 496, height: 202 });
+      toWebp(monthPng, shot("month"), 992, 404);
     } finally {
       await context.close();
     }

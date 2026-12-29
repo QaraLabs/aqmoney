@@ -127,7 +127,7 @@ export function LandingPage() {
               <LandingShot name="trends" className={cn(placed, "top-0")} />
             </Card>
             <Card title={m.landing_month_title()} text={m.landing_month_text()}>
-              <LandingShot name="month" className={cn(placed, "top-[22.5%]")} />
+              <LandingShot name="month" className={cn(placed, "top-[27%]")} />
             </Card>
             <Card title={m.landing_transactions_title()} text={m.landing_transactions_text()} faded>
               <LandingShot
