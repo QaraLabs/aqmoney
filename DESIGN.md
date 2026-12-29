@@ -636,7 +636,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   shows (a chart type, a grouping) are segmented controls at that section's head, in place of its
   title, every option in sight with its icon, so each is one press. A screen has at most one row of
   switches above its first section on desktop, and two compact rows on a phone; the period control
-  and the filter row under the header, with Breakdown's switch in it, do not count.
+  and the filter row under the header, with Breakdown's side in it, do not count.
 - **Corner menus.** The sign-in screen puts language and theme in its top-right corner, each a
   compact quiet select (`variant="quiet"`, no border, muted ink until
   hovered or open) showing its icon and the current choice. Settings keeps the segmented controls.
@@ -1129,14 +1129,14 @@ or bubbles, with a strip of the periods around it, the change against what it is
 (Compare with), what grew and fell, and the largest
 transactions. Its URL is `/analytics`, so old links keep working.
 
-The title is the period itself, as on Overview. Under it the filter row starts with Expenses | Income
-(`T` flips it, named in the other side's tooltip), as tall as the pills after it, so all that narrows the page is
-in one row. For expenses, the filter bar includes "Optional only", a pill of its own. It narrows the whole
+The title is the period itself, as on Overview. Under it the filter row starts with a pill that says Expenses or
+Income and opens a menu of the two (`T` flips it). It always has a value, so it has no ×. For expenses, the filter bar includes "Optional only", a pill of its own. It narrows the whole
 page to optional categories (`optional` in the URL).
 
 The chart's section has no title: its head is two segmented controls, the chart (Donut, By month,
-Tiles, Bubbles, Cash flow) at the start and the grouping (Categories, Payees) at the end, each option
-with its icon, one press each, both in the URL as `chart` and `by`. Where the names do not fit, on a
+Tiles, Bubbles, Cash flow) at the start and the grouping (Categories, Payees) at the end, one
+press each, both in the URL as `chart` and `by`. The charts have an icon and a name; the grouping is two icons
+named in their tooltips, like a list and grid switch, as the list under it shows which it is. Where the names do not fit, on a
 phone, only the chosen chart is named and the grouping takes the next row. Cash flow groups by
 category alone, so the grouping is not there with it.
 

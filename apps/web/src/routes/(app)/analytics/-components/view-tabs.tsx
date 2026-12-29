@@ -12,6 +12,7 @@ import { cn } from "cn";
 
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import type { PeriodUnit } from "#/lib/month.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -19,7 +20,7 @@ import { BREAKDOWN_GROUPINGS } from "../-lib/view.ts";
 import type { BreakdownGrouping, BreakdownView } from "../-lib/view.ts";
 
 // How the chart section is drawn and grouped (DESIGN.md, Breakdown): every choice in sight, one
-// press each.
+// press each. The grouping is two icons, named in their tooltips, as a list and grid switch is.
 
 const charts: Record<
   BreakdownView,
@@ -85,15 +86,16 @@ export function GroupingTabs({
       values={BREAKDOWN_GROUPINGS}
       value={value}
       onValueChange={onValueChange}
-      className="max-sm:flex-1"
     >
       {BREAKDOWN_GROUPINGS.map((by) => {
         const { icon: Icon, label } = groupings[by];
         return (
-          <ToggleGroupItem key={by} value={by}>
-            <Icon />
-            {label()}
-          </ToggleGroupItem>
+          <Tooltip key={by}>
+            <TooltipTrigger render={<ToggleGroupItem value={by} aria-label={label()} />}>
+              <Icon />
+            </TooltipTrigger>
+            <TooltipContent>{label()}</TooltipContent>
+          </Tooltip>
         );
       })}
     </SegmentedControl>
