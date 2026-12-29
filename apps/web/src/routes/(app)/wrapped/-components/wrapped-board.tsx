@@ -93,7 +93,8 @@ export function BoardCard({ wrapped, ledger }: { wrapped: YearWrapped; ledger: L
           label: m.block_net_worth(),
           art: { kind: "line", values: card.path.map((money) => money.units) },
         };
-      // the large tile
+      // `months` is the large tile, and what `bloom` counts is told by it and the first one
+      case "bloom":
       case "months":
         return null;
     }

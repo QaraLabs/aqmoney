@@ -1,13 +1,14 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useSelector } from "@tanstack/react-store";
 
+import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { currencyFormat, hiddenGroups } from "#/lib/device-preferences.ts";
 import { formatDate, formatDayRange, formatShortDate } from "#/lib/format-date.ts";
 import { formatChange, formatPercent } from "#/lib/format-percent.ts";
 import { dateFormat } from "#/lib/intl.ts";
 import { localeAtom } from "#/lib/locale.ts";
-import { formatMoney, ratio, roundUnits } from "#/lib/money.ts";
+import { formatMoney, ratio, roundUnits, subtractMoney } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
 import { dateOf, monthStart } from "#/lib/month.ts";
 import type { Month } from "#/lib/month.ts";
@@ -16,6 +17,8 @@ import { m } from "#/shared/i18n/messages.js";
 
 import type { CardOf, WrappedCard, YearWrapped } from "../-lib/wrapped.ts";
 import {
+  BLOOM,
+  BloomArt,
   CategoriesArt,
   CityArt,
   CoinsArt,
@@ -35,6 +38,7 @@ export function PosterCard({
   say,
   accent,
   facts = [],
+  legend,
   art,
   backdrop,
 }: {
@@ -42,6 +46,8 @@ export function PosterCard({
   say: string;
   accent?: string;
   facts?: ReadonlyArray<string | null>;
+  /** What the picture's colours are, where the words do not say. */
+  legend?: ReadonlyArray<{ readonly color: string; readonly label: string }>;
   art?: React.ReactNode;
   /** A picture that runs to the edges of the screen, behind the words. */
   backdrop?: React.ReactNode;
@@ -61,6 +67,16 @@ export function PosterCard({
                 <span key={fact}>{fact}</span>
               ))}
             </p>
+          )}
+          {legend && (
+            <ul className="flex flex-wrap gap-x-5 gap-y-1 type-body text-muted-foreground">
+              {legend.map(({ color, label }) => (
+                <li key={label} className="flex items-center gap-2">
+                  <ChartSwatch color={color} shape="block" />
+                  {label}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
         {art && <div className="flex min-h-0 flex-1 items-end">{art}</div>}
@@ -150,6 +166,8 @@ export function WrappedCardBody({
   switch (card.kind) {
     case "total":
       return <TotalCard card={card} wrapped={wrapped} ledger={ledger} />;
+    case "bloom":
+      return <BloomCard card={card} ledger={ledger} />;
     case "category":
       return <CategoryCard card={card} wrapped={wrapped} ledger={ledger} />;
     case "payee":
@@ -222,6 +240,36 @@ function TotalCard({
           ].filter(({ money }) => money.units > 0)}
         />
       }
+    />
+  );
+}
+
+function BloomCard({ card, ledger }: { card: CardOf<"bloom">; ledger: Ledger }) {
+  const locale = useSelector(localeAtom);
+  const write = useWriteMoney(ledger);
+  const { all, whole, kept, best } = card;
+  return (
+    <PosterCard
+      say={
+        kept === whole
+          ? m.wrapped_say_bloom_all()
+          : m.wrapped_say_bloom({ count: String(kept), total: String(whole) })
+      }
+      accent={kept === whole ? m.wrapped_say_bloom_every() : String(kept)}
+      facts={[
+        m.wrapped_bloom_best({
+          month: monthName(best.month, locale, "long"),
+          amount: write(subtractMoney(best.income, best.expense), { whole: true }),
+        }),
+      ]}
+      legend={[
+        { color: "var(--poster-accent)", label: m.overview_income() },
+        { color: BLOOM.spent, label: m.overview_expenses() },
+        ...(all.some(({ income, expense }) => expense.units > income.units)
+          ? [{ color: BLOOM.over, label: m.wrapped_bloom_over() }]
+          : []),
+      ]}
+      art={<BloomArt months={all} monthName={(month) => monthName(month, locale, "short")} />}
     />
   );
 }

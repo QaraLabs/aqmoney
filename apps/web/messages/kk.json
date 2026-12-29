@@ -1317,6 +1317,11 @@
   "wrapped_say_cover": "{year} жылыңыз ақшамен.",
   "wrapped_say_kept": "Тапқаныңыздың {share} бөлігін сақтап қалдыңыз.",
   "wrapped_say_over": "Тапқаныңыздан {amount} артық жұмсадыңыз.",
+  "wrapped_say_bloom": "{count}/{total} айда ақша сақтап қалдыңыз.",
+  "wrapped_say_bloom_all": "Ай сайын ақша сақтап қалдыңыз.",
+  "wrapped_say_bloom_every": "Ай сайын",
+  "wrapped_bloom_best": "Үздік ай · {month}, {amount}",
+  "wrapped_bloom_over": "Кірістен артық",
   "wrapped_say_category": "{category} — барлық шығынның {share} бөлігі.",
   "wrapped_say_payee": [
     {

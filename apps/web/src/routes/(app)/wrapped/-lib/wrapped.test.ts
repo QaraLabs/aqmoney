@@ -116,6 +116,25 @@ describe("yearWrapped", () => {
     expect(months?.quietest.month).toBe("2026-04");
   });
 
+  it("counts the whole months more was earned than spent in, out of all with an income", () => {
+    const earned = { "01": 9, "02": 500, "03": 500, "04": 800, "05": 500, "06": 900 };
+    const spent = { "02": 300, "03": 700, "04": 200, "05": 400 };
+    const { find } = wrap(
+      [
+        ...Object.entries(earned).map(([month, amount]) =>
+          row(`2026-${month}-02`, amount, "Work", demoIds.tag.salary, "income"),
+        ),
+        ...Object.entries(spent).map(([month, amount]) => row(`2026-${month}-03`, amount, "Shop")),
+      ],
+      "2026-06-10",
+      "2026-01",
+    );
+    const bloom = find("bloom");
+    expect(bloom?.all).toHaveLength(12);
+    expect([bloom?.kept, bloom?.whole]).toEqual([3, 4]);
+    expect(bloom?.best.month).toBe("2026-04");
+  });
+
   it("finds the weekday bought on most and the longest run without a purchase", () => {
     // twenty Fridays from 2 January, one Monday, then nothing until 9 June
     const fridays = Array.from({ length: 20 }, (_, i) =>

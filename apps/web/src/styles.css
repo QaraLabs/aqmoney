@@ -161,6 +161,7 @@
   --animate-poster-open: poster-open 700ms cubic-bezier(0.3, 0, 0.1, 1);
   --animate-poster-rise: poster-rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   --animate-poster-unfold: poster-unfold 1100ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-poster-petal: poster-petal 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
   --animate-poster-swing: poster-swing 5s ease-in-out infinite alternate;
   --animate-poster-time: poster-time 9s linear forwards;
   --animate-landing-flow: landing-flow 1400ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -195,6 +196,11 @@
     from {
       opacity: 0;
       transform: scale(0.3) rotate(-90deg);
+    }
+  }
+  @keyframes poster-petal {
+    from {
+      transform: scale(0);
     }
   }
   @keyframes poster-swing {

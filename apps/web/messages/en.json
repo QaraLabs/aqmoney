@@ -1317,6 +1317,11 @@
   "wrapped_say_cover": "Your {year} in money.",
   "wrapped_say_kept": "You kept {share} of what you earned.",
   "wrapped_say_over": "You spent {amount} more than you earned.",
+  "wrapped_say_bloom": "You saved money in {count} of {total} months.",
+  "wrapped_say_bloom_all": "You saved money every month.",
+  "wrapped_say_bloom_every": "every month",
+  "wrapped_bloom_best": "Best month · {month}, {amount}",
+  "wrapped_bloom_over": "Over income",
   "wrapped_say_category": "{category} took {share} of your spending.",
   "wrapped_say_payee": [
     {

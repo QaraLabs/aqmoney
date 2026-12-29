@@ -1366,6 +1366,11 @@
   "wrapped_say_cover": "Ваш {year} в деньгах.",
   "wrapped_say_kept": "Вы сохранили {share} заработанного.",
   "wrapped_say_over": "Вы потратили на {amount} больше, чем заработали.",
+  "wrapped_say_bloom": "В {count} из {total} месяцев вы были в плюсе.",
+  "wrapped_say_bloom_all": "Вы были в плюсе каждый месяц.",
+  "wrapped_say_bloom_every": "каждый месяц",
+  "wrapped_bloom_best": "Лучший месяц · {month}, {amount}",
+  "wrapped_bloom_over": "Сверх дохода",
   "wrapped_say_category": "{category} — {share} всех расходов.",
   "wrapped_say_payee": [
     {
