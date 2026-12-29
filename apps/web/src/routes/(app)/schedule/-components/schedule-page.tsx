@@ -14,7 +14,12 @@ import {
 import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
-import { FilterChips, FilterMenu, SCHEDULE_FILTERS, useFilters } from "#/features/filters/index.ts";
+import {
+  FilterBar,
+  FilterBarLoading,
+  SCHEDULE_FILTERS,
+  useFilters,
+} from "#/features/filters/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
@@ -42,7 +47,16 @@ export function SchedulePage() {
       <PageHeader>
         <PageHeaderTitle>{m.nav_schedule()}</PageHeaderTitle>
       </PageHeader>
-      {state.status === "error" ? <LedgerError code={state.error.code} /> : <Loading />}
+      {state.status === "error" ? (
+        <LedgerError code={state.error.code} />
+      ) : (
+        <>
+          <PageToolbar>
+            <FilterBarLoading fields={SCHEDULE_FILTERS} />
+          </PageToolbar>
+          <Loading />
+        </>
+      )}
     </Page>
   );
 }
@@ -80,7 +94,6 @@ function Planned({ ledger }: { ledger: Ledger }) {
       <PageHeader>
         <PageHeaderTitle>{m.nav_schedule()}</PageHeaderTitle>
         <PageHeaderControls>
-          <FilterMenu filters={filters} ledger={ledger} />
           {agenda && (!wide || search.plan || search.occurrence || search.record) && (
             <ScheduleCalendarButton
               agenda={agenda}
@@ -114,7 +127,7 @@ function Planned({ ledger }: { ledger: Ledger }) {
         </PageHeaderActions>
       </PageHeader>
       <PageToolbar>
-        <FilterChips filters={filters} ledger={ledger} />
+        <FilterBar filters={filters} ledger={ledger} />
       </PageToolbar>
       {agenda ? (
         <Schedule agenda={agenda} ledger={ledger} filters={filters} onDayChange={pickDay} />

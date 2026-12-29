@@ -41,7 +41,7 @@ export const shortcuts = defineAppHotkeys({
   switchTheme: { hotkey: null },
   newTransaction: chord("N"),
   search: chord("/"),
-  // opens the Transactions filter menu
+  // opens the first filter of the screen's filter bar
   filter: chord("F"),
   // Shift and a letter hides a group's balances. Savings keeps H, the first of these; the others
   // take their group's initial. A letter on a non-Latin layout matches by its key's position.

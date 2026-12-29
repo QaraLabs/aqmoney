@@ -12,7 +12,6 @@ import {
   Page,
   PageHeader,
   PageHeaderActions,
-  PageHeaderControls,
   PageHeaderTitle,
   PageToolbar,
 } from "#/components/page.tsx";
@@ -21,13 +20,12 @@ import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import {
-  FilterChips,
-  FilterMenu,
+  FilterBar,
+  FilterBarLoading,
   REPORT_FILTERS,
   SavedExclusions,
   useFilters,
 } from "#/features/filters/index.ts";
-import type { Filters } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
@@ -55,21 +53,40 @@ export function BreakdownPage() {
   const syncNow = useSyncNow();
   // everything is valued in the main currency, which always has its instrument row
   const base = state.ledger?.instruments.get(state.ledger.currency);
-  const { kind } = route.useSearch();
+  const { kind = "expense" } = route.useSearch();
+  const navigate = route.useNavigate();
   const filters = useFilters(kind === "income" ? REPORT_FILTERS : expenseFilters);
+
+  const kindSwitch = (
+    <KindSwitch
+      kind={kind}
+      onKindChange={(next) =>
+        void navigate({
+          search: (prev) => ({ ...prev, kind: next === "expense" ? undefined : next }),
+          replace: true,
+        })
+      }
+    />
+  );
 
   return (
     <Page>
       <PageHeader>
-        <BreakdownControls filters={filters} />
+        <BreakdownControls />
       </PageHeader>
-      {state.ledger && (
-        <>
+      {state.ledger ? (
+        <PageToolbar>
+          <FilterBar filters={filters} ledger={state.ledger}>
+            {kindSwitch}
+          </FilterBar>
+          <SavedExclusions filters={filters} />
+        </PageToolbar>
+      ) : (
+        state.status !== "error" && (
           <PageToolbar>
-            <FilterChips filters={filters} ledger={state.ledger} />
-            <SavedExclusions filters={filters} />
+            <FilterBarLoading fields={filters.fields}>{kindSwitch}</FilterBarLoading>
           </PageToolbar>
-        </>
+        )
       )}
       {base && state.status === "ready" ? (
         <BlocksMenu page="analytics">
@@ -97,8 +114,8 @@ export function BreakdownPage() {
   );
 }
 
-// Compare belongs to the chosen period, and Optional only to expense filters.
-function BreakdownControls({ filters }: { filters: Filters }) {
+// Compare belongs to the chosen period.
+function BreakdownControls() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const ledger = useLedger().ledger;
@@ -170,20 +187,6 @@ function BreakdownControls({ filters }: { filters: Filters }) {
           />
         )}
       </PageHeaderTitle>
-      <PageHeaderControls>
-        {ledger && <FilterMenu filters={filters} ledger={ledger} />}
-      </PageHeaderControls>
-      <KindSwitch
-        kind={search.kind ?? "expense"}
-        onKindChange={(next) =>
-          void navigate({
-            search: (prev) => ({ ...prev, kind: next === "expense" ? undefined : next }),
-            replace: true,
-          })
-        }
-        // a row of its own on a phone
-        className="max-sm:order-last max-sm:w-full"
-      />
       <PageHeaderActions>
         <NewTransactionButton />
       </PageHeaderActions>

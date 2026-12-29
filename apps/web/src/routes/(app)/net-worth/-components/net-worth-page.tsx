@@ -8,6 +8,7 @@ import { useMemo, useRef, useState } from "react";
 import { ArchivedToggle } from "#/components/archived-toggle.tsx";
 import { ChartLegend, ChartLegendItem } from "#/components/charts/chart-legend.tsx";
 import { money as paint } from "#/components/charts/chart-theme.ts";
+import { FilterPill, FilterPillTrigger } from "#/components/filter-pill.tsx";
 import { LedgerError } from "#/components/ledger-error.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
@@ -16,8 +17,8 @@ import {
   Page,
   PageHeader,
   PageHeaderActions,
-  PageHeaderControls,
   PageHeaderTitle,
+  PageToolbar,
 } from "#/components/page.tsx";
 import { BlocksMenu, PageBlocks } from "#/components/page-blocks.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
@@ -40,6 +41,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu.tsx";
 import { Sheet, SheetContent } from "#/components/ui/sheet.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
@@ -144,35 +152,6 @@ function NetWorth({ ledger }: { ledger: Ledger }) {
   const set = (patch: PageSearch) =>
     void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
 
-  const unit = currencyIds.length > 1 && (
-    <Select
-      items={currencyIds.map((id) => ({ value: code(id), label: code(id) }))}
-      value={code(currencyId)}
-      onValueChange={(next: string | null) =>
-        next && set({ currency: next === code(ledger.currency) ? undefined : next })
-      }
-    >
-      <SelectTrigger
-        variant="quiet"
-        size="sm"
-        aria-label={m.savings_currency()}
-        // on a phone it may wrap under a long period, and starts on the page's edge there
-        className="shrink-0 max-sm:-mx-1.5"
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
-        <SelectGroup>
-          {currencyIds.map((id) => (
-            <SelectItem key={id} value={code(id)}>
-              {code(id)}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
-  );
-
   return (
     <Page>
       <PageHeader>
@@ -189,11 +168,38 @@ function NetWorth({ ledger }: { ledger: Ledger }) {
             onPeriodChange={(next) => set(periodToSearch(next, NET_WORTH_DEFAULT_PERIOD))}
           />
         </PageHeaderTitle>
-        <PageHeaderControls>{unit}</PageHeaderControls>
         <PageHeaderActions>
           <NewTransactionButton />
         </PageHeaderActions>
       </PageHeader>
+      {currencyIds.length > 1 && (
+        <PageToolbar>
+          <DropdownMenu>
+            <FilterPill>
+              <DropdownMenuTrigger
+                render={<FilterPillTrigger />}
+                aria-label={`${m.savings_currency()}: ${code(currencyId)}`}
+              >
+                {code(currencyId)}
+              </DropdownMenuTrigger>
+            </FilterPill>
+            <DropdownMenuContent align="start">
+              <DropdownMenuRadioGroup
+                value={code(currencyId)}
+                onValueChange={(next: string) =>
+                  set({ currency: next === code(ledger.currency) ? undefined : next })
+                }
+              >
+                {currencyIds.map((id) => (
+                  <DropdownMenuRadioItem key={id} value={code(id)} closeOnClick>
+                    {code(id)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </PageToolbar>
+      )}
       {base ? (
         <NetWorthBody
           ledger={ledger}

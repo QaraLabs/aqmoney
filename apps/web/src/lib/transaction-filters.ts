@@ -11,8 +11,8 @@ import { categoryOf, isRefund, movementOf } from "./ledger.ts";
 import { fold } from "./transaction-query.ts";
 import type { Lookups } from "./transaction-query.ts";
 
-// The filters every screen shares (DESIGN.md, Filter menu): each is its own search param, so a
-// filtered screen is a link, and the filter menu, the chips under the header, the accounts panel
+// The filters every screen shares (DESIGN.md, Filter bar): each is its own search param, so a
+// filtered screen is a link, and the filter bar, the accounts panel
 // and every link into a list (a person's debts, a savings bucket, a row's menu) set the same
 // params. Values of one filter are alternatives; different filters, and the search text, must all
 // hold. An exclusion wins over an inclusion that takes the same row. An id the ledger does not have

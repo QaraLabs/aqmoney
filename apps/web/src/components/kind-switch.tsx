@@ -1,57 +1,51 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 
-import { SegmentedControl } from "#/components/segmented-control.tsx";
-import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
-import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
+import { FilterPill, FilterPillTrigger } from "#/components/filter-pill.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "#/components/ui/dropdown-menu.tsx";
 import type { BreakdownKind } from "#/lib/breakdown.ts";
-import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
+import { shortcuts } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
-// Expenses or income (DESIGN.md, Breakdown): the side a page shows, in its header. One
-// key, `T`, toggles it. The tooltip of the side that is not showing names the key, since that is
-// where a press goes.
+// Expenses or income (DESIGN.md, Breakdown): the side a page shows, a pill first in its filter row.
+// It always has a value, so it says it and has no ×. One key, `T`, toggles it.
 
 const KINDS = ["expense", "income"] as const;
+const labels = { expense: m.overview_expenses, income: m.overview_income };
 
 function KindSwitch({
   kind,
   onKindChange,
-  className,
 }: {
   kind: BreakdownKind;
   onKindChange: (kind: BreakdownKind) => void;
-  className?: string;
 }) {
-  const caps = useShortcutCaps();
   useHotkey(shortcuts.switchKind, () => onKindChange(kind === "expense" ? "income" : "expense"));
   return (
-    <SegmentedControl
-      aria-label={m.analytics_kind()}
-      values={KINDS}
-      value={kind}
-      onValueChange={onKindChange}
-      className={className}
-    >
-      <Tooltip>
-        <TooltipTrigger render={<ToggleGroupItem value="expense" />}>
-          {m.overview_expenses()}
-        </TooltipTrigger>
-        <TooltipContent>
-          {m.overview_expenses()}
-          {kind !== "expense" && <ShortcutKeys keys={caps(shortcuts.switchKind)} />}
-        </TooltipContent>
-      </Tooltip>
-      <Tooltip>
-        <TooltipTrigger render={<ToggleGroupItem value="income" />}>
-          {m.overview_income()}
-        </TooltipTrigger>
-        <TooltipContent>
-          {m.overview_income()}
-          {kind !== "income" && <ShortcutKeys keys={caps(shortcuts.switchKind)} />}
-        </TooltipContent>
-      </Tooltip>
-    </SegmentedControl>
+    <DropdownMenu>
+      <FilterPill className="shrink-0">
+        <DropdownMenuTrigger
+          render={<FilterPillTrigger />}
+          aria-label={`${m.analytics_kind()}: ${labels[kind]()}`}
+        >
+          {labels[kind]()}
+        </DropdownMenuTrigger>
+      </FilterPill>
+      <DropdownMenuContent align="start">
+        <DropdownMenuRadioGroup value={kind} onValueChange={onKindChange}>
+          {KINDS.map((option) => (
+            <DropdownMenuRadioItem key={option} value={option} closeOnClick>
+              {labels[option]()}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

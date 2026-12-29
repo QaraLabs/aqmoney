@@ -25,7 +25,6 @@ import {
   Page,
   PageHeader,
   PageHeaderActions,
-  PageHeaderControls,
   PageHeaderTitle,
   PageToolbar,
 } from "#/components/page.tsx";
@@ -63,13 +62,12 @@ import {
 } from "#/components/ui/dropdown-menu.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import {
-  FilterChips,
-  FilterMenu,
+  FilterBar,
+  FilterBarLoading,
   REPORT_FILTERS,
   SavedExclusions,
   useFilters,
 } from "#/features/filters/index.ts";
-import type { Filters } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import {
   NewTransactionButton,
@@ -146,14 +144,18 @@ export function OverviewPage() {
 
   return (
     <Page>
-      <OverviewHeader month={month} first={first} filters={filters} onMonthChange={show} />
-      {state.ledger && (
-        <>
+      <OverviewHeader month={month} first={first} onMonthChange={show} />
+      {state.ledger ? (
+        <PageToolbar>
+          <FilterBar filters={filters} ledger={state.ledger} />
+          <SavedExclusions filters={filters} />
+        </PageToolbar>
+      ) : (
+        state.status !== "error" && (
           <PageToolbar>
-            <FilterChips filters={filters} ledger={state.ledger} />
-            <SavedExclusions filters={filters} />
+            <FilterBarLoading fields={REPORT_FILTERS} />
           </PageToolbar>
-        </>
+        )
       )}
       {base && state.status === "ready" ? (
         <Month
@@ -185,16 +187,14 @@ export function OverviewPage() {
   );
 }
 
-// The page's controls: what it is narrowed to, what the month is compared with, and the month.
+// The page's controls: the month and what it is compared with.
 function OverviewHeader({
   month,
   first,
-  filters,
   onMonthChange,
 }: {
   month: Month;
   first: Month | undefined;
-  filters: Filters;
   onMonthChange: (month: Month) => void;
 }) {
   const { compare } = route.useSearch();
@@ -224,9 +224,6 @@ function OverviewHeader({
           }
         />
       </PageHeaderTitle>
-      <PageHeaderControls>
-        {ledger && <FilterMenu filters={filters} ledger={ledger} />}
-      </PageHeaderControls>
       <PageHeaderActions>
         <NewTransactionButton />
       </PageHeaderActions>
