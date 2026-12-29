@@ -1358,8 +1358,8 @@ folded.
   of, and the projected balance. When nothing is left it reads Short, in the negative colour, with no daily
   figure. A month ahead reads the same way, all of it planned. A past month leads with what was kept. A filter hides the section.
 - **Expenses and Income.** A table each, both in view, with what is left of all the limits at the end
-  of the title's row. When a limit is overspent, Cover overspending beside it (under it on a phone)
-  raises every such limit to what was spent, and a toast offers Undo. A category is one 44px line: chip and name, bar, Spent, Left, Limit (Received, To
+  of the title's row, after a warning icon once they are overspent. Cover overspending after it (under
+  it on a phone) raises every overspent limit to what was spent, and a toast offers Undo. A category is one 44px line: chip and name, bar, Spent, Left, Limit (Received, To
   go, Planned in income), the figures lined up whatever a row is indented by. Its name opens the
   month's transactions in it. On a page narrower than 48rem the table keeps two columns of figures,
   Spent and Limit, and the bar goes under the name with what is left at its end.
@@ -1371,8 +1371,9 @@ folded.
     plan is in the year's table; a sum beside them that cannot be typed has no fill. It is saved on Enter or on leaving it. An empty field means ZenMoney's unlocked plan, the month's planned
     operations in that category, shown as the placeholder; with none, it says Set limit.
   - The bar is what was taken of the limit, with a mark for today. Over the limit, the bar is what was
-    spent, the part past the limit in red, and Left is negative in red; pressing it offers to raise the
-    limit to exactly what was spent. Income short of its plan is not overspending: To go is in plain
+    spent, the part past the limit in red, and Left is negative in red. Cover, at the end of the name's
+    column (before what is left on a phone), raises that limit to exactly what was spent, with the
+    same Undo. Income short of its plan is not overspending: To go is in plain
     ink, and green once more came in.
 - **Year.** The year's budget as one table (`year`, `←` `→`).
   Income, then expenses, each a total row that folds its categories away, and income less
