@@ -75,6 +75,7 @@ export const usePanelParts = () =>
     savings: m.accounts_group_savings(),
     debts: m.accounts_group_debts(),
     loans: m.accounts_group_loans(),
+    reserves: m.accounts_group_reserves(),
   });
 
 export const blockLabels: { [P in BlockPage]: () => Record<BlockId<P>, string> } = {

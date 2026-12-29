@@ -74,6 +74,7 @@ const hideLabel: Record<AccountGroup, { hide: () => string; show: () => string }
   savings: { hide: m.accounts_hide_savings, show: m.accounts_show_savings },
   debts: { hide: m.accounts_hide_debts, show: m.accounts_show_debts },
   loans: { hide: m.accounts_hide_loans, show: m.accounts_show_loans },
+  reserves: { hide: m.accounts_hide_reserves, show: m.accounts_show_reserves },
 };
 
 const groupTitle: Record<AccountGroup, () => string> = {
@@ -81,6 +82,7 @@ const groupTitle: Record<AccountGroup, () => string> = {
   savings: m.accounts_group_savings,
   debts: m.accounts_group_debts,
   loans: m.accounts_group_loans,
+  reserves: m.accounts_group_reserves,
 };
 
 /** The panel reads at a glance: whole units, except where the cents are much of the figure. */

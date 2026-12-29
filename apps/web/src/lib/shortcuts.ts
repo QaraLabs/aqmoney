@@ -55,6 +55,7 @@ export const shortcuts = defineAppHotkeys({
   hideSavings: chord("Shift+H"),
   hideDebts: chord("Shift+D"),
   hideLoans: chord("Shift+L"),
+  hideReserves: chord("Shift+R"),
   togglePanel: chord("Mod+B"),
   save: chord("Mod+Enter"),
   close: chord("Escape"),
@@ -99,6 +100,7 @@ export const hideGroupShortcut: Record<AccountGroup, Shortcut> = {
   savings: shortcuts.hideSavings,
   debts: shortcuts.hideDebts,
   loans: shortcuts.hideLoans,
+  reserves: shortcuts.hideReserves,
 };
 
 /**

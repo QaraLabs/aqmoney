@@ -229,6 +229,7 @@ export const groupLabel = (group: AccountGroup): string =>
     savings: m.accounts_group_savings(),
     debts: m.analytics_group_debts(),
     loans: m.accounts_group_loans(),
+    reserves: m.accounts_group_reserves(),
   })[group];
 
 function TrendsContent({

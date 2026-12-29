@@ -1,6 +1,9 @@
-// Accounts, grouped as ZenMoney groups them. Another client's service data account never appears here.
+// Account groups shared by the panel and reports. Another client's service data account never appears here.
 import { eq, not, useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
+
+import { m } from "#/shared/i18n/messages.js";
+import { locales, type Locale } from "#/shared/i18n/runtime.js";
 
 import type { Referrers } from "./references";
 import { deletionRow } from "./replica";
@@ -9,21 +12,52 @@ import { liveResult, toRows, useCollections, useReplica } from "./session";
 
 export type { Account };
 
-export type AccountGroup = "accounts" | "savings" | "debts" | "loans";
-/** The order of the accounts panel: Accounts, Savings, Debts, Loans. */
-export const ACCOUNT_GROUPS: readonly AccountGroup[] = ["accounts", "savings", "debts", "loans"];
+export const ACCOUNT_GROUPS = ["accounts", "savings", "debts", "loans", "reserves"] as const;
+export type AccountGroup = (typeof ACCOUNT_GROUPS)[number];
 
-/**
- * The debt account -> debts; the savings flag or a deposit -> savings; a loan -> loans; everything else (cash, cards,
- * bank and e-money accounts) -> accounts. ZenMoney's API has no group field: `type` is one of cash, ccard, checking,
- * loan, deposit, emoney, debt, and `savings` is a flag. A deposit is savings whether or not it carries the flag, as the
- * Savings screen's default set (`defaultSavingsIds`) counts it, so the panel and that screen agree.
- */
-export function accountGroup(a: Pick<Account, "type" | "savings">): AccountGroup {
+// Both servers store the title. Like joined currencies, the suffix is visible in ZenMoney.
+// These labels are part of saved account names. Recognise every language after a locale switch.
+export const newRepaymentSuffix = (locale: Locale) =>
+  ` - ${m.accounts_group_reserves({}, { locale })}`;
+const repaymentSuffixes = locales.map(newRepaymentSuffix);
+
+export const repaymentSuffix = (title: string) =>
+  repaymentSuffixes.find((suffix) => title.length > suffix.length && title.endsWith(suffix));
+
+export function accountGroup(
+  a: Pick<Account, "type" | "title" | "savings" | "inBalance">,
+): AccountGroup {
+  if (
+    (a.type === "deposit" || a.type === "checking") &&
+    !a.inBalance &&
+    a.savings === false &&
+    repaymentSuffix(a.title)
+  )
+    return "reserves";
   if (a.type === "debt") return "debts";
   if (a.savings || a.type === "deposit") return "savings";
   if (a.type === "loan") return "loans";
   return "accounts";
+}
+
+/**
+ * A deposit's principal is metadata. Its money is already in the transaction history.
+ * A checking account adds startBalance to that same history, so it must start at zero.
+ */
+export function depositToChecking(account: Account): Account {
+  if (account.type !== "deposit") return account;
+  return {
+    ...account,
+    type: "checking",
+    startBalance: 0,
+    capitalization: null,
+    percent: null,
+    startDate: null,
+    endDateOffset: null,
+    endDateOffsetInterval: null,
+    payoffStep: null,
+    payoffInterval: null,
+  };
 }
 
 export interface AccountGroupRows {
@@ -35,15 +69,16 @@ export interface AccountGroupRows {
 }
 
 /**
- * Every group in panel order, empty ones too (ZenMoney always shows all four), with the open and the archived
- * accounts of each by title.
+ * Keep the four standard headings even when empty. Show For repayments only when it has accounts.
  */
 export function groupAccounts(accounts: Iterable<Account>): AccountGroupRows[] {
   const open = new Map<AccountGroup, Account[]>(ACCOUNT_GROUPS.map((group) => [group, []]));
   const archived = new Map<AccountGroup, Account[]>(ACCOUNT_GROUPS.map((group) => [group, []]));
   for (const a of accounts) (a.archive ? archived : open).get(accountGroup(a))?.push(a);
   const byTitle = (x: Account, y: Account) => x.title.localeCompare(y.title);
-  return ACCOUNT_GROUPS.map((group) => ({
+  return ACCOUNT_GROUPS.filter(
+    (group) => group !== "reserves" || open.get(group)?.length || archived.get(group)?.length,
+  ).map((group) => ({
     group,
     accounts: (open.get(group) ?? []).sort(byTitle),
     archived: (archived.get(group) ?? []).sort(byTitle),

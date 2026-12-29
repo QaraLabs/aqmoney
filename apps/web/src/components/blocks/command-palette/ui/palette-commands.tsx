@@ -136,6 +136,7 @@ export function PaletteCommands({
             ["savings", m.accounts_hide_savings, m.accounts_show_savings],
             ["debts", m.accounts_hide_debts, m.accounts_show_debts],
             ["loans", m.accounts_hide_loans, m.accounts_show_loans],
+            ["reserves", m.accounts_hide_reserves, m.accounts_show_reserves],
           ] as const
         ).map(([group, hide, show]) => {
           const off = hiddenAll.includes(group);

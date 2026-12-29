@@ -78,7 +78,7 @@ export function accountOptions(
     options.push({ value: current, label: account?.title ?? unknown, account });
   }
   // The likeliest few lead, when there are more accounts than that to look through. Then cards
-  // and accounts, savings, loans; the sort is stable, so each keeps its order.
+  // and accounts, savings, loans, reserves; the sort is stable, so each keeps its order.
   const shown = frequent.map((id) => ledger.joined.get(id)?.main.id ?? id);
   const likely = options.length > FREQUENT ? [...new Set(shown)].slice(0, FREQUENT) : [];
   const ranked = options.map((o) =>
@@ -87,7 +87,7 @@ export function accountOptions(
   return ranked.sort((a, b) => rank(a) - rank(b) || likelyOrder(a, b, likely));
 }
 
-const GROUPS = ["accounts", "savings", "loans", "debts"] as const;
+const GROUPS = ["accounts", "savings", "loans", "reserves", "debts"] as const;
 
 /** The group an option sits in; an account that is gone is a plain account. */
 export const groupOf = (o: AccountOption) => (o.account ? accountGroup(o.account) : "accounts");

@@ -54,7 +54,7 @@ export const outOfBalance = (a: Account): boolean =>
   !a.inBalance && !a.archive && a.type !== "debt";
 
 /**
- * "Balance" and all four groups in panel order, empty ones too. Pass every account, archived ones included: they
+ * "Balance" and the groups in panel order, empty ones too. Pass every account, archived ones included: they
  * are listed in their group, but stay out of the group total and of "Balance", even when one still holds money and
  * is in balance (an archived account is a closed one; it is kept for its history, not counted).
  */
@@ -227,7 +227,7 @@ export function debtsOf(
 
 /**
  * Everything the accounts panel and its strip show, from every account (archived too) and every transaction:
- * "Balance", the four groups, and the debts per person over every debt account, archived ones included.
+ * "Balance", the groups, and the debts per person over every debt account, archived ones included.
  */
 export function accountsPanel({
   accounts,

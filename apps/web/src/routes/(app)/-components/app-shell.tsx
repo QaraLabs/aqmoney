@@ -104,6 +104,7 @@ export function AppShell() {
   useHotkey(shortcuts.hideSavings, () => setGroupHidden("savings", !hidden.includes("savings")));
   useHotkey(shortcuts.hideDebts, () => setGroupHidden("debts", !hidden.includes("debts")));
   useHotkey(shortcuts.hideLoans, () => setGroupHidden("loans", !hidden.includes("loans")));
+  useHotkey(shortcuts.hideReserves, () => setGroupHidden("reserves", !hidden.includes("reserves")));
   // the screens, in the rail's order (`lib/shortcuts.ts` says why Option or Alt and a digit)
   const assigned = useAppHotkeys();
   useHotkeys(

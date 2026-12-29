@@ -61,6 +61,7 @@ export function ShortcutsCard() {
         [hideGroupShortcut.savings, m.accounts_group_savings()],
         [hideGroupShortcut.debts, m.accounts_group_debts()],
         [hideGroupShortcut.loans, m.accounts_group_loans()],
+        [hideGroupShortcut.reserves, m.accounts_group_reserves()],
       ],
     },
     {

@@ -1,5 +1,5 @@
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useId, useState } from "react";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
@@ -35,6 +35,7 @@ import {
 } from "#/components/ui/dialog.tsx";
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -51,6 +52,9 @@ import { accountIcons, accountSymbolNames, type AccountIcon } from "#/lib/device
 import {
   accountGroup,
   accountInUse,
+  depositToChecking,
+  newRepaymentSuffix,
+  repaymentSuffix,
   otherHolder,
   useDeleteAccount,
   useSaveAccount,
@@ -65,6 +69,7 @@ import {
 import { referrersOf } from "#/shared/api/zenmoney/references.ts";
 import { useReplica } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
+import { getLocale } from "#/shared/i18n/runtime.js";
 
 import { parseSyncIds } from "../lib/sync-ids.ts";
 
@@ -93,7 +98,7 @@ export function AccountEditDialog({
       >
         <PencilSimpleIcon />
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{m.account_edit()}</DialogTitle>
         </DialogHeader>
@@ -130,33 +135,46 @@ function AccountEditForm({
       sides.length === 1 &&
       !accountInUse(referrersOf(replica().collections), account.id),
   );
-  const savingsFlagEditable = account.type !== "deposit" && account.type !== "loan";
+  const deposit = account.type === "deposit";
+  const reserved = accountGroup(account) === "reserves";
+  const suffix = repaymentSuffix(account.title) ?? newRepaymentSuffix(getLocale());
+  const canReserve = deposit || (account.type === "checking" && sides.length === 1);
   // cash has no number
   const numbered = account.type !== "cash";
   const digits = (account.syncID ?? []).join(", ");
   const form = useForm({
     defaultValues: {
-      title: account.title,
+      title: reserved ? account.title.slice(0, -suffix.length) : account.title,
+      convert: false,
       icon: (accountIcons.atom.get()[account.id] ?? "auto") satisfies AccountIcon,
       inBalance: account.inBalance,
       savings: account.savings === true,
+      reserved,
       archive: account.archive,
       digits,
       currencies: sides.filter((a) => a.id !== account.id).map((a) => a.id),
     },
     onSubmit: async ({ value }) => {
-      const title = value.title.trim();
-      const savings =
-        savingsFlagEditable && value.savings !== (account.savings === true)
-          ? value.savings
-          : account.savings;
+      const name = value.title.trim();
+      const title = value.reserved && !repaymentSuffix(name) ? name + suffix : name;
+      const inBalance = !value.reserved && value.inBalance;
+      let savings = account.savings;
+      if (value.reserved) savings = false;
+      else if (value.savings !== (account.savings === true)) savings = value.savings;
 
       // left as it was unless edited: another app may keep a longer one
       const ids = value.digits === digits ? undefined : parseSyncIds(value.digits);
       const syncID = ids === undefined ? account.syncID : ids.length > 0 ? ids : null;
 
       const rows = joinedRows(
-        { ...account, title, savings, syncID, inBalance: value.inBalance, archive: value.archive },
+        {
+          ...(value.convert ? depositToChecking(account) : account),
+          title,
+          savings,
+          syncID,
+          inBalance,
+          archive: value.archive,
+        },
         sides,
         candidates.filter((a) => value.currencies.includes(a.id)),
         codeOf,
@@ -164,6 +182,7 @@ function AccountEditForm({
         const saved = ledger.accountsById.get(row.id);
         return (
           row.syncID !== saved?.syncID ||
+          row.type !== saved.type ||
           row.title !== saved.title ||
           row.inBalance !== saved.inBalance ||
           row.savings !== saved.savings ||
@@ -194,6 +213,8 @@ function AccountEditForm({
       onClose();
     },
   });
+
+  const { reserved: setAside, convert, currencies } = useStore(form.store, (state) => state.values);
 
   return (
     <form
@@ -268,7 +289,27 @@ function AccountEditForm({
             }}
           </form.Field>
         )}
-        {candidates.length > 0 && (
+        {deposit && (
+          <form.Field name="convert">
+            {(field) => (
+              <Field orientation="horizontal">
+                <Checkbox
+                  id={id + "-convert"}
+                  checked={field.state.value}
+                  onCheckedChange={field.handleChange}
+                  aria-describedby={id + "-convert-help"}
+                />
+                <FieldContent>
+                  <FieldLabel htmlFor={id + "-convert"}>{m.account_convert_checking()}</FieldLabel>
+                  <FieldDescription id={id + "-convert-help"}>
+                    {m.account_convert_description()}
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
+            )}
+          </form.Field>
+        )}
+        {!reserved && !setAside && candidates.length > 0 && (
           <form.Field name="currencies">
             {(field) => {
               const picked = candidates.filter((a) => field.state.value.includes(a.id));
@@ -319,25 +360,44 @@ function AccountEditForm({
           {(
             [
               { name: "inBalance", label: m.account_include_in_balance() },
-              ...(savingsFlagEditable
+              ...(canReserve && currencies.length === 0
+                ? [{ name: "reserved" as const, label: m.account_reserve() }]
+                : []),
+              ...((!deposit || convert) && account.type !== "loan"
                 ? [{ name: "savings" as const, label: m.account_mark_savings() }]
                 : []),
               { name: "archive", label: m.accounts_archived() },
             ] as const
-          ).map(({ name, label }) => (
-            <form.Field key={name} name={name}>
-              {(field) => (
-                <Field orientation="horizontal">
-                  <Checkbox
-                    id={id + "-" + name}
-                    checked={field.state.value}
-                    onCheckedChange={field.handleChange}
-                  />
-                  <FieldLabel htmlFor={id + "-" + name}>{label}</FieldLabel>
-                </Field>
-              )}
-            </form.Field>
-          ))}
+          ).map(({ name, label }) => {
+            const disabled = (name === "inBalance" || name === "savings") && setAside;
+            return (
+              <form.Field key={name} name={name}>
+                {(field) => (
+                  <Field orientation="horizontal">
+                    <Checkbox
+                      id={id + "-" + name}
+                      checked={!disabled && field.state.value}
+                      disabled={disabled}
+                      aria-describedby={name === "reserved" ? id + "-reserve-help" : undefined}
+                      onCheckedChange={field.handleChange}
+                    />
+                    <FieldContent>
+                      <FieldLabel htmlFor={id + "-" + name}>{label}</FieldLabel>
+                      {name === "reserved" && (
+                        <FieldDescription id={id + "-reserve-help"}>
+                          {m.account_reserve_description({ suffix: suffix.trim() })}
+                          {setAside &&
+                            deposit &&
+                            !convert &&
+                            ` ${m.account_reserve_deposit_hint()}`}
+                        </FieldDescription>
+                      )}
+                    </FieldContent>
+                  </Field>
+                )}
+              </form.Field>
+            );
+          })}
         </div>
         <DialogFooter>
           {deletable && <DeleteAccount account={account} onDone={onClose} />}

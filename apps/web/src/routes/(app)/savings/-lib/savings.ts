@@ -30,7 +30,7 @@ import {
 } from "#/lib/rates.ts";
 import type { TransactionFilters, TypeValue } from "#/lib/transaction-filters.ts";
 import type { Lookups } from "#/lib/transaction-query.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import { accountGroup, type Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
@@ -64,7 +64,7 @@ export interface SavingsInput {
   /** Every account, archived too; service accounts left out. */
   readonly accounts: readonly Account[];
   readonly transactions: readonly Transaction[];
-  /** The savings set: `defaultSavingsIds`, or the user's own choice on this device. */
+  /** The savings set: `savingsAccountIds`, or the user's own choice on this device. */
   readonly savingsIds: ReadonlySet<string>;
   /** Categories that mark income as interest: `interestTagIds`, or the user's own choice. */
   readonly interestTags: ReadonlySet<string>;
@@ -73,13 +73,21 @@ export interface SavingsInput {
   readonly rates: RateTable;
 }
 
-/**
- * The accounts panel's Savings group (`accountGroup`): accounts marked as savings, and deposits; never the debt
- * account. One rule, so the panel and this screen always count the same accounts.
- */
-export function defaultSavingsIds(accounts: Iterable<Account>): Set<string> {
+/** A saved selection can predate a deposit being set aside, even on another device. */
+export function canSelectForSavings(account: Account): boolean {
+  return account.type !== "debt" && accountGroup(account) !== "reserves";
+}
+
+export function savingsAccountIds(
+  accounts: Iterable<Account>,
+  chosen: readonly string[] | null = null,
+): Set<string> {
+  const selected = chosen === null ? null : new Set(chosen);
   const ids = new Set<string>();
-  for (const a of accounts) if (isSavingsAccount(a)) ids.add(a.id);
+  for (const a of accounts) {
+    if (selected ? selected.has(a.id) && canSelectForSavings(a) : isSavingsAccount(a))
+      ids.add(a.id);
+  }
   return ids;
 }
 

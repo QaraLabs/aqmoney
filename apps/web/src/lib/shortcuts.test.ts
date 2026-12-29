@@ -22,6 +22,7 @@ describe("shortcuts", () => {
       savings: "Shift+H",
       debts: "Shift+D",
       loans: "Shift+L",
+      reserves: "Shift+R",
     });
   });
 
