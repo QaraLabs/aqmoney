@@ -1,5 +1,11 @@
 # @aqmoney/server
 
+## 1.13.0
+
+### Minor Changes
+
+- bb57b94: Expose category `isRequired`, `budgetIncome`, `budgetOutcome`, `icon` and `color` in MCP (`list_categories` and `upsert_categories`), add `hasCategory` filter to `list_transactions`, and add `includeExcludedAccounts` option to `get_monthly_report`.
+
 ## 1.12.0
 
 ### Minor Changes
