@@ -2,57 +2,48 @@ import { cn } from "cn";
 
 import { getLocale } from "#/shared/i18n/runtime.js";
 
-// Screenshots of the demo in `public/landing/<locale>/<name>-<theme>.webp`: the whole Overview,
-// and single cards of the app for the features, taken on the page's own colour (the card's
-// surface replaced by the background) so they sit in the landing's outlined tiles without a
-// second tone; `editor` keeps its surface, being a panel. They are taken from the running demo at
-// 1440px and 2x in each language and theme; `design/screens/` keeps the English dark Overview the
-// design file uses.
-// The intrinsic sizes keep the page from shifting while they load.
-const shots = {
-  overview: [2112, 1320],
-  phone: [600, 1298],
-  savings: [2008, 1020],
-  changes: [992, 960],
-  networth: [912, 708],
-  breakdown: [992, 880],
-  trends: [992, 880],
-  month: [992, 404],
-  editor: [840, 880],
+// The demo's own screens in `public/landing/<locale>/`, taken by scripts/capture-screenshots.ts: each
+// on a laptop and, as `<name>-phone`, in the phone's layout, where the laptop's would be too small to
+// read. All but the Overview are one card with nothing behind it, so they stand on the page itself. The
+// sizes keep the page from shifting while they load.
+const SIZES = {
+  overview: { laptop: [2880, 1800], phone: [780, 1440] },
+  budget: { laptop: [1360, 1140], phone: [716, 1140] },
+  transactions: { laptop: [1360, 1104], phone: [716, 1104] },
+  networth: { laptop: [1920, 800], phone: [716, 784] },
 } as const;
 
-type ShotName = keyof typeof shots;
+// shortcut: there are no Kazakh screenshots, so Kazakh shows the Russian ones; take them from the demo.
+const source = (name: string, theme: string) =>
+  `/landing/${getLocale() === "kk" ? "ru" : getLocale()}/${name}-${theme}.webp`;
 
-interface LandingShotProps extends Omit<React.ComponentProps<"img">, "src" | "width" | "height"> {
-  name: ShotName;
-}
+// The server does not know the theme, so both pictures are in the page and the theme class on <html>
+// shows one; a lazy image that is not displayed is never fetched.
+const THEMES = [
+  { theme: "dark", shown: "not-dark:hidden" },
+  { theme: "light", shown: "dark:hidden" },
+] as const;
 
-// One screenshot in the reader's language and theme. The server does not know the theme, so both
-// are in the page and the theme class on <html> shows one; a lazy image that is not displayed is
-// never fetched.
-function LandingShot({ name, alt = "", className, ...props }: LandingShotProps) {
-  const [width, height] = shots[name];
-  const locale = getLocale();
-  // shortcut: there are no Kazakh screenshots, so Kazakh shows the Russian ones; take them from the demo.
-  const base = `/landing/${locale === "kk" ? "ru" : locale}/${name}`;
-  const themes = [
-    { theme: "dark", shown: "not-dark:hidden" },
-    { theme: "light", shown: "dark:hidden" },
-  ] as const;
-  return themes.map(({ theme, shown }) => (
-    <img
-      key={theme}
-      data-slot="landing-shot"
-      src={`${base}-${theme}.webp`}
-      width={width}
-      height={height}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      className={cn("block h-auto max-w-full", shown, className)}
-      {...props}
-    />
+/** One of the app's screens, in the reader's language and theme. */
+export function LandingShot({ name, alt }: { name: keyof typeof SIZES; alt: string }) {
+  const { laptop, phone } = SIZES[name];
+  return THEMES.map(({ theme, shown }) => (
+    <picture key={theme} data-slot="landing-shot" className={cn("contents", shown)}>
+      <source
+        media="(max-width: 639px)"
+        srcSet={source(`${name}-phone`, theme)}
+        width={phone[0]}
+        height={phone[1]}
+      />
+      <img
+        src={source(name, theme)}
+        width={laptop[0]}
+        height={laptop[1]}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className="block h-auto w-full"
+      />
+    </picture>
   ));
 }
-
-export { LandingShot };
