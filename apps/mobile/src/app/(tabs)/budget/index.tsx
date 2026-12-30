@@ -149,7 +149,8 @@ function Months({
             // more can come back in a month than was spent
             amount: Math.max(0, fromUnits(total.units)),
             expected: expected && fromUnits(expected.units),
-            tick: unitTick(each, "month", locale),
+            // "февр." does not fit under a bar where "май" does: three letters are enough in every language
+            tick: unitTick(each, "month", locale).slice(0, 3),
             label: [
               `${formatMonth(each, locale)}: ${text(whole(total))}`,
               ...(expected && expected.units > total.units
@@ -406,27 +407,15 @@ function Course({
           justifyContent: "space-between",
           gap: 16,
           paddingTop: 12,
-          paddingBottom: 16,
           paddingHorizontal: COLUMN,
         }}
       >
-        <View style={{ flexShrink: 1 }}>
-          <Figure
-            label={`${shown.name}${at}`}
-            value={shown.value}
-            tone={shown.tone}
-            ledger={ledger}
-          />
-          {/* under the finger the figure is a day's, and this is the month's; its line stays, so the chart does too */}
-          <AppText size="sub" tone="muted" fit style={{ opacity: picked ? 0 : 1 }}>
-            {year?.before && year.change !== null
-              ? m.overview_vs({
-                  change: formatChange(year.change, locale),
-                  month: formatComparedMonth(year.before, locale),
-                })
-              : " "}
-          </AppText>
-        </View>
+        <Figure
+          label={`${shown.name}${at}`}
+          value={shown.value}
+          tone={shown.tone}
+          ledger={ledger}
+        />
         {picked || isPast ? (
           <Figure end label={other.name} value={other.value} tone="muted" ledger={ledger} />
         ) : (
@@ -439,6 +428,20 @@ function Course({
           />
         )}
       </View>
+      {/* under the finger the figure is a day's, and this is the month's; its line stays, so the chart does too */}
+      <AppText
+        size="sub"
+        tone="muted"
+        fit
+        style={{ paddingHorizontal: COLUMN, paddingBottom: 16, opacity: picked ? 0 : 1 }}
+      >
+        {year?.before && year.change !== null
+          ? m.overview_vs({
+              change: formatChange(year.change, locale),
+              month: formatComparedMonth(year.before, locale),
+            })
+          : " "}
+      </AppText>
       {!empty && (
         <View style={{ paddingHorizontal: GUTTER - 8 }}>
           <LineChart
