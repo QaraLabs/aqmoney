@@ -212,7 +212,9 @@ This app handles personal finance data. These rules are requirements.
   the sign-ins and that copy; the settings stay, as in a browser. Where a rule here says browser
   storage, on the phone it is these two. An export or a picked backup is a file only until it is
   shared or read, then it is deleted. The phone calls ZenMoney's receipt address itself, so nothing
-  passes through our worker.
+  passes through our worker. Payments that Shortcuts hands over (Settings, Automation; off until the
+  reader turns an account on) wait in the same encrypted file, without the notification's text, and
+  Shortcuts is given nothing but the names of those accounts. Signing out deletes both.
 - An AqMoney server looks a receipt up at its fiscal operator (`apps/server/src/receipts`), sending the
   till's registration, the receipt's number and its date from the QR code and nothing about the
   reader.

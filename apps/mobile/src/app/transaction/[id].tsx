@@ -43,6 +43,9 @@ import { canSplit } from "@aqmoney/core/transaction-editor/split.ts";
 import { useDefaultAccounts } from "@aqmoney/core/transaction-editor/use-default-accounts.ts";
 import { labelOf, useSuggestions } from "@aqmoney/core/transaction-editor/use-suggestions.ts";
 
+import { paymentValues } from "#/automation/payments.ts";
+import type { Payment } from "#/automation/payments.ts";
+import { markPayment, paymentsAtom } from "#/automation/store.ts";
 import { useMoneyText } from "#/components/amount.tsx";
 import { Button, IconButton, RoundButton } from "#/components/button.tsx";
 import { Empty, Gone } from "#/components/gone.tsx";
@@ -76,7 +79,7 @@ import { showLike, useList } from "#/lib/view.ts";
 
 /**
  * A transaction's form: `id` opens one, "new" starts one, as a copy of `copy` or as the planned operation `plan`,
- * which saving marks as done.
+ * which saving marks as done, or from the payment `payment` that Shortcuts handed over.
  */
 export default function TransactionScreen() {
   const theme = useTheme();
@@ -88,12 +91,13 @@ export default function TransactionScreen() {
 }
 
 function Open({ ledger }: { ledger: Ledger }) {
-  const { id, copy, plan, category, kind } = useLocalSearchParams<{
+  const { id, copy, plan, category, kind, payment } = useLocalSearchParams<{
     id: string;
     copy?: string;
     plan?: string;
     category?: string;
     kind?: string;
+    payment?: string;
   }>();
   const isNew = id === "new";
   const original = useTransaction(isNew ? undefined : id);
@@ -127,6 +131,7 @@ function Open({ ledger }: { ledger: Ledger }) {
       original={original.data}
       source={marker ? recordingOf(marker, today) : source.data}
       planned={marker}
+      payment={paymentsAtom.get().find((each) => each.id === payment)}
       account={soleAccount(filters, ledger.joined)}
       defaults={defaults}
       category={category}
@@ -169,6 +174,7 @@ function EditorForm({
   original,
   source,
   planned,
+  payment: incoming,
   account,
   defaults,
   category,
@@ -178,6 +184,7 @@ function EditorForm({
   original: Transaction | undefined;
   source: Transaction | undefined;
   planned: ReminderMarker | undefined;
+  payment: Payment | undefined;
   account: string | undefined;
   defaults: ReadonlyArray<string> | undefined;
   /** What a new one opens on. */
@@ -198,6 +205,8 @@ function EditorForm({
   const deleteWithUndo = useDeleteWithUndo();
   const [repeat, setRepeat] = useState<Repeat>("once");
   const [picking, setPicking] = useState<Picking>(null);
+  // kept as it was opened, as the plan is
+  const [payment] = useState(incoming);
   const [initial] = useState((): EditorValues => {
     if (original) {
       return valuesOf(original, ledger, locale);
@@ -206,6 +215,9 @@ function EditorForm({
       // a plan keeps its own date; a copy is dated today
       const values = valuesOf(source, ledger, locale);
       return planned ? values : { ...values, date: today };
+    }
+    if (payment) {
+      return paymentValues(payment, ledger, locale);
     }
     return {
       ...newValues(ledger, account, undefined, defaults),
@@ -250,7 +262,9 @@ function EditorForm({
 
   // A refund is income in an expense category, so it offers those (lib/ledger.ts, flowOf).
   const [refund, setRefund] = useState(
-    () => categorySide(ledger.tagsById.get(values.categories[0] ?? "")) === "expense",
+    () =>
+      payment?.kind === "refund" ||
+      categorySide(ledger.tagsById.get(values.categories[0] ?? "")) === "expense",
   );
   const isRefund = kind === "income" && refund;
   const side = kind === "income" && !isRefund ? "income" : "expense";
@@ -308,7 +322,15 @@ function EditorForm({
         tone: "success",
       });
     } else {
-      undoneIfRefused(save.mutateAsync({ transaction, merchant, planned }), m.editor_save_failed());
+      const saving = save.mutateAsync({
+        transaction: payment ? { ...transaction, id: payment.id } : transaction,
+        merchant,
+        planned,
+      });
+      undoneIfRefused(
+        payment ? saving.then(() => markPayment(payment.id, "recorded")) : saving,
+        m.editor_save_failed(),
+      );
       succeeded();
     }
     close();
@@ -600,7 +622,7 @@ function EditorForm({
             />
           )}
 
-          {!original && !planned && !debt && (
+          {!original && !planned && !payment && !debt && (
             <RepeatRow value={repeat} once={m.editor_repeat_never} onChange={setRepeat} />
           )}
         </Group>

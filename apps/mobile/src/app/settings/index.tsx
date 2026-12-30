@@ -3,7 +3,7 @@ import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
@@ -226,6 +226,9 @@ function MoneySection({ ledger }: { ledger: Ledger }) {
   );
 }
 
+/** The actions for Shortcuts are for iOS 27 and later (shortcuts/PaymentsModule.swift). */
+const AUTOMATION = Number.parseInt(String(Platform.Version), 10) >= 27;
+
 function DataSection({ demo }: { demo: boolean }) {
   const router = useRouter();
   const linkable = useBackend() === "aqmoney";
@@ -237,6 +240,13 @@ function DataSection({ demo }: { demo: boolean }) {
           icon="phone-portrait"
           label={m.setup_title()}
           onPress={() => router.push("/settings/devices")}
+        />
+      )}
+      {!demo && AUTOMATION && (
+        <SettingRow
+          icon="flash"
+          label={m.automation_title()}
+          onPress={() => router.push("/settings/automation")}
         />
       )}
       {linkable && main && (

@@ -6,6 +6,7 @@ import type { SQLiteDatabase } from "expo-sqlite";
 
 // One SQLite file holds everything the app keeps: the copy of the data and the settings. SQLCipher encrypts it with a
 // key that is in this device's Keychain and nowhere else, so a backup of the phone holds only a file nobody can read.
+// The two shortcut tables are also read and written by shortcuts/PaymentsModule.swift, while the app may be closed.
 const NAME = "aqmoney.db";
 const KEY = "database-key";
 
@@ -25,6 +26,11 @@ const open = (key: string): SQLiteDatabase => {
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS records (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS shortcut_accounts (id TEXT PRIMARY KEY NOT NULL, label TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS shortcut_payments (
+      id TEXT PRIMARY KEY NOT NULL, account TEXT NOT NULL, payload TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'new', stands_for TEXT
+    );
   `);
   } catch (error) {
     // an open file cannot be deleted

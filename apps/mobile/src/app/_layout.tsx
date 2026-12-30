@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSession } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
+import { PaymentInbox } from "#/automation/inbox.tsx";
 import { Toaster } from "#/components/toast.tsx";
 import { navigationBar } from "#/components/screen.tsx";
 import { queryClient } from "#/lib/query-client.ts";
@@ -26,6 +27,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <QueryClientProvider client={queryClient}>
         <App />
+        <PaymentInbox />
         <Toaster />
       </QueryClientProvider>
     </GestureHandlerRootView>

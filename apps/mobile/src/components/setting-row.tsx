@@ -19,6 +19,7 @@ const tints: Partial<Record<IconName, "income" | "transfer" | "caution" | "negat
   "swap-horizontal": "caution",
   "phone-portrait": "transfer",
   link: "income",
+  flash: "caution",
 };
 
 /** Where a setting's text starts beside its icon. */
@@ -59,7 +60,9 @@ export function SettingRow({
   return (
     <PressRow
       onPress={onPress}
-      accessibilityLabel={value ? `${labels.label}: ${value}` : labels.label}
+      accessibilityLabel={[value ? `${labels.label}: ${value}` : labels.label, labels.detail]
+        .filter(Boolean)
+        .join(", ")}
     >
       <Labels {...labels} detail={stacked ? value : labels.detail} valued={beside} />
       {beside && (
