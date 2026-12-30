@@ -43,6 +43,7 @@ const salary = (id: string, amount: number, payee: string | null): Transaction =
   merchant: null,
   payee,
 });
+const on = (date: string, amount: number) => ({ ...salary(date, amount, null), date });
 const OCT = monthSchema.parse("2026-10");
 
 it("splits a category with no subcategories by payee, largest first and no payee last", () => {
@@ -84,6 +85,21 @@ const spend = (id: string, amount: number, tag: string, date: string): Transacti
   income: 0,
   outcome: amount,
   tag: [tag],
+});
+
+it("reads other days than the month's own when given them", () => {
+  const b = monthBreakdown(
+    [on("2026-09-14", 1), on("2026-09-15", 10), on("2026-10-14", 20), on("2026-10-15", 300)],
+    OCT,
+    "income",
+    "category",
+    ctx,
+    {
+      range: { from: "2026-09-15", to: "2026-10-15" },
+      compare: [{ from: "2026-08-15", to: "2026-09-15" }],
+    },
+  );
+  expect([b.total, b.previous]).toEqual([money(30, KZT), money(1, KZT)]);
 });
 
 it("keeps only optional categories when asked, in the month and the month before", () => {

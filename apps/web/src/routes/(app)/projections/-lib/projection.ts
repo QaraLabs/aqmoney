@@ -1,5 +1,5 @@
 import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
-import { balanceHistory, flowOf } from "@aqmoney/core/lib/ledger.ts";
+import { balanceHistory } from "@aqmoney/core/lib/ledger.ts";
 import { sumMoney, transactionLegs } from "@aqmoney/core/lib/money.ts";
 import type { Money, Units } from "@aqmoney/core/lib/money.ts";
 import { monthOf, monthsBetween, shiftMonth } from "@aqmoney/core/lib/month.ts";
@@ -112,29 +112,6 @@ export function pastMoney({
     growth: average > 0 && year > 0 ? Math.max(earned / average / year, 0) : 0,
     rates: noteOf(notes),
   };
-}
-
-/** The middle month's expenses over the 12 whole months before `end`: what a usual month costs. */
-export function typicalExpenses(
-  transactions: ReadonlyArray<Transaction>,
-  ctx: AnalyticsContext,
-  end: string,
-): number {
-  const running = monthOf(end, ctx.monthStartDay);
-  const byMonth = new Map<Month, number>();
-  for (const t of transactions) {
-    const month = monthOf(t.date, ctx.monthStartDay);
-    if (month >= running || t.date < shiftDate(end, -396)) {
-      continue;
-    }
-    const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
-    if (flow?.side === "expense") {
-      const { units } = convertAt(flow.amount, t.date, ctx.rates).money;
-      byMonth.set(month, (byMonth.get(month) ?? 0) + units);
-    }
-  }
-  const sorted = [...byMonth.values()].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
 }
 
 // ---- plans ----
@@ -320,10 +297,6 @@ export function milestones(
   const step = (all.length - 1) / Math.max(most - 1, 1);
   return Array.from({ length: most }, (_, i) => all[Math.floor(i * step)]).flatMap((m) => m ?? []);
 }
-
-/** How many days `money` lasts with nothing coming in. */
-export const daysOfLiving = (money: Money, living: Money): number =>
-  living.units > 0 ? Math.max(Math.floor((money.units / living.units) * DAYS_IN_MONTH), 0) : 0;
 
 export type DotUnit = "day" | "week" | "month";
 

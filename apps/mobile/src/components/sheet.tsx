@@ -31,7 +31,8 @@ export function SheetHeader({
         paddingBottom: 14,
       }}
     >
-      <RoundButton name="close" label={m.close()} onPress={onClose} />
+      {/* the title stands in the middle, whatever is beside it */}
+      {children || <View style={{ width: 32 }} />}
       <AppText
         size="title"
         weight="semibold"
@@ -42,8 +43,7 @@ export function SheetHeader({
       >
         {title}
       </AppText>
-      {/* the title stands in the middle, whatever is beside it */}
-      {children || <View style={{ width: 32 }} />}
+      <RoundButton name="close" label={m.close()} onPress={onClose} />
     </View>
   );
 }

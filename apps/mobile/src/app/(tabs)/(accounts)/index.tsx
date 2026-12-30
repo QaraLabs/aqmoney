@@ -6,16 +6,13 @@ import { useHeaderHeight } from "expo-router/react-navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, RefreshControl, useWindowDimensions, View } from "react-native";
 
-import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
 import { formatDay } from "@aqmoney/core/lib/format-date.ts";
 import { activeFilters } from "@aqmoney/core/lib/transaction-filters.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { Amount } from "#/components/amount.tsx";
 import { FeedHeader } from "#/components/feed-header.tsx";
-import { GroupHeading } from "#/components/group.tsx";
 import { Logo } from "#/components/logo.tsx";
 import { GUTTER } from "#/components/row.tsx";
 import { LIST_END, Notices } from "#/components/screen.tsx";
@@ -96,7 +93,7 @@ type Item =
     };
 
 /** The balance, the accounts and every transaction, the latest first. */
-function Feed({ ledger, base }: ScreenProps) {
+function Feed({ ledger }: ScreenProps) {
   const theme = useTheme();
   const view = useList();
   // typing stays quick while years of rows are searched
@@ -139,7 +136,7 @@ function Feed({ ledger, base }: ScreenProps) {
       maintainVisibleContentPosition={{ disabled: true }}
       renderItem={({ item }) =>
         item.type === "day" ? (
-          <DayHeading group={item.group} ledger={ledger} />
+          <DayHeading date={item.group.date} />
         ) : (
           <TransactionRow
             transaction={item.transaction}
@@ -152,7 +149,7 @@ function Feed({ ledger, base }: ScreenProps) {
       ListHeaderComponent={
         <>
           <Notices />
-          <FeedHeader ledger={ledger} base={base} />
+          <FeedHeader ledger={ledger} />
         </>
       }
       ListEmptyComponent={
@@ -175,25 +172,17 @@ function Feed({ ledger, base }: ScreenProps) {
   );
 }
 
-/** A day over its card: when, and what went out. */
-function DayHeading({ group, ledger }: { group: DayGroup; ledger: Ledger }) {
+/** The day over its card. The days are the list's only headings, so they read as such. */
+function DayHeading({ date }: { date: string }) {
   const locale = useLocale();
   return (
-    <View style={{ paddingTop: 20 }}>
-      <GroupHeading
-        title={formatDay(group.date, locale)}
-        end={
-          group.expenses.money.units !== 0 && (
-            <Amount
-              value={group.expenses.money}
-              currency={ledger.currencyOf(ledger.currency)}
-              size="label"
-              tone="muted"
-              style={{ maxWidth: "45%" }}
-            />
-          )
-        }
-      />
-    </View>
+    <AppText
+      size="title"
+      accessibilityRole="header"
+      numberOfLines={1}
+      style={{ paddingTop: 28, paddingBottom: 10, paddingHorizontal: GUTTER * 2 }}
+    >
+      {formatDay(date, locale)}
+    </AppText>
   );
 }

@@ -92,10 +92,9 @@ export function DockCorner({ children }: { children: React.ReactNode }) {
 }
 
 const tabs = [
-  { name: "(accounts)", href: "/", icon: "wallet", label: m.accounts_title },
-  { name: "budget", href: "/budget", icon: "speedometer", label: m.nav_budget },
-  { name: "analytics", href: "/analytics", icon: "pie-chart", label: m.nav_analytics },
-  { name: "net-worth", href: "/net-worth", icon: "bar-chart", label: m.nav_networth },
+  { name: "(accounts)", href: "/", icon: "home", label: m.tab_home },
+  { name: "budget", href: "/budget", icon: "wallet", label: m.nav_budget },
+  { name: "insights", href: "/insights", icon: "pie-chart", label: m.tab_insights },
 ] as const;
 
 /** The tabs in one floating pill, and the button that adds a transaction beside it. */

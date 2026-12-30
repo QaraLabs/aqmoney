@@ -1,11 +1,12 @@
 import { MenuView } from "@react-native-menu/menu";
 import type { MenuAction } from "@react-native-menu/menu";
 import { Stack } from "expo-router";
+import type { NativeStackHeaderItem } from "expo-router";
 import { Pressable } from "react-native";
 
 import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
-import { formatMonth } from "@aqmoney/core/lib/format-date.ts";
+import { formatMonth, formatShortMonth } from "@aqmoney/core/lib/format-date.ts";
 import { isMonth, monthSchema, monthsBetween, shiftMonth } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
@@ -22,7 +23,16 @@ import { AppText } from "./text.tsx";
 export const BUDGET_AHEAD = 12;
 
 /** The bar over a screen about a month: the month in the middle, which opens any other, and a step either way. */
-export function MonthHeader({ ledger, ahead = 0 }: { ledger: Ledger; ahead?: number }) {
+export function MonthHeader({
+  ledger,
+  ahead = 0,
+  action,
+}: {
+  ledger: Ledger;
+  ahead?: number;
+  /** Stands before the step forward. */
+  action?: NativeStackHeaderItem;
+}) {
   const { month: chosen, now, show } = useMonth(ledger);
   const first = useFirstMonth() ?? now;
   const last = shiftMonth(now, ahead);
@@ -36,7 +46,16 @@ export function MonthHeader({ ledger, ahead = 0 }: { ledger: Ledger; ahead?: num
       options={{
         title: "",
         headerTitleAlign: "center",
-        headerTitle: () => <MonthMenu month={month} first={first} last={last} onPick={pick} />,
+        headerTitle: () => (
+          // with one more button beside it, only the short name fits in the middle
+          <MonthMenu
+            short={action !== undefined}
+            month={month}
+            first={first}
+            last={last}
+            onPick={pick}
+          />
+        ),
         unstable_headerLeftItems: () => [
           {
             type: "button",
@@ -47,6 +66,7 @@ export function MonthHeader({ ledger, ahead = 0 }: { ledger: Ledger; ahead?: num
           },
         ],
         unstable_headerRightItems: () => [
+          ...(action ? [action] : []),
           {
             type: "button",
             label: m.period_next(),
@@ -61,11 +81,13 @@ export function MonthHeader({ ledger, ahead = 0 }: { ledger: Ledger; ahead?: num
 }
 
 function MonthMenu({
+  short,
   month,
   first,
   last,
   onPick,
 }: {
+  short: boolean;
   month: Month;
   first: Month;
   last: Month;
@@ -105,7 +127,7 @@ function MonthMenu({
         style={{ height: 44, flexDirection: "row", alignItems: "center", gap: 5 }}
       >
         <AppText weight="semibold" maxFontSizeMultiplier={1.2} numberOfLines={1}>
-          {formatMonth(month, locale)}
+          {short ? formatShortMonth(month, locale) : formatMonth(month, locale)}
         </AppText>
         <Icon name="chevron-down" size={12} weight="bold" color={theme.muted} />
       </Pressable>

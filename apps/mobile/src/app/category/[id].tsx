@@ -196,7 +196,7 @@ function Limits({ tag, month, kind, ...props }: CategoryProps) {
         </View>
         {used !== null && (
           <View style={{ gap: 2 }}>
-            <LimitBar used={used} ahead={ahead} pace={pace} over={over} height={12} />
+            <LimitBar used={used} ahead={ahead} pace={pace} over={over} height={8} />
             <AppText size="sub" tone={over ? "negative" : "muted"} figures fit>
               {over
                 ? m.budget_total_over({

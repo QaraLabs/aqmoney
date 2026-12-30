@@ -548,6 +548,8 @@
   "period_next": "Next period",
   "nav_home": "{name}, go to the home page",
   "nav_networth": "Net worth",
+  "tab_home": "Home",
+  "tab_insights": "Insights",
   "nav_projections": "Projections",
   "projection_years": [
     {

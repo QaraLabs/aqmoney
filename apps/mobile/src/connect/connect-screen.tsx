@@ -183,7 +183,7 @@ export function ConnectScreen({ onClose }: { onClose?: () => void }) {
       }}
     >
       {onClose && (
-        <View style={{ alignItems: "flex-start", paddingHorizontal: GUTTER, paddingBottom: 6 }}>
+        <View style={{ alignItems: "flex-end", paddingHorizontal: GUTTER, paddingBottom: 6 }}>
           <RoundButton name="close" label={m.close()} onPress={onClose} />
         </View>
       )}

@@ -55,13 +55,12 @@ import {
   project,
   reaches,
   spreadOf,
-  typicalExpenses,
 } from "../-lib/projection.ts";
+import { lengthText, typicalExpenses } from "@aqmoney/core/lib/runway.ts";
 import { DEFAULT_SPAN, SPANS } from "../-lib/view.ts";
 import type { Span } from "../-lib/view.ts";
 import { Assumptions, leftRange } from "./assumptions.tsx";
 import { HorizonChart } from "./horizon-chart.tsx";
-import { lengthText } from "./length-text.ts";
 import { Plans } from "./plans.tsx";
 import { RunwayCard } from "./runway-card.tsx";
 

@@ -9,7 +9,6 @@ import { demoDiff } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 
 import { interestTagIds } from "../../net-worth/-lib/savings.ts";
 import {
-  daysOfLiving,
   leftFor,
   loanEnds,
   milestones,
@@ -147,12 +146,6 @@ describe("months of living", () => {
   it("names round lengths between two amounts", () => {
     expect(milestones(500, 2500, 100, 3).map((s) => s.months)).toEqual([6, 12, 24]);
     expect(milestones(500, 2500, 0, 3)).toEqual([]);
-  });
-
-  it("counts the days money lasts", () => {
-    expect(daysOfLiving(kzt(1200), kzt(100))).toBe(365);
-    expect(daysOfLiving(kzt(-10), kzt(100))).toBe(0);
-    expect(daysOfLiving(kzt(10), kzt(0))).toBe(0);
   });
 
   it("lays the days out by month, today's money first", () => {

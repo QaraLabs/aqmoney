@@ -550,6 +550,8 @@
   "period_next": "Следующий период",
   "nav_home": "{name}, перейти на главную",
   "nav_networth": "Капитал",
+  "tab_home": "Главная",
+  "tab_insights": "Обзор",
   "nav_projections": "Прогноз",
   "projection_years": [
     {

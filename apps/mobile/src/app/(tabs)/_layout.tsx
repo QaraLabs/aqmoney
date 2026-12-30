@@ -10,8 +10,7 @@ export default function TabsLayout() {
       <NativeTabs hidden>
         <NativeTabs.Trigger name="(accounts)" />
         <NativeTabs.Trigger name="budget" />
-        <NativeTabs.Trigger name="analytics" />
-        <NativeTabs.Trigger name="net-worth" />
+        <NativeTabs.Trigger name="insights" />
       </NativeTabs>
       <Dock />
     </View>

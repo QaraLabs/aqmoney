@@ -55,7 +55,8 @@ export function FormSheet({
     <TypingProvider value={typing.context}>
       <View style={{ gap: 14, paddingHorizontal: 16, paddingTop: 16 }}>
         <View style={{ minHeight: 32, flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <RoundButton name="close" label={m.close()} onPress={onClose} />
+          {/* a title stands in the middle of the sheet, whatever is beside it */}
+          {menu ?? (title && <View style={{ width: 32 }} />)}
           <View style={{ flex: 1 }}>
             {title ? (
               <AppText size="title" weight="semibold" accessibilityRole="header" center fit>
@@ -65,8 +66,7 @@ export function FormSheet({
               kinds
             )}
           </View>
-          {/* a title stands in the middle of the sheet, whatever is beside it */}
-          {menu ?? (title && <View style={{ width: 32 }} />)}
+          <RoundButton name="close" label={m.close()} onPress={onClose} />
         </View>
         {title && kinds}
       </View>

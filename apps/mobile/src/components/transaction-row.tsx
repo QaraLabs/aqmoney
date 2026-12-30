@@ -57,6 +57,7 @@ export function TransactionContent({
         ? [payee ?? label, account]
         : [account, label];
   const amount = shownAmount(t, movement);
+  const tone = movementTone[movement];
   const second = counterAmount(t, movement) ?? originalAmount(t, movement);
   return (
     <>
@@ -77,7 +78,8 @@ export function TransactionContent({
         <Amount
           value={amount}
           currency={ledger.currencyOf(amount.instrument)}
-          tone={movementTone[movement] === "plain" ? "text" : movementTone[movement]}
+          // money moved between the reader's own accounts changes nothing, so it takes no colour here
+          tone={tone === "plain" || tone === "transfer" ? "text" : tone}
         />
         {second && (
           <Amount

@@ -47,6 +47,15 @@ anything else, because core reads the locale and storage as it loads.
   Form.
 - Colours are the tokens in `src/lib/theme.ts`, the same values as the web's. Core names colours in
   CSS; `src/lib/color.ts` turns them into hex.
+- Transfers, moves into savings and debts are plain ink on a grey disc in a list of transactions, not
+  `transfer` blue as on the web, and plans ahead in Budget are grey. A limit's bar is ink, red past the limit.
+- Three tabs: Home is what there is and what happened, Budget is one month, planned and looked back on, and Insights
+  is the longer view over a period. Net worth has no tab: the balance on Home and the figure on Insights open it.
+- Budget is the year's months as bars over Plans of ZenMoney's own app: two figures over an unboxed chart, what is
+  safe to spend, then income and expenses, one open at a time, in one list. Category icons there are plain ink,
+  without a disc.
+- Each tab answers one question and has no dashboard: figures on the page, the one line that sums them up, then a
+  list (`src/components/summary.tsx`). What the web app offers beyond that stays there.
 - Amounts are typed on the form's own keypad (`src/editor`), into fields that take the focus without
   bringing up the system's keyboard.
 
@@ -55,5 +64,6 @@ anything else, because core reads the locale and storage as it loads.
 - A `modal` screen is already below the status bar: do not add `insets.top`.
 - The root of a `formSheet` screen, and any view around a sideways `ScrollView` in it, needs
   `collapsable={false}`, or the sheet measures the wrong height.
+- Hermes has no `toSorted`, and the type check does not say so: sort a copy.
 - iOS shows its AutoFill menu over an empty field that was touched, and closing it swallows the next
   tap. The amount fields focus themselves instead (`amount-field.tsx`).
