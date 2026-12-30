@@ -126,7 +126,11 @@ import {
   useTransaction,
 } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
-import { useSavePlan } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import {
+  useReminderMarkers,
+  useReminders,
+  useSavePlan,
+} from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
@@ -396,6 +400,8 @@ function EditorForm({
   const caps = useShortcutCaps();
   const save = useSaveTransactionWithPayee();
   const savePlan = useSavePlan();
+  const { data: reminders = [] } = useReminders();
+  const { data: markers = [] } = useReminderMarkers();
   // A new transaction can repeat: saving it starts a plan (lib/schedule.ts, repeatChanges). An
   // edit, or one recorded from a plan, already has its place in one or none.
   const [repeat, setRepeat] = useState<Repeat>("once");
@@ -455,7 +461,12 @@ function EditorForm({
             ...(merchant && { merchant: [merchant] }),
             ...(repeats
               ? repeatChanges(transaction, repeat, today)
-              : aheadChanges(transaction, today, planned, original)),
+              : aheadChanges(
+                  transaction,
+                  today,
+                  planned && { marker: planned, reminders, markers },
+                  original,
+                )),
           },
           { onError },
         );

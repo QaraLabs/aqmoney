@@ -76,6 +76,7 @@ import {
   REPEATS,
   repeatOf,
   restoreMarkerChanges,
+  planTransaction,
   saveMarkerChanges,
   saveReminderChanges,
   skipMarkerChanges,
@@ -264,12 +265,12 @@ function PlanForm({
         payeeText: "",
       };
     }
-    const merchant =
-      original.merchant === null ? undefined : ledger.merchantsById.get(original.merchant);
+    const plan = planTransaction(original, markers);
+    const merchant = plan.merchant === null ? undefined : ledger.merchantsById.get(plan.merchant);
     return {
-      ...valuesOf(transactionOf(original, original.startDate), ledger, locale),
+      ...valuesOf(plan, ledger, locale),
       repeat: repeatOf(original),
-      payeeText: merchant?.title ?? original.payee ?? "",
+      payeeText: merchant?.title ?? plan.payee ?? "",
     };
   });
 
@@ -351,7 +352,7 @@ function PlanForm({
             ? original.endDate
             : null,
       };
-      save.mutate(saveReminderChanges(reminder, markers, today), {
+      save.mutate(saveReminderChanges(reminder, markers, today, original), {
         onError: () => fail(m.editor_save_failed()),
       });
       onClose();
