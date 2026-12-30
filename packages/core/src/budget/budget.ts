@@ -29,6 +29,8 @@ export interface BudgetLine {
    * plan, and in a category with plans on some subcategories only what was recorded in those.
    */
   readonly inPlan: Money;
+  /** Planned operations of the month not recorded yet. */
+  readonly ahead: Money;
   /** The plan was typed; false when it comes from planned operations (or there is none). */
   readonly locked: boolean;
   /** The row as stored, to keep its other side on save; undefined when there is none. */
@@ -76,6 +78,7 @@ export function budgetView(input: {
   // the month's planned operations by category, in the main currency at today's rate
   const { from, to } = monthRange(input.month, input.monthStartDay);
   const planned = new Map<string, Array<Money>>();
+  const coming = new Map<string, Array<Money>>();
   const repaymentRates = kind === "expense" ? input.repaymentRates : undefined;
   const plannedRepayments: Array<Money> = [];
   for (const mk of input.markers) {
@@ -97,10 +100,11 @@ export function budgetView(input: {
     if (flow?.side !== kind || !tag) {
       continue;
     }
-    planned.set(tag.id, [
-      ...(planned.get(tag.id) ?? []),
-      convert(flow.amount, currency, input.rates).money,
-    ]);
+    const amount = convert(flow.amount, currency, input.rates).money;
+    planned.set(tag.id, [...(planned.get(tag.id) ?? []), amount]);
+    if (mk.state === "planned") {
+      coming.set(tag.id, [...(coming.get(tag.id) ?? []), amount]);
+    }
   }
 
   const groupsByKey = new Map(input.breakdown.groups.map((g) => [g.key, g]));
@@ -129,7 +133,8 @@ export function budgetView(input: {
     const plan = locked
       ? money(own, currency)
       : sumMoney(currency, [money(own, currency), ...(planned.get(tag.id) ?? [])]);
-    return { tag, plan, actual, inPlan: plan.units > 0 ? actual : zero, locked, row };
+    const ahead = sumMoney(currency, coming.get(tag.id) ?? []);
+    return { tag, plan, actual, inPlan: plan.units > 0 ? actual : zero, ahead, locked, row };
   };
 
   const groups = input.tags
@@ -163,6 +168,13 @@ export function budgetView(input: {
             : sumMoney(
                 currency,
                 lines.map((l) => l.inPlan),
+              ),
+        ahead:
+          lines.length === 0
+            ? self.ahead
+            : sumMoney(
+                currency,
+                lines.map((l) => l.ahead),
               ),
         lines,
       };

@@ -710,7 +710,14 @@ export class Session {
     if (this.active?.mode === "demo") {
       return;
     }
-    // reopen what is stored now: the new sign-in, or nothing after a sign-out
+    await this.reopen();
+  }
+
+  /**
+   * Opens what is stored on this device now: the new sign-in, or nothing after a sign-out. Also the way back to the
+   * stored account after a `connect` that failed, for an app that shows both at once.
+   */
+  async reopen(): Promise<void> {
     this.close();
     const state = await this.probe();
     if (state === "empty") {
@@ -778,6 +785,12 @@ export function useConnect() {
     mutationFn: ({ link, ...signIn }: SignIn & { link?: ServerLink }) =>
       session.connect(signIn, link),
   });
+}
+
+/** Opens the sign-in stored on this device again, after it changed or a `connect` over it failed. */
+export function useReopenSession(): () => Promise<void> {
+  const session = sessionFor(useQueryClient());
+  return () => session.reopen();
 }
 
 /** The server the open session syncs with; null without one. */

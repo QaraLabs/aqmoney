@@ -1,0 +1,90 @@
+import "#/platform/index.ts";
+
+import { QueryClientProvider } from "@tanstack/react-query";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
+import { hide as hideSplash, preventAutoHideAsync } from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { setBackgroundColorAsync } from "expo-system-ui";
+import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+
+import { useSession } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+
+import { Toaster } from "#/components/toast.tsx";
+import { navigationBar } from "#/components/screen.tsx";
+import { queryClient } from "#/lib/query-client.ts";
+import { useApplyTheme, useTheme } from "#/lib/theme.ts";
+import { sweepExports } from "#/settings/export-file.ts";
+
+void preventAutoHideAsync();
+sweepExports();
+
+export default function RootLayout() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <App />
+        <Toaster />
+      </QueryClientProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+function App() {
+  useApplyTheme();
+  const theme = useTheme();
+  const session = useSession();
+  const ready = session !== "loading";
+  useEffect(() => {
+    if (ready) {
+      hideSplash();
+    }
+  }, [ready]);
+  useEffect(() => {
+    void setBackgroundColorAsync(theme.background);
+  }, [theme]);
+  if (!ready) {
+    return null;
+  }
+  const open = session !== "empty";
+  const sheet = {
+    presentation: "formSheet",
+    sheetGrabberVisible: true,
+    contentStyle: { backgroundColor: theme.sheet },
+  } as const;
+  const keypadSheet = {
+    sheetGrabberVisible: false,
+    sheetAllowedDetents: "fitToContents",
+    // the keypad goes on down to the edge
+    contentStyle: { backgroundColor: theme.keyboard },
+  } as const;
+  const bar = navigationBar(theme);
+  return (
+    // the system's bars take light or dark from here
+    <ThemeProvider value={theme.dark ? DarkTheme : DefaultTheme}>
+      <StatusBar style="auto" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.background },
+        }}
+      >
+        <Stack.Protected guard={open}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="transaction/[id]" options={{ presentation: "modal" }} />
+          <Stack.Screen name="plan/[id]" options={{ presentation: "modal" }} />
+          <Stack.Screen name="split" options={{ presentation: "modal" }} />
+          <Stack.Screen name="schedule" options={bar} />
+          <Stack.Screen name="category/[id]" options={bar} />
+          <Stack.Screen name="settings" options={{ presentation: "modal" }} />
+          <Stack.Screen name="reconnect" options={{ presentation: "modal" }} />
+          <Stack.Screen name="limit" options={{ ...sheet, ...keypadSheet }} />
+          <Stack.Screen name="accounts" options={{ ...sheet, sheetAllowedDetents: [0.65, 1] }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!open}>
+          <Stack.Screen name="connect" options={{ animation: "fade" }} />
+        </Stack.Protected>
+      </Stack>
+    </ThemeProvider>
+  );
+}

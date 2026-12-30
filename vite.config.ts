@@ -4,6 +4,9 @@ import { defineConfig } from "vite-plus";
 const generated = [
   "**/routeTree.gen.ts",
   "packages/core/src/shared/i18n/**",
+  // the native project Expo writes from app.config.ts, and the bank logos drawn from contrib/banks
+  "apps/mobile/ios/**",
+  "apps/mobile/src/lib/bank-logos.gen.ts",
   "contrib/**",
   ".repos/**",
 ];

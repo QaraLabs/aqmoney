@@ -1,0 +1,7 @@
+# expo run:ios and expo prebuild write the Xcode project from app.config.ts and the packages
+/ios/
+/android/
+.expo/
+# scripts/bank-logos.mjs copies these from contrib/banks
+/assets/banks/
+/src/lib/bank-logos.gen.ts

@@ -311,6 +311,20 @@ describe("session", () => {
     expect(state()).toBe("ready");
   });
 
+  it("reopens the stored account after signing in over it failed", async () => {
+    freshChannel();
+    const { session, state, collection } = setup();
+    await session.connect({ token: "good-token" });
+    const shown = collection("transaction")?.size;
+
+    await expect(session.connect({ token: "bad" })).rejects.toBeInstanceOf(InvalidTokenError);
+    expect(collection("transaction")).toBeUndefined();
+    await session.reopen();
+    expect(state()).toBe("ready");
+    await vi.waitFor(() => expect(collection("transaction")?.size).toBe(shown));
+    expect(await session.token()).toBe("good-token");
+  });
+
   it("signing out deletes the data without waiting for a query a screen still shows", async () => {
     freshChannel();
     const { session, storage, queryClient } = setup();

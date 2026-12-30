@@ -1,0 +1,46 @@
+import type { ExpoConfig } from "expo/config";
+
+import { version } from "./package.json";
+
+// The scheme is the app's own OAuth redirect address: NATIVE_REDIRECT_URI in
+// packages/core/src/shared/api/aqmoney/oauth.ts.
+const config: ExpoConfig = {
+  name: "AqMoney",
+  slug: "aqmoney",
+  version,
+  scheme: "app.aqmoney",
+  orientation: "portrait",
+  icon: "./assets/icon.png",
+  userInterfaceStyle: "automatic",
+  platforms: ["ios"],
+  ios: {
+    bundleIdentifier: "app.aqmoney",
+    supportsTablet: false,
+    config: { usesNonExemptEncryption: false },
+    infoPlist: {
+      CFBundleAllowMixedLocalizations: true,
+      CFBundleLocalizations: ["en", "ru", "kk"],
+      // A self-hosted server on the reader's own network may have no certificate.
+      NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
+    },
+  },
+  plugins: [
+    "expo-router",
+    "expo-localization",
+    // SQLCipher encrypts the copy of the data; its key is in the Keychain (src/platform/storage.ts).
+    ["expo-sqlite", { useSQLCipher: true }],
+    ["expo-secure-store", { faceIDPermission: false }],
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/splash.png",
+        imageWidth: 88,
+        backgroundColor: "#f2f2f7",
+        dark: { image: "./assets/splash-dark.png", backgroundColor: "#000000" },
+      },
+    ],
+  ],
+  experiments: { typedRoutes: false, reactCompiler: false },
+};
+
+export default config;
