@@ -18,18 +18,24 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "#/components/ui/sheet.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { payeeWebsites } from "#/lib/merchant-usage.ts";
+import { payeeWebsites } from "@aqmoney/core/lib/merchant-usage.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { fieldInfo, flagLabels } from "../lib/fields.ts";
-import { pickedValues } from "../lib/filter-labels.ts";
-import type { PickedValue } from "../lib/filter-labels.ts";
-import { EXCLUDE_KEYS, FLAG_FIELDS, isExcludable, VALUE_FIELDS } from "../lib/use-filters.ts";
-import type { FilterField, Filters, FlagField, ValueField } from "../lib/use-filters.ts";
+import { pickedValues } from "@aqmoney/core/filters/filter-labels.ts";
+import type { PickedValue } from "@aqmoney/core/filters/filter-labels.ts";
+import {
+  EXCLUDE_KEYS,
+  FLAG_FIELDS,
+  isExcludable,
+  VALUE_FIELDS,
+} from "@aqmoney/core/filters/filter-fields.ts";
+import type { FilterField, FlagField, ValueField } from "@aqmoney/core/filters/filter-fields.ts";
+import type { Filters } from "../lib/use-filters.ts";
 import { FlagsPanel, ValueGlyph, ValuesPanel } from "./filter-panel.tsx";
 
 // The filters of a screen (DESIGN.md, Filter bar): a pill for each field it can be narrowed by, always

@@ -70,7 +70,7 @@ Style with Tailwind classes in the component that renders the element.
   service, rendered through
   [`MerchantGlyph` and `MerchantLogo`](../../apps/web/src/components/merchant-glyph.tsx); the
   website is read from the payee's transactions
-  ([`lib/merchant-usage.ts`](../../apps/web/src/lib/merchant-usage.ts)). Both hosts are in the
+  ([`lib/merchant-usage.ts`](../../packages/core/src/lib/merchant-usage.ts)). Both hosts are in the
   `img-src` of the Content-Security-Policy.
 
 ## Keyboard and focus

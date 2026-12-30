@@ -3,10 +3,10 @@ import { useState } from "react";
 import { IoBarbell, IoCloud, IoFlash, IoPhonePortrait, IoWifi } from "react-icons/io5";
 import type { IconType } from "react-icons";
 
-import { dateFormat } from "#/lib/intl.ts";
-import { money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { dateFormat } from "@aqmoney/core/lib/intl.ts";
+import { money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import { HEALTH, HOME, LEISURE, SHOPPING, tenge } from "../-lib/landing-demo.ts";
 import type { Category } from "../-lib/landing-demo.ts";

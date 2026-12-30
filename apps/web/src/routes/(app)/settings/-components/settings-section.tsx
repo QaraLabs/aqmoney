@@ -5,7 +5,7 @@ import { useId } from "react";
 import { PageBack } from "#/components/page-back.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import type { SettingsSection as Section } from "../-lib/sections.ts";
 import { sectionTitle } from "./settings-nav.tsx";

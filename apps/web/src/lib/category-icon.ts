@@ -99,8 +99,8 @@ import {
 import type { IconType } from "react-icons";
 
 import { PiggyBankIcon } from "#/components/icons.tsx";
-import { topCategoryOf } from "#/lib/ledger.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
+import { topCategoryOf } from "@aqmoney/core/lib/ledger.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 
 // ZenMoney names a category's icon by an id such as `1001_bunch_ingredients` and draws it as a thin
 // outline. The app draws its own filled reading of each id instead, so a category's icon is of one set

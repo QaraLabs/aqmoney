@@ -1,0 +1,36 @@
+{
+  "name": "@aqmoney/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "test": "vp test",
+    "prepare": "paraglide-js compile"
+  },
+  "dependencies": {
+    "@tanstack/hotkeys": "^0.40.2",
+    "@tanstack/react-db": "catalog:",
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-store": "0.11.4",
+    "tldts-icann": "catalog:",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@inlang/paraglide-js": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "^19.2.0",
+    "happy-dom": "catalog:",
+    "react": "^19.2.0",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0"
+  }
+}

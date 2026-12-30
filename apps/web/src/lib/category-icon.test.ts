@@ -1,8 +1,8 @@
 import { IoCar, IoCarSport } from "react-icons/io5";
 import { describe, expect, it } from "vite-plus/test";
 
-import { buildTag } from "#/shared/api/zenmoney/tags.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
+import { buildTag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 
 import { CATEGORY_ICON_IDS, categoryGlyph, categoryIcon } from "./category-icon";
 

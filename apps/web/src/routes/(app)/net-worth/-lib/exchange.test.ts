@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { subtractMoney, sumMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { buildRateTable, eachDay, MAX_RATE_AGE_DAYS, rateCode, shiftDate } from "#/lib/rates.ts";
-import type { RateTable } from "#/lib/rates.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import { demoDiff } from "#/shared/api/zenmoney/fixture.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import {
+  buildRateTable,
+  eachDay,
+  MAX_RATE_AGE_DAYS,
+  rateCode,
+  shiftDate,
+} from "@aqmoney/core/lib/rates.ts";
+import type { RateTable } from "@aqmoney/core/lib/rates.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { demoDiff } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import { bucketMonths, explainExchange } from "./exchange";
 import type { ExchangeExplanation } from "./exchange";

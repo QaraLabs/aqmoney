@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { AqMoneyError } from "#/shared/api/aqmoney/account.ts";
-import { ZenMoneyError } from "#/shared/api/zenmoney/client.ts";
-import { InvalidTokenError } from "#/shared/api/zenmoney/session.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { AqMoneyError } from "@aqmoney/core/shared/api/aqmoney/account.ts";
+import { ZenMoneyError } from "@aqmoney/core/shared/api/zenmoney/client.ts";
+import { InvalidTokenError } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { mirrorErrorMessage, zenmoneySyncErrorMessage } from "./error-message.ts";
 

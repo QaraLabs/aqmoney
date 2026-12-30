@@ -25,13 +25,13 @@ import {
   panelCollapsed,
   panelEverywhere,
   setGroupHidden,
-} from "#/lib/device-preferences.ts";
+} from "@aqmoney/core/lib/device-preferences.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
-import { changeTheme, themeAtom, themePreferences } from "#/lib/theme.ts";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
+import { changeTheme, themeAtom, themePreferences } from "@aqmoney/core/lib/theme.ts";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { SessionBanner } from "./session-banner.tsx";
 

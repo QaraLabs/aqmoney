@@ -25,19 +25,23 @@ import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useScreens, wrappedLink } from "#/hooks/use-screens.ts";
-import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { currencyFormat, hiddenGroups, setGroupHidden } from "#/lib/device-preferences.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { formatMoney } from "#/lib/money.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
+import {
+  currencyFormat,
+  hiddenGroups,
+  setGroupHidden,
+} from "@aqmoney/core/lib/device-preferences.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { formatMoney } from "@aqmoney/core/lib/money.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { useTrajectory } from "../../budget/-components/month-summary.tsx";
-import { agendaOf } from "../../schedule/-lib/agenda.ts";
+import { agendaOf } from "@aqmoney/core/schedule/agenda.ts";
 
 // A phone's first screen (DESIGN.md, Phones), in the place of the Overview: what is on the accounts,
 // what of it can be spent, what was missed, then every account. The screens that are not on the bar

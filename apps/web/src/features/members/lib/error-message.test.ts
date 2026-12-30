@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { AqMoneyError } from "#/shared/api/aqmoney/account.ts";
+import { AqMoneyError } from "@aqmoney/core/shared/api/aqmoney/account.ts";
 
 import { memberErrorMessage } from "./error-message.ts";
 

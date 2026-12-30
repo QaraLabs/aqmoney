@@ -1,5 +1,5 @@
-import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { Merchant } from "@aqmoney/core/shared/api/zenmoney/merchants.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 // One category or payee set on many transactions at once. Only income and expenses take them: a
 // transfer has no category and a debt's payee is the person, so those rows keep theirs.

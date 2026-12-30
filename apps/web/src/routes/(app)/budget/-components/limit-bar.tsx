@@ -1,9 +1,9 @@
 import { useSelector } from "@tanstack/react-store";
 
 import { Progress } from "#/components/ui/progress.tsx";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The whole bar is the limit; past it, the whole bar is what was spent, the part over it in red.
 export function LimitBar({

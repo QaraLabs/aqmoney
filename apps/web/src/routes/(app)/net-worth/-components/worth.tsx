@@ -3,13 +3,13 @@ import { useMemo } from "react";
 
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import { money } from "#/components/charts/chart-theme.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { changeBetween, keptOf, moveKinds, spansOf, spanUnit } from "../-lib/wealth.ts";
 import type { MoveKind, WealthDays } from "../-lib/wealth.ts";

@@ -7,7 +7,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
 import { useAppNameToggle } from "#/hooks/use-app-name-toggle.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { LandingAfford } from "./landing-afford.tsx";
 import { LandingAnswers } from "./landing-answers.tsx";

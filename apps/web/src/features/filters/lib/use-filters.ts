@@ -1,36 +1,14 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
-import { activeFilters, pickFilters } from "#/lib/transaction-filters.ts";
-import type { TransactionFilters } from "#/lib/transaction-filters.ts";
+import { EXCLUDE_KEYS, isExcludable } from "@aqmoney/core/filters/filter-fields.ts";
+import type { FilterField, ValueField } from "@aqmoney/core/filters/filter-fields.ts";
+import { activeFilters, pickFilters } from "@aqmoney/core/lib/transaction-filters.ts";
+import type { TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
 
 // The filters of a screen (DESIGN.md, Filter bar), read from the URL and written back to it, and
 // which pill's menu is open. Each opening of a menu is one history entry however many values are
 // ticked in it (`filtering`, `#/lib/navigation.ts`); a pill's remove button is one of its own.
-
-export const VALUE_FIELDS = ["accounts", "categories", "payees", "types"] as const;
-export type ValueField = (typeof VALUE_FIELDS)[number];
-
-const transactionFlags = ["inBalance", "uncategorised", "refunds", "receipts"] as const;
-export const FLAG_FIELDS = [...transactionFlags, "optional"] as const;
-export type FlagField = (typeof FLAG_FIELDS)[number];
-
-export type FilterField = ValueField | FlagField;
-
-/** Every filter: the screens that list transactions. */
-export const ALL_FILTERS: ReadonlyArray<FilterField> = [...VALUE_FIELDS, ...transactionFlags];
-/** The filters a report takes: Overview, Breakdown and the budget. */
-export const REPORT_FILTERS: ReadonlyArray<FilterField> = ["accounts", "categories"];
-/** The filters a planned operation can pass: it has no receipt yet and is never a refund. */
-export const SCHEDULE_FILTERS: ReadonlyArray<FilterField> = [...VALUE_FIELDS, "uncategorised"];
-
-/** The values of a field are included, or left out: an account or a category offers both. */
-export const EXCLUDE_KEYS = {
-  accounts: "excludeAccounts",
-  categories: "excludeCategories",
-} as const;
-export type ExcludableField = keyof typeof EXCLUDE_KEYS;
-export const isExcludable = (field: FilterField): field is ExcludableField => field in EXCLUDE_KEYS;
 
 /** A pill with a menu: a field's values, or the switches under More. */
 type PanelField = ValueField | "more";

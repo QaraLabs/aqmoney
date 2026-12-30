@@ -1,3 +1,4 @@
+import "./platform.ts";
 import { IoWarning } from "react-icons/io5";
 import { createRouter as createTanStackRouter, useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
@@ -7,10 +8,10 @@ import { routeTree } from "./routeTree.gen";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Alert, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { getContext } from "./integrations/tanstack-query/root-provider";
-import { localeAtom } from "./lib/locale";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { createAppHistory } from "./lib/navigation";
 import { applyUpdate, isChunkLoadError, recoverChunkLoadError } from "./lib/pwa";
 

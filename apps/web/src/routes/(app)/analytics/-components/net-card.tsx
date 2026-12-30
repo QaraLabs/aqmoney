@@ -1,9 +1,9 @@
 import { Amount } from "#/components/money/amount.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { subtractMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { subtractMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // What the period came to (DESIGN.md, Breakdown), first on a phone: income against expenses as two bars of
 // one scale. A wider screen has it in Cash flow.

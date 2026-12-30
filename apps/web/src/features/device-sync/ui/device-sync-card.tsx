@@ -24,9 +24,12 @@ import {
 } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { ownServer, syncGroupsOff } from "#/lib/device-preferences.ts";
+import { ownServer, syncGroupsOff } from "@aqmoney/core/lib/device-preferences.ts";
 import { goToServer } from "#/shared/api/aqmoney/go-to-server.ts";
-import { parseServerAddress, serverAnswers } from "#/shared/api/aqmoney/server-address.ts";
+import {
+  parseServerAddress,
+  serverAnswers,
+} from "@aqmoney/core/shared/api/aqmoney/server-address.ts";
 import {
   useBackend,
   useKeepToken,
@@ -34,10 +37,10 @@ import {
   useSavedSetup,
   useStopSync,
   useSyncServer,
-} from "#/shared/api/zenmoney/session.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { SETTING_GROUPS } from "#/shared/settings-sync/settings.ts";
-import type { SettingGroup } from "#/shared/settings-sync/settings.ts";
+} from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { SETTING_GROUPS } from "@aqmoney/core/shared/settings-sync/settings.ts";
+import type { SettingGroup } from "@aqmoney/core/shared/settings-sync/settings.ts";
 
 // Settings: what follows the reader to their other devices, and what of it. An AqMoney account syncs with its own
 // server; a ZenMoney session first signs in to one, on the server's own page.

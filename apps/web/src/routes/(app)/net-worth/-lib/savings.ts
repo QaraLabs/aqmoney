@@ -4,7 +4,7 @@ import {
   firstDatedDay,
   isSavingsAccount,
   lastUse,
-} from "#/lib/ledger.ts";
+} from "@aqmoney/core/lib/ledger.ts";
 import {
   change,
   negate,
@@ -13,16 +13,23 @@ import {
   sumMoney,
   toUnits,
   transactionLegs,
-} from "#/lib/money.ts";
-import type { InstrumentId, Money } from "#/lib/money.ts";
-import { convertAt, convertLeg, NO_RATES, noteOf, sampleDates, shiftDate } from "#/lib/rates.ts";
-import type { RateNote, RateTable, Valued } from "#/lib/rates.ts";
-import type { TransactionFilters, TypeValue } from "#/lib/transaction-filters.ts";
-import type { Lookups } from "#/lib/transaction-query.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+} from "@aqmoney/core/lib/money.ts";
+import type { InstrumentId, Money } from "@aqmoney/core/lib/money.ts";
+import {
+  convertAt,
+  convertLeg,
+  NO_RATES,
+  noteOf,
+  sampleDates,
+  shiftDate,
+} from "@aqmoney/core/lib/rates.ts";
+import type { RateNote, RateTable, Valued } from "@aqmoney/core/lib/rates.ts";
+import type { TransactionFilters, TypeValue } from "@aqmoney/core/lib/transaction-filters.ts";
+import type { Lookups } from "@aqmoney/core/lib/transaction-query.ts";
+import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import { WATERFALL_KINDS } from "./view.ts";
 import type { WaterfallKind } from "./view.ts";

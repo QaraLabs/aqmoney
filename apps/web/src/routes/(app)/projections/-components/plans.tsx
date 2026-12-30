@@ -24,16 +24,16 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "#/compone
 import { Input } from "#/components/ui/input.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { projection } from "#/lib/device-preferences.ts";
-import { formatMonth, formatMonthInText } from "#/lib/format-date.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { amountInputText, evaluateAmount, negate } from "#/lib/money.ts";
-import type { InstrumentId } from "#/lib/money.ts";
-import type { Month } from "#/lib/month.ts";
-import { shiftMonth } from "#/lib/month.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { projection } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatMonth, formatMonthInText } from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { amountInputText, evaluateAmount, negate } from "@aqmoney/core/lib/money.ts";
+import type { InstrumentId } from "@aqmoney/core/lib/money.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { shiftMonth } from "@aqmoney/core/lib/month.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { monthsApart } from "../-lib/projection.ts";
 import type { LoanEnd, Plan } from "../-lib/projection.ts";

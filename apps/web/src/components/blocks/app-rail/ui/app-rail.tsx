@@ -17,12 +17,12 @@ import { SyncButton } from "#/features/sync-status/index.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { useScreens } from "#/hooks/use-screens.ts";
-import { homePage, qaraAqsha } from "#/lib/device-preferences.ts";
+import { homePage, qaraAqsha } from "@aqmoney/core/lib/device-preferences.ts";
 import { appName } from "#/lib/document-title.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import type { Shortcut } from "#/lib/shortcuts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { PhoneBar } from "./phone-bar.tsx";
 import { SidebarResizer } from "./sidebar-resizer.tsx";

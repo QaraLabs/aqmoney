@@ -23,16 +23,16 @@ import {
   useFilters,
   useFiltersToggle,
 } from "#/features/filters/index.ts";
-import { useFirstMonth } from "#/hooks/use-first-month.ts";
+import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useCurrentMonth } from "#/hooks/use-today.ts";
-import { currentYear, shiftMonth } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useCurrentMonth } from "@aqmoney/core/hooks/use-today.ts";
+import { currentYear, shiftMonth } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
-import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useMonthStartDay } from "@aqmoney/core/shared/api/zenmoney/user.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { BudgetCard } from "./budget-card.tsx";
 import { BudgetTable } from "./budget-table.tsx";

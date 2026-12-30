@@ -3,8 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test } from "vite-plus/test";
 
-import { currencyFormat } from "#/lib/device-preferences.ts";
-import { money } from "#/lib/money.ts";
+import { currencyFormat } from "@aqmoney/core/lib/device-preferences.ts";
+import { money } from "@aqmoney/core/lib/money.ts";
 
 import { Amount } from "./amount.tsx";
 

@@ -53,10 +53,10 @@ import { Keypad, typeKey } from "#/components/money/keypad.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ScrollBox } from "#/components/scroll-box.tsx";
 import { BarsSkeleton, RingSkeleton, RowsSkeleton } from "#/components/skeletons.tsx";
-import { useToday } from "#/hooks/use-today.ts";
-import type { BreakdownKind } from "#/lib/breakdown.ts";
-import { comparisons } from "#/lib/compare.ts";
-import type { CompareBase } from "#/lib/compare.ts";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
+import { comparisons } from "@aqmoney/core/lib/compare.ts";
+import type { CompareBase } from "@aqmoney/core/lib/compare.ts";
 import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
@@ -108,21 +108,21 @@ import {
 } from "#/components/ui/select.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { Toggle } from "#/components/ui/toggle.tsx";
-import { tagColor } from "#/lib/category.ts";
-import { currencyFormat } from "#/lib/device-preferences.ts";
-import { localeAtom } from "#/lib/locale.ts";
+import { tagColor } from "@aqmoney/core/lib/category.ts";
+import { currencyFormat } from "@aqmoney/core/lib/device-preferences.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import {
   amountInputText,
   CURRENCY_FORMATS,
   evaluateAmount,
   formatMoney,
   money,
-} from "#/lib/money.ts";
-import { currentMonth } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { resolvePeriod } from "#/lib/period.ts";
-import type { Period } from "#/lib/period.ts";
-import { shiftDate } from "#/lib/rates.ts";
+} from "@aqmoney/core/lib/money.ts";
+import { currentMonth } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { resolvePeriod } from "@aqmoney/core/lib/period.ts";
+import type { Period } from "@aqmoney/core/lib/period.ts";
+import { shiftDate } from "@aqmoney/core/lib/rates.ts";
 
 import { KZT, USDT, accounts, categories, currencyOf, transactions } from "./fixtures.ts";
 import { Charts } from "./charts.tsx";

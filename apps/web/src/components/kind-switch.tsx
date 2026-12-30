@@ -10,9 +10,9 @@ import {
 } from "#/components/ui/dropdown-menu.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import type { BreakdownKind } from "#/lib/breakdown.ts";
+import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // Expenses or income (DESIGN.md, Breakdown): the side a page shows, a pill first in its filter row.
 // It always has a value, so it says it and has no ×. On a phone it is two segments over the page

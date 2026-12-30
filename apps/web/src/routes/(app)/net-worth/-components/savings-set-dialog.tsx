@@ -11,9 +11,9 @@ import {
   DialogTitle,
 } from "#/components/ui/dialog.tsx";
 import { Field, FieldLabel } from "#/components/ui/field.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { savingsSet } from "#/lib/device-preferences.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { savingsSet } from "@aqmoney/core/lib/device-preferences.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { canSelectForSavings } from "../-lib/savings.ts";
 

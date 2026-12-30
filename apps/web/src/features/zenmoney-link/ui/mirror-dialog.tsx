@@ -5,8 +5,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "#/components/ui/dialog.tsx";
-import { useEnableMirror } from "#/shared/api/zenmoney/session.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useEnableMirror } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { mirrorErrorMessage } from "../lib/error-message.ts";
 import { TokenForm } from "./token-form.tsx";

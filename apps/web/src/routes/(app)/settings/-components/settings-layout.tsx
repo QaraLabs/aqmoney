@@ -3,7 +3,7 @@ import { cn } from "cn";
 
 import { PageBack } from "#/components/page-back.tsx";
 import { Page, PageHeader, PageHeaderTitle } from "#/components/page.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { SETTINGS_ROUTES } from "../-lib/sections.ts";
 import { SettingsNav } from "./settings-nav.tsx";

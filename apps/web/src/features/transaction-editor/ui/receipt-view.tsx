@@ -1,4 +1,4 @@
-import { numberLocale } from "#/lib/intl.ts";
+import { numberLocale } from "@aqmoney/core/lib/intl.ts";
 import { IoLink, IoOpen } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -15,19 +15,19 @@ import {
   DialogTitle,
 } from "#/components/ui/dialog.tsx";
 import { CategoryChip, transactionParts } from "#/features/transaction-row/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { movementTone, shownAmount } from "#/lib/ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { sumMoney, toUnits } from "#/lib/money.ts";
-import type { InstrumentId } from "#/lib/money.ts";
-import { ReceiptUnavailableError } from "#/shared/api/zenmoney/receipts.ts";
-import type { ReceiptItem } from "#/shared/api/zenmoney/receipts.ts";
-import { useReceiptDetails } from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { movementTone, shownAmount } from "@aqmoney/core/lib/ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { sumMoney, toUnits } from "@aqmoney/core/lib/money.ts";
+import type { InstrumentId } from "@aqmoney/core/lib/money.ts";
+import { ReceiptUnavailableError } from "@aqmoney/core/shared/api/zenmoney/receipts.ts";
+import type { ReceiptItem } from "@aqmoney/core/shared/api/zenmoney/receipts.ts";
+import { useReceiptDetails } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { receiptFrameUrl } from "../lib/receipt.ts";
-import type { Receipt } from "../lib/receipt.ts";
+import { receiptFrameUrl } from "@aqmoney/core/transaction-editor/receipt.ts";
+import type { Receipt } from "@aqmoney/core/transaction-editor/receipt.ts";
 
 // A receipt's items, as ZenMoney reads them through the app's server (shared/api/zenmoney/receipts.ts),
 // and, for a receipt with a public page, that page as its fiscal operator shows it. The page is

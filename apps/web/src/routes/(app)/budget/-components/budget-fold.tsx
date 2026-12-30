@@ -12,18 +12,18 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "#/components/ui/collapsible.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import type { BreakdownKind } from "#/lib/breakdown.ts";
-import { categoryColor } from "#/lib/category.ts";
-import { currencyFormat } from "#/lib/device-preferences.ts";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { formatMoney } from "#/lib/money.ts";
-import { monthToSearch } from "#/lib/period.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
+import { categoryColor } from "@aqmoney/core/lib/category.ts";
+import { currencyFormat } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { formatMoney } from "@aqmoney/core/lib/money.ts";
+import { monthToSearch } from "@aqmoney/core/lib/period.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { leftOfPlan, usedShare } from "../-lib/budget.ts";
-import type { BudgetGroup, BudgetLine, groupShape } from "../-lib/budget.ts";
+import { leftOfPlan, usedShare } from "@aqmoney/core/budget/budget.ts";
+import type { BudgetGroup, BudgetLine, groupShape } from "@aqmoney/core/budget/budget.ts";
 import type { Context } from "./budget-card.tsx";
 import { CoverButton } from "./cover-button.tsx";
 import { LimitBar } from "./limit-bar.tsx";

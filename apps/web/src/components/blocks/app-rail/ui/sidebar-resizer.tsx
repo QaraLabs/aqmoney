@@ -1,10 +1,10 @@
+import { SIDEBAR_WIDTH } from "@aqmoney/core/lib/layout.ts";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useSelector } from "@tanstack/react-store";
 import { useLayoutEffect, useRef } from "react";
 
-import { SIDEBAR_WIDTH } from "#/lib/boot.ts";
-import { sidebarWidth } from "#/lib/device-preferences.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { sidebarWidth } from "@aqmoney/core/lib/device-preferences.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** An arrow key's step, as a column of the transactions table takes. */
 const STEP = 16;

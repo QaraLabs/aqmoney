@@ -6,12 +6,12 @@ import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { SheetDescription, SheetHeader, SheetTitle } from "#/components/ui/sheet.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { formatDate } from "#/lib/format-date.ts";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { savingsSeries, savingsWaterfall } from "../-lib/savings.ts";
 import type { SavingsAccountRow, SavingsInput } from "../-lib/savings.ts";

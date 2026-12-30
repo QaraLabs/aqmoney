@@ -20,17 +20,17 @@ import {
 } from "#/components/ui/empty.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useFilterCounts } from "#/hooks/use-filter-counts.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { categoryColor } from "#/lib/category.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { categoryColor } from "@aqmoney/core/lib/category.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { SettingsSection } from "../../-components/settings-section.tsx";
 import { UsageHeading, UsageLink } from "../../-components/usage-link.tsx";
-import { categoryTree } from "../-lib/tree.ts";
+import { categoryTree } from "@aqmoney/core/settings/tree.ts";
 import { CategoryEditor } from "./category-editor.tsx";
 
 const route = getRouteApi("/(app)/settings/categories/");

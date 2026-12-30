@@ -1,5 +1,5 @@
-import { money } from "#/lib/money.ts";
-import type { CurrencyInfo, InstrumentId, Money } from "#/lib/money.ts";
+import { money } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, InstrumentId, Money } from "@aqmoney/core/lib/money.ts";
 
 // Synthetic data for the design system page. Every figure is invented; none comes from a real
 // account. Category colours stand in for the ones ZenMoney stores per category.

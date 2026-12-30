@@ -3,7 +3,7 @@ import { IoArrowBack } from "react-icons/io5";
 
 import { Button } from "#/components/ui/button.tsx";
 import { readEntry, stepsOut } from "#/lib/navigation.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /**
  * The arrow at the head of a phone's screen that is not on its bar, back to the one it was opened

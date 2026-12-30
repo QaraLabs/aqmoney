@@ -3,8 +3,8 @@ import { Chart } from "@tanstack/charts/react";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { useMemo } from "react";
 
-import { fromUnits } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
+import { fromUnits } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
 
 import { chartTheme } from "./chart-theme.ts";
 

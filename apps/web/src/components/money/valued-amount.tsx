@@ -1,10 +1,10 @@
 import { useSelector } from "@tanstack/react-store";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import { formatDate } from "#/lib/format-date.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { RateNote } from "#/lib/rates.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { RateNote } from "@aqmoney/core/lib/rates.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Amount } from "./amount.tsx";
 import type { AmountProps } from "./amount.tsx";

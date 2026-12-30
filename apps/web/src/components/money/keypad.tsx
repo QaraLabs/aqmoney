@@ -3,9 +3,9 @@ import { cn } from "cn";
 import { useRef } from "react";
 
 import { Button } from "#/components/ui/button.tsx";
-import { OPERATORS, pressKey } from "#/lib/keypad.ts";
-import type { KeypadKey } from "#/lib/keypad.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { OPERATORS, pressKey } from "@aqmoney/core/lib/keypad.ts";
+import type { KeypadKey } from "@aqmoney/core/lib/keypad.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The keypad of an amount on a touch screen (DESIGN.md, Editor), in place of the system's: that one
 // covers the form it fills in, and has no arithmetic. It is part of the layout, so nothing is ever

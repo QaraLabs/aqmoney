@@ -2,14 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { usePhone } from "#/hooks/use-phone.ts";
-import { compareSearch } from "#/lib/compare.ts";
+import { compareSearch } from "@aqmoney/core/lib/compare.ts";
 import { documentTitle } from "#/lib/document-title.ts";
-import { formatDate, formatMonth } from "#/lib/format-date.ts";
-import { currentMonth, monthSchema } from "#/lib/month.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { reportFiltersSchema } from "#/lib/transaction-filters.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { formatDate, formatMonth } from "@aqmoney/core/lib/format-date.ts";
+import { currentMonth, monthSchema } from "@aqmoney/core/lib/month.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { reportFiltersSchema } from "@aqmoney/core/lib/transaction-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import { AccountsScreen } from "./-components/accounts-screen.tsx";
 import { OverviewPage } from "./-components/overview-page.tsx";

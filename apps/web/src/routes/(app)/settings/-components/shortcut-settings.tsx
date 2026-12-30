@@ -9,10 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.t
 import { Field, FieldError, FieldLabel } from "#/components/ui/field.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
 import { useScreens } from "#/hooks/use-screens.ts";
-import { characterKeyShortcuts } from "#/lib/device-preferences.ts";
+import { characterKeyShortcuts } from "@aqmoney/core/lib/device-preferences.ts";
 import { hideGroupShortcut, shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import type { Shortcut } from "#/lib/shortcuts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // keys that press buttons, move focus or walk lists, which a shortcut must not take over
 const RESERVED = new Set(["Enter", "Space", "Tab", "ArrowUp", "ArrowDown", "Home", "End"]);

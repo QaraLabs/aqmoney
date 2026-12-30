@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 
-import { getLocale, setLocale } from "#/shared/i18n/runtime.js";
+import { getLocale, setLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import { RestoreBackup } from "./restore-backup.tsx";
 

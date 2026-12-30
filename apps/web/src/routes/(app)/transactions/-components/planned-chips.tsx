@@ -3,12 +3,12 @@ import { useMemo } from "react";
 import { IoAlertCircle, IoCalendar } from "react-icons/io5";
 
 import { Button } from "#/components/ui/button.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useToday } from "#/hooks/use-today.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { agendaOf } from "../../schedule/-lib/agenda.ts";
+import { agendaOf } from "@aqmoney/core/schedule/agenda.ts";
 
 /** Over a phone's whole list: the planned operations missed and to come, which are on Schedule. */
 export function PlannedChips({ ledger }: { ledger: Ledger }) {

@@ -3,7 +3,7 @@ import { IoFilter } from "react-icons/io5";
 
 import { Button } from "#/components/ui/button.tsx";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /**
  * A phone's filters wait behind one button in the screen's header, which brings the bar out under it

@@ -1,6 +1,6 @@
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
 
 // The figures under a net worth chart (DESIGN.md, Net worth): one for each part, its swatch the chart's
 // legend. They wrap in columns, so a long

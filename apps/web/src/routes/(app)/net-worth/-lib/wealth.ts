@@ -1,13 +1,13 @@
-import type { AnalyticsContext } from "#/lib/breakdown.ts";
-import { balanceHistory, flowOf } from "#/lib/ledger.ts";
-import { ratio, sumMoney, transactionLegs } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { monthOf, unitStart } from "#/lib/month.ts";
-import type { Month, PeriodUnit } from "#/lib/month.ts";
-import { convertAt, convertLeg, eachDay, noteOf, shiftDate } from "#/lib/rates.ts";
-import type { RateNote } from "#/lib/rates.ts";
-import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
+import { balanceHistory, flowOf } from "@aqmoney/core/lib/ledger.ts";
+import { ratio, sumMoney, transactionLegs } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { monthOf, unitStart } from "@aqmoney/core/lib/month.ts";
+import type { Month, PeriodUnit } from "@aqmoney/core/lib/month.ts";
+import { convertAt, convertLeg, eachDay, noteOf, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import type { RateNote } from "@aqmoney/core/lib/rates.ts";
+import type { Account, AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import { isInterest, writeOffs } from "./savings.ts";
 import type { Period } from "./savings.ts";

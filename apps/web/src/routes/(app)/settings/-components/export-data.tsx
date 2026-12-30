@@ -12,24 +12,29 @@ import {
   FieldGroup,
   FieldTitle,
 } from "#/components/ui/field.tsx";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useToday } from "#/hooks/use-today.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
 import { downloadFile } from "#/lib/download.ts";
-import { accountsCsv, backupJson, categoriesCsv, payeesCsv } from "#/lib/export-files.ts";
-import { firstDatedDay } from "#/lib/ledger.ts";
+import {
+  accountsCsv,
+  backupJson,
+  categoriesCsv,
+  payeesCsv,
+} from "@aqmoney/core/lib/export-files.ts";
+import { firstDatedDay } from "@aqmoney/core/lib/ledger.ts";
 import {
   PERIOD_PRESETS,
   periodFromSearch,
   periodToSearch,
   rangeDays,
   resolvePeriod,
-} from "#/lib/period.ts";
-import type { Period } from "#/lib/period.ts";
-import { transactionsCsv } from "#/lib/transactions-csv.ts";
-import { useCollections } from "#/shared/api/zenmoney/session.ts";
-import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+} from "@aqmoney/core/lib/period.ts";
+import type { Period } from "@aqmoney/core/lib/period.ts";
+import { transactionsCsv } from "@aqmoney/core/lib/transactions-csv.ts";
+import { useCollections } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 const route = getRouteApi("/(app)/settings/");
 const DEFAULT_PERIOD = "all";

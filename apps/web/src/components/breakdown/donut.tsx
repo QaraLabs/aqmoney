@@ -4,10 +4,14 @@ import { Chart } from "@tanstack/charts/react";
 import { useMemo } from "react";
 
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
-import { fromUnits } from "#/lib/money.ts";
+import { fromUnits } from "@aqmoney/core/lib/money.ts";
 
-import { litBy } from "./items.ts";
-import type { BreakdownItem, BreakdownSlice, FocusLink } from "./items.ts";
+import { litBy } from "@aqmoney/core/lib/breakdown-items.ts";
+import type {
+  BreakdownItem,
+  BreakdownSlice,
+  FocusLink,
+} from "@aqmoney/core/lib/breakdown-items.ts";
 
 // The donut (DESIGN.md, Charts): categories on the inner ring; the outer ring only over a category
 // that has subcategories, split into them in stepped tints of its colour inside its angle. A

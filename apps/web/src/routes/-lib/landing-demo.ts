@@ -1,10 +1,10 @@
 import { IoBagHandle, IoBus, IoFastFood, IoFilm, IoHome, IoMedkit } from "react-icons/io5";
 import type { IconType } from "react-icons";
 
-import { formatMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { formatMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 // What the landing page's pictures share (DESIGN.md, Landing): the currency and the categories. The
 // shops and sums in them are invented, as the demo's are; every total is theirs added up.

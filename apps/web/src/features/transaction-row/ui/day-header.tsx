@@ -2,12 +2,12 @@ import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 
 import { Amount } from "#/components/money/amount.tsx";
-import type { DayGroup } from "#/lib/day-groups.ts";
-import { formatDay } from "#/lib/format-date.ts";
-import { UNDATED } from "#/lib/ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
+import { formatDay } from "@aqmoney/core/lib/format-date.ts";
+import { UNDATED } from "@aqmoney/core/lib/ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The heading over a group of transactions in a list: a muted title and, at its end, the group's
 // figures (children). It stands clear of the group before it, close to its own; the first one in a

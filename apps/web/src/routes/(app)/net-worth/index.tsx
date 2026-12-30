@@ -2,18 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
-import { isoDate } from "#/lib/month.ts";
+import { isoDate } from "@aqmoney/core/lib/month.ts";
 import {
   periodFromSearch,
   periodSearchSchema,
   RANGE_PRESETS,
   resolvePeriod,
   NET_WORTH_DEFAULT_PERIOD,
-} from "#/lib/period.ts";
-import { periodLabel } from "#/lib/period-label.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { getLocale } from "#/shared/i18n/runtime.js";
-import { m } from "#/shared/i18n/messages.js";
+} from "@aqmoney/core/lib/period.ts";
+import { periodLabel } from "@aqmoney/core/lib/period-label.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { NetWorthPage } from "./-components/net-worth-page.tsx";
 import { WATERFALL_KINDS } from "./-lib/view.ts";

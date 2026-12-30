@@ -6,8 +6,8 @@ import { Alert, AlertAction, AlertDescription } from "#/components/ui/alert.tsx"
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { FieldGroup } from "#/components/ui/field.tsx";
-import { useDisableMirror, useMirror } from "#/shared/api/zenmoney/session.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useDisableMirror, useMirror } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { MirrorCheckbox } from "./mirror-checkbox.tsx";
 import { MirrorDialog } from "./mirror-dialog.tsx";

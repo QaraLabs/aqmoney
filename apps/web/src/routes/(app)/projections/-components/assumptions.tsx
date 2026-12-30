@@ -3,12 +3,12 @@ import { useSelector } from "@tanstack/react-store";
 import { Amount } from "#/components/money/amount.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Slider } from "#/components/ui/slider.tsx";
-import { currencyFormat } from "#/lib/device-preferences.ts";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { formatMoney, fromUnits, toUnits } from "#/lib/money.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { currencyFormat } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { formatMoney, fromUnits, toUnits } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import type { PastMoney } from "../-lib/projection.ts";
 import { niceStep } from "../-lib/view.ts";

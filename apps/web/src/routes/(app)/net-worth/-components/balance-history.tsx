@@ -21,13 +21,13 @@ import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { formatDate } from "#/lib/format-date.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits } from "#/lib/money.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { fromUnits } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import type { AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import type { BalanceBlock, BalanceGroup, BalanceHistoryRows, BalanceRow } from "../-lib/trends.ts";
 

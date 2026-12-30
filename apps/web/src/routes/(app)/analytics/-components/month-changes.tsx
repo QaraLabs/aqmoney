@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-store";
 
-import { lineOf } from "#/components/breakdown/items.ts";
+import { lineOf } from "@aqmoney/core/lib/breakdown-items.ts";
 import { LineChip } from "#/components/breakdown/line-chip.tsx";
 import { Sparkline } from "#/components/charts/sparkline.tsx";
 import { Amount } from "#/components/money/amount.tsx";
@@ -12,12 +12,12 @@ import {
   CardHeader,
   CardTitle,
 } from "#/components/ui/card.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import type { BreakdownGroup, MonthBreakdown } from "#/lib/breakdown.ts";
-import { formatChange } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { Month } from "#/lib/month.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { BreakdownGroup, MonthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import { formatChange } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { lineTrends, TREND_PATTERNS } from "../-lib/line-trends.ts";
 import type { LineTrend, TrendPattern } from "../-lib/line-trends.ts";

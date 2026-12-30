@@ -7,7 +7,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "#/components/ui/input-group.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // A ZenMoney token field, hidden as a password until the reader shows it: signing in with the
 // token, and importing a ZenMoney account into a new AqMoney one.

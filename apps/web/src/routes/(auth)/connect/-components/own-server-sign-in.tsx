@@ -14,13 +14,16 @@ import {
 } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { ownServer } from "#/lib/device-preferences.ts";
+import { ownServer } from "@aqmoney/core/lib/device-preferences.ts";
 import { shownError } from "#/lib/field-error.ts";
-import { parseServerAddress, serverAnswers } from "#/shared/api/aqmoney/server-address.ts";
+import {
+  parseServerAddress,
+  serverAnswers,
+} from "@aqmoney/core/shared/api/aqmoney/server-address.ts";
 import { goToServer } from "#/shared/api/aqmoney/go-to-server.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { aqmoneyErrorMessage } from "../../-lib/error-message.ts";
+import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 
 class UnreachableError extends Error {}
 

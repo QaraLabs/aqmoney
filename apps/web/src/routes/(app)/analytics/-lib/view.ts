@@ -1,5 +1,5 @@
-import { shiftUnit, unitStart } from "#/lib/month.ts";
-import type { Month, PeriodUnit } from "#/lib/month.ts";
+import { shiftUnit, unitStart } from "@aqmoney/core/lib/month.ts";
+import type { Month, PeriodUnit } from "@aqmoney/core/lib/month.ts";
 
 // What the Breakdown page can show, as its search params spell it (DESIGN.md, Breakdown).
 

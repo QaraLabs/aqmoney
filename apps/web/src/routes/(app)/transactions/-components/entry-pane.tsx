@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Pane } from "#/components/page.tsx";
 import { TransactionEditor } from "#/features/transaction-editor/index.ts";
 import type { EditorValues } from "#/features/transaction-editor/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { soleAccount } from "#/lib/transaction-filters.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { soleAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 
 const route = getRouteApi("/(app)/transactions/");
 

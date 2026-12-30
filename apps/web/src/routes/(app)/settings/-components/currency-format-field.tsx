@@ -9,12 +9,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select.tsx";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import { currencyFormat } from "#/lib/device-preferences.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { CURRENCY_FORMATS, formatMoney, money } from "#/lib/money.ts";
-import type { CurrencyFormat } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { currencyFormat } from "@aqmoney/core/lib/device-preferences.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { CURRENCY_FORMATS, formatMoney, money } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyFormat } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // How every amount is written, kept on this device. Each fixed format is shown as itself, a live
 // example in the reader's main currency; picking one re-renders every amount in place.

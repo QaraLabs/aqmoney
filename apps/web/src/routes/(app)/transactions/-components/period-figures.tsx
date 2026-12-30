@@ -2,13 +2,13 @@ import { useMemo } from "react";
 
 import { Amount } from "#/components/money/amount.tsx";
 import { StatCard, StatCards, StatLabel, StatValue } from "#/components/stat.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { subtractMoney } from "#/lib/money.ts";
-import { monthSummary } from "#/lib/month-summary.ts";
-import { useRateTable } from "#/shared/api/rates/queries.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { subtractMoney } from "@aqmoney/core/lib/money.ts";
+import { monthSummary } from "@aqmoney/core/lib/month-summary.ts";
+import { useRateTable } from "@aqmoney/core/shared/api/rates/queries.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // What the listed transactions spent and earned, over the list. The same sums as the Overview's
 // figures (`monthSummary`), so a month reads the same in both.

@@ -11,23 +11,23 @@ import { Button } from "#/components/ui/button.tsx";
 import { ScrollArea } from "#/components/ui/scroll-area.tsx";
 import { Separator } from "#/components/ui/separator.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { hiddenGroups } from "#/lib/device-preferences.ts";
-import { formatDate } from "#/lib/format-date.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { convert, formatMoney } from "#/lib/money.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import { selectAccount } from "#/lib/transaction-filters.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { convert, formatMoney } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import { selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { shownAccounts, sidesOf } from "#/shared/api/zenmoney/joined-accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { shownAccounts, sidesOf } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { balanceOf, debtFilters, joinedBalance } from "../lib/panel.ts";
-import type { Debt } from "../lib/panel.ts";
+import { balanceOf, debtFilters, joinedBalance } from "@aqmoney/core/accounts-panel/panel.ts";
+import type { Debt } from "@aqmoney/core/accounts-panel/panel.ts";
 import { AccountMenu } from "./account-menu.tsx";
 import { useUnfilteredPage } from "./accounts-panel.tsx";
-import { useAccountsPanel } from "./use-accounts-panel.ts";
+import { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 
 // The accounts panel collapsed to a strip (DESIGN.md, Layout): one 48px
 // button per account holding its 32px glyph chip, in the panel's groups and order with a short

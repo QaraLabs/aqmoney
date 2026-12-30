@@ -7,7 +7,7 @@ import { portal } from "@tanstack/charts/tooltip/portal";
 import { useSelector } from "@tanstack/react-store";
 import { useMemo } from "react";
 
-import { BREAKDOWN_HEIGHT, breakdownItems, REST_KEY } from "#/components/breakdown/items.ts";
+import { BREAKDOWN_HEIGHT, breakdownItems, REST_KEY } from "@aqmoney/core/lib/breakdown-items.ts";
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import { chartTheme, grid, plotMargin, tickLabels } from "#/components/charts/chart-theme.ts";
@@ -19,16 +19,16 @@ import {
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import type { MonthBreakdown } from "#/lib/breakdown.ts";
-import { formatCompact } from "#/lib/format-number.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits, sumMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { monthSchema } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { unitName, unitTick } from "#/lib/period-label.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { MonthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { fromUnits, sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { monthSchema } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { unitName, unitTick } from "@aqmoney/core/lib/period-label.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // Trend (DESIGN.md, Charts): the same breakdown period by period, bars stacked by the lines of the
 // chosen one (the rest folded into one), with a dashed line at their average. The

@@ -28,13 +28,13 @@ import {
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import { formatDate } from "#/lib/format-date.ts";
-import { formatAxisDate, formatCompact } from "#/lib/format-number.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits, subtractMoney } from "#/lib/money.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import { dayNumber } from "#/lib/rates.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatAxisDate, formatCompact } from "@aqmoney/core/lib/format-number.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { fromUnits, subtractMoney } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import { dayNumber } from "@aqmoney/core/lib/rates.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import type { FxCurrency, FxPoint } from "../-lib/exchange.ts";
 

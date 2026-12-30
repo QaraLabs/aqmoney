@@ -23,12 +23,12 @@ import {
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import { formatCompact } from "#/lib/format-number.ts";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits } from "#/lib/money.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { fromUnits } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { changeBetween, keptOf } from "../-lib/wealth.ts";
 import { spanName, spanTick } from "../-lib/span-label.ts";

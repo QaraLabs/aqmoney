@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 
 import { RailMark } from "#/components/blocks/app-rail/index.ts";
-import { qaraAqsha } from "#/lib/device-preferences.ts";
+import { qaraAqsha } from "@aqmoney/core/lib/device-preferences.ts";
 import { documentTitle } from "#/lib/document-title.ts";
 
 import { AppVersion } from "./app-version.tsx";

@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { useBackend, useRestoreBackup } from "#/shared/api/zenmoney/session.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useBackend, useRestoreBackup } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { RestoreBackup } from "./restore-backup.tsx";
 

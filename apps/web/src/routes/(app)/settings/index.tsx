@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
-import { periodSearchSchema } from "#/lib/period.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { periodSearchSchema } from "@aqmoney/core/lib/period.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { SETTINGS_SECTIONS } from "./-lib/sections.ts";
 import { SettingsPage } from "./-components/settings-page.tsx";

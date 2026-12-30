@@ -2,10 +2,10 @@ import { IoSync } from "react-icons/io5";
 
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { useSyncLabel } from "../lib/use-sync-label.ts";
+import { useSyncLabel } from "@aqmoney/core/sync-status/use-sync-label.ts";
 
 // The sync state as a line of text with "Sync now", for Settings.
 export function SyncSummary() {

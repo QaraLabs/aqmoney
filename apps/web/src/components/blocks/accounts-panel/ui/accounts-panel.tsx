@@ -34,33 +34,38 @@ import {
   collapsedGroups,
   hiddenGroups,
   setGroupHidden,
-} from "#/lib/device-preferences.ts";
+} from "@aqmoney/core/lib/device-preferences.ts";
 import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
-import { currencyName } from "#/lib/currency-name.ts";
-import { formatDate } from "#/lib/format-date.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { selectAccount } from "#/lib/transaction-filters.ts";
+import { currencyName } from "@aqmoney/core/lib/currency-name.ts";
+import { formatDate } from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 import { hideGroupShortcut, useShortcutCaps } from "#/lib/shortcuts.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { otherHolder } from "#/shared/api/zenmoney/accounts.ts";
-import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { shownAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
-import type { JoinedAccount } from "#/shared/api/zenmoney/joined-accounts.ts";
-import { useCollections } from "#/shared/api/zenmoney/session.ts";
-import { userName } from "#/shared/api/zenmoney/user.ts";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { roundUnits, SCALE, totalConverted } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { otherHolder } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Account, AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
+import type { JoinedAccount } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
+import { useCollections } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { userName } from "@aqmoney/core/shared/api/zenmoney/user.ts";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { roundUnits, SCALE, totalConverted } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { balanceOf, debtFilters, joinedBalance, outOfBalance } from "../lib/panel.ts";
-import type { Debt, Debts, PanelGroup } from "../lib/panel.ts";
+import {
+  balanceOf,
+  debtFilters,
+  joinedBalance,
+  outOfBalance,
+} from "@aqmoney/core/accounts-panel/panel.ts";
+import type { Debt, Debts, PanelGroup } from "@aqmoney/core/accounts-panel/panel.ts";
 import { AccountMenu } from "./account-menu.tsx";
 import { AccountEditDialog } from "./account-edit-dialog.tsx";
 import { AccountsReportDialog } from "./accounts-report-dialog.tsx";
 import { BalanceDialog } from "./balance-dialog.tsx";
-import { useAccountsPanel } from "./use-accounts-panel.ts";
+import { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 
 // The accounts panel (DESIGN.md, Layout): "Balance" on top, then the groups as ZenMoney names
 // them. Selecting an account filters the screen through the `accounts` search param; selecting

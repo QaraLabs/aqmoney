@@ -1,6 +1,6 @@
 import { Logo } from "#/components/logo.tsx";
 import { useAppNameToggle } from "#/hooks/use-app-name-toggle.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 export function AppVersion() {
   const { name, enabled, tap } = useAppNameToggle();

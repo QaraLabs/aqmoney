@@ -1,7 +1,10 @@
 import { toast } from "#/components/ui/toast.tsx";
-import { useDeleteTransaction, useRestoreTransaction } from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import {
+  useDeleteTransaction,
+  useRestoreTransaction,
+} from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** Deletes transactions and says so in a toast with Undo, which brings all of them back. */
 export function useDeleteWithUndo(): (transactions: ReadonlyArray<Transaction>) => void {

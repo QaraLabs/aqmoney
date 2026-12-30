@@ -1,6 +1,6 @@
 import { money } from "#/components/charts/chart-theme.ts";
-import type { Money } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import type { WaterfallKind } from "../-lib/view.ts";
 import type { ChangeKind } from "../-lib/wealth.ts";

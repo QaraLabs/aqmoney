@@ -1,3 +1,5 @@
+import { HOME_PAGES, SIDEBAR_WIDTH } from "@aqmoney/core/lib/layout.ts";
+
 // Which screen a page prepares for before the app's scripts have loaded: the app for a reader who
 // will be let in (a token stored on this device, or this tab's demo), else the connect screen. In
 // the app's shell it picks the skeleton shown first and the screen's code the page starts loading
@@ -13,16 +15,9 @@ export const DEMO_FLAG_KEY = "qaramoney-demo";
 
 export type BootScreen = "app" | "connect";
 
-/** The screens a reader can pick as their home page (Settings), the app's first screen. */
-export const HOME_PAGES = ["/overview", "/transactions"] as const;
-export type HomePage = (typeof HOME_PAGES)[number];
-
 // Where the chosen home page is stored, as JSON. `homePage` in `device-preferences.ts` owns the
 // choice; the landing page's redirect reads the key itself, since it runs before the app's code.
 const HOME_PAGE_KEY = "qaramoney-home-page";
-
-/** The open sidebar's width in px: as it comes, and how far it can be dragged. */
-export const SIDEBAR_WIDTH = { initial: 272, min: 220, max: 480 };
 
 const pickScreen = `var screen = "connect";
   try {

@@ -18,15 +18,15 @@ import {
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { formatCompact } from "#/lib/format-number.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits } from "#/lib/money.ts";
-import type { CurrencyInfo, Money } from "#/lib/money.ts";
-import { ACCOUNT_GROUPS, accountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { shownAccount, shownTitle } from "#/shared/api/zenmoney/joined-accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { fromUnits } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
+import { ACCOUNT_GROUPS, accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { shownAccount, shownTitle } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { currents, OTHER, OTHER_OWED, ownLanes, spread } from "../-lib/currents.ts";
 import { lanesOf } from "../-lib/wealth.ts";

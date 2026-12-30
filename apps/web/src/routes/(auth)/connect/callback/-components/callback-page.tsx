@@ -1,3 +1,4 @@
+import { indexedDbStorage } from "#/shared/api/zenmoney/indexed-db.ts";
 import { IoWarning } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -6,15 +7,19 @@ import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { setupApi } from "#/shared/api/aqmoney/account.ts";
-import { finishSignIn, oauthClient } from "#/shared/api/aqmoney/oauth.ts";
-import { InvalidTokenError, useConnect, useEnableMirror } from "#/shared/api/zenmoney/session.ts";
-import type { ServerLink, SignIn } from "#/shared/api/zenmoney/session.ts";
-import { indexedDbStorage, LocalData } from "#/shared/api/zenmoney/storage.ts";
-import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { setupApi } from "@aqmoney/core/shared/api/aqmoney/account.ts";
+import { finishSignIn, oauthClient } from "@aqmoney/core/shared/api/aqmoney/oauth.ts";
+import {
+  InvalidTokenError,
+  useConnect,
+  useEnableMirror,
+} from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import type { ServerLink, SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { LocalData } from "@aqmoney/core/shared/api/zenmoney/storage.ts";
+import { deviceSettingsSync } from "@aqmoney/core/shared/settings-sync/settings.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { aqmoneyErrorMessage, sessionErrorMessage } from "../../../-lib/error-message.ts";
+import { aqmoneyErrorMessage, sessionErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { ImportChoice } from "./import-choice.tsx";
 
 type Step =

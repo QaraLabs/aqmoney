@@ -12,12 +12,12 @@ import {
   ComboboxList,
 } from "#/components/ui/combobox.tsx";
 import { InputGroupAddon } from "#/components/ui/input-group.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { categoryColor } from "#/lib/category.ts";
-import { topCategoryOf } from "#/lib/ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { categoryColor } from "@aqmoney/core/lib/category.ts";
+import { topCategoryOf } from "@aqmoney/core/lib/ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /**
  * A searchable category, `Parent › Child` named: for an expense or income, the ones shown for that direction; or,

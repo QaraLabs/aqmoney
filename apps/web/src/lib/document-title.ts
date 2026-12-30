@@ -1,5 +1,5 @@
-import { qaraAqsha } from "#/lib/device-preferences.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { qaraAqsha } from "@aqmoney/core/lib/device-preferences.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 export function appName(qara: boolean) {
   return qara ? m.app_name_qara() : m.app_name();

@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
-import { compareSearch } from "#/lib/compare.ts";
+import { compareSearch } from "@aqmoney/core/lib/compare.ts";
 import { documentTitle } from "#/lib/document-title.ts";
-import { currentMonth, monthSchema, PERIOD_UNITS, unitStart } from "#/lib/month.ts";
-import { unitName } from "#/lib/period-label.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { reportFiltersSchema } from "#/lib/transaction-filters.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { currentMonth, monthSchema, PERIOD_UNITS, unitStart } from "@aqmoney/core/lib/month.ts";
+import { unitName } from "@aqmoney/core/lib/period-label.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { reportFiltersSchema } from "@aqmoney/core/lib/transaction-filters.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import { BreakdownPage } from "./-components/breakdown-page.tsx";
 import { BREAKDOWN_CHARTS, BREAKDOWN_GROUPINGS, BREAKDOWN_KINDS } from "./-lib/view.ts";

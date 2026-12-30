@@ -8,18 +8,18 @@ import { money } from "#/components/charts/chart-theme.ts";
 import { Amount } from "#/components/money/amount.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
-import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { hiddenGroups } from "#/lib/device-preferences.ts";
-import { subtractMoney } from "#/lib/money.ts";
-import { monthOf, monthsBetween, shiftMonth } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { netWorthByMonth } from "#/lib/net-worth.ts";
-import { NET_WORTH_DEFAULT_PERIOD, resolvePeriod } from "#/lib/period.ts";
-import { shiftDate } from "#/lib/rates.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useAnalyticsData } from "@aqmoney/core/hooks/use-analytics-data.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
+import { subtractMoney } from "@aqmoney/core/lib/money.ts";
+import { monthOf, monthsBetween, shiftMonth } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { netWorthByMonth } from "@aqmoney/core/lib/net-worth.ts";
+import { NET_WORTH_DEFAULT_PERIOD, resolvePeriod } from "@aqmoney/core/lib/period.ts";
+import { shiftDate } from "@aqmoney/core/lib/rates.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** Net worth over a year, last on a phone's Breakdown and the way to its page, which the bar has no room for. */
 export function WorthCard({ ledger, base }: { ledger: Ledger; base: Instrument }) {

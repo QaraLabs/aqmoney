@@ -22,16 +22,16 @@ import {
   useFilters,
   useFiltersToggle,
 } from "#/features/filters/index.ts";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { useToday } from "#/hooks/use-today.ts";
-import { matchesFilters } from "#/lib/transaction-filters.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { matchesFilters } from "@aqmoney/core/lib/transaction-filters.ts";
+import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { agendaOf } from "../-lib/agenda.ts";
+import { agendaOf } from "@aqmoney/core/schedule/agenda.ts";
 import { ScheduleCalendarButton } from "./schedule-calendar.tsx";
 import { Schedule } from "./schedule.tsx";
 

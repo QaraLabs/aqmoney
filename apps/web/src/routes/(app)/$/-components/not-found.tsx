@@ -13,7 +13,7 @@ import {
   EmptyTitle,
 } from "#/components/ui/empty.tsx";
 import { documentTitle } from "#/lib/document-title.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // An address the app does not have (a mistyped or outdated link): said in the main zone, with the
 // rail and the accounts around it, and a link to the Overview. The URL stays as typed, so Back

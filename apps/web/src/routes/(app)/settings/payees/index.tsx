@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { PayeesPage } from "./-components/payees-page.tsx";
 

@@ -1,3 +1,5 @@
+import { isExcludable } from "@aqmoney/core/filters/filter-fields.ts";
+import type { FlagField, ValueField } from "@aqmoney/core/filters/filter-fields.ts";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 
@@ -14,18 +16,17 @@ import {
   CommandList,
 } from "#/components/ui/command.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { categoryColor } from "#/lib/category.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { categoryColor } from "@aqmoney/core/lib/category.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { fieldInfo } from "../lib/fields.ts";
-import { matchingRows } from "../lib/filter-values.ts";
-import type { ValueRow } from "../lib/filter-values.ts";
-import { isExcludable } from "../lib/use-filters.ts";
-import type { Filters, FlagField, ValueField } from "../lib/use-filters.ts";
-import { hasArchived, pressed, valueRows } from "../lib/value-rows.ts";
+import { matchingRows } from "@aqmoney/core/filters/filter-values.ts";
+import type { ValueRow } from "@aqmoney/core/filters/filter-values.ts";
+import type { Filters } from "../lib/use-filters.ts";
+import { hasArchived, pressed, valueRows } from "@aqmoney/core/filters/value-rows.ts";
 
 // What a pill of the filter bar opens. Ticking a row applies at once and the menu stays open, so
 // there is no Done and no Apply.

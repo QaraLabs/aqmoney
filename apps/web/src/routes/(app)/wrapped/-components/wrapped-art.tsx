@@ -2,12 +2,12 @@ import { cn } from "cn";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { GOLD_PETALS, INK_PETALS } from "#/components/logo.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
-import { categoryColor } from "#/lib/category.ts";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { ratio } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
+import { categoryColor } from "@aqmoney/core/lib/category.ts";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { ratio } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
 
 import { mondayFirst } from "../-lib/wrapped.ts";
 import type { BloomMonth, CardOf } from "../-lib/wrapped.ts";

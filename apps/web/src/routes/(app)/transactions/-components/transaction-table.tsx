@@ -30,13 +30,18 @@ import {
   transactionParts,
   useDayList,
 } from "#/features/transaction-row/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import type { DayGroup } from "#/lib/day-groups.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import { transactionColumns } from "#/lib/device-preferences.ts";
-import { counterAmount, movementTone, originalAmount, shownAmount } from "#/lib/ledger.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { transactionColumns } from "@aqmoney/core/lib/device-preferences.ts";
+import {
+  counterAmount,
+  movementTone,
+  originalAmount,
+  shownAmount,
+} from "@aqmoney/core/lib/ledger.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 const route = getRouteApi("/(app)/transactions/");
 

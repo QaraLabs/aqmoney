@@ -1,6 +1,6 @@
-import { fromUnits, toUnits } from "#/lib/money.ts";
-import type { Units } from "#/lib/money.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { fromUnits, toUnits } from "@aqmoney/core/lib/money.ts";
+import type { Units } from "@aqmoney/core/lib/money.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 // Merging expenses and income on one account into one transaction: a purchase and the change
 // paid back to the card, or a bill the bank posted in pieces. The amounts net out (an expense of

@@ -1,10 +1,15 @@
 import { useSelector } from "@tanstack/react-store";
 
-import { labs, hiddenParts, pageBlocks, resetPageBlocks } from "#/lib/device-preferences.ts";
-import type { PartsArea } from "#/lib/device-preferences.ts";
-import { arrange, PAGE_BLOCKS } from "#/lib/layout.ts";
-import type { BlockId, BlockPage } from "#/lib/layout.ts";
-import { m } from "#/shared/i18n/messages.js";
+import {
+  labs,
+  hiddenParts,
+  pageBlocks,
+  resetPageBlocks,
+} from "@aqmoney/core/lib/device-preferences.ts";
+import type { PartsArea } from "@aqmoney/core/lib/device-preferences.ts";
+import { arrange, PAGE_BLOCKS } from "@aqmoney/core/lib/layout.ts";
+import type { BlockId, BlockPage } from "@aqmoney/core/lib/layout.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // What the reader can turn off, area by area: the page's blocks, the figures at the top of
 // Overview, the sidebar's items and the accounts panel's groups. The right-click menus

@@ -21,12 +21,12 @@ import {
 import { Field, FieldGroup, FieldLabel } from "#/components/ui/field.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { CategoryCombobox } from "#/features/transaction-editor/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import { useSaveTransaction } from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import { useSaveTransaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { bulkEdit } from "../-lib/bulk-edit.ts";
 

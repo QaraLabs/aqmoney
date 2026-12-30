@@ -2,10 +2,10 @@ import { useMemo } from "react";
 
 import { ChartTooltipLabel, ChartTooltipRow } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import { eachDay, shiftDate } from "#/lib/rates.ts";
-import { sumMoney } from "#/lib/money.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { eachDay, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import { sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { savingsWaterfall } from "../-lib/savings.ts";
 import type { SavingsInput, SavingsWaterfall } from "../-lib/savings.ts";

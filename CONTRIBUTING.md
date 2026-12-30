@@ -22,7 +22,7 @@ vp run ready      # check, test and build everything
 - `design/` holds the pen.dev design source, its exported previews, and the English dark demo
   screenshots it uses in `design/screens/`.
 - Try your change on the demo (**Try the demo** on the landing page). Its data is synthetic and
-  lives in `apps/web/src/shared/api/zenmoney/fixture.ts`.
+  lives in `packages/core/src/shared/api/zenmoney/fixture.ts`.
 
 ## Releases
 

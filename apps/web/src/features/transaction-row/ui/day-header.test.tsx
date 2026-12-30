@@ -3,8 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test } from "vite-plus/test";
 
-import type { DayGroup } from "#/lib/day-groups.ts";
-import { money } from "#/lib/money.ts";
+import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
+import { money } from "@aqmoney/core/lib/money.ts";
 
 import { DayHeader } from "./day-header.tsx";
 

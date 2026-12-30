@@ -13,8 +13,8 @@ import { cn } from "cn";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import type { PeriodUnit } from "#/lib/month.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { PeriodUnit } from "@aqmoney/core/lib/month.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { BREAKDOWN_GROUPINGS } from "../-lib/view.ts";
 import type { BreakdownGrouping, BreakdownView } from "../-lib/view.ts";

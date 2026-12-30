@@ -5,8 +5,8 @@ export { TransactionEditorSheet } from "./ui/transaction-editor-sheet.tsx";
 export { CategoryCombobox } from "./ui/category-combobox.tsx";
 export { kindLabel } from "./ui/editor-kind.tsx";
 export { useNewTransaction, useScanReceipt } from "./lib/new-transaction.ts";
-export { useDefaultAccounts } from "./lib/use-default-accounts.ts";
-export { optionsOf } from "./lib/options.ts";
+export { useDefaultAccounts } from "@aqmoney/core/transaction-editor/use-default-accounts.ts";
+export { optionsOf } from "@aqmoney/core/transaction-editor/options.ts";
 export {
   crossCurrency,
   EDITOR_KINDS,
@@ -17,4 +17,4 @@ export {
   valuesOf,
   type EditorKind,
   type EditorValues,
-} from "./lib/draft.ts";
+} from "@aqmoney/core/transaction-editor/draft.ts";

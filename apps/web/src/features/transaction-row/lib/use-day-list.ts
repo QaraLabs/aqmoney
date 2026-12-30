@@ -2,8 +2,8 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMemo, useState } from "react";
 
-import type { DayGroup } from "#/lib/day-groups.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 export type DayListItem =
   | { readonly kind: "day"; readonly key: string; readonly group: DayGroup }

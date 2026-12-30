@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "sideEffects": [
+    "./src/platform.ts",
     "*.css"
   ],
   "imports": {
@@ -14,10 +15,10 @@
     "build": "vp build",
     "preview": "vp preview",
     "test": "vp test --passWithNoTests",
-    "prepare": "paraglide-js compile",
     "deploy": "alchemy deploy"
   },
   "dependencies": {
+    "@aqmoney/core": "workspace:*",
     "@base-ui/react": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@tailwindcss/vite": "^4.1.18",

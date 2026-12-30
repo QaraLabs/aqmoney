@@ -2,10 +2,10 @@ import { cn } from "cn";
 import { useState } from "react";
 import { IoAirplane } from "react-icons/io5";
 
-import { dateFormat } from "#/lib/intl.ts";
-import { money, ratio, sumMoney } from "#/lib/money.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { getLocale } from "#/shared/i18n/runtime.js";
+import { dateFormat } from "@aqmoney/core/lib/intl.ts";
+import { money, ratio, sumMoney } from "@aqmoney/core/lib/money.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 import {
   FOOD,

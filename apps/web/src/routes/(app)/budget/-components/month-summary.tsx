@@ -28,28 +28,32 @@ import {
 import { Amount } from "#/components/money/amount.tsx";
 import { StatRow, StatRowLabel, StatRows, StatRowValue } from "#/components/stat.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
-import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
+import { useAnalyticsData } from "@aqmoney/core/hooks/use-analytics-data.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { currencyFormat, hiddenGroups, includeCreditPayments } from "#/lib/device-preferences.ts";
-import { formatShortDate } from "#/lib/format-date.ts";
-import { formatCompact } from "#/lib/format-number.ts";
-import { flowOf } from "#/lib/ledger.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { formatMoney, fromUnits, subtractMoney, sumMoney } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { monthRange } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import { periodEnd } from "#/lib/period-end.ts";
-import { safeToSpend } from "#/lib/safe-to-spend.ts";
-import { convertAt, eachDay, shiftDate } from "#/lib/rates.ts";
-import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
+import {
+  currencyFormat,
+  hiddenGroups,
+  includeCreditPayments,
+} from "@aqmoney/core/lib/device-preferences.ts";
+import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
+import { flowOf } from "@aqmoney/core/lib/ledger.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { formatMoney, fromUnits, subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { monthRange } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import { periodEnd } from "@aqmoney/core/lib/period-end.ts";
+import { safeToSpend } from "@aqmoney/core/lib/safe-to-spend.ts";
+import { convertAt, eachDay, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import { useBudgets } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { plannedByDay, spendingByDay } from "../../overview/-lib/spending.ts";
+import { plannedByDay, spendingByDay } from "@aqmoney/core/overview/spending.ts";
 
 interface TrajectoryPoint {
   readonly key: string;

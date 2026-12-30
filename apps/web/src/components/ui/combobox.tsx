@@ -12,7 +12,7 @@ import {
   InputGroupInput,
 } from "#/components/ui/input-group.tsx";
 import { IoCheckmark, IoChevronDown, IoClose } from "react-icons/io5";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 const Combobox = ComboboxPrimitive.Root;
 

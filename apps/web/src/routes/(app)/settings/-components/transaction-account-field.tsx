@@ -10,10 +10,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "#/components/ui/select.tsx";
-import { useLedger } from "#/hooks/use-ledger.ts";
-import { transactionAccount } from "#/lib/device-preferences.ts";
-import { shownAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { transactionAccount } from "@aqmoney/core/lib/device-preferences.ts";
+import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 export function TransactionAccountField() {
   const { ledger } = useLedger();

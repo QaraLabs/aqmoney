@@ -8,11 +8,15 @@ import { createAtom } from "@tanstack/react-store";
 import { useMemo, useState } from "react";
 
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import { fromUnits } from "#/lib/money.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import { fromUnits } from "@aqmoney/core/lib/money.ts";
 
-import { BREAKDOWN_HEIGHT, litBy } from "./items.ts";
-import type { BreakdownItem, BreakdownSlice, FocusLink } from "./items.ts";
+import { BREAKDOWN_HEIGHT, litBy } from "@aqmoney/core/lib/breakdown-items.ts";
+import type {
+  BreakdownItem,
+  BreakdownSlice,
+  FocusLink,
+} from "@aqmoney/core/lib/breakdown-items.ts";
 import { SliceTooltip } from "./slice-tooltip.tsx";
 
 // Tiles (DESIGN.md, Charts): a treemap where a tile's area is its amount, in the line's colour at a

@@ -16,7 +16,7 @@ import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
 import { useShortcutsShown } from "#/lib/shortcuts.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import type { IconType } from "react-icons";
 
 import { SETTINGS_ROUTES } from "../-lib/sections.ts";

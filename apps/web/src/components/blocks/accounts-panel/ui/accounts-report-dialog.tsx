@@ -4,15 +4,15 @@ import { useMemo } from "react";
 import { Amount } from "#/components/money/amount.tsx";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "#/components/ui/dialog.tsx";
 import { Progress } from "#/components/ui/progress.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { hiddenGroups } from "#/lib/device-preferences.ts";
-import { formatPercent } from "#/lib/format-percent.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
+import { formatPercent } from "@aqmoney/core/lib/format-percent.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import type { Debts } from "../lib/panel.ts";
-import { accountsReport } from "../lib/report.ts";
-import type { BalanceSlice } from "../lib/report.ts";
+import type { Debts } from "@aqmoney/core/accounts-panel/panel.ts";
+import { accountsReport } from "@aqmoney/core/accounts-panel/report.ts";
+import type { BalanceSlice } from "@aqmoney/core/accounts-panel/report.ts";
 
 // Structure of the ledger's accounts and debts (on balance accounts, on all accounts, person
 // debts, and positive holdings distributed by currency). Respects hidden balance groups.

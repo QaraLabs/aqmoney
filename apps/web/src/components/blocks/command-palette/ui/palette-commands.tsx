@@ -32,15 +32,15 @@ import {
 import { useNewTransaction } from "#/features/transaction-editor/index.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { useScreens, wrappedLink } from "#/hooks/use-screens.ts";
-import { hiddenGroups, setGroupHidden } from "#/lib/device-preferences.ts";
-import { changeLocale } from "#/lib/locale.ts";
+import { hiddenGroups, setGroupHidden } from "@aqmoney/core/lib/device-preferences.ts";
+import { changeLocale } from "@aqmoney/core/lib/locale.ts";
 import { hideGroupShortcut, shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import type { Shortcut } from "#/lib/shortcuts.ts";
-import { changeTheme } from "#/lib/theme.ts";
-import { useSession, useSignOut } from "#/shared/api/zenmoney/session.ts";
-import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
-import { m } from "#/shared/i18n/messages.js";
-import { locales } from "#/shared/i18n/runtime.js";
+import { changeTheme } from "@aqmoney/core/lib/theme.ts";
+import { useSession, useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { locales } from "@aqmoney/core/shared/i18n/runtime.js";
 
 // The palette's commands (DESIGN.md, Components): go to a screen, run an action, switch theme or
 // language. Each action with a shortcut shows it; picking an item closes the palette. Loaded on

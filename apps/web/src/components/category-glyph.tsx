@@ -2,7 +2,7 @@ import { createElement } from "react";
 import type { IconBaseProps } from "react-icons";
 
 import { categoryGlyph, categoryIcon } from "#/lib/category-icon.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 
 // What goes inside a category's chip, in the chip's ink: the filled glyph of its ZenMoney icon, else
 // the first letter of `label` (category-icon.ts).

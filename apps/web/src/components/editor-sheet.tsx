@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { Button } from "#/components/ui/button.tsx";
 import { Sheet, SheetContent, SheetTitle } from "#/components/ui/sheet.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // An editor for one record of a list (a category, a payee) as a sheet from the right: the pane's
 // 420px from `sm`, the whole screen on a phone. It is always open while mounted; the caller keeps

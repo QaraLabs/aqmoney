@@ -12,10 +12,10 @@ import {
 } from "#/components/ui/dialog.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { TransactionRow } from "#/features/transaction-row/index.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useSaveTransaction } from "#/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useSaveTransaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { mergeTransactions } from "../-lib/merge.ts";
 import type { MergeProblem } from "../-lib/merge.ts";

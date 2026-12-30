@@ -28,8 +28,8 @@ import {
 } from "#/components/charts/chart-tooltip.tsx";
 import { Sparkline } from "#/components/charts/sparkline.tsx";
 import { Amount } from "#/components/money/amount.tsx";
-import { money } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
+import { money } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
 
 import { KZT, currencyOf } from "./fixtures.ts";
 import { Example, Section } from "./showcase.tsx";

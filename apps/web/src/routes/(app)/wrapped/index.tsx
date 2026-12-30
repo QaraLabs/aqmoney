@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { documentTitle } from "#/lib/document-title.ts";
-import { currentYear } from "#/lib/month.ts";
-import { optionalParam } from "#/lib/search-param.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { currentYear } from "@aqmoney/core/lib/month.ts";
+import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { WrappedPage } from "./-components/wrapped-page.tsx";
 

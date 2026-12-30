@@ -14,19 +14,28 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "#/components/ui/collapsible.tsx";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { archivedShown, collapsedGroups, hiddenGroups } from "#/lib/device-preferences.ts";
-import { otherHolder } from "#/shared/api/zenmoney/accounts.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import { shownAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
-import { userName } from "#/shared/api/zenmoney/user.ts";
-import { m } from "#/shared/i18n/messages.js";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import {
+  archivedShown,
+  collapsedGroups,
+  hiddenGroups,
+} from "@aqmoney/core/lib/device-preferences.ts";
+import { otherHolder } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
+import { userName } from "@aqmoney/core/shared/api/zenmoney/user.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { balanceOf, debtFilters, joinedBalance, outOfBalance } from "../lib/panel.ts";
-import type { Debts, PanelGroup } from "../lib/panel.ts";
+import {
+  balanceOf,
+  debtFilters,
+  joinedBalance,
+  outOfBalance,
+} from "@aqmoney/core/accounts-panel/panel.ts";
+import type { Debts, PanelGroup } from "@aqmoney/core/accounts-panel/panel.ts";
 import { AccountMenu } from "./account-menu.tsx";
 import { DebtAmount, GroupEye, groupTitle } from "./accounts-panel.tsx";
-import type { useAccountsPanel } from "./use-accounts-panel.ts";
+import type { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 
 // The accounts as a phone's first screen has them (DESIGN.md, Phones): the everyday ones listed, the
 // other groups folded to a name and a total. A row opens the account's page, where its balance and

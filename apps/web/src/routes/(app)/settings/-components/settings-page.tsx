@@ -19,9 +19,9 @@ import {
   useIsMainUser,
   useSession,
   useSignOut,
-} from "#/shared/api/zenmoney/session.ts";
-import { useUser } from "#/shared/api/zenmoney/user.ts";
-import { m } from "#/shared/i18n/messages.js";
+} from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useUser } from "@aqmoney/core/shared/api/zenmoney/user.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { LabsSettings } from "./labs-settings.tsx";
 import { LayoutSettings } from "./layout-settings.tsx";

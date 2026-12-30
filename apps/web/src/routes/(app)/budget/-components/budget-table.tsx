@@ -32,29 +32,29 @@ import {
   TableRow,
 } from "#/components/ui/table.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
-import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
-import { CREDIT_PAYMENTS_KEY, monthBreakdown } from "#/lib/breakdown.ts";
-import type { BreakdownKind } from "#/lib/breakdown.ts";
-import { categoryColor } from "#/lib/category.ts";
-import { formatMonth } from "#/lib/format-date.ts";
-import { dateFormat } from "#/lib/intl.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { currencyFormat, includeCreditPayments } from "#/lib/device-preferences.ts";
-import { amountInputText, formatMoneyParts } from "#/lib/money.ts";
-import type { Money } from "#/lib/money.ts";
-import { monthRange, monthSchema, shiftMonth } from "#/lib/month.ts";
-import type { Month } from "#/lib/month.ts";
-import type { TransactionFilters } from "#/lib/transaction-filters.ts";
-import { useBudgets, useSaveBudget } from "#/shared/api/zenmoney/budgets.ts";
-import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
-import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { useAnalyticsData } from "@aqmoney/core/hooks/use-analytics-data.ts";
+import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
+import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { CREDIT_PAYMENTS_KEY, monthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
+import { categoryColor } from "@aqmoney/core/lib/category.ts";
+import { formatMonth } from "@aqmoney/core/lib/format-date.ts";
+import { dateFormat } from "@aqmoney/core/lib/intl.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { currencyFormat, includeCreditPayments } from "@aqmoney/core/lib/device-preferences.ts";
+import { amountInputText, formatMoneyParts } from "@aqmoney/core/lib/money.ts";
+import type { Money } from "@aqmoney/core/lib/money.ts";
+import { monthRange, monthSchema, shiftMonth } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
+import type { TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
+import { useBudgets, useSaveBudget } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
+import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { copiedRow, leftOfPlan } from "../-lib/budget.ts";
-import { budgetYear, yearMonths } from "../-lib/budget-year.ts";
-import type { YearCell, YearLine, YearView } from "../-lib/budget-year.ts";
+import { copiedRow, leftOfPlan } from "@aqmoney/core/budget/budget.ts";
+import { budgetYear, yearMonths } from "@aqmoney/core/budget/budget-year.ts";
+import type { YearCell, YearLine, YearView } from "@aqmoney/core/budget/budget-year.ts";
 import { PlanField } from "./plan-field.tsx";
 
 // The year's budget as one table (DESIGN.md, Budget): income, then expenses, each with its total and

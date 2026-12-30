@@ -7,8 +7,8 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { keyedSelection, whenSelected } from "@tanstack/charts/selection";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
-import { useToday } from "#/hooks/use-today.ts";
-import { hiddenGroups } from "#/lib/device-preferences.ts";
+import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { createAtom, useSelector } from "@tanstack/react-store";
 import { useMemo, useRef, useState } from "react";
@@ -34,15 +34,15 @@ import {
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 
-import { formatDay, formatShortDate } from "#/lib/format-date.ts";
-import { formatCompact } from "#/lib/format-number.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { fromUnits, negate, sumMoney } from "#/lib/money.ts";
-import type { CurrencyInfo } from "#/lib/money.ts";
-import type { PeriodEnd } from "#/lib/period-end.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { formatDay, formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { fromUnits, negate, sumMoney } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo } from "@aqmoney/core/lib/money.ts";
+import type { PeriodEnd } from "@aqmoney/core/lib/period-end.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import type { PlannedDay, SpendingDay } from "../-lib/spending.ts";
+import type { PlannedDay, SpendingDay } from "@aqmoney/core/overview/spending.ts";
 
 // Category overlays are decorative. Each day owns a single tooltip and selection target.
 // A past day filters the ledger, a future day opens Schedule, and a drag selects a range.

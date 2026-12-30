@@ -11,11 +11,11 @@ import { linkOptions } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
-import { labs, screenOrder } from "#/lib/device-preferences.ts";
-import { shownScreens } from "#/lib/layout.ts";
+import { labs, screenOrder } from "@aqmoney/core/lib/device-preferences.ts";
+import { shownScreens } from "@aqmoney/core/lib/layout.ts";
 import { screenShortcuts } from "#/lib/shortcuts.ts";
 import { wrappedSeasonYear } from "#/lib/wrapped-season.ts";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /**
  * The screens in the reader's order, which the rail, the command menu and the

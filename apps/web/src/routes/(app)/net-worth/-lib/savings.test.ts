@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { sumMoney } from "#/lib/money.ts";
-import { matchesFilters } from "#/lib/transaction-filters.ts";
-import { buildRateTable } from "#/lib/rates.ts";
-import type { RateTable } from "#/lib/rates.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import { demoDiff } from "#/shared/api/zenmoney/fixture.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { sumMoney } from "@aqmoney/core/lib/money.ts";
+import { matchesFilters } from "@aqmoney/core/lib/transaction-filters.ts";
+import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
+import type { RateTable } from "@aqmoney/core/lib/rates.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { demoDiff } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import {
   savingsAccountIds,

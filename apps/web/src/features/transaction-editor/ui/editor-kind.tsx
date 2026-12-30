@@ -1,9 +1,9 @@
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { m } from "#/shared/i18n/messages.js";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { isDebtKind } from "../lib/draft.ts";
-import type { EditorKind } from "../lib/draft.ts";
+import { isDebtKind } from "@aqmoney/core/transaction-editor/draft.ts";
+import type { EditorKind } from "@aqmoney/core/transaction-editor/draft.ts";
 
 export const kindLabel: Record<EditorKind, () => string> = {
   expense: m.editor_expense,

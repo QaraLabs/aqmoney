@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { sumMoney } from "#/lib/money.ts";
-import { monthsBetween, monthSchema } from "#/lib/month.ts";
-import { buildRateTable } from "#/lib/rates.ts";
-import type { Account } from "#/shared/api/zenmoney/accounts.ts";
-import { demoDiff } from "#/shared/api/zenmoney/fixture.ts";
-import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
-import type { Tag } from "#/shared/api/zenmoney/tags.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { sumMoney } from "@aqmoney/core/lib/money.ts";
+import { monthsBetween, monthSchema } from "@aqmoney/core/lib/month.ts";
+import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
+import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { demoDiff } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
+import type { Merchant } from "@aqmoney/core/shared/api/zenmoney/merchants.ts";
+import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import {
   analyticsRange,
@@ -15,9 +15,9 @@ import {
   monthBreakdown,
   monthEnd,
   monthStrip,
-} from "#/lib/breakdown.ts";
-import type { AnalyticsContext } from "#/lib/breakdown.ts";
-import { netWorthByMonth } from "#/lib/net-worth.ts";
+} from "@aqmoney/core/lib/breakdown.ts";
+import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
+import { netWorthByMonth } from "@aqmoney/core/lib/net-worth.ts";
 import { balanceHistoryRows } from "./trends";
 
 const USD = 1;

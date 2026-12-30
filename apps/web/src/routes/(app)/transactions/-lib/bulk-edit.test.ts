@@ -1,7 +1,7 @@
 import { expect, it } from "vite-plus/test";
 
-import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
-import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import { bulkEdit } from "./bulk-edit.ts";
 

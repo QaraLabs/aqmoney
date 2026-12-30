@@ -2,21 +2,21 @@ import { useSelector } from "@tanstack/react-store";
 import { useId } from "react";
 
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { COMPARE_BASES } from "#/lib/compare.ts";
-import type { CompareBase, Comparison } from "#/lib/compare.ts";
+import { COMPARE_BASES } from "@aqmoney/core/lib/compare.ts";
+import type { CompareBase, Comparison } from "@aqmoney/core/lib/compare.ts";
 import {
   formatComparedMonth,
   formatDayRange,
   formatMonth,
   formatMonthInText,
   formatMonthRange,
-} from "#/lib/format-date.ts";
-import { localeAtom } from "#/lib/locale.ts";
-import { shiftMonth, shiftUnit, unitStart } from "#/lib/month.ts";
-import type { Month, PeriodUnit } from "#/lib/month.ts";
-import { unitComparedName, unitName } from "#/lib/period-label.ts";
-import { shiftDate } from "#/lib/rates.ts";
-import { m } from "#/shared/i18n/messages.js";
+} from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import { shiftMonth, shiftUnit, unitStart } from "@aqmoney/core/lib/month.ts";
+import type { Month, PeriodUnit } from "@aqmoney/core/lib/month.ts";
+import { unitComparedName, unitName } from "@aqmoney/core/lib/period-label.ts";
+import { shiftDate } from "@aqmoney/core/lib/rates.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The period picker offers an optional comparison. Press the selected base again to clear it.
 const titles: Record<CompareBase, (inputs: { unit: PeriodUnit }) => string> = {
