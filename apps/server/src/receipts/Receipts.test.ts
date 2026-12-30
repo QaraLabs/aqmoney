@@ -110,6 +110,27 @@ it.layer(layerServer, { excludeTestServices: true })("receipts", (it) => {
   );
 });
 
+// Made up, in the layout of real tickets: 48 columns, thousands apart with a no-break space.
+const ticket = (items: string, footer: string, total: string, kind = "Сату/Продажа") =>
+  [
+    '              ТОО "Берёзка"',
+    "              БСН/БИН 000000000000",
+    `                  ${kind}`,
+    "УАҚЫТЫ/ВРЕМЯ: 27.11.2026 19:29:57",
+    "***********************************************",
+    ...items.split("\n"),
+    "------------------------------------------------",
+    ...footer.split("\n"),
+    `БАРЛЫҒЫ/ИТОГО: ${total}`,
+  ].map((line) => ({ text: line.replaceAll("~", "\u00A0").padEnd(48) }));
+const basket = (items: string, footer: string, total: string, kind?: string) =>
+  Receipts.parseTicket(ticket(items, footer, total, kind), 398);
+const itemsOf = (receipt: ReturnType<typeof basket>) =>
+  receipt.items.map((item) => [
+    item.name,
+    ...[item.quantity, item.price, item.sum].map((n) => n.source),
+  ]);
+
 describe("fiscal receipts", () => {
   it("uses only fixed operator endpoints and no other QR parameters", () => {
     assert.strictEqual(
@@ -132,32 +153,70 @@ describe("fiscal receipts", () => {
     assert.deepStrictEqual(Receipts.linesOf({ data: { found: 1, ticket } }), ticket);
     assert.throws(() => Receipts.linesOf({ code: 13 }));
   });
-  it("keeps printed prices exact and rejects a partial basket", () => {
-    const lines = [
-      "Shop",
-      "БСН/БИН 123",
-      "УАҚЫТЫ/ВРЕМЯ: 27.11.2026 19:29:57",
-      "Сату/Продажа",
-      "***",
-      "Bag",
-      "0,5 (кг) x 30₸ = 15₸",
-      "---",
-      "БАРЛЫҒЫ/ИТОГО: 15₸",
-      "Банковская карта: 15₸",
-    ].map((text) => ({ text }));
-    const receipt = Receipts.parseTicket(lines, 398);
-    assert.strictEqual(
-      Json.stringify(receipt.items),
-      '[{"name":"Bag","quantity":0.5,"sum":15,"price":30}]',
+  it("reads a KOFD ticket: thousands, free extras, a price without a unit", () => {
+    const receipt = basket(
+      `Обед большой
+1 (Штука) x 0,00₸                        = 0,00₸
+                                      НДС  0,00₸
+Бургер
+2 (Штука) x 1~700,50₸                = 3~401,00₸
+                                    НДС  468,97₸
+Хлеб (КОД:160692)
+0,5 x 200,00₸                          = 100,00₸
+NTIN: 0200000000000`,
+      "    Банковская карта:                  3~501,00₸",
+      "3~501,00₸",
+      "Продажа",
     );
-    assert.strictEqual(Json.stringify(receipt.cardSum), "15");
-    assert.throws(() =>
-      Receipts.parseTicket(
-        lines.filter((row) => !row.text.includes("кг")),
-        398,
-      ),
+    assert.deepStrictEqual(itemsOf(receipt), [
+      ["Обед большой", "1", "0", "0"],
+      ["Бургер", "2", "1700.5", "3401"],
+      ["Хлеб", "0.5", "200", "100"],
+    ]);
+    assert.strictEqual(
+      Json.stringify({ ...receipt, items: [] }),
+      '{"sum":3501,"instrument":398,"date":"2026-11-27","time":"19:29:57.000","operation":"sale",' +
+        String.raw`"payee":"ТОО \"Берёзка\"","address":null,"inn":null,"cashSum":null,"cardSum":3501,"items":[]}`,
     );
   });
+
+  it("reads a WOFD ticket: wrapped names, rounding, discounts, two ways to pay", () => {
+    const receipt = basket(
+      `1. 2000000000000: Филе ЦБ Курица Рябая на подл
+ожке кг
+0,796 (Килограмм/Килограмм) x 2~540,00₸= 2~021,84₸
+                                ҚҚС/НДС  278,87₸
+ЖЕҢІЛДІК/СКИДКА
+Коррекция округления                       0,84₸
+Витамины
+1 (Дана/Штука) x 415,00₸               = 415,00₸
+010000000000000021KCaEyWM9EUCVP
+GTIN: 00000000000000
+ЖЕҢІЛДІК/СКИДКА
+Скидка                                    37,00₸
+                                  ҚҚС/НДС  5,10₸
+ҮСТЕМЕ БАҒА/НАЦЕНКА
+Наценка                                    1,00₸`,
+      `    Наличные:                          1~000,00₸
+    Банк картасы/Банковская карта:       400,00₸
+    Мобильді/Мобильный:                1~000,00₸`,
+      "2~400,00₸",
+    );
+    assert.deepStrictEqual(itemsOf(receipt), [
+      ["Филе ЦБ Курица Рябая на подложке кг", "0.796", "2540", "2021"],
+      ["Витамины", "1", "415", "415"],
+    ]);
+    assert.strictEqual(receipt.cashSum?.source, "1000");
+    assert.strictEqual(receipt.cardSum?.source, "1400");
+  });
+
+  it("refuses a ticket with a line it cannot read or a total that does not match", () => {
+    const item = "Хлеб\n1 x 200,00₸ = 200,00₸";
+    assert.strictEqual(basket(item, "", "200,00₸", "Возврат продажи").operation, "refund");
+    assert.throws(() => basket(`${item}\nЧто-то новое 5,00₸`, "", "200,00₸"));
+    assert.throws(() => basket(item, "", "1~200,00₸"));
+  });
+
   it("recognises the QR codes of Russian and Kazakh receipts", () => {
     for (const code of [
       "t=20240315T1405&s=1234.50&fn=9999078900001234&i=12345&fp=1234567890&n=1",

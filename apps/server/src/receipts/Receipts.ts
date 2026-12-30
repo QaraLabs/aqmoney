@@ -95,15 +95,28 @@ function amount(text: string) {
 }
 const number = (value: Money.Money) => new Json.Num(Money.format(value));
 
-// A ticket is a sequence of printed lines. Fail closed on a partial basket.
+/** Thousands are printed apart with a no-break space, and columns are padded with plain ones. */
+const tidy = (text: string) => text.replaceAll(/\s+/g, " ").trim();
+
+/** A name wraps at 46 characters of a line of 48, also in the middle of a word. */
+const nameOf = (parts: ReadonlyArray<string>) =>
+  tidy(parts.map((part, i) => (i < parts.length - 1 ? part.slice(0, 46) : part)).join(""))
+    .replace(/^\d+\. \d{13}: /, "")
+    .replace(/ ?\((?:КОД:\d+|шт)\)$/, "");
+
+/**
+ * Reads the printed lines of a ticket, which KOFD and WOFD lay out alike. Every line between the
+ * stars and the dashes must be understood and the items must come to the total: a receipt is
+ * refused rather than shown in part.
+ */
 export function parseTicket(
   rows: ReadonlyArray<{ readonly text: string }>,
   instrument: number | undefined,
 ) {
-  const lines = rows.map((row) => row.text.trim());
+  const lines = rows.map((row) => tidy(row.text));
   const print = lines.join("\n");
-  const date = /(\d\d)\.(\d\d)\.(\d{4})\s+(\d\d:\d\d:\d\d)/.exec(print);
-  const total = /(?:^|\/)ИТОГО:?[ \t]*\n?([\d ,.]+)₸?/m.exec(print);
+  const date = /(\d\d)\.(\d\d)\.(\d{4}) (\d\d:\d\d:\d\d)/.exec(print);
+  const total = /(?:^|\/)ИТОГО:?\s*([\d ,.]+)₸?$/m.exec(print);
   const start = lines.findIndex((line) => /^\*+$/.test(line));
   const end = lines.findIndex((line, i) => i > start && /^-+$/.test(line));
   if (!date || !total?.[1] || start < 1 || end <= start) {
@@ -112,14 +125,20 @@ export function parseTicket(
   const items: Array<{ name: string; quantity: Json.Num; price: Json.Num; sum: Money.Money }> = [];
   let name: Array<string> = [];
   let sign = 0n;
-  for (const line of lines.slice(start + 1, end)) {
-    if (!line || /^(?:[GN]TIN:|(?:ҚҚС\/)?НДС\s)/.test(line)) {
+  // Discounts and surcharges on the whole receipt.
+  let basket = 0n;
+  for (const { text } of rows.slice(start + 1, end)) {
+    const line = tidy(text);
+    // Product codes, the tax, and the marking code of a medicine or a tobacco pack.
+    if (!line || /^(?:[GN]TIN:|(?:ҚҚС\/)?НДС |01\d{14}21\S+$)/.test(line)) {
       continue;
     }
-    const price = /^([\d.,]+)\s*\([^)]+\)\s*[x×]\s*([\d .,]+)₸?\s*=\s*([\d .,]+)₸?$/.exec(line);
+    const price = /^([\d.,]+) (?:\([^)]+\) )?[x×] ([\d .,]+)₸? ?= ?([\d .,]+)₸?$/.exec(line);
+    const adjustment = /^(Коррекция округления|Наценка|Скидка) ([\d .,]+)₸?$/.exec(line);
+    const last = items.at(-1);
     if (price && name.length) {
       items.push({
-        name: name.join(" ").replace(/\s*\(КОД:\d+\)$/, ""),
+        name: nameOf(name),
         quantity: number(amount(price[1] ?? "")),
         price: number(amount(price[2] ?? "")),
         sum: amount(price[3] ?? ""),
@@ -127,14 +146,16 @@ export function parseTicket(
       name = [];
     } else if (line.endsWith("/НАЦЕНКА") || line.endsWith("/СКИДКА")) {
       sign = line.endsWith("/СКИДКА") ? -1n : 1n;
-    } else if (line.startsWith("Коррекция округления ") && sign && items.length) {
-      const last = items.at(-1);
-      if (last) {
-        last.sum += sign * amount(line.slice("Коррекция округления ".length));
+    } else if (adjustment && sign && last) {
+      const change = sign * amount(adjustment[2] ?? "");
+      if (adjustment[1] === "Коррекция округления") {
+        last.sum += change;
+      } else {
+        basket += change;
       }
       sign = 0n;
     } else {
-      name.push(line);
+      name.push(text);
     }
   }
   const sum = amount(total[1]);
@@ -142,15 +163,21 @@ export function parseTicket(
     name.length ||
     sign ||
     !items.length ||
-    !Option.contains(Money.sum(items.map((i) => i.sum)), sum)
+    !Option.contains(Money.sum([...items.map((i) => i.sum), basket]), sum)
   ) {
     throw new ReceiptFailed({ reason: "total" });
   }
-  const payment = (kind: string) => {
-    const match = lines.find((line) => line.includes(kind + ":"));
-    return match ? number(amount(match.slice(match.lastIndexOf(":") + 1))) : null;
+  const paid = (...kinds: ReadonlyArray<string>) => {
+    const amounts = lines
+      .slice(end)
+      .flatMap((line) =>
+        kinds.some((kind) => line.includes(`${kind}:`))
+          ? [amount(line.slice(line.lastIndexOf(":") + 1))]
+          : [],
+      );
+    return amounts.length ? number(amounts.reduce((all, one) => all + one, 0n)) : null;
   };
-  const bin = lines.findIndex((line) => /БИН\s*\d+/.test(line));
+  const bin = lines.findIndex((line) => /БИН \d+/.test(line));
   const address = lines.findIndex((line, i) => i > end && /^(?:г\.|район )/.test(line));
   const ofd = lines.findIndex((line, i) => i > address && line.startsWith("ФДО:"));
   return {
@@ -158,16 +185,30 @@ export function parseTicket(
     instrument: instrument ?? null,
     date: [date[3], date[2], date[1]].join("-"),
     time: date[4] + ".000",
-    operation: print.includes("Продажа") ? "sale" : "unknown",
+    operation: lines.some((line) => /(?:^|\/)Продажа$/.test(line))
+      ? "sale"
+      : lines.some((line) => /(?:^|\/)Возврат продажи$/.test(line))
+        ? "refund"
+        : "unknown",
+    // The seller's name wraps at the full width.
     payee:
-      lines
-        .slice(0, bin > 0 ? bin : 1)
-        .join(" ")
-        .trim() || null,
-    address: address >= 0 && ofd > address ? lines.slice(address, ofd).join(" ") : null,
+      tidy(
+        rows
+          .slice(0, bin > 0 ? bin : 1)
+          .map((row) => row.text)
+          .join(""),
+      ) || null,
+    // Some receipts print the same address twice.
+    address:
+      address >= 0 && ofd > address
+        ? lines
+            .slice(address, ofd)
+            .join(" ")
+            .replace(/^(.+) \1$/, "$1")
+        : null,
     inn: null,
-    cashSum: payment("Наличные"),
-    cardSum: payment("Банковская карта"),
+    cashSum: paid("Наличные"),
+    cardSum: paid("Банковская карта", "Мобильный"),
     items: items.map((item) => ({
       name: item.name,
       quantity: item.quantity,
