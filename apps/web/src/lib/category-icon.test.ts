@@ -1,10 +1,11 @@
 import { IoCar, IoCarSport } from "react-icons/io5";
 import { describe, expect, it } from "vite-plus/test";
 
+import { CATEGORY_ICON_IDS } from "@aqmoney/core/lib/category-icon.ts";
 import { buildTag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 
-import { CATEGORY_ICON_IDS, categoryGlyph, categoryIcon } from "./category-icon";
+import { categoryGlyph, categoryIcon } from "./category-icon";
 
 const tag = (id: string, icon: string | null, parent: string | null = null): Tag => ({
   ...buildTag({ title: id, parent }, { user: 1, id, now: 0 }),

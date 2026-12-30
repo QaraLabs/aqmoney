@@ -14,7 +14,7 @@ import { isoDate } from "@aqmoney/core/lib/month.ts";
 import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { rateCurrencies } from "../-lib/rate-currencies.ts";
+import { rateCurrencies } from "@aqmoney/core/settings/rate-currencies.ts";
 
 const RATES_SOURCE = "https://frankfurter.dev";
 

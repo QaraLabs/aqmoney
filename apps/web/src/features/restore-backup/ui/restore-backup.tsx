@@ -10,7 +10,7 @@ import { readBackup } from "@aqmoney/core/lib/backup-file.ts";
 import type { BackupPreview } from "@aqmoney/core/lib/backup-file.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { restoreErrorMessage } from "../lib/error-message.ts";
+import { restoreErrorMessage } from "@aqmoney/core/restore-backup/error-message.ts";
 
 // Reads and previews the file locally before the reader confirms the restore.
 export function RestoreBackup({

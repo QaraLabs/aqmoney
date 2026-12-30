@@ -15,12 +15,13 @@ import {
 } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { MirrorCheckbox, mirrorErrorMessage } from "#/features/zenmoney-link/index.ts";
+import { MirrorCheckbox } from "#/features/zenmoney-link/index.ts";
+import type { AqMoneySignIn } from "@aqmoney/core/connect/server-link.ts";
+import { mirrorErrorMessage } from "@aqmoney/core/zenmoney-link/error-message.ts";
 import { shownError } from "#/lib/field-error.ts";
 import { RestoreBackup } from "#/features/restore-backup/index.ts";
 import { importBackup, importZenMoney } from "@aqmoney/core/shared/api/aqmoney/account.ts";
 import { useConnect, useEnableMirror } from "@aqmoney/core/shared/api/zenmoney/session.ts";
-import type { SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
@@ -29,11 +30,7 @@ import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 // ZenMoney token goes to the AqMoney server for the import alone, and is kept here only when the reader
 // ticks Also write to ZenMoney, which is offered here because this is where the token is at hand.
 // Either way the account then opens with a full sync, so the app shows what was imported.
-export function ImportChoice({
-  signIn,
-}: {
-  signIn: SignIn & { aqmoney: NonNullable<SignIn["aqmoney"]> };
-}) {
+export function ImportChoice({ signIn }: { signIn: AqMoneySignIn }) {
   const { server } = signIn.aqmoney;
   const connect = useConnect();
   const enableMirror = useEnableMirror();

@@ -8,7 +8,7 @@ import {
 import { useEnableMirror } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { mirrorErrorMessage } from "../lib/error-message.ts";
+import { mirrorErrorMessage } from "@aqmoney/core/zenmoney-link/error-message.ts";
 import { TokenForm } from "./token-form.tsx";
 
 // Asks for the ZenMoney token that "Also write to ZenMoney" keeps in this browser. One ZenMoney request proves it

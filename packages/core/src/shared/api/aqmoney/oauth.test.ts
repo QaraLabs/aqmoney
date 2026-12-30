@@ -65,11 +65,11 @@ describe("PKCE", () => {
 });
 
 describe("client metadata document", () => {
-  it("names the app's callback on the origin it is served from", () => {
+  it("names the callback on the origin it is served from, and the phone app's", () => {
     expect(clientMetadata("https://pr-1.example.dev")).toEqual({
       client_id: "https://pr-1.example.dev/api/oauth-client",
       client_name: "AqMoney",
-      redirect_uris: ["https://pr-1.example.dev/connect/callback"],
+      redirect_uris: ["https://pr-1.example.dev/connect/callback", "app.aqmoney:/connect/callback"],
       token_endpoint_auth_method: "none",
     });
   });

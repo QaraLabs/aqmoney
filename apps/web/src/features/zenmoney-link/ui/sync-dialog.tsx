@@ -24,8 +24,8 @@ import type { ZenMoneySyncReport } from "@aqmoney/core/shared/api/aqmoney/accoun
 import { useMirror, useSyncWithZenMoney } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { breakdown } from "../lib/breakdown.ts";
-import { zenmoneySyncErrorMessage } from "../lib/error-message.ts";
+import { breakdown } from "@aqmoney/core/zenmoney-link/breakdown.ts";
+import { zenmoneySyncErrorMessage } from "@aqmoney/core/zenmoney-link/error-message.ts";
 import { TokenForm } from "./token-form.tsx";
 
 // Sync with ZenMoney always goes through a dry run: it writes into the reader's real ZenMoney account. The reader

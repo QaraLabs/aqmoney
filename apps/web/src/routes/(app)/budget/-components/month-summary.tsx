@@ -28,186 +28,23 @@ import {
 import { Amount } from "#/components/money/amount.tsx";
 import { StatRow, StatRowLabel, StatRows, StatRowValue } from "#/components/stat.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
-import { useAnalyticsData } from "@aqmoney/core/hooks/use-analytics-data.ts";
-import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { usePhone } from "#/hooks/use-phone.ts";
-import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
-import {
-  currencyFormat,
-  hiddenGroups,
-  includeCreditPayments,
-} from "@aqmoney/core/lib/device-preferences.ts";
+import { currencyFormat, hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
 import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
 import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
-import { flowOf } from "@aqmoney/core/lib/ledger.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
-import { formatMoney, fromUnits, subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
-import type { Money } from "@aqmoney/core/lib/money.ts";
-import { monthRange } from "@aqmoney/core/lib/month.ts";
-import type { Month } from "@aqmoney/core/lib/month.ts";
-import { periodEnd } from "@aqmoney/core/lib/period-end.ts";
-import { safeToSpend } from "@aqmoney/core/lib/safe-to-spend.ts";
-import { convertAt, eachDay, shiftDate } from "@aqmoney/core/lib/rates.ts";
-import { useBudgets } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
-import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
-import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { formatMoney, subtractMoney } from "@aqmoney/core/lib/money.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { plannedByDay, spendingByDay } from "@aqmoney/core/overview/spending.ts";
-
-interface TrajectoryPoint {
-  readonly key: string;
-  readonly day: number;
-  readonly date: string;
-  readonly spent: number;
-  readonly spentMoney: Money;
-  readonly income: number;
-  readonly incomeMoney: Money;
-  readonly planned: boolean;
-}
+import { useTrajectory } from "@aqmoney/core/budget/use-trajectory.ts";
+import type { TrajectoryProps } from "@aqmoney/core/budget/use-trajectory.ts";
 
 const PLAN_DASH = "3 4";
-
-interface TrajectoryProps {
-  ledger: Ledger;
-  base: Instrument;
-  month: Month;
-}
 
 // The top of Budget (DESIGN.md, Budget): what can still be spent this month and the figures it comes
 // from, which are the legend of the chart beside them. The chart is a burn-up: solid actual income
 // and spending up to today, continuing as dotted lines through the rest of the month from planned
 // operations and remaining category budgets.
-export function useTrajectory({ ledger, base, month }: TrajectoryProps) {
-  const today = useToday();
-  const startDay = ledger.user.monthStartDay;
-  const now = useCurrentMonth(startDay);
-  const isCurrent = month === now;
-  const { transactions, ctx } = useAnalyticsData(ledger, base, month, month, today);
-  const budgets = useBudgets(month, month).data;
-  const markers = useReminderMarkers().data;
-  const withRepayments = useSelector(includeCreditPayments.atom);
-
-  const end = useMemo(
-    () =>
-      markers && isCurrent
-        ? periodEnd(
-            ledger.accounts,
-            markers,
-            monthRange(month, startDay),
-            ledger.currency,
-            ledger.instruments,
-          )
-        : null,
-    [markers, isCurrent, ledger, month, startDay],
-  );
-
-  const series = useMemo(() => {
-    if (!transactions || !markers || !budgets) {
-      return null;
-    }
-    const range = monthRange(month, startDay);
-    const allDays = eachDay(range.from, shiftDate(range.to, -1));
-    const daysInMonth = allDays.length;
-    const actualTx = transactions.filter((t) => !t.deleted && t.date <= today);
-    const spentActual = spendingByDay(actualTx, month, ctx, today, withRepayments);
-    const baseId = ctx.rates.base;
-    const zero: Money = { units: 0, instrument: baseId };
-
-    // Cumulative actual income day by day through today (or month end for past months).
-    const lastActualDate = today < range.to ? today : shiftDate(range.to, -1);
-    const incomeByDate = new Map<string, Array<Money>>();
-    for (const t of actualTx) {
-      if (t.date < range.from || t.date > lastActualDate) {
-        continue;
-      }
-      const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
-      if (flow === null || flow.side !== "income") {
-        continue;
-      }
-      incomeByDate.set(t.date, [
-        ...(incomeByDate.get(t.date) ?? []),
-        convertAt(flow.amount, t.date, ctx.rates).money,
-      ]);
-    }
-    const actualPoints: Array<TrajectoryPoint> = [];
-    for (const s of spentActual) {
-      const earned = sumMoney(baseId, [
-        actualPoints.at(-1)?.incomeMoney ?? zero,
-        ...(incomeByDate.get(s.date) ?? []),
-      ]);
-      actualPoints.push({
-        key: s.date,
-        day: s.day,
-        date: s.date,
-        spent: fromUnits(s.total.units),
-        spentMoney: s.total,
-        income: fromUnits(earned.units),
-        incomeMoney: earned,
-        planned: false,
-      });
-    }
-
-    const lastSpent = spentActual.at(-1)?.total ?? zero;
-    const received = actualPoints.at(-1)?.incomeMoney ?? zero;
-    const plannedDays = plannedByDay(
-      markers,
-      month,
-      ctx,
-      today,
-      lastSpent,
-      transactions,
-      budgets,
-      withRepayments,
-    );
-    const plannedPoints: Array<TrajectoryPoint> = plannedDays.map((p) => {
-      const incTotal = sumMoney(baseId, [received, p.income]);
-      return {
-        key: p.date,
-        day: p.day,
-        date: p.date,
-        spent: fromUnits(p.total.units),
-        spentMoney: p.total,
-        income: fromUnits(incTotal.units),
-        incomeMoney: incTotal,
-        planned: true,
-      };
-    });
-
-    // Anchor dotted projection to the last actual point so lines connect seamlessly.
-    const anchor = actualPoints.at(-1);
-    const projectedLine =
-      anchor && plannedPoints.length > 0 && plannedPoints[0]?.day !== anchor.day
-        ? [anchor, ...plannedPoints]
-        : plannedPoints;
-
-    // Single combined timeline for hover ownership (actual up to today, planned after).
-    const byDay = new Map<number, TrajectoryPoint>();
-    for (const p of actualPoints) {
-      byDay.set(p.day, p);
-    }
-    for (const p of plannedPoints) {
-      if (!byDay.has(p.day)) {
-        byDay.set(p.day, p);
-      }
-    }
-    const timeline = [...byDay.values()].sort((a, b) => a.day - b.day);
-
-    const spentSoFar = lastSpent;
-
-    return {
-      actualPoints,
-      projectedLine,
-      timeline,
-      daysInMonth,
-      todayDay: isCurrent ? actualPoints.at(-1)?.day : undefined,
-      figures: safeToSpend({ received, spent: spentSoFar, ahead: plannedDays }),
-      last: shiftDate(range.to, -1),
-    };
-  }, [transactions, markers, budgets, month, startDay, today, ctx, isCurrent, withRepayments]);
-  return { series, end, isCurrent, isPast: month < now, withRepayments };
-}
-
 export function MonthSummary(props: TrajectoryProps) {
   const { ledger } = props;
   const phone = usePhone();

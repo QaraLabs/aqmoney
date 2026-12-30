@@ -646,6 +646,8 @@ const webApp = {
   id: "https://app.test/api/oauth-client",
   callback: "https://app.test/connect/callback",
 };
+/** Where the phone app is sent back to, which the web app's document names too. */
+const phoneCallback = "app.test:/connect/callback";
 /** What the network holds, by URL, and how often it was asked. */
 const documents = new Map(
   Object.entries({
@@ -656,7 +658,11 @@ const documents = new Map(
     },
     "https://client.example/other.json": document,
     // The web app's: its origin is one of the server's web origins.
-    [webApp.id]: { client_id: webApp.id, client_name: "AqMoney", redirect_uris: [webApp.callback] },
+    [webApp.id]: {
+      client_id: webApp.id,
+      client_name: "AqMoney",
+      redirect_uris: [webApp.callback, phoneCallback],
+    },
     "https://client.example/confidential.json": {
       ...document,
       client_id: "https://client.example/confidential.json",
@@ -744,6 +750,30 @@ it.layer(
         client_id: documentUrl,
       });
       assert.strictEqual(rotated.status, 200);
+    }),
+  );
+
+  it.effect("asks a new user of the phone app for consent, then says the account is new", () =>
+    Effect.gen(function* () {
+      const query = authorizeQuery(webApp.id, pkce().challenge, phoneCallback);
+      query.set("prompt", "create");
+      const account = { email: "phone@example.com", password, currency: "RUB" };
+      const created = yield* postForm((yield* authorize(query)).location, account);
+      assert.isTrue(created.location.startsWith("/oauth2/consent?"));
+      const { cookie } = created;
+      assert.include((yield* get(created.location, cookie)).text, phoneCallback);
+
+      const allowed = yield* postForm(created.location, { action: "allow" }, { cookie });
+      const back = new URL(allowed.location);
+      assert.strictEqual(back.protocol + back.pathname, phoneCallback);
+      assert.isNotEmpty(back.searchParams.get("code"));
+      assert.strictEqual(back.searchParams.get("created"), "1");
+
+      // A later sign-in goes straight back, and does not say it.
+      query.set("prompt", "login");
+      const again = yield* postForm((yield* authorize(query)).location, account);
+      assert.isNotEmpty(new URL(again.location).searchParams.get("code"));
+      assert.strictEqual(new URL(again.location).searchParams.get("created"), null);
     }),
   );
 

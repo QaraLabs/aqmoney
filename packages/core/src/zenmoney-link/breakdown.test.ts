@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { m } from "#/shared/i18n/messages.js";
 
 import { breakdown } from "./breakdown.ts";
 
