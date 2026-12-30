@@ -68,13 +68,13 @@ export function Schedule({
 
   return (
     <div className="flex min-h-0 flex-1 gap-12">
-      <Card className="min-h-0 min-w-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {agenda.markers.size === 0 ? (
           <NothingPlanned filters={filters} />
         ) : (
           <AgendaList agenda={agenda} ledger={ledger} onLink={setLinking} />
         )}
-      </Card>
+      </div>
       {plan ? (
         <PlanEditor key={plan} ledger={ledger} id={plan} onClose={close} />
       ) : occurrence ? (
@@ -180,7 +180,7 @@ function AgendaList({
     <div
       ref={scrollRef}
       data-scroll-restoration-id="agenda"
-      className="page-bleed -mr-3 min-h-0 flex-1 overflow-y-auto pr-0 pb-16 max-sm:pb-(--fab-clearance)"
+      className="page-bleed -mr-3 min-h-0 flex-1 overflow-y-auto pr-0 pb-16 max-sm:pb-4"
       role="list"
       aria-label={m.nav_schedule()}
     >

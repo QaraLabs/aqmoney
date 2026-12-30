@@ -1,20 +1,24 @@
 import { IoChevronDown } from "react-icons/io5";
 import { useHotkey } from "@tanstack/react-hotkeys";
+import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { useCallback, useRef, useState } from "react";
 
 import { Amount } from "#/components/money/amount.tsx";
 import { Row } from "#/components/row.tsx";
+import { Button } from "#/components/ui/button.tsx";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "#/components/ui/collapsible.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import type { MonthBreakdown } from "#/lib/breakdown.ts";
 import { formatChange, formatPercent } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
+import type { TransactionFilters } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import { Bubbles } from "./bubbles.tsx";
@@ -38,6 +42,8 @@ import { Tiles } from "./tiles.tsx";
 // From `sm` the list keeps room for eight lines, the most it shows folded, so a month or a chart type
 // of fewer lines changes no height; an opened category makes it longer.
 
+type TransactionsSearch = TransactionFilters & { from: string; to: string };
+
 export type BreakdownChart = "donut" | "tiles" | "bubbles";
 
 export function BreakdownBlock({
@@ -51,6 +57,7 @@ export function BreakdownBlock({
   showChange = false,
   steady = false,
   short = false,
+  into,
   className,
 }: {
   breakdown: MonthBreakdown;
@@ -69,9 +76,12 @@ export function BreakdownBlock({
   steady?: boolean;
   /** The Overview's glance: a smaller ring, and the whole list at its own height. */
   short?: boolean;
+  /** What Transactions opens with from a category's row on a phone, where a press has no hover to light. */
+  into?: TransactionsSearch;
   className?: string;
 }) {
   const locale = useSelector(localeAtom);
+  const phone = usePhone();
   const items = breakdownItems(breakdown, ledger);
   const currency = ledger.currencyOf(breakdown.total.instrument);
   const tone = breakdown.kind === "income" ? "income" : "plain";
@@ -101,6 +111,7 @@ export function BreakdownBlock({
       ledger={ledger}
       showChange={showChange}
       unit={breakdown.unit}
+      into={phone ? into : undefined}
     />
   );
   return (
@@ -118,7 +129,7 @@ export function BreakdownBlock({
           steady
             ? // Two columns, whatever the chart, so switching it moves neither the list nor the
               // chart's edge.
-              "grid flex-1 items-start gap-x-12 gap-y-8 @[38rem]:grid-cols-2"
+              "grid flex-1 grid-cols-1 items-start gap-x-12 gap-y-8 @[38rem]:grid-cols-2"
             : "grid items-center gap-6",
           !steady &&
             (wide
@@ -155,14 +166,16 @@ export function BreakdownBlock({
             // leaves the ring where it is.
             <div
               className={cn("flex flex-wrap items-center gap-6", short && "gap-4")}
-              style={{ minHeight: `calc(var(--spacing-row-compact) * ${items.length})` }}
+              style={{
+                minHeight: phone ? undefined : `calc(var(--spacing-row-compact) * ${items.length})`,
+              }}
             >
               <div
                 // grows from 10rem to `donutSize`; its intrinsic width is `donutSize`, so an `auto`
                 // grid column sizes to a full ring rather than to whatever the chart last measured
                 className={cn(
                   "grow contain-inline-size",
-                  short ? "min-w-28 basis-28" : "min-w-40 basis-40",
+                  short ? "min-w-28 basis-28" : "min-w-40 basis-40 max-sm:min-w-28 max-sm:basis-28",
                 )}
                 style={{ maxWidth: donutSize, containIntrinsicInlineSize: donutSize }}
               >
@@ -175,7 +188,10 @@ export function BreakdownBlock({
               </div>
               <div
                 aria-live="polite"
-                className={cn("flex flex-col gap-0.5", short ? "min-w-36" : "min-w-48")}
+                className={cn(
+                  "flex flex-col gap-0.5",
+                  short ? "min-w-36" : "min-w-48 max-sm:min-w-36",
+                )}
               >
                 <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
                   {hovered?.label ?? title}
@@ -220,8 +236,10 @@ function RankedList({
   ledger,
   showChange,
   unit,
+  into,
 }: {
   unit: MonthBreakdown["unit"];
+  into: TransactionsSearch | undefined;
   items: ReadonlyArray<BreakdownItem>;
   active: BreakdownSlice | undefined;
   onPoint?: (key: string | null) => void;
@@ -229,6 +247,8 @@ function RankedList({
   ledger: Ledger;
   showChange: boolean;
 }) {
+  // a bar's length is read against the longest
+  const longest = Math.max(1, ...items.map((item) => item.total.units));
   if (items.length === 0) {
     return <p className="px-3 py-2 text-muted-foreground">{m.overview_nothing({ unit })}</p>;
   }
@@ -255,6 +275,8 @@ function RankedList({
               tone={tone}
               ledger={ledger}
               showChange={showChange}
+              longest={longest}
+              into={into}
             />
           ) : (
             <li key={item.key} className={subgrid}>
@@ -266,8 +288,8 @@ function RankedList({
                 tone={tone}
                 ledger={ledger}
                 showChange={showChange}
-                // focusable, so a keyboard reader can light up a line in the chart as a pointer does
-                render={onPoint ? <div tabIndex={0} /> : undefined}
+                longest={longest}
+                render={leaf(item, into, onPoint)}
               />
             </li>
           ),
@@ -278,6 +300,19 @@ function RankedList({
 }
 
 const subgrid = "col-span-full grid grid-cols-subgrid";
+
+/** What a row that opens nothing renders as: the way to its category's transactions, or a focusable
+ *  line, so a keyboard reader can light it up in the chart as a pointer does. */
+function leaf(
+  slice: BreakdownSlice,
+  into: TransactionsSearch | undefined,
+  onPoint: ((key: string | null) => void) | undefined,
+) {
+  if (into && slice.tag) {
+    return <Link to="/transactions" search={{ ...into, categories: [slice.tag.id] }} />;
+  }
+  return onPoint ? <div tabIndex={0} /> : undefined;
+}
 
 /**
  * A category with subcategories: its row opens and closes them in place (Enter or Space, or the
@@ -290,6 +325,8 @@ function ExpandableLine({
   tone,
   ledger,
   showChange,
+  longest,
+  into,
 }: {
   item: BreakdownItem;
   active: BreakdownSlice | undefined;
@@ -297,6 +334,8 @@ function ExpandableLine({
   tone: "income" | "plain";
   ledger: Ledger;
   showChange: boolean;
+  longest: number;
+  into: TransactionsSearch | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -322,6 +361,7 @@ function ExpandableLine({
         tone={tone}
         ledger={ledger}
         showChange={showChange}
+        longest={longest}
         render={<CollapsibleTrigger ref={trigger} />}
       />
       <CollapsibleContent render={<ul />} className={cn(subgrid, "[&[hidden]]:hidden")}>
@@ -339,10 +379,23 @@ function ExpandableLine({
               tone={tone}
               ledger={ledger}
               showChange={showChange}
-              render={onPoint ? <div tabIndex={0} /> : undefined}
+              // what stands on the category itself has no filter of its own
+              render={leaf(child, child.tag?.id === item.tag?.id ? undefined : into, onPoint)}
             />
           </li>
         ))}
+        {into && item.tag && (
+          <li className="col-span-full pl-11">
+            <Button
+              variant="quiet"
+              size="sm"
+              nativeButton={false}
+              render={<Link to="/transactions" search={{ ...into, categories: [item.tag.id] }} />}
+            >
+              {m.overview_all_transactions()}
+            </Button>
+          </li>
+        )}
       </CollapsibleContent>
     </Collapsible>
   );
@@ -359,6 +412,7 @@ function Line({
   tone,
   ledger,
   showChange,
+  longest,
   render,
 }: {
   slice: BreakdownSlice;
@@ -373,6 +427,8 @@ function Line({
   tone: "income" | "plain";
   ledger: Ledger;
   showChange: boolean;
+  /** The list's largest total, which a phone's bar is measured against; none for a subcategory. */
+  longest?: number;
   render?: React.ComponentProps<typeof Row>["render"];
 }) {
   const locale = useSelector(localeAtom);
@@ -385,7 +441,10 @@ function Line({
       onFocus={() => onPoint?.(slice.key)}
       onBlur={() => onPoint?.(null)}
       // On a narrow Overview list, put the share under the amount to keep category names readable.
-      className={cn(subgrid, "@max-[19rem]/ranking:gap-y-0 @max-[19rem]/ranking:py-1")}
+      className={cn(
+        subgrid,
+        "gap-y-1.5 max-sm:py-2 @max-[19rem]/ranking:gap-y-0 @max-[19rem]/ranking:py-1",
+      )}
     >
       <span
         className={cn(
@@ -421,6 +480,18 @@ function Line({
         tone={tone}
         className="text-right @max-[19rem]/ranking:col-start-2 @max-[19rem]/ranking:row-start-1"
       />
+      {longest !== undefined && (
+        <span aria-hidden className="col-span-full h-1.5 rounded-full bg-muted sm:hidden">
+          <span
+            className="block h-full rounded-full"
+            // the runtime values: the line's size and its colour
+            style={{
+              width: `${(Math.max(0, slice.total.units) / longest) * 100}%`,
+              background: slice.color,
+            }}
+          />
+        </span>
+      )}
     </Row>
   );
 }

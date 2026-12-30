@@ -77,23 +77,21 @@ import { parseSyncIds } from "../lib/sync-ids.ts";
 export function AccountEditDialog({
   account,
   ledger,
-  compact = false,
+  size = "icon-sm",
   className,
 }: {
   /** A joined account's main one. */
   account: Account;
   ledger: Ledger;
-  /** The smaller button of a sidebar row. */
-  compact?: boolean;
+  /** `icon-xs` in a sidebar row, `icon-header` at the head of a phone's screen. */
+  size?: "icon-xs" | "icon-sm" | "icon-header";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={
-          <Button variant="quiet" size={compact ? "icon-xs" : "icon-sm"} className={className} />
-        }
+        render={<Button variant="quiet" size={size} className={className} />}
         aria-label={m.account_edit_named({ account: account.title })}
         title={m.account_edit()}
       >

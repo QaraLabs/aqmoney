@@ -5,12 +5,15 @@ import {
   IoCopy,
   IoEllipsisHorizontal,
   IoFileTray,
+  IoFilter,
   IoFunnel,
   IoOpen,
   IoPencil,
   IoPieChart,
+  IoPieChartOutline,
   IoSearch,
   IoTrash,
+  IoWallet,
   IoWarning,
 } from "react-icons/io5";
 import { useSelector } from "@tanstack/react-store";
@@ -159,7 +162,6 @@ const buttonVariants = [
   "outline",
   "ghost",
   "quiet",
-  "floating",
   "destructive",
   "link",
 ] as const;
@@ -225,6 +227,25 @@ export function Primitives() {
             <Button variant="destructive">
               <IoTrash data-icon="inline-start" />
               Delete
+            </Button>
+          </Example>
+          <Example
+            title="On a phone"
+            caption="bar, bar-action and icon-header: its bar and its headers"
+          >
+            <Button variant="quiet" size="bar" className="w-20" aria-current="page">
+              <IoWallet />
+              Accounts
+            </Button>
+            <Button size="bar-action" aria-label="New transaction">
+              <IoAdd />
+            </Button>
+            <Button variant="quiet" size="bar" className="w-20">
+              <IoPieChartOutline />
+              Breakdown
+            </Button>
+            <Button variant="quiet" size="icon-header" aria-label="Filters">
+              <IoFilter />
             </Button>
           </Example>
           <Example

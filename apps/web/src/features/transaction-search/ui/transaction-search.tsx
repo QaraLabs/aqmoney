@@ -1,7 +1,7 @@
 import { IoSearch } from "react-icons/io5";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "#/components/ui/input-group.tsx";
@@ -25,6 +25,22 @@ export function TransactionSearch({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const caps = useShortcutCaps();
+  // While it is typed in the field keeps its own text: the caller's follows a moment later, through
+  // the URL, and writing that back would drop the letters typed since.
+  const [typed, setTyped] = useState<{ text: string; sent: ReadonlyArray<string> } | null>(null);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    // it caught up, or it was changed elsewhere (Back, Clear search)
+    if (typed && (value === typed.text || !typed.sent.includes(value))) {
+      setTyped(null);
+    }
+  }
+  const text = typed?.text ?? value;
+  const change = (next: string) => {
+    setTyped({ text: next, sent: [...(typed?.sent ?? []), next] });
+    onChange(next);
+  };
   useHotkey(shortcuts.search, () => inputRef.current?.focus());
 
   return (
@@ -36,15 +52,16 @@ export function TransactionSearch({
         <InputGroupInput
           ref={inputRef}
           type="search"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
+          value={text}
+          onChange={(event) => change(event.target.value)}
+          onBlur={() => setTyped(null)}
           onKeyDown={(event) => {
             if (event.key !== "Escape") {
               return;
             }
-            if (value) {
+            if (text) {
               event.preventDefault();
-              onChange("");
+              change("");
             } else {
               event.currentTarget.blur();
             }
@@ -55,7 +72,7 @@ export function TransactionSearch({
           spellCheck={false}
           className="text-ellipsis"
         />
-        {value === "" && (
+        {text === "" && (
           <InputGroupAddon
             align="inline-end"
             className="group-focus-within/input-group:hidden @max-[12rem]:hidden"

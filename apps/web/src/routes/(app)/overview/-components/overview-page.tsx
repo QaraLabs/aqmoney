@@ -674,9 +674,8 @@ function Month({
                         {m.overview_planned()}
                       </span>
                     )}
-                    {/* a phone has no room for it here: the tooltip names it */}
                     {baseLabel !== undefined && (
-                      <span className="flex items-center gap-2 max-sm:hidden">
+                      <span className="flex items-center gap-2">
                         <ChartSwatch color="var(--on-surface-variant)" shape="dashed" />
                         {baseLabel}
                       </span>
@@ -791,10 +790,6 @@ function Month({
                     groups={groups}
                     days={!day || to !== undefined}
                     ledger={ledger}
-                    search={{
-                      ...pickFilters(search),
-                      ...(day ? { from: day, to: to ?? day } : monthToSearch(month, startDay)),
-                    }}
                     empty={
                       <Empty className="py-0">
                         <EmptyHeader>

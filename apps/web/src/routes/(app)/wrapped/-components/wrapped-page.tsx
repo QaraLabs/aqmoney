@@ -226,7 +226,7 @@ function Cards({
         <span className="sr-only">{m.wrapped_progress({ current: index + 1, total: count })}</span>
         <Pill aria-label={m.wrapped_previous()} disabled={index === 0} onClick={() => turn(-1)}>
           <IoChevronBack data-icon="inline-start" />
-          {m.wrapped_back()}
+          {m.nav_back()}
         </Pill>
         {last ? (
           <Pill onClick={() => setPlace({ index: 0, from: index })}>

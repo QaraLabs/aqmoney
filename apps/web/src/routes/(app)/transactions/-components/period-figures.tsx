@@ -49,7 +49,7 @@ function Figures({
   const currency = ledger.currencyOf(ledger.currency);
   const net = subtractMoney(income.total, expenses.total);
   return (
-    <StatCards>
+    <StatCards className="max-sm:pt-4">
       <StatCard>
         <StatLabel>{m.overview_day_spent()}</StatLabel>
         <StatValue>

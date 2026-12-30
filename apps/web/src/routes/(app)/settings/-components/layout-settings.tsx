@@ -34,6 +34,7 @@ import {
 import { Switch } from "#/components/ui/switch.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useScreens } from "#/hooks/use-screens.ts";
 import {
   includeCreditPayments,
@@ -51,7 +52,7 @@ export function LayoutSettings() {
   const wide = useMediaQuery("(min-width: 1280px)");
   // where the shell has room for the accounts beside a page
   const besideAccounts = useMediaQuery("(min-width: 1024px)");
-  const phone = useMediaQuery("(max-width: 639px)");
+  const phone = usePhone();
   const screens = useScreens();
   const creditPayments = useSelector(includeCreditPayments.atom);
   const everywhere = useSelector(panelEverywhere.atom);
@@ -68,8 +69,12 @@ export function LayoutSettings() {
         </CardHeader>
         <CardContent>
           <FieldGroup className="gap-3">
-            <MenuOrderField />
-            {!phone && <PartsField label={m.settings_layout_sidebar()} layout={sidebar} />}
+            {!phone && (
+              <>
+                <MenuOrderField />
+                <PartsField label={m.settings_layout_sidebar()} layout={sidebar} />
+              </>
+            )}
             <PartsField label={m.accounts_title()} layout={panel} />
             {besideAccounts && (
               <Field orientation="horizontal">
@@ -148,7 +153,8 @@ export function LayoutSettings() {
         <CardContent>
           <FieldGroup className="gap-3">
             {screens.map(({ id, label }) =>
-              id === "transactions" || id === "schedule" ? null : (
+              // a phone has Accounts in the place of the Overview
+              id === "transactions" || id === "schedule" || (phone && id === "overview") ? null : (
                 <PageField key={id} page={id} label={label} />
               ),
             )}

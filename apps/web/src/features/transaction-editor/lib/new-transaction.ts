@@ -1,7 +1,7 @@
 import { useMatch, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 
-import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useOverlay } from "#/lib/navigation.ts";
 
 // On phones the global action opens the same sheet on every screen so it can focus the amount
@@ -15,7 +15,7 @@ const useOnTransactions = () =>
 export function useNewTransaction(): () => void {
   const navigate = useNavigate();
   const onTransactions = useOnTransactions();
-  const phone = useMediaQuery("(max-width: 639px)");
+  const phone = usePhone();
   const [, setOpen] = useOverlay("new-transaction");
   return useCallback(() => {
     if (onTransactions && !phone) {

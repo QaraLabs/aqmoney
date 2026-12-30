@@ -63,7 +63,11 @@ export function ChartTabs({
           <ToggleGroupItem key={chart} value={chart} aria-label={label({ unit })}>
             <Icon />
             {/* where they do not all fit, only the chosen one is named */}
-            <span className={cn(chart !== value && "@max-2xl/card-header:hidden")}>
+            <span
+              className={cn(
+                chart === value ? "@max-xs/card-header:hidden" : "@max-2xl/card-header:hidden",
+              )}
+            >
               {label({ unit })}
             </span>
           </ToggleGroupItem>

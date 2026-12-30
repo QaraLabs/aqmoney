@@ -11,7 +11,7 @@ import { m } from "#/shared/i18n/messages.js";
 
 // The heading over a group of transactions in a list: a muted title and, at its end, the group's
 // figures (children). It stands clear of the group before it, close to its own; the first one in a
-// list (`first`) has no group to clear.
+// list (`first`) has no group to clear. On a phone it is the size of a section's title.
 export function GroupHeader({
   title,
   first = false,
@@ -24,12 +24,14 @@ export function GroupHeader({
       data-slot="group-header"
       className={cn(
         "flex items-end justify-between gap-3 px-3 pb-1.5",
-        first ? "h-7" : "h-13",
+        first ? "h-7 max-sm:h-13" : "h-13 max-sm:h-15",
         className,
       )}
       {...props}
     >
-      <h3 className="truncate type-label text-muted-foreground">{title}</h3>
+      <h3 className="truncate type-label text-muted-foreground max-sm:type-title max-sm:text-lg max-sm:font-semibold max-sm:text-foreground">
+        {title}
+      </h3>
       <span className="flex shrink-0 items-center gap-1.5 type-label font-normal text-muted-foreground">
         {children}
       </span>
@@ -59,9 +61,20 @@ export function DayHeader({
     <GroupHeader
       // rows without a date are opening amounts, not a day in 1970
       title={
-        group.date <= UNDATED
-          ? m.tx_day_undated()
-          : [formatDay(group.date, locale), note].filter(Boolean).join(" · ")
+        group.date <= UNDATED ? (
+          m.tx_day_undated()
+        ) : (
+          <>
+            {formatDay(group.date, locale)}
+            {note && (
+              // under the day on a phone, where one line has no room for both
+              <span className="max-sm:block max-sm:type-label max-sm:font-normal max-sm:text-muted-foreground">
+                <span className="max-sm:hidden"> · </span>
+                {note}
+              </span>
+            )}
+          </>
+        )
       }
       {...props}
     >

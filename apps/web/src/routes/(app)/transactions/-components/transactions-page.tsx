@@ -10,8 +10,11 @@ import {
   IoTrash,
   IoWarning,
 } from "react-icons/io5";
+import { cn } from "cn";
 import { useMemo, useState } from "react";
 
+import { AccountEditDialog, AccountHead } from "#/components/blocks/accounts-panel/index.ts";
+import { PageBack } from "#/components/page-back.tsx";
 import {
   Page,
   PageHeader,
@@ -34,7 +37,13 @@ import {
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import { ALL_FILTERS, FilterBar, FilterBarLoading, useFilters } from "#/features/filters/index.ts";
+import {
+  ALL_FILTERS,
+  FilterBar,
+  FilterBarLoading,
+  useFilters,
+  useFiltersToggle,
+} from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { TransactionSearch } from "#/features/transaction-search/index.ts";
@@ -42,6 +51,7 @@ import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useToday } from "#/hooks/use-today.ts";
 import { transactionsView } from "#/lib/device-preferences.ts";
 import { groupByDay } from "#/lib/day-groups.ts";
@@ -49,9 +59,10 @@ import { firstDatedDay } from "#/lib/ledger.ts";
 import { periodFromSearch, periodToSearch, rangeDays } from "#/lib/period.ts";
 import type { Period } from "#/lib/period.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
-import { matchesFilters } from "#/lib/transaction-filters.ts";
+import { matchesFilters, soleAccount } from "#/lib/transaction-filters.ts";
 import { matchesSearch } from "#/lib/transaction-query.ts";
 import { useSyncNow } from "#/shared/api/zenmoney/sync.ts";
+import { otherHolder } from "#/shared/api/zenmoney/accounts.ts";
 import { useRestoreTransaction, useTransactions } from "#/shared/api/zenmoney/transactions.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 import { useMonthStartDay } from "#/shared/api/zenmoney/user.ts";
@@ -68,10 +79,14 @@ import { BulkEditDialog } from "./bulk-edit-dialog.tsx";
 import { MergeDialog } from "./merge-dialog.tsx";
 import { EntryPane } from "./entry-pane.tsx";
 import { PeriodFigures } from "./period-figures.tsx";
+import { PlannedChips } from "./planned-chips.tsx";
 import { TransactionList } from "./transaction-list.tsx";
 import { ColumnsMenu, TransactionTable } from "./transaction-table.tsx";
 
 const route = getRouteApi("/(app)/transactions/");
+
+/** An account's own page narrows it further, never by account. */
+const WITHIN_ACCOUNT = ALL_FILTERS.filter((field) => field !== "accounts");
 
 export function TransactionsPage() {
   const state = useLedger();
@@ -85,7 +100,7 @@ export function TransactionsPage() {
         <>
           <Header />
           {state.status !== "error" && (
-            <PageToolbar>
+            <PageToolbar className="max-sm:hidden">
               <FilterBarLoading fields={ALL_FILTERS} />
             </PageToolbar>
           )}
@@ -181,8 +196,16 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       ),
     [all, search, ledger],
   );
-  const filters = useFilters(ALL_FILTERS);
+  // On a phone the list of one account is that account's page, and says so in place of its filter.
+  const phone = usePhone();
+  const sole = phone
+    ? ledger.accountsById.get(soleAccount(search, ledger.joined) ?? "")
+    : undefined;
+  // debts stand on people: the account that holds them has no page of its own
+  const account = sole?.type === "debt" ? undefined : sole;
+  const filters = useFilters(account ? WITHIN_ACCOUNT : ALL_FILTERS);
   const filtered = filters.count > 0;
+  const filterBar = useFiltersToggle(filters.count);
   const setPeriod = (next: typeof period) =>
     void navigate({
       search: (prev) => ({ ...prev, ...periodToSearch(next, TRANSACTIONS_DEFAULT_PERIOD) }),
@@ -224,6 +247,24 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   // A selection with deleted rows offers only Restore: changing or merging a deleted row would
   // write it back still deleted.
   const deletedSelected = selected.filter((t) => t.deleted);
+
+  // over the list; on a phone it scrolls away with it
+  const head = (
+    <>
+      {account && <AccountHead account={account} ledger={ledger} month={period === "all"} />}
+      {phone && !account && !filtered && !search.q && period === "all" && (
+        <PlannedChips ledger={ledger} />
+      )}
+      {period !== "all" && shown.length > 0 && (
+        <PeriodFigures
+          transactions={shown}
+          ledger={ledger}
+          range={rangeDays(range)}
+          today={today}
+        />
+      )}
+    </>
+  );
 
   return (
     <>
@@ -312,8 +353,12 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
           </div>
         ) : (
           <>
+            {account && <PageBack render={<Link to="/overview" search={{}} />} />}
             <PageHeaderTitle>
-              <span className="sr-only">{m.nav_transactions()}</span>
+              {/* an account's own name is over its list */}
+              <span className={cn("truncate sm:sr-only", account && "sr-only")}>
+                {m.nav_transactions()}
+              </span>
               <PeriodPicker
                 title
                 steps={false}
@@ -327,9 +372,18 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                 onPeriodChange={setPeriod}
               />
             </PageHeaderTitle>
-            {/* The search gives way first, so New stays on the title's row; on a phone, where New
-                floats, it is a row of its own over the filters. */}
-            <PageHeaderActions className="shrink grow justify-end max-sm:w-full sm:basis-44">
+            {account && otherHolder(account, ledger.users, ledger.user.id) === undefined && (
+              <AccountEditDialog account={account} ledger={ledger} size="icon-header" />
+            )}
+            {filterBar.toggle}
+            {/* The search gives way first, so New stays on the title's row; on a phone it is a row of
+                its own over the filters, and on an account's page it comes out with them. */}
+            <PageHeaderActions
+              className={cn(
+                "shrink grow justify-end max-sm:w-full max-sm:pb-1.5 sm:basis-44",
+                account && !filterBar.shown && !search.q && "hidden",
+              )}
+            >
               <TransactionSearch
                 value={search.q ?? ""}
                 onChange={(q) =>
@@ -346,18 +400,14 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
           </>
         )}
       </PageHeader>
-      <PageToolbar>
-        <FilterBar filters={filters} ledger={ledger} />
-      </PageToolbar>
-      {period !== "all" && shown.length > 0 && (
-        <PeriodFigures
-          transactions={shown}
-          ledger={ledger}
-          range={rangeDays(range)}
-          today={today}
-        />
+      {filterBar.shown && (
+        <PageToolbar>
+          <FilterBar filters={filters} ledger={ledger} />
+        </PageToolbar>
       )}
-      <Card className="min-h-0 flex-1">
+      {!phone && head}
+      <div className="flex min-h-0 flex-1 flex-col max-sm:-mx-(--page-gutter) max-sm:overflow-y-auto max-sm:px-(--page-gutter)">
+        {phone && groups.length === 0 && head}
         {all === undefined ? (
           <ListSkeleton />
         ) : groups.length === 0 ? (
@@ -442,9 +492,10 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
             ledger={ledger}
             selection={selection}
             onToggle={toggle}
+            head={phone && head}
           />
         )}
-      </Card>
+      </div>
       <BulkEditDialog
         ledger={ledger}
         transactions={merging}
@@ -474,7 +525,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
 
 function ListSkeleton() {
   return (
-    <div className="flex flex-col gap-6" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-6 max-sm:pt-4" aria-busy aria-label={m.status_loading()}>
       {[2, 4, 3].map((rows, day) => (
         <div key={day} className="flex flex-col">
           <div className="flex h-11 items-center justify-between">

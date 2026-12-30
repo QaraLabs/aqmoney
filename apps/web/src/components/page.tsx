@@ -7,8 +7,8 @@ import { createPortal } from "react-dom";
 // and every row's text start on the same left edge and end on the same right one; nothing inside
 // adds a horizontal padding of its own. The column is centred and as wide on every screen, so moving
 // between them moves nothing, and a line reads at once from its name to its amount. Sections are set apart by space alone.
-// Where the shell floats New transaction over the screen it sets `--fab-clearance`, and the page
-// ends that much lower, so the last row scrolls clear of the button.
+// On a phone the page runs to the screen's sides: the header and its toolbar are a raised band that
+// stays while the rest scrolls, and a band of the same colour parts one section (`Card`) from the next.
 //
 //   <Page>
 //     <PageHeader>
@@ -46,12 +46,9 @@ function Page({
       <div
         data-slot="page"
         className={cn(
-          "relative flex min-h-0 min-w-0 flex-1 flex-col gap-10 px-(--page-gutter) [--page-gutter:max(--spacing(4),calc((100cqw_-_var(--page-width))/2))] max-sm:gap-8 @2xl/page:[--page-gutter:max(--spacing(10),calc((100cqw_-_var(--page-width))/2))]",
+          "relative flex min-h-0 min-w-0 flex-1 flex-col gap-10 px-(--page-gutter) [--page-gutter:max(--spacing(4),calc((100cqw_-_var(--page-width))/2))] max-sm:gap-0 @2xl/page:[--page-gutter:max(--spacing(10),calc((100cqw_-_var(--page-width))/2))]",
           widths[width],
-          // a list that scrolls by itself clears the floating button itself
-          scroll
-            ? "overflow-y-auto pb-16 *:shrink-0 max-sm:pb-[calc(var(--fab-clearance,0px)+--spacing(4))]"
-            : "overflow-hidden",
+          scroll ? "overflow-y-auto pb-16 *:shrink-0 max-sm:pb-4" : "overflow-hidden",
           className,
         )}
         {...props}
@@ -82,6 +79,10 @@ function Pane({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/** On a phone the header and the toolbar under it are one raised band across the screen. */
+const phoneBand =
+  "max-sm:-mx-(--page-gutter) max-sm:mb-0 max-sm:bg-surface-raised max-sm:px-(--page-gutter)";
+
 // The top of a screen: the title, right after it what narrows the screen (Filter, search), and its
 // actions (New) at the row's end. The row is one control tall on every screen, so the title and the
 // controls are at the same y wherever you go; what does not fit wraps under it.
@@ -90,7 +91,9 @@ function PageHeader({ className, ...props }: React.ComponentProps<"header">) {
     <header
       data-slot="page-header"
       className={cn(
-        "-mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 pt-10 max-sm:-mb-3 max-sm:pt-3",
+        "-mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 pt-10",
+        phoneBand,
+        "max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:min-h-14 max-sm:gap-x-1 max-sm:py-1.5",
         className,
       )}
       {...props}
@@ -102,7 +105,10 @@ function PageHeaderTitle({ className, ...props }: React.ComponentProps<"h1">) {
   return (
     <h1
       data-slot="page-header-title"
-      className={cn("flex min-h-control min-w-0 items-center type-page text-foreground", className)}
+      className={cn(
+        "flex min-h-control min-w-0 items-center type-page text-foreground max-sm:flex-1 max-sm:justify-between max-sm:gap-1 max-sm:text-xl max-sm:font-semibold",
+        className,
+      )}
       {...props}
     />
   );
@@ -138,7 +144,12 @@ function PageToolbar({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="page-toolbar"
-      className={cn("-mb-4 flex min-w-0 flex-wrap items-center gap-2 empty:hidden", className)}
+      className={cn(
+        "-mb-4 flex min-w-0 flex-wrap items-center gap-2 empty:hidden",
+        phoneBand,
+        "max-sm:pb-3",
+        className,
+      )}
       {...props}
     />
   );

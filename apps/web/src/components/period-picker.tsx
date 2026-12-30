@@ -12,6 +12,7 @@ import { Separator } from "#/components/ui/separator.tsx";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "#/components/ui/sheet.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { calendarOptions } from "#/lib/calendar-options.ts";
 import { formatDate } from "#/lib/format-date.ts";
 import { localeAtom } from "#/lib/locale.ts";
@@ -67,12 +68,14 @@ function PeriodPicker({
   startDay,
   hotkeys = false,
   onPeriodChange,
-  title = false,
+  title: asked = false,
   steps = true,
   className,
 }: PeriodPickerProps) {
   const locale = useSelector(localeAtom);
-  const phone = !useMediaQuery("(min-width: 640px)");
+  const phone = usePhone();
+  const beside = phone && asked;
+  const title = asked && !beside;
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   // Opening puts focus on the chosen preset, or on Custom, so the arrows start there.
@@ -139,7 +142,7 @@ function PeriodPicker({
     variant: "ghost",
     size: title ? "title" : "sm",
     "aria-label": m.period_picker_open({ period: label }),
-    className: title ? "min-w-0" : "min-w-0 grow max-sm:px-2 sm:w-54",
+    className: title || beside ? "min-w-0" : "min-w-0 grow max-sm:px-2 sm:w-54",
   } as const;
 
   const control = phone ? (

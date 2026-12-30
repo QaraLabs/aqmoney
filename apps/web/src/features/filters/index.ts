@@ -8,4 +8,5 @@ export {
   type Filters,
 } from "./lib/use-filters.ts";
 export { FilterBar, FilterBarLoading } from "./ui/filter-bar.tsx";
+export { useFiltersToggle } from "./ui/filters-toggle.tsx";
 export { SavedExclusions } from "./ui/saved-exclusions.tsx";

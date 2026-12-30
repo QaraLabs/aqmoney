@@ -21,7 +21,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "#/components/ui/sheet.tsx";
-import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -51,7 +51,7 @@ export function EditorAccount({
   /** At the row's end, before the caret: the balance after the edit. */
   children?: React.ReactNode;
 }) {
-  const phone = useMediaQuery("(max-width: 639px)");
+  const phone = usePhone();
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
   return (

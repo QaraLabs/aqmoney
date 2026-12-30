@@ -1,6 +1,7 @@
-import { Outlet, useLocation, useSearch } from "@tanstack/react-router";
+import { Link, Outlet, useLocation, useSearch } from "@tanstack/react-router";
 import { cn } from "cn";
 
+import { PageBack } from "#/components/page-back.tsx";
 import { Page, PageHeader, PageHeaderTitle } from "#/components/page.tsx";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -18,6 +19,7 @@ export function SettingsLayout() {
   return (
     <Page className="@container">
       <PageHeader className={cn(chosen && "@max-2xl:hidden")}>
+        <PageBack render={<Link to="/overview" />} />
         <PageHeaderTitle>{m.nav_settings()}</PageHeaderTitle>
       </PageHeader>
       <div className="flex flex-1 items-stretch gap-12">

@@ -8,7 +8,9 @@ import { Button } from "#/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover.tsx";
 import { Separator } from "#/components/ui/separator.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useCurrentMonth } from "#/hooks/use-today.ts";
+import { formatShortMonth } from "#/lib/format-date.ts";
 import { dateFormat } from "#/lib/intl.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { currentYear, monthSchema, shiftUnit, unitStart } from "#/lib/month.ts";
@@ -52,9 +54,9 @@ function MonthPicker({
   footer,
   className,
   unit = "month",
-  title = false,
+  title: asked = false,
 }: {
-  /** The month is the screen's title. */
+  /** The month is the screen's title; on a phone it stands beside the screen's name instead. */
   title?: boolean;
   unit?: GridUnit;
   month: Month;
@@ -68,6 +70,8 @@ function MonthPicker({
   className?: string;
 }) {
   const locale = useSelector(localeAtom);
+  const beside = usePhone() && asked;
+  const title = asked && !beside;
   const [open, setOpen] = useState(false);
   // Opening the picker puts focus on the chosen month, so arrows start from there.
   const chosen = useRef<HTMLButtonElement>(null);
@@ -117,11 +121,16 @@ function MonthPicker({
                 aria-live={other === shown ? "polite" : undefined}
                 className={cn("[grid-area:1/1]", other !== shown && "invisible")}
               >
-                {unitName(other, unit, locale)}
+                {/* short beside the name: a phone has room for both only so */}
+                {beside && !quarterly
+                  ? formatShortMonth(other, locale)
+                  : unitName(other, unit, locale)}
               </span>
             ))}
           </span>
-          {!title && <IoChevronDown data-icon="inline-end" className="text-muted-foreground" />}
+          {!title && !beside && (
+            <IoChevronDown data-icon="inline-end" className="text-muted-foreground" />
+          )}
         </PopoverTrigger>
         <PopoverContent
           align={title ? "start" : "end"}
@@ -155,9 +164,9 @@ function YearPicker({
   header,
   footer,
   className,
-  title = false,
+  title: asked = false,
 }: {
-  /** The year is the screen's title. */
+  /** The year is the screen's title; on a phone it stands beside the screen's name instead. */
   title?: boolean;
   year: number;
   onYearChange: (year: number) => void;
@@ -169,6 +178,8 @@ function YearPicker({
   footer?: React.ReactNode;
   className?: string;
 }) {
+  const beside = usePhone() && asked;
+  const title = asked && !beside;
   const [open, setOpen] = useState(false);
   const chosen = useRef<HTMLButtonElement>(null);
   const now = currentYear();
@@ -206,7 +217,9 @@ function YearPicker({
           <span className={cn("tabular-nums", !title && "min-w-14 text-center")} aria-live="polite">
             {year}
           </span>
-          {!title && <IoChevronDown data-icon="inline-end" className="text-muted-foreground" />}
+          {!title && !beside && (
+            <IoChevronDown data-icon="inline-end" className="text-muted-foreground" />
+          )}
         </PopoverTrigger>
         <PopoverContent
           align={title ? "start" : "end"}

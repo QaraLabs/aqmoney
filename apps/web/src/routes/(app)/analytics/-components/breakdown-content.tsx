@@ -14,6 +14,7 @@ import { RepaymentsMenu } from "#/components/repayments-menu.tsx";
 import { Card, CardContent, CardHeader } from "#/components/ui/card.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
 import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
 import { monthBreakdown } from "#/lib/breakdown.ts";
@@ -24,6 +25,7 @@ import { localeAtom } from "#/lib/locale.ts";
 import { shiftMonth, shiftUnit, UNIT_MONTHS, unitRange, unitStart } from "#/lib/month.ts";
 import type { Month } from "#/lib/month.ts";
 import { unitName } from "#/lib/period-label.ts";
+import { rangeDays } from "#/lib/period.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { m } from "#/shared/i18n/messages.js";
 
@@ -34,7 +36,9 @@ import { CategoryTrend } from "./category-trend.tsx";
 import { Largest } from "./largest.tsx";
 import { MonthChanges } from "./month-changes.tsx";
 import { MonthStrip } from "./month-strip.tsx";
+import { NetCard } from "./net-card.tsx";
 import { ChartTabs, GroupingTabs } from "./view-tabs.tsx";
+import { WorthCard } from "./worth-card.tsx";
 
 const route = getRouteApi("/(app)/analytics/");
 
@@ -58,6 +62,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
   const whole = !optional && !search.categories?.length && !search.excludeCategories?.length;
   const chart =
     search.chart === undefined || (search.chart === "flow" && !whole) ? "donut" : search.chart;
+  const phone = usePhone();
   const [focusedGroup, setFocusedGroup] = useState<string | null>(null);
   const last = stripEnd(month, now, unit);
   const count = STRIP_PERIODS[unit];
@@ -148,6 +153,18 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
       });
     return { income: side("income"), expense: side("expense") };
   }, [transactions, chart, month, unit, ctx, creditPayments]);
+  // on a phone both sides open the page, whole: a category's part of them is no result
+  const net = useMemo(() => {
+    if (!transactions || !phone || !whole) {
+      return null;
+    }
+    const total = (of: "income" | "expense") =>
+      monthBreakdown(transactions, month, of, "category", ctx, {
+        unit,
+        includeCreditPayments: of === "expense" && creditPayments,
+      }).total;
+    return { income: total("income"), expense: total("expense") };
+  }, [transactions, phone, whole, month, unit, ctx, creditPayments]);
   if (!data) {
     return <BreakdownSkeleton />;
   }
@@ -166,6 +183,8 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
           : m.overview_expenses();
   const byId = new Map((transactions ?? []).map((t) => [t.id, t]));
   const range = unitRange(month, unit, startDay);
+  const { first: from, last: to } = rangeDays(range);
+  const into = { ...filters, from, to };
   // periods before the ledger's first are not zeros: averages and shapes leave them out
   const since = firstMonth === undefined ? undefined : unitStart(firstMonth, unit);
   // more spending is not good news; more income is
@@ -258,6 +277,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
               donutSize={BREAKDOWN_HEIGHT}
               showChange={compared !== undefined}
               steady
+              into={into}
               replacement={
                 chart === "trend" ? (
                   <CategoryTrend
@@ -304,5 +324,11 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
       />
     ),
   };
-  return <PageBlocks page="analytics" blocks={blocks} />;
+  return (
+    <>
+      {net && <NetCard {...net} ledger={ledger} />}
+      <PageBlocks page="analytics" blocks={blocks} />
+      {phone && <WorthCard ledger={ledger} base={base} />}
+    </>
+  );
 }

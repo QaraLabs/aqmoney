@@ -7,6 +7,7 @@ import {
   readEntry,
   sameHref,
   STEP_WINDOW_MS,
+  stepsOut,
 } from "./navigation";
 import type { EntryState } from "./navigation";
 
@@ -24,7 +25,7 @@ const step = (
     entry?: EntryState;
     action?: "push" | "replace";
     now?: number;
-    overlay?: "accounts" | "more" | "palette";
+    overlay?: "accounts" | "palette";
     filtering?: string;
   } = {},
 ) =>
@@ -188,7 +189,7 @@ describe("history steps", () => {
   });
 
   it("replace an overlay with the place picked in it, so Back does not reopen it", () => {
-    const entry = { from: "/overview", doc: DOC, overlay: "more" as const };
+    const entry = { from: "/overview", doc: DOC, overlay: "palette" as const };
     expect(step("/overview", "/net-worth", { entry })).toEqual({
       kind: "replace",
       entry: { from: "/overview", doc: DOC, stepAt: undefined },
@@ -197,6 +198,17 @@ describe("history steps", () => {
       kind: "replace",
       entry: { from: "/overview", doc: DOC, overlay: "accounts" },
     });
+  });
+});
+
+describe("a screen's back arrow", () => {
+  it("steps back only to another screen of this page load", () => {
+    const from = (href: string, doc = DOC) => ({ from: href, doc });
+    expect(stepsOut({ href: "/net-worth", entry: from("/overview") }, DOC)).toBe(true);
+    // another period of the same screen is not a way out of it
+    expect(stepsOut({ href: "/schedule?view=list", entry: from("/schedule") }, DOC)).toBe(false);
+    expect(stepsOut({ href: "/net-worth", entry: from("/overview", "earlier") }, DOC)).toBe(false);
+    expect(stepsOut({ href: "/net-worth", entry: {} }, DOC)).toBe(false);
   });
 });
 

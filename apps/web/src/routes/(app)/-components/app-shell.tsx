@@ -1,10 +1,7 @@
 import { useAppHotkeys, useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
-import { IoAdd, IoClose, IoQrCode } from "react-icons/io5";
 import { Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 
 import { AccountsPanel, AccountsStrip } from "#/components/blocks/accounts-panel/index.ts";
 import { AppRail } from "#/components/blocks/app-rail/index.ts";
@@ -14,14 +11,14 @@ import {
 } from "#/components/blocks/command-palette/index.ts";
 import { MenuOrderDialog } from "#/components/menu-order-dialog.tsx";
 import { PaneSlot } from "#/components/page.tsx";
-import { Button } from "#/components/ui/button.tsx";
-import { Sheet, SheetClose, SheetContent, SheetTitle } from "#/components/ui/sheet.tsx";
+import { Sheet, SheetContent, SheetTitle } from "#/components/ui/sheet.tsx";
 import {
   NewTransactionSheet,
   useNewTransaction,
   useScanReceipt,
 } from "#/features/transaction-editor/index.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useScreens } from "#/hooks/use-screens.ts";
 import {
   hiddenGroups,
@@ -38,17 +35,15 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { SessionBanner } from "./session-banner.tsx";
 
-// Wide screens share one sidebar for navigation and account filters. Below that the
-// accounts open in a sheet, and on phones navigation moves to the bottom bar.
+// Wide screens share one sidebar for navigation and account filters. Below that the accounts open in
+// a sheet, and on a phone they are the first screen of its bottom bar.
 export function AppShell() {
   const navigate = useNavigate();
   const newTransaction = useNewTransaction();
   const scanReceipt = useScanReceipt();
   const syncNow = useSyncNow();
   const matchRoute = useMatchRoute();
-  // Settings, its Categories and Payees, and the token hold no transactions to add to.
-  const floatNew = !matchRoute({ to: "/settings", fuzzy: true });
-  const phone = useMediaQuery("(max-width: 639px)");
+  const phone = usePhone();
   const wide = useMediaQuery("(min-width: 1024px)");
   const collapsed = useSelector(panelCollapsed.atom);
   const hidden = useSelector(hiddenGroups.atom);
@@ -66,7 +61,15 @@ export function AppShell() {
     everywhere || Boolean(matchRoute({ to: "/overview" }) || matchRoute({ to: "/transactions" }));
   // on a wide screen it folds the sidebar, the accounts with it, whichever page is open
   const panelOpen = wide ? !collapsed : sheetOpen;
-  const togglePanel = () => (wide ? panelCollapsed.set(!collapsed) : setSheetOpen((open) => !open));
+  const togglePanel = () => {
+    if (wide) {
+      panelCollapsed.set(!collapsed);
+    } else if (phone) {
+      void navigate({ to: "/overview" });
+    } else {
+      setSheetOpen((open) => !open);
+    }
+  };
   const panelLabel = wide
     ? panelOpen
       ? m.sidebar_collapse()
@@ -119,11 +122,7 @@ export function AppShell() {
   return (
     <div
       data-slot="app-shell"
-      className={cn(
-        "relative flex h-dvh overflow-hidden bg-background max-sm:flex-col",
-        // the two buttons, the gap between and the one above the bar: pages end this much lower (Page)
-        floatNew && "max-sm:[--fab-clearance:--spacing(27)]",
-      )}
+      className="relative flex h-dvh overflow-hidden bg-background max-sm:flex-col"
     >
       <AppRail
         wide={wide}
@@ -138,7 +137,7 @@ export function AppShell() {
       {/* The screen's panel, and a second one beside it while something is open, 8px from the
           window's edges and each other. On a phone the panel is the screen: it clears the notch
           (viewport-fit=cover) and runs to the sides and the bar. */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface max-sm:pt-[env(safe-area-inset-top)] sm:gap-2 sm:py-2 sm:pr-2">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface-raised max-sm:pt-[env(safe-area-inset-top)] sm:gap-2 sm:py-2 sm:pr-2">
         <SessionBanner />
         <div className="flex min-h-0 flex-1 gap-2">
           <PaneSlot value={paneSlot}>
@@ -147,57 +146,16 @@ export function AppShell() {
           <div ref={setPaneSlot} className="contents" />
         </div>
       </div>
-      {/* After the screen and before the bar in the focus order; sheets and dialogs cover it. */}
-      {floatNew && (
-        <div
-          data-slot="floating-actions"
-          className="absolute right-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+--spacing(3))] z-10 flex flex-col items-center gap-3 sm:hidden"
-        >
-          <Button
-            variant="floating-quiet"
-            size="icon"
-            aria-label={m.receipt_scan()}
-            // the tap reaches past the small button, half way to the one under it
-            className="relative after:absolute after:-inset-1.5"
-            onClick={scanReceipt}
-          >
-            <IoQrCode />
-          </Button>
-          <Button
-            variant="floating"
-            size="icon-lg"
-            aria-label={m.transactions_new()}
-            onClick={() => {
-              // Mobile browsers need the amount to mount and take focus within this tap.
-              flushSync(newTransaction);
-            }}
-          >
-            <IoAdd />
-          </Button>
-        </div>
-      )}
-      {!wide && (
+      {!wide && !phone && (
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetContent
             ref={sheetRef}
             initialFocus={sheetRef}
-            side={phone ? "bottom" : "left"}
-            className="data-[side=bottom]:max-h-[94dvh] data-[side=bottom]:rounded-t-4xl data-[side=left]:w-panel data-[side=left]:max-w-[calc(100vw-2rem)]"
-            showCloseButton={!phone}
+            side="left"
+            className="data-[side=left]:w-panel data-[side=left]:max-w-[calc(100vw-2rem)]"
           >
-            {phone ? (
-              <div className="flex items-center justify-between px-4 pt-3">
-                <SheetTitle>{m.accounts_title()}</SheetTitle>
-                <SheetClose
-                  render={<Button variant="quiet" size="icon-sm" aria-label={m.close()} />}
-                >
-                  <IoClose />
-                </SheetClose>
-              </div>
-            ) : (
-              <SheetTitle className="sr-only">{m.accounts_title()}</SheetTitle>
-            )}
-            <div className="min-h-0 overflow-y-auto overscroll-contain py-5 max-sm:pt-0 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <SheetTitle className="sr-only">{m.accounts_title()}</SheetTitle>
+            <div className="min-h-0 overflow-y-auto overscroll-contain py-5">
               <AccountsPanel onSelect={() => setSheetOpen(false)} />
             </div>
           </SheetContent>

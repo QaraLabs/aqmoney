@@ -54,6 +54,7 @@ Style with Tailwind classes in the component that renders the element.
 ## Icons and artwork
 
 - Icons come from `react-icons/io5` (Ionicons), the filled drawing (`IoCard`, not `IoCardOutline`).
+  The one place for the outlined drawing is a phone's bar, where the open screen's is filled.
   The few it has no filled drawing of are in
   [`components/icons.tsx`](../../apps/web/src/components/icons.tsx). The shadcn CLI does not know
   this set: a primitive it adds comes with Phosphor imports, to be swapped by hand.

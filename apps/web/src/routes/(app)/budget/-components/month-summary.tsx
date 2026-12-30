@@ -30,6 +30,7 @@ import { StatRow, StatRowLabel, StatRows, StatRowValue } from "#/components/stat
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
 import { currencyFormat, hiddenGroups, includeCreditPayments } from "#/lib/device-preferences.ts";
 import { formatShortDate } from "#/lib/format-date.ts";
@@ -73,7 +74,7 @@ interface TrajectoryProps {
 // from, which are the legend of the chart beside them. The chart is a burn-up: solid actual income
 // and spending up to today, continuing as dotted lines through the rest of the month from planned
 // operations and remaining category budgets.
-function useTrajectory({ ledger, base, month }: TrajectoryProps) {
+export function useTrajectory({ ledger, base, month }: TrajectoryProps) {
   const today = useToday();
   const startDay = ledger.user.monthStartDay;
   const now = useCurrentMonth(startDay);
@@ -205,6 +206,7 @@ function useTrajectory({ ledger, base, month }: TrajectoryProps) {
 
 export function MonthSummary(props: TrajectoryProps) {
   const { ledger } = props;
+  const phone = usePhone();
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
   // the projected balance hides with the cards and accounts it starts from
@@ -351,6 +353,124 @@ export function MonthSummary(props: TrajectoryProps) {
       : []),
   ];
 
+  const chart = (
+    <ChartFrame>
+      <Chart
+        definition={definition}
+        height={phone ? 176 : 240}
+        ariaLabel={m.plan_trajectory_title()}
+        renderTooltipBody={({ points }) => {
+          const point = points[0];
+          if (!point) {
+            return null;
+          }
+          return (
+            <ChartTooltip>
+              <ChartTooltipTitle>
+                {formatShortDate(point.datum.date, locale)}
+                {point.datum.planned ? ` · ${m.plan_trajectory_planned()}` : ""}
+              </ChartTooltipTitle>
+              <ChartTooltipRow>
+                <ChartSwatch color={money.ink} />
+                <ChartTooltipLabel>{expenseLabel}</ChartTooltipLabel>
+                <Amount value={point.datum.spentMoney} currency={currency} size="label" />
+              </ChartTooltipRow>
+              <ChartTooltipRow>
+                <ChartSwatch color={money.income} />
+                <ChartTooltipLabel>{m.overview_income()}</ChartTooltipLabel>
+                <Amount
+                  value={point.datum.incomeMoney}
+                  currency={currency}
+                  tone="income"
+                  size="label"
+                />
+              </ChartTooltipRow>
+            </ChartTooltip>
+          );
+        }}
+      />
+    </ChartFrame>
+  );
+  const projected = end && (
+    <StatRow>
+      <StatRowLabel>{m.period_end_title()}</StatRowLabel>
+      <StatRowValue>
+        <Amount
+          value={end.free}
+          currency={currency}
+          tone={end.free.units < 0 && !hidden ? "negative" : "plain"}
+          hidden={hidden}
+        />
+      </StatRowValue>
+    </StatRow>
+  );
+
+  // On a phone the month reads down one column: what was spent and what is still planned, the chart,
+  // then what they leave, framed as the page's answer.
+  if (phone) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-2">
+            <div className="flex flex-col">
+              <span className="flex items-center gap-2 type-label font-normal text-muted-foreground">
+                <ChartSwatch color={money.ink} />
+                {m.plan_budget_spent()}
+              </span>
+              <Amount value={spent} currency={currency} size="headline" />
+            </div>
+            {planned.units > 0 && (
+              <div className="flex flex-col items-end">
+                <span className="flex items-center gap-2 type-label font-normal text-muted-foreground">
+                  <ChartSwatch color={money.transfer} shape="dashed" />
+                  {m.plan_still_in_plans()}
+                </span>
+                <Amount value={planned} currency={currency} size="headline" tone="transfer" />
+              </div>
+            )}
+          </div>
+          {chart}
+          <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-outline-strong px-4 py-2.5">
+            <div className="flex flex-col">
+              <span>
+                {isPast
+                  ? m.analytics_kept()
+                  : safe.units < 0
+                    ? m.plan_safe_short({ date: until })
+                    : m.plan_safe()}
+              </span>
+              {isCurrent && perDay && (
+                <span className="type-label font-normal text-muted-foreground">
+                  {m.plan_safe_per_day({
+                    amount: formatMoney(perDay, currency, locale, { format }),
+                  })}
+                </span>
+              )}
+            </div>
+            <Amount
+              value={headline}
+              currency={currency}
+              size="headline"
+              tone={headline.units < 0 ? "negative" : "plain"}
+            />
+          </div>
+          <StatRows>
+            <StatRow>
+              <StatRowLabel>
+                <ChartSwatch color={money.income} />
+                {m.overview_income()}
+              </StatRowLabel>
+              <StatRowValue>
+                <Amount value={income} currency={currency} />
+              </StatRowValue>
+            </StatRow>
+            {projected}
+          </StatRows>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardContent className="@container">
@@ -391,58 +511,11 @@ export function MonthSummary(props: TrajectoryProps) {
                   </StatRowValue>
                 </StatRow>
               ))}
-              {end && (
-                <StatRow>
-                  <StatRowLabel>{m.period_end_title()}</StatRowLabel>
-                  <StatRowValue>
-                    <Amount
-                      value={end.free}
-                      currency={currency}
-                      tone={end.free.units < 0 && !hidden ? "negative" : "plain"}
-                      hidden={hidden}
-                    />
-                  </StatRowValue>
-                </StatRow>
-              )}
+              {projected}
             </StatRows>
           </div>
 
-          <ChartFrame>
-            <Chart
-              definition={definition}
-              height={240}
-              ariaLabel={m.plan_trajectory_title()}
-              renderTooltipBody={({ points }) => {
-                const point = points[0];
-                if (!point) {
-                  return null;
-                }
-                return (
-                  <ChartTooltip>
-                    <ChartTooltipTitle>
-                      {formatShortDate(point.datum.date, locale)}
-                      {point.datum.planned ? ` · ${m.plan_trajectory_planned()}` : ""}
-                    </ChartTooltipTitle>
-                    <ChartTooltipRow>
-                      <ChartSwatch color={money.ink} />
-                      <ChartTooltipLabel>{expenseLabel}</ChartTooltipLabel>
-                      <Amount value={point.datum.spentMoney} currency={currency} size="label" />
-                    </ChartTooltipRow>
-                    <ChartTooltipRow>
-                      <ChartSwatch color={money.income} />
-                      <ChartTooltipLabel>{m.overview_income()}</ChartTooltipLabel>
-                      <Amount
-                        value={point.datum.incomeMoney}
-                        currency={currency}
-                        tone="income"
-                        size="label"
-                      />
-                    </ChartTooltipRow>
-                  </ChartTooltip>
-                );
-              }}
-            />
-          </ChartFrame>
+          {chart}
         </div>
       </CardContent>
     </Card>
