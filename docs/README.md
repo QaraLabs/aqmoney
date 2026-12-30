@@ -11,6 +11,7 @@ reading a single source file does not show. Most code changes do not need a doc 
 ## Internals
 
 - [Core](./internals/core.md) — what the apps share, and what each device provides
+- [iPhone app](./internals/mobile.md) — what runs where, storage, forms, and how to build it
 - [Web UI](./internals/web-ui.md) — UI primitives, styling, compound slots, focus, and `/ui-kit`
 - [Installable app and offline](./internals/pwa.md) — the service worker, what it caches, the update flow
 - [Backup file](./internals/backup.md) — the account export both the app and the server write, and how it restores

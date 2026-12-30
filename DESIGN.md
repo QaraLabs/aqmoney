@@ -702,8 +702,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   shows them. A deleted row is listed in its day, faded, its second line starting "Deleted"
   and its amounts struck through; no total counts it, a day's heading or any report.
   Opening one shows that it is deleted and Restore, in place of the editor; its right-click
-  menu starts with Restore, and a selection holding deleted rows offers Restore alone. Restore
-  saves the row back as any other save. Deleting from the editor ends in a toast with Undo.
+  menu starts with Restore, and a selection holding deleted rows offers Restore alone. Deletion
+  is final in ZenMoney, so Restore records it again as a new row, and the deleted one stays in the list. Deleting from the editor ends in a toast with Undo.
 - **History only.** The list is what was recorded: no figures over it and no planned rows. What a
   filtered list adds up to is Breakdown's, and planned operations are in Schedule. A
   link from when they were here (`planned`, `plan`, `record`) opens them there. A transaction that
@@ -1543,6 +1543,390 @@ tooltip) carries the same line. The sidebar's sync button also takes a `caution`
 opens Sync with ZenMoney instead of syncing (a failed sync keeps Retry). When ZenMoney missed a
 change the status adds a quiet muted line: ZenMoney is behind, use Sync with ZenMoney. If ZenMoney
 refuses the token the line says writing stopped and the checkbox is off.
+
+### iPhone app
+
+The app (`apps/mobile`) has its own layout, not the web's phone page. Colour, type, icons, category
+circles and wording are the ones above; sheets, menus, pickers, swipes and haptics are iOS's own.
+It follows the text size set in iOS, up to 1.6 times for reading text and less for what stands in a
+fixed place.
+
+**One style.** A screen is a grey page of white cards (black and dark grey in the dark), as in iOS's own
+Settings. A small grey heading stands over a card, with its figure at the end; rows are at least 44
+points high, with a hairline from where their text starts. A sheet has a round close button on the
+left and its title in the middle, and what finishes it is a full-width button at the bottom. A tab has
+no title of its own: the bar below already names it.
+
+**Footer.** A pill floats over the end of every tab: Accounts, Budget, Analytics, Net worth, in the web's
+filled icons, the open one on a darker ground. A round plus of the same height stands beside it at the
+thumb's end and opens the form. Both are the system's glass on iOS 26 and nearly solid before it. Tapping
+the open tab again goes to the top.
+
+**Accounts** opens first. Its one header has the mark on the left, search and the settings gear on the
+right; the search field takes their place while it is open. Under it: Balance and a row of round account
+buttons, All first (a sheet with every group). Then two one-line rows, Safe to spend, which opens Budget,
+and Coming up, which opens Schedule, and every transaction, a card a day. A tap on an account narrows the
+list and the figure in place, a second tap clears it. An account opened from Net worth joins the row while
+it is open. A swipe left on a row deletes it at once, with Undo. Schedule draws its plans the same way.
+Settings is a sheet over it all, with the screens inside it opening in the same sheet.
+
+**The form** is one, for adding and for editing: the kind, the amount on our own keypad with arithmetic,
+four likely categories and All in one row that does not scroll, then rows with the label on the left and
+the value on the right. Scrolling puts the keypad away. Save stays at the bottom.
+
+**Budget.** The month in the header. A chart of income and spending with a line at today, spending red where
+it runs above income and the plans ahead dotted; over it what was spent so far and what is still in plans,
+or the day under the finger. Then Safe to spend with its amount a day, and the categories: Income folded to
+its total, Expenses with a limit, and Unplanned, which has every other category. Subcategories always stand
+under their category, each with its own limit. A bar is green for what was spent, blue for payments still to
+come, and red past the limit, with a mark for today. A category has a bar only when its limits cover all of
+it. Amounts have no cents here.
+
+**A category** opens on its own page: its bar, its limit, which a tap edits, all its subcategories, what is
+still to be paid and the month's transactions. Plus there starts a transaction in it. The limit's sheet
+offers what was spent as the amount.
+
+**Analytics** is for a glance, not for reading: no lists. The month is a ring of its categories with the
+total in the middle, twelve months as bars in the same colours, the categories as round buttons, and Kept:
+the income as one bar with what is left of it in green. A category picked takes over the middle and the
+bars, and a row in place of Kept opens it.
+
+**Net worth.** The total and its change over the period as a delta pill, over a staircase of
+months, 340px tall: days up to three weeks, weeks up to three months, quarters and years over long periods.
+Each starts where the last one ended, goes up by what was
+earned and down by what was spent, and a thin last step is exchange rates and closed accounts. The axis
+starts under the lowest step, not at zero. On hover it also says what was kept (income and interest less
+expenses) and its share of what was earned. The figures under the chart are the whole period's, Kept last, and its legend.
+A step with none the other way beside it takes both columns, so the staircase has no gaps.
+Earned money and interest are green, spending ink, exchange rates blue. 2. **Savings.** The same, of the savings alone, with Edit at its head for the accounts that count: up by
+contributions, interest and other income, down by withdrawals and direct expenses, then archived accounts
+and the exchange-rate change. Contributions are transfer
+blue, as every move into savings is. On hover it also says the growth that the user did not deposit:
+interest and exchange-rate change. Each figure under it opens a sheet with its total. One
+made of transactions lists them by month, newest first, each month with its subtotal.
+Archived accounts is the balance an archived account still showed after its last transaction:
+it counts until that day and as zero after, as on the accounts panel. Its sheet lists those
+accounts with the day of their last transaction.
+Exchange-rate change has no transactions of its own, so its sheet explains it: one line on how
+it is calculated (value at the end minus value at the start, minus money moved in or out), one
+on when money counts (at the rate of the day it reached savings, not the day the currency was
+bought), and the rates' source and dates; then a section per currency held, always open, with
+its balance and rate at both ends, the rate's change and its effect; a chart of what its money
+cost against what it is worth (worth a solid ink line, cost a dashed muted one, the gap filled
+red where it lost and green where it gained, the axis from the lowest figure, not zero); the
+effect on what was held all period and on money moved during it; and the accounts. Then each
+transfer between two savings accounts
+whose conversion left a spread against the market rate, opening its transaction; then any
+rounding. A currency valued at today's rate for want of a historical one says it is
+approximate. The rows add up to the figure exactly.
+A transaction row here opens it in Transactions, on its month, with the
+filters narrowed to the list it came from: the type, the categories when every row has one,
+and the savings accounts involved (Income, Interest, Deposit). 3. **Flow.** Each account a lane as thick as its balance, with a ribbon for every transfer between two:
+blue into savings and between accounts, gold out of savings, red borrowed. Its legend names the colours
+without amounts, which Savings has. A hidden group's lanes are left out, and so is the section with one account.
+
+**Balance history** ends the page: one
+card per account group as the accounts panel groups them (cards and accounts, savings,
+loans and reserves), each with its overall row,
+then a row per account, largest first, each account row
+starting with its glyph or bank logo as in the accounts panel. An account that held
+nothing all period is left out. Show archived under a card reveals its archived accounts, each
+marked Archived. The overall row includes their historical balances with the control folded. An
+archived account counts up to the day of its last transaction and as zero after it, here and in
+net worth, so today's figures match the accounts panel. Loan
+rows are in the negative colour. Only the overall row has a line;
+an account row is a filled area alone, in the same tint. Each card has its own crosshair:
+hovering a row moves it across that card's rows only, and they read out that day.
+A savings account's name opens a sheet (`open` in the URL): the balance, what it
+is worth in the display currency with the rate's date (left out when the two are the same
+currency), its value over the period as one line, and what changed it, counted as Savings
+counts but for this account alone, so the parts add up to its change. Then its share of the
+total, its interest rate, and a link to its transactions. The charts
+draw the calendar months the period touches and count only its days; the change in net worth runs
+from the evening before its first day.
+
+### Projections
+
+`/projections` looks ahead 1, 3, 5 or 10 years (`years` in the URL) from what is on accounts and in
+savings, which is what can be lived on. It is marked Experimental, and off until the reader turns it on in
+Settings, Labs: then it joins the menu after Net worth. Everything is computed in the browser from the past
+year: what each whole month left, how much that varied, and what the savings earned. With fewer than
+three whole months of transactions it says so and draws nothing.
+
+- **Accounts and savings.** The past year as a solid line, then the amount expected, dashed, inside two
+  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did.
+  Dotted lines mark round lengths of living (a year, two), so height reads as time too. An
+  amount in the future is said in three figures, since nobody knows it to the tenge. Exchange rates
+  stay at today's, which the page says when an account is in another currency.
+- **Two sliders** under it: what is left each month and what savings earn in a year. They start from the
+  past year, which the line under each states, and Reset goes back to it. The end of the line can be
+  dragged too, which moves the first slider.
+- **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
+  so the chart answers with it and without it. A loan that ends inside the projection is
+  offered ready-made.
+- **If your income stopped** counts out how long the money lasts: a dot a day, or a week or a month
+  when there are many, filled for today's money, in outline for what the expected money adds, pale for what
+  it would take away.
+- What the reader tries stays in this browser, out of the URL and out of settings sync, and signing
+  out deletes it. A hidden group's figures are dots.
+
+### Schedule
+
+`/schedule` is every planned operation in one agenda. They are ZenMoney's own, so its apps show the
+same. The header has New plan, and the filter bar is under it; on a phone the page is reached from Accounts and from the Missed and Coming up buttons over Transactions. The missed ones, whose day
+went by with nothing recorded or skipped, stand together on top, latest first, five of them until
+Show all; then the days to come, soonest first, each heading with how far off it is (for two weeks)
+and what it plans to spend and earn. A row is a transaction row drawn as planned: the category's
+icon in muted ink, and a missed one has the day it
+was due under its amount in the caution colour.
+
+- **Calendar.** At the agenda's right from 1280px, a button in the header below that and
+  while the pane is open. A day has a dot for each operation planned or missed on it, up to four: an expense in ink,
+  income green, a transfer blue, a missed one in the caution colour. Picking a day (`day`) scrolls the agenda to it and puts it on the selected
+  fill; nothing is taken out of the agenda. Picking it again lets go of it, and paging the months or
+  closing the calendar changes nothing.
+- **One occurrence.** Clicking a recurring row opens this occurrence alone (`occurrence`) to change
+  its own date or details without touching the rest of the series (moving it leaves the vacated day
+  skipped so the series does not refill it), or to skip this time with Undo. Save as transaction,
+  the check at a row's end, opens the transaction editor on the plan's values (dated as planned, or
+  today if that is later) to check or change them; saving records the occurrence (`record`) and the
+  agenda is there as it was. The row's menu has Edit this occurrence, Link an existing transaction
+  (a searchable list of unlinked transactions of the same kind across the full history; confirming
+  records the occurrence against the one chosen, which keeps its own date and details), and Skip
+  this time (with Undo).
+- **The series.** Edit series in the row's menu or in the occurrence editor (and clicking a one-off
+  row) opens the plan with the transaction editor's fields, Repeats and First date (`plan`). Its
+  title, a line under it and Delete series all say that they reach every operation still ahead. Saving writes the plan and its operations a year
+  ahead, as ZenMoney's apps do; deleting a plan that something was recorded from ends it instead, so
+  those transactions keep their plan. Switching between expense and income keeps only the categories
+  that side lists: a plan is never a refund.
+
+The editors open where a transaction's does: a pane in the calendar's place, a sheet below 1280px.
+
+### Budget
+
+`/budget` is a month's limits or the year's table. The period control
+chooses between them, as a
+month and a year are the period's two units: its picker opens with a Month | Year switch, and it
+names and steps the month or the year. A month reads top to bottom: the month so far, Expenses, Income. A limit covers every account, so while a filter is on the budget shows
+only what was recorded, and a line over it says why: no limit, no bar, nothing left. Budgets are
+ZenMoney's own, so its apps show the same.
+
+With Include repayments on, the monthly and yearly budgets show credit repayments on their own
+row. Its plan comes from transfers in Schedule, and its actual comes from recorded repayments.
+Safe to spend and its chart reserve the cash for the repayments still ahead.
+
+Archived categories start folded in the monthly cards and year table. Show archived reveals
+their rows, marked Archived. Budget totals include the same historical amounts with those rows
+folded.
+
+- **The month so far.** One section. On the left, income and spending day by day, solid to today and dotted
+  through the plans and what the limits still hold. On the right, the figures, which are its legend: in the month
+  running now Safe to spend first, the month's income, planned income included, less what was spent and what
+  plans and limits still hold, until the month's last day, and that over the days left; then what it is made
+  of, and the projected balance. When nothing is left it reads Short, in the negative colour, with no daily
+  figure. A month ahead reads the same way, all of it planned. A past month leads with what was kept. A filter hides the section.
+  On a phone Spent and Still in plans stand over the chart, Safe to spend is framed under it with its sum a day, and income
+  and the projected balance follow.
+- **Expenses and Income.** A table each, both in view, with what is left of all the limits at the end
+  of the title's row. A category is one 44px line: chip and name, bar, Spent, Left, Limit (Received, To
+  go, Planned in income), the figures lined up whatever a row is indented by. Its name opens the
+  month's transactions in it. On a page narrower than 48rem the table keeps two columns of figures,
+  Spent and Limit, and the bar goes under the name with what is left at its end.
+  - On a phone a category is a line of its own (`BudgetFold`): its icon and name with what is left of its limit, the bar,
+    then what was counted of the limit. Limits on some subcategories are read against what was counted in those.
+    A press opens its subcategories, each with what it took, its limit to type and Cover where it is
+    overspent; a name there opens its transactions.
+  - Subcategories fold into their category, which opens by itself only when folding would hide a limit
+    or something overspent. What was recorded on the category itself is a line of its own among them. A
+    category with limits on only some of its subcategories shows its sum, with no limit and no bar.
+  - Categories without a limit, and what has no category, fold into one row, No limit, with their sum.
+  - The limit is a field and looks like one, filled and as wide as its column (`Input` `figure`), as a
+    plan is in the year's table; a sum beside them that cannot be typed has no fill. It is saved on Enter or on leaving it. An empty field means ZenMoney's unlocked plan, the month's planned
+    operations in that category, shown as the placeholder; with none, it says Set limit.
+  - The bar is what was taken of the limit, with a mark for today. Over the limit, the bar is what was
+    spent, the part past the limit in red, and Left is negative in red. Cover, in a column of its own
+    after Limit that is there only while something is overspent (under the limit on a phone), raises
+    that limit to exactly what was spent. Cover all heads that column (under the total on a phone) and
+    does it for every overspent limit. A toast offers Undo. Income short of its plan is not overspending: To go is in plain
+    ink, and green once more came in.
+- **Year.** The year's budget as one table (`year`, `←` `→`).
+  Income, then expenses, each a total row that folds its categories away, and income less
+  expenses at the foot; the twelve months across. A month up to this one has Plan, Actual and
+  Left; a month ahead has Plan only. Left shows only against a plan: what is left of it in
+  expenses, negative when overspent; in income, what is still to come in plain ink, or what came
+  in over it in green. Left counts only what the plans cover, as in Budget, so a total's Left is not
+  its Plan less its Actual while something has no plan. A rule opens each month, this month's in the
+  primary colour, and the table opens on last month and this one. The table takes the page's full width. The category column stays put while the months scroll. No
+  figure is ever cut: the figure columns share the width of the year's longest figure, the
+  category column takes the width left over after the whole columns that fit, and the months snap
+  to a column as they scroll. Figures leave the currency out; the card
+  names it once ("Amounts in KZT"). Each plan cell is the Budget field in the table's `cell` look,
+  and its context menu copies the plan, typed or unlocked, to the next month or to every month
+  left in the year.
+
+### Settings
+
+One screen: the list of sections stays on the left and the open one is on the right, under its name in
+`headline`. Categories, Payees and Banks are sections like the rest, each at its own route. On a phone
+the list is the page and a section opens over it, its name as the title after a way back. Item labels are
+regular weight, so none reads as the section's name. Keyboard is left out in the phone layout and on a
+touch-first device. Labs lists experimental screens (`LABS` in `lib/layout.ts`), each a switch with one
+line on what it shows, off at first; a link to one that is off opens Labs.
+
+### Currency and month
+
+ZenMoney's main currency and the day months start on are settings of the ZenMoney user, so its apps see a
+change made here. They are first in Settings' "Currency and month" section. Main currency is a combobox over
+ZenMoney's currencies, each "KZT · Kazakhstani Tenge", typed to filter. Month starts on day is a stepper, −
+and + around the day (1–31), which can also be typed. Each saves when picked, with no Save button; every
+total, period and month on every screen follows at once, and a change ZenMoney refuses is undone with a toast.
+
+### Categories and payees
+
+ZenMoney's category and payee lists, edited in place, so its apps see the same. They are kept
+rarely, so they are not in the sidebar: two sections of Settings, `/settings/categories` and
+`/settings/payees`, also in the command menu.
+
+- **Categories.** One card listing active categories as ZenMoney nests them, one level deep: top-level
+  categories by name, each with its subcategories by name indented under its icon. A row is the
+  category's icon, its name, and a second line with where it is offered (Expenses, Income, or Not
+  offered). Show archived reveals archived categories with
+  faded rows marked Archived. New sits at the end of the title row.
+- **Payees.** ZenMoney's payee records only: a payee typed into one transaction without a record
+  is not one and is not listed. A search at the end of the title row (`q`, `/` focuses it), then a
+  card with the payees by name, case aside, so duplicates sit next to each other; the search
+  matches the name and the bank's wording. Each row is the payee's logo, or its
+  initial when it has none, and the name. The list can run to thousands, so it is
+  virtualised and scrolls with the page, one row in the tab order and the arrows moving it.
+- **The count** at the end of a row says how many transactions the category or payee has over all
+  time, under an "All time" heading, and opens them in Transactions. It counts what that filter
+  finds, so the two numbers agree: a category with its subcategories, a payee by name. At zero it
+  is plain text.
+- **The editor** is a sheet from the right (`EditorSheet`, the pane's width, the whole screen on a
+  phone), open while `open` holds the record's id (or `new`): a link opens it, Back, Esc, × or a
+  click outside close it. A category has its name beside its live chip, its parent (top level, or
+  locked there while it has subcategories), its icon (a grid of ours for ZenMoney's ids in its colour,
+  No icon first), its colour (Automatic, the parent's or a palette one, then ZenMoney colours; a
+  colour another client set stays a choice), and switches for offering it on expenses and income
+  and counting it in those budgets. A payee has its name and how many transactions use it. Save
+  (`⌘↵`) and Delete are the footer; Merge into… sits at the end of the fields, apart, since it
+  cannot be undone.
+- **Delete** asks first and says what happens: the transactions that use it stay with their
+  amounts. A deleted category is taken off them (one left with no category is uncategorised) and
+  off planned operations, its subcategories go with it, named in the question, and ZenMoney drops
+  its budgets. A deleted payee is unlinked and its name stays on them as plain payee text.
+- **Merge into…** picks the other category or payee in a dialog that states the count first. A
+  category's transactions and planned operations take the target in its place, its subcategories
+  move under the target (so only a top-level target is offered then), and its budgets add to the
+  target's month by month. A payee's transactions link to the target, and a payee text that was
+  its name takes the target's. The merged record is then deleted. Every delete and merge is one
+  save: ZenMoney takes all of it, or it is undone here and a toast says so.
+
+### Sign in
+
+`/connect` is one narrow column under the mark: the title, then where the data is kept, a
+full-width segmented control, ZenMoney or AqMoney (`backend=aqmoney` in the URL), then that
+choice's sign-in, then the demo as a quiet line.
+
+- **ZenMoney** is the token field, Sign in, and the disabled Sign in with ZenMoney.
+- **AqMoney** is a muted line on what it means, then Sign in, primary, and Create account, outline.
+  Both leave for the server's own pages, so the password is never typed into the app.
+- **The server's pages** (`apps/server/src/oauth/pages.ts`) repeat this screen without a script: the
+  mark, the title with a muted line, the fields and one large button in the same column, in the
+  same colours, light or dark by the system, in the language the app was in. Sign in is email and
+  password. Create account is email, password (10 characters at least) and main currency. Each
+  links to the other in a quiet line. A refusal is a tinted red block above the button. Another app
+  that asks for access is named, and after the sign-in Allow access asks with Deny, outline, and
+  Allow, primary; AqMoney itself is not asked about.
+- **Back from the server** (`/connect/callback`) shows a spinner line while the sign-in completes.
+  An account made just now first asks: "Your account is ready", then Import from ZenMoney (a title
+  line, a muted paragraph on what it copies and that the token goes to the server once and is not
+  kept, the token field, Import), "or", and Start from scratch, outline. Either opens the app on a
+  full sync. A refused import says why in an Alert above Import. An account that already existed
+  opens straight away.
+
+### Token
+
+The ZenMoney token this browser keeps, for signing in to another client, is a field in Settings → Account: its
+name, one line saying it opens the account, never expires and is not to be shared, and Show at the end. Show turns
+into Hide and reveals the token under it on a `muted` line in the monospace face, selectable as a whole, with Copy
+beside it (under it on a phone) that reads Copied for two seconds. The token is read from storage only when
+shown and is dropped when hidden, when the section is left and when the tab is hidden; it never enters the URL,
+the title, history state or a log. The demo and an AqMoney server have no ZenMoney sign-in token, so the field is
+not there. The command menu opens the section.
+
+### Link with ZenMoney
+
+On an AqMoney server Settings has one more card, under Sync, "Link with ZenMoney". Two rows:
+
+- **Also write to ZenMoney**, a checkbox with its label and a muted description saying every change
+  is also sent to ZenMoney from this browser, that changes made in ZenMoney come here (a deletion is
+  shown first), and that the ZenMoney token is kept here until it is
+  turned off or the reader signs out. It is off by default. Ticking it opens a dialog with the token
+  field and Cancel and Turn on; one ZenMoney request proves the token before anything is kept, and a
+  refusal is an Alert in the dialog. Unticking turns it off and deletes the token at once. The same
+  checkbox is offered under the token field of the import form, and applies after the import.
+- **Sync with ZenMoney**, a `secondary` button at the end of a muted line saying what it does. It
+  opens a dialog: the token field (not asked when Also write to ZenMoney holds a token) and Compare,
+  which runs a dry run. The dialog then states "Send N to ZenMoney, receive M from ZenMoney, K
+  skipped", with a small table of transactions, accounts, categories, payees, planned operations and
+  deletions, one column each way, kinds with nothing left out, and a line that Confirm writes to both
+  accounts. Confirm runs it and the dialog says what was sent and received. When nothing goes either
+  way the dialog says both sides are in step and only Close is left. A failure is an Alert naming the
+  reason.
+
+While Also write to ZenMoney is on, the app's sync also brings ZenMoney's changes here without a
+dialog. When ZenMoney deleted something that is still here nothing is applied: the card opens with a
+default Alert (warning icon, the line that ZenMoney deleted something, a `secondary` small Review
+button that opens Sync with ZenMoney), and the sync status (Settings' Sync card, the sidebar button's
+tooltip) carries the same line. The sidebar's sync button also takes a `caution` dot, and pressing it
+opens Sync with ZenMoney instead of syncing (a failed sync keeps Retry). When ZenMoney missed a
+change the status adds a quiet muted line: ZenMoney is behind, use Sync with ZenMoney. If ZenMoney
+refuses the token the line says writing stopped and the checkbox is off.
+
+### iPhone app
+
+The app (`apps/mobile`) has its own layout, not the web's phone page. Colour, type, icons, category
+circles and wording are the ones above; sheets, menus, pickers, swipes and haptics are iOS's own.
+It follows the text size set in iOS, up to 1.6 times for reading text and less for what stands in a
+fixed place.
+
+**One style.** A screen is a grey page of white cards (black and dark grey in the dark), as in iOS's own
+Settings. A small grey heading stands over a card, with its figure at the end; rows are at least 44
+points high, with a hairline from where their text starts. A sheet has a round close button on the
+left and its title in the middle, and what finishes it is a full-width button at the bottom. A tab has
+no title of its own: the bar below already names it.
+
+**Footer.** A pill floats over the end of every tab: Accounts, Budget, Analytics, Net worth, in the web's
+filled icons, the open one on a darker ground. A round plus of the same height stands beside it at the
+thumb's end and opens the form. Both are the system's glass on iOS 26 and nearly solid before it. Tapping
+the open tab again goes to the top.
+
+**Accounts** opens first. Its one header has the mark on the left, search and the settings gear on the
+right; the search field takes their place while it is open. Under it: Balance and a row of round account
+buttons, All first (a sheet with every group). Then two one-line rows, Safe to spend, which opens Budget,
+and Coming up, which opens Schedule, and every transaction, a card a day. A tap on an account narrows the
+list and the figure in place, a second tap clears it. An account opened from Net worth joins the row while
+it is open. A swipe left on a row deletes it at once, with Undo. Schedule draws its plans the same way.
+Settings is a sheet over it all, with the screens inside it opening in the same sheet.
+
+**The form** is one, for adding and for editing: the kind, the amount on our own keypad with arithmetic,
+four likely categories and All in one row that does not scroll, then rows with the label on the left and
+the value on the right. Scrolling puts the keypad away. Save stays at the bottom.
+
+**Budget.** The month in the header, Safe to spend and its amount a day, income and spending through the
+month, then Expenses or Income and every category, none folded away. A category with limits shows its bar
+with a mark for today. It unfolds to its subcategories, whose limits a tap edits, and to its transactions.
+
+**Analytics** is for a glance, not for reading: no lists. The month is a ring of its categories with the
+total in the middle, the categories as round buttons under it, twelve months as bars in the same colours,
+and two tiles: what was kept, and the category that moved the most. A category picked in the ring or under
+it takes over the middle, the bars and the tile.
+
+**Net worth.** The total and its change over the period picked, on a chart a finger reads day by day, then
+a tile for each group of accounts with its own small chart. A tile picked takes the chart over and lists
+its accounts.
 
 ### Landing
 

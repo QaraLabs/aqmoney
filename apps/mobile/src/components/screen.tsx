@@ -1,0 +1,102 @@
+import { Stack } from "expo-router";
+import type { NativeStackHeaderItem, NativeStackNavigationOptions } from "expo-router";
+import { useHeaderHeight } from "expo-router/react-navigation";
+import { useRef } from "react";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { GLASS, useTheme } from "#/lib/theme.ts";
+import type { Theme } from "#/lib/theme.ts";
+import { useTapAgain } from "#/lib/view.ts";
+
+import { DOCK_HEIGHT } from "./dock.tsx";
+import { SessionBanner } from "./session-banner.tsx";
+import { SyncLine } from "./sync-line.tsx";
+
+/** The system's navigation bar: what is under it scrolls beneath. */
+export const navigationBar = (theme: Theme): NativeStackNavigationOptions => ({
+  headerShown: true,
+  headerTransparent: true,
+  // iOS 26 draws its bars in glass by itself; before it, the bar is the system's blur
+  headerBlurEffect: GLASS ? undefined : "systemChromeMaterial",
+  headerShadowVisible: false,
+  headerTintColor: theme.text,
+  headerBackButtonDisplayMode: "minimal",
+  contentStyle: { backgroundColor: theme.background },
+});
+
+/** A list ends far enough up to clear what floats over it. */
+export const LIST_END = DOCK_HEIGHT + 24;
+
+/** One of the tab bar's places: a stack of its own, so each has the system's bar over it. */
+export function TabStack() {
+  const theme = useTheme();
+  return <Stack screenOptions={navigationBar(theme)} />;
+}
+
+/** What stands over every tab's content: whose figures these are, and whether they may be behind. */
+export function Notices() {
+  return (
+    <>
+      <SessionBanner />
+      <SyncLine />
+    </>
+  );
+}
+
+/** One of the tab bar's screens that scrolls as a whole. */
+export function TabPage({
+  bare = false,
+  children,
+}: {
+  /** With no bar over it: the page's colour keeps the status bar readable. */
+  bare?: boolean;
+  children: React.ReactNode;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const bar = useHeaderHeight();
+  const scroll = useRef<ScrollView>(null);
+  useTapAgain(() => scroll.current?.scrollTo({ y: -bar }));
+  return (
+    <>
+      <ScrollView ref={scroll} contentInsetAdjustmentBehavior="automatic" scrollToOverflowEnabled>
+        <Notices />
+        {children}
+        <View style={{ height: LIST_END }} />
+      </ScrollView>
+      {bare && (
+        <View
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: insets.top,
+            backgroundColor: theme.background,
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** A screen opened over the bar's: its name in the system's bar, with the way back, and what it does. */
+export function StackScreen({
+  title,
+  actions,
+  children,
+}: {
+  title: string;
+  actions?: ReadonlyArray<NativeStackHeaderItem>;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <Stack.Screen
+        options={{ title, unstable_headerRightItems: actions && (() => [...actions]) }}
+      />
+      {children}
+    </>
+  );
+}

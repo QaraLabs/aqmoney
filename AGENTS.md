@@ -156,6 +156,8 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
 - `.repos/` holds read-only reference checkouts, ignored by git: Effect at the installed version
   and t3code, whose `apps/server` the server is modelled on. `vp run sync:repos` fetches them.
   Never edit or import from them.
+- `apps/mobile` is the iPhone app (`@aqmoney/mobile`): Expo and React Native, its own screens over
+  `packages/core` ([`docs/internals/mobile.md`](docs/internals/mobile.md)).
 - `packages/core` is the app without a screen (`@aqmoney/core`): the ZenMoney replica and sync, the
   ledger and its totals, the drafts behind the forms, and the messages. It runs outside a browser, so
   it never touches `window`, `document` or a router. What a device provides comes through
@@ -203,6 +205,14 @@ This app handles personal finance data. These rules are requirements.
   devices, ZenMoney token): the ZenMoney token is sent to the AqMoney server the reader chose and
   kept there, encrypted (`apps/server/src/setup`), and signing in on another device reads it back.
   Do not store the ZenMoney token any other way.
+- The iPhone app keeps the same data on the phone (`apps/mobile/src/platform`): everything that signs
+  requests (the sign-in, the ZenMoney token of Also write to ZenMoney, the link to a server) in the
+  Keychain, readable only on that phone, and the copy of the data with unsent saves and settings in
+  one SQLite file encrypted with a key that is also only in the Keychain. Signing out deletes
+  the sign-ins and that copy; the settings stay, as in a browser. Where a rule here says browser
+  storage, on the phone it is these two. An export or a picked backup is a file only until it is
+  shared or read, then it is deleted. The phone calls ZenMoney's receipt address itself, so nothing
+  passes through our worker.
 - An AqMoney server looks a receipt up at its fiscal operator (`apps/server/src/receipts`), sending the
   till's registration, the receipt's number and its date from the QR code and nothing about the
   reader.
@@ -277,6 +287,9 @@ This app handles personal finance data. These rules are requirements.
 - Import from `#/` for a package's own source, with the file's extension, and from
   `@aqmoney/core/…` for core. Import Vite and test APIs from `vite-plus`, not `vite` or
   `vitest`.
+
+- `apps/mobile` replaces the web rules above where they name TanStack Router, Form, Table, Charts,
+  Hotkeys, Tailwind or shadcn: see [`docs/internals/mobile.md`](docs/internals/mobile.md).
 
 ## Money
 

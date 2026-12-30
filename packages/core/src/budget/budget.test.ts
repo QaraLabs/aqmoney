@@ -58,6 +58,13 @@ const limit = (tag: string, amount: number) => ({
   outcomeLock: true,
 });
 
+const rentAhead = (state: "planned" | "processed") =>
+  view("expense", undefined, {
+    markers: (d.reminderMarker ?? []).map((mk) =>
+      mk.tag?.includes(T.rent) ? { ...mk, state } : mk,
+    ),
+  }).groups.find((g) => g.tag.id === T.home)?.ahead.units;
+
 describe("budget", () => {
   it("adds subcategory plans into their category and takes an unlocked plan from planned operations", () => {
     const { groups } = view("expense");
@@ -69,6 +76,10 @@ describe("budget", () => {
     expect(rent).toMatchObject({ locked: false, plan: { units: toUnits(180_000) } });
     // the category's actual is everything under it
     expect(rent?.actual.units).toBe(toUnits(180_000));
+  });
+
+  it("says what a category still has to pay, and counts none of it once it is recorded", () => {
+    expect(rentAhead("planned")).toBe((rentAhead("processed") ?? 0) + toUnits(180_000));
   });
 
   it("sums the plans and shows the month's whole side as actual", () => {

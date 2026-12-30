@@ -9,8 +9,7 @@ import { ACCOUNT_GROUPS, accountGroup } from "#/shared/api/zenmoney/accounts.ts"
 import type { Account, AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-export interface NetWorthMonth {
-  readonly month: Month;
+export interface NetWorthDay {
   /** The balances are at the end of this day. */
   readonly date: string;
   /** Converted value per account group, every group present (zero when empty). Loans and owed debts are negative. */
@@ -19,24 +18,23 @@ export interface NetWorthMonth {
   readonly rates: RateNote;
 }
 
+export interface NetWorthMonth extends NetWorthDay {
+  readonly month: Month;
+}
+
 /**
- * Net worth at each month's end, by account group, including any reserves.
+ * Net worth at the end of each day, by account group, including any reserves.
  * Pass every account but service ones, archived too: an archived account held money while it was in use, and counts
  * as zero after its last transaction (`balanceHistory`), so today's total is the accounts panel's.
- * `end` is the last day read, today or a period's earlier last day: a month running past it is read on it.
  */
-export function netWorthByMonth(
+export function netWorthOn(
   accounts: ReadonlyArray<Account>,
   transactions: ReadonlyArray<Transaction>,
-  months: ReadonlyArray<Month>,
+  dates: ReadonlyArray<string>,
   rates: RateTable,
-  end: string,
-  startDay: number,
-): Array<NetWorthMonth> {
-  const dates = months.map((m) => monthEnd(m, end, startDay));
+): Array<NetWorthDay> {
   const history = balanceHistory(accounts, transactions, dates);
-  return months.map((month, i) => {
-    const date = dates[i] ?? end;
+  return dates.map((date, i) => {
     const byGroup = new Map<AccountGroup, Money>(
       ACCOUNT_GROUPS.map((g) => [g, { units: 0, instrument: rates.base }]),
     );
@@ -53,11 +51,30 @@ export function netWorthByMonth(
       byGroup.set(group, { units: sum + valued.money.units, instrument: rates.base });
     }
     return {
-      month,
       date,
       byGroup,
       total: sumMoney(rates.base, byGroup.values()),
       rates: noteOf(used),
     };
+  });
+}
+
+/**
+ * `netWorthOn` at each month's end. `end` is the last day read, today or a period's earlier last day: a month
+ * running past it is read on it.
+ */
+export function netWorthByMonth(
+  accounts: ReadonlyArray<Account>,
+  transactions: ReadonlyArray<Transaction>,
+  months: ReadonlyArray<Month>,
+  rates: RateTable,
+  end: string,
+  startDay: number,
+): Array<NetWorthMonth> {
+  const dates = months.map((m) => monthEnd(m, end, startDay));
+  const days = netWorthOn(accounts, transactions, dates, rates);
+  return months.flatMap((month, i) => {
+    const day = days[i];
+    return day ? [{ month, ...day }] : [];
   });
 }
