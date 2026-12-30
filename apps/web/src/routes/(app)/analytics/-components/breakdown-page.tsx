@@ -25,8 +25,10 @@ import {
   REPORT_FILTERS,
   SavedExclusions,
   useFilters,
+  useFiltersToggle,
 } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
 import { comparisons } from "#/lib/compare.ts";
@@ -57,9 +59,13 @@ export function BreakdownPage() {
   const navigate = route.useNavigate();
   const filters = useFilters(kind === "income" ? REPORT_FILTERS : expenseFilters);
 
+  const filterBar = useFiltersToggle(filters.count);
+  const phone = usePhone();
+
   const kindSwitch = (
     <KindSwitch
       kind={kind}
+      whole={phone}
       onKindChange={(next) =>
         void navigate({
           search: (prev) => ({ ...prev, kind: next === "expense" ? undefined : next }),
@@ -73,18 +79,22 @@ export function BreakdownPage() {
     <Page>
       <PageHeader>
         <BreakdownControls />
+        {state.ledger && filterBar.toggle}
       </PageHeader>
+      {phone && <PageToolbar>{kindSwitch}</PageToolbar>}
       {state.ledger ? (
-        <PageToolbar>
-          <FilterBar filters={filters} ledger={state.ledger}>
-            {kindSwitch}
-          </FilterBar>
+        <PageToolbar className="empty:hidden">
+          {filterBar.shown && (
+            <FilterBar filters={filters} ledger={state.ledger}>
+              {!phone && kindSwitch}
+            </FilterBar>
+          )}
           <SavedExclusions filters={filters} />
         </PageToolbar>
       ) : (
         state.status !== "error" && (
-          <PageToolbar>
-            <FilterBarLoading fields={filters.fields}>{kindSwitch}</FilterBarLoading>
+          <PageToolbar className="max-sm:hidden">
+            <FilterBarLoading fields={filters.fields}>{!phone && kindSwitch}</FilterBarLoading>
           </PageToolbar>
         )
       )}
@@ -163,7 +173,7 @@ function BreakdownControls() {
   return (
     <>
       <PageHeaderTitle>
-        <span className="sr-only">{m.nav_breakdown()}</span>
+        <span className="truncate sm:sr-only">{m.nav_breakdown()}</span>
         {unit === "year" ? (
           <YearPicker
             title

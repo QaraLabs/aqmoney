@@ -1,4 +1,4 @@
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useMemo } from "react";
 import { IoTelescope } from "react-icons/io5";
@@ -6,6 +6,7 @@ import { IoTelescope } from "react-icons/io5";
 import { LedgerError } from "#/components/ledger-error.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
+import { PageBack } from "#/components/page-back.tsx";
 import {
   Page,
   PageHeader,
@@ -76,6 +77,7 @@ export function ProjectionsPage() {
   return (
     <Page>
       <PageHeader>
+        <PageBack render={<Link to="/overview" />} />
         <PageHeaderTitle>{m.nav_projections()}</PageHeaderTitle>
         <PageHeaderControls>
           <Badge variant="secondary">{m.projection_experimental()}</Badge>
@@ -310,7 +312,7 @@ function ShortHistory() {
 
 function ProjectionsSkeleton() {
   return (
-    <div className="flex flex-col gap-10" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10 max-sm:gap-0" aria-busy aria-label={m.status_loading()}>
       <Card>
         <CardContent className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">

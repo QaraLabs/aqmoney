@@ -1,12 +1,13 @@
 import { IoPencil, IoWarning } from "react-icons/io5";
 import { PiggyBankIcon } from "#/components/icons.tsx";
 import { useQueryClient } from "@tanstack/react-query";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import { FilterPill, FilterPillTrigger } from "#/components/filter-pill.tsx";
 import { LedgerError } from "#/components/ledger-error.tsx";
+import { PageBack } from "#/components/page-back.tsx";
 import {
   Page,
   PageHeader,
@@ -85,6 +86,7 @@ export function NetWorthPage() {
   return (
     <Page>
       <PageHeader>
+        <PageBack render={<Link to="/overview" />} />
         <PageHeaderTitle>{m.nav_networth()}</PageHeaderTitle>
         <PageHeaderActions>
           <NewTransactionButton />
@@ -165,8 +167,9 @@ function NetWorth({ ledger }: { ledger: Ledger }) {
   return (
     <Page>
       <PageHeader>
+        <PageBack render={<Link to="/overview" />} />
         <PageHeaderTitle>
-          <span className="sr-only">{m.nav_networth()}</span>
+          <span className="truncate sm:sr-only">{m.nav_networth()}</span>
           <PeriodPicker
             title
             period={period}
@@ -418,7 +421,7 @@ function NoSavings({ onChoose }: { onChoose: () => void }) {
 
 function NetWorthSkeleton() {
   return (
-    <div className="flex flex-col gap-10" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10 max-sm:gap-0" aria-busy aria-label={m.status_loading()}>
       <Card>
         <CardContent className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">

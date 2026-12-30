@@ -35,7 +35,6 @@ export const STEP_WINDOW_MS = 1500;
 
 export const OVERLAYS = [
   "accounts",
-  "more",
   "palette",
   "new-transaction",
   "scan-receipt",
@@ -215,6 +214,16 @@ export function decideStep({
 
 /** Identifies this page load, so entries pushed before a reload are told apart. */
 const DOCUMENT = Math.random().toString(36).slice(2);
+
+/** The first part of a path: Settings and its Categories are one place. */
+const place = (href: string) => new URL(href, "http://x").pathname.split("/")[1];
+
+/**
+ * Whether the entry before is another place of the app, opened by this page load: where the back arrow
+ * of a phone's screen (`PageBack`) steps, instead of adding an entry for its parent.
+ */
+export const stepsOut = ({ href, entry }: { href: string; entry: EntryState }, doc = DOCUMENT) =>
+  entry.from !== undefined && entry.doc === doc && place(entry.from) !== place(href);
 
 /**
  * The browser history the router writes through, with the policy above applied to every push and

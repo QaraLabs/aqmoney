@@ -19,7 +19,7 @@ import {
   SheetTrigger,
 } from "#/components/ui/sheet.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
-import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { payeeWebsites } from "#/lib/merchant-usage.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
 import { useTransactions } from "#/shared/api/zenmoney/transactions.ts";
@@ -169,7 +169,7 @@ function PillMenu({
   trigger: React.ReactElement;
   children: React.ReactNode;
 }) {
-  const phone = !useMediaQuery("(min-width: 640px)");
+  const phone = usePhone();
   const body = useRef<HTMLDivElement>(null);
   if (phone) {
     return (

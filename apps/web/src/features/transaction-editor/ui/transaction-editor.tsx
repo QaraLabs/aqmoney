@@ -95,6 +95,7 @@ import { toast } from "#/components/ui/toast.tsx";
 import { useDeleteWithUndo } from "#/hooks/use-delete-with-undo.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import { useToday } from "#/hooks/use-today.ts";
 import { categorySide, isUndated } from "#/lib/ledger.ts";
@@ -360,7 +361,7 @@ function EditorForm({
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
   const hidden = useSelector(hiddenGroups.atom);
-  const phone = useMediaQuery("(max-width: 639px)");
+  const phone = usePhone();
   // On a touch screen amounts are typed on the form's own keypad, under the fields and over Save,
   // where the system's would cover both. It is there while an amount is the last thing typed in
   // (`typing`, its field's id) and gives its room to the other rows once a text field is.

@@ -21,6 +21,7 @@ import {
   FilterBarLoading,
   REPORT_FILTERS,
   useFilters,
+  useFiltersToggle,
 } from "#/features/filters/index.ts";
 import { useFirstMonth } from "#/hooks/use-first-month.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
@@ -57,7 +58,7 @@ export function BudgetPage() {
         <LedgerError code={state.error.code} />
       ) : (
         <>
-          <PageToolbar>
+          <PageToolbar className="max-sm:hidden">
             <FilterBarLoading fields={REPORT_FILTERS} />
           </PageToolbar>
           <Loading />
@@ -71,6 +72,7 @@ function Budget({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
   const yearly = search.view === "year";
   const filters = useFilters(REPORT_FILTERS);
+  const filterBar = useFiltersToggle(filters.count);
   const base = ledger.instruments.get(ledger.currency);
   const now = useCurrentMonth(ledger.user.monthStartDay);
   const month = search.month ?? now;
@@ -82,16 +84,19 @@ function Budget({ ledger }: { ledger: Ledger }) {
     <Page width={yearly ? "full" : "default"}>
       <PageHeader>
         <PageHeaderTitle>
-          <span className="sr-only">{m.nav_budget()}</span>
+          <span className="truncate sm:sr-only">{m.nav_budget()}</span>
           {yearly ? <BudgetYear /> : <BudgetMonth />}
         </PageHeaderTitle>
         <PageHeaderActions>
           <NewTransactionButton />
         </PageHeaderActions>
+        {filterBar.toggle}
       </PageHeader>
-      <PageToolbar>
-        <FilterBar filters={filters} ledger={ledger} />
-      </PageToolbar>
+      {filterBar.shown && (
+        <PageToolbar>
+          <FilterBar filters={filters} ledger={ledger} />
+        </PageToolbar>
+      )}
       {narrowed && (
         <PageToolbar className="type-label text-muted-foreground">
           {m.plan_filtered_note()}
@@ -124,7 +129,7 @@ function Budget({ ledger }: { ledger: Ledger }) {
 
 function Loading() {
   return (
-    <div className="flex flex-col gap-10" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10 max-sm:gap-0" aria-busy aria-label={m.status_loading()}>
       <Card>
         <CardContent className="grid gap-x-12 gap-y-6 @2xl/page:grid-cols-[minmax(0,1fr)_20rem]">
           <BarsSkeleton className="h-52" />

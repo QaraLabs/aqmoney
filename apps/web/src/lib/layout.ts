@@ -12,16 +12,6 @@ export const SCREENS = [
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 
-/** A phone's bottom bar holds three screens beside Accounts, the rest are under More: these until the reader reorders. */
-const DEFAULT_PHONE_BAR: ReadonlyArray<Screen> = ["overview", "transactions", "networth"];
-
-export function phoneBar(
-  saved: ReadonlyArray<string>,
-  labs: ReadonlyArray<string>,
-): ReadonlyArray<Screen> {
-  return saved.length === 0 ? DEFAULT_PHONE_BAR : shownScreens(saved, labs).slice(0, 3);
-}
-
 /** Experimental screens, which appear once the reader turns them on in Settings, Labs. */
 export const LABS = ["projections"] as const satisfies ReadonlyArray<Screen>;
 export type Lab = (typeof LABS)[number];

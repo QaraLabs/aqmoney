@@ -75,7 +75,7 @@ const hideLabel: Record<AccountGroup, { hide: () => string; show: () => string }
   reserves: { hide: m.accounts_hide_reserves, show: m.accounts_show_reserves },
 };
 
-const groupTitle: Record<AccountGroup, () => string> = {
+export const groupTitle: Record<AccountGroup, () => string> = {
   accounts: m.accounts_group_accounts,
   savings: m.accounts_group_savings,
   debts: m.accounts_group_debts,
@@ -443,7 +443,7 @@ function GroupedAccountRow({
             <AccountEditDialog
               account={lead}
               ledger={ledger}
-              compact={compact}
+              size={compact ? "icon-xs" : "icon-sm"}
               className={cn(
                 "transition-opacity duration-150 motion-reduce:transition-none",
                 touch
@@ -581,7 +581,7 @@ function AccountRow({
           <AccountEditDialog
             account={account}
             ledger={ledger}
-            compact={compact}
+            size={compact ? "icon-xs" : "icon-sm"}
             className={cn(
               "transition-opacity duration-150 motion-reduce:transition-none",
               touch
@@ -656,7 +656,15 @@ function ArchivedToggle({ open }: { open: boolean }) {
 }
 
 /** Hides a group's balances on this device. It shows while the group's header (`group/header`) is hovered. */
-function GroupEye({ group, hidden }: { group: AccountGroup; hidden: boolean }) {
+export function GroupEye({
+  group,
+  hidden,
+  size = "icon-xs",
+}: {
+  group: AccountGroup;
+  hidden: boolean;
+  size?: "icon-xs" | "icon";
+}) {
   const caps = useShortcutCaps();
   const touch = useTouchPrimary();
   return (
@@ -673,7 +681,7 @@ function GroupEye({ group, hidden }: { group: AccountGroup; hidden: boolean }) {
         <TooltipTrigger
           render={
             <Toggle
-              size="icon-xs"
+              size={size}
               pressed={hidden}
               onPressedChange={(pressed) => setGroupHidden(group, pressed)}
               aria-label={hideLabel[group].hide()}
@@ -811,7 +819,15 @@ function DebtRows({
  * What a person owes, in the currency it was lent or borrowed in; when that is not the main currency, the amount
  * converted into it and the rate date on hover or focus.
  */
-function DebtAmount({ debt, ledger, hidden }: { debt: Debt; ledger: Ledger; hidden: boolean }) {
+export function DebtAmount({
+  debt,
+  ledger,
+  hidden,
+}: {
+  debt: Debt;
+  ledger: Ledger;
+  hidden: boolean;
+}) {
   const locale = useSelector(localeAtom);
   const main = ledger.currencyOf(ledger.currency);
   if (hidden || debt.native.every((value) => value.instrument === ledger.currency)) {

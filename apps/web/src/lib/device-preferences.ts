@@ -157,7 +157,7 @@ export const customShortcuts = persistedAtom(
  */
 export const homePage = persistedAtom("home-page", z.enum(HOME_PAGES), HOME_PAGES[0]);
 
-/** The screens' order in the rail, the phone's bar and the digit shortcuts; empty for the default. */
+/** The screens' order in the rail and the digit shortcuts; empty for the default. */
 export const screenOrder = persistedAtom("screen-order", z.array(z.string()), []);
 
 /** The experimental screens turned on (Settings, Labs); all are off at first. */

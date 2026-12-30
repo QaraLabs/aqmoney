@@ -9,7 +9,7 @@ export type DayListItem =
   | { readonly kind: "day"; readonly key: string; readonly group: DayGroup }
   | { readonly kind: "row"; readonly key: string; readonly transaction: Transaction };
 
-/** A day's heading (DayHeader) is 44px at every width. */
+/** About a day's heading (DayHeader); each is measured once it renders. */
 const DAY_HEIGHT = 44;
 
 // A virtualised list of transactions by day, as Overview, the Transactions list and its table
@@ -26,6 +26,7 @@ export function useDayList({
   preferred,
   initialOffset,
   overscan,
+  before = 0,
   onMove,
 }: {
   groups: ReadonlyArray<DayGroup>;
@@ -38,6 +39,8 @@ export function useDayList({
   /** Where the scroller starts, as the router restores it. */
   initialOffset?: number;
   overscan: number;
+  /** The height of what scrolls over the list in the same scroller. */
+  before?: number;
   /** After a move, with the row moved to. */
   onMove?: (id: string) => void;
 }) {
@@ -68,6 +71,7 @@ export function useDayList({
     estimateSize: (index) => (items[index]?.kind === "day" ? DAY_HEIGHT : rowHeight),
     getItemKey: (index) => items[index]?.key ?? index,
     overscan,
+    scrollMargin: before,
   });
 
   const move = (step: 1 | -1) => {

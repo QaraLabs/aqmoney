@@ -21,12 +21,6 @@ const buttonVariants = cva(
           "text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground",
         // a muted name that acts, with no fill of its own: a group's name in the accounts panel
         label: "text-muted-foreground hover:text-foreground",
-        // The primary action floating over a screen (the phone's New transaction): a floating
-        // layer, so it is the one button that takes the shadow.
-        floating: "bg-primary text-primary-foreground shadow-2xl hover:bg-primary/90",
-        // a lesser action floating over it (the phone's Scan receipt)
-        "floating-quiet":
-          "bg-popover text-popover-foreground shadow-2xl ring-1 ring-foreground/5 hover:bg-selected",
         // a row of a phone's full-width form: no fill of its own, the form draws the lines between
         row: "justify-start rounded-none font-normal hover:bg-accent aria-expanded:bg-accent",
         // a key of the amount keypad, edge to edge with the next: a digit, or its arithmetic
@@ -49,8 +43,12 @@ const buttonVariants = cva(
         // a key of the amount keypad: shorter on a short screen, so the form above it keeps its room
         key: "h-[clamp(2.25rem,6.4dvh,3.5rem)] w-full text-2xl tabular-nums [&_svg:not([class*='size-'])]:size-6",
         row: "h-row w-full min-w-0 gap-4 px-4 type-title [&_svg:not([class*='size-'])]:size-5",
-        // an item of a phone's bottom bar: the icon over its name
-        bar: "h-14 min-w-0 flex-col gap-0.5 rounded-2xl px-0.5 text-[0.6875rem] tracking-tight [&_svg:not([class*='size-'])]:size-6",
+        // an item of a phone's bottom bar: the icon over its name, in full ink on its screens
+        bar: "h-16 min-w-0 flex-col gap-1 rounded-2xl px-0.5 text-[0.6875rem] tracking-tight aria-[current]:text-foreground [&_svg:not([class*='size-'])]:size-6",
+        // the round New transaction in the middle of it
+        "bar-action": "size-14 rounded-full [&_svg:not([class*='size-'])]:size-7",
+        // an icon in the header of a phone's screen
+        "icon-header": "size-11 [&_svg:not([class*='size-'])]:size-6",
         // a screen's period as its title: the title's own text, its hover fill hanging outside it
         title: "h-control -ml-2.25 gap-2 rounded-lg px-2 type-page",
         "icon-lg": "size-12 [&_svg:not([class*='size-'])]:size-6",

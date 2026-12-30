@@ -3,6 +3,7 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
 import { LedgerError } from "#/components/ledger-error.tsx";
+import { PageBack } from "#/components/page-back.tsx";
 import {
   Page,
   PageHeader,
@@ -19,10 +20,12 @@ import {
   FilterBarLoading,
   SCHEDULE_FILTERS,
   useFilters,
+  useFiltersToggle,
 } from "#/features/filters/index.ts";
 import { useLedger } from "#/hooks/use-ledger.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useToday } from "#/hooks/use-today.ts";
 import { matchesFilters } from "#/lib/transaction-filters.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
@@ -45,13 +48,14 @@ export function SchedulePage() {
   return (
     <Page scroll={false}>
       <PageHeader>
+        <PageBack render={<Link to="/overview" />} />
         <PageHeaderTitle>{m.nav_schedule()}</PageHeaderTitle>
       </PageHeader>
       {state.status === "error" ? (
         <LedgerError code={state.error.code} />
       ) : (
         <>
-          <PageToolbar>
+          <PageToolbar className="max-sm:hidden">
             <FilterBarLoading fields={SCHEDULE_FILTERS} />
           </PageToolbar>
           <Loading />
@@ -66,7 +70,9 @@ function Planned({ ledger }: { ledger: Ledger }) {
   const navigate = route.useNavigate();
   const { day } = search;
   const filters = useFilters(SCHEDULE_FILTERS);
+  const filterBar = useFiltersToggle(filters.count);
   const wide = useMediaQuery("(min-width: 1280px)");
+  const phone = usePhone();
 
   const markers = useReminderMarkers().data;
   const today = useToday();
@@ -92,7 +98,10 @@ function Planned({ ledger }: { ledger: Ledger }) {
     // the agenda scrolls inside its card, so the header and the calendar stay in place
     <Page scroll={false}>
       <PageHeader>
-        <PageHeaderTitle>{m.nav_schedule()}</PageHeaderTitle>
+        <PageBack render={<Link to="/overview" />} />
+        <PageHeaderTitle>
+          <span className="truncate">{m.nav_schedule()}</span>
+        </PageHeaderTitle>
         <PageHeaderControls>
           {agenda && (!wide || search.plan || search.occurrence || search.record) && (
             <ScheduleCalendarButton
@@ -118,17 +127,20 @@ function Planned({ ledger }: { ledger: Ledger }) {
               />
             }
             nativeButton={false}
+            size={phone ? "icon" : "default"}
             aria-label={m.plan_new_title()}
           >
-            <IoAdd data-icon="inline-start" />
-            <span className="max-sm:hidden">{m.plan_new_title()}</span>
-            <span className="sm:hidden">{m.plan_new_short()}</span>
+            <IoAdd data-icon={phone ? undefined : "inline-start"} />
+            {!phone && m.plan_new_title()}
           </Button>
         </PageHeaderActions>
+        {filterBar.toggle}
       </PageHeader>
-      <PageToolbar>
-        <FilterBar filters={filters} ledger={ledger} />
-      </PageToolbar>
+      {filterBar.shown && (
+        <PageToolbar>
+          <FilterBar filters={filters} ledger={ledger} />
+        </PageToolbar>
+      )}
       {agenda ? (
         <Schedule agenda={agenda} ledger={ledger} filters={filters} onDayChange={pickDay} />
       ) : (

@@ -10,16 +10,14 @@ import { IconChip } from "#/components/icon-chip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
-import { Progress } from "#/components/ui/progress.tsx";
-import { toast } from "#/components/ui/toast.tsx";
 import { useAnalyticsData } from "#/hooks/use-analytics-data.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useCurrentMonth, useToday } from "#/hooks/use-today.ts";
 import { monthBreakdown } from "#/lib/breakdown.ts";
 import type { BreakdownKind } from "#/lib/breakdown.ts";
 import { categoryColor } from "#/lib/category.ts";
 import { currencyFormat, includeCreditPayments } from "#/lib/device-preferences.ts";
-import { formatPercent } from "#/lib/format-percent.ts";
 import { localeAtom } from "#/lib/locale.ts";
 import { formatMoney, negate, sumMoney } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
@@ -28,13 +26,12 @@ import type { Month } from "#/lib/month.ts";
 import { monthToSearch } from "#/lib/period.ts";
 import { eachDay, shiftDate } from "#/lib/rates.ts";
 import type { TransactionFilters } from "#/lib/transaction-filters.ts";
-import { useBudgets, useSaveBudget } from "#/shared/api/zenmoney/budgets.ts";
+import { useBudgets } from "#/shared/api/zenmoney/budgets.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "#/shared/api/zenmoney/reminders.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 import {
-  budgetRow,
   budgetView,
   coverOverspending,
   groupShape,
@@ -42,6 +39,9 @@ import {
   usedShare,
 } from "../-lib/budget.ts";
 import type { BudgetGroup, BudgetLine } from "../-lib/budget.ts";
+import { BudgetFace, BudgetFold } from "./budget-fold.tsx";
+import { CoverButton } from "./cover-button.tsx";
+import { LimitBar } from "./limit-bar.tsx";
 import { PlanField } from "./plan-field.tsx";
 
 // One side of the month's budget (DESIGN.md, Budget) as a table of one-line rows: the category, its
@@ -53,7 +53,7 @@ import { PlanField } from "./plan-field.tsx";
 const SLOT = "\u0000";
 
 /** What every row needs besides its own line. */
-interface Context {
+export interface Context {
   ledger: Ledger;
   month: Month;
   kind: BreakdownKind;
@@ -64,6 +64,8 @@ interface Context {
   showArchived: boolean;
   /** Some limit is overspent, so the wide table ends with a column of Cover buttons. */
   covering: boolean;
+  /** A phone's rows: a line each with its bar, which opens to the limits (`BudgetFold`). */
+  phone: boolean;
 }
 
 export function BudgetCard({
@@ -121,6 +123,7 @@ export function BudgetCard({
         : undefined,
     [transactions, budgets, markers, month, kind, ledger, ctx, filtered, withRepayments],
   );
+  const phone = usePhone();
   const [showArchived, setShowArchived] = useState(false);
   // closed until asked for, unless it is all there is
   const [showUnlimited, setShowUnlimited] = useState<boolean>();
@@ -157,7 +160,7 @@ export function BudgetCard({
   const unlimitedOpen = showUnlimited ?? flat;
   const archived = groups.some((g) => g.tag.archive || g.lines.some((line) => line.tag.archive));
   const covering = raised.length > 0;
-  const context: Context = { ledger, month, kind, filtered, pace, showArchived, covering };
+  const context: Context = { ledger, month, kind, filtered, pace, showArchived, covering, phone };
   // the sentence around what is left, which alone takes a colour
   const total = { left: SLOT, plan: formatMoney(view.plan, currency, locale, { format }) };
   const [before, after] = (
@@ -207,7 +210,12 @@ export function BudgetCard({
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-2 @3xl/page:gap-0">
-        <div className={cn(columnsOf(covering), "grid pb-1 type-label text-muted-foreground")}>
+        <div
+          className={cn(
+            columnsOf(covering),
+            "grid pb-1 type-label text-muted-foreground max-sm:hidden",
+          )}
+        >
           <span
             aria-hidden
             className="col-start-2 row-start-2 text-right @3xl/page:col-start-3 @3xl/page:row-start-1"
@@ -244,6 +252,17 @@ export function BudgetCard({
             </CoverButton>
           )}
         </div>
+        {phone && covering && (
+          <CoverButton
+            raised={raised}
+            month={month}
+            user={ledger.user.id}
+            size="sm"
+            className="-my-1 -mr-3 self-end"
+          >
+            {m.budget_cover()}
+          </CoverButton>
+        )}
         {view.repayments && (
           <BudgetRow
             line={{ ...view.repayments, tag: null }}
@@ -264,7 +283,7 @@ export function BudgetCard({
           rest
         ) : (
           <>
-            <div className={rowLayout(covering)}>
+            <div className={phone ? "flex items-center justify-between py-1" : rowLayout(covering)}>
               <Button
                 variant="quiet"
                 size="sm"
@@ -337,6 +356,9 @@ function BudgetGroupRows({ group, ...context }: Context & { group: BudgetGroup }
   if (!showGroup && lines.length === 0) {
     return null;
   }
+  if (context.phone) {
+    return <BudgetFold group={group} shape={shape} lines={lines} {...context} />;
+  }
   return (
     <>
       {showGroup && (
@@ -388,6 +410,7 @@ function BudgetRow({
   filtered,
   pace,
   covering,
+  phone,
 }: Context & {
   line: BudgetLine | (Pick<BudgetLine, "plan" | "actual"> & { inPlan?: Money; tag: null });
   name: string;
@@ -408,6 +431,21 @@ function BudgetRow({
   const left = leftOfPlan(kind, { plan, inPlan });
   const over = share !== null && left.over && kind === "expense";
   const coverable = over && typed && tag !== null;
+  if (phone) {
+    return (
+      <div className="py-2">
+        <BudgetFace
+          line={{ plan, actual, inPlan }}
+          name={name}
+          icon={icon}
+          kind={kind}
+          share={share}
+          pace={pace}
+          ledger={ledger}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={rowLayout(covering)}>
@@ -534,89 +572,6 @@ function BudgetRow({
           )}
         </>
       )}
-    </div>
-  );
-}
-
-const saveFailed = () =>
-  toast.add({
-    title: m.editor_save_failed(),
-    description: m.editor_undone(),
-    type: "error",
-  });
-
-// Raises overspent limits to what was spent, in one save: every one of them above the rows, or a
-// category's own on its row. It replaces limits typed by hand, so it can be undone.
-function CoverButton({
-  raised,
-  month,
-  user,
-  ...props
-}: {
-  raised: ReturnType<typeof coverOverspending>;
-  month: Month;
-  user: number;
-} & Pick<React.ComponentProps<typeof Button>, "size" | "className" | "aria-label" | "children">) {
-  const save = useSaveBudget();
-  const rowOf = (line: BudgetLine, amount: Money | null) =>
-    budgetRow(
-      { month, tag: line.tag.id, kind: "expense", amount: amount?.units ?? null },
-      line.row,
-      user,
-    );
-  const cover = () =>
-    void save.mutateAsync(raised.map(({ line, amount }) => rowOf(line, amount))).then(() => {
-      const shown = toast.add({
-        title: m.budget_covered(),
-        type: "success",
-        timeout: 10_000,
-        actionProps: {
-          children: m.undo(),
-          onClick: () => {
-            toast.close(shown);
-            save
-              .mutateAsync(raised.map(({ line }) => line.row ?? rowOf(line, null)))
-              .catch(saveFailed);
-          },
-        },
-      });
-    }, saveFailed);
-  return <Button variant="quiet" disabled={save.isPending} onClick={cover} {...props} />;
-}
-
-// The whole bar is the limit; past it, the whole bar is what was spent, the part over it in red.
-function LimitBar({
-  share,
-  over,
-  pace,
-  name,
-}: {
-  share: number;
-  over: boolean;
-  pace: number | undefined;
-  name: string;
-}) {
-  const locale = useSelector(localeAtom);
-  if (!over) {
-    return (
-      <Progress
-        value={Math.min(share, 1) * 100}
-        marker={share < 1 ? pace : undefined}
-        markerLabel={m.plan_pace_today()}
-        aria-label={m.plan_budget_progress({ name })}
-      />
-    );
-  }
-  return (
-    <div
-      role="progressbar"
-      aria-label={m.plan_budget_progress({ name })}
-      aria-valuenow={100}
-      aria-valuetext={formatPercent(share, locale)}
-      className="flex h-1.5 gap-0.5 overflow-hidden rounded-full"
-    >
-      <span className="bg-primary" style={{ width: `${100 / share}%` }} />
-      <span className="flex-1 bg-negative" />
     </div>
   );
 }

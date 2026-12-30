@@ -21,7 +21,8 @@ function Sparkline({
 }: {
   values: ReadonlyArray<Money>;
   color: string;
-  width?: number;
+  /** `full`: as wide as its place, for a trend under a figure rather than in a row. */
+  width?: number | "full";
   height?: number;
   className?: string;
 }) {
@@ -46,7 +47,13 @@ function Sparkline({
   );
   return (
     <div aria-hidden className={className}>
-      <Chart definition={definition} width={width} height={height} ariaLabel="" tabIndex={-1} />
+      <Chart
+        definition={definition}
+        {...(width !== "full" && { width })}
+        height={height}
+        ariaLabel=""
+        tabIndex={-1}
+      />
     </div>
   );
 }

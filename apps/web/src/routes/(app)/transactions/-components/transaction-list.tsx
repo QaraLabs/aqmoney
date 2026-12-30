@@ -1,6 +1,6 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link, useElementScrollRestoration } from "@tanstack/react-router";
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { ChipCheckbox } from "#/components/ui/checkbox.tsx";
 import {
@@ -34,6 +34,7 @@ export function TransactionList({
   ledger,
   selection,
   onToggle,
+  head,
 }: {
   groups: ReadonlyArray<DayGroup>;
   ledger: Ledger;
@@ -41,6 +42,8 @@ export function TransactionList({
   selection: ReadonlySet<string>;
   /** `range`: from the last ticked row to this one, as Shift does. */
   onToggle: (id: string, range: boolean) => void;
+  /** Stands over the first day and scrolls with the list. */
+  head?: React.ReactNode;
 }) {
   const { open } = route.useSearch();
   const navigate = route.useNavigate();
@@ -69,6 +72,15 @@ export function TransactionList({
 
   // Back and Forward bring the list back to the row it showed: the router keeps each history entry's
   // scroll (router.tsx), and since the rows can arrive after it restores, the list starts there itself.
+  const [headHeight, setHeadHeight] = useState(0);
+  const measureHead = useCallback((element: HTMLDivElement) => {
+    const observer = new ResizeObserver(() => setHeadHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      setHeadHeight(0);
+    };
+  }, []);
   const restored = useElementScrollRestoration({ id: "transaction-list" });
   const { items, current, setCursor, move, virtualizer } = useDayList({
     groups,
@@ -77,6 +89,7 @@ export function TransactionList({
     preferred: open,
     initialOffset: restored?.scrollY,
     overscan: 10,
+    before: headHeight,
     // while a transaction is open, moving opens the next one
     onMove: (next) => {
       if (open && open !== "new") {
@@ -105,12 +118,19 @@ export function TransactionList({
     <div
       ref={scrollRef}
       data-scroll-restoration-id="transaction-list"
-      // on a phone the last row scrolls clear of the floating New transaction (app-shell.tsx)
-      className="page-bleed min-h-0 flex-1 overflow-y-auto pb-16 max-sm:pb-(--fab-clearance)"
-      role="list"
-      aria-label={m.nav_transactions()}
+      className="page-bleed min-h-0 flex-1 overflow-y-auto pb-16 max-sm:pb-4"
     >
-      <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+      {head && (
+        <div ref={measureHead} className="px-3">
+          {head}
+        </div>
+      )}
+      <div
+        role="list"
+        aria-label={m.nav_transactions()}
+        className="relative w-full"
+        style={{ height: virtualizer.getTotalSize() }}
+      >
         {virtualizer.getVirtualItems().map((virtual) => {
           const item = items[virtual.index];
           if (!item) {
@@ -122,7 +142,7 @@ export function TransactionList({
               data-index={virtual.index}
               ref={virtualizer.measureElement}
               className="absolute top-0 left-0 w-full"
-              style={{ transform: `translateY(${virtual.start}px)` }}
+              style={{ transform: `translateY(${virtual.start - headHeight}px)` }}
               role="listitem"
             >
               {item.kind === "day" ? (

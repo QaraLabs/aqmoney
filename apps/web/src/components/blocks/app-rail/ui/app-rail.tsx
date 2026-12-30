@@ -1,11 +1,4 @@
-import {
-  IoAdd,
-  IoEllipsisHorizontal,
-  IoSearch,
-  IoSettings,
-  IoSparkles,
-  IoWallet,
-} from "react-icons/io5";
+import { IoAdd, IoSearch, IoSettings, IoWallet } from "react-icons/io5";
 import type { IconType } from "react-icons";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -19,12 +12,11 @@ import { Logo } from "#/components/logo.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Separator } from "#/components/ui/separator.tsx";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "#/components/ui/sheet.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { SyncButton } from "#/features/sync-status/index.ts";
-import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
-import { useScreens, wrappedLink } from "#/hooks/use-screens.ts";
+import { useScreens } from "#/hooks/use-screens.ts";
 import { homePage, qaraAqsha } from "#/lib/device-preferences.ts";
 import { appName } from "#/lib/document-title.ts";
 import { useOverlay } from "#/lib/navigation.ts";
@@ -32,6 +24,7 @@ import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import type { Shortcut } from "#/lib/shortcuts.ts";
 import { m } from "#/shared/i18n/messages.js";
 
+import { PhoneBar } from "./phone-bar.tsx";
 import { SidebarResizer } from "./sidebar-resizer.tsx";
 
 // The sidebar on a wide screen, an icon rail on a tablet, a bar on a phone. The sidebar folds to its
@@ -39,11 +32,11 @@ import { SidebarResizer } from "./sidebar-resizer.tsx";
 // under the pointer still is. The accounts share the column in either state, where the page has
 // them (Settings, Layout); narrower, the rail opens them in a sheet.
 export function AppRail(props: RailProps) {
-  const phone = !useMediaQuery("(min-width: 640px)");
+  const phone = usePhone();
   const layout = useSidebarParts(!props.wide);
   const [, setArranging] = useOverlay("arrange-menu");
   if (phone) {
-    return <PhoneBar {...props} />;
+    return <PhoneBar onNewTransaction={props.onNewTransaction} />;
   }
   return (
     <LayoutMenu
@@ -69,7 +62,7 @@ interface RailProps {
   onNewTransaction: () => void;
 }
 
-/** The screens with Accounts after the first, as the rail and the bar list them. */
+/** The screens with Accounts after the first, as the icon rail lists them. */
 function withAccounts<T>(screens: ReadonlyArray<T>): Array<T | "accounts"> {
   return [...screens.slice(0, 1), "accounts", ...screens.slice(1)];
 }
@@ -306,160 +299,6 @@ function IconRail({ panelOpen, onTogglePanel, onNewTransaction }: RailProps) {
         </Button>
       </RailItem>
     </nav>
-  );
-}
-
-function PhoneBar({ panelOpen, onTogglePanel }: RailProps) {
-  const { screens, settingsActive } = useRail();
-  return (
-    <nav
-      aria-label={m.rail_label()}
-      className="order-last flex h-[calc(4rem+env(safe-area-inset-bottom))] shrink-0 items-center justify-around gap-0.5 px-1 pb-[env(safe-area-inset-bottom)]"
-    >
-      {withAccounts(screens.filter((screen) => screen.onPhoneBar)).map((screen) =>
-        screen === "accounts" ? (
-          <BarItem
-            key={screen}
-            icon={IoWallet}
-            label={m.accounts_title()}
-            aria-haspopup="dialog"
-            aria-expanded={panelOpen}
-            onClick={onTogglePanel}
-          />
-        ) : (
-          <BarItem
-            key={screen.id}
-            icon={screen.icon}
-            label={screen.label}
-            active={screen.active}
-            aria-current={screen.active ? "page" : undefined}
-            render={<Link {...screen.link} />}
-            role="link"
-            nativeButton={false}
-          />
-        ),
-      )}
-      <MoreSheet
-        screens={screens.filter((screen) => !screen.onPhoneBar)}
-        settingsActive={settingsActive}
-      />
-    </nav>
-  );
-}
-
-function BarItem({
-  icon: Icon,
-  label,
-  active = false,
-  ...props
-}: Omit<React.ComponentProps<typeof Button>, "children" | "className" | "size" | "variant"> & {
-  icon: IconType;
-  label: string;
-  active?: boolean;
-}) {
-  return (
-    <Button
-      variant="quiet"
-      size="bar"
-      className="flex-1 data-active:bg-surface-raised data-active:text-foreground"
-      data-active={active || undefined}
-      {...props}
-    >
-      <Icon />
-      <span className="max-w-full truncate">{label}</span>
-    </Button>
-  );
-}
-
-// More, on a phone only: the bar's fifth item, a sheet from the bottom with what does not fit on
-// the bar. Picking a page closes it.
-function MoreSheet({
-  screens,
-  settingsActive,
-}: {
-  screens: ReturnType<typeof useScreens>;
-  settingsActive: boolean;
-}) {
-  const matchRoute = useMatchRoute();
-  const active = settingsActive || screens.some(({ link }) => matchRoute({ to: link.to }));
-  // Back closes it (lib/navigation.ts, overlays).
-  const [open, setOpen] = useOverlay("more");
-  const keep = useScreenSearch();
-  const { accounts } = keep.accounts;
-  const close = () => setOpen(false);
-  const wrapped = wrappedLink();
-  return (
-    <>
-      <BarItem
-        icon={IoEllipsisHorizontal}
-        label={m.nav_more()}
-        active={active}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-      />
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          side="bottom"
-          className="rounded-t-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-        >
-          <SheetHeader className="pb-2">
-            <SheetTitle>{m.nav_more()}</SheetTitle>
-          </SheetHeader>
-          <div className="flex flex-col gap-1 px-2">
-            {screens.map(({ id, label, icon: Icon, link }) => (
-              <MoreItem
-                key={id}
-                active={Boolean(matchRoute({ to: link.to }))}
-                render={<Link {...link} onClick={close} />}
-              >
-                <Icon data-icon="inline-start" />
-                {label}
-              </MoreItem>
-            ))}
-            {wrapped && (
-              <MoreItem render={<Link to="/wrapped" search={wrapped.search} onClick={close} />}>
-                <IoSparkles data-icon="inline-start" />
-                {wrapped.label}
-              </MoreItem>
-            )}
-            <MoreItem
-              active={settingsActive}
-              render={<Link to="/settings" search={{ accounts }} onClick={close} />}
-            >
-              <IoSettings data-icon="inline-start" />
-              {m.nav_settings()}
-            </MoreItem>
-          </div>
-        </SheetContent>
-      </Sheet>
-    </>
-  );
-}
-
-// One row of the More sheet: a full-width 48px button, a link when it goes to a page, on the
-// `selected` fill when that page is open.
-function MoreItem({
-  active = false,
-  render,
-  ...props
-}: Omit<React.ComponentProps<typeof Button>, "render"> & {
-  active?: boolean;
-  /** The link for a row that goes to a page. */
-  render?: React.ReactElement;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="lg"
-      className="w-full justify-start data-active:bg-surface-raised"
-      data-active={active || undefined}
-      aria-current={active ? "page" : undefined}
-      render={render}
-      role={render ? "link" : undefined}
-      nativeButton={render === undefined}
-      {...props}
-    />
   );
 }
 

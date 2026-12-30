@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
+import { usePhone } from "#/hooks/use-phone.ts";
 import { compareSearch } from "#/lib/compare.ts";
 import { documentTitle } from "#/lib/document-title.ts";
 import { formatDate, formatMonth } from "#/lib/format-date.ts";
@@ -10,6 +11,7 @@ import { reportFiltersSchema } from "#/lib/transaction-filters.ts";
 import { m } from "#/shared/i18n/messages.js";
 import { getLocale } from "#/shared/i18n/runtime.js";
 
+import { AccountsScreen } from "./-components/accounts-screen.tsx";
 import { OverviewPage } from "./-components/overview-page.tsx";
 
 // The month on show, the filters, what it is compared with and a day picked on its chart are in the
@@ -44,5 +46,10 @@ export const Route = createFileRoute("/(app)/overview/")({
       },
     ],
   }),
-  component: OverviewPage,
+  component: Overview,
 });
+
+// a phone's first screen is the accounts
+function Overview() {
+  return usePhone() ? <AccountsScreen /> : <OverviewPage />;
+}

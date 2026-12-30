@@ -10,7 +10,7 @@ import { m } from "#/shared/i18n/messages.js";
 export function LedgerError({ code }: { code: Parameters<typeof syncErrorMessage>[0] }) {
   const syncNow = useSyncNow();
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className="max-sm:my-4">
       <IoWarning />
       <AlertTitle>{m.region_error_title()}</AlertTitle>
       <AlertDescription>{syncErrorMessage(code)}</AlertDescription>

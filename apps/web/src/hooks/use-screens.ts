@@ -12,13 +12,13 @@ import { useSelector } from "@tanstack/react-store";
 
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
 import { labs, screenOrder } from "#/lib/device-preferences.ts";
-import { phoneBar, shownScreens } from "#/lib/layout.ts";
+import { shownScreens } from "#/lib/layout.ts";
 import { screenShortcuts } from "#/lib/shortcuts.ts";
 import { wrappedSeasonYear } from "#/lib/wrapped-season.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 /**
- * The screens in the reader's order, which the rail, the phone's bar, the command menu and the
+ * The screens in the reader's order, which the rail, the command menu and the
  * digit shortcuts all follow. Each link keeps what the screens share (`useScreenSearch`).
  */
 export function useScreens() {
@@ -62,11 +62,9 @@ export function useScreens() {
       link: linkOptions({ to: "/projections", search: keep.accounts }),
     },
   };
-  const bar = phoneBar(order, on);
   return shownScreens(order, on).map((id, index) => ({
     id,
     shortcut: screenShortcuts[index],
-    onPhoneBar: bar.includes(id),
     ...screens[id],
   }));
 }

@@ -16,6 +16,13 @@ export function formatMonth(month: Month, locale: string): string {
   return formatMonthOfDate(monthStart(month), locale);
 }
 
+/** "Dec 2026": a month beside a screen's name on a phone. */
+export function formatShortMonth(month: Month, locale: string): string {
+  const name = dateFormat(locale, { month: "short" }).format(monthStart(month));
+  // the abbreviation's dot says nothing here
+  return `${capitalize(name.replace(".", ""), locale)} ${month.slice(0, 4)}`;
+}
+
 /** `formatMonth` for the month a date falls in. */
 export function formatMonthOfDate(date: Date, locale: string): string {
   return capitalize(monthText(date, locale), locale);

@@ -8,7 +8,6 @@ import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "#/components/ui/empty.tsx";
 import { DayHeader, GroupHeader, TransactionRow } from "#/features/transaction-row/index.ts";
-import { useMediaQuery } from "#/hooks/use-media-query.ts";
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { useToday } from "#/hooks/use-today.ts";
 import type { DayGroup } from "#/lib/day-groups.ts";
@@ -24,9 +23,8 @@ import { agendaOf, dayNote } from "../../schedule/-lib/agenda.ts";
 // are: the missed ones first under a heading of their own, as they wait for an answer, then the days
 // to come. A row opens its day in the schedule, where it is saved, skipped or changed.
 
-/** About how many show, scrolling or on a phone; a day is never cut, as its heading totals all of it. */
+/** About how many show, scrolling; a day is never cut, as its heading totals all of it. */
 const SHOWN = 30;
-const PHONE_SHOWN = 7;
 /** Of those, how many may be missed ones, so they never push out what is next. */
 const MISSED = 3;
 
@@ -73,8 +71,7 @@ export function ComingUp({
     [markers, today, ledger, matches],
   );
   const missed = agenda?.missed.slice(0, MISSED) ?? [];
-  const limit = useMediaQuery("(max-width: 639px)") ? PHONE_SHOWN : SHOWN;
-  const days = agenda && daysUpTo(agenda.days, limit - missed.length);
+  const days = agenda && daysUpTo(agenda.days, SHOWN - missed.length);
   const row = (t: Transaction, planned: "missed" | "upcoming") => (
     <li key={t.id}>
       <TransactionRow

@@ -8,7 +8,7 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { useNewTransaction } from "../lib/new-transaction.ts";
 
-/** New, at the end of a screen's title row. A phone has it floating over the screen instead. */
+/** New, at the end of a screen's title row. A phone has it in the middle of its bar instead. */
 export function NewTransactionButton() {
   const newTransaction = useNewTransaction();
   const caps = useShortcutCaps();

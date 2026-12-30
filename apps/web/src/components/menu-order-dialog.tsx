@@ -5,7 +5,7 @@ import { useOverlay } from "#/lib/navigation.ts";
 import { m } from "#/shared/i18n/messages.js";
 
 /**
- * The screens' order: the sidebar's, the phone bar's and the digit shortcuts'. The shell mounts it
+ * The screens' order: the sidebar's and the digit shortcuts'. The shell mounts it
  * once; the sidebar's menu and Settings open it through the `arrange-menu` overlay.
  */
 export function MenuOrderDialog() {

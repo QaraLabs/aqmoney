@@ -1,7 +1,7 @@
 import { cn } from "cn";
 
 import { Sheet, SheetContent } from "#/components/ui/sheet.tsx";
-import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 
 // The editor as a sheet: 520px from the right, wider than the pane, as it covers the screen
 // rather than sharing it and the category list beside its subcategories needs the room; or from
@@ -17,7 +17,7 @@ export function TransactionEditorSheet({
   fullScreen?: boolean;
   children: React.ReactNode;
 }) {
-  const phone = useMediaQuery("(max-width: 639px)");
+  const phone = usePhone();
   return (
     <Sheet open onOpenChange={(next) => !next && onClose()}>
       <SheetContent

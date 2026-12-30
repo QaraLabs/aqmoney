@@ -6,7 +6,7 @@ import { m } from "#/shared/i18n/messages.js";
 /** Breakdown's sections at their own heights, so loading moves nothing. */
 export function BreakdownSkeleton() {
   return (
-    <div className="flex flex-col gap-10 max-sm:gap-8" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10 max-sm:gap-0" aria-busy aria-label={m.status_loading()}>
       <Card>
         <CardContent className="flex flex-col gap-3">
           <Skeleton className="h-4 w-20" />

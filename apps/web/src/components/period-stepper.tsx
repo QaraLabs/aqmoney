@@ -39,9 +39,9 @@ function PeriodStepper({
   /** It stands as the screen's title. */
   title?: boolean;
 }) {
-  // On a phone a title with nowhere to step (all time) stands alone, for the room; elsewhere the
+  // On a phone a period with nowhere to step (all time) stands alone, for the room; elsewhere the
   // steps keep their place, disabled, so nothing after them moves.
-  const stuck = title && previous.disabled && next.disabled ? "max-sm:hidden" : undefined;
+  const stuck = previous.disabled && next.disabled ? "max-sm:hidden" : undefined;
   const back = (
     <StepButton step={previous} className={stuck}>
       <IoChevronBack />
