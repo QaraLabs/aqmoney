@@ -124,7 +124,7 @@ export function useSaveTransactionWithPayee() {
 
 /**
  * Soft delete: ZenMoney deletes transactions with `deleted: true` and keeps the row, so it can be listed and
- * restored (`useRestoreTransaction`).
+ * recorded again (`useRestoreTransaction`).
  */
 export function useDeleteTransaction() {
   const replica = useReplica();
@@ -138,7 +138,10 @@ export function useDeleteTransaction() {
 
 export const deletedTransaction = (t: Transaction): Transaction => ({ ...t, deleted: true });
 
-/** Undoes a soft delete: the same rows saved with `deleted: false`. ZenMoney refusing one undoes it here too. */
+/**
+ * Undoes a delete. Deletion is final on the server: it answers a deleted row saved with `deleted: false` with the row
+ * still deleted (probe 180). So each comes back as a new row with the same contents, and the deleted one stays deleted.
+ */
 export function useRestoreTransaction() {
   const replica = useReplica();
   return useMutation({
@@ -149,7 +152,11 @@ export function useRestoreTransaction() {
   });
 }
 
-export const restoredTransaction = (t: Transaction): Transaction => ({ ...t, deleted: false });
+export const restoredTransaction = (t: Transaction): Transaction => ({
+  ...t,
+  id: crypto.randomUUID(),
+  deleted: false,
+});
 
 // ---- builder ----
 

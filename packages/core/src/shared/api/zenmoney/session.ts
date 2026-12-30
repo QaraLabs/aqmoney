@@ -205,7 +205,7 @@ export class Session {
 
   /** Validates the sign-in with a first full sync, then stores it with the replica. */
   async connect(signIn: SignIn, link: ServerLink | null = null): Promise<void> {
-    const generation = await this.close();
+    const generation = this.close();
     // Tokens rotated before the sign-in is stored are kept here, then stored with it.
     let data: LocalData | null = null;
     let latest = signIn;
@@ -227,7 +227,7 @@ export class Session {
       await replica.sync();
     } catch (error) {
       replica.dispose();
-      await this.clearData();
+      this.clearData();
       if (error instanceof ZenMoneyError && (error.status === 401 || error.status === 403)) {
         throw new InvalidTokenError(error);
       }
@@ -273,7 +273,7 @@ export class Session {
 
   /** The synthetic dataset, in memory only; this tab remembers that the demo is on. */
   async startDemo(): Promise<void> {
-    const generation = await this.close();
+    const generation = this.close();
     const source = this.deps.demoSource();
     const replica = createReplica(source, this.publishing());
     await replica.sync();
@@ -292,7 +292,7 @@ export class Session {
     if (this.active?.data) {
       await this.active.sync?.revoke().catch(() => {});
     }
-    await this.close();
+    this.close();
     forgetProjection();
     if (!demo) {
       this.deps.settings?.reset();
@@ -661,7 +661,7 @@ export class Session {
   }
 
   /** Ends the open session, if any, and clears what it published. Returns the new generation. */
-  private async close(): Promise<number> {
+  private close(): number {
     const generation = ++this.generation;
     const active = this.active;
     if (active) {
@@ -675,15 +675,20 @@ export class Session {
       }
       active.stop();
       active.replica.dispose();
-      await this.clearData();
+      this.clearData();
     }
     return generation;
   }
 
-  private async clearData(): Promise<void> {
-    // reset first so mounted observers drop the data, then remove it from the cache
-    await this.queryClient.resetQueries({ queryKey: zenmoneyKeys.all });
-    this.queryClient.removeQueries({ queryKey: zenmoneyKeys.all });
+  private clearData(): void {
+    // Reset first so mounted observers drop the data, then remove it from the cache. Not `resetQueries`, which also
+    // refetches what is mounted: without a session that only fails, and its retries would hold up a sign-out, with the
+    // data still on the device.
+    const filter = { queryKey: zenmoneyKeys.all };
+    for (const query of this.queryClient.getQueryCache().findAll(filter)) {
+      query.reset();
+    }
+    this.queryClient.removeQueries(filter);
   }
 
   private setState(state: KnownState): void {
@@ -706,7 +711,7 @@ export class Session {
       return;
     }
     // reopen what is stored now: the new sign-in, or nothing after a sign-out
-    await this.close();
+    this.close();
     const state = await this.probe();
     if (state === "empty") {
       forgetProjection();

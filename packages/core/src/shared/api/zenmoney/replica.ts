@@ -1132,18 +1132,16 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   /**
    * A planned payment records one transaction. Another client (the MCP tools) may have recorded it since the screen
    * that offers "done" last drew, so a new row tied to a marker that already has a live one is refused, not doubled.
+   * One deleted offline is no longer live, though the server has yet to hear of it: undoing that delete records anew.
    */
   function assertPlanNotRecorded(rows: ReadonlyArray<Transaction>) {
+    const live = tables.transaction.visible(serviceIdsNow());
     for (const t of rows) {
       const marker = t.reminderMarker;
-      if (
-        t.deleted ||
-        marker === null ||
-        tables.transaction.rows.get(t.id)?.reminderMarker === marker
-      ) {
+      if (t.deleted || marker === null || live.get(t.id)?.reminderMarker === marker) {
         continue;
       }
-      for (const other of tables.transaction.rows.values()) {
+      for (const other of live.values()) {
         if (other.id !== t.id && !other.deleted && other.reminderMarker === marker) {
           throw new Error("The planned payment is already recorded by another transaction");
         }

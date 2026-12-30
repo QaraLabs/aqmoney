@@ -171,7 +171,7 @@ describe("buildTransaction", () => {
     }
   });
 
-  it("is accepted by the engine, soft-deleted with deleted: true and restored with deleted: false", async () => {
+  it("is accepted by the engine, soft-deleted with deleted: true and restored as a new row", async () => {
     const replica = createReplica(fixtureSource(d));
     await replica.sync();
     const t = buildTransaction(
@@ -182,8 +182,17 @@ describe("buildTransaction", () => {
     expect(replica.get("transaction").get(t.id)?.outcome).toBe(990);
     await replica.save({ transaction: [deletedTransaction(t)] });
     expect(replica.get("transaction").get(t.id)?.deleted).toBe(true);
-    await replica.save({ transaction: [restoredTransaction(t)] });
-    expect(replica.get("transaction").get(t.id)?.deleted).toBe(false);
+    // deletion is final: the server answers the same row still deleted
+    await replica.save({ transaction: [{ ...t, deleted: false }] });
+    expect(replica.get("transaction").get(t.id)?.deleted).toBe(true);
+    const restored = restoredTransaction(t);
+    await replica.save({ transaction: [restored] });
+    expect(replica.get("transaction").get(t.id)?.deleted).toBe(true);
+    expect(replica.get("transaction").get(restored.id)).toMatchObject({
+      deleted: false,
+      outcome: 990,
+      created: t.created,
+    });
   });
 });
 

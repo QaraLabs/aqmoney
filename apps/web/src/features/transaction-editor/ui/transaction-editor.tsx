@@ -280,8 +280,8 @@ export function TransactionEditor({
 }
 
 // A deleted transaction (opened from a list that shows deleted rows, or deleted on another device while
-// open) is not edited: the pane says it counts in no total and offers Restore, which brings the
-// editor back on it.
+// open) is not edited: the pane says it counts in no total and offers Restore, which records it again
+// as a new transaction and closes the pane, as this one stays deleted.
 function Deleted({ transaction, onClose }: { transaction: Transaction; onClose: () => void }) {
   const restore = useRestoreTransaction();
   useHotkey(shortcuts.close, onClose);
@@ -310,16 +310,16 @@ function Deleted({ transaction, onClose }: { transaction: Transaction; onClose: 
         </EmptyHeader>
         <EmptyContent>
           <Button
-            disabled={restore.isPending}
-            onClick={() =>
-              void restore.mutateAsync(transaction).catch(() =>
+            onClick={() => {
+              restore.mutateAsync(transaction).catch(() =>
                 toast.add({
                   title: m.tx_restore_failed(),
                   description: m.editor_undone(),
                   type: "error",
                 }),
-              )
-            }
+              );
+              onClose();
+            }}
           >
             <IoArrowUndo data-icon="inline-start" />
             {m.tx_restore()}
