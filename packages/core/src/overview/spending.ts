@@ -153,6 +153,7 @@ export function plannedByDay(
   );
   const budgetLeft = remainingBudget(
     budgets,
+    markers,
     [...transactions.filter((t) => t.date <= from), ...upcoming],
     range,
     ctx,
@@ -210,17 +211,22 @@ export function plannedByDay(
 /**
  * What typed expense budgets still hold: one covers the recorded and known upcoming expenses in its
  * category, and on a category with subcategories it covers theirs too, together with their own
- * budgets, as its row in Budget counts it.
+ * budgets, as its row in Budget counts it. An unlocked one is its amount and the month's planned
+ * operations in its category, done or not (`budgetView`).
  */
 function remainingBudget(
   budgets: ReadonlyArray<Budget>,
+  markers: ReadonlyArray<ReminderMarker>,
   operations: ReadonlyArray<Transaction | ReminderMarker>,
   range: { from: string; to: string },
   ctx: AnalyticsContext,
 ): Money {
   const base = ctx.rates.base;
   const zero = money(0, base);
-  const entered = budgets.filter((b) => b.outcomeLock && b.outcome > 0);
+  const entered = budgets.filter(
+    // ZenMoney's month total is a limit only once it is locked
+    (b) => b.outcome > 0 && (b.outcomeLock || b.tag !== GLOBAL_BUDGET_TAG),
+  );
   if (entered.length === 0) {
     return zero;
   }
@@ -231,21 +237,36 @@ function remainingBudget(
     const parent = tag === null ? null : (ctx.tagsById.get(tag)?.parent ?? null);
     return parent !== null && limited.has(parent) ? parent : tag;
   };
-  const byCategory = new Map<string | null, Money>();
-  for (const operation of operations) {
-    if (operation.date < range.from || operation.date >= range.to) {
-      continue;
+  /** The month's expenses by category, or by the one whose budget covers them. */
+  const expensesBy = (
+    list: ReadonlyArray<Transaction | ReminderMarker>,
+    key: (tag: string | null) => string | null,
+  ) => {
+    const sums = new Map<string | null, Money>();
+    for (const operation of list) {
+      if (operation.date < range.from || operation.date >= range.to) {
+        continue;
+      }
+      const flow = flowOf(operation, ctx.accountsById, ctx.tagsById);
+      if (flow?.side !== "expense") {
+        continue;
+      }
+      const category = key(categoryOf(operation, ctx.tagsById)?.id ?? null);
+      const amount = convertAt(flow.amount, operation.date, ctx.rates).money;
+      sums.set(category, sumMoney(base, [sums.get(category) ?? zero, amount]));
     }
-    const flow = flowOf(operation, ctx.accountsById, ctx.tagsById);
-    if (flow?.side !== "expense") {
-      continue;
-    }
-    const category = coveredBy(categoryOf(operation, ctx.tagsById)?.id ?? null);
-    const amount = convertAt(flow.amount, operation.date, ctx.rates).money;
-    byCategory.set(category, sumMoney(base, [byCategory.get(category) ?? zero, amount]));
-  }
+    return sums;
+  };
+  const byCategory = expensesBy(operations, coveredBy);
+  const planned = expensesBy(
+    markers.filter((marker) => marker.state !== "deleted"),
+    (tag) => tag,
+  );
 
-  const limit = (b: Budget) => money(b.outcome, base);
+  const limit = (b: Budget) =>
+    b.outcomeLock
+      ? money(b.outcome, base)
+      : sumMoney(base, [money(b.outcome, base), planned.get(b.tag) ?? zero]);
   const positiveDifference = (budget: Money, covered: Money) => {
     const difference = subtractMoney(budget, covered);
     return difference.units > 0 ? difference : zero;

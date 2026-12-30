@@ -155,22 +155,3 @@ export function Group({
     </View>
   );
 }
-
-/** A card that holds a drawing instead of rows. */
-export function ChartCard({ children }: { children: React.ReactNode }) {
-  const theme = useTheme();
-  return (
-    <View
-      style={{
-        marginHorizontal: GUTTER,
-        padding: 16,
-        gap: 14,
-        borderCurve: "continuous",
-        borderRadius: CARD_RADIUS,
-        backgroundColor: theme.surface,
-      }}
-    >
-      {children}
-    </View>
-  );
-}

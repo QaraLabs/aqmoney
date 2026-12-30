@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-store";
 import { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
 import { formatDay, formatShortDate } from "@aqmoney/core/lib/format-date.ts";
@@ -18,20 +18,19 @@ import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 
 import { Amount, whole } from "./amount.tsx";
-import { LineChart } from "./chart.tsx";
+import { CHART_HEIGHT, LineChart } from "./chart.tsx";
 import { GUTTER } from "./row.tsx";
 import { Segmented } from "./segmented.tsx";
-import { COLUMN, Figure } from "./summary.tsx";
+import { Figure, Figures } from "./summary.tsx";
 import { AppText } from "./text.tsx";
 
-export const PERIODS: Record<Range, { short: () => string; long: () => string }> = {
-  month: { short: m.range_1m, long: m.period_1m },
-  quarter: { short: m.range_3m, long: m.period_3m },
-  year: { short: m.range_1y, long: m.period_1y },
-  all: { short: m.range_all, long: m.period_all },
+const PERIODS: Record<Range, () => string> = {
+  month: m.range_1m,
+  quarter: m.range_3m,
+  year: m.range_1y,
+  all: m.range_all,
 };
 const ORDER = ["month", "quarter", "year", "all"] as const;
-const HEIGHT = 200;
 
 /** What a group held on a day; with none, everything owned less everything owed. */
 export const worthOf = (day: NetWorthDay, group: AccountGroup | null) =>
@@ -44,19 +43,25 @@ export const groupsIn = (days: ReadonlyArray<NetWorthDay>) =>
 /** What there is, how it changed and its line over a period of the reader's choice. */
 export function Worth({
   group = null,
+  range,
+  onRange,
   onOpen,
+  beside,
   children,
   ...props
 }: ScreenProps & {
   group?: AccountGroup | null;
+  range: Range;
+  onRange: (range: Range) => void;
   /** Opens what the figure is made of. */
   onOpen?: () => void;
-  children: (days: ReadonlyArray<NetWorthDay>, range: Range) => React.ReactNode;
+  /** The figure in the other column. */
+  beside?: React.ReactNode;
+  children: (days: ReadonlyArray<NetWorthDay>) => React.ReactNode;
 }) {
   const { ledger } = props;
   const theme = useTheme();
   const locale = useLocale();
-  const [range, setRange] = useState<Range>("year");
   const [at, setAt] = useState<number | null>(null);
   const days = useWorth(props, range);
   const concealed = useSelector(hiddenGroups.atom);
@@ -86,42 +91,41 @@ export function Worth({
   const tone = hidden || change.units === 0 ? "muted" : change.units < 0 ? "negative" : "income";
   return (
     <>
-      <Pressable
-        disabled={!onOpen}
-        accessibilityRole={onOpen && "button"}
-        onPress={onOpen}
-        style={({ pressed }) => ({
-          paddingTop: 12,
-          paddingHorizontal: COLUMN,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <Figure
-          label={onOpen && at === null ? m.nav_networth() : formatDay(shown.date, locale)}
-          leads={onOpen !== undefined}
-          value={worthOf(shown, group)}
-          ledger={ledger}
-          hidden={hidden}
-        />
-        <View style={{ flexDirection: "row", paddingTop: 2 }}>
-          <Amount
-            value={change}
-            currency={ledger.currencyOf(ledger.currency)}
-            size="sub"
-            tone={tone}
-            signed
+      <View style={{ paddingTop: 8 }}>
+        <Figures>
+          <Figure
+            label={onOpen && at === null ? m.nav_networth() : formatDay(shown.date, locale)}
+            value={worthOf(shown, group)}
+            ledger={ledger}
             hidden={hidden}
-            style={{ flexShrink: 1 }}
+            onOpen={at === null ? onOpen : undefined}
+            detail={
+              <View style={{ flexDirection: "row" }}>
+                <Amount
+                  value={change}
+                  currency={ledger.currencyOf(ledger.currency)}
+                  size="sub"
+                  tone={tone}
+                  signed
+                  hidden={hidden}
+                  style={{ flexShrink: 1 }}
+                />
+                {/* until a day is picked, the control under the chart says since when */}
+                {at !== null && (
+                  <AppText size="sub" tone="muted" fit style={{ flexShrink: 1 }}>
+                    {` · ${formatShortDate(opening.date, locale)}`}
+                  </AppText>
+                )}
+              </View>
+            }
           />
-          <AppText size="sub" tone="muted" fit style={{ flexShrink: 1 }}>
-            {` · ${at === null ? PERIODS[range].long() : formatShortDate(opening.date, locale)}`}
-          </AppText>
-        </View>
-      </Pressable>
-      <View style={{ height: HEIGHT, marginTop: 16, marginHorizontal: GUTTER - 8 }}>
+          {at === null && beside}
+        </Figures>
+      </View>
+      <View style={{ height: CHART_HEIGHT, marginTop: 14, marginHorizontal: GUTTER - 8 }}>
         {!hidden && (
           <LineChart
-            height={HEIGHT}
+            height={CHART_HEIGHT}
             domain={[0, last]}
             lines={[{ color: theme.text, points, filled: true }]}
             scale={scale}
@@ -139,15 +143,15 @@ export function Worth({
       </View>
       <Segmented
         label={m.period_picker_label()}
-        options={ORDER.map((value) => ({ value, label: PERIODS[value].short() }))}
+        options={ORDER.map((value) => ({ value, label: PERIODS[value]() }))}
         value={range}
         onChange={(next) => {
           setAt(null);
-          setRange(next);
+          onRange(next);
         }}
-        style={{ marginTop: 12, marginBottom: 24, marginHorizontal: GUTTER }}
+        style={{ marginTop: 12, marginBottom: 12, marginHorizontal: GUTTER }}
       />
-      {children(days, range)}
+      {children(days)}
     </>
   );
 }

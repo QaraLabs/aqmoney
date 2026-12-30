@@ -9,7 +9,7 @@ import {
   transactionLegs,
 } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
-import { monthRange, shiftUnit, unitRange, unitStart } from "#/lib/month.ts";
+import { monthOf, monthRange, shiftUnit, unitRange, unitStart } from "#/lib/month.ts";
 import type { Month, PeriodUnit } from "#/lib/month.ts";
 import { convertAt, convertLeg, noteOf, shiftDate } from "#/lib/rates.ts";
 import type { RateNote, RateTable, Valued } from "#/lib/rates.ts";
@@ -107,7 +107,7 @@ interface Item {
 }
 
 /** The key a payee groups under: the merchant's title, else the payee text, case and spacing ignored. */
-function payeeOf(t: Transaction, merchants: ReadonlyMap<string, Merchant>): string | null {
+export function payeeOf(t: Transaction, merchants: ReadonlyMap<string, Merchant>): string | null {
   const title = (t.merchant === null ? undefined : merchants.get(t.merchant)?.title) ?? t.payee;
   const trimmed = title?.trim().replaceAll(/\s+/g, " ");
   return trimmed ? trimmed : null;
@@ -493,6 +493,34 @@ export function monthBreakdown(
       })),
     rates: noteOf(current.map((i) => i.valued)),
   };
+}
+
+/**
+ * What every month with anything on one side came to, in one pass over the transactions: the same totals as
+ * `monthBreakdown` gives a month at a time, for a row of many months.
+ */
+export function monthTotals(
+  transactions: ReadonlyArray<Transaction>,
+  kind: BreakdownKind,
+  ctx: AnalyticsContext,
+  includeCreditPayments = false,
+): ReadonlyMap<Month, Money> {
+  const totals = new Map<Month, Money>();
+  for (const t of transactions) {
+    const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
+    const amount =
+      flow?.side === kind
+        ? convertAt(flow.amount, t.date, ctx.rates).money
+        : flow === null && includeCreditPayments && kind === "expense"
+          ? creditPayment(t, ctx)?.money
+          : undefined;
+    if (amount) {
+      const month = monthOf(t.date, ctx.monthStartDay);
+      const before = totals.get(month);
+      totals.set(month, before ? sumMoney(ctx.rates.base, [before, amount]) : amount);
+    }
+  }
+  return totals;
 }
 
 export interface StripMonth {

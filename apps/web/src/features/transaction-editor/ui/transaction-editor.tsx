@@ -536,27 +536,16 @@ function EditorForm({
   // Lent and Borrowed are offered when there is a debt account to write them to
   const kinds = debtAccountOf(ledger) ? [...EDITOR_KINDS, ...DEBT_KINDS] : EDITOR_KINDS;
 
-  // An amount typed for an account in one currency means something else on an account in another:
-  // the reader says it is right, or types the one that is, before it can be saved.
-  const [typedIn, setTypedIn] = useState<InstrumentId | null>(null);
   const spentIn = kind === "transfer" ? instrumentOf(values.from) : amountInstrument;
-  const unsure = typedIn !== null && typedIn !== spentIn && values.amount.trim() !== "";
-  const keep = useRef<HTMLButtonElement>(null);
-  const submit = () => (unsure ? keep.current?.focus() : void form.handleSubmit());
+  const submit = () => void form.handleSubmit();
   const changeAccount = (field: "account" | "from", next: string) => {
-    if (values.amount.trim() !== "") {
-      setTypedIn((current) => current ?? spentIn);
-    }
     // what the account was charged is in its currency: the rate suggests the new account's
     if (field === "account" && instrumentOf(next) !== instrumentOf(values.account)) {
       form.setFieldValue("charged", "");
     }
     form.setFieldValue(field, next);
   };
-  const changeAmount = (next: string) => {
-    setTypedIn(null);
-    form.setFieldValue("amount", next);
-  };
+  const changeAmount = (next: string) => form.setFieldValue("amount", next);
 
   useHotkey(shortcuts.save, submit);
   useHotkey(shortcuts.close, onClose, { enabled: !onSaved });
@@ -681,16 +670,6 @@ function EditorForm({
     return m.editor_rate({ quantity: text(quote.quantity), value: text(quote.value) });
   })();
 
-  const unsureProps = {
-    amount:
-      typed === null
-        ? values.amount
-        : formatMoney({ units: typed, instrument: spentIn }, ledger.currencyOf(spentIn), locale, {
-            format,
-          }),
-    currency: codeOf(spentIn),
-    onKeep: () => setTypedIn(null),
-  };
   // a row of the form: filled, in a stack; on a phone full width, with a line between
   const row = phone ? "row" : "filled";
 
@@ -703,13 +682,11 @@ function EditorForm({
             ledger={ledger}
             account={instrumentOf(values.account)}
             value={spentIn}
-            onValueChange={(instrument) => {
-              // the amount was typed knowing the currency it is now said to be in
-              setTypedIn(null);
+            onValueChange={(instrument) =>
               field.handleChange(
                 instrument === instrumentOf(values.account) ? "" : String(instrument),
-              );
-            }}
+              )
+            }
           />
         )}
       </form.Field>
@@ -764,7 +741,7 @@ function EditorForm({
                     variant="ghost"
                     size="icon-lg"
                     aria-label={m.split_action()}
-                    disabled={!splitCandidate || unsure}
+                    disabled={!splitCandidate}
                     className="absolute inset-y-0 -left-3 my-auto"
                     onClick={() => setDialog("split")}
                   >
@@ -816,12 +793,6 @@ function EditorForm({
           </EditorAccount>
         )}
       </form.Field>
-
-      {unsure && (
-        <div className="max-sm:p-2">
-          <Unsure ref={keep} {...unsureProps} />
-        </div>
-      )}
 
       {/* paid in another currency: what the account itself was charged or credited */}
       {opCurrency !== null && (
@@ -886,7 +857,7 @@ function EditorForm({
                       type="button"
                       variant="quiet"
                       size="sm"
-                      disabled={!splitCandidate || unsure}
+                      disabled={!splitCandidate}
                       className="-mr-2"
                       onClick={() => setDialog("split")}
                     >
@@ -1129,12 +1100,6 @@ function EditorForm({
                     );
                   }}
                 </form.Field>
-              )}
-
-              {unsure && (
-                <div className="max-sm:p-2">
-                  <Unsure ref={keep} {...unsureProps} />
-                </div>
               )}
 
               {!phone && (
@@ -1446,7 +1411,7 @@ function EditorForm({
                 ledger={ledger}
                 instrument={amountInstrument}
                 selection={
-                  offersSplit && splitCandidate && !unsure
+                  offersSplit && splitCandidate
                     ? {
                         idPrefix: "editor-receipt-item",
                         selected: receiptSelected,
@@ -1463,7 +1428,7 @@ function EditorForm({
                 }
               />
               <div className="flex flex-wrap items-center gap-2">
-                {offersSplit && splitCandidate && !unsure && (
+                {offersSplit && splitCandidate && (
                   <>
                     <Button
                       type="button"
@@ -1655,34 +1620,6 @@ function EditorForm({
         }}
       />
     </form>
-  );
-}
-
-/**
- * An amount typed for an account in one currency, now on an account in another (DESIGN.md, Editor):
- * kept only once the reader says so. Typing another amount, or going back, answers it too.
- */
-function Unsure({
-  ref,
-  amount,
-  currency,
-  onKeep,
-}: {
-  ref: React.Ref<HTMLButtonElement>;
-  amount: string;
-  currency: string;
-  onKeep: () => void;
-}) {
-  return (
-    <div
-      role="alert"
-      className="flex items-center gap-3 rounded-2xl bg-caution/12 py-2 pr-2 pl-4 type-label text-foreground"
-    >
-      <span className="min-w-0 flex-1">{m.editor_amount_unsure({ currency, amount })}</span>
-      <Button ref={ref} type="button" variant="secondary" size="sm" onClick={onKeep}>
-        {m.editor_amount_keep()}
-      </Button>
-    </div>
   );
 }
 

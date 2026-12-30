@@ -10,7 +10,7 @@ import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
 import { formatDate, formatDay } from "@aqmoney/core/lib/format-date.ts";
 import { transactionKind } from "@aqmoney/core/lib/money.ts";
 import { repeatOf } from "@aqmoney/core/lib/schedule.ts";
-import { activeFilters } from "@aqmoney/core/lib/transaction-filters.ts";
+import { NO_FILTERS } from "@aqmoney/core/lib/transaction-filters.ts";
 import { matchesSearch } from "@aqmoney/core/lib/transaction-query.ts";
 import { dayNote, MISSED_SHOWN } from "@aqmoney/core/schedule/agenda.ts";
 import {
@@ -26,6 +26,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { Button, IconButton } from "#/components/button.tsx";
 import { Empty } from "#/components/gone.tsx";
 import { GroupHeading, GroupRow } from "#/components/group.tsx";
+import { PlanCalendar } from "#/components/plan-calendar.tsx";
 import { GUTTER, PressRow } from "#/components/row.tsx";
 import { StackScreen } from "#/components/screen.tsx";
 import { SearchField } from "#/components/search-field.tsx";
@@ -38,7 +39,6 @@ import { useAgenda } from "#/lib/data.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 import { useSkipOccurrence } from "#/lib/use-skip.ts";
-import { changeList, useList } from "#/lib/view.ts";
 
 /** What is planned: the missed ones on top, then the days to come. */
 export default function ScheduleScreen() {
@@ -66,22 +66,27 @@ function Agenda({ ledger }: { ledger: Ledger }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const today = useToday();
-  const { filters } = useList();
-  const agenda = useAgenda(ledger, filters);
+  // all of it, whatever the list on Home is narrowed to
+  const agenda = useAgenda(ledger, NO_FILTERS);
   const reminders = useReminders().data;
   const [all, setAll] = useState(false);
+  /** The day picked in the calendar; null for all of them. */
+  const [day, setDay] = useState<string | null>(null);
   const [linking, setLinking] = useState<ReminderMarker>();
   const repeating = useMemo(
     () => new Set(reminders?.filter((r) => repeatOf(r) !== "once").map((r) => r.id)),
     [reminders],
   );
   const missed = agenda?.missed ?? [];
-  const filtered = activeFilters(filters) > 0;
+  const onDay = missed.filter((t) => t.date === day);
   const sections = [
-    ...(missed.length > 0
+    ...(day !== null && onDay.length > 0 ? [{ key: "missed", day: null, data: onDay }] : []),
+    ...(day === null && missed.length > 0
       ? [{ key: "missed", day: null, data: all ? missed : missed.slice(0, MISSED_SHOWN) }]
       : []),
-    ...(agenda?.days ?? []).map((day) => ({ key: day.date, day, data: day.transactions })),
+    ...(agenda?.days ?? [])
+      .filter((each) => day === null || each.date === day)
+      .map((each) => ({ key: each.date, day: each, data: each.transactions })),
   ];
   return (
     <>
@@ -90,19 +95,11 @@ function Agenda({ ledger }: { ledger: Ledger }) {
         keyExtractor={(t) => t.id}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         ListHeaderComponent={
-          // the list's filters narrow this too, and they may have been set on another screen
-          filtered ? (
-            <View style={{ flexDirection: "row", paddingHorizontal: GUTTER, paddingTop: 8 }}>
-              <Button
-                small
-                variant="secondary"
-                icon="close"
-                onPress={() => changeList({ filters: {} })}
-              >
-                {m.tx_filters_reset()}
-              </Button>
-            </View>
-          ) : null
+          <>
+            {agenda && agenda.markers.size > 0 && (
+              <PlanCalendar agenda={agenda} ledger={ledger} day={day} onDay={setDay} />
+            )}
+          </>
         }
         contentInsetAdjustmentBehavior="automatic"
         stickySectionHeadersEnabled={false}
@@ -123,8 +120,8 @@ function Agenda({ ledger }: { ledger: Ledger }) {
             </View>
           );
         }}
-        renderSectionFooter={({ section: { day } }) =>
-          !day && missed.length > MISSED_SHOWN ? (
+        renderSectionFooter={({ section }) =>
+          !section.day && day === null && missed.length > MISSED_SHOWN ? (
             <Button small variant="quiet" onPress={() => setAll(!all)}>
               {all ? m.plan_missed_fewer() : m.plan_missed_all()}
             </Button>
@@ -142,7 +139,7 @@ function Agenda({ ledger }: { ledger: Ledger }) {
                 marker={marker}
                 transaction={item}
                 ledger={ledger}
-                missed={section.day === null}
+                missed={item.date < today}
                 series={repeating.has(marker.reminder)}
                 onLink={setLinking}
               />
@@ -151,8 +148,10 @@ function Agenda({ ledger }: { ledger: Ledger }) {
         }}
         ListEmptyComponent={
           agenda &&
-          (filtered ? (
-            <Empty icon="calendar" title={m.plan_filtered_empty_title()} />
+          (day !== null ? (
+            <AppText tone="muted" center style={{ paddingVertical: 32, paddingHorizontal: 32 }}>
+              {m.plan_day_none({ date: formatDate(day, locale) })}
+            </AppText>
           ) : (
             <Empty
               icon="calendar"

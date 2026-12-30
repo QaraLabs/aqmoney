@@ -14,6 +14,7 @@ import {
   money,
   parseAmount,
   impliedQuote,
+  medianMoney,
   quoteAtRate,
   ratio,
   sumConverted,
@@ -360,5 +361,18 @@ describe("impliedQuote", () => {
     expect(impliedQuote(money(27_750, KZT), money(61.4, USD))).toEqual(quote);
     expect(impliedQuote(money(61.4, USD), money(27_750, KZT))).toEqual(quote);
     expect(impliedQuote(money(0, KZT), money(61.4, USD))).toBeNull();
+  });
+});
+
+describe("medianMoney", () => {
+  it("is the middle one, or halfway between the two in the middle", () => {
+    const of = (...amounts: Array<number>) =>
+      medianMoney(
+        KZT,
+        amounts.map((amount) => money(amount, KZT)),
+      );
+    expect(of(900, 10, 20)).toEqual(money(20, KZT));
+    expect(of(900, 10, 20, 30)).toEqual(money(25, KZT));
+    expect(of()).toBeNull();
   });
 });

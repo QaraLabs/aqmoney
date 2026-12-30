@@ -1,5 +1,4 @@
-import { View } from "react-native";
-import type { ViewStyle } from "react-native";
+import { Pressable, View } from "react-native";
 
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
@@ -7,140 +6,87 @@ import type { Money } from "@aqmoney/core/lib/money.ts";
 import { useTheme } from "#/lib/theme.ts";
 
 import { Amount, whole } from "./amount.tsx";
-import { CARD_RADIUS } from "./group.tsx";
 import { Icon } from "./icon.tsx";
 import { GUTTER } from "./row.tsx";
 import { AppText } from "./text.tsx";
 import type { Tone } from "./text.tsx";
 
-// What Budget, Analytics and Net worth are laid out with: figures over a chart on the page itself, the one line that
-// sums it up, and lists in cards. Text keeps to one column, on the page and in its cards alike.
+// What a page opens with, the same on every tab: two figures of one size in two columns, then a drawing, then what
+// steers the drawing. Smaller figures under it stand in the same two columns.
 
-export const COLUMN = GUTTER * 2;
-
-export function Card({ style, children }: { style?: ViewStyle; children: React.ReactNode }) {
-  const theme = useTheme();
+export function Figures({ children }: { children: React.ReactNode }) {
   return (
     <View
-      style={[
-        {
-          marginHorizontal: GUTTER,
-          paddingVertical: 6,
-          overflow: "hidden",
-          borderCurve: "continuous",
-          borderRadius: CARD_RADIUS,
-          backgroundColor: theme.surface,
-        },
-        style,
-      ]}
+      style={{
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 16,
+        paddingHorizontal: GUTTER,
+      }}
     >
       {children}
     </View>
   );
 }
+
+const lead = { fontSize: 26, lineHeight: 32 } as const;
+const under = { fontSize: 20, lineHeight: 26 } as const;
 
 export function Figure({
   label,
   value,
+  note,
+  detail,
   tone = "text",
   ledger,
   hidden = false,
-  end = false,
-  leads = false,
+  small = false,
+  onOpen,
 }: {
   label: string;
   value: Money;
+  /** After the amount: what part of a whole it is. */
+  note?: string | undefined;
+  /** Under the amount. */
+  detail?: React.ReactNode;
   tone?: Tone;
   ledger: Ledger;
   hidden?: boolean;
-  /** Stands at the end of its line. */
-  end?: boolean;
-  /** A tap on it opens a screen. */
-  leads?: boolean;
+  /** Under the page's own. */
+  small?: boolean;
+  /** Opens what it is made of. */
+  onOpen?: (() => void) | undefined;
 }) {
   const theme = useTheme();
   return (
-    <View style={{ flexShrink: 1, alignItems: end ? "flex-end" : "flex-start" }}>
+    <Pressable
+      disabled={!onOpen}
+      accessibilityRole={onOpen && "button"}
+      onPress={onOpen}
+      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.6 : 1 })}
+    >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
         <AppText size="sub" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
           {label}
         </AppText>
-        {leads && <Icon name="chevron-forward" size={11} weight="bold" color={theme.muted} />}
+        {onOpen && <Icon name="chevron-forward" size={11} weight="bold" color={theme.muted} />}
       </View>
-      <Amount
-        value={whole(value)}
-        currency={ledger.currencyOf(value.instrument)}
-        weight="semibold"
-        tone={tone}
-        hidden={hidden}
-        style={{ fontSize: 28, lineHeight: 34 }}
-      />
-    </View>
-  );
-}
-
-/** The one thing to take from the figures over it. */
-export function Summary(props: React.ComponentProps<typeof SummaryRow>) {
-  return (
-    <Card style={{ paddingVertical: 0 }}>
-      <SummaryRow {...props} />
-    </Card>
-  );
-}
-
-/** A sum-up among others in one card. */
-export function SummaryRow({
-  title,
-  detail,
-  children,
-}: {
-  title: string;
-  detail?: string | false | null | undefined;
-  /** Its figure. */
-  children: React.ReactNode;
-}) {
-  return (
-    <View
-      style={{
-        minHeight: 64,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        paddingHorizontal: GUTTER,
-        paddingVertical: 10,
-      }}
-    >
-      <View style={{ flex: 1 }}>
-        <AppText numberOfLines={2}>{title}</AppText>
-        {detail && (
-          <AppText size="sub" tone="muted">
-            {detail}
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 5 }}>
+        <Amount
+          value={whole(value)}
+          currency={ledger.currencyOf(value.instrument)}
+          weight="semibold"
+          tone={tone}
+          hidden={hidden}
+          style={[small ? under : lead, { flexShrink: 1 }]}
+        />
+        {note !== undefined && !hidden && (
+          <AppText size="sub" tone="muted" figures>
+            {`(${note})`}
           </AppText>
         )}
       </View>
-      {children}
-    </View>
-  );
-}
-
-/** What the card under it lists. */
-export function CardTitle({ children, end }: { children: string; end?: React.ReactNode }) {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "baseline",
-        justifyContent: "space-between",
-        gap: 12,
-        paddingTop: 24,
-        paddingBottom: 10,
-        paddingHorizontal: COLUMN,
-      }}
-    >
-      <AppText size="title" accessibilityRole="header" numberOfLines={2} style={{ flexShrink: 1 }}>
-        {children}
-      </AppText>
-      {end}
-    </View>
+      {detail}
+    </Pressable>
   );
 }

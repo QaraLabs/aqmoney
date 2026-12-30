@@ -191,6 +191,7 @@ export function CategoryPicker({
   value,
   ledger,
   top,
+  creates = true,
   onChange,
   onClose,
 }: {
@@ -200,6 +201,8 @@ export function CategoryPicker({
   ledger: Ledger;
   /** Stands over the list: the switch between an income and a refund. */
   top?: React.ReactNode;
+  /** A name nobody has yet is offered as a new category. */
+  creates?: boolean;
   onChange: (ids: Array<string>) => void;
   onClose: () => void;
 }) {
@@ -250,9 +253,9 @@ export function CategoryPicker({
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
         ListHeaderComponent={top && !words ? <View style={{ padding: GUTTER }}>{top}</View> : null}
-        ListEmptyComponent={name ? null : <Nothing>{m.editor_category_empty()}</Nothing>}
+        ListEmptyComponent={name && creates ? null : <Nothing>{m.editor_category_empty()}</Nothing>}
         ListFooterComponent={
-          name && !exact ? (
+          creates && name && !exact ? (
             <View style={{ paddingTop: shown.length > 0 ? 14 : 0 }}>
               <GroupRow sheet first last>
                 <PressRow onPress={add} style={ROW}>

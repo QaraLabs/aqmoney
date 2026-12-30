@@ -60,7 +60,7 @@ function Floating({
 }
 
 /** The round button that adds a transaction, at the thumb's end of the screen. */
-export function AddButton({ category, kind }: { category?: string; kind?: "expense" | "income" }) {
+function AddButton() {
   const theme = useTheme();
   const router = useRouter();
   return (
@@ -70,7 +70,7 @@ export function AddButton({ category, kind }: { category?: string; kind?: "expen
         accessibilityLabel={m.editor_title_new()}
         onPress={() => {
           tap();
-          router.push({ pathname: "/transaction/[id]", params: { id: "new", category, kind } });
+          router.push({ pathname: "/transaction/[id]", params: { id: "new" } });
         }}
         style={({ pressed }) => ({
           flex: 1,
@@ -83,12 +83,6 @@ export function AddButton({ category, kind }: { category?: string; kind?: "expen
       </Pressable>
     </Floating>
   );
-}
-
-/** Where a floating button stands on a screen without the tabs. */
-export function DockCorner({ children }: { children: React.ReactNode }) {
-  const bottom = useDockBottom();
-  return <View style={{ position: "absolute", right: SIDE, bottom }}>{children}</View>;
 }
 
 const tabs = [

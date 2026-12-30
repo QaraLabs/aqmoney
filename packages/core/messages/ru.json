@@ -125,6 +125,7 @@
   "connect_failed": "Не удалось войти",
   "connect_or": "или",
   "connect_zenmoney": "Войти через ZenMoney",
+  "connect_with_aqmoney": "Войти через AqMoney",
   "connect_soon": "Скоро",
   "connect_demo_lead": "Или посмотрите",
   "connect_demo_link": "демо",
@@ -679,6 +680,8 @@
   "period_year": "{year} год",
   "period_all": "Всё время",
   "period_custom": "Свой период",
+  "period_first_day": "С",
+  "period_last_day": "По",
   "period_picker_label": "Период",
   "period_picker_open": "Период: {period}",
   "period_presets": "Готовые периоды",
@@ -887,8 +890,6 @@
   "editor_charged": "Списано",
   "editor_credited": "Зачислено",
   "editor_currency_current": "Валюта: {currency}",
-  "editor_amount_unsure": "Этот счёт в {currency}. Сумма {amount} верна?",
-  "editor_amount_keep": "Оставить",
   "editor_problem_charged_missing": "Укажите сумму в валюте счёта.",
   "receipt_title": "Чек",
   "receipt_open": "Открыть чек",
@@ -1473,5 +1474,52 @@
   "range_1m": "1 мес",
   "range_3m": "3 мес",
   "range_1y": "1 год",
-  "range_all": "Всё"
+  "range_all": "Всё",
+  "budget_edit": "Изменить планы",
+  "budget_edit_limits": "Лимиты расходов",
+  "budget_edit_income": "План доходов",
+  "budget_edit_payment": "Плановый платёж",
+  "budget_fill_from": "Взять из {month}",
+  "budget_next_field": "Далее",
+  "budget_left_short": "Осталось {left}",
+  "budget_over_short": "Перерасход {left}",
+  "budget_to_go_short": "Ещё {left}",
+  "budget_of_plan": "из {plan}",
+  "insights_title": "Главное",
+  "spending_median": "Медиана — {amount} в месяц",
+  "insights_vs_before": "к прошлому периоду",
+  "insight_above": "+{share} к прошлому периоду",
+  "insight_below": "−{share} к прошлому периоду",
+  "insight_new": "В прошлом периоде трат не было",
+  "insight_price_up": "Дороже: {name}",
+  "insight_price_down": "Дешевле: {name}",
+  "insight_price_was": "Было {amount}",
+  "insight_largest": "Крупнейшая трата: {name}",
+  "insight_largest_detail": "{date}, {share} расходов",
+  "insight_frequent": [
+    {
+      "declarations": ["input count", "input name", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{name}, {count} раз",
+        "countPlural=few": "{name}, {count} раза",
+        "countPlural=many": "{name}, {count} раз",
+        "countPlural=*": "{name}, {count} раза"
+      }
+    }
+  ],
+  "insight_frequent_detail": "В среднем {amount}",
+  "insight_regular": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} регулярный платёж",
+        "countPlural=few": "{count} регулярных платежа",
+        "countPlural=many": "{count} регулярных платежей",
+        "countPlural=*": "{count} регулярного платежа"
+      }
+    }
+  ],
+  "insight_regular_detail": "В месяц, {share} обычных расходов"
 }

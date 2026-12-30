@@ -27,7 +27,6 @@ import { Field } from "#/components/field.tsx";
 import { Logo } from "#/components/logo.tsx";
 import { Notice } from "#/components/notice.tsx";
 import { GUTTER } from "#/components/row.tsx";
-import { Segmented } from "#/components/segmented.tsx";
 import { AppText } from "#/components/text.tsx";
 import { showToast } from "#/components/toast.tsx";
 import { useTheme } from "#/lib/theme.ts";
@@ -47,8 +46,14 @@ type Question =
   | { kind: "import"; signIn: AqMoneySignIn }
   | { kind: "restore"; signIn: AqMoneySignIn; zenmoneyToken: string };
 
-// Sign in: where the data is kept, then that one's sign-in, then the demo. `onClose` is there when it stands over an
-// app whose sign-in has expired. The session that opens takes the screen away.
+const titles: Record<Kept, () => string> = {
+  zenmoney: m.connect_zenmoney,
+  aqmoney: m.connect_with_aqmoney,
+  server: m.connect_backend_server,
+};
+
+// Sign in, in two steps: the ways in under the mark, then the one that was picked, by itself. `onClose` is there when
+// it stands over an app whose sign-in has expired. The session that opens takes the screen away.
 export function ConnectScreen({ onClose }: { onClose?: () => void }) {
   useLocale();
   const theme = useTheme();
@@ -60,8 +65,9 @@ export function ConnectScreen({ onClose }: { onClose?: () => void }) {
   const openServer = useSyncServer();
   // over an expired sign-in it starts on the server that account is on
   const [current] = useState(backend === "aqmoney" ? openServer : null);
-  const [kept, setKept] = useState<Kept>(
-    current && current !== AQMONEY_SERVER ? "server" : (backend ?? "zenmoney"),
+  /** The way in that was picked; null while the reader chooses. Over an expired sign-in it is that account's. */
+  const [kept, setKept] = useState<Kept | null>(
+    !onClose ? null : current && current !== AQMONEY_SERVER ? "server" : (backend ?? null),
   );
   const [question, setQuestion] = useState<Question | null>(null);
   const [demo, setDemo] = useState(false);
@@ -137,86 +143,148 @@ export function ConnectScreen({ onClose }: { onClose?: () => void }) {
         </>
       );
     }
-    return (
-      <>
-        <AppText size="screen" accessibilityRole="header">
-          {m.connect_title()}
-        </AppText>
-        <Segmented
-          label={m.connect_backend_label()}
-          value={kept}
-          options={[
-            { value: "zenmoney", label: m.connect_backend_zenmoney() },
-            { value: "aqmoney", label: m.connect_backend_aqmoney() },
-            { value: "server", label: m.connect_backend_server() },
-          ]}
-          onChange={(next) => {
-            server.reset();
-            connect.reset();
-            setKept(next);
-          }}
-        />
-        {kept === "zenmoney" ? (
-          <ZenMoneySignIn connect={connect} />
-        ) : (
-          <ServerSignIn
-            key={kept}
-            own={kept === "server"}
-            address={current === AQMONEY_SERVER ? null : current}
-            again={onClose !== undefined}
-            pending={server.isPending ? server.variables.page : null}
-            opening={connect.isPending}
-            error={server.error}
-            onGo={(page, address) => server.mutate({ page, ...(address && { address }) })}
-          />
-        )}
-      </>
+    return kept === "zenmoney" ? (
+      <ZenMoneySignIn connect={connect} />
+    ) : (
+      <ServerSignIn
+        key={kept}
+        own={kept === "server"}
+        address={current === AQMONEY_SERVER ? null : current}
+        again={onClose !== undefined}
+        pending={server.isPending ? server.variables.page : null}
+        opening={connect.isPending}
+        error={server.error}
+        onGo={(page, address) => server.mutate({ page, ...(address && { address }) })}
+      />
     );
   };
 
+  const pick = (next: Kept | null) => {
+    server.reset();
+    connect.reset();
+    setKept(next);
+  };
+  if (kept === null && question === null) {
+    return (
+      <Ways
+        onPick={pick}
+        onClose={onClose}
+        demo={demo}
+        onDemo={() => {
+          setDemo(true);
+          startDemo(queryClient)
+            .catch(() => showToast({ title: m.demo_failed(), tone: "error" }))
+            .finally(() => setDemo(false));
+        }}
+      />
+    );
+  }
+  const busy = connect.isPending || server.isPending;
+  return (
+    <View
+      style={{ flex: 1, backgroundColor: theme.background, paddingTop: onClose ? 16 : insets.top }}
+    >
+      <View
+        style={{
+          minHeight: 44,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          paddingHorizontal: GUTTER,
+        }}
+      >
+        {/* a question is about an account already signed in to: there is no other way in to go back to */}
+        {question === null && !busy ? (
+          <RoundButton name="chevron-back" label={m.nav_back()} onPress={() => pick(null)} />
+        ) : (
+          <View />
+        )}
+        {onClose && <RoundButton name="close" label={m.close()} onPress={onClose} />}
+      </View>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{
+          gap: 20,
+          paddingHorizontal: GUTTER,
+          paddingTop: 20,
+          paddingBottom: insets.bottom + 16,
+        }}
+      >
+        {kept !== null && question === null && (
+          <AppText size="screen" accessibilityRole="header" style={HEADLINE}>
+            {titles[kept]()}
+          </AppText>
+        )}
+        {body()}
+      </ScrollView>
+    </View>
+  );
+}
+
+const HEADLINE = { fontSize: 28, lineHeight: 34 } as const;
+
+/** The app's name, and the ways into it under the thumb. */
+function Ways({
+  onPick,
+  onClose,
+  demo,
+  onDemo,
+}: {
+  onPick: (kept: Kept) => void;
+  onClose: (() => void) | undefined;
+  demo: boolean;
+  onDemo: () => void;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <View
       style={{
         flex: 1,
         backgroundColor: theme.background,
         paddingTop: onClose ? 16 : insets.top,
+        paddingHorizontal: GUTTER,
+        paddingBottom: Math.max(insets.bottom, 16),
       }}
     >
       {onClose && (
-        <View style={{ alignItems: "flex-end", paddingHorizontal: GUTTER, paddingBottom: 6 }}>
+        <View style={{ alignItems: "flex-end" }}>
           <RoundButton name="close" label={m.close()} onPress={onClose} />
         </View>
       )}
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{
-          flexGrow: 1,
-          gap: 20,
-          paddingHorizontal: GUTTER,
-          paddingTop: onClose ? 8 : 56,
-          paddingBottom: insets.bottom + 16,
-        }}
-      >
-        {!onClose && <Logo size={44} />}
-        {body()}
-        {!onClose && question === null && (
-          <View style={{ flex: 1, justifyContent: "flex-end", paddingTop: 12 }}>
-            <Button
-              variant="quiet"
-              busy={demo}
-              onPress={() => {
-                setDemo(true);
-                startDemo(queryClient)
-                  .catch(() => showToast({ title: m.demo_failed(), tone: "error" }))
-                  .finally(() => setDemo(false));
-              }}
-            >
-              {m.connect_demo()}
-            </Button>
-          </View>
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 6 }}>
+        <Logo size={64} />
+        <AppText
+          accessibilityRole="header"
+          weight="bold"
+          center
+          style={{ fontSize: 30, lineHeight: 36, paddingTop: 16 }}
+        >
+          AqMoney
+        </AppText>
+        <AppText tone="muted" center>
+          {m.landing_title()}
+        </AppText>
+      </View>
+      <View style={{ gap: 10 }}>
+        <Button disabled={demo} onPress={() => onPick("zenmoney")}>
+          {m.connect_zenmoney()}
+        </Button>
+        <Button variant="secondary" disabled={demo} onPress={() => onPick("aqmoney")}>
+          {m.connect_with_aqmoney()}
+        </Button>
+      </View>
+      <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, paddingTop: 14 }}>
+        <Button small variant="quiet" disabled={demo} onPress={() => onPick("server")}>
+          {m.connect_backend_server()}
+        </Button>
+        {!onClose && (
+          <Button small variant="quiet" busy={demo} onPress={onDemo}>
+            {m.connect_demo()}
+          </Button>
         )}
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -237,6 +305,7 @@ function ZenMoneySignIn({ connect }: { connect: OpenAccount }) {
         onChange={setToken}
         disabled={connect.isPending}
         missing={asked}
+        autoFocus
         onSubmit={submit}
       />
       {connect.error && (

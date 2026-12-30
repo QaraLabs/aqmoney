@@ -3,7 +3,7 @@ import { expect, it } from "vite-plus/test";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { CREDIT_PAYMENTS_KEY, monthBreakdown, PAYEE_CHILD } from "./breakdown.ts";
+import { CREDIT_PAYMENTS_KEY, monthBreakdown, monthTotals, PAYEE_CHILD } from "./breakdown.ts";
 import type { AnalyticsContext } from "./breakdown.ts";
 import { money } from "./money.ts";
 import { monthSchema } from "./month.ts";
@@ -202,5 +202,18 @@ it("keeps repayments in the same total across groupings and comparison periods",
     expect(optional.total).toEqual(money(60, KZT));
     expect(optional.previous).toEqual(money(0, KZT));
     expect(monthBreakdown(rows, OCT, "income", by, ctx, options).total).toEqual(money(0, KZT));
+  }
+});
+
+it("totals every month in one pass as the breakdown does one at a time", () => {
+  const all = d.transaction ?? [];
+  for (const kind of ["expense", "income"] as const) {
+    const totals = monthTotals(all, kind, ctx, true);
+    expect(totals.size).toBeGreaterThan(6);
+    for (const [month, total] of totals) {
+      expect(total).toEqual(
+        monthBreakdown(all, month, kind, "category", ctx, { includeCreditPayments: true }).total,
+      );
+    }
   }
 });

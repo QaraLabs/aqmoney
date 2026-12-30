@@ -134,6 +134,9 @@ export function IconButton({
   );
 }
 
+/** How tall the round buttons are, and what stands on their line. */
+export const CONTROL = 36;
+
 /** What a sheet's corners hold: the system's grey round button. */
 export function RoundButton({
   name,
@@ -153,16 +156,16 @@ export function RoundButton({
       onPress={onPress}
       hitSlop={8}
       style={({ pressed }) => ({
-        width: 32,
-        height: 32,
-        borderRadius: 16,
+        width: CONTROL,
+        height: CONTROL,
+        borderRadius: CONTROL / 2,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: theme.raised,
         opacity: pressed ? 0.5 : 1,
       })}
     >
-      <Icon name={name} size={14} weight="bold" color={theme.muted} />
+      <Icon name={name} size={16} weight="bold" color={theme.muted} />
     </Pressable>
   );
 }

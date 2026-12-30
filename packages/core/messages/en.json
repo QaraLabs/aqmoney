@@ -125,6 +125,7 @@
   "connect_failed": "Could not sign in",
   "connect_or": "or",
   "connect_zenmoney": "Sign in with ZenMoney",
+  "connect_with_aqmoney": "Sign in with AqMoney",
   "connect_soon": "Soon",
   "connect_demo_lead": "Or explore the",
   "connect_demo_link": "demo",
@@ -671,6 +672,8 @@
   "period_year": "{year}",
   "period_all": "All time",
   "period_custom": "Custom",
+  "period_first_day": "From",
+  "period_last_day": "To",
   "period_picker_label": "Period",
   "period_picker_open": "Period: {period}",
   "period_presets": "Presets",
@@ -877,8 +880,6 @@
   "editor_charged": "Charged",
   "editor_credited": "Credited",
   "editor_currency_current": "Currency: {currency}",
-  "editor_amount_unsure": "This account is in {currency}. Is {amount} right?",
-  "editor_amount_keep": "Keep it",
   "editor_problem_charged_missing": "Type how much the account was charged.",
   "receipt_title": "Receipt",
   "receipt_open": "Open receipt",
@@ -1416,5 +1417,48 @@
   "range_1m": "1M",
   "range_3m": "3M",
   "range_1y": "1Y",
-  "range_all": "All"
+  "range_all": "All",
+  "budget_edit": "Edit plans",
+  "budget_edit_limits": "Expense limits",
+  "budget_edit_income": "Planned income",
+  "budget_edit_payment": "Scheduled payment",
+  "budget_fill_from": "Fill from {month}",
+  "budget_next_field": "Next",
+  "budget_left_short": "{left} left",
+  "budget_over_short": "{left} over",
+  "budget_to_go_short": "{left} to go",
+  "budget_of_plan": "of {plan}",
+  "insights_title": "Worth noticing",
+  "spending_median": "Median {amount} a month",
+  "insights_vs_before": "vs the period before",
+  "insight_above": "{share} above the period before",
+  "insight_below": "{share} below the period before",
+  "insight_new": "Nothing in the period before",
+  "insight_price_up": "{name} costs more",
+  "insight_price_down": "{name} costs less",
+  "insight_price_was": "{amount} before",
+  "insight_largest": "Largest: {name}",
+  "insight_largest_detail": "{date}, {share} of expenses",
+  "insight_frequent": [
+    {
+      "declarations": ["input count", "input name", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{name}, {count} time",
+        "countPlural=*": "{name}, {count} times"
+      }
+    }
+  ],
+  "insight_frequent_detail": "{amount} on average",
+  "insight_regular": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} regular payment",
+        "countPlural=*": "{count} regular payments"
+      }
+    }
+  ],
+  "insight_regular_detail": "A month, {share} of usual expenses"
 }

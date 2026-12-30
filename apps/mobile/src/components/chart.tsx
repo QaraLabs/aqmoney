@@ -1,5 +1,5 @@
-import { Fragment, useId, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import Animated from "react-native-reanimated";
@@ -20,6 +20,9 @@ export interface ChartLine {
   /** Its colour fades down under it to the foot of the chart. */
   readonly filled?: boolean;
 }
+
+/** Every chart that opens a page is this tall. */
+export const CHART_HEIGHT = 180;
 
 const AXIS = { fontSize: 11, lineHeight: 14 } as const;
 const PAD = 8;
@@ -182,7 +185,7 @@ export function LineChart({
             {marks?.map((mark, index) => (
               <Fragment key={index}>
                 {/* a see-through colour does not show the line under it */}
-                <Circle cx={x(mark.x)} cy={y(mark.y)} r={6} fill={theme.surface} />
+                <Circle cx={x(mark.x)} cy={y(mark.y)} r={6} fill={theme.background} />
                 <Circle cx={x(mark.x)} cy={y(mark.y)} r={4} fill={mark.color} />
               </Fragment>
             ))}
@@ -351,85 +354,194 @@ export function Donut({
   );
 }
 
-/** Months side by side, one figure each, what is still planned in outline over it. A tap on one opens it. */
+interface MonthBar {
+  readonly key: string;
+  readonly amount: number;
+  /** What the month is to come to, once more than it has. */
+  readonly expected?: number | undefined;
+  /** Under the bar. */
+  readonly tick: string;
+  /** What the bar is and comes to, for VoiceOver. */
+  readonly label: string;
+}
+
+/** How many months fit across the screen. */
+const ACROSS = 12;
+const BAR_GAP = 7;
+/** Over the bars, so the short ones are easy to hit. */
+const BAR_TOP = 8;
+
+/**
+ * Every month side by side, one figure each, what is still planned in outline over it. A tap on one opens it, and a
+ * drag goes back through the years. The bars are measured against the year around the selected one, so one month with
+ * a flat bought in it does not flatten the rest.
+ */
 export function MonthBars({
   bars,
   selected,
   color,
+  level,
   height,
+  margin,
   onPick,
 }: {
-  bars: ReadonlyArray<{
-    readonly key: string;
-    readonly amount: number;
-    /** What the month is to come to, once more than it has. */
-    readonly expected?: number;
-    /** Under the bar. */
-    readonly tick: string;
-    /** What the bar is and comes to, for VoiceOver. */
-    readonly label: string;
-  }>;
-  selected: string;
-  /** Of the selected one; the others are grey. */
+  bars: ReadonlyArray<MonthBar>;
+  selected: ReadonlyArray<string>;
+  /** Of the selected ones; the others are grey. */
   color: string;
+  /** Drawn across them as a dashed line. */
+  level?: number | undefined;
   height: number;
+  /** On either side; the row scrolls through it. */
+  margin: number;
   onPick: (key: string) => void;
 }) {
   const theme = useTheme();
-  const top = Math.max(1, ...bars.map((bar) => Math.max(bar.amount, bar.expected ?? 0)));
+  const { width } = useWindowDimensions();
+  const scroll = useRef<ScrollView>(null);
+  const step = (width - 2 * margin + BAR_GAP) / ACROSS;
+  const at = Math.max(
+    0,
+    bars.findIndex((bar) => bar.key === selected.at(-1)),
+  );
+  const full = (bar: MonthBar) => Math.max(bar.amount, bar.expected ?? 0);
+  const top = Math.max(
+    1,
+    level ?? 0,
+    ...bars.slice(Math.max(0, at - ACROSS), at + ACROSS).map(full),
+  );
+  // two months after the open one are in sight, and the year behind it
+  const target = Math.max(0, Math.min(at + 3, bars.length) * step - (width - 2 * margin + BAR_GAP));
+  const [start] = useState(target);
+  const offset = useRef(start);
+  useEffect(() => {
+    const from = at * step + margin - offset.current;
+    if (from < 0 || from + step > width) {
+      scroll.current?.scrollTo({ x: target, animated: true });
+    }
+  }, [at, step, margin, width, target]);
   return (
-    <View style={{ flexDirection: "row", gap: 7 }}>
-      {bars.map((bar) => {
-        const on = bar.key === selected;
-        const full = Math.max(bar.amount, bar.expected ?? 0);
-        const ahead = full > bar.amount;
-        return (
-          <Pressable
-            key={bar.key}
-            accessibilityRole="button"
-            accessibilityLabel={bar.label}
-            accessibilityState={{ selected: on }}
-            onPress={() => {
-              tick();
-              onPick(bar.key);
-            }}
-            style={{ flex: 1, gap: 6 }}
-          >
-            <View style={{ height, justifyContent: "flex-end" }}>
-              <Animated.View
-                style={{
-                  height: Math.max(3, (full / top) * height),
-                  justifyContent: "flex-end",
-                  overflow: "hidden",
-                  borderRadius: 5,
-                  borderCurve: "continuous",
-                  borderWidth: ahead ? 1 : 0,
-                  borderColor: on ? color : theme.faint,
-                  transitionProperty: "height",
-                  transitionDuration: 300,
-                }}
-              >
-                <View
-                  style={{
-                    height: full > 0 ? `${(bar.amount / full) * 100}%` : "100%",
-                    backgroundColor: on ? color : theme.raised,
-                  }}
-                />
-              </Animated.View>
-            </View>
-            <AppText
-              allowFontScaling={false}
-              tone={on ? "text" : "muted"}
-              weight={on ? "semibold" : "regular"}
-              center
-              fit
-              style={AXIS}
+    <View collapsable={false}>
+      <ScrollView
+        ref={scroll}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentOffset={{ x: start, y: 0 }}
+        scrollEventThrottle={64}
+        onScroll={({ nativeEvent }) => {
+          offset.current = nativeEvent.contentOffset.x;
+        }}
+        contentContainerStyle={{ paddingHorizontal: margin - BAR_GAP / 2 }}
+      >
+        {bars.map((bar) => {
+          const on = selected.includes(bar.key);
+          const whole = full(bar);
+          const ahead = whole > bar.amount;
+          return (
+            <Pressable
+              key={bar.key}
+              accessibilityRole="button"
+              accessibilityLabel={bar.label}
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                tick();
+                onPick(bar.key);
+              }}
+              style={{
+                width: step,
+                paddingHorizontal: BAR_GAP / 2,
+                paddingVertical: BAR_TOP,
+                gap: 6,
+              }}
             >
-              {bar.tick}
-            </AppText>
-          </Pressable>
-        );
-      })}
+              <View style={{ height, justifyContent: "flex-end" }}>
+                <Animated.View
+                  style={{
+                    height: Math.max(3, Math.min(1, whole / top) * height),
+                    justifyContent: "flex-end",
+                    overflow: "hidden",
+                    borderRadius: 5,
+                    borderCurve: "continuous",
+                    borderWidth: ahead ? 1 : 0,
+                    borderColor: on ? color : theme.faint,
+                    transitionProperty: "height",
+                    transitionDuration: 300,
+                  }}
+                >
+                  <View
+                    style={{
+                      height: whole > 0 ? `${(bar.amount / whole) * 100}%` : "100%",
+                      backgroundColor: on ? color : theme.raised,
+                    }}
+                  />
+                </Animated.View>
+              </View>
+              <AppText
+                allowFontScaling={false}
+                tone={on ? "text" : "muted"}
+                weight={on ? "semibold" : "regular"}
+                center
+                fit
+                style={[AXIS, { marginHorizontal: -BAR_GAP / 2 }]}
+              >
+                {bar.tick}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      {level !== undefined && (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          style={{ position: "absolute", top: BAR_TOP - 1 + (1 - level / top) * height }}
+        >
+          <Svg width={width} height={2}>
+            <Line
+              x1={0}
+              x2={width}
+              y1={1}
+              y2={1}
+              stroke={theme.text}
+              strokeOpacity={0.55}
+              strokeDasharray="4 4"
+            />
+          </Svg>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Two stretches of time in as many bars each: the one before in grey, this one in its colour. */
+export function ComparedBars({
+  parts,
+  color,
+  height,
+}: {
+  parts: ReadonlyArray<{ readonly amount: number; readonly now: boolean }>;
+  color: string;
+  height: number;
+}) {
+  const theme = useTheme();
+  const top = Math.max(1, ...parts.map((part) => part.amount));
+  return (
+    <View
+      accessibilityElementsHidden
+      style={{ height, flexDirection: "row", alignItems: "flex-end", gap: 4 }}
+    >
+      {parts.map((part, index) => (
+        <View
+          key={index}
+          style={{
+            flex: 1,
+            height: Math.max(3, (part.amount / top) * height),
+            borderRadius: 4,
+            borderCurve: "continuous",
+            backgroundColor: part.now ? color : theme.selected,
+          }}
+        />
+      ))}
     </View>
   );
 }

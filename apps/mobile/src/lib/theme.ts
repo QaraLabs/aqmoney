@@ -28,6 +28,8 @@ const light = {
   /** What floats over a list where there is no glass. */
   float: "#fffffff5",
   selected: "#d1d1d6",
+  /** The chosen one of a few, on `raised`. */
+  thumb: "#ffffff",
   outline: "#3c3c434a",
   outlineStrong: "#c6c6c8",
   keyboard: "#d1d3d9",
@@ -61,6 +63,7 @@ const dark: Colors = {
   high: "#2c2c2e",
   float: "#242426f5",
   selected: "#3a3a3c",
+  thumb: "#636366",
   outline: "#54545899",
   outlineStrong: "#48484a",
   keyboard: "#1c1c1e",
