@@ -12,11 +12,11 @@
 For your own, change the name, the domain and the `vars` in `wrangler.jsonc`, then from `apps/server`:
 
 ```sh
-vp exec wrangler deploy
-openssl rand -base64 32 | vp exec wrangler secret put AQMONEY_AUTH_SECRET
+echo "AQMONEY_AUTH_SECRET=$(openssl rand -base64 32)" > .env.worker
+vp exec wrangler deploy --secrets-file .env.worker   # later deploys need no file
 ```
 
-`AQMONEY_AUTH_SECRET` is the only secret. Keep a copy elsewhere: Cloudflare does not show it again.
+`AQMONEY_AUTH_SECRET` is the only secret. Move the file somewhere safe: Cloudflare does not show the secret again. The domain must have no DNS record yet. Delete one that points to an older server just before the deploy.
 
 The free plan is enough for a few people. Its daily limits are counted for the whole Cloudflare account and reset at 00:00 UTC. The one to watch is 100,000 rows written: a transaction costs about seven, counting its indexes, so importing more than about 14,000 transactions in a day goes over it. Past a limit the API stops for every user until the reset. Nothing is billed.
 
@@ -43,7 +43,7 @@ vp exec wrangler secret delete AQMONEY_MAINTENANCE_TOKEN
 - `load` puts such a file into the Worker in one transaction. It refuses a database that has users unless given `--replace`. Both compare every row afterwards.
 - `restore` returns the database to any moment of the last 30 days, which Cloudflare keeps by itself.
 
-Moving a Node server's data takes the same `AQMONEY_AUTH_SECRET`, or everyone is signed out. Stop the Node server before copying its file, so that nothing is written to it afterwards. Do not merge to `main` in the meantime: the deploy would put the API back.
+Moving a Node server's data takes the same `AQMONEY_AUTH_SECRET`, or everyone is signed out. Deploy `src/maintenance.ts` first with `workers_dev` on and no `routes`, and load through the `workers.dev` address: the domain then moves only once the data is there. Stop the Node server before copying its file, so that nothing is written to it afterwards. Do not merge to `main` in the meantime: the deploy would put the API back.
 
 ## Configuration
 
