@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch src/bin.ts serve",
     "start": "node --env-file-if-exists=.env src/bin.ts serve",
+    "build": "wrangler deploy --dry-run",
     "test": "vp test",
     "db:generate": "drizzle-kit generate"
   },
