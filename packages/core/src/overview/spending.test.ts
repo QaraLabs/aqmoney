@@ -254,6 +254,25 @@ describe("planned by day", () => {
     expect(left([groceries, 50_000], [demoIds.tag.cafe, 20_000])).toEqual(kzt(20_000));
   });
 
+  it("holds what is left of a limit that adds to the month's planned operations", () => {
+    const marker = markers.find((m) => m.date === "2026-12-02" && m.tag?.[0] && m.outcome > 0);
+    const tag = marker?.tag?.[0];
+    if (!marker || !tag) {
+      throw new Error("missing expense plan");
+    }
+    const open = {
+      ...buildBudget({ month: DEC, tag, outcome: kzt(10_000) }, { user: 1 }),
+      outcomeLock: false,
+    };
+    const left = (list: Parameters<typeof plannedByDay>[0], rows: typeof transactions) =>
+      plannedByDay(list, DEC, ctx, "2026-12-10", kzt(0), rows, [open]).at(-1)?.total;
+    // the payment is still to come, and the amount typed beside it is free
+    expect(left([marker], [])).toEqual(kzt(10_000 + marker.outcome));
+    // paid as planned: the amount beside it is still free
+    const paid = { ...transactionOf(marker, "2026-12-08"), reminderMarker: marker.id };
+    expect(left([{ ...marker, state: "processed" }], [paid])).toEqual(kzt(10_000));
+  });
+
   it("counts days from the user's month start day", () => {
     const from25 = { ...ctx, monthStartDay: 25 };
     // 2026-10 runs 25 Oct – 24 Nov

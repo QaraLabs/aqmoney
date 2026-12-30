@@ -75,11 +75,22 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   `transfer` blue as on the web, and plans ahead in Budget are grey. A limit's bar is ink, red past the limit.
 - Three tabs: Home is what there is and what happened, Budget is one month, planned and looked back on, and Insights
   is the longer view over a period. Net worth has no tab: the balance on Home and the figure on Insights open it.
-- Budget is the year's months as bars over Plans of ZenMoney's own app: two figures over an unboxed chart, what is
-  safe to spend, then income and expenses, one open at a time, in one list. Category icons there are plain ink,
-  without a disc.
-- Each tab answers one question and has no dashboard: figures on the page, the one line that sums them up, then a
-  list (`src/components/summary.tsx`). What the web app offers beyond that stays there.
+- Budget and Insights are built the same way: two figures of one size in two columns (`src/components/summary.tsx`), a
+  drawing, the control that steers the drawing right under it, then rows on the page itself. Expenses or income is one
+  switch over the list, and a total is written once on a page. Transactions stand in cards by day, and so do forms and
+  settings (`src/components/group.tsx`). A category keeps its colour on a transaction's disc and in Insights; Budget's
+  bars and icons are ink, so red there is only ever a limit gone over.
+- What is behind a figure opens in a drawer over the page (`app/spending.tsx`: a category, a payee or what has no
+  category, in a month or a stretch of days). No page sends the reader to another tab for it. The drawer's median is of
+  the last twelve whole months with something in them.
+- A control stands in one place. Budget's months are chosen on the bars alone, which scroll through every month there is
+  and a year ahead; tapping the tab again comes back to this one.
+- Home's list is narrowed by an account in the row of circles, and by type, category and period under it
+  (`src/components/filter-bar.tsx`). What a long press on a row narrows to, as a payee, joins them while it is on.
+- Plans are changed all at once in `app/limits.tsx`, or one at a time on the category's drawer. The schedule has a calendar
+  over its list (`src/components/plan-calendar.tsx`) and is never narrowed by Home's filters.
+- Insights says in words what changed (`packages/core/src/insights`): each finding has a threshold, so a quiet period has
+  few. The categories that moved are cards with their bars before and now; the rest are a line each.
 - Amounts are typed on the form's own keypad (`src/editor`), into fields that take the focus without
   bringing up the system's keyboard.
 

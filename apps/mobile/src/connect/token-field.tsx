@@ -14,6 +14,7 @@ export function TokenField({
   onChange,
   disabled,
   missing,
+  autoFocus = false,
   onSubmit,
 }: {
   value: string;
@@ -21,6 +22,7 @@ export function TokenField({
   disabled: boolean;
   /** It was left empty and asked for. */
   missing: boolean;
+  autoFocus?: boolean;
   onSubmit: () => void;
 }) {
   return (
@@ -33,6 +35,7 @@ export function TokenField({
       onChangeText={onChange}
       editable={!disabled}
       error={missing && value.trim() === "" ? m.connect_token_required() : undefined}
+      autoFocus={autoFocus}
       returnKeyType="go"
       onSubmitEditing={onSubmit}
     >

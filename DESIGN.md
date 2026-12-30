@@ -806,9 +806,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   - Expense, income and debts lead with the amount: large, centred, in plain ink with no sign,
     since the kind over it says which way the money goes, with the currency's code beside it. It accepts math (`1200+350*2`) and shows `= 1 900 ₸` under it while
     the text is a sum. The code is the account's currency. The account is the first
-    row under the amount, since it decides that. Changing it to an account in another currency asks
-    about the amount already typed ("This account is in USD. Is 500 $ right?" with Keep it) and
-    Save waits for an answer, which typing another amount or going back gives too.
+    row under the amount, since it decides that. Changing it to an account in another currency keeps
+    the number as typed and changes the code beside it; nothing is asked.
   - An account in several currencies is one entry in the list and starts in its main one. Pills
     under it (the `chip` toggle, `xs`) pick another. Both sides of a transfer can be the same
     account in two currencies: the one the other side is on is off, and the row reads "Currency

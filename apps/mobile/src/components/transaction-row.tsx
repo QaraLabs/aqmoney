@@ -14,6 +14,7 @@ import {
   originalAmount,
   shownAmount,
 } from "@aqmoney/core/lib/ledger.ts";
+import type { Movement } from "@aqmoney/core/lib/ledger.ts";
 import { dateOf } from "@aqmoney/core/lib/month.ts";
 import { filtersOf } from "@aqmoney/core/lib/transaction-filters.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
@@ -56,9 +57,6 @@ export function TransactionContent({
       : movement === "debt"
         ? [payee ?? label, account]
         : [account, label];
-  const amount = shownAmount(t, movement);
-  const tone = movementTone[movement];
-  const second = counterAmount(t, movement) ?? originalAmount(t, movement);
   return (
     <>
       <MovementChip movement={movement} category={category} ledger={ledger} size={CHIP} />
@@ -74,27 +72,97 @@ export function TransactionContent({
           .join(" · ")}
         after={t.qrCode ? <Icon name="receipt" size={13} color={theme.faint} /> : null}
       />
-      <View style={{ alignItems: "flex-end", maxWidth: "46%" }}>
+      <Amounts transaction={t} movement={movement} ledger={ledger} missed={planned === "missed"} />
+    </>
+  );
+}
+
+/** What moved, and under it the same in the other currency when there were two. */
+function Amounts({
+  transaction: t,
+  movement,
+  ledger,
+  missed = false,
+}: {
+  transaction: Transaction;
+  movement: Movement;
+  ledger: Ledger;
+  missed?: boolean;
+}) {
+  const locale = useLocale();
+  const amount = shownAmount(t, movement);
+  const tone = movementTone[movement];
+  const second = counterAmount(t, movement) ?? originalAmount(t, movement);
+  return (
+    <View style={{ alignItems: "flex-end", maxWidth: "46%" }}>
+      <Amount
+        value={amount}
+        currency={ledger.currencyOf(amount.instrument)}
+        // money moved between the reader's own accounts changes nothing, so it takes no colour here
+        tone={tone === "plain" || tone === "transfer" ? "text" : tone}
+      />
+      {second && (
         <Amount
-          value={amount}
-          currency={ledger.currencyOf(amount.instrument)}
-          // money moved between the reader's own accounts changes nothing, so it takes no colour here
-          tone={tone === "plain" || tone === "transfer" ? "text" : tone}
+          value={second}
+          currency={ledger.currencyOf(second.instrument)}
+          size="sub"
+          tone="muted"
         />
-        {second && (
-          <Amount
-            value={second}
-            currency={ledger.currencyOf(second.instrument)}
-            size="sub"
-            tone="muted"
-          />
-        )}
-        {planned === "missed" && (
-          <AppText size="label" tone="caution">
-            {formatShortDate(t.date, locale, dateOf(t.date))}
-          </AppText>
-        )}
+      )}
+      {missed && (
+        <AppText size="label" tone="caution">
+          {formatShortDate(t.date, locale, dateOf(t.date))}
+        </AppText>
+      )}
+    </View>
+  );
+}
+
+/**
+ * A transaction where the page already says its category or its payee: the day stands in place of the icon, once for
+ * all of a day, and the row is named by the other one.
+ */
+export function DatedContent({
+  transaction: t,
+  ledger,
+  within,
+  dated,
+}: {
+  transaction: Transaction;
+  ledger: Ledger;
+  within: { readonly category?: string | undefined; readonly payee?: string | undefined };
+  /** The first of its day. */
+  dated: boolean;
+}) {
+  const locale = useLocale();
+  const { movement, category, label, account, payee } = transactionParts(t, ledger);
+  const day = dateOf(t.date);
+  const [title, ...detail] = [
+    payee?.toLocaleLowerCase() !== within.payee?.toLocaleLowerCase() && payee,
+    (category === undefined || category.id !== within.category) && label,
+    account,
+    t.comment,
+    ledger.enteredBy(t.user),
+  ]
+    .filter((part) => typeof part === "string")
+    .filter((part) => part !== "");
+  return (
+    <>
+      <View
+        accessible={dated}
+        accessibilityLabel={formatShortDate(t.date, locale)}
+        accessibilityElementsHidden={!dated}
+        style={{ width: CHIP, alignItems: "center", opacity: dated ? 1 : 0 }}
+      >
+        <AppText weight="semibold" figures fit>
+          {day.getDate()}
+        </AppText>
+        <AppText size="caption" tone="muted" fit>
+          {new Intl.DateTimeFormat(locale, { weekday: "short" }).format(day)}
+        </AppText>
       </View>
+      <RowText title={title ?? label} detail={detail.join(" · ")} />
+      <Amounts transaction={t} movement={movement} ledger={ledger} />
     </>
   );
 }
@@ -149,21 +217,33 @@ export const TransactionRow = memo(function TransactionRow({
   first,
   last,
   dated,
+  children,
 }: {
   transaction: Transaction;
   ledger: Ledger;
-  dated?: boolean;
-  /** Its place in the day's card. */
-  first: boolean;
-  last: boolean;
-}) {
+} & (
+  | {
+      dated?: boolean;
+      /** Its place in the day's card. */
+      first: boolean;
+      last: boolean;
+      children?: never;
+    }
+  /** Said another way, on a sheet itself. */
+  | { children: React.ReactNode; first?: never; last?: never; dated?: never }
+)) {
   useLocale();
   const theme = useTheme();
   const router = useRouter();
   const deleteWithUndo = useDeleteWithUndo();
   const swipe = useRef<SwipeableMethods>(null);
+  // moved off its place. On a sheet the end of a swipe comes to the row as a tap too, which the tabs' pages do not have
+  const aside = useRef(false);
   // the list hands a row's view on to the next transaction as it scrolls
-  useEffect(() => swipe.current?.reset(), [t.id]);
+  useEffect(() => {
+    swipe.current?.reset();
+    aside.current = false;
+  }, [t.id]);
 
   const duplicate = () => {
     swipe.current?.close();
@@ -200,6 +280,12 @@ export const TransactionRow = memo(function TransactionRow({
       friction={1.8}
       overshootFriction={8}
       dragOffsetFromLeftEdge={24}
+      onSwipeableOpenStartDrag={() => {
+        aside.current = true;
+      }}
+      onSwipeableClose={() => {
+        aside.current = false;
+      }}
       renderLeftActions={() => (
         <SwipeAction
           icon="copy"
@@ -218,12 +304,16 @@ export const TransactionRow = memo(function TransactionRow({
           onPress={remove}
         />
       )}
-      containerStyle={{
-        marginHorizontal: GUTTER,
-        backgroundColor: theme.surface,
-        ...cardCorners(first, last),
-      }}
-      childrenContainerStyle={{ backgroundColor: theme.surface }}
+      containerStyle={
+        children
+          ? { backgroundColor: theme.sheet }
+          : {
+              marginHorizontal: GUTTER,
+              backgroundColor: theme.surface,
+              ...cardCorners(first === true, last === true),
+            }
+      }
+      childrenContainerStyle={{ backgroundColor: children ? theme.sheet : theme.surface }}
     >
       <MenuView
         shouldOpenOnLongPress
@@ -237,7 +327,7 @@ export const TransactionRow = memo(function TransactionRow({
             const filter = filters[Number(event.slice("filter:".length))];
             if (filter) {
               showLike(filter);
-              router.navigate("/");
+              router.dismissTo("/");
             }
           }
         }}
@@ -250,14 +340,18 @@ export const TransactionRow = memo(function TransactionRow({
           onAccessibilityAction={({ nativeEvent: { actionName } }) =>
             actionName === "delete" ? remove() : duplicate()
           }
-          onPress={() => router.push({ pathname: "/transaction/[id]", params: { id: t.id } })}
+          onPress={() => {
+            if (!aside.current) {
+              router.push({ pathname: "/transaction/[id]", params: { id: t.id } });
+            }
+          }}
           // the menu takes the long press
           onLongPress={() => {}}
         >
-          <TransactionContent transaction={t} ledger={ledger} dated={dated} />
+          {children ?? <TransactionContent transaction={t} ledger={ledger} dated={dated} />}
         </PressRow>
       </MenuView>
-      {!last && (
+      {!children && !last && (
         <Separator
           inset={TRANSACTION_INSET}
           style={{ position: "absolute", bottom: 0, left: 0, right: 0 }}

@@ -5,7 +5,7 @@ import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { InstrumentId } from "@aqmoney/core/lib/money.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { Button, RoundButton } from "#/components/button.tsx";
+import { Button, CONTROL, RoundButton } from "#/components/button.tsx";
 import { AppText } from "#/components/text.tsx";
 import { useTheme } from "#/lib/theme.ts";
 
@@ -25,7 +25,6 @@ export function FormSheet({
   menu,
   amount,
   typing,
-  disabled,
   onClose,
   onSave,
   children,
@@ -46,7 +45,6 @@ export function FormSheet({
     onChange: (text: string) => void;
   };
   typing: ReturnType<typeof useTyping>;
-  disabled: boolean;
   onClose: () => void;
   onSave: () => void;
   children: React.ReactNode;
@@ -54,9 +52,9 @@ export function FormSheet({
   return (
     <TypingProvider value={typing.context}>
       <View style={{ gap: 14, paddingHorizontal: 16, paddingTop: 16 }}>
-        <View style={{ minHeight: 32, flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={{ minHeight: CONTROL, flexDirection: "row", alignItems: "center", gap: 12 }}>
           {/* a title stands in the middle of the sheet, whatever is beside it */}
-          {menu ?? (title && <View style={{ width: 32 }} />)}
+          {menu ?? (title && <View style={{ width: CONTROL }} />)}
           <View style={{ flex: 1 }}>
             {title ? (
               <AppText size="title" weight="semibold" accessibilityRole="header" center fit>
@@ -100,7 +98,7 @@ export function FormSheet({
         {children}
       </ScrollView>
 
-      <SaveBar typing={typing} disabled={disabled} onSave={onSave}>
+      <SaveBar typing={typing} onSave={onSave}>
         {m.editor_save()}
       </SaveBar>
     </TypingProvider>
@@ -118,12 +116,10 @@ export function hideKeys({ typing, setTyping }: ReturnType<typeof useTyping>) {
 /** The foot of a form: the keypad while an amount is typed, and what finishes the form. */
 export function SaveBar({
   typing,
-  disabled = false,
   onSave,
   children,
 }: {
   typing: ReturnType<typeof useTyping>;
-  disabled?: boolean;
   onSave: () => void;
   children: string;
 }) {
@@ -140,9 +136,7 @@ export function SaveBar({
           paddingBottom: Math.max(insets.bottom, 6),
         }}
       >
-        <Button disabled={disabled} onPress={onSave}>
-          {children}
-        </Button>
+        <Button onPress={onSave}>{children}</Button>
       </View>
     </View>
   );

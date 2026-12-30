@@ -56,6 +56,7 @@ export function AmountInput({
   onChange,
   placeholder = "0",
   autoFocus = id === AMOUNT,
+  active = false,
   box,
   style,
 }: {
@@ -65,6 +66,8 @@ export function AmountInput({
   onChange: (text: string) => void;
   placeholder?: string | undefined;
   autoFocus?: boolean;
+  /** Takes the focus when this turns true: another control moved on to it. */
+  active?: boolean;
   /** Where the field stands; `style` is its text's. */
   box?: ViewStyle;
   style?: TextStyle;
@@ -77,6 +80,11 @@ export function AmountInput({
     typing?.fields.set(id, { text: value, onChange });
   }, [typing, id, value, onChange]);
   useEffect(() => () => void typing?.fields.delete(id), [typing, id]);
+  useEffect(() => {
+    if (active) {
+      input.current?.focus();
+    }
+  }, [active]);
   // the caret stays where the key typed, not at the end
   useEffect(() => {
     const caret = typing?.carets.get(id);

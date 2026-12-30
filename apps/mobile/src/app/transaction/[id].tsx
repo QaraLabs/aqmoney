@@ -69,7 +69,6 @@ import {
   RepeatRow,
   TextRow,
 } from "#/editor/rows.tsx";
-import { UnsureNotice, useUnsure } from "#/editor/unsure.tsx";
 import { useEntry } from "#/editor/use-entry.ts";
 import { succeeded } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
@@ -249,16 +248,11 @@ function EditorForm({
   const spentIn =
     kind === "transfer" ? instrumentOf(values.from) : (paidIn ?? instrumentOf(values.account));
 
-  const { unsure, hold, settle, retype } = useUnsure(values.amount, spentIn);
   const changeAccount = (field: "account" | "from", next: string) => {
-    hold();
     const moved = field === "account" && instrumentOf(next) !== instrumentOf(values.account);
     change({ [field]: next, ...(moved && { charged: "" }) });
   };
-  const changeAmount = (amount: string) => {
-    retype(amount);
-    change({ amount });
-  };
+  const changeAmount = (amount: string) => change({ amount });
 
   // A refund is income in an expense category, so it offers those (lib/ledger.ts, flowOf).
   const [refund, setRefund] = useState(
@@ -285,9 +279,6 @@ function EditorForm({
   }, [likely, ledger, side, locale]);
 
   const submit = () => {
-    if (unsure) {
-      return;
-    }
     const entry = draft();
     if (!entry) {
       return;
@@ -372,13 +363,8 @@ function EditorForm({
   })();
 
   const swap = () => {
-    // with both amounts typed each goes with its account; one alone would change currency
+    // with both amounts typed each goes with its account
     const both = cross && values.received.trim() !== "";
-    if (both) {
-      settle();
-    } else {
-      hold();
-    }
     change({
       from: values.to,
       to: values.from,
@@ -401,10 +387,7 @@ function EditorForm({
             label={m.editor_kind()}
             value={debt ? "debt" : kind}
             options={kinds}
-            onChange={(next) => {
-              hold();
-              change({ kind: next === "debt" ? "lent" : next });
-            }}
+            onChange={(next) => change({ kind: next === "debt" ? "lent" : next })}
           />
         }
         menu={
@@ -487,7 +470,6 @@ function EditorForm({
             ),
         }}
         typing={typing}
-        disabled={unsure}
         onClose={close}
         onSave={submit}
       >
@@ -515,21 +497,11 @@ function EditorForm({
           )
         )}
 
-        {unsure && (
-          <UnsureNotice
-            amount={values.amount}
-            instrument={spentIn}
-            ledger={ledger}
-            onKeep={settle}
-          />
-        )}
-
         {kind === "transfer" && (
           <Group sheet>
             {accountRow("from", m.editor_from())}
             {accountRow("to", m.editor_to())}
-            {/* which account the number is for has to be said first */}
-            <PressRow disabled={unsure} onPress={swap} style={{ opacity: unsure ? 0.4 : 1 }}>
+            <PressRow onPress={swap}>
               <AppText style={{ flex: 1 }}>{m.editor_swap()}</AppText>
               <Icon name="swap-vertical" size={16} weight="medium" color={theme.muted} />
             </PressRow>
@@ -720,12 +692,11 @@ function EditorForm({
         account={instrumentOf(values.account)}
         value={spentIn}
         ledger={ledger}
-        onChange={(instrument) => {
-          settle();
+        onChange={(instrument) =>
           change({
             currency: instrument === instrumentOf(values.account) ? "" : String(instrument),
-          });
-        }}
+          })
+        }
         onClose={() => setPicking(null)}
       />
     </>

@@ -5,9 +5,8 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
-import { formatDayRange } from "@aqmoney/core/lib/format-date.ts";
 import { roundUnits } from "@aqmoney/core/lib/money.ts";
-import { activeFilters, selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
+import { selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
@@ -17,11 +16,10 @@ import { shownBalance } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
 import { tick } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
-import { useLocale } from "#/lib/use-locale.ts";
-import { changeList, openAccount, setFilters, useList } from "#/lib/view.ts";
+import { openAccount, setFilters, useList } from "#/lib/view.ts";
 
 import { Amount } from "./amount.tsx";
-import { Button } from "./button.tsx";
+import { FilterBar } from "./filter-bar.tsx";
 import { AccountGlyph } from "./glyphs.tsx";
 import { Icon } from "./icon.tsx";
 import { GUTTER } from "./row.tsx";
@@ -37,7 +35,7 @@ export function FeedHeader({ ledger }: Pick<ScreenProps, "ledger">) {
   return (
     <View>
       {!searching && <Balance ledger={ledger} />}
-      <Narrowed ledger={ledger} searching={searching} />
+      <FilterBar ledger={ledger} searching={searching} />
     </View>
   );
 }
@@ -183,50 +181,5 @@ function Accounts({
         );
       })}
     </ScrollView>
-  );
-}
-
-/** The days and the filters the list is narrowed to, each with its way out. */
-function Narrowed({ ledger, searching }: { ledger: ScreenProps["ledger"]; searching: boolean }) {
-  const locale = useLocale();
-  const { filters, days } = useList();
-  // the account picked is marked in the row above the list, which a search takes away
-  const marked = openAccount(filters, ledger) !== undefined && !searching;
-  const count = activeFilters(filters) - (marked ? 1 : 0);
-  if (!days && count <= 0) {
-    return null;
-  }
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-        paddingTop: 16,
-        paddingHorizontal: GUTTER,
-      }}
-    >
-      {days && (
-        <Button
-          small
-          variant="secondary"
-          icon="close"
-          accessibilityLabel={m.tx_show_all_time()}
-          onPress={() => changeList({ days: null })}
-        >
-          {formatDayRange(days.from, days.to, locale)}
-        </Button>
-      )}
-      {count > 0 && (
-        <Button
-          small
-          variant="secondary"
-          icon="close"
-          onPress={() => changeList({ filters: marked ? { accounts: filters.accounts } : {} })}
-        >
-          {m.tx_filters_reset()}
-        </Button>
-      )}
-    </View>
   );
 }

@@ -8,18 +8,32 @@ import { useAnalyticsData } from "@aqmoney/core/hooks/use-analytics-data.ts";
 import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
-import { monthBreakdown } from "@aqmoney/core/lib/breakdown.ts";
+import { monthBreakdown, monthTotals } from "@aqmoney/core/lib/breakdown.ts";
 import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import { comparison } from "@aqmoney/core/lib/compare.ts";
 import { groupByDay } from "@aqmoney/core/lib/day-groups.ts";
 import { includeCreditPayments } from "@aqmoney/core/lib/device-preferences.ts";
-import { isUndated } from "@aqmoney/core/lib/ledger.ts";
-import { roundUnits, subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
+import {
+  categoryShifts,
+  mostFrequentPayee,
+  regularPayments,
+  standoutPurchase,
+} from "@aqmoney/core/insights/insights.ts";
+import { categoryOf, isUndated } from "@aqmoney/core/lib/ledger.ts";
+import {
+  change,
+  fromUnits,
+  medianMoney,
+  money,
+  roundUnits,
+  subtractMoney,
+  sumMoney,
+} from "@aqmoney/core/lib/money.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
-import { monthOf, monthRange, shiftMonth } from "@aqmoney/core/lib/month.ts";
+import { monthOf, monthRange, monthsBetween, shiftMonth } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
 import { netWorthOn } from "@aqmoney/core/lib/net-worth.ts";
-import { eachDay, sampleDates, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import { dayNumber, eachDay, sampleDates, shiftDate } from "@aqmoney/core/lib/rates.ts";
 import { daysOfLiving, typicalExpenses } from "@aqmoney/core/lib/runway.ts";
 import { matchesFilters } from "@aqmoney/core/lib/transaction-filters.ts";
 import type { TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
@@ -31,6 +45,7 @@ import { useBudgets } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
 import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
 import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 import type { ListView } from "./view.ts";
 
@@ -99,90 +114,176 @@ export function bySide(view: BudgetView) {
   };
 }
 
-/** How many months stand side by side in Budget. */
+/** How many months back a usual one is read from. */
 const YEAR = 12;
 
+/** How far ahead a budget can be planned from here. */
+const AHEAD = 12;
+
 /**
- * What each month of the year around this one came to on one side, and from this month on what it is to come to by its
- * plans and limits; with how this one stands against the month before.
+ * What every month there is came to on one side, and from this month on what it is to come to by its plans and
+ * limits.
  */
-export function useYear({ ledger, base }: ScreenProps, month: Month, kind: BreakdownKind) {
+export function useMonths({ ledger, base }: ScreenProps, kind: BreakdownKind) {
   const today = useToday();
   const startDay = ledger.user.monthStartDay;
   const now = useCurrentMonth(startDay);
   const since = useFirstMonth();
-  // up to next month, the first one to plan, or to the month on show when that is outside
-  const next = shiftMonth(now, 1);
-  const last = month > next || month <= shiftMonth(next, -YEAR) ? month : next;
-  const { transactions, ctx } = useAnalyticsData(
-    ledger,
-    base,
-    shiftMonth(last, -YEAR),
-    last,
-    today,
-  );
-  const budgets = useBudgets(now, last > now ? last : now).data;
+  const first = since && since < now ? since : now;
+  const last = shiftMonth(now, AHEAD);
+  const { all, ctx } = useAnalyticsData(ledger, base, first, last, today);
+  const budgets = useBudgets(now, last).data;
   const markers = useReminderMarkers().data;
   const withRepayments = useSelector(includeCreditPayments.atom);
-  return useMemo(() => {
-    if (!transactions || !budgets || !markers) {
+  const months = useMemo(() => {
+    if (!all || !budgets || !markers) {
       return undefined;
     }
-    const compared = comparison(month, "previous", { today, startDay, first: since });
-    const of = (each: Month) =>
-      monthBreakdown(transactions, each, kind, "category", ctx, {
-        includeCreditPayments: kind === "expense" && withRepayments,
-        compare: each === month ? compared.ranges : [],
-      });
-    const expected = (each: Month, total: Money) => {
+    const totals = monthTotals(
+      all.filter((t) => t.date <= today),
+      kind,
+      ctx,
+      withRepayments,
+    );
+    // what is to come needs this month's transactions, and the plans the earlier ones were recorded for
+    const { from } = monthRange(now, startDay);
+    const recent = all.filter((t) => t.date >= from || t.reminderMarker !== null);
+    return monthsBetween(first, last).map((each) => {
+      const total = totals.get(each) ?? { units: 0, instrument: base.id };
+      if (each < now) {
+        return { month: each, total };
+      }
       const end = plannedByDay(
         markers,
         each,
         ctx,
         today,
         total,
-        transactions,
+        recent,
         budgets.filter((budget) => budget.date.startsWith(each)),
         withRepayments,
       ).at(-1);
-      return end && (kind === "expense" ? end.total : sumMoney(base.id, [total, end.income]));
-    };
-    const months = Array.from({ length: YEAR }, (_, i) => shiftMonth(last, i + 1 - YEAR)).map(
-      (each) => {
-        const shown = of(each);
-        return {
-          month: each,
-          total: shown.total,
-          expected: each < now ? undefined : expected(each, shown.total),
-          change: shown.change,
-        };
-      },
+      return {
+        month: each,
+        total,
+        expected: end && (kind === "expense" ? end.total : sumMoney(base.id, [total, end.income])),
+      };
+    });
+  }, [all, budgets, markers, ctx, base, kind, now, first, last, startDay, today, withRepayments]);
+  return months;
+}
+
+/** How a month's side stands against the month before it, so far in both when it is running. */
+export function useAgainst({ ledger, base }: ScreenProps, month: Month, kind: BreakdownKind) {
+  const today = useToday();
+  const startDay = ledger.user.monthStartDay;
+  const now = useCurrentMonth(startDay);
+  const since = useFirstMonth();
+  const { all, ctx } = useAnalyticsData(ledger, base, shiftMonth(month, -1), month, today);
+  const withRepayments = useSelector(includeCreditPayments.atom);
+  return useMemo(() => {
+    // none for the first month, and none for one yet to come
+    const { ranges, months: before } = comparison(month, "previous", {
+      today,
+      startDay,
+      first: since,
+    });
+    if (!all || month > now || before[0] === undefined) {
+      return undefined;
+    }
+    const { change } = monthBreakdown(all, month, kind, "category", ctx, {
+      includeCreditPayments: kind === "expense" && withRepayments,
+      compare: ranges,
+    });
+    return change === null ? undefined : { month: before[0], change };
+  }, [all, ctx, month, kind, now, since, startDay, today, withRepayments]);
+}
+
+/** The days a drawer is about, both included, and the first of as many days before them. */
+export interface Period {
+  readonly from: string;
+  readonly to: string;
+  readonly before?: string | undefined;
+}
+
+/** A median of fewer months than this says nothing of a usual one. */
+const MEDIAN_MONTHS = 3;
+
+/**
+ * What `filters` come to on one side: in every month up to now, or up to `period` when that is still to come; in the
+ * period itself, and in the one before it. The median is of the last whole months with anything in them, so it is the
+ * same whichever month is open.
+ */
+export function useSpending(
+  { ledger, base }: ScreenProps,
+  filters: TransactionFilters,
+  period: Period,
+  kind: BreakdownKind,
+) {
+  const today = useToday();
+  const startDay = ledger.user.monthStartDay;
+  const now = useCurrentMonth(startDay);
+  const since = useFirstMonth();
+  const [opening, closing] = [monthOf(period.from, startDay), monthOf(period.to, startDay)];
+  const last = closing > now ? closing : now;
+  const first = [since ?? now, now, opening].reduce((a, b) => (a < b ? a : b));
+  const { all, ctx } = useAnalyticsData(ledger, base, first, last, today);
+  return useMemo(() => {
+    if (!all) {
+      return undefined;
+    }
+    const found = all.filter((t) => t.date <= today && matchesFilters(t, filters, ledger));
+    const totals = monthTotals(found, kind, ctx);
+    const sumOf = (of: (t: Transaction) => boolean) =>
+      sumMoney(base.id, monthTotals(found.filter(of), kind, ctx).values());
+    const within = (t: Transaction) => t.date >= period.from && t.date <= period.to;
+    const { before } = period;
+    const total = sumOf(within);
+    const whole = [...totals].flatMap(([month, each]) =>
+      month < now && month >= shiftMonth(now, -YEAR) && each.units > 0 ? [each] : [],
     );
     return {
-      months,
-      /** The month it is compared with; none before the first, and none for one yet to come. */
-      before: month > now ? undefined : compared.months[0],
-      change: months.find((each) => each.month === month)?.change ?? null,
+      total,
+      change:
+        before === undefined
+          ? undefined
+          : change(
+              total,
+              sumOf((t) => t.date >= before && t.date < period.from),
+            ),
+      median: whole.length < MEDIAN_MONTHS ? null : medianMoney(base.id, whole),
+      months: monthsBetween(first, last).map((month) => ({
+        month,
+        total: totals.get(month) ?? money(0, base.id),
+        open: month >= opening && month <= closing,
+      })),
+      /** The subcategories of a category, the largest first. */
+      partsOf: (category: string) =>
+        ledger.tags
+          .filter((tag) => tag.parent === category)
+          .map((tag) => ({
+            tag,
+            total: sumOf((t) => within(t) && categoryOf(t, ledger.tagsById)?.id === tag.id),
+          }))
+          .filter((part) => part.total.units !== 0)
+          .sort((a, b) => b.total.units - a.total.units),
     };
-  }, [
-    transactions,
-    budgets,
-    markers,
-    ctx,
-    base,
-    month,
-    kind,
-    now,
-    last,
-    since,
-    startDay,
-    today,
-    withRepayments,
-  ]);
+  }, [all, ctx, ledger, base, filters, period, kind, first, last, opening, closing, now, today]);
+}
+
+/** Everyone who is paid about once a month. */
+export function useRegular({ ledger, base }: ScreenProps) {
+  const today = useToday();
+  const now = useCurrentMonth(ledger.user.monthStartDay);
+  const { all, ctx } = useAnalyticsData(ledger, base, shiftMonth(now, -YEAR), now, today);
+  return useMemo(() => all && regularPayments(all, ctx, today), [all, ctx, today]);
 }
 
 export const RANGES = { month: 30, quarter: 91, year: 365, all: null } as const;
 export type Range = keyof typeof RANGES;
+
+/** Into how many equal parts the bars of a finding cut a range: weeks, months, quarters. */
+const PARTS = { month: 4, quarter: 3, year: 4, all: 1 } as const;
 
 /** The first day of a range up to today, and of the ledger: before that there is nothing to draw. */
 function useStart(ledger: Ledger, range: Range) {
@@ -213,15 +314,18 @@ export function useWorth({ ledger, base }: ScreenProps, range: Range) {
   );
 }
 
-/** Where the money of the last days went, or came from, against as many days before them; and what was kept of it. */
-export function useInsights({ ledger, base }: ScreenProps, range: Range, kind: BreakdownKind) {
+/**
+ * Where the money of the last days went and came from, against as many days before them; and what of it is worth
+ * noticing (`insights.ts`).
+ */
+export function useInsights({ ledger, base }: ScreenProps, range: Range) {
   const { from, first, today } = useStart(ledger, range);
   const startDay = ledger.user.monthStartDay;
   const back = RANGES[range];
   const earlier = back === null ? undefined : shiftDate(from, -back);
   // half a period before is no comparison
   const before = first && earlier && earlier >= first ? earlier : undefined;
-  const { transactions, ctx } = useAnalyticsData(
+  const { all, ctx } = useAnalyticsData(
     ledger,
     base,
     monthOf(before ?? from, startDay),
@@ -230,24 +334,60 @@ export function useInsights({ ledger, base }: ScreenProps, range: Range, kind: B
   );
   const withRepayments = useSelector(includeCreditPayments.atom);
   return useMemo(() => {
-    if (!transactions) {
+    if (!all) {
       return undefined;
     }
+    const end = shiftDate(today, 1);
     const of = (side: BreakdownKind) =>
-      monthBreakdown(transactions, monthOf(today, startDay), side, "category", ctx, {
-        range: { from, to: shiftDate(today, 1) },
+      monthBreakdown(all, monthOf(today, startDay), side, "category", ctx, {
+        range: { from, to: end },
         compare: before ? [{ from: before, to: from }] : [],
         includeCreditPayments: side === "expense" && withRepayments,
+        // enough to find one among them that does not come every month
+        largestLimit: 30,
       });
     const [income, expense] = [of("income"), of("expense")];
+    const days = { from, to: today, before };
+    const regular = regularPayments(all, ctx, today);
+    const count = 2 * PARTS[range];
+    const length = before ? dayNumber(end) - dayNumber(before) : 0;
+    const cut = (part: number) => shiftDate(before ?? from, Math.round((length * part) / count));
+    /** Spending by category in the period before and this one, each cut into the same number of parts. */
+    const parts = before
+      ? Array.from({ length: count }, (_, part) => {
+          const { groups } = monthBreakdown(
+            all,
+            monthOf(today, startDay),
+            "expense",
+            "category",
+            ctx,
+            {
+              range: { from: cut(part), to: cut(part + 1) },
+              includeCreditPayments: withRepayments,
+            },
+          );
+          return new Map(groups.map((group) => [group.key, group.total]));
+        })
+      : [];
     return {
-      shown: kind === "expense" ? expense : income,
-      income: income.total,
+      income,
+      expense,
       kept: subtractMoney(income.total, expense.total),
-      days: { from, to: today },
-      compared: before !== undefined,
+      days,
+      regular,
+      shifts: before
+        ? categoryShifts(expense).map((shift) => ({
+            ...shift,
+            parts: parts.map((part, index) => ({
+              amount: Math.max(0, fromUnits(part.get(shift.key)?.units ?? 0)),
+              now: index >= count / 2,
+            })),
+          }))
+        : [],
+      frequent: mostFrequentPayee(all, ctx, days),
+      standout: standoutPurchase(expense, new Map(all.map((t) => [t.id, t])), ctx, regular),
     };
-  }, [transactions, ctx, kind, from, before, today, startDay, withRepayments]);
+  }, [all, ctx, from, before, range, today, startDay, withRepayments]);
 }
 
 /** What a usual month costs, and how many days `held` lasts at that; undefined while too few months are known. */

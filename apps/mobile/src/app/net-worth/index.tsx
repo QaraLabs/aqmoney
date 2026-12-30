@@ -1,5 +1,6 @@
 import { useSelector } from "@tanstack/react-store";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 
 import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
 import { fromUnits } from "@aqmoney/core/lib/money.ts";
@@ -11,22 +12,24 @@ import { Amount, whole } from "#/components/amount.tsx";
 import { Sparkline } from "#/components/chart.tsx";
 import { Chevron, PressRow } from "#/components/row.tsx";
 import { StackScreen, TabPage } from "#/components/screen.tsx";
-import { Card } from "#/components/summary.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { groupsIn, Worth, worthOf } from "#/components/worth.tsx";
-import type { ScreenProps } from "#/lib/data.ts";
+import type { Range, ScreenProps } from "#/lib/data.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 
 /** Everything owned less everything owed, and what it is made of. */
 export default function NetWorthScreen() {
   useLocale();
+  const [range, setRange] = useState<Range>("year");
   return (
     <StackScreen title={m.nav_networth()}>
       <WithLedger>
         {(props) => (
           <TabPage>
-            <Worth {...props}>{(days) => <Parts days={days} {...props} />}</Worth>
+            <Worth {...props} range={range} onRange={setRange}>
+              {(days) => <Parts days={days} {...props} />}
+            </Worth>
           </TabPage>
         )}
       </WithLedger>
@@ -43,7 +46,7 @@ function Parts({ days, ledger }: PartProps) {
   const last = days.at(-1);
   return (
     last && (
-      <Card>
+      <>
         {groupsIn(days).map((group) => {
           const hidden = concealed.includes(group);
           return (
@@ -68,7 +71,7 @@ function Parts({ days, ledger }: PartProps) {
             </PressRow>
           );
         })}
-      </Card>
+      </>
     )
   );
 }

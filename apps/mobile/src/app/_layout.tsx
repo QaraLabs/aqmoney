@@ -81,13 +81,19 @@ function App() {
           <Stack.Screen name="plan/[id]" options={{ presentation: "modal" }} />
           <Stack.Screen name="split" options={{ presentation: "modal" }} />
           <Stack.Screen name="schedule" options={bar} />
-          <Stack.Screen name="category/[id]" options={bar} />
           <Stack.Screen name="net-worth/index" options={bar} />
           <Stack.Screen name="net-worth/[group]" options={bar} />
           <Stack.Screen name="settings" options={{ presentation: "modal" }} />
           <Stack.Screen name="reconnect" options={{ presentation: "modal" }} />
           <Stack.Screen name="limit" options={{ ...sheet, ...keypadSheet }} />
+          <Stack.Screen name="limits" options={{ presentation: "modal" }} />
           <Stack.Screen name="accounts" options={{ ...sheet, sheetAllowedDetents: [0.65, 1] }} />
+          <Stack.Screen name="spending" options={{ ...sheet, sheetAllowedDetents: [0.65, 1] }} />
+          <Stack.Screen name="regular" options={{ ...sheet, sheetAllowedDetents: [0.65, 1] }} />
+          <Stack.Screen
+            name="period"
+            options={{ ...sheet, sheetAllowedDetents: "fitToContents" }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={!open}>
           <Stack.Screen name="connect" options={{ animation: "fade" }} />

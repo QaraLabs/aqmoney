@@ -314,6 +314,13 @@ export function averageMoney(instrument: InstrumentId, items: ReadonlyArray<Mone
   return { units: Math.round(sumMoney(instrument, items).units / items.length), instrument };
 }
 
+/** The middle one of `items` by size, or the mean of the two in the middle; null when there are none. */
+export function medianMoney(instrument: InstrumentId, items: ReadonlyArray<Money>): Money | null {
+  const sorted = [...items].sort((a, b) => a.units - b.units);
+  const middle = (sorted.length - 1) / 2;
+  return averageMoney(instrument, sorted.slice(Math.floor(middle), Math.ceil(middle) + 1));
+}
+
 /** `part / whole` (0.25 for a quarter), or null when `whole` is zero. Both must be in one instrument. */
 export function ratio(part: Money, whole: Money): number | null {
   if (part.instrument !== whole.instrument) {

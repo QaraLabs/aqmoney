@@ -5,7 +5,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { useTheme } from "#/lib/theme.ts";
 
-import { RoundButton } from "./button.tsx";
+import { CONTROL, RoundButton } from "./button.tsx";
 import { GUTTER } from "./row.tsx";
 import { AppText } from "./text.tsx";
 
@@ -22,7 +22,7 @@ export function SheetHeader({
   return (
     <View
       style={{
-        minHeight: 32,
+        minHeight: CONTROL,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
@@ -32,7 +32,7 @@ export function SheetHeader({
       }}
     >
       {/* the title stands in the middle, whatever is beside it */}
-      {children || <View style={{ width: 32 }} />}
+      {children || <View style={{ width: CONTROL }} />}
       <AppText
         size="title"
         weight="semibold"

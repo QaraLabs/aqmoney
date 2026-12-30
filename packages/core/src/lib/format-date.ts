@@ -23,6 +23,15 @@ export function formatShortMonth(month: Month, locale: string): string {
   return `${capitalize(name.replace(".", ""), locale)} ${month.slice(0, 4)}`;
 }
 
+/** "December", or "December 2025" outside this year: a month beside a figure's name. */
+export function formatMonthName(month: Month, locale: string, now: Date = new Date()): string {
+  const date = monthStart(month);
+  return dateFormat(locale, {
+    month: "long",
+    year: date.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  }).format(date);
+}
+
 /** `formatMonth` for the month a date falls in. */
 export function formatMonthOfDate(date: Date, locale: string): string {
   return capitalize(monthText(date, locale), locale);

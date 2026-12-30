@@ -141,18 +141,25 @@ function Measured({
       {used !== null && (
         <>
           <LimitBar used={used} ahead={ahead} pace={pace} over={over} />
-          <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: 12 }}>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <AppText
+              size="label"
+              tone={over ? "negative" : "muted"}
+              figures
+              fit
+              style={{ flexShrink: 1 }}
+            >
+              {over
+                ? m.budget_over_short({ left: text({ ...left, units: Math.abs(left.units) }) })
+                : kind === "income"
+                  ? m.budget_to_go_short({ left: text(left) })
+                  : m.budget_left_short({ left: text(left) })}
+            </AppText>
             {line.ahead && line.ahead.units > 0 && (
               <View
                 accessible
                 accessibilityLabel={`${m.plan_still_in_plans()}: ${text(line.ahead)}`}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 4,
-                  flexShrink: 1,
-                  marginRight: "auto",
-                }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1 }}
               >
                 <Icon
                   name="calendar"
@@ -164,15 +171,14 @@ function Measured({
                 </AppText>
               </View>
             )}
-            <AppText size="label" tone="muted" figures fit style={{ flexShrink: 1 }}>
-              {over
-                ? m.budget_total_over({
-                    left: text({ ...left, units: Math.abs(left.units) }),
-                    plan: text(line.plan),
-                  })
-                : kind === "income"
-                  ? m.budget_total_to_go({ left: text(left), plan: text(line.plan) })
-                  : m.budget_total_left({ left: text(left), plan: text(line.plan) })}
+            <AppText
+              size="label"
+              tone="muted"
+              figures
+              fit
+              style={{ flexShrink: 1, marginLeft: "auto" }}
+            >
+              {m.budget_of_plan({ plan: text(line.plan) })}
             </AppText>
           </View>
         </>
@@ -232,14 +238,14 @@ export function SubcategoryRow({
 
 /**
  * A category against its limit, and its subcategories under it, each against its own when it has one. Names, bars and
- * amounts share one column, so the list reads straight down. A tap opens the category: its limit and its transactions.
+ * amounts share one column, so the list reads straight down. A tap opens the category's drawer: its limit and its transactions.
  */
 export function CategoryRow({ group, side }: { group: BudgetGroup; side: BudgetSide }) {
   const router = useRouter();
   const { ledger, month, kind } = side;
   const open = (id: string) =>
-    router.push({ pathname: "/category/[id]", params: { id, month, kind } });
-  // the ones with nothing in them this month are on the category's own page
+    router.push({ pathname: "/spending", params: { category: id, month, kind } });
+  // the ones with nothing in them this month are in the category's drawer
   const lines = group.lines.filter((line) => isLimited(line) || line.actual.units !== 0);
   // all of it on the category itself: there is nothing to split
   const split = lines.some((line) => line.tag.id !== group.tag.id) ? lines : [];

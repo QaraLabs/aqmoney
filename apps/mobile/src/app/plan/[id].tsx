@@ -54,7 +54,6 @@ import {
   RepeatRow,
   TextRow,
 } from "#/editor/rows.tsx";
-import { UnsureNotice, useUnsure } from "#/editor/unsure.tsx";
 import { useEntry } from "#/editor/use-entry.ts";
 import { succeeded } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
@@ -163,7 +162,6 @@ function PlanForm({
   const instrumentOf = (id: string) => ledger.accountsById.get(id)?.instrument ?? ledger.currency;
   const spentIn = instrumentOf(kind === "transfer" ? values.from : values.account);
   const code = ledger.currencyOf(spentIn).shortTitle;
-  const { unsure, hold, settle, retype } = useUnsure(values.amount, spentIn);
   const cross = crossCurrency(values, ledger);
   const arriving = cross ? suggestedReceived(values, ledger) : null;
   const typed = evaluateAmount(values.amount);
@@ -187,7 +185,6 @@ function PlanForm({
     if (next === "debt") {
       return change({ kind: initial.kind });
     }
-    hold();
     change({
       kind: next,
       ...(next !== "transfer" && {
@@ -200,9 +197,6 @@ function PlanForm({
   };
 
   const submit = () => {
-    if (unsure) {
-      return;
-    }
     const entry = draft();
     if (!entry) {
       return;
@@ -335,14 +329,10 @@ function PlanForm({
           ledger,
           error: errorAt("amount"),
           autoFocus: !original,
-          onChange: (amount) => {
-            retype(amount);
-            change({ amount });
-          },
+          onChange: (amount) => change({ amount }),
           currency: <CurrencyCode>{code}</CurrencyCode>,
         }}
         typing={typing}
-        disabled={unsure}
         onClose={close}
         onSave={submit}
       >
@@ -354,14 +344,6 @@ function PlanForm({
             value={values.categories}
             onChange={(categories) => change({ categories })}
             onAll={pick("category")}
-          />
-        )}
-        {unsure && (
-          <UnsureNotice
-            amount={values.amount}
-            instrument={spentIn}
-            ledger={ledger}
-            onKeep={settle}
           />
         )}
         {kind === "transfer" && (
@@ -487,9 +469,6 @@ function PlanForm({
           value={values[field]}
           ledger={ledger}
           onChange={(id) => {
-            if (field !== "to") {
-              hold();
-            }
             // what arrives was in the other account's currency
             const moved = field === "to" && instrumentOf(id) !== instrumentOf(values.to);
             change({ [field]: id, ...(moved && { received: "" }) });
