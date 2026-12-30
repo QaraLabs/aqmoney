@@ -1,6 +1,6 @@
 import { hkdfSync } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -52,13 +52,42 @@ export class Setup extends Context.Service<
 
 /** What ties a sealed value to its user's row. */
 const associated = (user: number) => `saved_setups/sealed/${user}`;
+const maxCachedPreferences = 2048;
 
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
+  const dataVersion = yield* Database.DataVersion;
   const { authSecret } = yield* ServerConfig.ServerConfig;
   const key = Buffer.from(
     hkdfSync("sha256", Redacted.value(authSecret), "", "aqmoney/saved-setup", 32),
   );
+
+  const preferencesCache = new Map<
+    number,
+    ReadonlyArray<{ readonly key: string; readonly value: string }>
+  >();
+  let lastDataVersion = yield* dataVersion.current;
+
+  const syncDataVersion = Effect.map(dataVersion.current, (current) => {
+    if (current !== lastDataVersion) {
+      lastDataVersion = current;
+      preferencesCache.clear();
+    }
+  });
+
+  const rememberPreferences = (
+    user: number,
+    rows: ReadonlyArray<{ readonly key: string; readonly value: string }>,
+  ) => {
+    if (preferencesCache.size >= maxCachedPreferences && !preferencesCache.has(user)) {
+      const oldest = preferencesCache.keys().next().value;
+      if (oldest !== undefined) {
+        preferencesCache.delete(oldest);
+      }
+    }
+    preferencesCache.set(user, rows);
+    return rows;
+  };
 
   const get = Effect.fn("Setup.get")(function* (user: number) {
     const [row] = yield* db
@@ -89,27 +118,41 @@ const make = Effect.gen(function* () {
   });
 
   const preferences = Effect.fn("Setup.preferences")(function* (user: number) {
-    return yield* db
+    yield* syncDataVersion;
+    const cached = preferencesCache.get(user);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const rows = yield* db
       .select({ key: savedPreferences.key, value: savedPreferences.value })
       .from(savedPreferences)
       .where(eq(savedPreferences.user, user))
       .pipe(Database.failed("read synced settings"));
+    return rememberPreferences(user, rows);
   });
 
   const putPreferences = Effect.fn("Setup.putPreferences")(function* (
     user: number,
     values: ReadonlyArray<readonly [key: string, json: string]>,
   ) {
-    yield* Effect.forEach(values, ([key, value]) =>
-      db
+    if (values.length === 0) {
+      return;
+    }
+    preferencesCache.delete(user);
+    const rows = values.map(([setting, value]) => ({ user, key: setting, value }));
+    // Durable Objects allow 100 bound parameters per statement (3 columns => 33 rows per batch).
+    // Skip unchanged values so repeated writes spend zero SQLite row writes.
+    for (let offset = 0; offset < rows.length; offset += 33) {
+      yield* db
         .insert(savedPreferences)
-        .values({ user, key, value })
+        .values(rows.slice(offset, offset + 33))
         .onConflictDoUpdate({
           target: [savedPreferences.user, savedPreferences.key],
-          set: { value },
+          set: { value: sql`excluded.value` },
+          setWhere: sql`${savedPreferences.value} IS NOT excluded.value`,
         })
-        .pipe(Database.failed("save a synced setting")),
-    );
+        .pipe(Database.failed("save a synced setting"));
+    }
   });
 
   return Setup.of({ get, put, remove, preferences, putPreferences });

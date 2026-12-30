@@ -47,17 +47,20 @@ setPlatform({
   autoSync: {
     visible: () => AppState.currentState === "active",
     onWake(wake) {
-      heard.add(wake);
-      const stop = onShown(wake);
+      const onOnline = () => wake("online");
+      const onVisible = () => wake("visible");
+      heard.add(onOnline);
+      const stop = onShown(onVisible);
       return () => {
-        heard.delete(wake);
+        heard.delete(onOnline);
         stop();
       };
     },
-    every(ms, tick) {
-      const timer = setInterval(tick, ms);
-      return () => clearInterval(timer);
+    after(ms, tick) {
+      const timer = setTimeout(tick, ms);
+      return () => clearTimeout(timer);
     },
+    now: () => Date.now(),
   },
   online: () => online,
   onShown,

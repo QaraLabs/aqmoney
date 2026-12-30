@@ -9,11 +9,14 @@
 //   the `ASSETS` binding with `Cache-Control: no-cache`, falling back to the handler in dev when
 //   no static shell exists yet.
 
+import { clientMetadata } from "@aqmoney/core/shared/api/aqmoney/oauth.ts";
+
 export interface AssetsFetcher {
   fetch(request: Request | string | URL): Promise<Response>;
 }
 
 const hasFileExtension = (pathname: string) => /\.[a-z0-9]+$/i.test(pathname);
+const OAUTH_CLIENT_CACHE = "public, max-age=86400, s-maxage=86400";
 
 function withHeaders(
   response: Response,
@@ -48,6 +51,22 @@ export async function handleWorkerRequest(
 ): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
+
+  // Answer OAuth client metadata directly without invoking Paraglide or TanStack Start SSR.
+  if (
+    (pathname === "/api/oauth-client" || pathname === "/api/oauth-client/") &&
+    (request.method === "GET" || request.method === "HEAD")
+  ) {
+    const body = request.method === "HEAD" ? null : JSON.stringify(clientMetadata(url.origin));
+    return new Response(body, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": OAUTH_CLIENT_CACHE,
+        ...securityHeaders,
+      },
+    });
+  }
 
   if (pathname === "/" || pathname.startsWith("/api/") || pathname === "/_shell") {
     return withHeaders(await handleApp(request), securityHeaders);

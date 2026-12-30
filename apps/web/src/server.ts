@@ -19,6 +19,57 @@ const securityHeaders = {
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
 };
 
+const LANDING_CACHE_HEADERS = {
+  "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
+  Vary: "Cookie, Accept-Language",
+};
+
+// The landing page depends solely on the resolved locale (en, ru, kk) and carries no user data.
+// Caching the rendered HTML per locale avoids repeating React SSR on every visit in production.
+const landingCache = new Map<string, { readonly body: string; readonly contentType: string }>();
+
+async function renderLanding(
+  request: Request,
+  locale: string,
+  render: (req: Request) => Promise<Response> | Response,
+): Promise<Response> {
+  const url = new URL(request.url);
+  if (
+    !import.meta.env.PROD ||
+    url.pathname !== "/" ||
+    url.search !== "" ||
+    (request.method !== "GET" && request.method !== "HEAD")
+  ) {
+    return render(request);
+  }
+  const hit = landingCache.get(locale);
+  if (hit) {
+    return new Response(request.method === "HEAD" ? null : hit.body, {
+      status: 200,
+      headers: { "Content-Type": hit.contentType, ...LANDING_CACHE_HEADERS },
+    });
+  }
+  const response = await render(request);
+  if (response.status !== 200) {
+    return response;
+  }
+  const contentType = response.headers.get("Content-Type") ?? "text/html; charset=utf-8";
+  if (request.method === "HEAD") {
+    return new Response(null, {
+      status: 200,
+      headers: { "Content-Type": contentType, ...LANDING_CACHE_HEADERS },
+    });
+  }
+  const body = await response.text();
+  if (body !== "") {
+    landingCache.set(locale, { body, contentType });
+  }
+  return new Response(body, {
+    status: 200,
+    headers: { "Content-Type": contentType, ...LANDING_CACHE_HEADERS },
+  });
+}
+
 export default createServerEntry({
   // Paraglide reads the locale from the request (the stored cookie, else Accept-Language) for the
   // messages rendered during it.
@@ -26,6 +77,9 @@ export default createServerEntry({
     handleWorkerRequest(request, {
       assets: env.ASSETS,
       securityHeaders,
-      handleApp: (req) => paraglideMiddleware(req, ({ request }) => handler.fetch(request, opts)),
+      handleApp: (req) =>
+        paraglideMiddleware(req, ({ request, locale }) =>
+          renderLanding(request, locale, (target) => handler.fetch(target, opts)),
+        ),
     }),
 });

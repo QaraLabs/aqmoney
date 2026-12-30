@@ -49,11 +49,26 @@ const requestTimeout = Duration.seconds(30);
 /** Both documents are a few dozen kilobytes. */
 const maxBody = 4 * 1024 * 1024;
 
-const make = Effect.gen(function* () {
-  const client = yield* HttpClient.HttpClient;
-  const dictionary = yield* Dictionary.Dictionary;
+export interface FetchedRates {
+  readonly date: string;
+  readonly rates: ReadonlyMap<string, string>;
+  readonly failure:
+    | {
+        readonly source: RatesUnavailable["source"];
+        readonly reason: RatesUnavailable["reason"];
+      }
+    | undefined;
+}
 
-  const fetch = (
+/**
+ * Fetches today's exchange rates from the Bank of Russia and falls back to the currency API for
+ * omitted currencies. Touches no database so Cloudflare's outer Worker can run the network wait
+ * outside the Durable Object.
+ */
+export const fetchPublished = Effect.gen(function* () {
+  const client = yield* HttpClient.HttpClient;
+
+  const fetchSource = (
     source: RatesUnavailable["source"],
     url: string,
     parse: (body: string) => ReadonlyMap<string, string> | undefined,
@@ -85,36 +100,55 @@ const make = Effect.gen(function* () {
       }),
     );
 
+  const date = new Date(yield* Clock.currentTimeMillis).toISOString().slice(0, 10);
+  const primary = yield* Effect.result(
+    fetchSource("bank-of-russia", bankOfRussiaUrl(date), parseBankOfRussia),
+  );
+  const rates = new Map(Result.isSuccess(primary) ? primary.success : []);
+  if (Result.isFailure(primary)) {
+    // Not a failed refresh when the currency API answers, but the rates are then its own.
+    yield* Effect.logWarning("No exchange rates from the Bank of Russia", {
+      reason: primary.failure.reason,
+    });
+  }
+  const missing = currencies.filter(({ code }) => code !== "RUB" && !rates.has(code));
+  const fallback =
+    missing.length === 0
+      ? undefined
+      : yield* Effect.result(fetchSource("currency-api", currencyApiUrl, parseCurrencyApi));
+  if (fallback !== undefined && Result.isSuccess(fallback)) {
+    for (const { code } of missing) {
+      const rate = fallback.success.get(code);
+      if (rate !== undefined) {
+        rates.set(code, rate);
+      }
+    }
+  }
+  const failure =
+    fallback !== undefined && Result.isFailure(fallback)
+      ? Result.isFailure(primary)
+        ? { source: primary.failure.source, reason: primary.failure.reason }
+        : { source: fallback.failure.source, reason: fallback.failure.reason }
+      : undefined;
+  return { date, rates, failure } satisfies FetchedRates;
+});
+
+const make = Effect.gen(function* () {
+  const client = yield* HttpClient.HttpClient;
+  const dictionary = yield* Dictionary.Dictionary;
+
   return Rates.of({
     refresh: Effect.gen(function* () {
-      const date = new Date(yield* Clock.currentTimeMillis).toISOString().slice(0, 10);
-      const primary = yield* Effect.result(
-        fetch("bank-of-russia", bankOfRussiaUrl(date), parseBankOfRussia),
+      const { date, rates, failure } = yield* fetchPublished.pipe(
+        Effect.provideService(HttpClient.HttpClient, client),
       );
-      const rates = new Map(Result.isSuccess(primary) ? primary.success : []);
-      if (Result.isFailure(primary)) {
-        // Not a failed refresh when the currency API answers, but the rates are then its own.
-        yield* Effect.logWarning("No exchange rates from the Bank of Russia", {
-          reason: primary.failure.reason,
-        });
-      }
-      const missing = currencies.filter(({ code }) => code !== "RUB" && !rates.has(code));
-      const fallback =
-        missing.length === 0
-          ? undefined
-          : yield* Effect.result(fetch("currency-api", currencyApiUrl, parseCurrencyApi));
-      if (fallback !== undefined && Result.isSuccess(fallback)) {
-        for (const { code } of missing) {
-          const rate = fallback.success.get(code);
-          if (rate !== undefined) {
-            rates.set(code, rate);
-          }
-        }
-      }
       const stored = yield* dictionary.storeRates(date, rates);
-      if (fallback !== undefined && Result.isFailure(fallback)) {
-        const { reason, source } = Result.isFailure(primary) ? primary.failure : fallback.failure;
-        return yield* new RatesUnavailable({ source, reason, stored });
+      if (failure !== undefined) {
+        return yield* new RatesUnavailable({
+          source: failure.source,
+          reason: failure.reason,
+          stored,
+        });
       }
       return stored;
     }).pipe(Effect.withSpan("Rates.refresh")),

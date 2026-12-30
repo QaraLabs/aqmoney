@@ -12,7 +12,9 @@ import * as OpenApi from "effect/http-api/OpenApi";
 import { Api } from "./Api.ts";
 
 const openApi = Function.memoize((api: typeof Api) =>
-  HttpServerResponse.jsonUnsafe(OpenApi.fromApi(api)),
+  HttpServerResponse.jsonUnsafe(OpenApi.fromApi(api), {
+    headers: { "Cache-Control": "public, max-age=3600" },
+  }),
 );
 
 export const layerRoutes = Layer.mergeAll(
@@ -22,5 +24,9 @@ export const layerRoutes = Layer.mergeAll(
     "/openapi.json",
     Effect.sync(() => openApi(Api)),
   ),
-  HttpRouter.add("GET", "/", HttpServerResponse.redirect("/docs")),
+  HttpRouter.add(
+    "GET",
+    "/",
+    HttpServerResponse.redirect("/docs", { headers: { "Cache-Control": "public, max-age=3600" } }),
+  ),
 );

@@ -4,9 +4,11 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Schema from "effect/Schema";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { layerRoutes, layerApi, layerZenMoney } from "./api.ts";
 import * as Auth from "./auth/Auth.ts";
@@ -16,7 +18,7 @@ import * as Dictionary from "./dictionary/Dictionary.ts";
 import * as DurableDatabase from "./persistence/DurableDatabase.ts";
 import * as Rates from "./rates/Rates.ts";
 import * as Suggest from "./suggest/Suggest.ts";
-import * as Documents from "./sync/Documents.ts";
+import { handleEdge } from "./workerEdge.ts";
 
 interface Env {
   LEDGER: { getByName(name: string): { fetch(request: Request): Promise<Response> } };
@@ -25,6 +27,38 @@ interface Env {
   AQMONEY_WEB_ORIGINS: string;
   AQMONEY_SIGN_UP: string;
 }
+
+const CronPayload = Schema.fromJsonString(
+  Schema.Struct({
+    date: Schema.String,
+    rates: Schema.Array(Schema.Tuple([Schema.String, Schema.String])),
+  }),
+);
+const decodeCronPayload = Schema.decodeUnknownEffect(CronPayload);
+
+const cronOrigin = "https://rates.internal";
+const cronPath = "/__internal/rates";
+
+/**
+ * Internal-only route for `scheduled()`. Unreachable from public traffic because `handleEdge`
+ * answers `/__internal/rates` with 404 and this handler also requires the internal cron origin.
+ * Running inside the same router shares `Documents` and `Dictionary` so writing updated
+ * instruments immediately invalidates the shared `cleanFrom` cache.
+ */
+const layerInternalRatesRoute = HttpRouter.add(
+  "POST",
+  cronPath,
+  Effect.fnUntraced(function* (request) {
+    if (new URL(request.originalUrl).origin !== cronOrigin) {
+      return HttpServerResponse.empty({ status: 404 });
+    }
+    const { date, rates } = yield* decodeCronPayload(yield* request.text);
+    const dictionary = yield* Dictionary.Dictionary;
+    yield* dictionary.seedIfEmpty;
+    yield* dictionary.storeRates(date, new Map(rates));
+    return HttpServerResponse.empty({ status: 204 });
+  }),
+);
 
 function application(env: Env, db: ReturnType<typeof DurableDatabase.layer>) {
   const config = Layer.succeed(ServerConfig.ServerConfig, {
@@ -51,7 +85,7 @@ function application(env: Env, db: ReturnType<typeof DurableDatabase.layer>) {
     },
   });
   return HttpRouter.toWebHandler(
-    layerRoutes.pipe(
+    Layer.merge(layerInternalRatesRoute, layerRoutes).pipe(
       Layer.provide(Dictionary.layerSeed),
       Layer.provideMerge(layerZenMoney.pipe(Layer.provide(FetchHttpClient.layer))),
       Layer.provideMerge(layerApi),
@@ -66,45 +100,43 @@ function application(env: Env, db: ReturnType<typeof DurableDatabase.layer>) {
   );
 }
 
-const cronOrigin = "https://rates.internal";
-
 // One transactional store for sessions, membership, private accounts and the diff cursor.
 export class Ledger {
   private readonly app;
-  private readonly refresh;
   constructor(state: DurableObjectState, env: Env) {
-    const db = DurableDatabase.layer(state.storage);
-    this.app = application(env, db);
-    this.refresh = Effect.gen(function* () {
-      const dictionary = yield* Dictionary.Dictionary;
-      yield* dictionary.seedIfEmpty;
-      const rates = yield* Rates.Rates;
-      return yield* rates.refresh;
-    }).pipe(
-      Effect.provide(Rates.layer),
-      Effect.provide(FetchHttpClient.layer),
-      Effect.provide(Dictionary.layer),
-      Effect.provide(Documents.layer),
-      Effect.provide(db),
-    );
+    this.app = application(env, DurableDatabase.layer(state.storage));
   }
   async fetch(request: Request) {
-    if (new URL(request.url).origin === cronOrigin) {
-      await Effect.runPromise(this.refresh);
-      return new Response(null, { status: 204 });
-    }
     return this.app.handler(request);
   }
 }
 
 export default {
   fetch(request: Request, env: Env) {
-    if (new URL(request.url).origin !== env.AQMONEY_PUBLIC_URL) {
-      return new Response(null, { status: 404 });
+    const edge = handleEdge(request, {
+      publicUrl: env.AQMONEY_PUBLIC_URL,
+      webOrigins: env.AQMONEY_WEB_ORIGINS.split(","),
+    });
+    if (edge !== undefined) {
+      return edge;
     }
     return env.LEDGER.getByName("primary").fetch(request);
   },
   async scheduled(_event: unknown, env: Env) {
-    await env.LEDGER.getByName("primary").fetch(new Request(cronOrigin));
+    // Fetch external rate feeds in the stateless outer Worker so up to 30 s of upstream I/O wait
+    // never keeps the Durable Object active or spends DO duration quota.
+    const { date, rates } = await Effect.runPromise(
+      Rates.fetchPublished.pipe(Effect.provide(FetchHttpClient.layer)),
+    );
+    if (rates.size === 0) {
+      return;
+    }
+    await env.LEDGER.getByName("primary").fetch(
+      new Request(`${cronOrigin}${cronPath}`, {
+        method: "POST",
+        headers: { host: "rates.internal" },
+        body: JSON.stringify({ date, rates: [...rates] }),
+      }),
+    );
   },
 };

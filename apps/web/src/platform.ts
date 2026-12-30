@@ -15,19 +15,23 @@ import { deleteEncryptedVault, indexedDbStorage } from "#/shared/api/zenmoney/in
 const autoSync: AutoSyncEnv = {
   visible: () => document.visibilityState === "visible",
   onWake(wake) {
-    window.addEventListener("focus", wake);
-    window.addEventListener("online", wake);
-    document.addEventListener("visibilitychange", wake);
+    const onFocus = () => wake("focus");
+    const onOnline = () => wake("online");
+    const onVisible = () => wake("visible");
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
-      window.removeEventListener("focus", wake);
-      window.removeEventListener("online", wake);
-      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   },
-  every(ms, tick) {
-    const timer = window.setInterval(tick, ms);
-    return () => window.clearInterval(timer);
+  after(ms, tick) {
+    const timer = window.setTimeout(tick, ms);
+    return () => window.clearTimeout(timer);
   },
+  now: () => Date.now(),
 };
 
 if (typeof window !== "undefined") {

@@ -10,7 +10,6 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
-import * as Auth from "../auth/Auth.ts";
 import * as Authentication from "../auth/Authentication.ts";
 import * as ServerConfig from "../config.ts";
 import * as ZenMoney from "../http/zenmoney.ts";
@@ -42,17 +41,13 @@ const internal = (failure: string, operation?: string) =>
   );
 
 /** Whether the bearer token was given to the web app, by any of the origins it is served from. */
-const fromWebApp = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
-  const { webOrigins } = yield* ServerConfig.ServerConfig;
-  const auth = yield* Auth.Auth;
-  const token = request.headers["authorization"]?.replace(/^bearer +/i, "") ?? "";
-  const client = yield* auth.tokenClient(token);
-  return webOrigins.some((origin) => client === `${origin}/api/oauth-client`);
-});
+const isWebAppClient = (webOrigins: ReadonlyArray<string>, clientId: string | undefined) =>
+  clientId !== undefined && webOrigins.some((origin) => clientId === `${origin}/api/oauth-client`);
 
 type Handler = (
   user: number,
   body: Effect.Effect<Json.Members, ZenMoney.BodyTooLarge | ZenMoney.InvalidBody>,
+  request: HttpServerRequest.HttpServerRequest,
 ) => Effect.Effect<
   HttpServerResponse.HttpServerResponse,
   ZenMoney.BodyTooLarge | ZenMoney.InvalidBody | Schema.SchemaError | Database.DatabaseError,
@@ -75,11 +70,12 @@ const route = (path: HttpRouter.PathInput, handlers: { readonly [method: string]
           return refusal(405, "method_not_allowed");
         }
         const authentication = yield* Authentication.Authentication;
-        const { user } = yield* authentication.authenticate(request.headers);
-        if (!(yield* fromWebApp(request))) {
+        const { webOrigins } = yield* ServerConfig.ServerConfig;
+        const { user, clientId } = yield* authentication.authenticate(request.headers);
+        if (!isWebAppClient(webOrigins, clientId)) {
           return refusal(403, "web_app_only");
         }
-        return yield* handler(user, ZenMoney.readJson(request, ZenMoney.smallBody));
+        return yield* handler(user, ZenMoney.readJson(request, ZenMoney.smallBody), request);
       },
       Effect.catchTags({
         Unauthorized: () => Effect.succeed(refusal(401, "unauthorized")),
@@ -119,13 +115,22 @@ export const layerRoutes = Layer.mergeAll(
   }),
   // A value is the app's JSON as text: the server keeps it and reads nothing in it.
   route("/v1/preferences", {
-    GET: Effect.fnUntraced(function* (user) {
+    GET: Effect.fnUntraced(function* (user, _body, request) {
       const setups = yield* Setup.Setup;
       const rows = yield* setups.preferences(user);
-      return HttpServerResponse.jsonUnsafe(
-        { preferences: Object.fromEntries(rows.map((row) => [row.key, row.value])) },
-        { headers: noStore },
-      );
+      const sorted = [...rows].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+      const payload = JSON.stringify({
+        preferences: Object.fromEntries(sorted.map((row) => [row.key, row.value])),
+      });
+      const tag = ZenMoney.weakEtag(Buffer.from(payload, "utf8"));
+      if (request.headers["if-none-match"] === tag) {
+        return HttpServerResponse.empty({ status: 304, headers: { ...noStore, ETag: tag } });
+      }
+      return HttpServerResponse.text(payload, {
+        status: 200,
+        contentType: "application/json; charset=utf-8",
+        headers: { ...noStore, ETag: tag },
+      });
     }),
     PUT: Effect.fnUntraced(function* (user, body) {
       const setups = yield* Setup.Setup;

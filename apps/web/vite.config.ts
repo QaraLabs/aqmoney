@@ -123,6 +123,21 @@ const precachedPublic = [
   "/favicon.ico",
 ];
 let buildHash = "";
+// Flat app routes that have no child paths under them. Emitting static `.html` copies of the
+// prerendered shell lets Cloudflare Static Assets serve direct visits and hard reloads at the edge
+// with zero Worker invocations (preserving the free plan's 100k/day Worker quota for the API).
+const staticShellRoutes = [
+  "overview",
+  "transactions",
+  "budget",
+  "analytics",
+  "net-worth",
+  "schedule",
+  "projections",
+  "wrapped",
+  "demo",
+] as const;
+
 function serviceWorker(): Plugin {
   return {
     name: "aqmoney:service-worker",
@@ -130,7 +145,9 @@ function serviceWorker(): Plugin {
     applyToEnvironment: (environment) => environment.name === "client",
     generateBundle(_, bundle) {
       const assets = Object.keys(bundle)
-        .filter((file) => /\.(js|css|woff2)$/.test(file))
+        .filter(
+          (file) => /\.(js|css|woff2)$/.test(file) && !/^assets\/(ui-kit|fixture)-/.test(file),
+        )
         .sort()
         .map((file) => `/${file}`);
       const precache = ["/app-shell", ...precachedPublic, ...assets];
@@ -249,10 +266,13 @@ const config = defineConfig(({ isPreview }) => ({
                 (link, file: string) => (entryChunks.has(file) ? link : ""),
               )
               .replace("</head>", `${buildMeta}${screenPreloadScript()}</head>`);
-            await writeFile(`${clientOutDir}index.html`, shell);
-            // The same shell under a name of its own, for the service worker to cache: Cloudflare
-            // redirects /index.html to `/`, which is the landing page, not the shell.
-            await writeFile(`${clientOutDir}app-shell.html`, shell);
+            await Promise.all([
+              writeFile(`${clientOutDir}index.html`, shell),
+              // The same shell under a name of its own, for the service worker to cache: Cloudflare
+              // redirects /index.html to `/`, which is the landing page, not the shell.
+              writeFile(`${clientOutDir}app-shell.html`, shell),
+              ...staticShellRoutes.map((route) => writeFile(`${clientOutDir}${route}.html`, shell)),
+            ]);
           },
         },
       },

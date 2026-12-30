@@ -78,6 +78,30 @@ describe("handleWorkerRequest", () => {
     expect(new URL(fetched.url).pathname).toBe("/app-shell");
   });
 
+  it("serves /api/oauth-client directly with long cache headers without invoking the app handler", async () => {
+    const handleApp = vi.fn(() => Promise.resolve(new Response("app")));
+    const assets = {
+      fetch: vi.fn((_request: Request | string | URL) => Promise.resolve(new Response("shell"))),
+    };
+
+    const res = await handleWorkerRequest(new Request("https://aqmoney.app/api/oauth-client"), {
+      assets,
+      securityHeaders,
+      handleApp,
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=86400, s-maxage=86400");
+    expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
+    expect(await res.json()).toEqual({
+      client_id: "https://aqmoney.app/api/oauth-client",
+      client_name: "AqMoney",
+      redirect_uris: ["https://aqmoney.app/connect/callback", "app.aqmoney:/connect/callback"],
+      token_endpoint_auth_method: "none",
+    });
+    expect(handleApp).not.toHaveBeenCalled();
+    expect(assets.fetch).not.toHaveBeenCalled();
+  });
+
   it("routes /, /api/*, and /_shell to the TanStack Start handler with security headers", async () => {
     const handleApp = vi.fn((req: Request) =>
       Promise.resolve(new Response(`handled:${new URL(req.url).pathname}`)),
@@ -86,7 +110,7 @@ describe("handleWorkerRequest", () => {
       fetch: vi.fn((_request: Request | string | URL) => Promise.resolve(new Response("shell"))),
     };
 
-    for (const path of ["/", "/api/oauth-client", "/_shell"]) {
+    for (const path of ["/", "/api/receipt", "/_shell"]) {
       const res = await handleWorkerRequest(new Request(`https://aqmoney.app${path}`), {
         assets,
         securityHeaders,

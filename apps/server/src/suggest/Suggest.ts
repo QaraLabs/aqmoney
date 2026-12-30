@@ -251,9 +251,17 @@ const make = Effect.gen(function* () {
     // that would scan the user's transactions an error. One query a range, as a Durable Object
     // takes no more than five in a UNION.
     const ids = new Set<string>();
-    for (const [index, column] of [
-      ["objects_payee_idx", "data->>'$.payee'"],
-      ["objects_original_payee_idx", "data->>'$.originalPayee'"],
+    for (const [index, column, predicate] of [
+      [
+        "objects_payee_idx",
+        "data->>'$.payee'",
+        "data->>'$.payee' IS NOT NULL AND data->>'$.payee' != ''",
+      ],
+      [
+        "objects_original_payee_idx",
+        "data->>'$.originalPayee'",
+        "data->>'$.originalPayee' IS NOT NULL AND data->>'$.originalPayee' != '' AND data->>'$.originalPayee' IS NOT data->>'$.payee'",
+      ],
     ] as const) {
       for (const [low, high] of ranges.values()) {
         const found = yield* (
@@ -262,7 +270,7 @@ const make = Effect.gen(function* () {
             .select({ id: sql<string>`id` })
             .from(sql`${objects} INDEXED BY ${sql.raw(index)}`)
             .where(
-              sql`space = ${space} AND kind = 'transaction' AND ${sql.raw(column)} BETWEEN ${low} AND ${high}`,
+              sql`space = ${space} AND kind = 'transaction' AND ${sql.raw(predicate)} AND ${sql.raw(column)} BETWEEN ${low} AND ${high}`,
             )
             .limit(historyLimit)
             .pipe(Database.failed("find a payee's transactions"))
@@ -271,6 +279,9 @@ const make = Effect.gen(function* () {
           ids.add(id);
         }
       }
+    }
+    if (ids.size === 0) {
+      return undefined;
     }
     const rows = yield* db
       .select({

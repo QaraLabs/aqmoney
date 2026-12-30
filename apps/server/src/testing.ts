@@ -144,6 +144,20 @@ export const layerProbeAuth = Layer.succeed(
   Auth.Auth.of({
     handle: () => Effect.succeed(new Response(null, { status: 404 })),
     createClient: () => Effect.die("No recording registers a client"),
+    tokenInfo: (token) =>
+      Effect.succeed(
+        token === probeToken
+          ? {
+              user: {
+                id: probeAuthUser,
+                email: "user@example.invalid",
+                currency: "RUB",
+                countryCode: null,
+              },
+              clientId: undefined,
+            }
+          : undefined,
+      ),
     tokenUser: (token) =>
       Effect.succeed(
         token === probeToken

@@ -170,6 +170,31 @@ it.layer(layer)("saved setup", (it) => {
       });
       assert.strictEqual((yield* call("GET", other, undefined, path)).status, 403);
       assert.strictEqual((yield* call("PUT", mine, { theme: 1 }, path)).status, 400);
+
+      // ETag / If-None-Match returns 304 until preferences change.
+      const first = yield* HttpClient.execute(
+        HttpClientRequest.get(path).pipe(HttpClientRequest.bearerToken(mine)),
+      );
+      const etag = first.headers["etag"];
+      assert.isString(etag);
+      const notModified = yield* HttpClient.execute(
+        HttpClientRequest.get(path, { headers: { "if-none-match": etag ?? "" } }).pipe(
+          HttpClientRequest.bearerToken(mine),
+        ),
+      );
+      assert.strictEqual(notModified.status, 304);
+      yield* call("PUT", mine, { theme: '"dark"' }, path);
+      const updated = yield* HttpClient.execute(
+        HttpClientRequest.get(path, { headers: { "if-none-match": etag ?? "" } }).pipe(
+          HttpClientRequest.bearerToken(mine),
+        ),
+      );
+      assert.strictEqual(updated.status, 200);
+      assert.notStrictEqual(updated.headers["etag"], etag);
+      assert.deepStrictEqual(JSON.parse(yield* updated.text).preferences, {
+        theme: '"dark"',
+        locale: '"ru"',
+      });
     }),
   );
 });

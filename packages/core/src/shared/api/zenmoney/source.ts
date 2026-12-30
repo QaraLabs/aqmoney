@@ -51,6 +51,11 @@ export interface SyncSource {
   push: (changes: DiffPayload, serverTimestamp: number) => Promise<DiffResponse>;
   /** Answers from this device's memory (the demo), so being offline does not stop it. */
   local?: boolean;
+  /**
+   * The server's cursor boundary is strictly inclusive (`>=`) within a serialized transaction, so
+   * incremental pulls send `cursor` without rewinding one second.
+   */
+  inclusive?: boolean;
 }
 
 export interface DataSource extends SyncSource {
@@ -141,6 +146,7 @@ export function aqmoneySource(
   const client = createDiffClient({ baseUrl: server, fetch: signed });
   return {
     ...diffSource(client),
+    inclusive: true,
     revoke: async () => {
       const stored = await store.read();
       const refreshToken = stored?.aqmoney?.refreshToken ?? aqmoney.refreshToken;

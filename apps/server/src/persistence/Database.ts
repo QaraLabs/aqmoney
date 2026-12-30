@@ -35,3 +35,15 @@ export class AuthDatabase extends Context.Service<
   AuthDatabase,
   SQLiteAsyncDatabase<"sync", unknown>
 >()("aqmoney/server/AuthDatabase") {}
+
+/**
+ * Changes whenever another connection writes to the database. Inside a single-writer Durable
+ * Object this stays constant with zero SQL calls; on Node it reads `PRAGMA data_version` (zero row
+ * reads) so in-memory caches immediately notice CLI or sibling-connection writes.
+ */
+export class DataVersion extends Context.Service<
+  DataVersion,
+  {
+    readonly current: Effect.Effect<number>;
+  }
+>()("aqmoney/server/persistence/DataVersion") {}

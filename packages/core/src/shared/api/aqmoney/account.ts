@@ -241,6 +241,10 @@ const preferencesSchema = z.object({ preferences: z.record(z.string(), z.string(
  */
 export function setupApi(server: string, options: Pick<CallOptions, "fetch" | "accessToken">) {
   const url = `${server}/v1/setup`;
+  const preferencesUrl = `${server}/v1/preferences`;
+  const fetchFn = options.fetch ?? globalThis.fetch.bind(globalThis);
+  let lastPreferencesEtag: string | null = null;
+  let lastPreferences: Record<string, string> | null = null;
   return {
     read: async (): Promise<SavedSetup | null> => {
       const { setup } = await ask(savedSchema, "GET", url, undefined, options);
@@ -253,17 +257,37 @@ export function setupApi(server: string, options: Pick<CallOptions, "fetch" | "a
       await send("DELETE", url, undefined, options);
     },
     preferences: async (): Promise<Record<string, string>> => {
-      const { preferences } = await ask(
-        preferencesSchema,
-        "GET",
-        `${server}/v1/preferences`,
-        undefined,
-        options,
-      );
-      return preferences;
+      const headers: Record<string, string> = {};
+      if (options.accessToken) {
+        headers["Authorization"] = `Bearer ${options.accessToken}`;
+      }
+      if (lastPreferencesEtag && lastPreferences) {
+        headers["If-None-Match"] = lastPreferencesEtag;
+      }
+      const response = await fetchFn(preferencesUrl, {
+        method: "GET",
+        headers,
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (response.status === 304 && lastPreferences) {
+        return { ...lastPreferences };
+      }
+      if (!response.ok) {
+        throw new AqMoneyError(response.status, await response.json().catch(() => null));
+      }
+      const parsed = preferencesSchema.safeParse(await response.json().catch(() => null));
+      if (!parsed.success) {
+        throw new AqMoneyError(502, null);
+      }
+      const etag = response.headers.get("ETag");
+      lastPreferencesEtag = etag;
+      lastPreferences = etag ? { ...parsed.data.preferences } : null;
+      return parsed.data.preferences;
     },
     savePreferences: async (values: Record<string, string>): Promise<void> => {
-      await send("PUT", `${server}/v1/preferences`, values, options);
+      lastPreferencesEtag = null;
+      lastPreferences = null;
+      await send("PUT", preferencesUrl, values, options);
     },
   };
 }

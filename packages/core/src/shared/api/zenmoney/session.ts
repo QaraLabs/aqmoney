@@ -50,10 +50,17 @@ import type { DiffClient } from "./client.ts";
 import { sessionKeys, syncStatusQuery, zenmoneyKeys } from "./keys.ts";
 import { exclusiveZenMoneySync, MIRROR_OFF, ZenMoneyMirror } from "./mirror.ts";
 import type { MirrorStatus } from "./mirror.ts";
-import { createReplica, startAutoSync } from "./replica.ts";
-import type { AutoSyncEnv, Collections, Replica, ReplicaOptions } from "./replica.ts";
+import { createAutoSync, createReplica } from "./replica.ts";
+import type {
+  AutoSyncEnv,
+  AutoSyncHandle,
+  Collections,
+  Replica,
+  ReplicaOptions,
+} from "./replica.ts";
 import type { ReceiptDetails } from "./receipts.ts";
-import type { DiffPayload } from "./schema.ts";
+import { diffResponseSchema, ENTITY_NAMES } from "./schema.ts";
+import type { DiffPayload, DiffResponse } from "./schema.ts";
 import { aqmoneySource, demoSource, linkedServer, zenmoneySource } from "./source.ts";
 import type { DataSource, LinkedServer } from "./source.ts";
 import { LocalData, memoryStorage } from "./storage.ts";
@@ -117,9 +124,31 @@ export interface SessionDeps {
   demoFlag: { get(): boolean; set(on: boolean): void };
 }
 
+/** Minimum interval between automatic remote settings checks (local edits still push at once). */
+export const SETTINGS_SYNC_MS = 30 * 60_000;
+/** Max rows sent directly over BroadcastChannel so sibling tabs apply small edits without HTTP. */
+const MAX_BROADCAST_ROWS = 500;
+const MIRROR_CATCHUP_KEY = "aqmoney:mirror-catchup";
+
+const diffRowCount = (diff: DiffResponse): number => {
+  let count = diff.deletion?.length ?? 0;
+  for (const name of ENTITY_NAMES) {
+    count += diff[name]?.length ?? 0;
+  }
+  return count;
+};
+
 const messageSchema = z.discriminatedUnion("type", [
-  /** Another tab pulled or pushed changes: catch up with a cheap incremental sync. */
-  z.object({ type: z.literal("synced") }),
+  /** Another tab pulled or pushed changes: apply directly when carried, else catch up incrementally. */
+  z.object({
+    type: z.literal("synced"),
+    fromCursor: z.optional(z.int().check(z.nonnegative())),
+    diff: z.optional(diffResponseSchema),
+  }),
+  /** Another tab finished a sync (even with zero changes): push sibling poll timers forward. */
+  z.object({ type: z.literal("synced-at"), at: z.number() }),
+  /** Another tab synced settings recently: skip duplicate background settings pulls. */
+  z.object({ type: z.literal("settings-synced"), at: z.number() }),
   /** Another tab signed in or out: what this tab has open may no longer be what is stored. */
   z.object({ type: z.literal("signed-in-or-out") }),
 ]);
@@ -133,6 +162,7 @@ interface Active {
   /** An AqMoney session's "Also write to ZenMoney"; null on ZenMoney and in the demo. */
   readonly mirror: ZenMoneyMirror | null;
   readonly stop: () => void;
+  readonly resetBackoff?: () => void;
   /** The server this session's settings and saved token are on; null without one (the demo, unconnected ZenMoney). */
   readonly sync: (LinkedServer & { server: string }) | null;
   readonly data: LocalData | null;
@@ -142,6 +172,12 @@ export class Session {
   private active: Active | null = null;
   /** Bumped on every transition; an operation that started under another generation must not activate. */
   private generation = 0;
+  /** Most recent sync across this tab and sibling tabs, used to share one poll schedule. */
+  private lastSyncedAt = 0;
+  /** Whether the latest sync cycle changed data, reported back to adaptive auto-sync. */
+  private lastSyncChanged = false;
+  /** Most recent settings sync across tabs, to throttle background `/v1/preferences` polls. */
+  private lastSettingsSyncAt = 0;
   private readonly channel: BroadcastChannel | null;
   /** The open replica's collections; null while no session is open. */
   readonly collectionsAtom = createAtom<Collections | null>(null);
@@ -296,6 +332,13 @@ export class Session {
     forgetProjection();
     if (!demo) {
       this.deps.settings?.reset();
+      if (typeof localStorage !== "undefined") {
+        try {
+          localStorage.removeItem(MIRROR_CATCHUP_KEY);
+        } catch {
+          // blocked storage
+        }
+      }
       await this.deps.storage.destroy();
       await platform.clearCaches().catch(() => {});
       this.post({ type: "signed-in-or-out" });
@@ -385,7 +428,14 @@ export class Session {
   async syncSettings(): Promise<void> {
     const sync = this.active?.sync;
     if (sync) {
-      await this.deps.settings?.run(sync.api).catch(() => {});
+      await this.deps.settings
+        ?.run(sync.api)
+        .then(() => {
+          const at = Date.now();
+          this.lastSettingsSyncAt = at;
+          this.post({ type: "settings-synced", at });
+        })
+        .catch(() => {});
     }
   }
 
@@ -508,6 +558,34 @@ export class Session {
           this.mirrorAtom.set(status);
         }
       },
+      // Share catch-up cooldown across page reloads and sibling tabs in the real browser only.
+      catchUpClock:
+        this.deps.autoSync && typeof localStorage !== "undefined"
+          ? {
+              read: () => {
+                try {
+                  const raw = Number(localStorage.getItem(MIRROR_CATCHUP_KEY));
+                  return Number.isFinite(raw) && raw > 0 ? raw : Number.NEGATIVE_INFINITY;
+                } catch {
+                  return Number.NEGATIVE_INFINITY;
+                }
+              },
+              write: (at) => {
+                try {
+                  localStorage.setItem(MIRROR_CATCHUP_KEY, String(at));
+                } catch {
+                  // blocked storage
+                }
+              },
+              clear: () => {
+                try {
+                  localStorage.removeItem(MIRROR_CATCHUP_KEY);
+                } catch {
+                  // blocked storage
+                }
+              },
+            }
+          : undefined,
     });
     const source = mirror.wrap(this.deps.aqmoneySource(signIn.token, signIn.aqmoney, store));
     return { source, mirror };
@@ -544,7 +622,7 @@ export class Session {
     this.syncAll({ replica, source, mirror }, false).catch(() => {});
   }
 
-  private publishing(): Pick<ReplicaOptions, "onStatus" | "onChanged"> {
+  private publishing(): Pick<ReplicaOptions, "onStatus" | "onChanged" | "onSynced"> {
     const client = this.queryClient;
     return {
       onStatus: (status) => {
@@ -558,9 +636,23 @@ export class Session {
           this.unexpire();
         }
       },
-      onChanged: () => {
+      onSynced: (at, changed) => {
+        this.lastSyncedAt = Math.max(this.lastSyncedAt, at);
+        this.lastSyncChanged = changed;
+        if (changed) {
+          this.active?.resetBackoff?.();
+        }
         if (this.active?.mode === "ready") {
-          this.post({ type: "synced" });
+          this.post({ type: "synced-at", at });
+        }
+      },
+      onChanged: ({ fromCursor, diff }) => {
+        if (this.active?.mode === "ready") {
+          if (diffRowCount(diff) <= MAX_BROADCAST_ROWS) {
+            this.post({ type: "synced", fromCursor, diff });
+          } else {
+            this.post({ type: "synced" });
+          }
         }
       },
     };
@@ -582,7 +674,15 @@ export class Session {
       ? source.setup && { api: source.setup, revoke: async () => {} }
       : link && data && this.deps.linkedServer(link, data);
     const sync = linked && server ? { ...linked, server } : null;
-    this.active = { mode, ...parts, data, sync, stop: this.start(parts) };
+    const started = this.start(parts);
+    this.active = {
+      mode,
+      ...parts,
+      data,
+      sync,
+      stop: started.stop,
+      resetBackoff: started.resetBackoff,
+    };
     this.syncServerAtom.set(sync?.server ?? null);
     this.collectionsAtom.set(replica.collections);
     this.backendAtom.set(mode === "demo" ? null : signIn?.aqmoney ? "aqmoney" : "zenmoney");
@@ -602,32 +702,47 @@ export class Session {
     if (!active) {
       throw new NoSessionError();
     }
-    return this.syncAll(active, true);
+    return this.syncAll(active, true).then(() => undefined);
   }
 
   private async syncAll(
     { replica, source, mirror }: Pick<Active, "replica" | "source" | "mirror">,
     force: boolean,
-  ): Promise<void> {
-    // beside the data: neither waits for the other or fails it
-    void this.syncSettings();
+  ): Promise<boolean> {
+    // Settings rarely change remotely; local edits already push via `settings.watch`. Pull them
+    // on startup, manual "Sync now", or at most every 30 minutes in the background.
+    if (force || Date.now() - this.lastSettingsSyncAt >= SETTINGS_SYNC_MS) {
+      void this.syncSettings();
+    }
+    this.lastSyncChanged = false;
     await replica.sync();
+    let changed = this.lastSyncChanged;
     const run = source.syncZenMoney;
     if (mirror && run && (await mirror.catchUp(run, force))) {
       await replica.sync();
+      changed ||= this.lastSyncChanged;
     }
+    return changed;
   }
 
   /** Auto-sync and the watch on the settings, while the session is open and accepted. */
-  private start(parts: Pick<Active, "replica" | "source" | "mirror">): () => void {
+  private start(parts: Pick<Active, "replica" | "source" | "mirror">): AutoSyncHandle {
     const autoSync = this.deps.autoSync;
-    const stopSync = autoSync
-      ? startAutoSync(() => this.syncAll(parts, false), autoSync)
+    const syncHandle = autoSync
+      ? createAutoSync(() => this.syncAll(parts, false), autoSync, {
+          lastSyncAt: () => this.lastSyncedAt,
+          hasPending: () => parts.replica.status().queued > 0,
+        })
       : undefined;
     const stopWatch = this.deps.settings?.watch(() => void this.syncSettings());
-    return () => {
-      stopSync?.();
-      stopWatch?.();
+    return {
+      stop: () => {
+        syncHandle?.stop();
+        stopWatch?.();
+      },
+      resetBackoff: () => {
+        syncHandle?.resetBackoff();
+      },
     };
   }
 
@@ -638,7 +753,7 @@ export class Session {
       return;
     }
     active.stop();
-    this.active = { ...active, mode: "expired", stop: () => {} };
+    this.active = { ...active, mode: "expired", stop: () => {}, resetBackoff: undefined };
     this.setState("expired");
   }
 
@@ -648,7 +763,13 @@ export class Session {
     if (active?.mode !== "expired") {
       return;
     }
-    this.active = { ...active, mode: "ready", stop: this.start(active) };
+    const started = this.start(active);
+    this.active = {
+      ...active,
+      mode: "ready",
+      stop: started.stop,
+      resetBackoff: started.resetBackoff,
+    };
     this.setState("ready");
   }
 
@@ -663,6 +784,8 @@ export class Session {
   /** Ends the open session, if any, and clears what it published. Returns the new generation. */
   private close(): number {
     const generation = ++this.generation;
+    this.lastSyncedAt = 0;
+    this.lastSettingsSyncAt = 0;
     const active = this.active;
     if (active) {
       this.active = null;
@@ -700,8 +823,25 @@ export class Session {
   }
 
   private async receive(message: Message): Promise<void> {
+    if (message.type === "synced-at") {
+      this.lastSyncedAt = Math.max(this.lastSyncedAt, message.at);
+      return;
+    }
+    if (message.type === "settings-synced") {
+      this.lastSettingsSyncAt = Math.max(this.lastSettingsSyncAt, message.at);
+      return;
+    }
     if (message.type === "synced") {
       if (this.active?.mode === "ready") {
+        this.lastSyncedAt = Math.max(this.lastSyncedAt, Date.now());
+        if (
+          message.fromCursor !== undefined &&
+          message.diff !== undefined &&
+          this.active.replica.applyRemote(message.fromCursor, message.diff)
+        ) {
+          this.active.resetBackoff?.();
+          return;
+        }
         this.active.replica.sync().catch(() => {});
       }
       return;

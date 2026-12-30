@@ -698,6 +698,95 @@ describe("Sync", () => {
         }),
       ),
   );
+
+  it.effect(
+    "keeps incremental account balances exact across edits, transfers, startBalance changes and deletes",
+    () =>
+      engine(
+        Effect.gen(function* () {
+          const tx3 = "00000000-0000-4000-8000-000000000013";
+          // Create accounts with bogus client balances + expense + transfer.
+          yield* sync(1, {
+            account: [
+              { ...account(acc1, "cash", 100), balance: 9999 },
+              { ...account(acc2, "cash", 50), balance: -9999 },
+            ],
+            transaction: [
+              transaction(tx1, acc1, acc1, 20), // acc1: 100 - 20 = 80
+              transaction(tx2, acc1, acc2, 30), // acc1: 50, acc2: 80
+            ],
+          });
+          assert.strictEqual((yield* read("account", acc1))["balance"], 50);
+          assert.strictEqual((yield* read("account", acc2))["balance"], 80);
+
+          yield* later;
+          const t1 = yield* now;
+          // Edit startBalance, move tx1 to acc2, add tx3, and push bogus client balance on acc1.
+          yield* sync(t1, {
+            account: [{ ...account(acc1, "cash", 120), balance: 0, changed: t1 }],
+            transaction: [
+              { ...transaction(tx1, acc2, acc2, 15), changed: t1 }, // acc1: +20+20=90, acc2: 80-15=65
+              { ...transaction(tx3, acc2, acc1, 5), changed: t1 }, // acc1: 95, acc2: 60
+            ],
+          });
+          assert.strictEqual((yield* read("account", acc1))["balance"], 95);
+          assert.strictEqual((yield* read("account", acc2))["balance"], 60);
+
+          yield* later;
+          const t2 = yield* now;
+          // Soft-delete transfer tx2 (+30 to acc1 -> 125, -30 from acc2 -> 30).
+          yield* sync(t2, deletion("transaction", tx2));
+          assert.strictEqual((yield* read("account", acc1))["balance"], 125);
+          assert.strictEqual((yield* read("account", acc2))["balance"], 30);
+
+          // Change acc1 to loan (startBalance becomes excluded: 125 - 120 = 5).
+          yield* later;
+          const t3 = yield* now;
+          yield* sync(t3, {
+            account: [{ ...account(acc1, "loan", 120), changed: t3 }],
+          });
+          assert.strictEqual((yield* read("account", acc1))["balance"], 5);
+        }),
+      ),
+  );
+
+  it.effect(
+    "handles adversarial changed text in shiftChanged and invalidates clean cursor on space or shared writes",
+    () =>
+      engine(
+        Effect.gen(function* () {
+          const server = yield* now;
+          const tricky = `,"changed":${server},`;
+          const created = yield* sync(
+            1,
+            { account: [{ ...account(acc1, "cash", 0), title: tricky }] },
+            server - 120,
+          );
+          assert.strictEqual(created.account[0]?.title, tricky);
+          assert.strictEqual(created.account[0]?.changed, server - 120);
+
+          // Two consecutive empty incremental pulls warm and hit the clean-cursor fast path.
+          yield* later;
+          const cursor = yield* now;
+          const empty1 = yield* sync(cursor);
+          const empty2 = yield* sync(cursor);
+          assert.strictEqual(empty1.account.length + empty1.instrument.length, 0);
+          assert.strictEqual(empty2.account.length + empty2.instrument.length, 0);
+
+          // A shared dictionary write (space 0) must invalidate the clean cursor immediately.
+          const documents = yield* Documents.Documents;
+          yield* documents.put(
+            Documents.shared,
+            "instrument",
+            "840",
+            cursor + 1,
+            `{"id":840,"title":"Dollar","shortTitle":"USD","symbol":"$","rate":80,"changed":${cursor + 1}}`,
+          );
+          const afterShared = yield* sync(cursor);
+          assert.lengthOf(afterShared.instrument, 1);
+        }),
+      ),
+  );
 });
 
 describe("parseDate", () => {

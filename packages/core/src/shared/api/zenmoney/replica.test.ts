@@ -962,12 +962,17 @@ describe("replica (persistence and notifications)", () => {
 });
 
 describe("auto-sync", () => {
-  it("syncs on wake and on every tick while visible, and stops", () => {
+  it("syncs on wake after cooldown and on ticks while visible, and stops", () => {
     let visible = true;
-    const run = { wake: vi.fn<() => void>(), tick: vi.fn<() => void>() };
+    let clock = 100_000;
+    const run = {
+      wake: vi.fn<(reason?: "focus" | "visible" | "online") => void>(),
+      tick: vi.fn<() => void>(),
+    };
     const stopped: Array<string> = [];
     const env: AutoSyncEnv = {
       visible: () => visible,
+      now: () => clock,
       onWake: (fn) => {
         run.wake.mockImplementation(fn);
         return () => stopped.push("wake");
@@ -980,12 +985,116 @@ describe("auto-sync", () => {
     const sync = vi.fn(async () => {});
     const stop = startAutoSync(sync, env);
     run.tick();
-    run.wake();
+    // Immediate focus wake within cooldown is suppressed, avoiding visibility+focus double-fires.
+    run.wake("focus");
+    expect(sync).toHaveBeenCalledTimes(1);
+    // Online reconnect bypasses cooldown immediately.
+    run.wake("online");
     expect(sync).toHaveBeenCalledTimes(2);
+    // After the 30s cooldown, focus wakes sync again.
+    clock += 31_000;
+    run.wake("focus");
+    expect(sync).toHaveBeenCalledTimes(3);
     visible = false;
     run.tick();
-    expect(sync).toHaveBeenCalledTimes(2);
+    expect(sync).toHaveBeenCalledTimes(3);
     stop();
     expect(stopped.sort()).toEqual(["timer", "wake"]);
+  });
+
+  it("backs off while idle, resets on changes, and defers when a sibling tab synced recently", async () => {
+    let clock = 1_000_000;
+    let sharedLastSync = 0;
+    let changed = false;
+    const scheduled: Array<{ ms: number; fn: () => void }> = [];
+    let wakeFn: ((reason?: "focus" | "visible" | "online") => void) | undefined;
+    const env: AutoSyncEnv = {
+      visible: () => true,
+      now: () => clock,
+      onWake: (fn) => {
+        wakeFn = fn;
+        return () => {};
+      },
+      after: (ms, fn) => {
+        const entry = { ms, fn };
+        scheduled.push(entry);
+        return () => {};
+      },
+    };
+    const sync = vi.fn(async () => changed);
+    const stop = startAutoSync(sync, env, {
+      stepsMs: [120_000, 300_000, 600_000],
+      lastSyncAt: () => sharedLastSync,
+    });
+
+    expect(scheduled.at(-1)?.ms).toBe(120_000);
+    // Idle tick 1 -> backs off to 300s
+    clock += 120_000;
+    scheduled.at(-1)?.fn();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(scheduled.at(-1)?.ms).toBe(300_000);
+
+    // Sibling tab synced 100s ago -> timer defers the remaining 200s instead of polling early
+    clock += 300_000;
+    sharedLastSync = clock - 100_000;
+    scheduled.at(-1)?.fn();
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(scheduled.at(-1)?.ms).toBe(200_000);
+
+    // Idle tick 2 -> backs off to 600s
+    clock += 200_000;
+    scheduled.at(-1)?.fn();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sync).toHaveBeenCalledTimes(2);
+    expect(scheduled.at(-1)?.ms).toBe(600_000);
+
+    // Next tick sees data change -> resets back to 120s
+    changed = true;
+    clock += 600_000;
+    scheduled.at(-1)?.fn();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sync).toHaveBeenCalledTimes(3);
+    expect(scheduled.at(-1)?.ms).toBe(120_000);
+
+    // Wake after cooldown also resets
+    clock += 40_000;
+    wakeFn?.("visible");
+    expect(sync).toHaveBeenCalledTimes(4);
+    stop();
+  });
+
+  it("sends cursor without rewinding when the source has an inclusive cursor, and applies remote diffs", async () => {
+    const pulls: Array<number> = [];
+    const source: SyncSource = {
+      inclusive: true,
+      pull: async (ts) => {
+        pulls.push(ts);
+        return ts === 0 ? structuredClone(d) : { serverTimestamp: T0 + 5 };
+      },
+      push: failingPush,
+    };
+    const cache = cacheSink();
+    const replica = createReplica(source, { persist: cache.persist });
+    await replica.sync();
+    await replica.sync();
+    expect(pulls).toEqual([0, T0]);
+
+    const t = tx(0);
+    const writesBefore = cache.writes.length;
+    expect(
+      replica.applyRemote(T0, {
+        serverTimestamp: T0 + 20,
+        transaction: [{ ...t, comment: "from sibling tab" }],
+      }),
+    ).toBe(true);
+    expect(replica.collections.transaction.get(t.id)?.comment).toBe("from sibling tab");
+    // Sibling tab already persisted it, so no redundant cache write occurs.
+    expect(cache.writes.length).toBe(writesBefore);
+    // A diff from a cursor ahead of this tab's cannot be applied without a pull.
+    expect(replica.applyRemote(T0 + 50, { serverTimestamp: T0 + 60 })).toBe(false);
   });
 });

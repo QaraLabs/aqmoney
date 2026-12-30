@@ -148,7 +148,7 @@ export const authOptions = (settings: {
       // A client_id that is an https URL names a document describing the client.
       cimd({
         fetchClientMetadataResource: settings.fetchClientMetadata,
-        metadataRevalidationInterval: "5m",
+        metadataRevalidationInterval: "24h",
       }),
       accessTokens,
     ],

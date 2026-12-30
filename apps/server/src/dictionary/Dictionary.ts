@@ -60,32 +60,47 @@ const encodeCountry = Schema.encodeEffect(Country);
 const parseRate = (text: string): number =>
   /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(text) ? Number(text) : Number.NaN;
 
+const currencyCodes = new Set(currencies.map((currency) => currency.code));
+
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
   const documents = yield* Documents.Documents;
 
-  /** The last stored rate of every instrument that has one. */
+  /**
+   * The last stored rate of every instrument that has one, via a loose index skip scan over the
+   * `(instrument, date)` primary key: reads O(currencies) rows regardless of history length.
+   */
   const latestRates = db
-    .select()
-    .from(rates)
-    .orderBy(rates.date)
+    .all<{ readonly instrument: number; readonly rate: string }>(sql`
+      WITH RECURSIVE inst(id) AS (
+        SELECT min(instrument) FROM rates
+        UNION ALL
+        SELECT (SELECT min(instrument) FROM rates WHERE instrument > id)
+        FROM inst WHERE id IS NOT NULL
+      )
+      SELECT r.instrument AS instrument, r.rate AS rate
+      FROM inst
+      JOIN rates r ON r.instrument = inst.id
+        AND r.date = (SELECT max(date) FROM rates WHERE instrument = inst.id)
+    `)
     .pipe(
-      Effect.map((rows) => new Map(rows.map((row) => [row.instrument, parseRate(row.rate)]))),
+      Effect.map(
+        (rows) => new Map(rows.map((row) => [Number(row.instrument), parseRate(row.rate)])),
+      ),
       Database.failed("read exchange rates"),
     );
 
   /** The stored instruments by currency code. */
   const storedInstruments = Effect.gen(function* () {
-    const stored = yield* documents.byField(
-      Documents.shared,
-      "instrument",
-      "shortTitle",
-      currencies.map((currency) => currency.code),
+    const stored = yield* documents.ofKinds(Documents.shared, ["instrument"]);
+    const instruments = yield* Effect.forEach(stored, (row) =>
+      Effect.suspend(() => decodeInstrument(Json.parse(row.data))).pipe(Effect.orDie),
     );
-    const instruments = yield* Effect.forEach(stored, (text) =>
-      Effect.suspend(() => decodeInstrument(Json.parse(text))).pipe(Effect.orDie),
+    return new Map(
+      instruments
+        .filter((instrument) => currencyCodes.has(instrument.shortTitle))
+        .map((instrument) => [instrument.shortTitle, instrument]),
     );
-    return new Map(instruments.map((instrument) => [instrument.shortTitle, instrument]));
   });
 
   /**
@@ -149,16 +164,21 @@ const make = Effect.gen(function* () {
   });
 
   return Dictionary.of({
-    seedIfEmpty: documents.transaction(
-      Effect.gen(function* () {
-        const rows = yield* documents.count(Documents.shared, ["instrument", "country", "company"]);
-        if (rows > 0) {
-          return false;
-        }
-        yield* seed;
-        return true;
-      }),
-    ),
+    seedIfEmpty: Effect.gen(function* () {
+      // Check outside a write transaction with LIMIT 1 so a Durable Object cold start reads 1 row.
+      if (yield* documents.existsAny(Documents.shared, ["instrument", "country", "company"])) {
+        return false;
+      }
+      return yield* documents.transaction(
+        Effect.gen(function* () {
+          if (yield* documents.existsAny(Documents.shared, ["instrument", "country", "company"])) {
+            return false;
+          }
+          yield* seed;
+          return true;
+        }),
+      );
+    }),
     instrumentId: Effect.fn("Dictionary.instrumentId")(function* (code: string) {
       return (yield* storedInstruments).get(code)?.id;
     }),
@@ -196,7 +216,8 @@ const make = Effect.gen(function* () {
               ? []
               : [{ instrument: stored.get(currency.code)?.id ?? currency.num, date, rate }];
           });
-          // Durable Objects allow 100 bound parameters per statement.
+          // Durable Objects allow 100 bound parameters per statement. Skip unchanged rows so
+          // repeated daily fetches consume zero SQLite row writes.
           for (let offset = 0; offset < rows.length; offset += 33) {
             yield* db
               .insert(rates)
@@ -204,6 +225,7 @@ const make = Effect.gen(function* () {
               .onConflictDoUpdate({
                 target: [rates.instrument, rates.date],
                 set: { rate: sql`excluded.rate` },
+                setWhere: sql`${rates.rate} IS NOT excluded.rate`,
               })
               .pipe(Database.failed("store exchange rates"));
           }
