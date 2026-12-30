@@ -11,7 +11,7 @@ import { NO_FILTERS, onlyFilter, soleAccount } from "@aqmoney/core/lib/transacti
 import type { RowFilter, TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
 import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 
-// What the screens show, where the web app has its URL: the month Budget and Analytics share, and what narrows the
+// What the screens show, where the web app has its URL: the month Budget is on, and what narrows the
 // list of transactions. It lasts while the app runs, and a new sign-in starts over.
 
 /** Null for the month running now, so an app left open moves on with the calendar. */

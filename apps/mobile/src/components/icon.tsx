@@ -24,6 +24,7 @@ const symbols = {
   book: "book.fill",
   briefcase: "briefcase.fill",
   brush: "paintbrush.fill",
+  branch: "arrow.turn.down.right",
   bulb: "lightbulb.fill",
   bus: "bus.fill",
   business: "building.columns.fill",

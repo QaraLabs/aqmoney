@@ -3,7 +3,6 @@ import type { NativeStackHeaderItem, NativeStackNavigationOptions } from "expo-r
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useRef } from "react";
 import { ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS, useTheme } from "#/lib/theme.ts";
 import type { Theme } from "#/lib/theme.ts";
@@ -45,39 +44,16 @@ export function Notices() {
 }
 
 /** One of the tab bar's screens that scrolls as a whole. */
-export function TabPage({
-  bare = false,
-  children,
-}: {
-  /** With no bar over it: the page's colour keeps the status bar readable. */
-  bare?: boolean;
-  children: React.ReactNode;
-}) {
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
+export function TabPage({ children }: { children: React.ReactNode }) {
   const bar = useHeaderHeight();
   const scroll = useRef<ScrollView>(null);
   useTapAgain(() => scroll.current?.scrollTo({ y: -bar }));
   return (
-    <>
-      <ScrollView ref={scroll} contentInsetAdjustmentBehavior="automatic" scrollToOverflowEnabled>
-        <Notices />
-        {children}
-        <View style={{ height: LIST_END }} />
-      </ScrollView>
-      {bare && (
-        <View
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: insets.top,
-            backgroundColor: theme.background,
-          }}
-        />
-      )}
-    </>
+    <ScrollView ref={scroll} contentInsetAdjustmentBehavior="automatic" scrollToOverflowEnabled>
+      <Notices />
+      {children}
+      <View style={{ height: LIST_END }} />
+    </ScrollView>
   );
 }
 

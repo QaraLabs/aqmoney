@@ -23,7 +23,6 @@ export interface ChartLine {
 
 const AXIS = { fontSize: 11, lineHeight: 14 } as const;
 const PAD = 8;
-const SCALE_WIDTH = 46;
 const STAMP_HEIGHT = 26;
 const STAMP_WIDTH = 72;
 
@@ -46,9 +45,9 @@ export function LineChart({
   marks?: ReadonlyArray<{ readonly x: number; readonly y: number; readonly color: string }>;
   /** A line down through them. */
   ruled?: boolean;
-  /** Figures up the side, each with a hairline across. */
+  /** Hairlines across, each with its figure standing on it. */
   scale?: ReadonlyArray<{ readonly y: number; readonly label: string }>;
-  /** Names over the chart at their x, a dashed line down from any but the first x. */
+  /** Names over the chart at their x, a dashed line down from any between the first x and the last. */
   stamps?: ReadonlyArray<{ readonly x: number; readonly label: string }>;
   /** The whole x under the finger, or null once it lifts. */
   onPick?: (x: number | null) => void;
@@ -57,7 +56,7 @@ export function LineChart({
   const id = useId();
   const [width, setWidth] = useState(0);
   const [first, last] = domain;
-  const left = scale ? SCALE_WIDTH : PAD;
+  const left = PAD;
   const top = stamps ? STAMP_HEIGHT : PAD;
   const { x, y } = useMemo(() => {
     const values = [
@@ -121,7 +120,8 @@ export function LineChart({
             ))}
             {stamps?.map(
               (stamp) =>
-                stamp.x !== first && (
+                stamp.x !== first &&
+                stamp.x !== last && (
                   <Line
                     key={stamp.x}
                     x1={x(stamp.x)}
@@ -143,7 +143,7 @@ export function LineChart({
                   <Fragment key={index}>
                     <Defs>
                       <LinearGradient id={`${id}${index}`} x1="0" y1="0" x2="0" y2="1">
-                        <Stop offset="0" stopColor={color} stopOpacity={0.35} />
+                        <Stop offset="0" stopColor={color} stopOpacity={0.14} />
                         <Stop offset="1" stopColor={color} stopOpacity={0} />
                       </LinearGradient>
                     </Defs>
@@ -167,8 +167,9 @@ export function LineChart({
             )}
             {lines.map((line, index) => (
               <Path
-                // the lines of a chart keep their places
-                key={index}
+                // the lines of a chart keep their places; a drawn path does not let go of its dashes, so a solid
+                // line never takes over a dashed one's
+                key={`${index}${line.dashed ? "-" : ""}`}
                 d={path(line.points)}
                 fill="none"
                 stroke={line.color}
@@ -179,15 +180,11 @@ export function LineChart({
               />
             ))}
             {marks?.map((mark, index) => (
-              <Circle
-                key={index}
-                cx={x(mark.x)}
-                cy={y(mark.y)}
-                r={5}
-                fill={mark.color}
-                stroke={theme.surface}
-                strokeWidth={2}
-              />
+              <Fragment key={index}>
+                {/* a see-through colour does not show the line under it */}
+                <Circle cx={x(mark.x)} cy={y(mark.y)} r={6} fill={theme.surface} />
+                <Circle cx={x(mark.x)} cy={y(mark.y)} r={4} fill={mark.color} />
+              </Fragment>
             ))}
           </Svg>
         )}
@@ -198,8 +195,7 @@ export function LineChart({
               allowFontScaling={false}
               tone="muted"
               figures
-              fit
-              style={[AXIS, { position: "absolute", left: 0, width: left - 6, top: y(each.y) - 7 }]}
+              style={[AXIS, { position: "absolute", left, top: y(each.y) - 16 }]}
             >
               {each.label}
             </AppText>
@@ -210,18 +206,24 @@ export function LineChart({
               key={stamp.x}
               allowFontScaling={false}
               tone="muted"
-              center={stamp.x !== first}
+              center={stamp.x !== first && stamp.x !== last}
               numberOfLines={1}
               style={[
                 AXIS,
                 {
                   position: "absolute",
                   top: 0,
-                  width: STAMP_WIDTH,
-                  left:
-                    stamp.x === first
-                      ? left
-                      : Math.min(width - STAMP_WIDTH, Math.max(0, x(stamp.x) - STAMP_WIDTH / 2)),
+                  ...(stamp.x === first
+                    ? { left }
+                    : stamp.x === last
+                      ? { right: PAD }
+                      : {
+                          width: STAMP_WIDTH,
+                          left: Math.min(
+                            width - STAMP_WIDTH,
+                            Math.max(0, x(stamp.x) - STAMP_WIDTH / 2),
+                          ),
+                        }),
                 },
               ]}
             >
@@ -240,8 +242,8 @@ export interface Slice {
   readonly color: string;
 }
 
-const RING = 38;
-const RAISED = 48;
+const RING = 20;
+const RAISED = 26;
 /** The gap between two slices, in points along the ring. */
 const GAP = 3;
 
@@ -251,7 +253,6 @@ export function Donut({
   picked,
   size,
   onPick,
-  icon,
   children,
 }: {
   /** In the order they go round from the top. */
@@ -260,8 +261,6 @@ export function Donut({
   size: number;
   /** Null for a tap in the middle. */
   onPick: (key: string | null) => void;
-  /** Drawn on a slice with room for it. */
-  icon: (key: string) => React.ReactNode;
   children: React.ReactNode;
 }) {
   const theme = useTheme();
@@ -331,24 +330,6 @@ export function Donut({
             );
           })}
         </Svg>
-        {arcs
-          .filter((arc) => arc.to - arc.from > 0.07)
-          .map((arc) => {
-            const at = point((arc.from + arc.to) / 2);
-            return (
-              <View
-                key={arc.key}
-                style={{
-                  position: "absolute",
-                  left: at.x - ICON / 2,
-                  top: at.y - ICON / 2,
-                  opacity: picked === null || arc.key === picked ? 1 : 0,
-                }}
-              >
-                {icon(arc.key)}
-              </View>
-            );
-          })}
       </View>
       <View
         pointerEvents="none"
@@ -370,36 +351,38 @@ export function Donut({
   );
 }
 
-/** How large the donut's icons are drawn. */
-export const ICON = 34;
-
-/** Months side by side, each a pile of its parts. A tap on one opens it. */
+/** Months side by side, one figure each, what is still planned in outline over it. A tap on one opens it. */
 export function MonthBars({
   bars,
   selected,
+  color,
   height,
   onPick,
 }: {
   bars: ReadonlyArray<{
     readonly key: string;
-    /** From the foot up. */
-    readonly parts: ReadonlyArray<Slice>;
+    readonly amount: number;
+    /** What the month is to come to, once more than it has. */
+    readonly expected?: number;
     /** Under the bar. */
     readonly tick: string;
     /** What the bar is and comes to, for VoiceOver. */
     readonly label: string;
   }>;
   selected: string;
+  /** Of the selected one; the others are grey. */
+  color: string;
   height: number;
   onPick: (key: string) => void;
 }) {
-  const whole = (parts: ReadonlyArray<Slice>) => parts.reduce((sum, { amount }) => sum + amount, 0);
-  const top = Math.max(1, ...bars.map((bar) => whole(bar.parts)));
   const theme = useTheme();
+  const top = Math.max(1, ...bars.map((bar) => Math.max(bar.amount, bar.expected ?? 0)));
   return (
-    <View style={{ flexDirection: "row", gap: 6 }}>
+    <View style={{ flexDirection: "row", gap: 7 }}>
       {bars.map((bar) => {
         const on = bar.key === selected;
+        const full = Math.max(bar.amount, bar.expected ?? 0);
+        const ahead = full > bar.amount;
         return (
           <Pressable
             key={bar.key}
@@ -415,40 +398,60 @@ export function MonthBars({
             <View style={{ height, justifyContent: "flex-end" }}>
               <Animated.View
                 style={{
-                  height: Math.max(4, (whole(bar.parts) / top) * height),
+                  height: Math.max(3, (full / top) * height),
+                  justifyContent: "flex-end",
+                  overflow: "hidden",
                   borderRadius: 5,
                   borderCurve: "continuous",
-                  overflow: "hidden",
-                  flexDirection: "column-reverse",
-                  gap: 1,
-                  opacity: on ? 1 : 0.45,
-                  backgroundColor: bar.parts.length === 0 ? theme.raised : undefined,
-                  transitionProperty: ["height", "opacity"],
+                  borderWidth: ahead ? 1 : 0,
+                  borderColor: on ? color : theme.faint,
+                  transitionProperty: "height",
                   transitionDuration: 300,
                 }}
               >
-                {bar.parts.map((part) => (
-                  <View
-                    key={part.key}
-                    style={{ flexGrow: part.amount, flexBasis: 0, backgroundColor: part.color }}
-                  />
-                ))}
+                <View
+                  style={{
+                    height: full > 0 ? `${(bar.amount / full) * 100}%` : "100%",
+                    backgroundColor: on ? color : theme.raised,
+                  }}
+                />
               </Animated.View>
             </View>
             <AppText
               allowFontScaling={false}
-              size="caption"
               tone={on ? "text" : "muted"}
               weight={on ? "semibold" : "regular"}
               center
               fit
-              style={{ fontSize: 10, lineHeight: 13 }}
+              style={AXIS}
             >
               {bar.tick}
             </AppText>
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** How a figure went, small enough for a row that states it. */
+export function Sparkline({ values }: { values: ReadonlyArray<number> }) {
+  const theme = useTheme();
+  const [width, height, pad] = [56, 24, 2];
+  const low = Math.min(...values);
+  const range = Math.max(...values) - low || 1;
+  const d = values
+    .map((value, i) => {
+      const x = pad + (i / Math.max(values.length - 1, 1)) * (width - 2 * pad);
+      const y = height - pad - ((value - low) / range) * (height - 2 * pad);
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join("");
+  return (
+    <View accessibilityElementsHidden>
+      <Svg width={width} height={height}>
+        <Path d={d} fill="none" stroke={theme.muted} strokeWidth={1.5} strokeLinejoin="round" />
+      </Svg>
     </View>
   );
 }

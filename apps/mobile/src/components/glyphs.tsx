@@ -120,7 +120,7 @@ export function MovementChip({
     return <CategoryChip tag={category} ledger={ledger} size={size} />;
   }
   const tone = movementTone[movement];
-  return tone === "plain" || movement === "debt" ? (
+  return tone === "plain" || tone === "transfer" ? (
     <Chip size={size} color={theme.selected} ink={theme.text} icon={icon} />
   ) : (
     <Chip size={size} color={theme[tone]} ink={theme.surface} icon={icon} />

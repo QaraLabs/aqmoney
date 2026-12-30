@@ -9,11 +9,13 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useSession } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Toaster } from "#/components/toast.tsx";
 import { navigationBar } from "#/components/screen.tsx";
 import { queryClient } from "#/lib/query-client.ts";
 import { useApplyTheme, useTheme } from "#/lib/theme.ts";
+import { useLocale } from "#/lib/use-locale.ts";
 import { sweepExports } from "#/settings/export-file.ts";
 
 void preventAutoHideAsync();
@@ -32,6 +34,7 @@ export default function RootLayout() {
 
 function App() {
   useApplyTheme();
+  useLocale();
   const theme = useTheme();
   const session = useSession();
   const ready = session !== "loading";
@@ -70,12 +73,15 @@ function App() {
         }}
       >
         <Stack.Protected guard={open}>
-          <Stack.Screen name="(tabs)" />
+          {/* VoiceOver reads it on the way back from a screen over the tabs */}
+          <Stack.Screen name="(tabs)" options={{ title: m.nav_back() }} />
           <Stack.Screen name="transaction/[id]" options={{ presentation: "modal" }} />
           <Stack.Screen name="plan/[id]" options={{ presentation: "modal" }} />
           <Stack.Screen name="split" options={{ presentation: "modal" }} />
           <Stack.Screen name="schedule" options={bar} />
           <Stack.Screen name="category/[id]" options={bar} />
+          <Stack.Screen name="net-worth/index" options={bar} />
+          <Stack.Screen name="net-worth/[group]" options={bar} />
           <Stack.Screen name="settings" options={{ presentation: "modal" }} />
           <Stack.Screen name="reconnect" options={{ presentation: "modal" }} />
           <Stack.Screen name="limit" options={{ ...sheet, ...keypadSheet }} />

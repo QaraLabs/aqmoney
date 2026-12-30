@@ -548,6 +548,8 @@
   "period_next": "Келесі кезең",
   "nav_home": "{name}, басты бетке өту",
   "nav_networth": "Капитал",
+  "tab_home": "Басты бет",
+  "tab_insights": "Шолу",
   "nav_projections": "Болжам",
   "projection_years": "{count} жыл",
   "projection_months": "{count} ай",

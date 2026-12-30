@@ -39,7 +39,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { about, milestones, reaches } from "../-lib/projection.ts";
 import type { PastMoney, ProjectedMonth } from "../-lib/projection.ts";
-import { lengthText } from "./length-text.ts";
+import { lengthText } from "@aqmoney/core/lib/runway.ts";
 
 // The past year and where it goes from here (DESIGN.md, Projections): the line that was, then the amount
 // expected, dashed, inside the range it is likely to end up in. Dotted lines mark round lengths of living, so the

@@ -329,9 +329,12 @@ export function monthBreakdown(
     includeCreditPayments = false,
     optional = false,
     unit = "month",
+    range = unitRange(month, unit, ctx.monthStartDay),
     compare = [unitRange(shiftUnit(month, -1, unit), unit, ctx.monthStartDay)],
   }: {
     unit?: PeriodUnit;
+    /** Other days than the period's own, such as the last 30. */
+    range?: DateRange;
     largestLimit?: number;
     /** Include repayments as a separate group alongside expenses. */
     includeCreditPayments?: boolean;
@@ -345,7 +348,7 @@ export function monthBreakdown(
   const zero: Money = { units: 0, instrument: base };
   const current = itemsOf(
     transactions,
-    unitRange(month, unit, ctx.monthStartDay),
+    range,
     kind,
     grouping,
     ctx,
