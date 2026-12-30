@@ -22,10 +22,24 @@ const config: ExpoConfig = {
       CFBundleLocalizations: ["en", "ru", "kk"],
       // A self-hosted server on the reader's own network may have no certificate.
       NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
+      // scripts/scene-delegate.mjs
+      UIApplicationSceneManifest: {
+        UIApplicationSupportsMultipleScenes: false,
+        UISceneConfigurations: {
+          UIWindowSceneSessionRoleApplication: [
+            {
+              UISceneConfigurationName: "Default Configuration",
+              UISceneDelegateClassName: "EXExpoAppSceneDelegate",
+            },
+          ],
+        },
+      },
     },
   },
   plugins: [
     "expo-router",
+    "./scripts/scene-delegate.mjs",
+    "./scripts/shortcut-strings.mjs",
     "expo-localization",
     // SQLCipher encrypts the copy of the data; its key is in the Keychain (src/platform/storage.ts).
     ["expo-sqlite", { useSQLCipher: true }],
@@ -40,7 +54,11 @@ const config: ExpoConfig = {
       },
     ],
   ],
-  experiments: { typedRoutes: false, reactCompiler: false },
+  experiments: {
+    typedRoutes: false,
+    reactCompiler: false,
+    inlineModules: { watchedDirectories: ["shortcuts"] },
+  },
 };
 
 export default config;

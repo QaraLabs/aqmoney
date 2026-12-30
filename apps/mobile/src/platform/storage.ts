@@ -16,7 +16,7 @@ export interface Rows {
   set(key: string, value: string): void;
   delete(key: string): void;
   clear(): void;
-  /** Overwrites on disk what was deleted. */
+  /** The last step of signing out: deletes what Shortcuts left and overwrites on disk what was deleted. */
   purge(): void;
   /** Runs `body` as one transaction: when it throws, nothing it wrote stays. */
   transaction(body: () => void): void;

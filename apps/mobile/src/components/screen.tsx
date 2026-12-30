@@ -10,6 +10,7 @@ import type { Theme } from "#/lib/theme.ts";
 import { useTapAgain } from "#/lib/view.ts";
 
 import { DOCK_HEIGHT } from "./dock.tsx";
+import { PaymentsBanner } from "#/automation/inbox.tsx";
 import { SessionBanner } from "./session-banner.tsx";
 import { SyncLine } from "./sync-line.tsx";
 
@@ -39,6 +40,7 @@ export function Notices() {
   return (
     <>
       <SessionBanner />
+      <PaymentsBanner />
       <SyncLine />
     </>
   );

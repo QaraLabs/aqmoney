@@ -16,7 +16,9 @@ npx expo run:ios   # writes the Xcode project, builds it and opens the simulator
 npx expo start --dev-client   # after that, unless a native package changed
 ```
 
-Expo stays at the SDK the installed Xcode can compile: SDK 58 needs a newer Xcode.
+Expo stays at the SDK the installed Xcode can compile: SDK 58 needs a newer Xcode. Built with Xcode 27, an
+app must open its window from a scene or iOS stops it at launch; `scripts/scene-delegate.mjs` turns on
+Expo's own scene delegate, which the SDK 57 template does not use yet.
 
 ## The device under core
 
@@ -36,6 +38,28 @@ anything else, because core reads the locale and storage as it loads.
   and comes back to `app.aqmoney:/connect/callback`. That address is in the client metadata the web
   app serves at `/api/oauth-client`, so a server accepts the phone only once the web app that lists it
   is deployed. Any app could claim a scheme like that, so the server always asks the reader to allow it.
+
+## Payments from Shortcuts
+
+On iOS 27 and later a personal automation can hand each Apple Pay payment, or a bank's notification, to
+an AqMoney action, and it becomes a transaction (Settings, Automation).
+
+- **The action only queues.** `shortcuts/PaymentsModule.swift` runs without JavaScript, often with the
+  app closed. It opens the encrypted file itself and adds a row to `shortcut_payments`; it never touches
+  the replica or a token. The app records the queue through the sync engine when it is next open
+  (`src/automation/inbox.tsx`).
+- **Shortcuts sees only what the reader turned on:** the names of the accounts in `shortcut_accounts`.
+  With an account off, or nobody signed in, the action fails and stores nothing. Signing out empties
+  both tables.
+- **A notification's text is never stored.** `Payment.swift` takes the kind, amount, currency and payee
+  out of it, and ignores anything that is not a completed payment: it can hold a balance or a code.
+- **A payment's id is its transaction's id,** so recording one again changes nothing.
+- **Nothing is guessed** (`judge` in `src/automation/payments.ts`). A refund, a transfer, another
+  currency than the account's or an unreadable amount waits for the reader. So does a payment that looks
+  like a transaction already there, and a recorded one the bank brings again within three days. Only
+  Wallet's payment and the bank's notification of the same amount within ten minutes are taken for one.
+- Names of the actions are the `intent_` messages. `scripts/shortcut-strings.mjs` copies them into the
+  Xcode project, so run `npx expo prebuild` after changing one.
 
 ## Screens
 

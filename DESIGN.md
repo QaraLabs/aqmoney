@@ -1569,6 +1569,8 @@ and Coming up, which opens Schedule, and every transaction, a card a day. A tap 
 list and the figure in place, a second tap clears it. An account opened from Net worth joins the row while
 it is open. A swipe left on a row deletes it at once, with Undo. Schedule draws its plans the same way.
 Settings is a sheet over it all, with the screens inside it opening in the same sheet.
+Payments from Shortcuts that need a look are one line over the lists, with their number and Review, which
+opens Automation in Settings. There each says why it waits, and a tap offers what to do with it.
 
 **The form** is one, for adding and for editing: the kind, the amount on our own keypad with arithmetic,
 four likely categories and All in one row that does not scroll, then rows with the label on the left and
@@ -1910,6 +1912,8 @@ and Coming up, which opens Schedule, and every transaction, a card a day. A tap 
 list and the figure in place, a second tap clears it. An account opened from Net worth joins the row while
 it is open. A swipe left on a row deletes it at once, with Undo. Schedule draws its plans the same way.
 Settings is a sheet over it all, with the screens inside it opening in the same sheet.
+Payments from Shortcuts that need a look are one line over the lists, with their number and Review, which
+opens Automation in Settings. There each says why it waits, and a tap offers what to do with it.
 
 **The form** is one, for adding and for editing: the kind, the amount on our own keypad with arithmetic,
 four likely categories and All in one row that does not scroll, then rows with the label on the left and

@@ -14,9 +14,13 @@ export const rows: Rows = {
     void db().runSync("INSERT OR REPLACE INTO records (key, value) VALUES (?, ?)", key, value),
   delete: (key) => void db().runSync("DELETE FROM records WHERE key = ?", key),
   clear: () => db().execSync("DELETE FROM records"),
+  // the accounts and payments of Shortcuts are the reader's data too (src/automation)
   // deleted rows stay readable in the write-ahead file until it is folded into the database
   purge: () =>
-    db().execSync("PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE)"),
+    db().execSync(
+      `DELETE FROM shortcut_accounts; DELETE FROM shortcut_payments;
+       PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE)`,
+    ),
   transaction: (body) => db().withTransactionSync(body),
 };
 
