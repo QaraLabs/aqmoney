@@ -52,7 +52,7 @@ export default function BudgetScreen() {
   );
 }
 
-/** The month's plans: when they fall, with how many were missed, and a way to change any of them. */
+/** The month's plans: when they fall, with how many were missed, and across from it a way to change any of them. */
 function Header({ ledger }: Pick<ScreenProps, "ledger">) {
   const router = useRouter();
   const { month } = useMonth(ledger);
@@ -62,8 +62,9 @@ function Header({ ledger }: Pick<ScreenProps, "ledger">) {
   return (
     <Stack.Screen
       options={{
-        title: m.nav_budget(),
-        unstable_headerRightItems: () => [
+        // the tab under it is named already
+        title: "",
+        unstable_headerLeftItems: () => [
           {
             type: "button",
             label: m.nav_schedule(),
@@ -75,6 +76,8 @@ function Header({ ledger }: Pick<ScreenProps, "ledger">) {
             badge: missed > 0 ? { value: String(missed) } : undefined,
             onPress: () => router.push("/schedule"),
           },
+        ],
+        unstable_headerRightItems: () => [
           {
             type: "menu",
             label: m.budget_edit(),
@@ -201,7 +204,7 @@ function Months({
 
 const signTone = (value: Money) => (value.units < 0 ? "negative" : "text");
 
-/** What the month still lets be spent, and what it has kept so far, with the part of its income that is. */
+/** What the month has kept, with the part of its income that is, and what it still lets be spent. Each has its own place. */
 function Left({
   series,
   ledger,
@@ -220,22 +223,21 @@ function Left({
   return (
     <View style={{ paddingTop: 12, paddingBottom: 10 }}>
       <Figures>
+        <Figure
+          small
+          label={m.analytics_kept()}
+          value={kept}
+          note={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
+          tone={signTone(kept)}
+          ledger={ledger}
+        />
+        {/* a month that is over has nothing left to spend, and what it kept does not move for it */}
         {month >= now && (
           <Figure
             small
             label={m.plan_safe()}
             value={figures.safe}
             tone={signTone(figures.safe)}
-            ledger={ledger}
-          />
-        )}
-        {month <= now && (
-          <Figure
-            small
-            label={m.analytics_kept()}
-            value={kept}
-            note={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
-            tone={signTone(kept)}
             ledger={ledger}
           />
         )}

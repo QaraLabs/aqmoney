@@ -119,7 +119,7 @@ export function Worth({
               </View>
             }
           />
-          {at === null && beside}
+          {beside}
         </Figures>
       </View>
       <View style={{ height: CHART_HEIGHT, marginTop: 14, marginHorizontal: GUTTER - 8 }}>
