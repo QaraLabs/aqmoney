@@ -8,7 +8,7 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
-import { open, seal } from "../banks/seal.ts";
+import { open, seal } from "./seal.ts";
 import * as ServerConfig from "../config.ts";
 import * as Database from "../persistence/Database.ts";
 import { savedPreferences, savedSetups } from "../persistence/schema/users.ts";

@@ -9,7 +9,7 @@ import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as Json from "../json/Json.ts";
-import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import { layerConfig } from "../testing.ts";
 import * as Suggest from "../suggest/Suggest.ts";
 import * as Documents from "./Documents.ts";
@@ -26,7 +26,7 @@ const tx2 = "00000000-0000-4000-8000-000000000012";
 const layerEngine = Sync.layer.pipe(
   Layer.provideMerge(Documents.layer),
   Layer.provide(Suggest.layerTagSuggester),
-  Layer.provide(Database.layer),
+  Layer.provide(NodeDatabase.layer),
   Layer.provide(layerConfig("http://localhost")),
   Layer.provide(NodeServices.layer),
 );

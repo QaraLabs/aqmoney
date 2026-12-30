@@ -1,7 +1,7 @@
 # Server agent guide
 
-`@aqmoney/server` is a Node server that behaves like ZenMoney's API, so AqMoney can run against
-our own backend. It is modelled on t3code's `apps/server`. Before writing Effect code, read
+`@aqmoney/server` behaves like ZenMoney's API, so AqMoney can run against our own backend. It runs
+as a Cloudflare Worker (ours) and on Node (self-hosted), from the same services. It is modelled on t3code's `apps/server`. Before writing Effect code, read
 `.repos/effect/LLMS.md` and the example it links for the task, and look at how
 `.repos/t3code/apps/server` solves the same problem (`vp run sync:repos` fetches both). Effect's
 API changes between versions: trust that checkout, which matches the installed version, over
@@ -15,8 +15,11 @@ else in the root guide applies.
 - **Effect 4** for everything that runs: services and layers, `effect/http` for the server,
   `effect/cli` for commands, `Schema` for every boundary, `Schema.TaggedError` for failures,
   Effect logging. No zod here.
-- **SQLite** through `node:sqlite`, one file. **Drizzle 1.0** (`drizzle-orm/effect-sqlite-node`
-  over `@effect/sql-sqlite-node`) for tables and queries: a query is an Effect.
+- **SQLite**: a Durable Object's storage on Cloudflare, one file through `node:sqlite` on Node.
+  **Drizzle 1.0** (`effect-sqlite-do` and `effect-sqlite-node`) for tables and queries: a query is
+  an Effect. A Durable Object takes at most 100 bound parameters and 5 terms of a `UNION` in a
+  statement, so pass a list as one JSON parameter (`IN (SELECT value FROM json_each(?))`). Tests
+  run under those limits (`src/workerLimits.ts`).
 - **better-auth** for accounts, sessions and OAuth (its `oauth-provider` and `cimd` plugins). It
   is the one promise-based part; it lives behind the `Auth` service and nothing else imports it.
   `oauth/` puts ZenMoney's paths, answers and our login and consent pages in front of the
@@ -30,11 +33,15 @@ else in the root guide applies.
 - `src/bin.ts` runs the CLI; `src/cli.ts` is the root command and `src/cli/` its subcommands.
 - `src/config.ts` is `ServerConfig`, what `serve` was told. `src/server.ts` composes the layers:
   `layerApp` for `serve`, `layerAdmin` for the commands that only open the database.
+  `src/worker.ts` is the Cloudflare entry and `src/api.ts` the routes and services both share:
+  nothing in `api.ts` may need Node's file system or processes. `src/maintenance.ts` is the entry
+  that takes the Worker's place while its database is moved or restored.
   `src/http.ts` holds routes and middleware that belong to no feature.
 - A feature is a folder (`auth/`, `oauth/`, `sync/`, `suggest/`, `mcp/`, `users/`,
-  `dictionary/`, `rates/`, `zenmoney/`, `banks/`, `receipts/`, ...) with
-  one module per service and an `http.ts` for its routes. `persistence/` holds `Database` and the
-  Drizzle tables (`persistence/schema/`).
+  `dictionary/`, `rates/`, `zenmoney/`, `receipts/`, ...) with
+  one module per service and an `http.ts` for its routes. `persistence/` holds `Database`, its
+  two layers (`DurableDatabase.ts`, `NodeDatabase.ts`) and the Drizzle tables
+  (`persistence/schema/`).
 - `src/http/zenmoney.ts` holds the responses and body limits every ZenMoney-compatible route
   shares. `src/json/` keeps a number's source text through a parse and a write, and `src/money/`
   is the only place amounts are added up.
@@ -56,18 +63,8 @@ else in the root guide applies.
   and writes through, `catalog.json` is what clients are told, and the other modules hold the
   tools. [`docs/protocol/mcp-implementation.md`](docs/protocol/mcp-implementation.md) says what
   they do.
-- `banks/` is bank sync through ZenMoney's plugins (ZenPlugins, GPL-3.0, the submodule
-  `contrib/ZenPlugins`; never copy its source into `src/`). `Catalog.ts` reads the plugins of
-  the checkout, `Connections.ts` keeps a user's connections with their credentials sealed
-  (`seal.ts`, `AQMONEY_BANKS_KEY`), `PluginHost.ts` runs a plugin, `Statements.ts` writes what it
-  returned through `Sync`, and `Banks.ts` puts them together. `receipts/` answers
-  `/parse_qr_code/` with ZenPlugins' receipt fetchers through the same host.
-- ZenPlugins code never runs in the server's process. `PluginHost.ts` bundles a plugin with
-  esbuild and hands the text to `banks/host.ts`, a child that Node's permission model keeps from
-  the file system and from starting processes, and whose environment has no `AQMONEY_*`.
-  `host.ts` therefore imports nothing but `node:` builtins. A plugin's messages are for its user
-  and are never logged. `testdata/zenplugins/` is a made-up checkout for the tests; no test
-  reaches a bank.
+- `receipts/` answers `/parse_qr_code/` from the fiscal operators' own endpoints. It asks only the
+  fixed addresses in `Receipts.ts`, never the address in a QR code.
 
 ## Rules
 
@@ -83,14 +80,15 @@ else in the root guide applies.
   programs and layer construction.
 - Errors carry structured fields and a fixed message, never a payload, token or amount. Nothing
   logs a request body or a URL: auth links carry tokens in theirs.
-- No `runPromise` outside `bin.ts` and an adapter for a promise-based library.
+- No `runPromise` outside an entry (`bin.ts`, `worker.ts`, `maintenance.ts`) and an adapter for a promise-based library.
 - ZenMoney-compatible routes follow the recorded behaviour, odd choices included. Where it is not
   known, say so in the code; do not present a guess as ZenMoney's.
 
 ## Database changes
 
 Edit or add a table under `src/persistence/schema/`, then run
-`vp run @aqmoney/server#db:generate` and commit the new folder under `drizzle/`. The server
+`vp run @aqmoney/server#db:generate` and commit the new folder under `drizzle/`, adding it to
+`src/persistence/migrations.ts`, which the Worker reads instead of the folder. The server
 applies pending migrations at start. Never edit a committed migration.
 
 `persistence/schema/auth.ts` belongs to better-auth. After changing `src/auth/options.ts` (a
@@ -111,5 +109,5 @@ vp run @aqmoney/server#dev
 ```
 
 [`docs/operations/server.md`](../../docs/operations/server.md) is the runbook: every setting, the
-container, and the commands that manage users, tokens, OAuth clients, exchange rates and bank
-connections. Keep it in step with the flags.
+container, and the commands that manage users, tokens, OAuth clients, exchange rates and the
+Worker's database. Keep it in step with the flags.

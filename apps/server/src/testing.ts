@@ -20,11 +20,8 @@ import * as Database from "./persistence/Database.ts";
 import { user as authUsers } from "./persistence/schema/auth.ts";
 import { zenUsers } from "./persistence/schema/users.ts";
 
-/** A key for bank connections that only the tests know: 32 bytes in base64. */
-export const banksKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
-
 /** A configuration whose database is a file in a temporary directory, removed with the scope. */
-export const layerConfig = (publicUrl: string, key: string | null = banksKey) =>
+export const layerConfig = (publicUrl: string) =>
   Layer.effect(
     ServerConfig.ServerConfig,
     Effect.gen(function* () {
@@ -44,9 +41,6 @@ export const layerConfig = (publicUrl: string, key: string | null = banksKey) =>
         rateEvery: Duration.millis(500),
         // Tests never reach the network.
         ratesEvery: Duration.zero,
-        // Made-up plugins and receipt fetchers, laid out as a ZenPlugins checkout.
-        zenPlugins: path.join(import.meta.dirname, "../testdata/zenplugins"),
-        banksKey: Option.map(Option.fromNullishOr(key), Redacted.make),
       };
     }),
   );

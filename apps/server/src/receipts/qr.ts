@@ -1,5 +1,5 @@
-// Recognises the text of a fiscal receipt's QR code. Receipts are fetched by ZenPlugins' receipt
-// fetchers; this only tells a receipt's code from anything else when there are no fetchers.
+// Recognises the text of a fiscal receipt's QR code. Known formats without a supported
+// operator still get the protocol’s “not found” response.
 import * as Option from "effect/Option";
 
 import * as Money from "../money/Money.ts";

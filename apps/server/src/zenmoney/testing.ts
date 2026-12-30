@@ -12,7 +12,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as Auth from "../auth/Auth.ts";
 import * as Dictionary from "../dictionary/Dictionary.ts";
-import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
 import * as Suggest from "../suggest/Suggest.ts";
 import { layerAuth, layerConfig } from "../testing.ts";
@@ -63,7 +63,7 @@ export const layerServer = (zenmoney: (call: Call) => Response) =>
     ),
     Layer.provideMerge(layerApi),
     Layer.provideMerge(Layer.mergeAll(layerAuth(), Suggest.layerTagSuggester)),
-    Layer.provide(Database.layer),
+    Layer.provide(NodeDatabase.layer),
     Layer.provideMerge(NodeHttpServer.layerTest),
     Layer.provide(layerConfig("http://localhost")),
     Layer.provide(NodeServices.layer),

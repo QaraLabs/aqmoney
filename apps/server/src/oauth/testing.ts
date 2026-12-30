@@ -14,7 +14,7 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 import * as Auth from "../auth/Auth.ts";
 import * as Dictionary from "../dictionary/Dictionary.ts";
-import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
 import * as Suggest from "../suggest/Suggest.ts";
 import { layerAuth, layerConfig } from "../testing.ts";
@@ -35,7 +35,7 @@ export const layerServer = (fetch?: Parameters<typeof layerAuth>[0], publicUrl =
     Layer.provide(layerZenMoney),
     Layer.provideMerge(layerApi),
     Layer.provideMerge(Layer.mergeAll(layerAuth(fetch), Suggest.layerTagSuggester)),
-    Layer.provideMerge(Database.layer),
+    Layer.provideMerge(NodeDatabase.layer),
     Layer.provideMerge(NodeHttpServer.layerTest),
     Layer.provide(layerConfig(publicUrl)),
     Layer.provide(NodeServices.layer),

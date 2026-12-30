@@ -196,10 +196,11 @@ const make = Effect.gen(function* () {
               ? []
               : [{ instrument: stored.get(currency.code)?.id ?? currency.num, date, rate }];
           });
-          if (rows.length > 0) {
+          // Durable Objects allow 100 bound parameters per statement.
+          for (let offset = 0; offset < rows.length; offset += 33) {
             yield* db
               .insert(rates)
-              .values(rows)
+              .values(rows.slice(offset, offset + 33))
               .onConflictDoUpdate({
                 target: [rates.instrument, rates.date],
                 set: { rate: sql`excluded.rate` },

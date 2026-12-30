@@ -11,6 +11,6 @@ export const SETTINGS_SECTIONS = [
 ] as const;
 
 /** Sections with a route of their own, which keeps what is open or searched in them. */
-export const SETTINGS_ROUTES = ["categories", "payees", "banks"] as const;
+export const SETTINGS_ROUTES = ["categories", "payees"] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number] | (typeof SETTINGS_ROUTES)[number];

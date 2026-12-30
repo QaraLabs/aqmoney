@@ -1,5 +1,3 @@
-// `/parse_qr_code/` over the made-up receipt fetchers in testdata/zenplugins, which run in the
-// plugin host as real ones do and reach no network.
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
@@ -8,11 +6,8 @@ import * as Layer from "effect/Layer";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
-import * as PluginHost from "../banks/PluginHost.ts";
-import * as ServerConfig from "../config.ts";
-import * as Dictionary from "../dictionary/Dictionary.ts";
 import * as Json from "../json/Json.ts";
-import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
 import * as Suggest from "../suggest/Suggest.ts";
 import * as Documents from "../sync/Documents.ts";
@@ -45,7 +40,7 @@ const layerServer = Layer.effectDiscard(seed).pipe(
   Layer.provide(layerZenMoney),
   Layer.provideMerge(layerApi),
   Layer.provide(Layer.mergeAll(layerProbeAuth, Suggest.layerTagSuggester)),
-  Layer.provideMerge(Database.layer),
+  Layer.provideMerge(NodeDatabase.layer),
   Layer.provideMerge(NodeHttpServer.layerTest),
   Layer.provide(layerConfig("https://api.zenmoney.ru")),
   Layer.provideMerge(NodeServices.layer),
@@ -65,9 +60,6 @@ const post = (code: unknown, headers: Record<string, string> = {}) =>
       })),
     ),
   );
-
-const notFound = '{"error":{"message":"Receipt not found","code":"notFound"}}';
-const failed = '{"error":"invalid_request"}';
 
 // Real processes and real time: no test clock.
 it.layer(layerServer, { excludeTestServices: true })("receipts", (it) => {
@@ -103,48 +95,6 @@ it.layer(layerServer, { excludeTestServices: true })("receipts", (it) => {
     }),
   );
 
-  it.effect(
-    "answers a receipt a fetcher found in ZenMoney's shape",
-    () =>
-      Effect.gen(function* () {
-        const want =
-          `{"sum":8565,"instrument":398,"date":"2026-11-27","time":"19:29:57.000","operation":"sale","payee":"Shop",` +
-          `"address":"Street 1","inn":null,"cashSum":null,"cardSum":8565,"items":[{"name":"Wine","quantity":1,"sum":8550,` +
-          `"price":8550},{"name":"Bag","quantity":0.5,"sum":15,"price":30}]}`;
-        assert.deepStrictEqual(yield* post("https://alpha.example/?i=1"), {
-          status: 200,
-          text: want,
-          cors: undefined,
-        });
-        // A till's http link is asked again as https when no fetcher takes it as it is.
-        const plain = yield* post("http://alpha.example/?i=1");
-        assert.deepStrictEqual([plain.status, plain.text], [200, want]);
-      }),
-    { timeout: 60_000 },
-  );
-
-  it.effect(
-    "tells a receipt that is not there from a code nobody takes and from a failure",
-    () =>
-      Effect.gen(function* () {
-        const cases: ReadonlyArray<readonly [string, number, string]> = [
-          ["https://alpha.example/?i=missing", 404, notFound],
-          // Not there yet.
-          ["https://alpha.example/?i=later", 404, notFound],
-          // Only the fetcher whose operator is down takes it.
-          ["https://beta.example/?i=1", 500, failed],
-          // No fetcher's matcher takes these.
-          ["https://beta.example/?skip=1", 500, failed],
-          ["t=20240315T1405&s=10&fn=1&i=2&fp=3", 500, failed],
-        ];
-        for (const [code, status, text] of cases) {
-          const answer = yield* post(code);
-          assert.deepStrictEqual([answer.status, answer.text], [status, text], code);
-        }
-      }),
-    { timeout: 60_000 },
-  );
-
   it.effect("answers a browser with CORS, and anything else without", () =>
     Effect.gen(function* () {
       const origin = { origin: "https://aqmoney.app" };
@@ -160,38 +110,54 @@ it.layer(layerServer, { excludeTestServices: true })("receipts", (it) => {
   );
 });
 
-describe("receipts without a ZenPlugins checkout", () => {
-  const layerNoCheckout = Receipts.layer.pipe(
-    Layer.provide(PluginHost.layer),
-    Layer.provide(Dictionary.layer),
-    Layer.provide(Documents.layer),
-    Layer.provide(Database.layer),
-    Layer.provide(
-      Layer.effect(
-        ServerConfig.ServerConfig,
-        Effect.gen(function* () {
-          const config = yield* ServerConfig.ServerConfig;
-          return { ...config, zenPlugins: `${config.dbPath}.nowhere` };
-        }),
-      ).pipe(Layer.provideMerge(layerConfig("http://localhost"))),
-    ),
-    Layer.provide(NodeServices.layer),
-  );
-
-  it.effect("finds no receipt for a code it recognises, and refuses the rest", () =>
-    Effect.gen(function* () {
-      const receipts = yield* Receipts.Receipts;
-      for (const code of [
-        "t=20240315T1405&s=10&fn=1&i=2&fp=3",
-        "https://consumer.oofd.kz/?i=1&f=2",
-      ]) {
-        assert.strictEqual((yield* Effect.flip(receipts.byCode(code)))._tag, "ReceiptNotFound");
-      }
-      const garbage = yield* Effect.flip(receipts.byCode("aqprobe-not-a-receipt"));
-      assert.strictEqual(garbage._tag, "NotAReceipt");
-    }).pipe(Effect.provide(layerNoCheckout)),
-  );
-
+describe("fiscal receipts", () => {
+  it("uses only fixed operator endpoints and no other QR parameters", () => {
+    assert.strictEqual(
+      Receipts.operatorUrl("http://consumer.wofd.kz/?f=1&i=2&t=20261201T102030&extra=private")
+        ?.href,
+      "https://cabinet.wofd.kz/api/tickets?registrationNumber=1&ticketNumber=2&ticketDate=2026-12-01",
+    );
+    assert.isUndefined(Receipts.operatorUrl("https://evil.wofd.kz/?f=1&i=2&t=20261201T102030"));
+  });
+  it("tells a receipt or a till that is not there from an answer it cannot read", () => {
+    for (const answer of [
+      { found: 0 },
+      { data: { found: "0" } },
+      { code: 5, text: "Касса не найдена" },
+      { error: { code: 5, text: "Касса не найдена" } },
+    ]) {
+      assert.isUndefined(Receipts.linesOf(answer));
+    }
+    const ticket = [{ text: "Shop" }];
+    assert.deepStrictEqual(Receipts.linesOf({ data: { found: 1, ticket } }), ticket);
+    assert.throws(() => Receipts.linesOf({ code: 13 }));
+  });
+  it("keeps printed prices exact and rejects a partial basket", () => {
+    const lines = [
+      "Shop",
+      "БСН/БИН 123",
+      "УАҚЫТЫ/ВРЕМЯ: 27.11.2026 19:29:57",
+      "Сату/Продажа",
+      "***",
+      "Bag",
+      "0,5 (кг) x 30₸ = 15₸",
+      "---",
+      "БАРЛЫҒЫ/ИТОГО: 15₸",
+      "Банковская карта: 15₸",
+    ].map((text) => ({ text }));
+    const receipt = Receipts.parseTicket(lines, 398);
+    assert.strictEqual(
+      Json.stringify(receipt.items),
+      '[{"name":"Bag","quantity":0.5,"sum":15,"price":30}]',
+    );
+    assert.strictEqual(Json.stringify(receipt.cardSum), "15");
+    assert.throws(() =>
+      Receipts.parseTicket(
+        lines.filter((row) => !row.text.includes("кг")),
+        398,
+      ),
+    );
+  });
   it("recognises the QR codes of Russian and Kazakh receipts", () => {
     for (const code of [
       "t=20240315T1405&s=1234.50&fn=9999078900001234&i=12345&fp=1234567890&n=1",

@@ -13,6 +13,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as Auth from "../auth/Auth.ts";
 import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import { user as authUsers } from "../persistence/schema/auth.ts";
 import { rates } from "../persistence/schema/rates.ts";
 import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
@@ -81,7 +82,7 @@ export const layerServer = layerHttp.pipe(
   Layer.provide(layerZenMoney),
   Layer.provideMerge(layerApi),
   Layer.provide(Layer.mergeAll(layerAuth, Suggest.layerTagSuggester)),
-  Layer.provideMerge(Database.layer),
+  Layer.provideMerge(NodeDatabase.layer),
   Layer.provideMerge(NodeHttpServer.layerTest),
   Layer.provide(layerConfig(publicUrl)),
   Layer.provideMerge(NodeServices.layer),

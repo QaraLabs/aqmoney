@@ -1,6 +1,5 @@
 import {
   IoBrowsers,
-  IoBusiness,
   IoCash,
   IoChevronForward,
   IoColorPalette,
@@ -17,7 +16,6 @@ import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
 import { useShortcutsShown } from "#/lib/shortcuts.ts";
-import { useSession } from "#/shared/api/zenmoney/session.ts";
 import { m } from "#/shared/i18n/messages.js";
 import type { IconType } from "react-icons";
 
@@ -34,7 +32,6 @@ export const sectionTitle: Record<SettingsSection, () => string> = {
   money: m.settings_zenmoney,
   categories: m.categories_title,
   payees: m.payees_title,
-  banks: m.banks_title,
   sync: m.settings_sync,
   files: m.settings_section_files,
   account: m.settings_account,
@@ -48,7 +45,6 @@ const icons = {
   money: IoCash,
   categories: IoPricetag,
   payees: IoStorefront,
-  banks: IoBusiness,
   sync: IoSync,
   files: IoDownload,
   account: IoPerson,
@@ -67,7 +63,6 @@ export function SettingsNav({
   chosen: boolean;
 }) {
   const { accounts } = useSearch({ strict: false });
-  const demo = useSession() === "demo";
   const shortcuts = useShortcutsShown();
   const groups: Array<{ title: string; sections: Array<SettingsSection> }> = [
     {
@@ -76,7 +71,7 @@ export function SettingsNav({
     },
     {
       title: m.settings_group_money(),
-      sections: ["money", "categories", "payees", ...(demo ? [] : (["banks"] as const))],
+      sections: ["money", "categories", "payees"],
     },
     { title: m.settings_section_data(), sections: ["sync", "files", "account"] },
   ];

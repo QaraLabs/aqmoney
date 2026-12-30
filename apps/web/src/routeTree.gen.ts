@@ -28,7 +28,6 @@ import { Route as authDemoIndexRouteImport } from './routes/(auth)/demo/index'
 import { Route as devUiKitIndexRouteImport } from './routes/(dev)/ui-kit/index'
 import { Route as ApiOauthClientIndexRouteImport } from './routes/api/oauth-client/index'
 import { Route as ApiReceiptIndexRouteImport } from './routes/api/receipt/index'
-import { Route as appSettingsBanksIndexRouteImport } from './routes/(app)/settings/banks/index'
 import { Route as appSettingsCategoriesIndexRouteImport } from './routes/(app)/settings/categories/index'
 import { Route as appSettingsPayeesIndexRouteImport } from './routes/(app)/settings/payees/index'
 import { Route as authConnectCallbackIndexRouteImport } from './routes/(auth)/connect/callback/index'
@@ -126,11 +125,6 @@ const ApiReceiptIndexRoute = ApiReceiptIndexRouteImport.update({
   path: '/api/receipt/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const appSettingsBanksIndexRoute = appSettingsBanksIndexRouteImport.update({
-  id: '/banks/',
-  path: '/banks/',
-  getParentRoute: () => appSettingsRouteRoute,
-} as any)
 const appSettingsCategoriesIndexRoute =
   appSettingsCategoriesIndexRouteImport.update({
     id: '/categories/',
@@ -167,7 +161,6 @@ export interface FileRoutesByFullPath {
   '/ui-kit/': typeof devUiKitIndexRoute
   '/api/oauth-client/': typeof ApiOauthClientIndexRoute
   '/api/receipt/': typeof ApiReceiptIndexRoute
-  '/settings/banks/': typeof appSettingsBanksIndexRoute
   '/settings/categories/': typeof appSettingsCategoriesIndexRoute
   '/settings/payees/': typeof appSettingsPayeesIndexRoute
   '/connect/callback/': typeof authConnectCallbackIndexRoute
@@ -189,7 +182,6 @@ export interface FileRoutesByTo {
   '/ui-kit': typeof devUiKitIndexRoute
   '/api/oauth-client': typeof ApiOauthClientIndexRoute
   '/api/receipt': typeof ApiReceiptIndexRoute
-  '/settings/banks': typeof appSettingsBanksIndexRoute
   '/settings/categories': typeof appSettingsCategoriesIndexRoute
   '/settings/payees': typeof appSettingsPayeesIndexRoute
   '/connect/callback': typeof authConnectCallbackIndexRoute
@@ -215,7 +207,6 @@ export interface FileRoutesById {
   '/(dev)/ui-kit/': typeof devUiKitIndexRoute
   '/api/oauth-client/': typeof ApiOauthClientIndexRoute
   '/api/receipt/': typeof ApiReceiptIndexRoute
-  '/(app)/settings/banks/': typeof appSettingsBanksIndexRoute
   '/(app)/settings/categories/': typeof appSettingsCategoriesIndexRoute
   '/(app)/settings/payees/': typeof appSettingsPayeesIndexRoute
   '/(auth)/connect/callback/': typeof authConnectCallbackIndexRoute
@@ -240,7 +231,6 @@ export interface FileRouteTypes {
     | '/ui-kit/'
     | '/api/oauth-client/'
     | '/api/receipt/'
-    | '/settings/banks/'
     | '/settings/categories/'
     | '/settings/payees/'
     | '/connect/callback/'
@@ -262,7 +252,6 @@ export interface FileRouteTypes {
     | '/ui-kit'
     | '/api/oauth-client'
     | '/api/receipt'
-    | '/settings/banks'
     | '/settings/categories'
     | '/settings/payees'
     | '/connect/callback'
@@ -287,7 +276,6 @@ export interface FileRouteTypes {
     | '/(dev)/ui-kit/'
     | '/api/oauth-client/'
     | '/api/receipt/'
-    | '/(app)/settings/banks/'
     | '/(app)/settings/categories/'
     | '/(app)/settings/payees/'
     | '/(auth)/connect/callback/'
@@ -437,13 +425,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiReceiptIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/(app)/settings/banks/': {
-      id: '/(app)/settings/banks/'
-      path: '/banks'
-      fullPath: '/settings/banks/'
-      preLoaderRoute: typeof appSettingsBanksIndexRouteImport
-      parentRoute: typeof appSettingsRouteRoute
-    }
     '/(app)/settings/categories/': {
       id: '/(app)/settings/categories/'
       path: '/categories'
@@ -470,14 +451,12 @@ declare module '@tanstack/react-router' {
 
 interface appSettingsRouteRouteChildren {
   appSettingsIndexRoute: typeof appSettingsIndexRoute
-  appSettingsBanksIndexRoute: typeof appSettingsBanksIndexRoute
   appSettingsCategoriesIndexRoute: typeof appSettingsCategoriesIndexRoute
   appSettingsPayeesIndexRoute: typeof appSettingsPayeesIndexRoute
 }
 
 const appSettingsRouteRouteChildren: appSettingsRouteRouteChildren = {
   appSettingsIndexRoute: appSettingsIndexRoute,
-  appSettingsBanksIndexRoute: appSettingsBanksIndexRoute,
   appSettingsCategoriesIndexRoute: appSettingsCategoriesIndexRoute,
   appSettingsPayeesIndexRoute: appSettingsPayeesIndexRoute,
 }

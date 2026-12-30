@@ -21,8 +21,8 @@ your browser with no analytics — connect ZenMoney, use an AqMoney server, or t
 - **Breakdown** — a cash flow diagram, spending by category or payee, and what changed.
 - **Budget** — monthly or yearly category limits, and what is safe to spend.
 - **Schedule** — recurring plans, a payment calendar, and what was missed.
-- **Two-way sync** — syncs directly with ZenMoney or an AqMoney server, with optional bank sync via
-  [ZenPlugins](https://github.com/zenmoney/ZenPlugins).
+- **Two-way sync** — syncs directly with ZenMoney or an AqMoney server, including
+  shared accounts on AqMoney.
 - **Installable & offline** — changes made without a connection are sent when it returns.
 - **Yours to arrange** — reorder the menu and page blocks, and sync settings between devices through
   an AqMoney server. In English, Russian, and Kazakh.

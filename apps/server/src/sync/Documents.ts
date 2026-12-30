@@ -213,7 +213,9 @@ const make = Effect.gen(function* () {
         .pipe(failed("read documents")),
     byField: (space, kind, field, values) =>
       select(space, kind)
-        .where(sql`${objects.data}->>${`$.${field}`} IN ${[...values]}`)
+        .where(
+          sql`${objects.data}->>${`$.${field}`} IN (SELECT value FROM json_each(${JSON.stringify(values)}))`,
+        )
         .pipe(failed("find documents by a property")),
     dated: (space, kind, from, to) =>
       select(space, kind)
@@ -225,7 +227,7 @@ const make = Effect.gen(function* () {
     withAnyTag: (space, kind, tags) =>
       select(space, kind)
         .where(
-          sql`EXISTS (SELECT 1 FROM json_each(${objects.data}, '$.tag') WHERE json_each.value IN ${[...tags]})`,
+          sql`EXISTS (SELECT 1 FROM json_each(${objects.data}, '$.tag') WHERE json_each.value IN (SELECT value FROM json_each(${JSON.stringify(tags)})))`,
         )
         .pipe(failed("find documents by tag")),
     onAccount: (space, kind, account) =>

@@ -23,8 +23,6 @@ const layerLimiter = RateLimiter.layer.pipe(
       rateBurst: 2,
       rateEvery: Duration.millis(500),
       ratesEvery: Duration.zero,
-      zenPlugins: "",
-      banksKey: Option.none(),
     }),
   ),
 );

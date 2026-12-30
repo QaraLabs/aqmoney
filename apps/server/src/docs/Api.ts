@@ -282,39 +282,7 @@ const ImportGroup = HttpApiGroup.make("import")
   )
   .middleware(Bearer);
 
-const Id = Schema.Struct({ id: Schema.String });
-
-const Connection = Schema.Struct({
-  id: Schema.String,
-  plugin: Schema.String,
-  preferenceKeys: Schema.NullOr(Schema.Array(Schema.String)),
-  lastSync: Schema.NullOr(Schema.Number),
-  created: Schema.Number,
-});
-
-const Job = Schema.Struct({
-  id: Schema.String,
-  connection: Schema.String,
-  state: Schema.Literals(["running", "input", "done", "failed"]),
-  prompt: Schema.optionalKey(
-    Schema.Struct({
-      id: Schema.Number,
-      message: Schema.String,
-      inputType: Schema.String,
-      image: Schema.optionalKey(Schema.String.annotate({ description: "Base64." })),
-    }).annotate({ description: "What the plugin asks, while `state` is `input`." }),
-  ),
-  alerts: Schema.optionalKey(Schema.Array(Schema.String)),
-  error: Schema.optionalKey(
-    Schema.Struct({ name: Schema.String, message: Schema.String, fatal: Schema.Boolean }),
-  ),
-  summary: Schema.optionalKey(Counts),
-  started: Schema.Number,
-  finished: Schema.optionalKey(Schema.Number),
-});
-
 const notFound = refusal(404, "not_found");
-const notConfigured = refusal(503, "not_configured");
 
 const Member = Schema.Struct({
   id: Schema.Number.annotate({ description: "The member's ZenMoney user id." }),
@@ -413,91 +381,11 @@ const SetupGroup = HttpApiGroup.make("setup")
   )
   .middleware(Bearer);
 
-const BanksGroup = HttpApiGroup.make("banks")
-  .add(
-    HttpApiEndpoint.get("plugins", "/v1/banks/plugins", {
-      success: Schema.Array(
-        Schema.Struct({
-          id: Schema.String,
-          description: Schema.String,
-          company: Schema.Unknown,
-          codeRequired: Schema.Boolean,
-          preferences: Schema.NullOr(Schema.Array(Schema.Record(Schema.String, Schema.Unknown))),
-        }),
-      ),
-      error: ourErrors,
-    }).annotate(OpenApi.Summary, "List the banks, each with its settings form"),
-    HttpApiEndpoint.get("connections", "/v1/banks/connections", {
-      success: Schema.Array(Connection),
-      error: [...ourErrors, mainUserOnly, notConfigured],
-    }).annotate(OpenApi.Summary, "List the bank connections"),
-    HttpApiEndpoint.post("connect", "/v1/banks/connections", {
-      payload: Schema.Struct({
-        plugin: Schema.String,
-        preferences: Schema.optionalKey(
-          Schema.NullOr(Schema.Record(Schema.String, Schema.Unknown)).annotate({
-            description: "The settings by the keys of the plugin's form: the bank login, password.",
-          }),
-        ),
-      }),
-      success: Connection.pipe(HttpApiSchema.status(201)),
-      error: [
-        ...ourErrors,
-        mainUserOnly,
-        refusal(400, "unknown_plugin"),
-        Schema.Struct({
-          error: Schema.Literal("invalid_preferences"),
-          key: Schema.String,
-          reason: Schema.String,
-        }).pipe(HttpApiSchema.status(400)),
-        notConfigured,
-      ],
-    }).annotate(OpenApi.Summary, "Connect a bank"),
-    HttpApiEndpoint.delete("disconnect", "/v1/banks/connections/:id", {
-      params: Id,
-      success: HttpApiSchema.NoContent,
-      error: [...ourErrors, mainUserOnly, notFound, notConfigured],
-    }).annotate(OpenApi.Summary, "Remove a connection; what it imported stays"),
-    HttpApiEndpoint.post("sync", "/v1/banks/connections/:id/sync", {
-      params: Id,
-      success: Job.pipe(HttpApiSchema.status(202)),
-      error: [...ourErrors, mainUserOnly, notFound, refusal(409, "busy"), notConfigured],
-    }).annotate(OpenApi.Summary, "Start a sync; poll its job"),
-    HttpApiEndpoint.get("job", "/v1/banks/jobs/:id", {
-      params: Id,
-      success: Job,
-      error: [...ourErrors, mainUserOnly, notFound],
-    }).annotate(OpenApi.Summary, "Read a sync job"),
-    HttpApiEndpoint.post("answer", "/v1/banks/jobs/:id/input", {
-      params: Id,
-      payload: Schema.Struct({
-        promptId: Schema.Number,
-        value: Schema.NullOr(Schema.String).annotate({ description: "null: no answer." }),
-      }),
-      success: HttpApiSchema.NoContent,
-      error: [...ourErrors, mainUserOnly, notFound, refusal(409, "not_waiting")],
-    }).annotate(OpenApi.Summary, "Answer the job's prompt: an SMS code, a captcha"),
-  )
-  .annotate(
-    OpenApi.Description,
-    "Bank sync through ZenMoney's plugins, for the main user of an account. Ours, not ZenMoney's.",
-  )
-  .middleware(Bearer);
-
 export const Api = HttpApi.make("AqMoneyApi")
-  .add(
-    Health,
-    ZenMoneyGroup,
-    OAuthGroup,
-    McpGroup,
-    ImportGroup,
-    MembersGroup,
-    SetupGroup,
-    BanksGroup,
-  )
+  .add(Health, ZenMoneyGroup, OAuthGroup, McpGroup, ImportGroup, MembersGroup, SetupGroup)
   .annotate(OpenApi.Title, "AqMoney API")
   .annotate(OpenApi.Version, "1.0.0")
   .annotate(
     OpenApi.Description,
-    "A ZenMoney-compatible API, with import, ZenMoney sync and bank sync of its own. Source: https://github.com/QaraLabs/aqmoney",
+    "A ZenMoney-compatible API, with import and ZenMoney sync of its own. Source: https://github.com/QaraLabs/aqmoney",
   );

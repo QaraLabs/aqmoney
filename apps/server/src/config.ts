@@ -30,9 +30,5 @@ export class ServerConfig extends Context.Service<
     readonly rateEvery: Duration.Duration;
     /** How often exchange rates are fetched; zero for never. */
     readonly ratesEvery: Duration.Duration;
-    /** The ZenPlugins checkout whose bank plugins and receipt fetchers the server runs. */
-    readonly zenPlugins: string;
-    /** Seals what a bank connection stores; without it there are no bank connections. */
-    readonly banksKey: Option.Option<Redacted.Redacted<string>>;
   }
 >()("aqmoney/server/ServerConfig") {}

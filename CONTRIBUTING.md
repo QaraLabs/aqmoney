@@ -8,7 +8,7 @@ How changes reach `main`, for people and agents alike. Coding rules live in
 The repository is a [Vite+](https://viteplus.dev) monorepo. Install the `vp` CLI, then:
 
 ```bash
-git submodule update --init --depth 1   # ZenMoney's artwork (contrib/banks, contrib/zerro) and bank plugins (contrib/ZenPlugins)
+git submodule update --init --depth 1   # ZenMoney's artwork (contrib/banks, contrib/zerro)
 vp install        # install dependencies
 vp run dev        # start the web app on http://localhost:3000
 vp check          # format, lint and type-check
@@ -51,7 +51,7 @@ with [Changesets](https://github.com/changesets/changesets) and always carry the
   (`.github/workflows/release.yml`). To regenerate them locally after building `@aqmoney/web`, run
   `vp run screenshots`.
 
-- `main` deploys the app and publishes the server image as `main` on every push, release or not. An
+- `main` deploys the app and the API's Worker, and publishes the server image as `main`, on every push, release or not. An
   app build names itself after the last release and the commits on top of it, `1.0.0+3.ab12cd3`;
   Settings and the Cloudflare deployment show it.
 
