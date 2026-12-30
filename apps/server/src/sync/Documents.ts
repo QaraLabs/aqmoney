@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -51,6 +51,11 @@ export class Documents extends Context.Service<
       space: number,
       kind: string,
       id: string,
+    ) => Effect.Effect<boolean, Database.DatabaseError>;
+    /** True when the space holds at least one document of these kinds (reads at most one row). */
+    readonly existsAny: (
+      space: number,
+      kinds: ReadonlyArray<string>,
     ) => Effect.Effect<boolean, Database.DatabaseError>;
     /** Inserts or replaces a document. `changed` is the time the document itself carries. */
     readonly put: (
@@ -115,7 +120,7 @@ export class Documents extends Context.Service<
       since: number,
       forced: ReadonlyArray<string>,
     ) => Effect.Effect<
-      ReadonlyArray<{ readonly kind: string; readonly data: string }>,
+      ReadonlyArray<{ readonly kind: string; readonly changed: number; readonly data: string }>,
       Database.DatabaseError
     >;
     /** Records that an object was deleted; a second deletion of the same id moves its stamp. */
@@ -135,6 +140,21 @@ export class Documents extends Context.Service<
       space: number,
       since: number,
     ) => Effect.Effect<ReadonlyArray<Tombstone>, Database.DatabaseError>;
+    /**
+     * Monotonic write sequence of this store, used with `markCleanFrom` to avoid caching a read
+     * that raced with a write.
+     */
+    readonly writeSeq: Effect.Effect<number>;
+    /**
+     * True when we already proved no object in `space` or `shared` has `changed >= since` and no
+     * tombstone in `space` has `stamp >= since`, and no write occurred since. Zero SQL row reads.
+     */
+    readonly isCleanSince: (space: number, since: number) => Effect.Effect<boolean>;
+    /**
+     * Records that `changedSince(space, since, [])` and `tombstonesSince(space, since)` were both
+     * empty, provided no write happened since `seq`.
+     */
+    readonly markCleanFrom: (space: number, since: number, seq: number) => Effect.Effect<void>;
     /** Runs the effect atomically: everything it wrote is undone when it fails. */
     readonly transaction: <A, E, R>(
       effect: Effect.Effect<A, E, R>,
@@ -151,8 +171,49 @@ const outcomeAccount = sql<string | null>`${objects.data}->>'$.outcomeAccount'`;
 const at = (space: number, kind: string, id: string) =>
   and(eq(objects.space, space), eq(objects.kind, kind), eq(objects.id, id));
 
+/** Caps the in-memory clean-cursor cache so many one-off spaces cannot grow memory unboundedly. */
+const maxCleanSpaces = 4096;
+
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
+  const dataVersion = yield* Database.DataVersion;
+
+  // Per-space earliest cursor known to have zero objects (changed >= S) and zero tombstones
+  // (stamp >= S). Cleared for a space on any write to it, and cleared wholly if another connection
+  // modifies the SQLite file (Node CLI).
+  const cleanFrom = new Map<number, number>();
+  let lastDataVersion = yield* dataVersion.current;
+  let seq = 0;
+
+  const syncDataVersion = Effect.map(dataVersion.current, (current) => {
+    if (current !== lastDataVersion) {
+      lastDataVersion = current;
+      cleanFrom.clear();
+      seq += 1;
+    }
+  });
+
+  const dirty = (space: number) => {
+    seq += 1;
+    cleanFrom.delete(space);
+  };
+
+  const rememberClean = (space: number, since: number) => {
+    const existing = cleanFrom.get(space);
+    if (existing !== undefined) {
+      if (since < existing) {
+        cleanFrom.set(space, since);
+      }
+      return;
+    }
+    if (cleanFrom.size >= maxCleanSpaces) {
+      const oldest = cleanFrom.keys().next().value;
+      if (oldest !== undefined && oldest !== shared) {
+        cleanFrom.delete(oldest);
+      }
+    }
+    cleanFrom.set(space, since);
+  };
 
   const select = (space: number, kind: string) => ({
     where: (condition: ReturnType<typeof sql>) =>
@@ -162,6 +223,20 @@ const make = Effect.gen(function* () {
         .where(and(eq(objects.space, space), eq(objects.kind, kind), condition))
         .pipe(Effect.map((rows) => rows.map((row) => row.data))),
   });
+
+  const movementProjection = {
+    incomeAccount: sql<string | null>`${objects.data}->>'$.incomeAccount'`.as("incomeAccount"),
+    outcomeAccount: sql<string | null>`${objects.data}->>'$.outcomeAccount'`.as("outcomeAccount"),
+    incomeInstrument: sql<number>`CAST(${objects.data}->>'$.incomeInstrument' AS INTEGER)`.as(
+      "incomeInstrument",
+    ),
+    outcomeInstrument: sql<number>`CAST(${objects.data}->>'$.outcomeInstrument' AS INTEGER)`.as(
+      "outcomeInstrument",
+    ),
+    // `->` keeps the number as its JSON text, so the amount is read exactly.
+    income: sql<string>`${objects.data}->'$.income'`.as("income"),
+    outcome: sql<string>`${objects.data}->'$.outcome'`.as("outcome"),
+  };
 
   return Documents.of({
     get: (space, kind, id) =>
@@ -182,20 +257,36 @@ const make = Effect.gen(function* () {
           Effect.map((rows) => rows.length > 0),
           failed("look a document up"),
         ),
+    existsAny: (space, kinds) =>
+      db
+        .select({ id: objects.id })
+        .from(objects)
+        .where(and(eq(objects.space, space), inArray(objects.kind, [...kinds])))
+        .limit(1)
+        .pipe(
+          Effect.map((rows) => rows.length > 0),
+          failed("check for documents"),
+        ),
     put: (space, kind, id, changed, data) =>
-      db
-        .insert(objects)
-        .values({ space, kind, id, changed, data })
-        .onConflictDoUpdate({
-          target: [objects.space, objects.kind, objects.id],
-          set: { changed, data },
-        })
-        .pipe(Effect.asVoid, failed("write a document")),
+      Effect.suspend(() => {
+        dirty(space);
+        return db
+          .insert(objects)
+          .values({ space, kind, id, changed, data })
+          .onConflictDoUpdate({
+            target: [objects.space, objects.kind, objects.id],
+            set: { changed, data },
+          })
+          .pipe(Effect.asVoid, failed("write a document"));
+      }),
     remove: (space, kind, id) =>
-      db
-        .delete(objects)
-        .where(at(space, kind, id))
-        .pipe(Effect.asVoid, failed("remove a document")),
+      Effect.suspend(() => {
+        dirty(space);
+        return db
+          .delete(objects)
+          .where(at(space, kind, id))
+          .pipe(Effect.asVoid, failed("remove a document"));
+      }),
     count: (space, kinds) =>
       db
         .$count(objects, and(eq(objects.space, space), inArray(objects.kind, [...kinds])))
@@ -231,28 +322,64 @@ const make = Effect.gen(function* () {
         )
         .pipe(failed("find documents by tag")),
     onAccount: (space, kind, account) =>
-      select(space, kind)
-        .where(sql`(${incomeAccount} = ${account} OR ${outcomeAccount} = ${account})`)
-        .pipe(failed("find documents by account")),
+      (kind === "transaction"
+        ? // Two disjoint branches so SQLite uses both partial account indexes instead of scanning
+          // every transaction in the space.
+          db
+            .select({ data: objects.data })
+            .from(objects)
+            .where(
+              and(
+                eq(objects.space, space),
+                eq(objects.kind, "transaction"),
+                sql`${incomeAccount} = ${account}`,
+              ),
+            )
+            .unionAll(
+              db
+                .select({ data: objects.data })
+                .from(objects)
+                .where(
+                  and(
+                    eq(objects.space, space),
+                    eq(objects.kind, "transaction"),
+                    sql`${outcomeAccount} = ${account}`,
+                    sql`${outcomeAccount} IS NOT NULL`,
+                    sql`${outcomeAccount} IS NOT ${incomeAccount}`,
+                  ),
+                ),
+            )
+            .pipe(Effect.map((rows) => rows.map((row) => row.data)))
+        : select(space, kind).where(
+            sql`(${incomeAccount} = ${account} OR ${outcomeAccount} = ${account})`,
+          )
+      ).pipe(failed("find documents by account")),
     movements: (space, account) =>
       db
-        .select({
-          incomeAccount,
-          outcomeAccount,
-          incomeInstrument: sql<number>`CAST(${objects.data}->>'$.incomeInstrument' AS INTEGER)`,
-          outcomeInstrument: sql<number>`CAST(${objects.data}->>'$.outcomeInstrument' AS INTEGER)`,
-          // `->` keeps the number as its JSON text, so the amount is read exactly.
-          income: sql<string>`${objects.data}->'$.income'`,
-          outcome: sql<string>`${objects.data}->'$.outcome'`,
-        })
+        .select(movementProjection)
         .from(objects)
         .where(
           and(
             eq(objects.space, space),
             eq(objects.kind, "transaction"),
             sql`${objects.data}->>'$.deleted' = 0`,
-            sql`(${incomeAccount} = ${account} OR ${outcomeAccount} = ${account})`,
+            sql`${incomeAccount} = ${account}`,
           ),
+        )
+        .unionAll(
+          db
+            .select(movementProjection)
+            .from(objects)
+            .where(
+              and(
+                eq(objects.space, space),
+                eq(objects.kind, "transaction"),
+                sql`${objects.data}->>'$.deleted' = 0`,
+                sql`${outcomeAccount} = ${account}`,
+                sql`${outcomeAccount} IS NOT NULL`,
+                sql`${outcomeAccount} IS NOT ${incomeAccount}`,
+              ),
+            ),
         )
         .pipe(
           Effect.map((rows) =>
@@ -265,28 +392,56 @@ const make = Effect.gen(function* () {
           failed("read an account's transactions"),
         ),
     changedSince: (space, since, forced) =>
-      db
-        .select({ kind: objects.kind, data: objects.data })
-        .from(objects)
-        .where(
-          and(
-            inArray(objects.space, [space, shared]),
-            forced.length === 0
-              ? gte(objects.changed, since)
-              : or(gte(objects.changed, since), inArray(objects.kind, [...forced])),
-          ),
-        )
-        .orderBy(sql`${objects.changed} DESC`, objects.id)
-        .pipe(failed("read changed documents")),
+      (forced.length === 0
+        ? db
+            .select({ kind: objects.kind, changed: objects.changed, data: objects.data })
+            .from(objects)
+            .where(and(inArray(objects.space, [space, shared]), gte(objects.changed, since)))
+            .orderBy(sql`${objects.changed} DESC`, objects.id)
+        : // Split into two disjoint branches so forced kinds read only their PK slice instead of
+          // forcing SQLite to scan every document in the space.
+          db
+            .select({
+              kind: objects.kind,
+              changed: objects.changed,
+              id: objects.id,
+              data: objects.data,
+            })
+            .from(objects)
+            .where(and(inArray(objects.space, [space, shared]), gte(objects.changed, since)))
+            .unionAll(
+              db
+                .select({
+                  kind: objects.kind,
+                  changed: objects.changed,
+                  id: objects.id,
+                  data: objects.data,
+                })
+                .from(objects)
+                .where(
+                  and(
+                    inArray(objects.space, [space, shared]),
+                    inArray(objects.kind, [...forced]),
+                    // Unary `+` keeps SQLite on the `(space, kind, id)` PK instead of scanning
+                    // every historical row via `objects_changed_idx` (`changed < since`).
+                    sql`+${objects.changed} < ${since}`,
+                  ),
+                ),
+            )
+            .orderBy(sql`changed DESC`, objects.id)
+      ).pipe(failed("read changed documents")),
     tombstone: (space, object, id, stamp) =>
-      db
-        .insert(deletions)
-        .values({ space, object, id, stamp })
-        .onConflictDoUpdate({
-          target: [deletions.space, deletions.object, deletions.id],
-          set: { stamp },
-        })
-        .pipe(Effect.asVoid, failed("write a tombstone")),
+      Effect.suspend(() => {
+        dirty(space);
+        return db
+          .insert(deletions)
+          .values({ space, object, id, stamp })
+          .onConflictDoUpdate({
+            target: [deletions.space, deletions.object, deletions.id],
+            set: { stamp },
+          })
+          .pipe(Effect.asVoid, failed("write a tombstone"));
+      }),
     tombstoned: (space, object, id) =>
       db
         .select({ seq: deletions.seq })
@@ -303,6 +458,26 @@ const make = Effect.gen(function* () {
         .where(and(eq(deletions.space, space), gte(deletions.stamp, since)))
         .orderBy(deletions.seq)
         .pipe(failed("read tombstones")),
+    writeSeq: Effect.as(syncDataVersion, undefined).pipe(Effect.map(() => seq)),
+    isCleanSince: (space, since) =>
+      Effect.map(syncDataVersion, () => {
+        const spaceClean = cleanFrom.get(space);
+        const sharedClean = cleanFrom.get(shared);
+        return (
+          spaceClean !== undefined &&
+          sharedClean !== undefined &&
+          since >= spaceClean &&
+          since >= sharedClean
+        );
+      }),
+    markCleanFrom: (space, since, readSeq) =>
+      Effect.map(syncDataVersion, () => {
+        if (seq !== readSeq) {
+          return;
+        }
+        rememberClean(space, since);
+        rememberClean(shared, since);
+      }),
     transaction: (effect) =>
       db
         .transaction(() => effect)

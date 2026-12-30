@@ -156,6 +156,12 @@ export interface MirrorDeps {
   save: (mirror: MirrorRecord | null) => Promise<void>;
   /** The mirror's state changed. */
   publish: (status: MirrorStatus) => void;
+  /** Optional shared persistence of the last catch-up time across reloads and tabs. */
+  catchUpClock?: {
+    read(): number;
+    write(at: number): void;
+    clear(): void;
+  };
 }
 
 /** The mirror of one open session. */
@@ -246,6 +252,7 @@ export class ZenMoneyMirror {
     this.record = null;
     this.refused = refused;
     this.review = false;
+    this.deps.catchUpClock?.clear();
     this.deps.publish(this.status);
     await this.deps.save(null);
   }
@@ -269,10 +276,16 @@ export class ZenMoneyMirror {
       return this.catchingUp;
     }
     const token = this.record?.token;
-    if (!token || (!force && Date.now() - this.lastCatchUp < CATCH_UP_MS)) {
+    const last = Math.max(
+      this.lastCatchUp,
+      this.deps.catchUpClock?.read() ?? Number.NEGATIVE_INFINITY,
+    );
+    if (!token || (!force && Date.now() - last < CATCH_UP_MS)) {
       return Promise.resolve(false);
     }
-    this.lastCatchUp = Date.now();
+    const at = Date.now();
+    this.lastCatchUp = at;
+    this.deps.catchUpClock?.write(at);
     // another tab syncing with ZenMoney now does this tab's catch-up too
     const job = (
       locks()?.request(LOCK, { ifAvailable: true }, (lock) =>

@@ -60,6 +60,20 @@ const layerAuth = Layer.succeed(
   Auth.Auth,
   Auth.Auth.of({
     handle: () => Effect.succeed(new Response(null, { status: 404 })),
+    tokenInfo: (sent) =>
+      Effect.succeed(
+        sent === token
+          ? {
+              user: {
+                id: "tester",
+                email: "tester@example.invalid",
+                currency: "KZT",
+                countryCode: null,
+              },
+              clientId: undefined,
+            }
+          : undefined,
+      ),
     tokenUser: (sent) =>
       Effect.succeed(
         sent === token

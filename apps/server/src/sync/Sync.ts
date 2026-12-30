@@ -115,6 +115,19 @@ interface Run {
   readonly touched: Set<string>;
   /** Accounts the client wrote in this request. */
   readonly pushed: Set<string>;
+  /**
+   * True balance before this request's edits, for accounts whose `putAccount` overwrote the stored
+   * `balance` field (or effective `startBalance` for brand-new accounts).
+   */
+  readonly baseBalance: Map<string, Money.Money>;
+  /** Last written effective `startBalance` of an account touched by `putAccount` in this request. */
+  readonly prevStart: Map<string, Money.Money>;
+  /** Net balance movement accumulated by account/transaction edits in this request. */
+  readonly delta: Map<string, Money.Money>;
+  /** Accounts that must recompute from all stored movements (e.g. after `deleteAccount`). */
+  readonly fullRecompute: Set<string>;
+  /** Whether an account's holder (`role`) changed or a personal account was created. */
+  hiddenChanged: boolean;
   /** Budget keys written in this request. */
   readonly budgets: Set<string>;
   // What `settle` follows up on once every pushed object is written.
@@ -210,9 +223,21 @@ const parseEnvelope = Effect.fn("Sync.parseEnvelope")(function* (body: Json.Memb
 });
 
 /** A stored document moved to the client's clock: its `changed` is the only time it carries. */
-const shiftChanged = (data: string, offset: number): string => {
+const shiftChanged = (data: string, storedChanged: number, offset: number): string => {
   if (offset === 0) {
     return data;
+  }
+  // Stored documents are flat JSON objects produced by Json.stringify. Because quotes inside JSON
+  // string values are always escaped (`\"`), an unescaped `"changed":<n>` bounded by `{`/`,` and
+  // `,`/`}` can only be the top-level field. Fall back to full parse/stringify if anything differs.
+  const needle = `"changed":${storedChanged}`;
+  const index = data.indexOf(needle);
+  if (index > 0 && data.indexOf(needle, index + 1) === -1) {
+    const prev = data.charCodeAt(index - 1);
+    const next = data.charCodeAt(index + needle.length);
+    if ((prev === 123 || prev === 44) && (next === 44 || next === 125)) {
+      return `${data.slice(0, index)}"changed":${storedChanged - offset}${data.slice(index + needle.length)}`;
+    }
   }
   const document = Json.parse(data);
   if (!Json.isMembers(document)) {
@@ -224,6 +249,110 @@ const shiftChanged = (data: string, offset: number): string => {
   }
   return Json.stringify({ ...document, changed: new Json.Num(String(changed - offset)) });
 };
+
+/** Formats collected rows and tombstones into ZenMoney's diff JSON response. */
+const formatCollect = (
+  space: number,
+  viewer: number,
+  now: number,
+  offset: number,
+  cursor: number,
+  hidden: ReadonlySet<string>,
+  changedRows: ReadonlyArray<{
+    readonly kind: string;
+    readonly changed: number;
+    readonly data: string;
+  }>,
+  storedTombstones: ReadonlyArray<Documents.Tombstone>,
+): Result => {
+  const rows: Array<{ readonly kind: string; readonly changed: number; readonly data: string }> =
+    [];
+  // What the viewer may no longer see goes out as a deletion, so it leaves their device (ours:
+  // what ZenMoney sends is not known).
+  const withdrawn: Array<Documents.Tombstone> = [];
+  for (const row of changedRows) {
+    const data = Access.view(hidden, row.kind, row.data);
+    if (data !== undefined) {
+      rows.push({ kind: row.kind, changed: row.changed, data });
+    } else if (cursor > 0) {
+      const document = Json.parse(row.data);
+      const id = Json.isMembers(document) ? Json.label(document["id"]) : "";
+      withdrawn.push({ object: row.kind, id, stamp: now });
+    }
+  }
+  const byKind = Map.groupBy(rows, (row) => row.kind);
+  // ZenMoney's clients read the first user as the signed-in one (ZenMoney's order, the web app's
+  // useUser), so the caller's own comes first and the other users of the space after.
+  const isSelf = (row: { readonly data: string }) => {
+    const user = Json.parse(row.data);
+    return Json.isMembers(user) && Json.integer(user["id"]) === viewer;
+  };
+  const users = byKind.get("user") ?? [];
+  if (users.length > 1) {
+    byKind.set("user", [...users.filter(isSelf), ...users.filter((row) => !isSelf(row))]);
+  }
+  const tombstones = cursor > 0 ? [...storedTombstones, ...withdrawn] : [];
+  // The documents are spliced in as stored: they are already ZenMoney's bytes.
+  const lists = [
+    ...Entities.kinds.map(
+      (kind) =>
+        [
+          kind,
+          (byKind.get(kind) ?? []).map((row) =>
+            kind === "country" ? row.data : shiftChanged(row.data, row.changed, offset),
+          ),
+        ] as const,
+    ),
+    [
+      "deletion",
+      tombstones.map(({ object, id, stamp }) =>
+        Json.stringify({ object, user: space, id, stamp: stamp - offset }),
+      ),
+    ] as const,
+  ];
+  const body = [
+    `"serverTimestamp":${now}`,
+    ...lists.flatMap(([name, items]) =>
+      items.length === 0 ? [] : [`"${name}":[${items.join(",")}]`],
+    ),
+  ].join(",");
+  return { body: `{${body}}`, count: rows.length }; // tombstones are not counted (probe 209)
+};
+
+/** A loan's or deposit's startBalance is metadata only and excluded from its balance (probe 306). */
+const effectiveStart = (type: string, startBalance: Money.Money): Money.Money =>
+  type === "loan" || type === "deposit" ? 0n : startBalance;
+
+const addDelta = (run: Run, accountId: string | null | undefined, amount: Money.Money) => {
+  if (accountId === null || accountId === undefined || amount === 0n) {
+    return;
+  }
+  run.delta.set(accountId, (run.delta.get(accountId) ?? 0n) + amount);
+};
+
+/** Records the exact net balance change on every account a transaction edit touches. */
+const recordTransactionDelta = (
+  run: Run,
+  before: Entities.Transaction | undefined,
+  after: Entities.Transaction | undefined,
+) => {
+  if (before !== undefined && !before.deleted) {
+    addDelta(run, before.incomeAccount, -before.income);
+    addDelta(run, before.outcomeAccount, before.outcome);
+  }
+  if (after !== undefined && !after.deleted) {
+    addDelta(run, after.incomeAccount, after.income);
+    addDelta(run, after.outcomeAccount, -after.outcome);
+  }
+};
+
+/** True when a diff body carries no entity writes or deletions (only valid empty arrays or null/absent). */
+const isReadOnlyPull = (body: Json.Members): boolean =>
+  Entities.writeOrder.every((kind) => {
+    const value = body[kind];
+    return value === undefined || value === null || (Array.isArray(value) && value.length === 0);
+  }) &&
+  (!Array.isArray(body["deletion"]) || body["deletion"].length === 0);
 
 /**
  * An object the writer may not change: it is on another user's personal account. A diff ignores
@@ -496,11 +625,26 @@ const make = Effect.gen(function* () {
         : (stored?.role ?? null);
     run.touched.add(id);
     run.pushed.add(id);
+    const nextStart = effectiveStart(normalized.type, normalized.startBalance);
+    if (!run.baseBalance.has(id)) {
+      if (stored === undefined) {
+        run.baseBalance.set(id, nextStart);
+      } else {
+        run.baseBalance.set(id, stored.balance);
+        addDelta(run, id, nextStart - effectiveStart(stored.type, stored.startBalance));
+      }
+    } else {
+      addDelta(run, id, nextStart - (run.prevStart.get(id) ?? 0n));
+    }
+    run.prevStart.set(id, nextStart);
     if (stored !== undefined && stored.instrument !== normalized.instrument) {
       run.redenominated.add(id);
     }
     if (stored !== undefined && stored.role !== role) {
       run.reassigned.add(id);
+      run.hiddenChanged = true;
+    } else if (stored === undefined && role !== null) {
+      run.hiddenChanged = true;
     }
     yield* accounts.save(run, id, {
       ...normalized,
@@ -782,6 +926,7 @@ const make = Effect.gen(function* () {
         run.touched.add(account);
       }
     }
+    recordTransactionDelta(run, transaction, undefined);
     yield* transactions.save(run, transaction.id, {
       ...transaction,
       deleted: true,
@@ -841,6 +986,7 @@ const make = Effect.gen(function* () {
           run.touched.add(account);
         }
       }
+      recordTransactionDelta(run, stored, undefined);
       yield* documents.remove(run.space, "transaction", id);
       yield* tombstone(run, "transaction", id);
       return;
@@ -927,6 +1073,7 @@ const make = Effect.gen(function* () {
         run.touched.add(account);
       }
     }
+    recordTransactionDelta(run, stored, transaction);
     yield* transactions.save(run, id, transaction);
   });
 
@@ -1043,9 +1190,11 @@ const make = Effect.gen(function* () {
   });
 
   /**
-   * Recomputes the balance of every account the request touched. The one rule (inferred) matches
-   * every recording, the debt account included. An account is sent back only if its balance
-   * moved or the client wrote it (probes 173, 178).
+   * Recomputes the balance of every account the request touched. Normal accounts apply the exact
+   * incremental movement delta from this request in O(1) without scanning transaction history;
+   * debt accounts (which convert multi-currency movements at current exchange rates) and accounts
+   * affected by account deletion recompute from stored movements. An account is sent back only if
+   * its balance moved or the client wrote it (probes 173, 178).
    */
   const rebalance = Effect.fn("Sync.rebalance")(function* (run: Run) {
     for (const id of run.touched) {
@@ -1053,14 +1202,21 @@ const make = Effect.gen(function* () {
       if (account === undefined) {
         continue;
       }
-      const next = yield* balance(run, account);
-      if (next === account.balance && !run.pushed.has(id)) {
+      const next =
+        account.type === "debt" || run.fullRecompute.has(id)
+          ? yield* balance(run, account)
+          : Option.getOrThrow(
+              Money.sum([run.baseBalance.get(id) ?? account.balance, run.delta.get(id) ?? 0n]),
+            );
+      // When the client pushed the account with the exact computed balance, `putAccount` already
+      // saved it with `changed: run.now`, so skip a redundant SQLite write.
+      if (next === account.balance) {
         continue;
       }
       yield* accounts.save(run, id, {
         ...account,
         balance: next,
-        changed: next === account.balance ? account.changed : run.now,
+        changed: run.now,
       });
     }
   });
@@ -1340,6 +1496,7 @@ const make = Effect.gen(function* () {
       }
       const remaining = yield* accounts.load(run, other);
       run.touched.add(other);
+      run.fullRecompute.add(other);
       // A live debt transaction becomes deleted with the gone account null (probe 218); an
       // already soft-deleted one collapses onto the remaining account like a transfer (probe 311).
       const liveDebt = !transaction.deleted && remaining?.type === "debt";
@@ -1449,60 +1606,24 @@ const make = Effect.gen(function* () {
    * in full, and the tombstones since the cursor. Times are moved to the client's clock.
    */
   const collect = Effect.fn("Sync.collect")(function* (run: Run, envelope: Envelope) {
-    // The request may have moved accounts between holders, so who sees what is settled anew.
-    const hidden = yield* hiddenTo(run.space, run.viewer ?? run.space, run.users);
-    const rows: Array<{ readonly kind: string; readonly data: string }> = [];
-    // What the viewer may no longer see goes out as a deletion, so it leaves their device (ours:
-    // what ZenMoney sends is not known).
-    const withdrawn: Array<Documents.Tombstone> = [];
-    for (const row of yield* documents.changedSince(run.space, envelope.cursor, envelope.force)) {
-      const data = Access.view(hidden, row.kind, row.data);
-      if (data !== undefined) {
-        rows.push({ kind: row.kind, data });
-      } else if (envelope.cursor > 0) {
-        const document = Json.parse(row.data);
-        const id = Json.isMembers(document) ? Json.label(document["id"]) : "";
-        withdrawn.push({ object: row.kind, id, stamp: run.now });
-      }
-    }
-    const byKind = Map.groupBy(rows, (row) => row.kind);
-    // ZenMoney's clients read the first user as the signed-in one (ZenMoney's order, the web app's
-    // useUser), so the caller's own comes first and the other users of the space after.
-    const isSelf = (row: { readonly data: string }) => {
-      const user = Json.parse(row.data);
-      return Json.isMembers(user) && Json.integer(user["id"]) === (run.viewer ?? run.space);
-    };
-    const users = byKind.get("user") ?? [];
-    byKind.set("user", [...users.filter(isSelf), ...users.filter((row) => !isSelf(row))]);
+    // Re-read hidden accounts only if this request changed account holders.
+    const hidden = run.hiddenChanged
+      ? yield* hiddenTo(run.space, run.viewer ?? run.space, run.users)
+      : run.hidden;
+    const changedRows = yield* documents.changedSince(run.space, envelope.cursor, envelope.force);
     // Inferred: a full sync (cursor 0) carries no tombstones.
-    const tombstones =
-      envelope.cursor > 0
-        ? [...(yield* documents.tombstonesSince(run.space, envelope.cursor)), ...withdrawn]
-        : [];
-    // The documents are spliced in as stored: they are already ZenMoney's bytes.
-    const lists = [
-      ...Entities.kinds.map(
-        (kind) =>
-          [
-            kind,
-            (byKind.get(kind) ?? []).map((row) => shiftChanged(row.data, run.offset)),
-          ] as const,
-      ),
-      [
-        "deletion",
-        tombstones.map(({ object, id, stamp }) =>
-          Json.stringify({ object, user: run.space, id, stamp: stamp - run.offset }),
-        ),
-      ] as const,
-    ];
-    const body = [
-      `"serverTimestamp":${run.now}`,
-      ...lists.flatMap(([name, items]) =>
-        items.length === 0 ? [] : [`"${name}":[${items.join(",")}]`],
-      ),
-    ].join(",");
-    const result: Result = { body: `{${body}}`, count: rows.length }; // tombstones are not counted (probe 209)
-    return result;
+    const storedTombstones =
+      envelope.cursor > 0 ? yield* documents.tombstonesSince(run.space, envelope.cursor) : [];
+    return formatCollect(
+      run.space,
+      run.viewer ?? run.space,
+      run.now,
+      run.offset,
+      envelope.cursor,
+      hidden,
+      changedRows,
+      storedTombstones,
+    );
   });
 
   /** The current users of a space: the main user and the members (users/Members.ts). */
@@ -1560,6 +1681,11 @@ const make = Effect.gen(function* () {
         tombstoneMarkers,
         touched: new Set(),
         pushed: new Set(),
+        baseBalance: new Map(),
+        prevStart: new Map(),
+        delta: new Map(),
+        fullRecompute: new Set(),
+        hiddenChanged: false,
         budgets: new Set(),
         tags: new Set(),
         renamed: new Set(),
@@ -1570,12 +1696,54 @@ const make = Effect.gen(function* () {
     });
   });
 
+  /** Read-only pull path: skips write transactions and returns in zero SQL reads when clean. */
+  const pullOnly = Effect.fn("Sync.pullOnly")(function* (
+    caller: Access.Caller,
+    envelope: Envelope,
+  ) {
+    const cacheable = envelope.force.length === 0 && envelope.cursor > 0;
+    if (cacheable && (yield* documents.isCleanSince(caller.space, envelope.cursor))) {
+      const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+      return { body: `{"serverTimestamp":${now}}`, count: 0 } satisfies Result;
+    }
+    const seq = yield* documents.writeSeq;
+    const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+    const changedRows = yield* documents.changedSince(
+      caller.space,
+      envelope.cursor,
+      envelope.force,
+    );
+    const storedTombstones =
+      envelope.cursor > 0 ? yield* documents.tombstonesSince(caller.space, envelope.cursor) : [];
+    if (changedRows.length === 0 && storedTombstones.length === 0) {
+      if (cacheable) {
+        yield* documents.markCleanFrom(caller.space, envelope.cursor, seq);
+      }
+      return { body: `{"serverTimestamp":${now}}`, count: 0 } satisfies Result;
+    }
+    const users = yield* usersOf(caller.space);
+    const hidden = yield* hiddenTo(caller.space, caller.user, users);
+    return formatCollect(
+      caller.space,
+      caller.user,
+      now,
+      now - envelope.client,
+      envelope.cursor,
+      hidden,
+      changedRows,
+      storedTombstones,
+    );
+  });
+
   return Sync.of({
     hidden: Effect.fn("Sync.hidden")(function* (caller: Access.Caller) {
       return yield* hiddenTo(caller.space, caller.user, yield* usersOf(caller.space));
     }),
     diff: Effect.fn("Sync.diff")(function* (caller: Access.Caller, body: Json.Members) {
       const envelope = yield* parseEnvelope(body);
+      if (isReadOnlyPull(body)) {
+        return yield* pullOnly(caller, envelope);
+      }
       return yield* documents
         .transaction(
           Effect.gen(function* () {

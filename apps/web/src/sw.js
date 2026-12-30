@@ -82,8 +82,28 @@ self.addEventListener("fetch", (event) => {
 // deploy), retry once with `cache: "reload"` so the browser refreshes and heals its HTTP cache.
 async function precacheAll() {
   const cache = await caches.open(CACHE);
+  const previousKeys = (await caches.keys()).filter((key) => key !== CACHE);
+  const previousCaches = await Promise.all(previousKeys.map((key) => caches.open(key)));
+  const findCachedAsset = async (url) => {
+    for (const prev of previousCaches) {
+      const hit = await prev.match(url);
+      if (hit && isValidResponse(url, hit)) {
+        return hit;
+      }
+    }
+    return undefined;
+  };
   await Promise.all(
     PRECACHE.map(async (url) => {
+      if (url.startsWith("/assets/")) {
+        // Content-hashed assets never change: reuse a valid copy from an earlier SW cache before
+        // hitting the network so deploys do not re-download unchanged chunks.
+        const existing = await findCachedAsset(url);
+        if (existing) {
+          await cache.put(url, existing.clone());
+          return;
+        }
+      }
       const request = url.startsWith("/assets/")
         ? new Request(url)
         : new Request(url, { cache: "no-cache" });

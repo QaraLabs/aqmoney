@@ -191,11 +191,13 @@ const make = Effect.gen(function* () {
             objects.map((object) => key(kind, Json.label(object["id"]))),
           ),
         );
+        const marks: Array<Links.Synced> = [];
         for (const { data, id, kind } of yield* documents.ofKinds(space, synced)) {
           if (imported.has(key(kind, id))) {
-            yield* links.mark(space, kind, id, Links.hash(data));
+            marks.push({ kind, id, hash: Links.hash(data) });
           }
         }
+        yield* links.markMany(space, marks);
         yield* links.setLink(space, { cursor: diff.serverTimestamp, zenmoneyUser });
       }),
     );

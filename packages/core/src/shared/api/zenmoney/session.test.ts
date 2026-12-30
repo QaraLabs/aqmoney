@@ -460,11 +460,13 @@ describe("session across tabs", () => {
     if (!t) {
       throw new Error("shown transactions");
     }
+    const pullsBeforeSave = a.server.pulls();
     await a.session.replica().save({ transaction: [{ ...t, comment: "from tab A" }] });
-    // B hears "synced" and pulls incrementally
+    // B receives the confirmed diff over BroadcastChannel and applies it with zero extra server pulls.
     await vi.waitFor(() =>
       expect(b.collection("transaction")?.get(t.id)?.comment).toBe("from tab A"),
     );
+    expect(a.server.pulls()).toBe(pullsBeforeSave);
 
     await a.session.signOut();
     await vi.waitFor(() => expect(b.state()).toBe("empty"));

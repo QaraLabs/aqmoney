@@ -214,4 +214,41 @@ describe("service worker cache validation", () => {
       false,
     );
   });
+
+  it("reuses unchanged hashed /assets/* from a previous SW cache without hitting the network", async () => {
+    const fetched: Array<string> = [];
+    const { caches, runInstall } = loadWorker({
+      version: "v2",
+      precache: ["/app-shell", "/assets/same-hash.js", "/assets/new-hash.js"],
+      fetchImpl: async (req) => {
+        const path = new URL(req.url).pathname;
+        fetched.push(path);
+        if (path === "/app-shell") {
+          return new Response("<!doctype html>shell-v2", {
+            status: 200,
+            headers: { "content-type": "text/html" },
+          });
+        }
+        return new Response("export const fresh = 2;", {
+          status: 200,
+          headers: { "content-type": "application/javascript" },
+        });
+      },
+    });
+
+    const older = await caches.open("aqmoney-v1");
+    await older.put(
+      "https://aqmoney.app/assets/same-hash.js",
+      new Response("export const reused = 1;", {
+        status: 200,
+        headers: { "content-type": "application/javascript" },
+      }),
+    );
+
+    await runInstall();
+
+    expect(fetched.sort()).toEqual(["/app-shell", "/assets/new-hash.js"]);
+    const reused = caches.stores.get("aqmoney-v2")?.get("https://aqmoney.app/assets/same-hash.js");
+    expect(await reused?.text()).toBe("export const reused = 1;");
+  });
 });

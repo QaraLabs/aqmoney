@@ -102,7 +102,7 @@ const make = Effect.gen(function* () {
           {
             ...document,
             object: Json.isMembers(object) ? object : {},
-            hash: Links.hash(document.data),
+            hash: Links.hashObject(object),
           },
         ];
       }),
@@ -262,22 +262,37 @@ const make = Effect.gen(function* () {
                 .pipe(refused);
               // Whatever this push changed in an object that was in step (a deleted tag leaves
               // its transactions, a deleted account takes its own along) is part of ZenMoney's
-              // change, not an edit made here.
-              const after = yield* read(space);
-              for (const [at, document] of after) {
+              // change, not an edit made here. Skip objects whose stored JSON did not change, so
+              // syncing one row never rewrites or rehashes the whole account.
+              const afterRows = yield* documents.ofKinds(space, synced);
+              const afterKeys = new Set<string>();
+              const toMark: Array<Links.Synced> = [];
+              for (const document of afterRows) {
+                const at = key(document.kind, document.id);
+                afterKeys.add(at);
                 const mine = ours.get(at);
                 if (
-                  !gone.has(at) &&
-                  (applied.has(at) || (mine !== undefined && !modified(at, mine.hash)))
+                  gone.has(at) ||
+                  (!applied.has(at) && (mine === undefined || modified(at, mine.hash)))
                 ) {
-                  yield* links.mark(space, document.kind, document.id, document.hash);
+                  continue;
+                }
+                const nextHash =
+                  mine !== undefined && document.data === mine.data
+                    ? mine.hash
+                    : Links.hash(document.data);
+                if (inStep.get(at)?.hash !== nextHash) {
+                  toMark.push({ kind: document.kind, id: document.id, hash: nextHash });
                 }
               }
+              yield* links.markMany(space, toMark);
+              const toClear: Array<{ readonly kind: string; readonly id: string }> = [];
               for (const [at, mine] of ours) {
-                if (gone.has(at) || !after.has(at)) {
-                  yield* links.clear(space, mine.kind, mine.id);
+                if ((gone.has(at) || !afterKeys.has(at)) && inStep.has(at)) {
+                  toClear.push({ kind: mine.kind, id: mine.id });
                 }
               }
+              yield* links.clearMany(space, toClear);
             }
             yield* links.setLink(space, { cursor: pull.serverTimestamp, zenmoneyUser: user });
           }
@@ -302,9 +317,10 @@ const make = Effect.gen(function* () {
           ),
         });
         yield* documents.transaction(
-          Effect.forEach(chunk, ({ hash, id, kind }) => links.mark(space, kind, id, hash), {
-            discard: true,
-          }),
+          links.markMany(
+            space,
+            chunk.map(({ hash, id, kind }) => ({ kind, id, hash })),
+          ),
         );
       }
       if (plan.deletions.length > 0) {

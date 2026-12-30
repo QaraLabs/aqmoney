@@ -27,6 +27,11 @@ export class TooManyRequests extends Schema.TaggedError<TooManyRequests>()("TooM
   }
 }
 
+/** Authenticated caller, with the OAuth client id when authenticated by an OAuth access token. */
+export interface Authenticated extends Caller {
+  readonly clientId: string | undefined;
+}
+
 /** Who calls a ZenMoney-compatible route. */
 export class Authentication extends Context.Service<
   Authentication,
@@ -39,7 +44,7 @@ export class Authentication extends Context.Service<
     readonly authenticate: (
       headers: Headers.Headers,
     ) => Effect.Effect<
-      Caller,
+      Authenticated,
       Unauthorized | TooManyRequests | Users.CurrencyUnavailable | DatabaseError
     >;
   }
@@ -72,15 +77,15 @@ const make = Effect.gen(function* () {
       if (token === undefined) {
         return yield* new Unauthorized({ invalidToken: false });
       }
-      const authUser = token === "" ? undefined : yield* auth.tokenUser(token);
-      if (authUser === undefined) {
+      const info = token === "" ? undefined : yield* auth.tokenInfo(token);
+      if (info === undefined) {
         return yield* new Unauthorized({ invalidToken: true });
       }
-      const caller = yield* users.ensure(authUser);
+      const caller = yield* users.ensure(info.user);
       if (!(yield* limiter.allow(caller.user))) {
         return yield* new TooManyRequests();
       }
-      return caller;
+      return { ...caller, clientId: info.clientId };
     }),
   });
 });

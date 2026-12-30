@@ -138,11 +138,37 @@ const starterData = (user: number, currency: number, now: number) => {
 
 const encodeUser = Schema.encodeEffect(User);
 
+const maxCachedUsers = 4096;
+
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
+  const dataVersion = yield* Database.DataVersion;
   const documents = yield* Documents.Documents;
   const dictionary = yield* Dictionary.Dictionary;
   const sync = yield* Sync.Sync;
+
+  // `auth_user_id -> { user, space }` never changes for a live zen_users row; a removed member's
+  // auth login is deleted too, so it can never authenticate again.
+  const callers = new Map<string, Caller>();
+  let lastDataVersion = yield* dataVersion.current;
+
+  const syncDataVersion = Effect.map(dataVersion.current, (current) => {
+    if (current !== lastDataVersion) {
+      lastDataVersion = current;
+      callers.clear();
+    }
+  });
+
+  const remember = (authUserId: string, caller: Caller): Caller => {
+    if (callers.size >= maxCachedUsers && !callers.has(authUserId)) {
+      const oldest = callers.keys().next().value;
+      if (oldest !== undefined) {
+        callers.delete(oldest);
+      }
+    }
+    callers.set(authUserId, caller);
+    return caller;
+  };
 
   const find = (authUserId: string) =>
     db
@@ -215,8 +241,13 @@ const make = Effect.gen(function* () {
 
   return Users.of({
     ensure: Effect.fn("Users.ensure")(function* (authUser: AuthUser) {
+      yield* syncDataVersion;
+      const cached = callers.get(authUser.id);
+      if (cached !== undefined) {
+        return cached;
+      }
       const existing = yield* find(authUser.id);
-      return existing ?? (yield* documents.transaction(create(authUser)));
+      return remember(authUser.id, existing ?? (yield* documents.transaction(create(authUser))));
     }),
   });
 });

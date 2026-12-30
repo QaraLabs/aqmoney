@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { AqMoneyError, importBackup, importZenMoney, syncZenMoney } from "./account.ts";
+import { AqMoneyError, importBackup, importZenMoney, setupApi, syncZenMoney } from "./account.ts";
 
 const SERVER = "https://aq.example";
 const bodyOf = (init: RequestInit | undefined) => (typeof init?.body === "string" ? init.body : "");
@@ -123,5 +123,34 @@ describe("sync with ZenMoney", () => {
   it("refuses an answer that is not a report", async () => {
     const fetch = answering(200, { dryRun: true, skipped: "1" });
     await expect(syncZenMoney(SERVER, "z", true, { fetch })).rejects.toBeInstanceOf(AqMoneyError);
+  });
+});
+
+describe("preferences ETag caching", () => {
+  it("sends If-None-Match on repeat reads, reuses cached values on 304, and resets after PUT", async () => {
+    const ifNoneMatch: Array<string | null> = [];
+    let calls = 0;
+    const fetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      if (init?.method === "PUT") {
+        return new Response(null, { status: 204 });
+      }
+      ifNoneMatch.push(headers.get("If-None-Match"));
+      calls++;
+      if (calls === 2 && headers.get("If-None-Match") === 'W/"abc"') {
+        return new Response(null, { status: 304, headers: { ETag: 'W/"abc"' } });
+      }
+      return Response.json(
+        { preferences: { theme: calls === 1 ? '"dark"' : '"light"' } },
+        { status: 200, headers: { ETag: calls === 1 ? 'W/"abc"' : 'W/"def"' } },
+      );
+    });
+    const api = setupApi(SERVER, { accessToken: "tok", fetch });
+
+    expect(await api.preferences()).toEqual({ theme: '"dark"' });
+    expect(await api.preferences()).toEqual({ theme: '"dark"' });
+    await api.savePreferences({ theme: '"light"' });
+    expect(await api.preferences()).toEqual({ theme: '"light"' });
+    expect(ifNoneMatch).toEqual([null, 'W/"abc"', null]);
   });
 });

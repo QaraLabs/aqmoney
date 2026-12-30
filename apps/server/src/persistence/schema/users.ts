@@ -1,4 +1,4 @@
-import { blob, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth.ts";
@@ -9,14 +9,18 @@ import { user } from "./auth.ts";
  * silently orphan finance data. `parent` is the main user of a member (docs/internals/shared-access.md):
  * the member's data is the main user's space.
  */
-export const zenUsers = sqliteTable("zen_users", {
-  id: integer("id").primaryKey(),
-  authUserId: text("auth_user_id")
-    .notNull()
-    .unique()
-    .references(() => user.id),
-  parent: integer("parent").references((): AnySQLiteColumn => zenUsers.id),
-});
+export const zenUsers = sqliteTable(
+  "zen_users",
+  {
+    id: integer("id").primaryKey(),
+    authUserId: text("auth_user_id")
+      .notNull()
+      .unique()
+      .references(() => user.id),
+    parent: integer("parent").references((): AnySQLiteColumn => zenUsers.id),
+  },
+  (table) => [index("zen_users_parent_idx").on(table.parent)],
+);
 
 /**
  * What a user chose to keep here so that another device needs no token typed (setup/Setup.ts),

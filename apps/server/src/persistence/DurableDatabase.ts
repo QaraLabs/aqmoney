@@ -7,11 +7,11 @@ import { migrate } from "drizzle-orm/effect-sqlite-do/migrator";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { AuthDatabase, Database } from "./Database.ts";
+import { AuthDatabase, Database, DataVersion } from "./Database.ts";
 import { migrations } from "./migrations.ts";
 
 export const layer = (storage: DurableObjectStorage) =>
-  Layer.merge(
+  Layer.mergeAll(
     Layer.effect(
       Database,
       Effect.gen(function* () {
@@ -21,4 +21,6 @@ export const layer = (storage: DurableObjectStorage) =>
       }),
     ).pipe(Layer.provide(SqliteClient.layer({ storage }))),
     Layer.succeed(AuthDatabase, drizzle(storage)),
+    // The Durable Object is the sole writer to its SQLite storage, so no external writer exists.
+    Layer.succeed(DataVersion, { current: Effect.succeed(0) }),
   );

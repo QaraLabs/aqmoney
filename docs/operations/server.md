@@ -7,7 +7,7 @@
 
 ## Run it on Cloudflare
 
-`apps/server/wrangler.jsonc` is the Worker: its domain, its settings (the variables below), and the cron that fetches exchange rates every six hours. `src/worker.ts` passes every request to the one Durable Object. `.github/workflows/ci.yml` deploys `main` once its checks pass, in this repository only.
+`apps/server/wrangler.jsonc` is the Worker: its domain, its settings (the variables below), and the cron that fetches exchange rates every six hours. `src/worker.ts` answers stateless requests (CORS preflights, OAuth discovery, OpenAPI, missing-auth rejections, and unknown paths) at the edge and fetches rates in the Worker before forwarding state reads and writes to the one Durable Object. `.github/workflows/ci.yml` deploys `main` once its checks pass, in this repository only.
 
 For your own, change the name, the domain and the `vars` in `wrangler.jsonc`, then from `apps/server`:
 
@@ -18,7 +18,7 @@ vp exec wrangler deploy --secrets-file .env.worker   # later deploys need no fil
 
 `AQMONEY_AUTH_SECRET` is the only secret. Move the file somewhere safe: Cloudflare does not show the secret again. The domain must have no DNS record yet. Delete one that points to an older server just before the deploy.
 
-The free plan is enough for a few people. Its daily limits are counted for the whole Cloudflare account and reset at 00:00 UTC. The one to watch is 100,000 rows written: a transaction costs about seven, counting its indexes, so importing more than about 14,000 transactions in a day goes over it. Past a limit the API stops for every user until the reset. Nothing is billed.
+The free plan's daily limits are counted for the whole Cloudflare account and reset at 00:00 UTC. The one to watch is 100,000 rows written: a non-transfer transaction writes four to five rows counting its partial indexes (five to six for a transfer), so importing more than roughly 18,000–20,000 transactions in a day goes over it. Past a limit the API stops for every user until the reset. Nothing is billed.
 
 ### Move, copy or restore its database
 

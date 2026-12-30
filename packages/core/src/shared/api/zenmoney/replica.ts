@@ -145,12 +145,22 @@ export function toSyncError(error: unknown): SyncError {
   return { code, message };
 }
 
+/** What a pull or push confirmed, for sibling tabs to apply locally without re-hitting the server. */
+export interface ReplicaChange {
+  /** The cursor the pull or push started from (`0` for a full sync). */
+  readonly fromCursor: number;
+  /** The confirmed server response that was just applied. */
+  readonly diff: DiffResponse;
+}
+
 export interface ReplicaOptions {
   /** Writes changed collections and the cursor. */
   persist?: (changes: Snapshot) => Promise<void>;
   onStatus?: (status: SyncStatus) => void;
   /** After a pull or push changed data, so other tabs can catch up. */
-  onChanged?: () => void;
+  onChanged?: (change: ReplicaChange) => void;
+  /** After any successful pull or push (even with zero changes), so sibling tabs share one poll timer. */
+  onSynced?: (at: number, changed: boolean) => void;
 }
 
 export interface Replica {
@@ -162,6 +172,11 @@ export interface Replica {
   status(): SyncStatus;
   /** Pulls changes since the cursor (full sync when there is none). Concurrent calls share one run. */
   sync(): Promise<void>;
+  /**
+   * Applies a diff already confirmed and persisted by a sibling tab, avoiding a duplicate network
+   * roundtrip. Returns `false` when this tab is behind `fromCursor` and must pull from the server.
+   */
+  applyRemote(fromCursor: number, diff: DiffResponse): boolean;
   restoreBackup(file: BackupPreview["file"]): Promise<ImportSummary>;
   /**
    * Stamps `changed` with now (or the shown copy's + 1 if that is not older) and deletion `stamp` with now, shows the
@@ -677,8 +692,9 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     queue = run.catch(() => {});
     return run;
   };
-  // The read boundary is exclusive and same-second writes can be missed, so re-read one second.
-  const readFrom = () => (cursor > 0 ? cursor - 1 : 0);
+  // ZenMoney's boundary can miss same-second writes so we rewind 1s; AqMoney's server is strictly
+  // inclusive inside a serialized transaction, avoiding re-downloading rows written 1s earlier.
+  const readFrom = () => (cursor > 0 ? (source.inclusive ? cursor : cursor - 1) : 0);
 
   function snapshotOf(names: Iterable<EntityName>): Snapshot {
     const out: ListSlice<EntityName> = {};
@@ -715,14 +731,23 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     }
   }
 
-  async function received(res: DiffResponse, changedLocally: boolean): Promise<void> {
+  async function received(
+    res: DiffResponse,
+    changedLocally: boolean,
+    fromCursor: number,
+  ): Promise<void> {
     const changed = apply(res);
     cursor = res.serverTimestamp;
     // the waiting saves show over the rows just confirmed, balances included
     showOutbox(changed);
-    setStatus({ syncing: false, lastSync: Date.now(), error: null });
-    if ((changed.size > 0 || changedLocally) && !disposed) {
-      options.onChanged?.();
+    const at = Date.now();
+    setStatus({ syncing: false, lastSync: at, error: null });
+    const hasChanges = changed.size > 0 || changedLocally;
+    if (!disposed) {
+      options.onSynced?.(at, hasChanges);
+      if (hasChanges) {
+        options.onChanged?.({ fromCursor, diff: res });
+      }
     }
     await persistChanges();
   }
@@ -951,10 +976,11 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       throw new UnreachableError();
     }
     setStatus({ syncing: true });
+    const fromCursor = readFrom();
     let res: DiffResponse;
     let partial: PartialPushError | undefined;
     try {
-      res = await source.push(stamped, readFrom());
+      res = await source.push(stamped, fromCursor);
     } catch (error) {
       if (!(error instanceof PartialPushError)) {
         const failure = toSyncError(error);
@@ -975,7 +1001,7 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
     }
     // answered: it leaves the outbox in the same cache write as the rows the answer brings
     settle(stamped);
-    await received(res, true);
+    await received(res, true, fromCursor);
     if (partial) {
       setStatus({ error: toSyncError(partial) });
       throw partial;
@@ -1002,7 +1028,8 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
             throw new TypeError("offline");
           }
           setStatus({ syncing: true });
-          await received(await source.pull(readFrom()), false);
+          const fromCursor = readFrom();
+          await received(await source.pull(fromCursor), false, fromCursor);
           if (refusal) {
             setStatus({ error: refusal });
           }
@@ -1014,6 +1041,26 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
         running = null;
       });
       return running;
+    },
+    applyRemote(fromCursor, diff) {
+      if (disposed || !filled || fromCursor <= 0 || cursor < fromCursor) {
+        return false;
+      }
+      if (diff.serverTimestamp < cursor) {
+        return true;
+      }
+      const prevUnpersisted = new Set(unpersisted);
+      const changed = apply(diff);
+      // The sending tab already persisted these confirmed collections to shared storage.
+      for (const name of changed) {
+        if (!prevUnpersisted.has(name)) {
+          unpersisted.delete(name);
+        }
+      }
+      cursor = diff.serverTimestamp;
+      showOutbox(changed);
+      setStatus({ syncing: false, lastSync: Date.now(), error: null });
+      return true;
     },
     restoreBackup(file) {
       return enqueue(async () => {
@@ -1031,7 +1078,7 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
           serviceIds(target.reminder ?? [], target.account ?? []),
           markers,
         );
-        await received(target, false);
+        await received(target, false, 0);
         if (disposed || outbox.length > 0) {
           throw new ZenMoneyRestoreError("account_not_empty");
         }
@@ -1182,33 +1229,165 @@ export const deletionRow = (
 
 // ---- auto-sync ----
 
+export type WakeReason = "focus" | "visible" | "online";
+
 /** What auto-sync needs from the page; injected in tests. */
 export interface AutoSyncEnv {
   visible(): boolean;
   /** Calls `wake` when the window gains focus, the page becomes visible or the network returns. Returns the unsubscribe. */
-  onWake(wake: () => void): () => void;
-  /** Calls `tick` every `ms`. Returns the stop. */
-  every(ms: number, tick: () => void): () => void;
+  onWake(wake: (reason?: WakeReason) => void): () => void;
+  /** Calls `tick` once after `ms`. Returns the cancel. */
+  after?(ms: number, tick: () => void): () => void;
+  /** Legacy interval hook kept for callers/tests that inject fixed ticks. */
+  every?(ms: number, tick: () => void): () => void;
+  /** Current clock in ms; defaults to `Date.now`. */
+  now?(): number;
 }
 
-export const AUTO_SYNC_MS = 60_000;
+/** Base background sync interval while visible and active. */
+export const AUTO_SYNC_MS = 120_000;
+/** Adaptive backoff steps while consecutive background pulls return no changes: 2m -> 5m -> 10m. */
+export const AUTO_SYNC_STEPS_MS: ReadonlyArray<number> = [120_000, 300_000, 600_000];
+/** Minimum gap between automatic focus/visibility wake syncs, preventing Alt-Tab/double-event storms. */
+export const WAKE_COOLDOWN_MS = 30_000;
 
-/** Syncs on window focus or when the page is shown, and every `intervalMs` while it is visible. Returns the stop. */
+export interface AutoSyncOptions {
+  /** Backoff steps in ms; defaults to `AUTO_SYNC_STEPS_MS` (or `[intervalMs]` when overridden). */
+  readonly stepsMs?: ReadonlyArray<number>;
+  /** Cooldown for focus/visibility wakes in ms; defaults to `WAKE_COOLDOWN_MS`. */
+  readonly wakeCooldownMs?: number;
+  /** Timestamp of the most recent sync (including sibling tabs), to share one poll schedule. */
+  readonly lastSyncAt?: () => number;
+  /** True when local unsent offline saves are waiting and must bypass wake cooldown. */
+  readonly hasPending?: () => boolean;
+}
+
+export interface AutoSyncHandle {
+  /** Stops all timers and listeners. */
+  readonly stop: () => void;
+  /** Resets the backoff interval after a local save or remote change. */
+  readonly resetBackoff: () => void;
+}
+
+/**
+ * Syncs on wake (with cooldown on rapid focus/visibility switches, immediate on reconnect or
+ * pending outbox) and on an adaptive backoff schedule while visible. `sync` may resolve to `true`
+ * when data changed (resetting backoff) or `false`/`void` when idle (stepping backoff up).
+ */
 export function startAutoSync(
-  sync: () => Promise<void>,
+  sync: () => Promise<boolean | void>,
   env: AutoSyncEnv,
-  intervalMs = AUTO_SYNC_MS,
+  options: number | AutoSyncOptions = {},
 ): () => void {
-  const tick = () => {
-    // the error is in the sync status; concurrent calls share one run
-    if (env.visible()) {
-      sync().catch(() => {});
+  const handle = createAutoSync(sync, env, options);
+  return handle.stop;
+}
+
+export function createAutoSync(
+  sync: () => Promise<boolean | void>,
+  env: AutoSyncEnv,
+  options: number | AutoSyncOptions = {},
+): AutoSyncHandle {
+  const opts: AutoSyncOptions = typeof options === "number" ? { stepsMs: [options] } : options;
+  const steps = opts.stepsMs && opts.stepsMs.length > 0 ? opts.stepsMs : AUTO_SYNC_STEPS_MS;
+  const wakeCooldownMs = opts.wakeCooldownMs ?? WAKE_COOLDOWN_MS;
+  const now = () => (env.now ? env.now() : Date.now());
+  const lastSyncAt = () => Math.max(localLastSync, opts.lastSyncAt?.() ?? 0);
+
+  let stopped = false;
+  let step = 0;
+  let resetGen = 0;
+  let localLastSync = 0;
+  let cancelTimer: (() => void) | undefined;
+
+  const currentDelay = () => steps[step] ?? AUTO_SYNC_MS;
+
+  const schedule = (delayMs = currentDelay()) => {
+    cancelTimer?.();
+    cancelTimer = undefined;
+    if (stopped || !env.after) {
+      return;
     }
+    cancelTimer = env.after(Math.max(1000, delayMs), onTimer);
   };
-  const stopWake = env.onWake(tick);
-  const stopTimer = env.every(intervalMs, tick);
-  return () => {
-    stopWake();
-    stopTimer();
+
+  const run = (fromTimer: boolean) => {
+    if (!env.visible()) {
+      if (fromTimer) {
+        schedule();
+      }
+      return;
+    }
+    const startReset = resetGen;
+    localLastSync = now();
+    void sync().then(
+      (changed) => {
+        localLastSync = now();
+        if (changed) {
+          step = 0;
+        } else if (fromTimer && resetGen === startReset) {
+          step = Math.min(step + 1, steps.length - 1);
+        }
+        if (env.after) {
+          schedule();
+        }
+      },
+      () => {
+        if (env.after) {
+          schedule();
+        }
+      },
+    );
+  };
+
+  const onTimer = () => {
+    if (!env.visible()) {
+      schedule();
+      return;
+    }
+    const elapsed = now() - lastSyncAt();
+    const delay = currentDelay();
+    if (elapsed < delay && !opts.hasPending?.()) {
+      // Another tab or a local save synced recently: wait the remainder instead of polling early.
+      schedule(delay - elapsed);
+      return;
+    }
+    run(true);
+  };
+
+  const onWake = (reason?: WakeReason) => {
+    if (!env.visible()) {
+      return;
+    }
+    const urgent = reason === "online" || Boolean(opts.hasPending?.());
+    if (!urgent && lastSyncAt() > 0 && now() - lastSyncAt() < wakeCooldownMs) {
+      return;
+    }
+    step = 0;
+    run(false);
+  };
+
+  const stopWake = env.onWake(onWake);
+  if (env.after) {
+    schedule();
+  } else if (env.every) {
+    cancelTimer = env.every(currentDelay(), () => run(true));
+  }
+
+  return {
+    stop() {
+      stopped = true;
+      stopWake();
+      cancelTimer?.();
+      cancelTimer = undefined;
+    },
+    resetBackoff() {
+      resetGen += 1;
+      step = 0;
+      localLastSync = now();
+      if (env.after) {
+        schedule();
+      }
+    },
   };
 }

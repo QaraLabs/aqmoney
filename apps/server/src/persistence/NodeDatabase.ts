@@ -12,7 +12,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
 import * as ServerConfig from "../config.ts";
-import { AuthDatabase, Database } from "./Database.ts";
+import { AuthDatabase, Database, DataVersion } from "./Database.ts";
 
 /** How many copies `backUpBeforeMigrating` keeps. */
 const backupsKept = 5;
@@ -73,7 +73,20 @@ const layerSqliteClient = Layer.unwrap(
   }),
 );
 
-const database = Layer.effect(Database, make).pipe(Layer.provide(layerSqliteClient));
+const database = Layer.effect(Database, make);
+
+const dataVersion = Layer.effect(
+  DataVersion,
+  Effect.gen(function* () {
+    const client = yield* SqliteClient.SqliteClient;
+    return DataVersion.of({
+      current: client<{ readonly data_version: number }>`PRAGMA data_version`.pipe(
+        Effect.map((rows) => Number(rows[0]?.data_version ?? 0)),
+        Effect.orElseSucceed(() => 0),
+      ),
+    });
+  }),
+);
 
 const auth = Layer.effect(
   AuthDatabase,
@@ -87,4 +100,7 @@ const auth = Layer.effect(
     return drizzle({ client });
   }),
 );
-export const layer = auth.pipe(Layer.provideMerge(database));
+export const layer = Layer.mergeAll(auth, dataVersion).pipe(
+  Layer.provideMerge(database),
+  Layer.provide(layerSqliteClient),
+);

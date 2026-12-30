@@ -30,7 +30,9 @@ export const layerCors = Layer.unwrap(
     return HttpRouter.middleware(
       HttpMiddleware.cors({
         allowedOrigins: webOrigins,
-        allowedHeaders: ["authorization", "content-type"],
+        allowedHeaders: ["authorization", "content-type", "if-none-match"],
+        exposedHeaders: ["etag"],
+        maxAge: ZenMoney.preflightMaxAge,
       }),
     ).layer;
   }),

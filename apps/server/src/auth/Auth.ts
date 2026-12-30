@@ -1,9 +1,10 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { and, eq, sql } from "drizzle-orm";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -78,6 +79,12 @@ export class ClientRefused extends Schema.TaggedError<ClientRefused>()("ClientRe
   }
 }
 
+/** A verified bearer token's user and, for an OAuth access token, the client it was issued to. */
+export interface TokenInfo {
+  readonly user: AuthUser;
+  readonly clientId: string | undefined;
+}
+
 export class Auth extends Context.Service<
   Auth,
   {
@@ -110,6 +117,11 @@ export class Auth extends Context.Service<
     /** The user who signed up with this email, for a command that acts for them. */
     readonly userByEmail: (email: string) => Effect.Effect<AuthUser, UserNotFound>;
     /**
+     * The user and OAuth client (if any) a bearer token stands for, in one lookup: an OAuth access
+     * token or a live session. Undefined for any other token.
+     */
+    readonly tokenInfo: (token: string) => Effect.Effect<TokenInfo | undefined>;
+    /**
      * The user a bearer token stands for: the token of a live session, or an OAuth access token
      * a client was given for that user. Undefined for any other token.
      */
@@ -139,11 +151,17 @@ const refusalReason = Schema.decodeUnknownOption(
   Schema.Struct({ body: Schema.Struct({ error_description: Schema.String }) }),
 );
 
+/** In-memory token cache limits: short TTL, bounded entries, keyed by SHA-256 (never raw tokens). */
+const tokenCacheTtlMs = 60_000;
+const maxCachedTokens = 2048;
+const tokenDigest = (token: string) => createHash("sha256").update(token).digest("base64url");
+
 const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const clientMetadata = yield* ClientMetadata.ClientMetadata;
   // The tables better-auth reads exist only once Database has migrated.
   const database = yield* Database.Database;
+  const dataVersion = yield* Database.DataVersion;
 
   // The one resource (RFC 8707) a token may be asked for, which the provider looks up by its
   // identifier.
@@ -205,27 +223,50 @@ const make = Effect.gen(function* () {
     },
   });
 
-  return Auth.of({
-    // better-auth answers its own failures as responses; a rejection here is a defect.
-    handle: (request) => Effect.promise(() => auth.handler(request)),
-    tokenUser: (token) =>
-      Effect.promise(async () => {
-        // Only this header: a session cookie is not a token of the ZenMoney-compatible API.
-        const session = await auth.api.getSession({
-          headers: new Headers({ authorization: `Bearer ${token}` }),
-        });
-        if (session !== null) {
-          return {
-            id: session.user.id,
-            email: session.user.email,
-            currency: session.user.currency,
-            countryCode: session.user.countryCode ?? null,
-          };
-        }
-        const { userId } = await auth.api.oauthAccessTokenUser({ body: { token } });
-        if (userId === null) {
-          return undefined;
-        }
+  const tokenCache = new Map<string, { readonly info: TokenInfo; readonly until: number }>();
+  let lastDataVersion = yield* dataVersion.current;
+
+  const syncDataVersion = Effect.map(dataVersion.current, (current) => {
+    if (current !== lastDataVersion) {
+      lastDataVersion = current;
+      tokenCache.clear();
+    }
+  });
+
+  const evictUserTokens = (userId: string) => {
+    for (const [key, entry] of tokenCache) {
+      if (entry.info.user.id === userId) {
+        tokenCache.delete(key);
+      }
+    }
+  };
+
+  const cacheToken = (key: string, info: TokenInfo, until: number) => {
+    if (tokenCache.size >= maxCachedTokens && !tokenCache.has(key)) {
+      const oldest = tokenCache.keys().next().value;
+      if (oldest !== undefined) {
+        tokenCache.delete(oldest);
+      }
+    }
+    tokenCache.set(key, { info, until });
+  };
+
+  const tokenInfo = Effect.fn("Auth.tokenInfo")(function* (token: string) {
+    yield* syncDataVersion;
+    const now = yield* Clock.currentTimeMillis;
+    const key = tokenDigest(token);
+    const cached = tokenCache.get(key);
+    if (cached !== undefined) {
+      if (now < cached.until) {
+        return cached.info;
+      }
+      tokenCache.delete(key);
+    }
+    // Check OAuth access tokens first (almost every browser and MCP request uses one), then fall
+    // back to bearer sessions (`token create`).
+    const resolved = yield* Effect.promise(async () => {
+      const { userId, clientId } = await auth.api.oauthAccessTokenUser({ body: { token } });
+      if (userId !== null) {
         const [user] = await db
           .select({
             id: authSchema.user.id,
@@ -235,13 +276,59 @@ const make = Effect.gen(function* () {
           })
           .from(authSchema.user)
           .where(eq(authSchema.user.id, userId));
-        return user;
-      }),
-    tokenClient: (token) =>
-      Effect.promise(async () => {
-        const { clientId } = await auth.api.oauthAccessTokenUser({ body: { token } });
-        return typeof clientId === "string" ? clientId : undefined;
-      }),
+        return user === undefined
+          ? undefined
+          : {
+              info: {
+                user,
+                clientId: typeof clientId === "string" ? clientId : undefined,
+              },
+              until: now + tokenCacheTtlMs,
+            };
+      }
+      // Only this header: a session cookie is not a token of the ZenMoney-compatible API.
+      const session = await auth.api.getSession({
+        headers: new Headers({ authorization: `Bearer ${token}` }),
+      });
+      if (session === null) {
+        return undefined;
+      }
+      const expiresAt = session.session.expiresAt.getTime();
+      return {
+        info: {
+          user: {
+            id: session.user.id,
+            email: session.user.email,
+            currency: session.user.currency,
+            countryCode: session.user.countryCode ?? null,
+          },
+          clientId: undefined,
+        },
+        until: Math.min(now + tokenCacheTtlMs, expiresAt),
+      };
+    });
+    if (resolved !== undefined && resolved.until > now) {
+      cacheToken(key, resolved.info, resolved.until);
+    }
+    return resolved?.info;
+  });
+
+  return Auth.of({
+    // better-auth answers its own failures as responses; a rejection here is a defect.
+    handle: (request) =>
+      Effect.promise(() => auth.handler(request)).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            const { pathname } = new URL(request.url);
+            if (pathname.endsWith("/oauth2/revoke") || pathname.endsWith("/sign-out")) {
+              tokenCache.clear();
+            }
+          }),
+        ),
+      ),
+    tokenInfo,
+    tokenUser: (token) => Effect.map(tokenInfo(token), (info) => info?.user),
+    tokenClient: (token) => Effect.map(tokenInfo(token), (info) => info?.clientId),
     userByEmail: Effect.fn("Auth.userByEmail")(function* (email: string) {
       const [user] = yield* Effect.promise(() =>
         db
@@ -334,6 +421,7 @@ const make = Effect.gen(function* () {
         const { oauthAccessToken, oauthRefreshToken } = authSchema;
         await db.delete(oauthAccessToken).where(eq(oauthAccessToken.userId, user.id));
         await db.delete(oauthRefreshToken).where(eq(oauthRefreshToken.userId, user.id));
+        evictUserTokens(user.id);
         return true;
       });
       if (!found) {
@@ -346,6 +434,7 @@ const make = Effect.gen(function* () {
         await internalAdapter.deleteUserSessions(id);
         // The OAuth tokens and the password go with the row (persistence/schema/auth.ts cascades).
         await db.delete(authSchema.user).where(eq(authSchema.user.id, id));
+        evictUserTokens(id);
       }),
     createToken: Effect.fn("Auth.createToken")(function* (email: string) {
       const session = yield* Effect.promise(async () => {

@@ -43,7 +43,7 @@ export class InvalidBody extends Schema.TaggedError<InvalidBody>()("InvalidBody"
 export const allowOrigin = { "Access-Control-Allow-Origin": "*" };
 
 /** Express's weak ETag: W/"<length in hex>-<first 27 characters of the base64 SHA-1>" (probe). */
-const etag = (body: Uint8Array): string =>
+export const weakEtag = (body: Uint8Array): string =>
   `W/"${body.length.toString(16)}-${createHash("sha1").update(body).digest("base64").slice(0, 27)}"`;
 
 /** A body with its length and, unless told otherwise, its ETag. No Content-Type unless the headers carry one. */
@@ -57,7 +57,7 @@ export const body = (
   return HttpServerResponse.raw(bytes, {
     status,
     contentLength: bytes.length,
-    headers: options?.etag === false ? { ...headers } : { ...headers, ETag: etag(bytes) },
+    headers: options?.etag === false ? { ...headers } : { ...headers, ETag: weakEtag(bytes) },
   });
 };
 
@@ -111,6 +111,9 @@ export const unauthorized = (
 export const tooManyRequests = (): HttpServerResponse.HttpServerResponse =>
   json(429, '{"error":{"code":"tooManyRequests","message":"Too many requests"}}', allowOrigin);
 
+/** Preflight cache duration in seconds: eliminates repeat OPTIONS requests on cross-origin calls. */
+export const preflightMaxAge = 86_400;
+
 /** The answer to a preflight (probes 037, 285): any origin, allowed methods, asked headers. */
 export const preflight = (
   request: HttpServerRequest.HttpServerRequest,
@@ -122,6 +125,7 @@ export const preflight = (
     headers: {
       ...allowOrigin,
       "Access-Control-Allow-Methods": methods,
+      "Access-Control-Max-Age": String(preflightMaxAge),
       "Content-Length": "0",
       Vary: asked && "Access-Control-Request-Headers",
       "Access-Control-Allow-Headers": asked,

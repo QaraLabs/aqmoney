@@ -11,7 +11,7 @@ export const Route = createFileRoute("/api/oauth-client/")({
     handlers: {
       GET: ({ request }) =>
         Response.json(clientMetadata(new URL(request.url).origin), {
-          headers: { "Cache-Control": "public, max-age=300" },
+          headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400" },
         }),
     },
   },
