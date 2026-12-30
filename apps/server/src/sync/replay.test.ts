@@ -11,7 +11,7 @@ import type * as Headers from "effect/http/Headers";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as Json from "../json/Json.ts";
-import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
 import {
   layerConfig,
@@ -180,7 +180,7 @@ const layerServer = layerHttp.pipe(
   Layer.provide(layerZenMoney),
   Layer.provideMerge(layerApi),
   Layer.provide(Layer.mergeAll(layerProbeAuth, layerSuggester)),
-  Layer.provideMerge(Database.layer),
+  Layer.provideMerge(NodeDatabase.layer),
   Layer.provideMerge(NodeHttpServer.layerTest),
   Layer.provide(layerConfig("https://api.zenmoney.ru")),
   Layer.provideMerge(NodeServices.layer),

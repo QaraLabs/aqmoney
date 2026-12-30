@@ -16,18 +16,20 @@
     "@better-auth/cimd": "catalog:",
     "@better-auth/oauth-provider": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@effect/sql-sqlite-do": "catalog:",
     "@effect/sql-sqlite-node": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:",
-    "esbuild": "catalog:"
+    "effect": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "drizzle-kit": "catalog:",
     "typescript": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "wrangler": "catalog:"
   },
   "engines": {
     "node": ">=24.21.0"

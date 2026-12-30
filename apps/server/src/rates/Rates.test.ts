@@ -8,7 +8,7 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as TestClock from "effect/testing/TestClock";
 
 import * as Dictionary from "../dictionary/Dictionary.ts";
-import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import * as Documents from "../sync/Documents.ts";
 import { layerConfig } from "../testing.ts";
 import * as Rates from "./Rates.ts";
@@ -62,7 +62,7 @@ const layerRates = (sources: Sources) =>
   Rates.layer.pipe(
     Layer.provideMerge(Dictionary.layer),
     Layer.provideMerge(Documents.layer),
-    Layer.provide(Database.layer),
+    Layer.provide(NodeDatabase.layer),
     Layer.provide(layerConfig("http://localhost")),
     Layer.provide(NodeServices.layer),
     Layer.provide(

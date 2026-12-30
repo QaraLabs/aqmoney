@@ -377,7 +377,7 @@ describe("shared access", () => {
       }),
     );
 
-    it.effect("keeps member management, restores, imports and banks to the main user", () =>
+    it.effect("keeps member management, restores and imports to the main user", () =>
       Effect.gen(function* () {
         const { anna, mainId, annaId } = yield* family("main-only");
         const refusals = [
@@ -390,7 +390,6 @@ describe("shared access", () => {
           yield* request("POST", `/v1/members/${annaId}/password`, anna, { password }),
           yield* request("POST", "/v1/import/backup", anna, {}),
           yield* request("POST", "/v1/import/zenmoney", anna, { token: "t" }),
-          yield* request("GET", "/v1/banks/connections", anna),
         ];
         for (const refusal of refusals) {
           assert.deepStrictEqual(refusal, { status: 403, text: '{"error":"main_user_only"}' });

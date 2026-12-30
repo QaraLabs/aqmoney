@@ -7,7 +7,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 import * as Json from "../json/Json.ts";
-import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import * as Documents from "../sync/Documents.ts";
 import * as Entities from "../sync/entities.ts";
 import { layerConfig } from "../testing.ts";
@@ -18,7 +18,7 @@ const space = 1_000_001;
 /** The model over a database of its own. */
 const layerModel = Suggest.layer.pipe(
   Layer.provideMerge(Documents.layer),
-  Layer.provide(Database.layer),
+  Layer.provide(NodeDatabase.layer),
   Layer.provide(layerConfig("http://localhost")),
   Layer.provide(NodeServices.layer),
 );

@@ -10,7 +10,7 @@ import * as Schema from "effect/Schema";
 import type * as Headers from "effect/http/Headers";
 
 import * as Json from "../json/Json.ts";
-import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
 import * as Documents from "../sync/Documents.ts";
 import * as Entities from "../sync/entities.ts";
@@ -50,7 +50,7 @@ const layerServer = Layer.effectDiscard(seed).pipe(
   Layer.provide(layerZenMoney),
   Layer.provideMerge(layerApi),
   Layer.provide(Layer.mergeAll(layerProbeAuth, Suggest.layerTagSuggester)),
-  Layer.provideMerge(Database.layer),
+  Layer.provideMerge(NodeDatabase.layer),
   Layer.provideMerge(NodeHttpServer.layerTest),
   Layer.provide(layerConfig("https://api.zenmoney.ru")),
   Layer.provideMerge(NodeServices.layer),

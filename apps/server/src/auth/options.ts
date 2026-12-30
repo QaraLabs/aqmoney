@@ -154,5 +154,6 @@ export const authOptions = (settings: {
     ],
     // Finance data stays here: better-auth reports usage to its own servers unless told not to.
     telemetry: { enabled: false },
+    logger: { disabled: true },
   } satisfies BetterAuthOptions;
 };

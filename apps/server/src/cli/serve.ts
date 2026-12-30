@@ -7,7 +7,7 @@ import { Command, Flag } from "effect/cli";
 
 import * as ServerConfig from "../config.ts";
 import { runServer } from "../server.ts";
-import { authSecret, banksKey, dbFlag, publicUrl, zenPlugins } from "./config.ts";
+import { authSecret, dbFlag, publicUrl } from "./config.ts";
 
 const flags = {
   host: Flag.String("host").pipe(
@@ -94,8 +94,6 @@ export const serveCommand = Command.make(
         rateBurst,
         rateEvery,
         ratesEvery: ratesEvery === "0" ? Duration.zero : ratesEvery,
-        zenPlugins: yield* zenPlugins,
-        banksKey: yield* banksKey,
       }),
     );
   }),

@@ -1,11 +1,9 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
 
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { and, eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/node-sqlite";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -161,15 +159,7 @@ const make = Effect.gen(function* () {
     .onConflictDoNothing()
     .pipe(Effect.orDie);
 
-  // better-auth awaits its adapter's queries, and the queries of Database are Effects, so it
-  // gets a promise-style Drizzle on a second connection to the same file.
-  const client = yield* Effect.acquireRelease(
-    Effect.sync(() => new DatabaseSync(config.dbPath)),
-    (client) => Effect.sync(() => client.close()),
-  );
-  client.exec("PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
-
-  const db = drizzle({ client });
+  const db = yield* Database.AuthDatabase;
 
   const registrationToken = randomBytes(32).toString("base64url");
   const options = authOptions({

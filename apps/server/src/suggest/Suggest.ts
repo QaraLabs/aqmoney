@@ -248,16 +248,30 @@ const make = Effect.gen(function* () {
       return undefined;
     }
     // Each range reads at most `historyLimit` ids from an index alone: INDEXED BY makes a plan
-    // that would scan the user's transactions an error. UNION counts a row once.
-    const ids = [
+    // that would scan the user's transactions an error. One query a range, as a Durable Object
+    // takes no more than five in a UNION.
+    const ids = new Set<string>();
+    for (const [index, column] of [
       ["objects_payee_idx", "data->>'$.payee'"],
       ["objects_original_payee_idx", "data->>'$.originalPayee'"],
-    ].flatMap(([index = "", column = ""]) =>
-      [...ranges.values()].map(
-        ([low, high]) =>
-          sql`SELECT * FROM (SELECT id FROM ${objects} INDEXED BY ${sql.raw(index)} WHERE space = ${space} AND kind = 'transaction' AND ${sql.raw(column)} BETWEEN ${low} AND ${high} LIMIT ${historyLimit})`,
-      ),
-    );
+    ] as const) {
+      for (const [low, high] of ranges.values()) {
+        const found = yield* (
+          db
+            // Drizzle does not see the table inside the raw FROM.
+            .select({ id: sql<string>`id` })
+            .from(sql`${objects} INDEXED BY ${sql.raw(index)}`)
+            .where(
+              sql`space = ${space} AND kind = 'transaction' AND ${sql.raw(column)} BETWEEN ${low} AND ${high}`,
+            )
+            .limit(historyLimit)
+            .pipe(Database.failed("find a payee's transactions"))
+        );
+        for (const { id } of found) {
+          ids.add(id);
+        }
+      }
+    }
     const rows = yield* db
       .select({
         payee: sql<string | null>`${objects.data}->>'$.payee'`,
@@ -271,7 +285,7 @@ const make = Effect.gen(function* () {
         and(
           eq(objects.space, space),
           eq(objects.kind, "transaction"),
-          sql`${objects.id} IN (${sql.join(ids, sql` UNION `)})`,
+          sql`${objects.id} IN (SELECT value FROM json_each(${JSON.stringify([...ids])}))`,
           sql`NOT coalesce(${objects.data}->>'$.deleted', 0)`,
         ),
       )

@@ -8,7 +8,4 @@
 !apps/server/package.json
 !apps/server/drizzle
 !apps/server/src
-!contrib/ZenPlugins/package.json
-!contrib/ZenPlugins/yarn.lock
-!contrib/ZenPlugins/src
 **/*.test.ts

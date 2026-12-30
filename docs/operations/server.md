@@ -1,6 +1,49 @@
 # Running the AqMoney server
 
-`@aqmoney/server` (`apps/server`) is a ZenMoney-compatible API on Node 24. It is one process and one SQLite file. The web app can keep its data there. Ours runs at `https://api.aqmoney.app`, from the image CI publishes; this page covers running it yourself.
+`@aqmoney/server` (`apps/server`) is a ZenMoney-compatible API over one SQLite database. The web app can keep its data there. It runs in one of two ways, with the same routes and the same tables:
+
+- on Cloudflare, as the Worker `aqmoney-api` with the database inside one Durable Object. Ours, `https://api.aqmoney.app`, runs this way on the free plan;
+- on Node 24, as one process and one SQLite file, from the image CI publishes. The sections from Configuration on are about this one unless they say otherwise.
+
+## Run it on Cloudflare
+
+`apps/server/wrangler.jsonc` is the Worker: its domain, its settings (the variables below), and the cron that fetches exchange rates every six hours. `src/worker.ts` passes every request to the one Durable Object. `.github/workflows/ci.yml` deploys `main` once its checks pass, in this repository only.
+
+For your own, change the name, the domain and the `vars` in `wrangler.jsonc`, then from `apps/server`:
+
+```sh
+echo "AQMONEY_AUTH_SECRET=$(openssl rand -base64 32)" > .env.worker
+vp exec wrangler deploy --secrets-file .env.worker   # later deploys need no file
+```
+
+`AQMONEY_AUTH_SECRET` is the only secret. Move the file somewhere safe: Cloudflare does not show the secret again. The domain must have no DNS record yet. Delete one that points to an older server just before the deploy.
+
+The free plan is enough for a few people. Its daily limits are counted for the whole Cloudflare account and reset at 00:00 UTC. The one to watch is 100,000 rows written: a transaction costs about seven, counting its indexes, so importing more than about 14,000 transactions in a day goes over it. Past a limit the API stops for every user until the reset. Nothing is billed.
+
+### Move, copy or restore its database
+
+The Worker has no routes for this. A second entry, `src/maintenance.ts`, takes its place meanwhile: apps get a 503 and keep their changes to send later, and only the holder of a token reaches the data. From `apps/server`:
+
+```sh
+export AQMONEY_MAINTENANCE_TOKEN=$(openssl rand -hex 32)
+export AQMONEY_AUTH_SECRET=unused        # every command asks for it; these do not use it
+printf %s "$AQMONEY_MAINTENANCE_TOKEN" | vp exec wrangler secret put AQMONEY_MAINTENANCE_TOKEN
+vp exec wrangler deploy src/maintenance.ts   # give it half a minute to reach every location
+
+# One of:
+node src/bin.ts worker dump --url https://api.example.com --db backup.db
+node src/bin.ts worker load --url https://api.example.com --db aqmoney.db
+node src/bin.ts worker restore --url https://api.example.com --at 2026-12-30T10:00:00Z
+
+vp exec wrangler deploy                      # the API again
+vp exec wrangler secret delete AQMONEY_MAINTENANCE_TOKEN
+```
+
+- `dump` writes a SQLite file that the Node server opens as its own, so it is a backup and the way back.
+- `load` puts such a file into the Worker in one transaction. It refuses a database that has users unless given `--replace`. Both compare every row afterwards.
+- `restore` returns the database to any moment of the last 30 days, which Cloudflare keeps by itself.
+
+Moving a Node server's data takes the same `AQMONEY_AUTH_SECRET`, or everyone is signed out. Deploy `src/maintenance.ts` first with `workers_dev` on and no `routes`, and load through the `workers.dev` address: the domain then moves only once the data is there. Stop the Node server before copying its file, so that nothing is written to it afterwards. Do not merge to `main` in the meantime: the deploy would put the API back.
 
 ## Configuration
 
@@ -19,14 +62,12 @@ Every setting of `serve` is a flag with an environment variable behind it. The f
 | `--rate-every`  | `AQMONEY_RATE_EVERY`  | `500 millis`            | Per-user request limit: time for one request to come back.                                                                                                                                                                                                                                          |
 | `--rates-every` | `AQMONEY_RATES_EVERY` | `6 hours`               | How often exchange rates are fetched. `0` for never.                                                                                                                                                                                                                                                |
 
-These are read from the environment only. The first three are secrets, which must never show in the process list:
+These are read from the environment only. These are secrets, which must never show in the process list:
 
 - `AQMONEY_AUTH_SECRET` is required by every command. It signs sessions and encrypts the secrets of OAuth clients. Generate one with `openssl rand -base64 32` and keep it: a new secret signs every browser out and makes every OAuth client's secret wrong.
 - `AQMONEY_PASSWORD` is the password of the user that `user create` makes. It is optional; see below.
-- `AQMONEY_BANKS_KEY` seals what bank sync stores: the bank logins and passwords, and the sessions the plugins keep. It is 32 bytes in base64 or hex; generate one with `openssl rand -base64 32`. Without it the server runs and no bank can be connected. Keep it apart from the database and its backups: together they open every user's bank credentials. A lost or changed key makes every connection unreadable; delete them and connect again.
-- `AQMONEY_ZENPLUGINS` is the ZenPlugins checkout that bank sync and receipts run. It defaults to `contrib/ZenPlugins` of this repository, which is where the image has it.
 
-The other commands (`user create`, `token create`, `client create`, `rates fetch`, `bank ...`) take `--db` and nothing else from the table. They open the same file as `serve`, and are safe to run while it is running.
+The other commands (`user create`, `token create`, `client create`, `rates fetch`) take `--db` and nothing else from the table. They open the same file as `serve`, and are safe to run while it is running.
 
 ## Use it from the web app
 
@@ -59,27 +100,15 @@ node --env-file-if-exists=.env src/bin.ts --help
 
 The API reference is at `/docs` (`/` redirects there), and its OpenAPI document at `/openapi.json`. Both come from `apps/server/src/docs/Api.ts`: when a route of ours changes, change it there too.
 
-Bank sync and receipts need ZenMoney's plugins, which are a submodule, and what the plugins import:
-
-```sh
-git submodule update --init --depth 1 contrib/ZenPlugins
-cd contrib/ZenPlugins
-npx yarn@1.22.22 install --frozen-lockfile --production --ignore-scripts
-```
-
-ZenPlugins is GPL-3.0. `--ignore-scripts` keeps the install from running its packages' scripts. Update the plugins by moving the submodule to a newer commit and installing again; `bank plugins --check` then shows which still load.
-
 ## Run it in a container
 
-Build from the repository root. The build needs the workspace's lockfile, catalog and patches, which live there, and the ZenPlugins submodule checked out.
+Build from the repository root. The build needs the workspace's lockfile, catalog and patches, which live there.
 
 ```sh
-git submodule update --init --depth 1 contrib/ZenPlugins
 docker build -f apps/server/Dockerfile -t aqmoney-server .
 docker run -d --name aqmoney-server --restart unless-stopped \
   -p 127.0.0.1:8080:8080 -v aqmoney:/data \
   -e AQMONEY_AUTH_SECRET="$(openssl rand -base64 32)" \
-  -e AQMONEY_BANKS_KEY="$(openssl rand -base64 32)" \
   -e AQMONEY_PUBLIC_URL=https://api.example.com \
   -e AQMONEY_WEB_ORIGINS=https://money.example.com \
   aqmoney-server
@@ -87,9 +116,7 @@ docker run -d --name aqmoney-server --restart unless-stopped \
 
 The image listens on `0.0.0.0:8080` and keeps the database at `/data/aqmoney.db`, on the volume. It runs as the `node` user. Put TLS in front of it with a reverse proxy and set `AQMONEY_PUBLIC_URL` to the address the proxy serves.
 
-Keep the secret and the key somewhere that outlives the container, such as an env file passed with `--env-file`. The command above makes new ones each time it is run. Leave `AQMONEY_BANKS_KEY` out to run without bank sync.
-
-The image holds ZenPlugins and the packages its plugins import at `/app/contrib/ZenPlugins`. To run newer plugins, build the image again from a newer submodule commit.
+Keep the secret somewhere that outlives the container, such as an env file passed with `--env-file`. The command above makes a new one each time it is run.
 
 The image's health check calls `/health` on `AQMONEY_PORT`. Change the port with that variable, not with `--port`, or the check will fail.
 
@@ -147,7 +174,7 @@ The token is printed once, alone on standard output; the note about its lifetime
 
 Several people can keep one account, each with their own login, as ZenMoney's family users do ([rules](../internals/shared-access.md)). The account's main user adds, re-passwords and removes the others in the app's Settings, under Members, or through `/v1/members` (in the API reference at `/docs`). A member signs in on the server's pages like anyone else. `user password` resets a member's password too. Removing a member deletes their login and asks what becomes of their personal accounts; what they entered stays.
 
-Bank connections, restoring a backup and importing from or syncing with ZenMoney are the main user's: a member's request gets `403 main_user_only`. A member's `/v1/export` holds what they see, without other users' personal accounts.
+Restoring a backup and importing from or syncing with ZenMoney are the main user's: a member's request gets `403 main_user_only`. A member's `/v1/export` holds what they see, without other users' personal accounts.
 
 ## Let a third-party app sign in
 
@@ -182,70 +209,16 @@ send `Authorization: Bearer` with a token made by `token create`.
 
 Tool writes appear in the user's other apps on their next sync. Set `AQMONEY_PUBLIC_URL` to
 the address clients use. Browser requests must come from that origin. Clients using the
-2025 protocol revisions open an in-memory session and reconnect after a restart.
+2025 protocol revisions open an in-memory session and open a new one after a restart, which on
+Cloudflare follows a few idle minutes.
 
 [mcp-auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
 
-## Connect a bank
-
-A user's accounts and transactions can come from their bank through one of ZenMoney's open-source plugins ([ZenPlugins](https://github.com/zenmoney/ZenPlugins)). The server runs the plugin, which signs in to the bank as the user would, and imports what it returns. Other apps see the result at their next sync. It needs `AQMONEY_BANKS_KEY`.
-
-A plugin is code from a third party that is given a bank login and password. The server runs each one in a separate process that cannot read or write files, cannot start programs, and gets none of the server's secrets or its database. It can still reach any address on the network; that is how it reaches the bank. Read a plugin before trusting it with a bank account.
-
-List the plugins with the settings each requires:
-
-```sh
-docker exec aqmoney-server aqmoney-server bank plugins
-docker exec aqmoney-server aqmoney-server bank plugins --check
-```
-
-`--check` loads every plugin without running it and prints `ok` or why it failed. A few need a browser inside ZenMoney's app and do not load here.
-
-Connect a bank for a user. A setting is a `--pref key=value`. A password is never a flag: it is asked for at a terminal without echo, or read from standard input, one line per value in the order they are asked. Required settings that are not given are asked for the same way:
-
-```sh
-docker exec -it aqmoney-server aqmoney-server bank connect \
-  --email dana@example.com --plugin kaspi --pref startDate=2026-01-01
-```
-
-It prints the connection's id. Nothing has reached the bank yet. Sync it; what the bank asks for, such as an SMS code, is asked at the terminal:
-
-```sh
-docker exec -it aqmoney-server aqmoney-server bank sync --email dana@example.com --id <id>
-docker exec aqmoney-server aqmoney-server bank list --email dana@example.com
-docker exec aqmoney-server aqmoney-server bank delete --email dana@example.com --id <id>
-```
-
-An income and an expense of one amount and day on two accounts become a transfer when a bank called either one a transfer.
-
-`sync` prints how many accounts and transactions were new, matched, updated or skipped. Run it again whenever the bank has news, or turn on the daily sync (`PATCH` below, or the app's Settings, Banks). The server turns it off for a connection that asks a question or refuses its settings. The first sync reads from the plugin's `startDate` setting, or a year back; later ones read from 14 days before the last. `delete` removes the connection and its credentials and leaves what was imported.
-
-An app does the same over HTTP with the user's bearer token, from an origin in `AQMONEY_WEB_ORIGINS` if it is a browser:
-
-| Request                               | Answer                                                                        |
-| ------------------------------------- | ----------------------------------------------------------------------------- |
-| `GET /v1/banks/plugins`               | The plugins, each with its settings form.                                     |
-| `POST /v1/banks/connections`          | Body `{plugin, preferences}`. 201 with the connection.                        |
-| `GET /v1/banks/connections`           | The user's connections: id, plugin, the names of its settings, the last sync. |
-| `PATCH /v1/banks/connections/:id`     | Body `{auto}`: sync daily or not. 204.                                        |
-| `DELETE /v1/banks/connections/:id`    | 204.                                                                          |
-| `POST /v1/banks/connections/:id/sync` | Starts a sync. 202 with its job.                                              |
-| `GET /v1/banks/jobs/:id`              | The job: `running`, `input`, `done` or `failed`. Poll it.                     |
-| `POST /v1/banks/jobs/:id/input`       | Body `{promptId, value}`: the answer to the job's `prompt`. 204.              |
-
-Some banks, most Kazakh ones among them, import from PDF statements instead of signing in. Their prompt has `inputType` `files` and is answered with a JSON list of the files in base64 (16 MB in all); `bank sync` asks for the paths. The server does not keep the files.
-
-A job in the state `input` shows a `prompt` with an `id` and the bank's question; it waits five minutes for the answer. A finished job has a `summary` or an `error` with the plugin's own message, and `fatal: true` when the settings are wrong. Errors are `{"error": code}`: `not_configured` (503) without the key, `busy` (409) while the connection is syncing, `invalid_preferences` (400) with the setting's `key`. No answer ever holds a setting's value.
-
-Jobs are kept in memory. A restart stops the syncs that were running; nothing of a stopped sync is imported, and it can be started again. A sync is stopped after 15 minutes.
-
-The log names a failed connection and the kind of failure. It never holds a credential, a question of the bank, an amount or an address.
-
 ## Receipts
 
-`POST /parse_qr_code/` answers a receipt by the text of its QR code, as ZenMoney's API does. The receipt is fetched from the fiscal operator by ZenPlugins' receipt fetchers, run the same way as a bank plugin. It needs the ZenPlugins checkout and no key. Without the checkout every code is answered "not found".
+`POST /parse_qr_code/` answers a receipt by the text of its QR code, as ZenMoney's API does. The server asks the fiscal operator itself, for receipts of `consumer.wofd.kz` and `consumer.kofd.kz`. A receipt of any other operator, Russian ones among them, is answered "not found". An app signed in to ZenMoney gets its receipts from ZenMoney and is not limited this way.
 
-## Back up the database
+## Back up the database file
 
 All state is the SQLite file. It runs in WAL mode, so recent writes sit in `aqmoney.db-wal` beside it. Do not copy `aqmoney.db` alone from a running server.
 
@@ -260,7 +233,7 @@ docker exec aqmoney-server rm /data/backup.db
 
 `VACUUM INTO` refuses to overwrite a file, so remove the copy after taking it. Outside a container, `sqlite3 data/aqmoney.db ".backup backup.db"` does the same.
 
-To restore, stop the server, replace `aqmoney.db` with the copy, delete `aqmoney.db-wal` and `aqmoney.db-shm`, and start it again with the same `AQMONEY_AUTH_SECRET`. The backup holds finance data, password hashes and the sealed bank credentials: store it as you would store those, and never beside `AQMONEY_BANKS_KEY`. A restored database needs the key its connections were made with.
+To restore, stop the server, replace `aqmoney.db` with the copy, delete `aqmoney.db-wal` and `aqmoney.db-shm`, and start it again with the same `AQMONEY_AUTH_SECRET`. The backup holds finance data and password hashes: store it as you would store those.
 
 ## Export one user's data
 

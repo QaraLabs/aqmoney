@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -377,7 +377,12 @@ const make = Effect.gen(function* () {
           : db
               .update(mcpContextItems)
               .set({ deleted: true, changed: now })
-              .where(and(eq(mcpContextItems.space, space), inArray(mcpContextItems.id, [...ids])))
+              .where(
+                and(
+                  eq(mcpContextItems.space, space),
+                  sql`${mcpContextItems.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
+                ),
+              )
               .pipe(Effect.asVoid, Database.failed("delete financial context items")),
       schedules: db
         .select({ id: mcpSchedules.id })
@@ -389,13 +394,11 @@ const make = Effect.gen(function* () {
           Database.failed("read the schedules of the tools"),
         ),
       manageSchedules: (ids) =>
-        ids.length === 0
-          ? Effect.void
-          : db
-              .insert(mcpSchedules)
-              .values(ids.map((id) => ({ space, id })))
-              .onConflictDoNothing()
-              .pipe(Effect.asVoid, Database.failed("record the schedules of the tools")),
+        Effect.forEach(
+          ids,
+          (id) => db.insert(mcpSchedules).values({ space, id }).onConflictDoNothing(),
+          { discard: true },
+        ).pipe(Database.failed("record the schedules of the tools")),
     };
     return call;
   });

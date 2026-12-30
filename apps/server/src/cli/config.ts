@@ -1,15 +1,13 @@
-import { fileURLToPath } from "node:url";
-
 import * as Config from "effect/Config";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Redacted from "effect/Redacted";
 import { Flag } from "effect/cli";
 
 import * as ServerConfig from "../config.ts";
-import { layerAdmin, layerBankAdmin } from "../server.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
+import { layerAdmin } from "../server.ts";
 
 /** The database every command opens. */
 export const dbFlag = Flag.String("db").pipe(
@@ -27,22 +25,6 @@ export const authSecret = Config.Redacted("AQMONEY_AUTH_SECRET");
  */
 export const publicUrl = Config.String("AQMONEY_PUBLIC_URL").pipe(
   Config.withDefault("http://localhost:8080"),
-);
-
-/**
- * The ZenPlugins checkout. Environment for every command, so that `serve` and `bank` run the
- * same plugins; left out, it is the submodule of this repository, where the image has it too.
- */
-export const zenPlugins = Config.String("AQMONEY_ZENPLUGINS").pipe(
-  Config.withDefault(fileURLToPath(new URL("../../../../contrib/ZenPlugins", import.meta.url))),
-);
-
-/**
- * Seals the bank credentials. Environment only, as the auth secret; left out or empty, there is
- * no bank sync.
- */
-export const banksKey = Config.option(Config.Redacted("AQMONEY_BANKS_KEY")).pipe(
-  Config.map(Option.filter((key) => Redacted.value(key).trim() !== "")),
 );
 
 /** Runs a command on the database at `db`, opened as `serve` opens it, with the layer's services. */
@@ -63,8 +45,6 @@ const within =
         rateBurst: 0,
         rateEvery: Duration.zero,
         ratesEvery: Duration.zero,
-        zenPlugins: yield* zenPlugins,
-        banksKey: yield* banksKey,
       });
       return yield* Effect.provide(effect, Layer.provide(layer, config));
     });
@@ -75,5 +55,5 @@ const within =
  */
 export const withAdmin = within(layerAdmin);
 
-/** `withAdmin` for the `bank` commands, which also run plugins. */
-export const withBankAdmin = within(layerBankAdmin);
+/** `withAdmin` for a command that wants the migrated file as it is, with nothing seeded. */
+export const withDatabase = within(NodeDatabase.layer);

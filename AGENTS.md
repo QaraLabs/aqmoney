@@ -148,8 +148,9 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
 - `apps/web` is the TanStack Start application (`@aqmoney/web`), deployed as one Cloudflare
   Worker. Its app pages are a prerendered shell served as static assets; its server code is
   `src/server.ts`, which renders the landing page, and `src/routes/api/`.
-- `apps/server` is the AqMoney server (`@aqmoney/server`), a ZenMoney-compatible API on Node:
-  Effect, Drizzle on SQLite, better-auth. Its own [`AGENTS.md`](apps/server/AGENTS.md) replaces
+- `apps/server` is the AqMoney server (`@aqmoney/server`), a ZenMoney-compatible API: Effect,
+  Drizzle on SQLite, better-auth. Ours is a Cloudflare Worker with a Durable Object; it also runs
+  on Node for self-hosting. Its own [`AGENTS.md`](apps/server/AGENTS.md) replaces
   the TypeScript and React rules below for that package. The web app signs in to it on the server's own pages
   (`src/oauth/pages.ts`), so a password is never typed into the app.
 - `.repos/` holds read-only reference checkouts, ignored by git: Effect at the installed version
@@ -197,10 +198,9 @@ This app handles personal finance data. These rules are requirements.
   devices, ZenMoney token): the ZenMoney token is sent to the AqMoney server the reader chose and
   kept there, encrypted (`apps/server/src/setup`), and signing in on another device reads it back.
   Do not store the ZenMoney token any other way.
-  Bank sync (Settings, Banks; off until the reader turns it on) sends a bank login and password to
-  that AqMoney server, which keeps them encrypted until the bank is disconnected
-  (`apps/server/src/banks`). The browser never stores them. A bank that imports from statements is
-  sent the PDF files the reader picks; the server reads them and does not keep them.
+- An AqMoney server looks a receipt up at its fiscal operator (`apps/server/src/receipts`), sending the
+  till's registration, the receipt's number and its date from the QR code and nothing about the
+  reader.
 - The app's settings (`apps/web/src/shared/settings-sync`) sync through the reader's AqMoney server
   (`/v1/preferences`): automatically for an AqMoney account, and for ZenMoney only once the reader
   connects a server, whose address and OAuth tokens are then kept in the IndexedDB record `sync`.
