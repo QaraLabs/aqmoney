@@ -23,15 +23,14 @@ export function AccountLink({
   ids: ReadonlyArray<string>;
   /** Opens Transactions over all time instead of filtering the screen. */
   history?: boolean;
-  /** Runs when a press chooses the account alone; adding one more leaves the sheet open. */
   onSelect?: () => void;
 }) {
   const navigate = useNavigate();
   const unfiltered = useUnfilteredPage();
   const press = (event: React.MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event);
+    onSelect?.();
     if (!event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) {
-      onSelect?.();
       return;
     }
     // the browser would open the link in a new window
