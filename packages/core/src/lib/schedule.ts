@@ -103,13 +103,22 @@ const rank = (state: string) => (state === "processed" ? 2 : state === "planned"
  * in line with it. A planned marker on a date the rule still has takes the new legs and keeps its
  * id; one the rule no longer has is deleted; a date with no marker gets one. Markers before today
  * (overdue ones included) and processed or skipped ones are history and stay as they are.
+ *
+ * A one-off is only its day, so that day keeps its marker however far off or overdue it is, or the
+ * plan would be nowhere to see, and it has no other: the ones a series missed go when it stops
+ * repeating. One that was a one-off (`before`) takes its overdue marker with it.
  */
 export function saveReminderChanges(
   reminder: Reminder,
   markers: ReadonlyArray<ReminderMarker>,
   today: string,
+  before?: Reminder,
 ): DiffPayload {
-  const own = markers.filter((mk) => mk.reminder === reminder.id && mk.date >= today);
+  const once = repeatOf(reminder) === "once";
+  const wasOnce = before !== undefined && repeatOf(before) === "once";
+  const own = markers.filter(
+    (mk) => mk.reminder === reminder.id && (mk.date >= today || once || wasOnce),
+  );
   const byDate = new Map<string, ReminderMarker>();
   for (const mk of own) {
     const prev = byDate.get(mk.date);
@@ -117,14 +126,18 @@ export function saveReminderChanges(
       byDate.set(mk.date, mk);
     }
   }
-  const dates = scheduleDates(reminder, today, shiftDate(today, HORIZON_DAYS));
+  const ahead = once ? [] : scheduleDates(reminder, today, shiftDate(today, HORIZON_DAYS));
+  const dates = once || wasOnce ? [...new Set([reminder.startDate, ...ahead])] : ahead;
   const wanted = new Set(dates);
   const reminderMarker = dates.flatMap((date) => {
     const existing = byDate.get(date);
     if (existing === undefined) {
       return [markerOf(reminder, date)];
     }
-    return existing.state === "planned" ? [markerOf(reminder, date, existing.id)] : [];
+    // a one-off put on a day that was skipped is wanted there after all
+    return existing.state === "planned" || (once && existing.state !== "processed")
+      ? [markerOf(reminder, date, existing.id)]
+      : [];
   });
   const deletion = own.flatMap((mk) =>
     mk.state === "planned" && !wanted.has(mk.date)
@@ -189,16 +202,25 @@ export function repeatChanges(
 
 /**
  * A transaction dated ahead has not happened, so it is saved as a plan: the planned operation it was
- * recording, moved to that day, else a one-off. `saved`, the row being edited, is deleted.
+ * recording, moved to that day as editing it does, else a one-off. `saved`, the row being edited, is deleted.
  */
 export function aheadChanges(
   transaction: Transaction,
   today: string,
-  planned?: ReminderMarker,
+  planned?: {
+    readonly marker: ReminderMarker;
+    readonly reminders: ReadonlyArray<Reminder>;
+    readonly markers: ReadonlyArray<ReminderMarker>;
+  },
   saved?: Transaction,
-): Pick<DiffPayload, "reminder" | "reminderMarker" | "transaction"> {
+): DiffPayload {
   const plan = planned
-    ? { reminderMarker: [{ ...planned, ...planLegs(transaction), date: transaction.date }] }
+    ? saveMarkerChanges(
+        planned.marker,
+        planned.reminders.find((r) => r.id === planned.marker.reminder),
+        { ...planned.marker, ...planLegs(transaction), date: transaction.date },
+        planned.markers,
+      )
     : repeatChanges(transaction, "once", today);
   return { ...plan, ...(saved && { transaction: [{ ...saved, deleted: true }] }) };
 }
@@ -276,6 +298,27 @@ export function transactionOf(
     date,
     reminderMarker: "reminder" in marker ? marker.id : null,
   };
+}
+
+/**
+ * What a plan's form starts from: a one-off is its planned marker, which is what the schedule shows
+ * and which another client may have changed or moved without its reminder; a series is its rule.
+ */
+export function planTransaction(
+  reminder: Reminder,
+  markers: ReadonlyArray<ReminderMarker>,
+): Transaction {
+  const marker =
+    repeatOf(reminder) === "once"
+      ? markers
+          .filter((mk) => mk.reminder === reminder.id && mk.state === "planned")
+          // more than one is left by a client that did not clear up: the plan's own day is the one meant
+          .sort(
+            (a, b) => Number(b.date === reminder.startDate) - Number(a.date === reminder.startDate),
+          )
+          .at(0)
+      : undefined;
+  return marker ? transactionOf(marker, marker.date) : transactionOf(reminder, reminder.startDate);
 }
 
 /**

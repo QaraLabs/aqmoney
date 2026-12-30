@@ -7,6 +7,7 @@ import {
   deleteReminderChanges,
   recordingOf,
   aheadChanges,
+  planTransaction,
   repeatChanges,
   restoreMarkerChanges,
   saveMarkerChanges,
@@ -126,10 +127,13 @@ describe("schedule", () => {
     expect(added.reminderMarker).toMatchObject([{ date: row.date, state: "planned" }]);
 
     // an edited row is deleted; a plan being recorded moves rather than doubles
-    const moved = aheadChanges(row, TODAY, marker, base);
+    const reminders = d.reminder ?? [];
+    const moved = aheadChanges(row, TODAY, { marker, reminders, markers }, base);
     expect(moved.reminder).toBeUndefined();
     expect(moved.reminderMarker).toMatchObject([
       { id: marker.id, date: row.date, state: "planned" },
+      // the series does not refill the day it left
+      { date: marker.date, state: "deleted" },
     ]);
     expect(moved.transaction).toMatchObject([{ id: base.id, deleted: true }]);
   });
@@ -197,6 +201,70 @@ describe("schedule", () => {
       endDate: "2026-12-30",
     });
     expect(updatedOneOff.reminderMarker).toEqual([{ ...marker, date: "2026-12-30" }]);
+  });
+
+  it("keeps a one-off's one marker with it, wherever its day is", () => {
+    const template = markers.find((mk) => mk.id === demoIds.marker.rent2);
+    if (!rent || !template) {
+      throw new Error("no rent reminder");
+    }
+    const on = (date: string, interval: string | null = null) => ({
+      ...rent,
+      id: "one-off",
+      interval,
+      step: interval === null ? 0 : 1,
+      startDate: date,
+      endDate: interval === null ? date : null,
+      outcome: 250,
+    });
+    const at = (date: string) => ({ ...template, id: "its-marker", reminder: "one-off", date });
+    const missed = "2026-11-16";
+    const far = "2028-05-18";
+
+    // a new one shows though its day is past, or beyond the horizon
+    for (const date of [missed, far]) {
+      expect(saveReminderChanges(on(date), [], TODAY).reminderMarker).toMatchObject([
+        { date, state: "planned" },
+      ]);
+    }
+    // edited on its day, its marker takes the change
+    for (const date of [missed, far]) {
+      const edited = saveReminderChanges(on(date), [at(date)], TODAY, on(date));
+      expect(edited.reminderMarker).toMatchObject([{ id: "its-marker", date, outcome: 250 }]);
+      expect(edited.deletion).toEqual([]);
+    }
+    // moved, it is not left behind
+    const moved = saveReminderChanges(on("2026-12-05"), [at(missed)], TODAY, on(missed));
+    expect(moved.reminderMarker).toMatchObject([{ date: "2026-12-05" }]);
+    expect(moved.deletion?.map((x) => x.id)).toEqual(["its-marker"]);
+    // made to repeat, the missed one becomes the first of the series
+    const series = saveReminderChanges(on(missed, "month"), [at(missed)], TODAY, on(missed));
+    expect(series.reminderMarker?.[0]).toMatchObject({ id: "its-marker", outcome: 250 });
+    expect(series.reminderMarker?.[1]?.date).toBe("2026-12-16");
+    expect(series.deletion).toEqual([]);
+
+    // a series that missed a day and stops repeating is only the day it was given
+    const next = { ...at("2026-12-16"), id: "next-marker" };
+    const stopped = on("2026-12-16");
+    const left = [at(missed), next];
+    const single = saveReminderChanges(stopped, left, TODAY, on(missed, "month"));
+    expect(single.reminderMarker).toMatchObject([{ id: "next-marker", date: "2026-12-16" }]);
+    expect(single.deletion?.map((x) => x.id)).toEqual(["its-marker"]);
+    // and where both were left, its form opens on that day
+    expect(planTransaction(stopped, left)).toMatchObject({ date: "2026-12-16" });
+
+    // recorded with a day ahead, its reminder goes with it
+    const base = d.transaction?.[0];
+    if (!base) {
+      throw new Error("no transaction");
+    }
+    const ahead = aheadChanges({ ...base, date: "2026-12-05" }, TODAY, {
+      marker: at(missed),
+      reminders: [on(missed)],
+      markers: [at(missed)],
+    });
+    expect(ahead.reminder).toMatchObject([{ startDate: "2026-12-05", endDate: "2026-12-05" }]);
+    expect(ahead.reminderMarker).toMatchObject([{ id: "its-marker", date: "2026-12-05" }]);
   });
 
   it("skips and restores a single occurrence", () => {
