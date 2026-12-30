@@ -83,6 +83,8 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
 - What is behind a figure opens in a drawer over the page (`app/spending.tsx`: a category, a payee or what has no
   category, in a month or a stretch of days). No page sends the reader to another tab for it. The drawer's median is of
   the last twelve whole months with something in them.
+- No tab has its name over it: the bar at the foot says it. Home and Budget have only buttons at the top, and Insights,
+  which has none, has no bar there.
 - A control stands in one place. Budget's months are chosen on the bars alone, which scroll through every month there is
   and a year ahead; tapping the tab again comes back to this one.
 - Home's list is narrowed by an account in the row of circles, and by type, category and period under it

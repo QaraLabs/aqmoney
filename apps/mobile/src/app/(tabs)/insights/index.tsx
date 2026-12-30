@@ -16,7 +16,7 @@ import { Donut } from "#/components/chart.tsx";
 import { Findings } from "#/components/findings.tsx";
 import { Icon } from "#/components/icon.tsx";
 import { GUTTER, PressRow } from "#/components/row.tsx";
-import { TabPage } from "#/components/screen.tsx";
+import { ClockFade, TabPage } from "#/components/screen.tsx";
 import { Segmented } from "#/components/segmented.tsx";
 import { Figure } from "#/components/summary.tsx";
 import { AppText } from "#/components/text.tsx";
@@ -32,7 +32,8 @@ export default function InsightsScreen() {
   useLocale();
   return (
     <>
-      <Stack.Screen options={{ title: m.tab_insights() }} />
+      {/* nothing to do from here, and the tab under it is named already */}
+      <Stack.Screen options={{ headerShown: false }} />
       <WithLedger>
         {(props) => (
           <TabPage>
@@ -40,6 +41,7 @@ export default function InsightsScreen() {
           </TabPage>
         )}
       </WithLedger>
+      <ClockFade />
     </>
   );
 }

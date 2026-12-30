@@ -3,6 +3,7 @@ import type { NativeStackHeaderItem, NativeStackNavigationOptions } from "expo-r
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useRef } from "react";
 import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GLASS, useTheme } from "#/lib/theme.ts";
 import type { Theme } from "#/lib/theme.ts";
@@ -47,7 +48,9 @@ export function Notices() {
 
 /** One of the tab bar's screens that scrolls as a whole. */
 export function TabPage({ children }: { children: React.ReactNode }) {
-  const bar = useHeaderHeight();
+  const { top } = useSafeAreaInsets();
+  // a screen without a bar starts under the clock
+  const bar = Math.max(useHeaderHeight(), top);
   const scroll = useRef<ScrollView>(null);
   useTapAgain(() => scroll.current?.scrollTo({ y: -bar }));
   return (
@@ -56,6 +59,25 @@ export function TabPage({ children }: { children: React.ReactNode }) {
       {children}
       <View style={{ height: LIST_END }} />
     </ScrollView>
+  );
+}
+
+/** Under the clock of a screen without a bar: what scrolls there fades out before it reaches the time. */
+export function ClockFade() {
+  const theme = useTheme();
+  const { top } = useSafeAreaInsets();
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: top + 10,
+        experimental_backgroundImage: `linear-gradient(${theme.background} 65%, ${theme.background}00)`,
+      }}
+    />
   );
 }
 

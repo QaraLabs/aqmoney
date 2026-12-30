@@ -302,7 +302,16 @@ function Finding({
   return (
     <PressRow onPress={onPress} style={{ gap: ICON_GAP, paddingVertical: 10 }}>
       {icon}
-      <RowText title={title} detail={detail} />
+      <RowText
+        title={title}
+        below={
+          detail && (
+            <AppText size="sub" tone="muted" numberOfLines={2}>
+              {detail}
+            </AppText>
+          )
+        }
+      />
       {value && (
         <Amount
           value={exact ? value : whole(value)}
