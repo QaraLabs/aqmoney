@@ -40,7 +40,7 @@ import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.t
 import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { useTrajectory } from "../../budget/-components/month-summary.tsx";
+import { useTrajectory } from "@aqmoney/core/budget/use-trajectory.ts";
 import { agendaOf } from "@aqmoney/core/schedule/agenda.ts";
 
 // A phone's first screen (DESIGN.md, Phones), in the place of the Overview: what is on the accounts,

@@ -1,5 +1,5 @@
-import type { SyncCounts, ZenMoneySyncReport } from "@aqmoney/core/shared/api/aqmoney/account.ts";
-import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import type { SyncCounts, ZenMoneySyncReport } from "#/shared/api/aqmoney/account.ts";
+import { m } from "#/shared/i18n/messages.js";
 
 export interface BreakdownRow {
   readonly label: string;

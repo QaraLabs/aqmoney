@@ -36,18 +36,27 @@ export class OAuthError extends Error {
   }
 }
 
+/**
+ * Where a server sends the reader back to the phone app: a scheme of its own, in the reverse-domain form
+ * RFC 8252 (7.1) recommends, which opens the app that asked rather than a page.
+ */
+export const NATIVE_REDIRECT_URI = "app.aqmoney:/connect/callback";
+
 /** The app as an OAuth client of any AqMoney server: the metadata document's URL and the callback, per origin. */
 export function oauthClient(origin: string) {
   return { clientId: `${origin}/api/oauth-client`, redirectUri: `${origin}/connect/callback` };
 }
 
-/** The client ID metadata document (draft-ietf-oauth-client-id-metadata-document) for this origin. */
+/**
+ * The client ID metadata document (draft-ietf-oauth-client-id-metadata-document) for this origin. The phone app
+ * serves no document, so it signs in as the client this one describes.
+ */
 export function clientMetadata(origin: string) {
   const { clientId, redirectUri } = oauthClient(origin);
   return {
     client_id: clientId,
     client_name: "AqMoney",
-    redirect_uris: [redirectUri],
+    redirect_uris: [redirectUri, NATIVE_REDIRECT_URI],
     token_endpoint_auth_method: "none",
   };
 }

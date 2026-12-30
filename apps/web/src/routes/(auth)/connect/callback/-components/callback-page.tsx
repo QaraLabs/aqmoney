@@ -1,4 +1,3 @@
-import { indexedDbStorage } from "#/shared/api/zenmoney/indexed-db.ts";
 import { IoWarning } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -14,21 +13,18 @@ import {
   useConnect,
   useEnableMirror,
 } from "@aqmoney/core/shared/api/zenmoney/session.ts";
-import type { ServerLink, SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
-import { LocalData } from "@aqmoney/core/shared/api/zenmoney/storage.ts";
-import { deviceSettingsSync } from "@aqmoney/core/shared/settings-sync/settings.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { aqmoneyErrorMessage, sessionErrorMessage } from "@aqmoney/core/connect/error-message.ts";
+import { connectForSync, linkOf } from "@aqmoney/core/connect/server-link.ts";
+import type { AqMoneySignIn } from "@aqmoney/core/connect/server-link.ts";
 import { ImportChoice } from "./import-choice.tsx";
 
 type Step =
   | { kind: "working" }
   | { kind: "failed"; error: unknown }
-  | { kind: "choose"; signIn: AqMoneyTokens }
-  | { kind: "restore"; signIn: AqMoneyTokens; zenmoneyToken: string };
-
-type AqMoneyTokens = SignIn & { aqmoney: NonNullable<SignIn["aqmoney"]> };
+  | { kind: "choose"; signIn: AqMoneySignIn }
+  | { kind: "restore"; signIn: AqMoneySignIn; zenmoneyToken: string };
 
 // Back from the AqMoney server's login page: trade the code for tokens, then open the account. A
 // sign-in that only connects a ZenMoney session for syncing keeps its tokens and goes back to
@@ -37,24 +33,6 @@ type AqMoneyTokens = SignIn & { aqmoney: NonNullable<SignIn["aqmoney"]> };
 // it, or to start empty. The
 // session opening sends the reader on (the connect layout), so this screen only shows progress,
 // the choice, or what went wrong.
-/** Connects the ZenMoney sign-in kept on this device to the server, for syncing. */
-async function connectForSync(link: ServerLink): Promise<void> {
-  const stored = await LocalData.open(indexedDbStorage());
-  if (!stored || stored.aqmoney) {
-    throw new Error("No ZenMoney sign-in on this device");
-  }
-  await stored.data.writeLink(link);
-  deviceSettingsSync().reset();
-}
-
-/** An AqMoney sign-in as the server link of a ZenMoney session. */
-const linkOf = ({ token, aqmoney }: AqMoneyTokens): ServerLink => ({
-  server: aqmoney.server,
-  accessToken: token,
-  refreshToken: aqmoney.refreshToken,
-  expiresAt: aqmoney.expiresAt,
-});
-
 export function CallbackPage() {
   const connect = useConnect();
   const enableMirror = useEnableMirror();

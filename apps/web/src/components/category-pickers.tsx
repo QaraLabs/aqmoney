@@ -6,7 +6,8 @@ import { Button } from "#/components/ui/button.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/ui/popover.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { CATEGORY_COLORS, tagColor } from "@aqmoney/core/lib/category.ts";
-import { CATEGORY_ICON_IDS, categoryIcon } from "#/lib/category-icon.ts";
+import { CATEGORY_ICON_IDS } from "@aqmoney/core/lib/category-icon.ts";
+import { categoryIcon } from "#/lib/category-icon.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // How a category looks, picked from what ZenMoney offers: one of its icons (as the

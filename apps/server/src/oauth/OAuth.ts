@@ -64,6 +64,22 @@ export class TooManyAttempts extends Schema.TaggedError<TooManyAttempts>()("TooM
   }
 }
 
+/**
+ * Follows the signed query of a consent page asked of an account made just now, so that the app can still be told
+ * once the user has allowed it.
+ */
+const createdMark = "&created=1";
+const signedPart = (query: string) =>
+  query.endsWith(createdMark) ? query.slice(0, -createdMark.length) : query;
+const sayCreated = (next: Redirect): Redirect => {
+  if (!URL.canParse(next.location)) {
+    return next;
+  }
+  const back = new URL(next.location);
+  back.searchParams.set("created", "1");
+  return { ...next, location: back.toString() };
+};
+
 /** The browser that answers the consent page has no session. */
 export class NotSignedIn extends Schema.TaggedError<NotSignedIn>()("NotSignedIn", {}) {
   override get message(): string {
@@ -138,8 +154,8 @@ export class OAuth extends Context.Service<
       AuthorizationExpired | AuthorizationRefused | WrongCredentials | TooManyAttempts
     >;
     /**
-     * Creates an account and carries the authorization on as `signIn` does. The web app is sent
-     * back with `created=1`, so that it can offer an import.
+     * Creates an account and carries the authorization on as `signIn` does. Our own apps are sent
+     * back with `created=1`, so that they can offer an import.
      */
     readonly signUp: (
       query: string,
@@ -344,6 +360,12 @@ const make = Effect.gen(function* () {
     return { location: back.toString(), cookies: answer.cookies };
   });
 
+  /** Whether the client is our web app or the phone app, whose metadata document the web app serves. */
+  const isOurs = (query: string): boolean => {
+    const client = new URLSearchParams(query).get("client_id") ?? "";
+    return URL.canParse(client) && config.webOrigins.includes(new URL(client).origin);
+  };
+
   /**
    * Whether the query is the web app's: its client ID metadata document and the address to
    * return to are both on an origin the server was told of. The provider has checked that the
@@ -352,11 +374,7 @@ const make = Effect.gen(function* () {
   const isFirstParty = (query: string): boolean => {
     const params = new URLSearchParams(query);
     const [client, back] = [params.get("client_id") ?? "", params.get("redirect_uri") ?? ""];
-    if (!URL.canParse(client) || !URL.canParse(back)) {
-      return false;
-    }
-    const { origin } = new URL(client);
-    return config.webOrigins.includes(origin) && new URL(back).origin === origin;
+    return isOurs(query) && URL.canParse(back) && new URL(back).origin === new URL(client).origin;
   };
 
   const decide = Effect.fn("OAuth.decide")(function* (
@@ -364,10 +382,11 @@ const make = Effect.gen(function* () {
     cookie: string | undefined,
     accept: boolean,
   ) {
-    const answer = yield* post("/oauth2/consent", { accept, oauth_query: query }, cookie);
+    const signed = signedPart(query);
+    const answer = yield* post("/oauth2/consent", { accept, oauth_query: signed }, cookie);
     const next = yield* destination(answer);
     if (next !== undefined) {
-      return next;
+      return accept && signed !== query ? sayCreated(next) : next;
     }
     return yield* answer.status === 401 ? new NotSignedIn() : new AuthorizationExpired();
   });
@@ -395,7 +414,7 @@ const make = Effect.gen(function* () {
     // The provider checks the signature and the expiry of the query before it looks the client up.
     const answer = yield* post("/oauth2/public-client-prelogin", {
       client_id: clientId,
-      oauth_query: query,
+      oauth_query: signedPart(query),
     });
     const client = answer.status === 200 ? yield* read(answer, PublicClient) : undefined;
     if (client === undefined) {
@@ -436,7 +455,7 @@ const make = Effect.gen(function* () {
     const answer = yield* post("/sign-in/email", {
       email: credentials.email.trim(),
       password: credentials.password,
-      oauth_query: query,
+      oauth_query: signedPart(query),
     });
     const next = yield* destination(answer);
     if (next !== undefined) {
@@ -494,12 +513,12 @@ const make = Effect.gen(function* () {
         countryCode: undefined,
       });
       const next = yield* signIn(query, { email, password: account.password });
-      if (!isFirstParty(query) || !URL.canParse(next.location)) {
+      if (!isOurs(query)) {
         return next;
       }
-      const back = new URL(next.location);
-      back.searchParams.set("created", "1");
-      return { ...next, location: back.toString() };
+      return next.location.startsWith(`${consentPage}?`)
+        ? { ...next, location: next.location + createdMark }
+        : sayCreated(next);
     }),
 
     token: Effect.fn("OAuth.token")(function* (form, authorization) {

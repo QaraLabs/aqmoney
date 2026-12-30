@@ -1,7 +1,7 @@
-import { AqMoneyError } from "@aqmoney/core/shared/api/aqmoney/account.ts";
-import { InvalidResponseError, ZenMoneyError } from "@aqmoney/core/shared/api/zenmoney/client.ts";
-import { InvalidTokenError } from "@aqmoney/core/shared/api/zenmoney/session.ts";
-import { m } from "@aqmoney/core/shared/i18n/messages.js";
+import { AqMoneyError } from "#/shared/api/aqmoney/account.ts";
+import { InvalidResponseError, ZenMoneyError } from "#/shared/api/zenmoney/client.ts";
+import { InvalidTokenError } from "#/shared/api/zenmoney/session.ts";
+import { m } from "#/shared/i18n/messages.js";
 
 /**
  * A failed sync with ZenMoney, in the reader's language. `storedToken`: the ZenMoney token came from this browser's
