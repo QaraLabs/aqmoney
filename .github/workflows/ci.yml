@@ -62,3 +62,8 @@ jobs:
       - run: vp install --frozen-lockfile
       - run: vp exec wrangler deploy
         working-directory: apps/server
+      # The old version may answer for the first half a minute.
+      - name: Check that the API answers
+        run: |
+          sleep 30
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors https://api.aqmoney.app/health
