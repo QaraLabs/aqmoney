@@ -15,7 +15,7 @@ export function useDeleteWithUndo(): (transactions: ReadonlyArray<Transaction>) 
   return (transactions) =>
     void remove.mutateAsync(transactions).then(
       () => {
-        // a deleted row stays in ZenMoney, so the toast can take it back
+        // the toast can take it back: each is recorded again as a new row
         const shown = toast.add({
           title:
             transactions.length === 1

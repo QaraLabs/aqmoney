@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { z } from "zod/mini";
@@ -309,6 +309,28 @@ describe("session", () => {
     server.refuse(false);
     await session.replica().sync();
     expect(state()).toBe("ready");
+  });
+
+  it("signing out deletes the data without waiting for a query a screen still shows", async () => {
+    freshChannel();
+    const { session, storage, queryClient } = setup();
+    await session.connect({ token: "good-token" });
+    // reads from the account's server, as the members list does, so it fails once signed out
+    const queryFn = vi.fn(async () => {
+      if (storage.records.size === 0 || session.backendAtom.get() === null) {
+        throw new NoSessionError();
+      }
+      return "shown";
+    });
+    const observer = new QueryObserver(queryClient, { queryKey: zenmoneyKeys.members(), queryFn });
+    const stop = observer.subscribe(() => {});
+    await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("shown"));
+
+    await session.signOut();
+    expect(storage.records.size).toBe(0);
+    expect(observer.getCurrentResult().data).toBeUndefined();
+    expect(queryFn).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it("the demo stores nothing, has no token, and signing out only ends it", async () => {

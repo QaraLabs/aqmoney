@@ -9,6 +9,7 @@ import type { DiffResponse, Transaction } from "./schema.ts";
 import { ServiceDataWriteError } from "./service.ts";
 import { demoSource, fixtureSource } from "./source.ts";
 import type { SyncSource } from "./source.ts";
+import { deletedTransaction, restoredTransaction } from "./transactions.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const T0 = d.serverTimestamp;
@@ -588,6 +589,32 @@ describe("replica (offline outbox)", () => {
     expect(replica.status().queued).toBe(0);
     expect(replica.get("transaction").get(t.id)?.comment).toBe("offline");
     expect(shown(replica, t.id)?.comment).toBe("offline");
+  });
+
+  it("a recorded planned payment deleted offline can be taken back before it is sent", async () => {
+    const { state, source } = offlineSource();
+    const replica = createReplica(source);
+    state.offline = false;
+    await replica.sync();
+    state.offline = true;
+    const recorded = d.transaction?.find((t) => !t.deleted && t.reminderMarker !== null);
+    if (!recorded) {
+      throw new Error("fixture has a recorded planned payment");
+    }
+
+    await replica.save({ transaction: [deletedTransaction(recorded)] });
+    const again = restoredTransaction(recorded);
+    await replica.save({ transaction: [again] });
+    expect(shown(replica, again.id)?.reminderMarker).toBe(recorded.reminderMarker);
+    // it is live again, so it still counts once
+    await expect(replica.save({ transaction: [{ ...again, id: "a-second-one" }] })).rejects.toThrow(
+      "already recorded",
+    );
+
+    state.offline = false;
+    await replica.sync();
+    expect(replica.get("transaction").get(recorded.id)?.deleted ?? true).toBe(true);
+    expect(shown(replica, again.id)?.deleted).toBe(false);
   });
 
   it("an account's balance moves with a save at once, while it waits, and once confirmed", async () => {

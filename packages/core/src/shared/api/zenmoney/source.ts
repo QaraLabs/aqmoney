@@ -197,9 +197,17 @@ export function fixtureSource(data: DiffResponse): DataSource {
         accounts.set(a.id, a);
         pushedAccounts.add(a.id);
       }
+      const answered: Array<Transaction> = [];
       for (const t of changes.transaction ?? []) {
+        // deletion is final: the server answers the row as it was deleted
+        const stored = transactions.get(t.id);
+        if (stored?.deleted) {
+          answered.push(stored);
+          continue;
+        }
+        answered.push(t);
         // the legs before and after the change both move a balance
-        for (const row of [transactions.get(t.id), t]) {
+        for (const row of [stored, t]) {
           if (row?.incomeAccount) {
             touched.add(row.incomeAccount);
           }
@@ -225,6 +233,9 @@ export function fixtureSource(data: DiffResponse): DataSource {
         rebalanced.push(next);
       }
       const answer = { ...structuredClone(changes), serverTimestamp };
+      if (changes.transaction) {
+        answer.transaction = structuredClone(answered);
+      }
       if (rebalanced.length > 0) {
         answer.account = structuredClone(rebalanced);
       }
