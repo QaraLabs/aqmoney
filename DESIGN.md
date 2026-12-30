@@ -231,8 +231,8 @@ A sidebar and a page share the viewport.
   on touch screens. On desktop Balance is the size of the amounts under it, in plain ink where they
   are muted; on the sheet it is a headline figure. Selecting an account shows it alone:
   it is the Account filter (Filter bar), stored in the URL as `accounts`, kept by every screen and
-  named in the filter bar under the header. Selecting the only selected one again clears it. Its menu can add
-  more accounts, and the panel and its strip highlight every one. Balances and
+  named in the filter bar under the header. Selecting the only selected one again clears it. Shift and a press, or the filter's menu, adds
+  more accounts or takes one out, and the panel and its strip highlight every one. Balances and
   totals stay whole whatever is selected. A loan opens Transactions filtered to it over all time instead, as
   a person in Debts opens their rows: a loan moves a few
   times a month at most, so one month of another screen would be nearly empty.

@@ -10,6 +10,7 @@ import {
   matchesFilters,
   onlyFilter,
   selectAccount,
+  toggleAccount,
   soleAccount,
 } from "./transaction-filters.ts";
 import type { TransactionFilters } from "./transaction-filters.ts";
@@ -144,6 +145,18 @@ describe("the accounts panel", () => {
     expect(selectAccount({}, ["a"]).accounts).toEqual(["a"]);
     expect(selectAccount({ accounts: ["a", "b"] }, ["a"]).accounts).toEqual(["a"]);
     expect(selectAccount({ accounts: ["a"] }, ["a"]).accounts).toBeUndefined();
+  });
+
+  it("adds an account to the others with Shift, and takes it out again", () => {
+    expect(toggleAccount({}, ["a"]).accounts).toEqual(["a"]);
+    expect(toggleAccount({ accounts: ["a"] }, ["b"]).accounts).toEqual(["a", "b"]);
+    expect(toggleAccount({ accounts: ["a", "b"] }, ["a"]).accounts).toEqual(["b"]);
+    expect(toggleAccount({ accounts: ["a"] }, ["a"]).accounts).toBeUndefined();
+    expect(toggleAccount({ accounts: ["a", "b"] }, ["b", "c"]).accounts).toEqual(["a", "b", "c"]);
+    expect(toggleAccount({ accounts: ["a"], excludeAccounts: ["b", "c"] }, ["b"])).toEqual({
+      accounts: ["a", "b"],
+      excludeAccounts: ["c"],
+    });
   });
 
   it("drops an exclusion of the account it selects and keeps the rest of the search", () => {

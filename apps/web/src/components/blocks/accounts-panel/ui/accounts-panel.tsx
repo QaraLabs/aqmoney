@@ -1,4 +1,4 @@
-import { Link, useMatchRoute, useSearch } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { not, useLiveQuery } from "@tanstack/react-db";
 import { useSelector } from "@tanstack/react-store";
 import {
@@ -39,7 +39,6 @@ import { useTouchPrimary } from "#/hooks/use-touch-primary.tsx";
 import { currencyName } from "@aqmoney/core/lib/currency-name.ts";
 import { formatDate } from "@aqmoney/core/lib/format-date.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
-import { selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 import { hideGroupShortcut, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
@@ -61,6 +60,7 @@ import {
   outOfBalance,
 } from "@aqmoney/core/accounts-panel/panel.ts";
 import type { Debt, Debts, PanelGroup } from "@aqmoney/core/accounts-panel/panel.ts";
+import { AccountLink } from "./account-link.tsx";
 import { AccountMenu } from "./account-menu.tsx";
 import { AccountEditDialog } from "./account-edit-dialog.tsx";
 import { AccountsReportDialog } from "./accounts-report-dialog.tsx";
@@ -69,7 +69,7 @@ import { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-pane
 
 // The accounts panel (DESIGN.md, Layout): "Balance" on top, then the groups as ZenMoney names
 // them. Selecting an account filters the screen through the `accounts` search param; selecting
-// it again clears it. A loan, and a person in Debts, open their rows on Transactions over all time. Shown inline on wide screens and in a sheet on narrow ones.
+// it again clears it, and Shift adds more. A loan, and a person in Debts, open their rows on Transactions over all time. Shown inline on wide screens and in a sheet on narrow ones.
 
 /** The eye toggle's label in each group header. */
 const hideLabel: Record<AccountGroup, { hide: () => string; show: () => string }> = {
@@ -279,12 +279,6 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
   );
 }
 
-/** Savings and Settings do not filter by an account, so a row there opens its transactions. */
-export function useUnfilteredPage(): boolean {
-  const matchRoute = useMatchRoute();
-  return Boolean(matchRoute({ to: "/net-worth" }) || matchRoute({ to: "/settings", fuzzy: true }));
-}
-
 // In the sidebar, leave room for the name until the reader points at or focuses the row.
 const sidebarBalanceMark =
   "lg:pointer-fine:sr-only lg:pointer-fine:group-hover/account:not-sr-only lg:pointer-fine:group-has-focus-visible/account:not-sr-only";
@@ -374,7 +368,6 @@ function GroupedAccountRow({
   const disclosure =
     group.kind === "currencies" ? m.account_currencies_show({ account: title }) : title;
   const { accounts: selected = [] } = useSearch({ strict: false });
-  const unfiltered = useUnfilteredPage();
   const touch = useTouchPrimary();
   const compact = !onSelect && !touch;
   const [open, setOpen] = useState(false);
@@ -407,13 +400,7 @@ function GroupedAccountRow({
           dimmed={archived}
           selected={isSelected}
           aria-current={isSelected ? "true" : undefined}
-          render={
-            unfiltered ? (
-              <Link to="/transactions" search={{ accounts: ids }} onClick={onSelect} />
-            ) : (
-              <Link to="." search={(prev) => selectAccount(prev, ids)} onClick={onSelect} />
-            )
-          }
+          render={<AccountLink ids={ids} onSelect={onSelect} />}
         >
           <AccountGlyph account={lead} savings={savings} />
           <RowContent>
@@ -503,7 +490,6 @@ function AccountRow({
   const { accounts: selected } = useSearch({ strict: false });
   const value = balanceOf(account);
   const isSelected = selected?.includes(account.id) ?? false;
-  const unfiltered = useUnfilteredPage();
   const [editing, setEditing] = useState(false);
   const touch = useTouchPrimary();
   // another member's personal account is theirs: the server sends its name and nothing to change
@@ -529,11 +515,7 @@ function AccountRow({
       selected={isSelected}
       aria-current={isSelected ? "true" : undefined}
       render={
-        unfiltered || (history && !isSelected) ? (
-          <Link to="/transactions" search={{ accounts: [account.id] }} onClick={onSelect} />
-        ) : (
-          <Link to="." search={(prev) => selectAccount(prev, [account.id])} onClick={onSelect} />
-        )
+        <AccountLink ids={[account.id]} history={history && !isSelected} onSelect={onSelect} />
       }
     >
       {side ? (

@@ -141,6 +141,25 @@ export function selectAccount<S extends TransactionFilters>(
   };
 }
 
+/**
+ * The filters after a Shift press on an account in the panel: that account added to the others, or
+ * taken out when it was among them. A joined account with only some currencies selected is completed.
+ */
+export function toggleAccount<S extends TransactionFilters>(
+  search: S,
+  ids: ReadonlyArray<string>,
+): S & Pick<TransactionFilters, "accounts" | "excludeAccounts"> {
+  const { accounts = [], excludeAccounts } = search;
+  const others = accounts.filter((id) => !ids.includes(id));
+  const next = ids.every((id) => accounts.includes(id)) ? others : [...others, ...ids];
+  const rest = excludeAccounts?.filter((id) => !ids.includes(id));
+  return {
+    ...search,
+    accounts: next.length ? next : undefined,
+    excludeAccounts: rest?.length ? rest : undefined,
+  };
+}
+
 /** The ids the category filter finds a transaction by: its category and that one's parent. */
 function categoryIdsOf(t: Transaction, lookups: Pick<Lookups, "tagsById">): Array<string> {
   const category = categoryOf(t, lookups.tagsById);

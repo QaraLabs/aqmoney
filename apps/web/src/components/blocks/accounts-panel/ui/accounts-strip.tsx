@@ -18,15 +18,14 @@ import { formatDate } from "@aqmoney/core/lib/format-date.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { convert, formatMoney } from "@aqmoney/core/lib/money.ts";
 import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
-import { selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { shownAccounts, sidesOf } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { balanceOf, debtFilters, joinedBalance } from "@aqmoney/core/accounts-panel/panel.ts";
 import type { Debt } from "@aqmoney/core/accounts-panel/panel.ts";
+import { AccountLink } from "./account-link.tsx";
 import { AccountMenu } from "./account-menu.tsx";
-import { useUnfilteredPage } from "./accounts-panel.tsx";
 import { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 
 // The accounts panel collapsed to a strip (DESIGN.md, Layout): one 48px
@@ -72,7 +71,6 @@ export function AccountsStrip() {
 
 function StripGroups({ ledger }: { ledger: Ledger }) {
   const { accounts: selected } = useSearch({ strict: false });
-  const unfiltered = useUnfilteredPage();
   const hidden = useSelector(hiddenGroups.atom);
   const locale = useSelector(localeAtom);
   const { groups, debts } = useAccountsPanel(ledger);
@@ -155,11 +153,7 @@ function StripGroups({ ledger }: { ledger: Ledger }) {
                       aria-current={isSelected ? "true" : undefined}
                       render={
                         // a loan opens Transactions over all time, as its row in the panel does
-                        unfiltered || (group.group === "loans" && !isSelected) ? (
-                          <Link to="/transactions" search={{ accounts: ids }} />
-                        ) : (
-                          <Link to="." search={(prev) => selectAccount(prev, ids)} />
-                        )
+                        <AccountLink ids={ids} history={group.group === "loans" && !isSelected} />
                       }
                     />
                   }
