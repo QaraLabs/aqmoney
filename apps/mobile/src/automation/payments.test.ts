@@ -6,6 +6,7 @@ import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts"
 import { joinAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
+import { cardKey } from "./match.ts";
 import { judge, paymentAmount, paymentTransaction, paymentValues } from "./payments.ts";
 import type { Payment } from "./payments.ts";
 
@@ -17,6 +18,7 @@ if (!user) {
   throw new Error("the demo has a user");
 }
 const instruments = byId(d.instrument);
+const companies = byId(d.company);
 const ledger: Ledger = {
   user,
   users: [user],
@@ -48,6 +50,8 @@ const payment = (over: Partial<Payment> = {}): Payment => {
     amount: "1 850,00",
     currency: "₸",
     merchant: "Starbucks",
+    card: "",
+    cardDigits: "",
     date: "2026-11-18",
     created: 1_800_000_000,
     ...over,
@@ -65,7 +69,7 @@ const row = (from: Payment, over: Partial<Transaction> = {}, amount = 1850): Tra
 const posted = (id: string, date = "2026-11-18", over: Partial<Transaction> = {}) =>
   row(payment(), { id, date, payee: "TOO STARBUCKS", ...over });
 const types = (payments: Array<Payment>, transactions: Array<Transaction> = []) =>
-  judge(payments, transactions, ledger).map((verdict) => verdict.type);
+  judge(payments, transactions, ledger, { companies }).map((verdict) => verdict.type);
 
 describe("paymentAmount", () => {
   it.each([
@@ -79,6 +83,12 @@ describe("paymentAmount", () => {
       units: toUnits(units),
       instrument,
     });
+  });
+
+  it("reads an amount even before an account is matched", () => {
+    expect(
+      paymentAmount(payment({ account: "", amount: "1 850,00", currency: "₸" }), ledger),
+    ).toEqual(kzt(1850));
   });
 
   it("takes three digits after a lone mark for thousands", () => {
@@ -97,6 +107,33 @@ describe("paymentAmount", () => {
 describe("judge", () => {
   it("records a plain payment", () => {
     expect(types([payment()])).toEqual(["record"]);
+  });
+
+  it("matches an auto-queued payment by card name and deduplicates Wallet + bank alert", () => {
+    const kaspiWallet = payment({ account: "", card: "Kaspi Gold" });
+    const kaspiAlert = payment({
+      account: "",
+      source: "bank",
+      card: "Kaspi.kz",
+      amount: "1850",
+      created: 1_800_000_020,
+    });
+    const verdicts = judge([kaspiWallet, kaspiAlert], [], ledger, { companies });
+    expect(verdicts).toMatchObject([
+      { type: "record", account: demoIds.account.card },
+      { type: "same" },
+    ]);
+  });
+
+  it("asks the reader once for an unrecognised card, then records automatically once linked", () => {
+    const unknown = payment({ account: "", card: "Mystery Card" });
+    expect(judge([unknown], [], ledger, { companies })).toMatchObject([
+      { type: "check", account: null, reason: "account" },
+    ]);
+    const links = new Map([[cardKey("Mystery Card"), demoIds.account.card]]);
+    expect(judge([unknown], [], ledger, { companies, links })).toMatchObject([
+      { type: "record", account: demoIds.account.card },
+    ]);
   });
 
   it("records two equal purchases as two", () => {
@@ -161,13 +198,13 @@ describe("judge", () => {
   });
 
   it("leaves refunds, transfers, other currencies and what cannot be read to the reader", () => {
-    for (const over of [
-      { kind: "refund" },
-      { kind: "transfer" },
-      { currency: "$" },
-      { amount: "" },
+    for (const [over, reason] of [
+      [{ kind: "refund" }, "refund"],
+      [{ kind: "transfer" }, "transfer"],
+      [{ currency: "$" }, "currency"],
+      [{ amount: "" }, "amount"],
     ] as const) {
-      expect(types([payment(over)])).toEqual(["check"]);
+      expect(judge([payment(over)], [], ledger)).toMatchObject([{ type: "check", reason }]);
     }
   });
 });
