@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
-import { IoChevronDown } from "react-icons/io5";
+import { IoAdd, IoChevronDown } from "react-icons/io5";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
 import { LayoutMenu } from "#/components/layout-menu.tsx";
@@ -34,6 +34,7 @@ import {
 } from "@aqmoney/core/accounts-panel/panel.ts";
 import type { Debts, PanelGroup } from "@aqmoney/core/accounts-panel/panel.ts";
 import { AccountMenu } from "./account-menu.tsx";
+import { useNewAccount } from "./account-new-dialog.tsx";
 import { DebtAmount, GroupEye, groupTitle } from "./accounts-panel.tsx";
 import type { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 
@@ -53,6 +54,7 @@ export function AccountsList({
 }) {
   const layout = usePanelParts();
   const isShown = useShown("panel");
+  const newAccount = useNewAccount();
   const shown = groups.filter(({ group }) => isShown(group));
   const everyday = shown.find(({ group }) => group === "accounts");
   const rest = shown.filter((group) => group !== everyday);
@@ -68,15 +70,25 @@ export function AccountsList({
           </CardContent>
         </Card>
       )}
-      {rest.length > 0 && (
-        <Card>
-          <CardContent className="-my-3 flex flex-col divide-y divide-outline">
-            {rest.map((group) => (
-              <Group key={group.group} group={group} ledger={ledger} debts={debts} />
-            ))}
-          </CardContent>
-        </Card>
-      )}
+      <Card>
+        <CardContent className="-my-3 flex flex-col divide-y divide-outline">
+          {rest.map((group) => (
+            <Group key={group.group} group={group} ledger={ledger} debts={debts} />
+          ))}
+          <div className="list-bleed">
+            <Row
+              density="compact"
+              className="min-h-15"
+              render={<button type="button" onClick={newAccount} />}
+            >
+              <IoAdd aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+              <RowContent>
+                <RowTitle>{m.account_new()}</RowTitle>
+              </RowContent>
+            </Row>
+          </div>
+        </CardContent>
+      </Card>
     </LayoutMenu>
   );
 }

@@ -1,15 +1,8 @@
 import { IoAdd, IoRemove } from "react-icons/io5";
 import { useState } from "react";
 
+import { CurrencyCombobox } from "#/components/currency-combobox.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "#/components/ui/combobox.tsx";
 import { Field, FieldGroup, FieldLabel } from "#/components/ui/field.tsx";
 import {
   InputGroup,
@@ -20,11 +13,9 @@ import {
 import { toast } from "#/components/ui/toast.tsx";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
-import { currencyName } from "@aqmoney/core/lib/currency-name.ts";
 import { useSaveUser } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import type { User } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
-import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
 // The main currency and the day months start on: ZenMoney's own settings, kept on the user row, so a
 // change here reaches the user's other ZenMoney apps. Each saves as soon as it is picked; every
@@ -76,41 +67,17 @@ function MainCurrencyField({
   ledger: Ledger;
   onPick: (currency: number) => void;
 }) {
-  const locale = getLocale();
-  const ids = [...ledger.instruments.values()]
-    .sort((a, b) => a.shortTitle.localeCompare(b.shortTitle))
-    .map((i) => i.id);
-  const label = (id: number) => {
-    const instrument = ledger.instruments.get(id);
-    return instrument ? `${instrument.shortTitle} · ${currencyName(instrument, locale)}` : "";
-  };
-
   return (
     <Field orientation="responsive" className="justify-between">
       <FieldLabel htmlFor="main-currency">{m.settings_main_currency()}</FieldLabel>
-      <Combobox
-        items={ids}
-        itemToStringLabel={label}
+      <CurrencyCombobox
+        id="main-currency"
+        ledger={ledger}
         value={ledger.currency}
-        onValueChange={(next: number | null) => {
-          if (next !== null && next !== ledger.currency) {
-            onPick(next);
-          }
-        }}
-      >
-        {/* the field sets its controls to auto width beside the label; a currency name needs more */}
-        <ComboboxInput id="main-currency" className="w-full sm:min-w-80" />
-        <ComboboxContent>
-          <ComboboxEmpty>{m.settings_main_currency_empty()}</ComboboxEmpty>
-          <ComboboxList>
-            {(id: number) => (
-              <ComboboxItem key={id} value={id}>
-                {label(id)}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>
+        onValueChange={onPick}
+        // the field sets its controls to auto width beside the label; a currency name needs more
+        className="w-full sm:min-w-80"
+      />
     </Field>
   );
 }

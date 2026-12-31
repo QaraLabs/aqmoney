@@ -1,6 +1,7 @@
 import { Link, useSearch } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
+  IoAdd,
   IoChevronDown,
   IoEye,
   IoEyeOff,
@@ -62,6 +63,7 @@ import type { Debt, Debts, PanelGroup } from "@aqmoney/core/accounts-panel/panel
 import { AccountLink } from "./account-link.tsx";
 import { AccountMenu } from "./account-menu.tsx";
 import { AccountEditDialog } from "./account-edit-dialog.tsx";
+import { useNewAccount } from "./account-new-dialog.tsx";
 import { AccountsReportDialog } from "./accounts-report-dialog.tsx";
 import { BalanceDialog } from "./balance-dialog.tsx";
 import { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
@@ -155,6 +157,7 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
   const main = ledger.currencyOf(ledger.currency);
 
   const [reportOpen, setReportOpen] = useState(false);
+  const newAccount = useNewAccount();
 
   const toggleGroup = (group: AccountGroup, open: boolean) =>
     collapsedGroups.set(open ? collapsed.filter((g) => g !== group) : [...collapsed, group]);
@@ -268,6 +271,16 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
             </Collapsible>
           );
         })}
+      <div className="px-3 lg:px-0">
+        <Row density="sidebar" render={<button type="button" onClick={newAccount} />}>
+          <span className="flex size-chip-sm shrink-0 items-center justify-center text-muted-foreground lg:size-6">
+            <IoAdd />
+          </span>
+          <RowContent>
+            <RowDescription>{m.account_new()}</RowDescription>
+          </RowContent>
+        </Row>
+      </div>
     </div>
   );
 }

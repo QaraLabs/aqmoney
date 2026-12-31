@@ -3,7 +3,11 @@ import { Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useEffect, useRef, useState } from "react";
 
-import { AccountsPanel, AccountsStrip } from "#/components/blocks/accounts-panel/index.ts";
+import {
+  AccountNewDialog,
+  AccountsPanel,
+  AccountsStrip,
+} from "#/components/blocks/accounts-panel/index.ts";
 import { AppRail } from "#/components/blocks/app-rail/index.ts";
 import {
   CommandPalette,
@@ -169,6 +173,7 @@ export function AppShell() {
       />
       <MenuOrderDialog />
       <NewTransactionSheet />
+      <AccountNewDialog />
     </div>
   );
 }

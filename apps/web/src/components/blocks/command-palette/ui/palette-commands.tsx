@@ -13,12 +13,14 @@ import {
   IoStorefront,
   IoSunny,
   IoSync,
+  IoWallet,
 } from "react-icons/io5";
 import type { IconType } from "react-icons";
 import { SidebarIcon } from "#/components/icons.tsx";
 import { useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 
+import { useNewAccount } from "#/components/blocks/accounts-panel/index.ts";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import {
   CommandEmpty,
@@ -74,6 +76,7 @@ export function PaletteCommands({
   const hiddenAll = useSelector(hiddenGroups.atom);
   const caps = useShortcutCaps();
   const newTransaction = useNewTransaction();
+  const newAccount = useNewAccount();
   const wrapped = wrappedLink();
 
   const groups: Array<{ heading: string; items: Array<PaletteItem> }> = [
@@ -136,6 +139,12 @@ export function PaletteCommands({
           icon: IoAdd,
           shortcut: shortcuts.newTransaction,
           onSelect: newTransaction,
+        },
+        {
+          id: "new-account",
+          label: m.account_new(),
+          icon: IoWallet,
+          onSelect: newAccount,
         },
         {
           id: "sync",
