@@ -54,14 +54,15 @@ function useArea(area: PartsArea, labels: Record<string, string>): LayoutParts {
 
 /** The sidebar's items. Overview, New transaction and Settings always stay. */
 export function useSidebarParts(showAccountsShortcut = true) {
-  const projections = useSelector(labs.atom, (on) => on.includes("projections"));
+  const on = useSelector(labs.atom);
   return useArea("sidebar", {
     ...(showAccountsShortcut && { accounts: m.accounts_title() }),
     transactions: m.nav_transactions(),
     schedule: m.nav_schedule(),
     budget: m.nav_budget(),
     networth: m.nav_networth(),
-    ...(projections && { projections: m.nav_projections() }),
+    ...(on.includes("projections") && { projections: m.nav_projections() }),
+    ...(on.includes("subscriptions") && { subscriptions: m.nav_subscriptions() }),
     analytics: m.nav_breakdown(),
     search: m.shortcut_search(),
   });

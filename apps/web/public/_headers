@@ -50,6 +50,9 @@
 /projections
   Cache-Control: no-cache
 
+/subscriptions
+  Cache-Control: no-cache
+
 /wrapped
   Cache-Control: no-cache
 

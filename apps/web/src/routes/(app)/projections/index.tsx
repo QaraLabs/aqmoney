@@ -1,7 +1,7 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
-import { labs } from "@aqmoney/core/lib/device-preferences.ts";
+import { requireLab } from "../-lib/require-lab.ts";
 import { documentTitle } from "#/lib/document-title.ts";
 import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
@@ -18,11 +18,7 @@ export const Route = createFileRoute("/(app)/projections/")({
     plan: optionalParam(z.string().check(z.minLength(1))),
   }),
   // off, an old link leads to the switch that turns it on
-  beforeLoad: () => {
-    if (!labs.atom.get().includes("projections")) {
-      redirect({ to: "/settings", search: { section: "labs" }, replace: true, throw: true });
-    }
-  },
+  beforeLoad: () => requireLab("projections"),
   head: () => ({ meta: [{ title: documentTitle(m.nav_projections()) }] }),
   component: ProjectionsPage,
 });

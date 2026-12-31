@@ -41,10 +41,13 @@ import {
   panelEverywhere,
   transactionsView,
 } from "@aqmoney/core/lib/device-preferences.ts";
+import { PAGE_BLOCKS } from "@aqmoney/core/lib/layout.ts";
 import type { BlockPage } from "@aqmoney/core/lib/layout.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { MenuOrderField } from "./menu-order-field.tsx";
+
+const hasBlocks = (screen: string): screen is BlockPage => Object.hasOwn(PAGE_BLOCKS, screen);
 
 const VIEWS = ["standard", "advanced"] as const;
 
@@ -154,7 +157,7 @@ export function LayoutSettings() {
           <FieldGroup className="gap-3">
             {screens.map(({ id, label }) =>
               // a phone has Accounts in the place of the Overview
-              id === "transactions" || id === "schedule" || (phone && id === "overview") ? null : (
+              !hasBlocks(id) || (phone && id === "overview") ? null : (
                 <PageField key={id} page={id} label={label} />
               ),
             )}

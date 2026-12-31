@@ -93,7 +93,7 @@ const REGULAR_SPREAD = 2;
 const PRICE_STEP = 0.02;
 
 /** What a payment cost where it was made: a subscription in dollars keeps its price while the rate moves. */
-const chargedFor = (t: Transaction): Money =>
+export const chargedFor = (t: Transaction): Money =>
   originalAmount(t, "expense") ?? money(t.outcome, t.outcomeInstrument);
 
 /** Everyone paid monthly up to now, the dearest first. */

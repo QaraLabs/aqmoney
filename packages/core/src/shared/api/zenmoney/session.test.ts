@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { z } from "zod/mini";
 
+import { subscriptionChoices } from "#/lib/device-preferences.ts";
 import type { BackupPreview } from "#/lib/backup-file.ts";
 
 import { ZenMoneyError } from "./client.ts";
@@ -513,6 +514,38 @@ function states(tab: ReturnType<typeof setup>) {
 }
 
 describe("session across reloads", () => {
+  it("restores private subscription choices from cache, isolates the demo and forgets them at sign-out", async () => {
+    freshChannel();
+    const saved = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+      removeItem: (key: string) => saved.delete(key),
+    });
+    try {
+      const tab = setup();
+      await tab.session.connect({ token: "good-token" });
+      subscriptionChoices.set([
+        { payee: "Music", status: "cancelled", date: "2026-10-10", known: [] },
+      ]);
+      expect(saved.has("qaramoney-subscriptions")).toBe(true);
+      await tab.session.startDemo();
+      expect(subscriptionChoices.atom.get()).toEqual([]);
+      subscriptionChoices.set([{ payee: "Demo", status: "active", date: "2026-10-10", known: [] }]);
+      await tab.session.signOut();
+      await vi.waitFor(() => expect(subscriptionChoices.atom.get()[0]?.payee).toBe("Music"));
+      const next = reload(tab);
+      await next.queryClient.fetchQuery(next.session.stateQuery);
+      await vi.waitFor(() => expect(next.collection("user")?.size).toBeGreaterThan(0));
+      expect(subscriptionChoices.atom.get()[0]?.payee).toBe("Music");
+      await next.session.signOut();
+      expect(saved.has("qaramoney-subscriptions")).toBe(false);
+      expect(subscriptionChoices.atom.get()).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("a stored token reopens after a reload, showing the cache before any network, then syncs", async () => {
     freshChannel();
     const tab = setup();
