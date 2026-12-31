@@ -27,6 +27,7 @@ export const Route = createFileRoute("/(app)/transactions/")({
   validateSearch: z.object({
     ...periodSearchSchema,
     ...transactionFiltersSchema,
+    withoutEvents: optionalParam(z.boolean()),
     q: optionalParam(z.string()),
     open: optionalParam(z.string().check(z.minLength(1))),
     copy: optionalParam(z.string().check(z.minLength(1))),

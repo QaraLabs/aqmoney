@@ -71,6 +71,7 @@ import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions
 import { useMonthStartDay } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
+import { useEventExclusion } from "../../-lib/use-event-exclusion.ts";
 import { EditorPane } from "./editor-pane.tsx";
 import { tickRows } from "../-lib/selection.ts";
 import {
@@ -192,12 +193,16 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
     }),
     [ledger],
   );
+  const excluded = useEventExclusion(ledger, search.withoutEvents);
   const shown = useMemo(
     () =>
       (all ?? []).filter(
-        (t) => matchesFilters(t, search, ledger) && matchesSearch(t, search.q ?? "", ledger),
+        (t) =>
+          !excluded?.(t) &&
+          matchesFilters(t, search, ledger) &&
+          matchesSearch(t, search.q ?? "", ledger),
       ),
-    [all, search, ledger],
+    [all, search, ledger, excluded],
   );
   // On a phone the list of one account is that account's page, and says so in place of its filter.
   const phone = usePhone();
@@ -207,7 +212,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   // debts stand on people: the account that holds them has no page of its own
   const account = sole?.type === "debt" ? undefined : sole;
   const filters = useFilters(account ? WITHIN_ACCOUNT : ALL_FILTERS);
-  const filtered = filters.count > 0;
+  const filtered = filters.count > 0 || !!excluded;
   const filterBar = useFiltersToggle(filters.count);
   const setPeriod = (next: typeof period) =>
     void navigate({
@@ -403,9 +408,21 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
           </>
         )}
       </PageHeader>
-      {filterBar.shown && (
+      {(filterBar.shown || excluded) && (
         <PageToolbar>
-          <FilterBar filters={filters} ledger={ledger} />
+          {filterBar.shown && <FilterBar filters={filters} ledger={ledger} />}
+          {excluded && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                void navigate({ search: (prev) => ({ ...prev, withoutEvents: undefined }) })
+              }
+            >
+              {m.event_show()}
+              <IoClose />
+            </Button>
+          )}
         </PageToolbar>
       )}
       {!phone && head}

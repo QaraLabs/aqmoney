@@ -4,12 +4,13 @@ import { money } from "@aqmoney/core/lib/money.ts";
 import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
 import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { eventSummary } from "../events/-lib/events.ts";
 import { subscriptions } from "../subscriptions/-lib/subscriptions.ts";
 
 const today = "2027-02-10";
 const demo = demoDiff(new Date(2027, 1, 10));
 const { KZT, USD } = demoIds.instrument;
-const { card } = demoIds.account;
+const { card, wallet } = demoIds.account;
 const ledger = {
   monthStartDay: 1,
   tagsById: new Map(demo.tag?.map((t) => [t.id, t])),
@@ -125,4 +126,38 @@ describe("subscriptions", () => {
     expect(check([...history, purchase("e", { date: today })]).items[0]?.unexpected).toBe(true);
     expect(check(history).annual).toEqual(kzt(0));
   });
+});
+
+it("nets refunds at their dated rates, without counting duplicate links, removed purchases or transfers", () => {
+  const rows = [
+    purchase("a"),
+    purchase("b", { income: 200, outcome: 0 }),
+    purchase("c", { income: 1200, incomeAccount: wallet }),
+    purchase("d", { deleted: true }),
+    purchase("e", {
+      outcome: 3,
+      outcomeInstrument: USD,
+      incomeInstrument: USD,
+      tag: [demoIds.tag.cafe],
+    }),
+  ];
+  const event = {
+    id: "event",
+    name: "Trip",
+    budget: kzt(3000),
+    participants: ["A"],
+    transactions: ["a", "b", "c", "d", "e", "e", "gone"],
+  };
+  const result = eventSummary(
+    event,
+    new Map(rows.map((t) => [t.id, t])),
+    ledger,
+    ledger.rates,
+    today,
+  );
+  expect(result.total).toEqual(kzt(2500));
+  expect(result.remaining).toEqual(kzt(500));
+  expect(result.categories.map((g) => g.value)).toEqual([kzt(1500), kzt(1000)]);
+  expect(result.rates.rateDate).toBe("2027-01-31");
+  expect(result.rows.map((t) => t.id)).toEqual(["a", "b", "e"]);
 });

@@ -19,6 +19,7 @@ your browser with no analytics — connect ZenMoney, use an AqMoney server, or t
 - **Net worth & savings** — contributions, interest, currency impact, and loans paid off.
 - **Projections** (experimental) — where your money is heading, and how long it would last.
 - **Subscriptions** (experimental) — confirm recurring payments, see price changes and watch for charges after cancellation.
+- **Events** (experimental) — group purchases and refunds by event, track a budget and exclude events from Breakdown.
 - **Breakdown** — a cash flow diagram, spending by category or payee, and what changed.
 - **Budget** — monthly or yearly category limits, and what is safe to spend.
 - **Schedule** — recurring plans, a payment calendar, and what was missed.
