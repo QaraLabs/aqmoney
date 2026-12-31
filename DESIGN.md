@@ -1595,7 +1595,7 @@ filled icons, the open one on a darker ground. A round plus of the same height s
 thumb's end and opens the form. Both are the system's glass on iOS 26 and nearly solid before it. Tapping
 the open tab again goes to the top.
 
-**Accounts** opens first. Its one header has the mark on the left, the settings gear and search on the
+**Accounts** opens first. Its one header has the mark on the left, search and the settings gear on the
 right; the search field takes their place while it is open. Under it: Balance and a row of round account
 buttons. A tap on Balance opens a sheet with every group. Then a card with what is planned next, which opens Schedule
 and says in grey how many plans were missed, what narrows the list, and every transaction, a card a day. A tap on an
@@ -1943,7 +1943,7 @@ filled icons, the open one on a darker ground. A round plus of the same height s
 thumb's end and opens the form. Both are the system's glass on iOS 26 and nearly solid before it. Tapping
 the open tab again goes to the top.
 
-**Accounts** opens first. Its one header has the mark on the left, the settings gear and search on the
+**Accounts** opens first. Its one header has the mark on the left, search and the settings gear on the
 right; the search field takes their place while it is open. Under it: Balance and a row of round account
 buttons. A tap on Balance opens a sheet with every group. Then a card with what is planned next, which opens Schedule
 and says in grey how many plans were missed, what narrows the list, and every transaction, a card a day. A tap on an

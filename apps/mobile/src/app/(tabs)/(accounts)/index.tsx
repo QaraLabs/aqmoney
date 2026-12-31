@@ -78,9 +78,8 @@ export default function AccountsScreen() {
                   }),
                 ]
               : [
-                  button(m.nav_settings(), "gearshape", () => router.push("/settings")),
-                  // at the edge, where the button that closes it will be
                   button(m.tx_search_label(), "magnifyingglass", () => setSearching(true)),
+                  button(m.nav_settings(), "gearshape", () => router.push("/settings")),
                 ],
         }}
       />
