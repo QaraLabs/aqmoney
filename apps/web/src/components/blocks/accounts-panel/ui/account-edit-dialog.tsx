@@ -1,4 +1,4 @@
-import { IoSettings, IoTrash } from "react-icons/io5";
+import { IoPencil, IoTrash } from "react-icons/io5";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useId, useState } from "react";
 
@@ -77,24 +77,31 @@ export function AccountEditDialog({
   ledger,
   size = "icon-sm",
   className,
+  trigger,
 }: {
   /** A joined account's main one. */
   account: Account;
   ledger: Ledger;
-  /** `icon-xs` in a sidebar row, `icon-header` at the head of a phone's screen. */
-  size?: "icon-xs" | "icon-sm" | "icon-header";
+  /** `icon-xs` in a sidebar row. */
+  size?: "icon-xs" | "icon-sm";
   className?: string;
+  /** What opens it in place of the pencil alone. */
+  trigger?: React.ReactElement;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={<Button variant="quiet" size={size} className={className} />}
+        render={
+          trigger ?? (
+            <Button variant="quiet" size={size} className={className}>
+              <IoPencil />
+            </Button>
+          )
+        }
         aria-label={m.account_edit_named({ account: account.title })}
         title={m.account_edit()}
-      >
-        <IoSettings />
-      </DialogTrigger>
+      />
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{m.account_edit()}</DialogTitle>

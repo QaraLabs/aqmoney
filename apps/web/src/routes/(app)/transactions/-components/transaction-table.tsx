@@ -34,12 +34,7 @@ import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
 import { shortcuts } from "#/lib/shortcuts.ts";
 import { transactionColumns } from "@aqmoney/core/lib/device-preferences.ts";
-import {
-  counterAmount,
-  movementTone,
-  originalAmount,
-  shownAmount,
-} from "@aqmoney/core/lib/ledger.ts";
+import { counterAmount, originalAmount, shownAmount } from "@aqmoney/core/lib/ledger.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
@@ -504,7 +499,7 @@ function TableRow({
             <Amount
               value={amount}
               currency={ledger.currencyOf(amount.instrument)}
-              tone={movementTone[movement]}
+              tone={movement === "income" ? "income" : "plain"}
               struck={t.deleted}
             />
           </span>

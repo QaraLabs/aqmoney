@@ -185,7 +185,7 @@ function PillMenu({
           side="bottom"
           // not the search: the keyboard would cover half of a list still unread
           initialFocus={body}
-          className="max-h-[90dvh] rounded-t-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className="max-h-[90dvh] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
           <SheetHeader className="pb-0">
             <SheetTitle>{title}</SheetTitle>

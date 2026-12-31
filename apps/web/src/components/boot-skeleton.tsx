@@ -50,18 +50,15 @@ function SidebarSkeleton() {
 function PhoneBarSkeleton() {
   return (
     <div className="order-last flex shrink-0 items-center border-t border-outline bg-surface-raised px-1 pb-[env(safe-area-inset-bottom)] sm:hidden">
-      {[0, 1, 2, 3, 4].map((item) => (
+      {[0, 1, 2].map((item) => (
         <div key={item} className="flex h-16 flex-1 flex-col items-center justify-center gap-2">
-          {item === 2 ? (
-            <Skeleton className="size-14 rounded-full" />
-          ) : (
-            <>
-              <Skeleton className="size-5" />
-              <Skeleton className="h-2.5 w-10" />
-            </>
-          )}
+          <Skeleton className="size-5" />
+          <Skeleton className="h-2.5 w-10" />
         </div>
       ))}
+      <span className="flex flex-1 justify-center">
+        <Skeleton className="size-12 rounded-full" />
+      </span>
     </div>
   );
 }
@@ -109,7 +106,7 @@ export function ShellSkeleton({ className, ...props }: React.ComponentProps<"div
     >
       <SidebarSkeleton />
       <PhoneBarSkeleton />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface-raised max-sm:pt-[env(safe-area-inset-top)] sm:py-2 sm:pr-2">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface max-sm:pt-[env(safe-area-inset-top)] sm:py-2 sm:pr-2">
         <Page>
           <PageHeader>
             <div className="flex min-h-control items-center">

@@ -17,10 +17,13 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 export function TransactionSearch({
   value,
   onChange,
+  autoFocus = false,
   className,
 }: {
   value: string;
   onChange: (query: string) => void;
+  /** Where a tap brings the field out to be typed in at once. */
+  autoFocus?: boolean;
   className?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,6 +54,7 @@ export function TransactionSearch({
         </InputGroupAddon>
         <InputGroupInput
           ref={inputRef}
+          autoFocus={autoFocus}
           type="search"
           value={text}
           onChange={(event) => change(event.target.value)}

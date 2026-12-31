@@ -174,7 +174,7 @@ A sidebar and a page share the viewport.
   Its links are the same on every page. Below 1024px an Accounts item after the first page opens the sheet.
   The menu order also sets the command menu and digit shortcuts. A phone's bar is fixed.
 - **New.** The one primary button, at the end of the header of Overview, Transactions, Net worth, Breakdown and
-  Budget (`NewTransactionButton`, `N` anywhere). The icon rail has it as a plus, a phone in the middle of its bar.
+  Budget (`NewTransactionButton`, `N` anywhere). The icon rail has it as a plus, a phone at the end of its bar.
 - **Sidebar width.** Dragging the open sidebar's right edge sets its width, 220px to 480px and at most 30% of
   the window. The edge is unmarked at rest; a 2px `faint` line shows while it is pointed at or
   dragged, `ring` on keyboard focus. Focused, the left and right arrows move it 16px; a double-click restores 272px. The width is remembered.
@@ -265,7 +265,7 @@ A sidebar and a page share the viewport.
   In the sidebar and Accounts sheet, two or more deposits at the same bank share a row in Savings.
   Its name filters by all those deposits and its total in the main currency unfolds the individual
   deposit rows. Open and archived deposits have their own groups.
-  "New account" is the last row of the panel and of a phone's list. Its dialog leads with what the
+  "New account" is the last row of the panel and of a phone's sheet of accounts. Its dialog leads with what the
   account holds, large, then asks its type, currency, bank and name, and for a deposit or a loan its
   terms; left without a name it takes its bank's.
   Another
@@ -301,41 +301,40 @@ A sidebar and a page share the viewport.
   the panel becomes a sheet; on phones the transaction editor takes the whole screen, and a
   plan's rises as a bottom sheet, at most 94% of it. On phones the transaction's account picker also opens
   from the bottom, with a scrollable list and a close button.
-- **Phones (below 640px).** The phone layout follows how ZenMoney's own apps are read: accounts first, then what
-  happened on them. The sidebar becomes a bar along the bottom of the screen, in thumb reach, of five equal
-  places: Accounts, Transactions, New transaction, Budget and Breakdown (`PhoneBar`). It is the same for
-  everyone and 64px tall. A screen is an icon over its name (`Button`, `bar`), muted, in full ink and with its icon
-  filled while it is open, with no fill behind it. New transaction is a round 56px primary button
-  (`bar-action`), so adding is one tap from anywhere; a receipt is scanned from its Payee row.
-  Accounts stays lit on an account's page and on the screens the bar does not hold.
-  The bar sits above the home indicator (`env(safe-area-inset-bottom)`, with `viewport-fit=cover`), and
-  the page clears the notch; the shell is `100dvh`, so it survives the browser's collapsing toolbar. The command menu
-  and sync stay off it: a phone has no keyboard to drive the menu, and sync is in
-  Settings. Key caps are not shown in the phone layout or on a touch-first device. The demo note is one line: "Demo
-  data" and "Leave".
-- **Accounts on a phone.** The first screen, in the Overview's place at `/overview` (`AccountsScreen`). Its header is the
-  Balance with the eye that hides it, the accounts report and Settings. Under it, what is safe to spend, opening Budget, and what was
-  missed, opening Schedule; then the everyday accounts, and Savings, Loans, Debts and Reserves as
-  groups folded to their totals, each opening in place. An account opens its page. Last are the screens the
-  bar has no room for: Schedule, Net worth, Projections when it is on, and Year Wrapped in season.
-- **An account's page.** Transactions narrowed to one account (or one joined card) opens on the account: its logo, name and
-  balance, which a press sets, and what the month brought and took. Its settings are in the header, its filters leave the account out, and debts, which stand on people, have none. The list
-  follows, as on Transactions.
-- **The phone page.** Each screen is a `Page` (`components/page.tsx`) that runs to the screen's
-  sides on `surface`. Its header is a band of `surface-raised` that stays while the page scrolls: the screen's name at 20px, the period
-  beside it in its short form ("Dec 2026"), then the filter button. A screen that is not on the bar has an arrow before its name, back
-  to where it was opened from, or to Accounts (`PageBack`). A search or a page-wide switch is a row of the same band.
+- **Phones (below 640px).** The phone layout has the iPhone app's places and the web's own look: the same three screens, what
+  each opens with and what a press does, on a flat page with a plain bar. Nothing floats, and there is no glass.
+  The sidebar becomes a bar along the bottom (`PhoneBar`): Home, Budget and Breakdown, an icon over its name each, the open
+  one in full ink with its icon filled, and at the end a round button for a new transaction (`Button`, `bar`, `bar-action`),
+  so adding is one tap from anywhere; a receipt is scanned from its Payee row. Home stays lit on an account's page, Budget on
+  Unplanned, and the screens the bar does not hold light none.
+  The bar clears the home indicator (`env(safe-area-inset-bottom)`, with `viewport-fit=cover`), and toasts stand over it. The
+  page clears the notch, and the shell is `100dvh`, so it survives the browser's collapsing toolbar. The command menu and sync
+  stay off it: a phone has no keyboard to drive the menu, and sync is in Settings. Key caps are not shown in the phone layout or
+  on a touch-first device. The demo note is one line: "Demo data" and "Leave".
+- **Home on a phone.** `/transactions` (`HomeHead` over the list), and `/overview` leads there. The Balance is the page's
+  one large figure (`type-hero`, which gets smaller for a long one); a press opens every account in a sheet from the bottom
+  (`AccountsSheet`): the everyday ones, then Savings, Loans, Debts and Reserves as groups folded to their totals, with the
+  accounts report and New account. Under the balance the everyday accounts are a row of circles with their whole amounts,
+  each narrowing the list to itself, and again to all of them. Then what is planned next, on a page of a calendar, with how
+  many were missed: the way to Schedule. The period is the first of the filter pills. All of it scrolls away with the list.
+- **An account's page.** Home narrowed to one account (or one joined card): a way back in the mark's place, the account's
+  name with a pencil, which opens its settings, and its balance, which a press sets. The other circles step back. The filters
+  leave the account out, and debts, which stand on people, have no page.
+- **The phone page.** Each screen is a `Page` (`components/page.tsx`) from side to side. Its sections stand on the page itself,
+  32px apart, their titles at 18px: no cards, as on a wide screen. The three main screens have one header: the mark, then the
+  filter button and Settings (`PhoneMark`, `SettingsLink`); the bar already names the screen, so its name is for screen readers
+  only. Breakdown has its period there too ("Dec 2026"), and Budget picks the month on the bars under its chart. Any other
+  screen has an arrow and its name, back to where it was opened
+  from, or to its parent (`PageBack`). The header stays while the page scrolls, and what goes under it fades out.
   The filter bar waits behind its button, which carries a brand dot while a filter is on and opens the
-  bar under the header (`useFiltersToggle`); a link that comes with filters shows it.
-  Sections run from side to side with an 8px band of `surface-raised` between them, their titles at 18px. All text sits on the 16px inset's
-  two edges. A row of
+  bar under the header (`useFiltersToggle`); a link that comes with filters shows it. A row of
   switches that does not fit scrolls sideways instead of wrapping (`ScrollRow`): it starts on the
-  edge, bleeds to the screen's or the card's edge so the next switch peeks in, fades over that
+  edge, bleeds to the screen's edge so the next switch peeks in, fades over that
   bleed, snaps to a switch and draws no scrollbar. Chart legends scroll the same way inside their
   card, at every width.
   Three stats on one surface sit one per line, label left and figure right; four sit two to a
-  row. Stat cards stack one per line. A screen
-  starts at its top, and comes back where it was left.
+  row. Stat cards stack one per line. A sheet from the bottom has round corners and leaves a strip of the page over it.
+  A screen starts at its top, and comes back where it was left.
 - **The phone step of the scale.** One step tighter for text, roomier for the thumb, set in tokens, not per screen: a 16px
   gutter (40px from `sm`), rows 60px and compact rows 44px (`--spacing-row`), controls 36px and
   small controls 32px with 14px labels (`--spacing-control`, `type-control`), the headline 20px,
@@ -352,8 +351,7 @@ One soft panel on a dark window, in both themes. Inside it nothing is boxed, rul
 belongs together lines up, and space does the rest.
 
 - **The panel.** A screen is a panel (`Page`) on `surface`, 12px corners, 8px from the window's edges and
-  the sidebar. A pane is a second panel 8px beside it (`Pane`). On a phone the panel is the screen,
-  and bands part its header and its sections (The phone page).
+  the sidebar. A pane is a second panel 8px beside it (`Pane`). On a phone the panel is the screen.
 - **The column.** The content is centred in its panel and 60rem wide on every screen, so nothing shifts between them. Only a table takes
   the full width: advanced Transactions and the year's budget (`width` on `Page`). The gutter is 40px, 16px on a phone.
 - **One edge.** The title, every control, every section title and every icon start on the column's left edge;
@@ -436,31 +434,33 @@ tab, a copied URL. The policy lives in one place, the history the router writes 
 
 ## Color
 
-| Token                | Role                                                  |
-| -------------------- | ----------------------------------------------------- |
-| `background`         | The window: the sidebar and the space around panels.  |
-| `surface`            | The panel a screen sits on, and a pane beside it.     |
-| `surface-raised`     | The open page in the sidebar, chips, switch tracks.   |
-| `surface-high`       | Popovers, menus, dialogs, the chosen tab.             |
-| `selected`           | The chosen row or toggle.                             |
-| `segment`            | The chosen segment, cut out of its track.             |
-| `wash`               | Hover and the highlighted menu row (translucent).     |
-| `outline`            | A chart's grid, a budget table's rows, menus.         |
-| `outline-strong`     | Field and outline-button borders: one quiet step up.  |
-| `on-surface`         | Text, expense amounts, primary buttons.               |
-| `on-surface-variant` | Secondary text and labels.                            |
-| `on-surface-faint`   | Disabled text, placeholders, chart axes.              |
-| `income`             | Income amounts and positive deltas.                   |
-| `negative`           | Negative balances, overspend, destructive actions.    |
-| `caution`            | The middle of a scale, between income and negative.   |
-| `savings`            | Money taken out of savings; a savings account's line. |
-| `transfer`           | Moves between own accounts, into savings too.         |
-| `brand`              | Logo gold: focus ring, text selection, checked.       |
+| Token                | Role                                                 |
+| -------------------- | ---------------------------------------------------- |
+| `background`         | The window: the sidebar and the space around panels. |
+| `surface`            | The panel a screen sits on, and a pane beside it.    |
+| `surface-raised`     | The open page in the sidebar, chips, switch tracks.  |
+| `surface-high`       | Popovers, menus, dialogs, the chosen tab.            |
+| `selected`           | The chosen row or toggle.                            |
+| `segment`            | The chosen segment, cut out of its track.            |
+| `wash`               | Hover and the highlighted menu row (translucent).    |
+| `outline`            | A chart's grid, a budget table's rows, menus.        |
+| `outline-strong`     | Field and outline-button borders: one quiet step up. |
+| `on-surface`         | Text, expense amounts, primary buttons.              |
+| `on-surface-variant` | Secondary text and labels.                           |
+| `on-surface-faint`   | Disabled text, placeholders, chart axes.             |
+| `income`             | Income amounts and positive deltas.                  |
+| `negative`           | Negative balances, overspend, destructive actions.   |
+| `caution`            | The middle of a scale, between income and negative.  |
+| `savings`            | A savings account's line; its icon in a list.        |
+| `transfer`           | A move between own accounts: its icon and its line.  |
+| `brand`              | Logo gold: focus ring, text selection, checked.      |
 
 Rules:
 
 - The primary button is ink on black: `primary` fill, `on-primary` text. The logo gold is the one
   accent and never fills a button: it marks focus, text selection and a checked switch or box.
+- In a list of transactions only income has a colour, with its plus. A transfer's amount is plain ink, as an expense's is:
+  its blue disc says what it is.
 - A money color is used for text, a 2px line, an icon's disc, or a fill at 12 to 16% opacity. Never as a solid
   panel background.
 - Category colors come from the user's ZenMoney categories. Show them as a solid disc with a filled
@@ -807,10 +807,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   accounts panel's Owe me and I owe; they are offered only when there is a debt account, and the
   person is required.
   - Expense, income and debts lead with the amount: large, centred, in plain ink with no sign,
-    since the kind over it says which way the money goes, with the currency's code beside it. It accepts math (`1200+350*2`) and shows `= 1 900 ₸` under it while
-    the text is a sum. The code is the account's currency. The account is the first
+    since the kind over it says which way the money goes. It accepts math (`1200+350*2`) and shows `= 1 900 ₸` under it while
+    the text is a sum. Its currency is the account's, and the code stands beside it only when that is not the main one. The account is the first
     row under the amount, since it decides that. Changing it to an account in another currency keeps
-    the number as typed and changes the code beside it; nothing is asked.
+    the number as typed; nothing is asked.
   - An account in several currencies is one entry in the list and starts in its main one. Pills
     under it (the `chip` toggle, `xs`) pick another. Both sides of a transfer can be the same
     account in two currencies: the one the other side is on is off, and the row reads "Currency
@@ -823,15 +823,14 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     on any other control; typing in a text field, or opening All, gives its room to the rows. The
     focus is the caret alone there, with no ring round the large amount, and the line the result
     stands on is kept, so nothing below moves, with as much room over the amount.
-  - A purchase in another currency is said where its amount is: on an expense or income the code is
-    a button with a small caret that opens the list of currencies, the account's first. The amount
-    is then in the one picked, the focus returns to it, and a "Charged" row under the account
-    (suggested from the rate) takes what the account paid. A debt's and a transfer's code is plain
-    text. There is no Details or other fold: what is rare is small, or last.
+  - There is no currency to choose on an account that holds one. A purchase recorded in a currency of its own, as by a
+    bank or another of ZenMoney's apps, keeps it: its code beside the amount opens the list of currencies, the account's
+    first, and a "Charged" row under the account (suggested from the rate) has what the account paid. There is no Details
+    or other fold: what is rare is small, or last.
   - A new transaction or plan starts on the account the screen is filtered to, else on the default
     account set in Settings or on the account itself, else (Auto) on the one most expenses of
     the last two months were paid from.
-  - Then "Category" heads up to three pills (the `chip` toggle, fully round), each a category's icon and its name, and All.
+  - Then "Category" heads up to three pills (the `chip` toggle, fully round), each a category's icon and its name, and All. An icon is grey until its category is chosen, then in its colour.
     Split is at the heading's end and nowhere else, off until there is an amount to share out.
     The pills are the likeliest for this entry, and the chosen ones are always among them
     (ZenMoney keeps several; the first is the category). Every
@@ -1053,7 +1052,7 @@ TanStack Charts. Load its Intent skills before building one.
 
 ### Overview
 
-This is the screen from 640px up. A phone has Accounts in its place (Layout).
+This is the screen from 640px up. A phone has Home in its place (Layout).
 
 One figure per question, then the line that led there. Top to bottom: what came in, what went out
 and where that leaves the money; the month's spending; how it built up by day; its transactions; what is planned
@@ -1146,12 +1145,13 @@ transactions. Its URL is `/analytics`, so old links keep working.
 
 The title is the period itself, as on Overview. Under it the filter row starts with a pill that says Expenses or
 Income and opens a menu of the two (`T` flips it). It always has a value, so it has no ×. For expenses, the filter bar includes "Optional only", a pill of its own. It narrows the whole
-page to optional categories (`optional` in the URL). On a phone the side is two segments across the header's band.
+page to optional categories (`optional` in the URL). On a phone the side is two segments over the page.
 
 On a phone the page opens with Income − expenses: the period's result over two bars of one scale, left out while a filter
 shows only a part. Each line of the list has a bar under it, its length read against the longest.
 A category that opens nothing leads to its transactions in the period, and an opened one ends with a link to all of its own. Last is Net worth over
-twelve months, which opens its page.
+twelve months, which opens its page, and the screens the bar has no room for: Schedule, Projections when it is on, and
+Year Wrapped in season (`MoreScreens`).
 
 The chart's section has no title: its head is two segmented controls, the chart (Donut, By month,
 Tiles, Bubbles, Cash flow) at the start and the grouping (Categories, Payees) at the end, one
@@ -1201,7 +1201,7 @@ transaction are not zeros: the trend's average and What changed's shapes leave t
 
 The year as a short run of full-screen cards, one finding each, over the app (`/wrapped`, `year` in
 the URL, this year without it). It is for the pleasure of looking back; the exact reports are
-Breakdown's and Net worth's. "2026 Wrapped" is in the command menu, and at the end of Accounts on a phone, not in the sidebar,
+Breakdown's and Net worth's. "2026 Wrapped" is in the command menu, and at the end of Breakdown on a phone, not in the sidebar,
 from 21 December through 14 January in the reader's local calendar. It opens the year that just
 ended in January. The address works year-round.
 
@@ -1371,7 +1371,7 @@ Events sync with the settings (the Labs group). The demo keeps them in memory.
 ### Schedule
 
 `/schedule` is every planned operation in one agenda. They are ZenMoney's own, so its apps show the
-same. The header has New plan, and the filter bar is under it; on a phone the page is reached from Accounts and from the Missed and Coming up buttons over Transactions. The missed ones, whose day
+same. The header has New plan, and the filter bar is under it; on a phone the page is reached from what is planned next on Home, and from Breakdown. The missed ones, whose day
 went by with nothing recorded or skipped, stand together on top, latest first, five of them until
 Show all; then the days to come, soonest first, each heading with how far off it is (for two weeks)
 and what it plans to spend and earn. A row is a transaction row drawn as planned: the category's
@@ -1425,8 +1425,12 @@ folded.
   plans and limits still hold, until the month's last day, and that over the days left; then what it is made
   of, and the projected balance. When nothing is left it reads Short, in the negative colour, with no daily
   figure. A month ahead reads the same way, all of it planned. A past month leads with what was kept. A filter hides the section.
-  On a phone Spent and Still in plans stand over the chart, Safe to spend is framed under it with its sum a day, and income
-  and the projected balance follow.
+  Spending is filled under its line and what is planned is dotted in the line's own colour.
+  On a phone the page goes as the iPhone app's does (`PhoneMonth`): the chart with twelve months as bars under it, each a way to
+  its month, in place of a period in the header; Income and Expenses against the month before (`FigureTabs`), which are also the switch (`kind`): the one that is on
+  stands on a fill, the chart brings it forward and the list under it is that side's; a quiet line with what is safe to
+  spend, in the month that is running only; and Kept, with its share of the income, first in the list in the style of its
+  categories.
 - **Expenses and Income.** A table each, both in view, with what is left of all the limits at the end
   of the title's row. A category is one 44px line: chip and name, bar, Spent, Left, Limit (Received, To
   go, Planned in income), the figures lined up whatever a row is indented by. Its name opens the
@@ -1439,7 +1443,8 @@ folded.
   - Subcategories fold into their category, which opens by itself only when folding would hide a limit
     or something overspent. What was recorded on the category itself is a line of its own among them. A
     category with limits on only some of its subcategories shows its sum, with no limit and no bar.
-  - Categories without a limit, and what has no category, fold into one row, No limit, with their sum.
+  - Categories without a limit, and what has no category, are one row at the end in the style of a category, Unplanned, with their sum. It
+    unfolds in place; on a phone it opens a screen of its own (`/budget/unplanned`).
   - The limit is a field and looks like one, filled and as wide as its column (`Input` `figure`), as a
     plan is in the year's table; a sum beside them that cannot be typed has no fill. It is saved on Enter or on leaving it. An empty field means ZenMoney's unlocked plan, the month's planned
     operations in that category, shown as the placeholder; with none, it says Set limit.
@@ -1471,14 +1476,14 @@ folded.
 One screen: the list of sections stays on the left and the open one is on the right, under its name in
 `headline`. Categories, Payees and Banks are sections like the rest, each at its own route. On a phone
 the list is the page and a section opens over it, its name as the title after a way back. Item labels are
-regular weight, so none reads as the section's name. Keyboard is left out in the phone layout and on a
+regular weight, so none reads as the section's name. About, last, has the version and the source. Keyboard is left out in the phone layout and on a
 touch-first device. Labs lists experimental screens (`LABS` in `lib/layout.ts`), each a switch with one
 line on what it shows, off at first; a link to one that is off opens Labs.
 
 ### Currency and month
 
 ZenMoney's main currency and the day months start on are settings of the ZenMoney user, so its apps see a
-change made here. They are first in Settings' "Currency and month" section. Main currency is a combobox over
+change made here. They are first in Settings' "Currency and month" section, with how amounts are written (Currency format, kept on the device) between them. Main currency is a combobox over
 ZenMoney's currencies, each "KZT · Kazakhstani Tenge", typed to filter. Month starts on day is a stepper, −
 and + around the day (1–31), which can also be typed. Each saves when picked, with no Save button; every
 total, period and month on every screen follows at once, and a change ZenMoney refuses is undone with a toast.
@@ -1731,7 +1736,7 @@ months of transactions, it says so and draws nothing.
 ### Schedule
 
 `/schedule` is every planned operation in one agenda. They are ZenMoney's own, so its apps show the
-same. The header has New plan, and the filter bar is under it; on a phone the page is reached from Accounts and from the Missed and Coming up buttons over Transactions. The missed ones, whose day
+same. The header has New plan, and the filter bar is under it; on a phone the page is reached from what is planned next on Home, and from Breakdown. The missed ones, whose day
 went by with nothing recorded or skipped, stand together on top, latest first, five of them until
 Show all; then the days to come, soonest first, each heading with how far off it is (for two weeks)
 and what it plans to spend and earn. A row is a transaction row drawn as planned: the category's
@@ -1785,8 +1790,12 @@ folded.
   plans and limits still hold, until the month's last day, and that over the days left; then what it is made
   of, and the projected balance. When nothing is left it reads Short, in the negative colour, with no daily
   figure. A month ahead reads the same way, all of it planned. A past month leads with what was kept. A filter hides the section.
-  On a phone Spent and Still in plans stand over the chart, Safe to spend is framed under it with its sum a day, and income
-  and the projected balance follow.
+  Spending is filled under its line and what is planned is dotted in the line's own colour.
+  On a phone the page goes as the iPhone app's does (`PhoneMonth`): the chart with twelve months as bars under it, each a way to
+  its month, in place of a period in the header; Income and Expenses against the month before (`FigureTabs`), which are also the switch (`kind`): the one that is on
+  stands on a fill, the chart brings it forward and the list under it is that side's; a quiet line with what is safe to
+  spend, in the month that is running only; and Kept, with its share of the income, first in the list in the style of its
+  categories.
 - **Expenses and Income.** A table each, both in view, with what is left of all the limits at the end
   of the title's row. A category is one 44px line: chip and name, bar, Spent, Left, Limit (Received, To
   go, Planned in income), the figures lined up whatever a row is indented by. Its name opens the
@@ -1799,7 +1808,8 @@ folded.
   - Subcategories fold into their category, which opens by itself only when folding would hide a limit
     or something overspent. What was recorded on the category itself is a line of its own among them. A
     category with limits on only some of its subcategories shows its sum, with no limit and no bar.
-  - Categories without a limit, and what has no category, fold into one row, No limit, with their sum.
+  - Categories without a limit, and what has no category, are one row at the end in the style of a category, Unplanned, with their sum. It
+    unfolds in place; on a phone it opens a screen of its own (`/budget/unplanned`).
   - The limit is a field and looks like one, filled and as wide as its column (`Input` `figure`), as a
     plan is in the year's table; a sum beside them that cannot be typed has no fill. It is saved on Enter or on leaving it. An empty field means ZenMoney's unlocked plan, the month's planned
     operations in that category, shown as the placeholder; with none, it says Set limit.
@@ -1831,14 +1841,14 @@ folded.
 One screen: the list of sections stays on the left and the open one is on the right, under its name in
 `headline`. Categories, Payees and Banks are sections like the rest, each at its own route. On a phone
 the list is the page and a section opens over it, its name as the title after a way back. Item labels are
-regular weight, so none reads as the section's name. Keyboard is left out in the phone layout and on a
+regular weight, so none reads as the section's name. About, last, has the version and the source. Keyboard is left out in the phone layout and on a
 touch-first device. Labs lists experimental screens (`LABS` in `lib/layout.ts`), each a switch with one
 line on what it shows, off at first; a link to one that is off opens Labs.
 
 ### Currency and month
 
 ZenMoney's main currency and the day months start on are settings of the ZenMoney user, so its apps see a
-change made here. They are first in Settings' "Currency and month" section. Main currency is a combobox over
+change made here. They are first in Settings' "Currency and month" section, with how amounts are written (Currency format, kept on the device) between them. Main currency is a combobox over
 ZenMoney's currencies, each "KZT · Kazakhstani Tenge", typed to filter. Month starts on day is a stepper, −
 and + around the day (1–31), which can also be typed. Each saves when picked, with no Save button; every
 total, period and month on every screen follows at once, and a change ZenMoney refuses is undone with a toast.

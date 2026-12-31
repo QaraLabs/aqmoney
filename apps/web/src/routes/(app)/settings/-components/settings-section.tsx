@@ -1,8 +1,10 @@
 import { IoChevronBack } from "react-icons/io5";
 import { Link, useSearch } from "@tanstack/react-router";
+import { cn } from "cn";
 import { useId } from "react";
 
 import { PageBack } from "#/components/page-back.tsx";
+import { phoneHeader } from "#/components/page.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
@@ -27,9 +29,14 @@ export function SettingsSection({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex w-full max-w-2xl min-w-0 flex-col gap-10 max-sm:gap-0"
+      className="flex w-full max-w-2xl min-w-0 flex-col gap-10 max-sm:gap-8"
     >
-      <header className="-mb-4 flex min-h-control flex-wrap items-center gap-x-4 gap-y-2 sm:@max-2xl:pt-10 max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:-mx-(--page-gutter) max-sm:mb-0 max-sm:min-h-14 max-sm:bg-surface-raised max-sm:px-(--page-gutter) max-sm:py-1.5">
+      <header
+        className={cn(
+          "-mb-4 flex min-h-control flex-wrap items-center gap-x-4 gap-y-2 sm:@max-2xl:pt-10",
+          phoneHeader,
+        )}
+      >
         <div className="mr-auto flex min-w-0 items-center gap-1">
           <PageBack render={<Link to="/settings" search={{ accounts }} />} />
           <Tooltip>

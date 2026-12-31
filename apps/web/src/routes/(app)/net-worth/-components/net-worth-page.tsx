@@ -86,7 +86,7 @@ export function NetWorthPage() {
   return (
     <Page>
       <PageHeader>
-        <PageBack render={<Link to="/overview" />} />
+        <PageBack render={<Link to="/analytics" />} />
         <PageHeaderTitle>{m.nav_networth()}</PageHeaderTitle>
         <PageHeaderActions>
           <NewTransactionButton />
@@ -167,7 +167,7 @@ function NetWorth({ ledger }: { ledger: Ledger }) {
   return (
     <Page>
       <PageHeader>
-        <PageBack render={<Link to="/overview" />} />
+        <PageBack render={<Link to="/analytics" />} />
         <PageHeaderTitle>
           <span className="truncate sm:sr-only">{m.nav_networth()}</span>
           <PeriodPicker
@@ -421,7 +421,7 @@ function NoSavings({ onChoose }: { onChoose: () => void }) {
 
 function NetWorthSkeleton() {
   return (
-    <div className="flex flex-col gap-10 max-sm:gap-0" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10 max-sm:gap-8" aria-busy aria-label={m.status_loading()}>
       <Card>
         <CardContent className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">

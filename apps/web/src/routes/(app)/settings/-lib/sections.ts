@@ -8,6 +8,7 @@ export const SETTINGS_SECTIONS = [
   "files",
   "account",
   "labs",
+  "about",
 ] as const;
 
 /** Sections with a route of their own, which keeps what is open or searched in them. */

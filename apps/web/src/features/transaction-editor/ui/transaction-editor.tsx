@@ -675,9 +675,12 @@ function EditorForm({
   // a row of the form: filled, in a stack; on a phone full width, with a line between
   const row = phone ? "row" : "filled";
 
-  /** The amount's currency: on an expense or income a button, for a purchase in another one. */
+  /**
+   * The amount's currency, where it is not the main one: it comes from the account, which is where another of its
+   * currencies is chosen. A purchase recorded in a currency of its own keeps it, and can change it.
+   */
   const currencyOfAmount =
-    kind === "expense" || kind === "income" ? (
+    opCurrency !== null ? (
       <form.Field name="currency">
         {(field) => (
           <CurrencyPicker
@@ -693,7 +696,7 @@ function EditorForm({
         )}
       </form.Field>
     ) : (
-      codeOf(spentIn)
+      spentIn !== ledger.currency && codeOf(spentIn)
     );
 
   const kindField = (
@@ -1625,8 +1628,8 @@ function EditorForm({
 }
 
 /**
- * The amount's currency as a button beside it, to say a purchase was in another than the account's,
- * such as $100 on a tenge card. Searchable, since ZenMoney knows every currency; the account's
+ * The currency of a purchase recorded in another than the account's, such as $100 on a tenge card, as a button beside
+ * the amount. Searchable, since ZenMoney knows every currency; the account's
  * comes first and is the way back, then those of the reader's accounts.
  */
 function CurrencyPicker({

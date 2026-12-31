@@ -665,7 +665,7 @@
   "editor_payee_new": "Add “{name}”",
   "settings_currency_format": "Currency format",
   "settings_home_page": "Home page",
-  "settings_currency_format_auto": "Automatic, by language",
+  "settings_currency_format_auto": "Auto",
   "settings_zenmoney": "Currency and month",
   "settings_main_currency": "Main currency",
   "settings_main_currency_empty": "No such currency",

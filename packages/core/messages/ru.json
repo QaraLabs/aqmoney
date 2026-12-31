@@ -667,7 +667,7 @@
   "editor_payee_new": "Добавить «{name}»",
   "settings_currency_format": "Формат валюты",
   "settings_home_page": "Главная страница",
-  "settings_currency_format_auto": "Автоматически, по языку",
+  "settings_currency_format_auto": "Авто",
   "settings_zenmoney": "Валюта и месяц",
   "settings_main_currency": "Основная валюта",
   "settings_main_currency_empty": "Такой валюты нет",

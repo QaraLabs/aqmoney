@@ -87,7 +87,7 @@ export function ProjectionsPage() {
   return (
     <Page>
       <PageHeader>
-        <PageBack render={<Link to="/overview" />} />
+        <PageBack render={<Link to="/analytics" />} />
         <PageHeaderTitle>{m.nav_projections()}</PageHeaderTitle>
         <PageHeaderControls>
           <Badge variant="secondary">{m.projection_experimental()}</Badge>
@@ -478,7 +478,7 @@ function ShortHistory() {
 
 function ProjectionsSkeleton() {
   return (
-    <div className="flex flex-col gap-10 max-sm:gap-0" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10 max-sm:gap-8" aria-busy aria-label={m.status_loading()}>
       <Card>
         <CardContent className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">

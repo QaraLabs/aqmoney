@@ -29,7 +29,6 @@ import { HomePageField } from "./home-page-field.tsx";
 import { SettingsSection } from "./settings-section.tsx";
 import { TokenField } from "./token-field.tsx";
 import { TransactionAccountField } from "./transaction-account-field.tsx";
-import { CurrencyFormatField } from "./currency-format-field.tsx";
 import { ExchangeRates } from "./exchange-rates.tsx";
 import { ExportData } from "./export-data.tsx";
 import { ShortcutSettings } from "./shortcut-settings.tsx";
@@ -58,7 +57,6 @@ export function SettingsPage() {
             <FieldGroup className="gap-5">
               <ThemeSwitcher className="flex-wrap justify-between" />
               <LanguageSwitcher className="flex-wrap justify-between" />
-              <CurrencyFormatField />
               <HomePageField />
             </FieldGroup>
           </CardContent>
@@ -147,25 +145,24 @@ export function SettingsPage() {
               </CardHeader>
             </Card>
           )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>{m.settings_about()}</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap items-center gap-2">
-              <AppVersion />
-              <Button
-                variant="ghost"
-                className="-mx-3.5"
-                render={<a href={REPOSITORY} target="_blank" rel="noreferrer" />}
-                nativeButton={false}
-              >
-                {m.settings_source()}
-                <IoOpen data-icon="inline-end" />
-              </Button>
-            </CardContent>
-          </Card>
         </>
+      )}
+
+      {section === "about" && (
+        <Card>
+          <CardContent className="flex flex-wrap items-center gap-2">
+            <AppVersion />
+            <Button
+              variant="ghost"
+              className="-mx-3.5"
+              render={<a href={REPOSITORY} target="_blank" rel="noreferrer" />}
+              nativeButton={false}
+            >
+              {m.settings_source()}
+              <IoOpen data-icon="inline-end" />
+            </Button>
+          </CardContent>
+        </Card>
       )}
     </SettingsSection>
   );

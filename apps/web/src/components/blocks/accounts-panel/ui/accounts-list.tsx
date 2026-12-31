@@ -8,7 +8,7 @@ import { LayoutMenu } from "#/components/layout-menu.tsx";
 import { usePanelParts, useShown } from "#/components/layout-parts.ts";
 import { Amount } from "#/components/money/amount.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
-import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import { Card, CardContent } from "#/components/ui/card.tsx";
 import {
   Collapsible,
   CollapsibleContent,
@@ -35,10 +35,10 @@ import {
 import type { Debts, PanelGroup } from "@aqmoney/core/accounts-panel/panel.ts";
 import { AccountMenu } from "./account-menu.tsx";
 import { useNewAccount } from "./account-new-dialog.tsx";
-import { DebtAmount, GroupEye, groupTitle } from "./accounts-panel.tsx";
+import { DebtAmount, GroupEye, groupTitle, NotInBalanceMark } from "./accounts-panel.tsx";
 import type { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 
-// The accounts as a phone's first screen has them (DESIGN.md, Phones): the everyday ones listed, the
+// The accounts as a phone's sheet of them has them (DESIGN.md, Phones): the everyday ones listed, the
 // other groups folded to a name and a total. A row opens the account's page, where its balance and
 // its settings are changed, so nothing on the list itself is a small target.
 
@@ -59,16 +59,10 @@ export function AccountsList({
   const everyday = shown.find(({ group }) => group === "accounts");
   const rest = shown.filter((group) => group !== everyday);
   return (
-    <LayoutMenu title={m.layout_panel()} layout={layout} className="flex flex-col">
+    <LayoutMenu title={m.layout_panel()} layout={layout} className="flex flex-col gap-6">
       {everyday && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{groupTitle.accounts()}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Accounts group={everyday} ledger={ledger} />
-          </CardContent>
-        </Card>
+        // the sheet's own title names them
+        <Accounts group={everyday} ledger={ledger} />
       )}
       <Card>
         <CardContent className="-my-3 flex flex-col divide-y divide-outline">
@@ -204,7 +198,6 @@ function AccountLink({
   const holderName = ledger.users.find((user) => user.id === holder);
   const note = [
     account.archive && m.accounts_archived(),
-    outOfBalance(account) && m.accounts_not_in_balance(),
     holderName && m.account_personal_mark({ name: userName(holderName) }),
   ].filter(Boolean);
   return (
@@ -220,7 +213,10 @@ function AccountLink({
       >
         <AccountGlyph account={account} savings={savings} />
         <RowContent>
-          <RowTitle>{account.title}</RowTitle>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <RowTitle>{account.title}</RowTitle>
+            {outOfBalance(account) && <NotInBalanceMark />}
+          </div>
           {note.length > 0 && (
             <RowDescription className="whitespace-normal">{note.join(" · ")}</RowDescription>
           )}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IoFilter } from "react-icons/io5";
+import { IoOptionsOutline } from "react-icons/io5";
 
 import { Button } from "#/components/ui/button.tsx";
 import { usePhone } from "#/hooks/use-phone.ts";
@@ -18,14 +18,14 @@ export function useFiltersToggle(on: number) {
     shown: !phone || open,
     toggle: phone && (
       <Button
-        variant="quiet"
+        variant="ghost"
         size="icon-header"
-        className="relative -mr-2.5"
+        className="relative"
         aria-label={m.filter_bar()}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <IoFilter />
+        <IoOptionsOutline />
         {on > 0 && (
           <span aria-hidden className="absolute top-2 right-2 size-2.5 rounded-full bg-brand" />
         )}

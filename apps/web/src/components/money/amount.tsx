@@ -5,7 +5,7 @@ import { cn } from "cn";
 
 import { currencyFormat } from "@aqmoney/core/lib/device-preferences.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
-import { formatMoneyParts } from "@aqmoney/core/lib/money.ts";
+import { formatMoneyParts, roundUnits } from "@aqmoney/core/lib/money.ts";
 import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
@@ -27,11 +27,15 @@ const amountVariants = cva("inline-block whitespace-nowrap tabular-nums", {
       muted: "text-muted-foreground",
     },
     size: {
+      // the size of the text it stands in
+      inherit: "",
       label: "type-label",
       body: "type-body",
       title: "type-title",
       headline: "type-headline",
       display: "type-display",
+      // the one figure a phone's screen opens with
+      hero: "type-hero",
       // Year Wrapped's one figure to a card
       poster: "type-poster",
     },
@@ -52,6 +56,8 @@ interface AmountProps
    * or a delta. Income always has it.
    */
   signed?: boolean;
+  /** Without minor units, where a small or large figure has no room for them. */
+  whole?: boolean;
   /**
    * Leaves the currency out, where a dense grid states it once for every figure (the year's
    * budget table). The amount still is one currency's.
@@ -67,6 +73,7 @@ function Amount({
   struck,
   hidden = false,
   signed = false,
+  whole = false,
   bare = false,
   className,
   ...props
@@ -74,7 +81,8 @@ function Amount({
   // Subscribed, so a language or format switch re-renders the amount in place.
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
-  const parts = formatMoneyParts(value, currency, locale, {
+  const shown = whole ? { ...value, units: roundUnits(value.units, 0) } : value;
+  const parts = formatMoneyParts(shown, currency, locale, {
     sign: tone === "income" || signed ? "always" : "negative",
     format,
   });

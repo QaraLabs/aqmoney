@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { BreakdownBlock } from "#/components/breakdown/breakdown-block.tsx";
 import { BREAKDOWN_HEIGHT } from "@aqmoney/core/lib/breakdown-items.ts";
 import { comparedName, comparedPhrase } from "#/components/compare-picker.tsx";
+import { MonthStrip } from "#/components/charts/month-strip.tsx";
 import { PageBlocks } from "#/components/page-blocks.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
@@ -42,7 +43,7 @@ import { CashFlow } from "./cash-flow.tsx";
 import { CategoryTrend } from "./category-trend.tsx";
 import { Largest } from "./largest.tsx";
 import { MonthChanges } from "./month-changes.tsx";
-import { MonthStrip } from "./month-strip.tsx";
+import { MoreScreens } from "./more-screens.tsx";
 import { NetCard } from "./net-card.tsx";
 import { ChartTabs, GroupingTabs } from "./view-tabs.tsx";
 import { WorthCard } from "./worth-card.tsx";
@@ -348,6 +349,7 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
       {net && <NetCard {...net} ledger={ledger} />}
       <PageBlocks page="analytics" blocks={blocks} />
       {phone && <WorthCard ledger={ledger} base={base} />}
+      {phone && <MoreScreens />}
     </>
   );
 }

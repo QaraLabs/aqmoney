@@ -1,8 +1,10 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
 
 import { LedgerError } from "#/components/ledger-error.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
+import { useBlocks } from "#/components/layout-parts.ts";
 import { BlocksMenu, PageBlocks } from "#/components/page-blocks.tsx";
 import {
   Page,
@@ -11,6 +13,7 @@ import {
   PageHeaderTitle,
   PageToolbar,
 } from "#/components/page.tsx";
+import { PhoneMark, SettingsLink } from "#/components/phone-header.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { BarsSkeleton, RowsSkeleton } from "#/components/skeletons.tsx";
 import { Card, CardContent, CardHeader } from "#/components/ui/card.tsx";
@@ -25,9 +28,12 @@ import {
 } from "#/features/filters/index.ts";
 import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useCurrentMonth } from "@aqmoney/core/hooks/use-today.ts";
+import { formatMonth } from "@aqmoney/core/lib/format-date.ts";
+import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { currentYear, shiftMonth } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
 import { monthStepOptions, shortcuts } from "#/lib/shortcuts.ts";
@@ -36,7 +42,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { BudgetCard } from "./budget-card.tsx";
 import { BudgetTable } from "./budget-table.tsx";
-import { MonthSummary } from "./month-summary.tsx";
+import { KeptRow, MonthSummary } from "./month-summary.tsx";
 
 // Budget (DESIGN.md, Budget): what can still be spent, then a limit per category against what it
 // took, a month at a time; or the whole year as a table. It is ZenMoney's own, so its apps show the
@@ -52,7 +58,9 @@ export function BudgetPage() {
   return (
     <Page>
       <PageHeader>
-        <PageHeaderTitle>{m.nav_budget()}</PageHeaderTitle>
+        <PhoneMark />
+        <PageHeaderTitle className="max-sm:sr-only">{m.nav_budget()}</PageHeaderTitle>
+        <SettingsLink />
       </PageHeader>
       {state.status === "error" ? (
         <LedgerError code={state.error.code} />
@@ -70,6 +78,7 @@ export function BudgetPage() {
 
 function Budget({ ledger }: { ledger: Ledger }) {
   const search = route.useSearch();
+  const navigate = route.useNavigate();
   const yearly = search.view === "year";
   const filters = useFilters(REPORT_FILTERS);
   const filterBar = useFiltersToggle(filters.count);
@@ -80,17 +89,35 @@ function Budget({ ledger }: { ledger: Ledger }) {
   const narrowed = filters.count > 0 ? filters.values : undefined;
   const side = base && { ledger, base, month, filters: narrowed };
 
+  // On a phone the figures over the categories open one side at a time, while there are figures and both sides.
+  const phone = usePhone();
+  const { visible } = useBlocks("budget");
+  const switchable =
+    phone &&
+    !narrowed &&
+    (["safe", "expenses", "income"] as const).every((id) => visible.includes(id));
+  const kind = search.kind ?? "expense";
+  const locale = useSelector(localeAtom);
+  const set = (patch: Partial<typeof search>) =>
+    void navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true });
+
   return (
     <Page width={yearly ? "full" : "default"}>
       <PageHeader>
+        <PhoneMark />
         <PageHeaderTitle>
-          <span className="truncate sm:sr-only">{m.nav_budget()}</span>
-          {yearly ? <BudgetYear /> : <BudgetMonth />}
+          <span className="sr-only">
+            {m.nav_budget()}
+            {phone && !yearly && ` · ${formatMonth(month, locale)}`}
+          </span>
+          {/* a phone picks the month on the bars under the chart (`MonthSummary`) */}
+          {yearly ? <BudgetYear /> : !phone && <BudgetMonth />}
         </PageHeaderTitle>
         <PageHeaderActions>
           <NewTransactionButton />
         </PageHeaderActions>
         {filterBar.toggle}
+        <SettingsLink />
       </PageHeader>
       {filterBar.shown && (
         <PageToolbar>
@@ -116,9 +143,31 @@ function Budget({ ledger }: { ledger: Ledger }) {
           <PageBlocks
             page="budget"
             blocks={{
-              safe: !narrowed && <MonthSummary {...side} />,
-              expenses: <BudgetCard key="expense" kind="expense" {...side} />,
-              income: <BudgetCard key="income" kind="income" {...side} />,
+              safe: !narrowed && (
+                <MonthSummary
+                  {...side}
+                  kind={kind}
+                  onKindChange={(next) => set({ kind: next === "income" ? next : undefined })}
+                  onMonthChange={(next) => set({ month: next === now ? undefined : next })}
+                  switchable={switchable}
+                />
+              ),
+              expenses: !(switchable && kind === "income") && (
+                <BudgetCard
+                  key="expense"
+                  kind="expense"
+                  {...side}
+                  lead={switchable && <KeptRow {...side} />}
+                />
+              ),
+              income: !(switchable && kind === "expense") && (
+                <BudgetCard
+                  key="income"
+                  kind="income"
+                  {...side}
+                  lead={switchable && <KeptRow {...side} />}
+                />
+              ),
             }}
           />
         </BlocksMenu>
@@ -129,7 +178,7 @@ function Budget({ ledger }: { ledger: Ledger }) {
 
 function Loading() {
   return (
-    <div className="flex flex-col gap-10 max-sm:gap-0" aria-busy aria-label={m.status_loading()}>
+    <div className="flex flex-col gap-10 max-sm:gap-8" aria-busy aria-label={m.status_loading()}>
       <Card>
         <CardContent className="grid gap-x-12 gap-y-6 @2xl/page:grid-cols-[minmax(0,1fr)_20rem]">
           <BarsSkeleton className="h-52" />

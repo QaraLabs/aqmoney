@@ -17,6 +17,8 @@ export const Route = createFileRoute("/(app)/budget/")({
   validateSearch: z.object({
     ...transactionFiltersSchema,
     view: optionalParam(z.enum(["year"])),
+    // the side a phone shows, expenses without it; there is room for both elsewhere
+    kind: optionalParam(z.enum(["income"])),
     month: optionalParam(monthSchema),
     year: optionalParam(z.int().check(z.minimum(1970), z.maximum(2100))),
   }),

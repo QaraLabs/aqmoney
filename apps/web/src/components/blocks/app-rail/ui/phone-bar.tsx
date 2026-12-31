@@ -1,54 +1,53 @@
-import { Link, useMatchRoute, useSearch } from "@tanstack/react-router";
+import { Link, useMatchRoute } from "@tanstack/react-router";
 import { flushSync } from "react-dom";
 import type { IconType } from "react-icons";
 import {
   IoAdd,
+  IoHome,
+  IoHomeOutline,
   IoPieChart,
   IoPieChartOutline,
   IoSpeedometer,
   IoSpeedometerOutline,
-  IoWallet,
-  IoWalletOutline,
 } from "react-icons/io5";
 
-import { SwapIcon } from "#/components/icons.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useScreenSearch } from "#/hooks/use-screen-search.ts";
-import { soleAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-// The bar along the bottom of a phone (DESIGN.md, Phones): the four screens it is opened for, and New
-// transaction in the middle, under the thumb. Accounts leads to the rest: the other screens and
-// Settings are on it, and an account's page belongs to it.
+// The bar along the bottom of a phone (DESIGN.md, Phones): the three screens it is opened for, and New
+// transaction at its end, under the thumb. The other screens are at the end of Breakdown,
+// and light none of them.
 export function PhoneBar({ onNewTransaction }: { onNewTransaction: () => void }) {
   const at = useMatchRoute();
-  const search = useSearch({ strict: false });
-  const joined = useLedger().ledger?.joined;
   const { month, compare } = useScreenSearch().month;
-  const onList = Boolean(at({ to: "/transactions" }));
-  const account = onList && joined !== undefined && soleAccount(search, joined) !== undefined;
-  const budget = Boolean(at({ to: "/budget" }));
-  const breakdown = Boolean(at({ to: "/analytics" }));
   return (
-    <nav
-      aria-label={m.rail_label()}
-      className="order-last flex shrink-0 items-center border-t border-outline bg-surface-raised px-1 pb-[env(safe-area-inset-bottom)]"
-    >
-      <BarItem
-        icon={IoWalletOutline}
-        activeIcon={IoWallet}
-        label={m.accounts_title()}
-        active={account || !(onList || budget || breakdown)}
-        render={<Link to="/overview" />}
-      />
-      <BarItem
-        icon={SwapIcon}
-        label={m.nav_transactions()}
-        active={onList && !account}
-        // the router would light it on an account's page too, which is the same route
-        render={<Link to="/transactions" activeOptions={{ exact: true }} />}
-      />
+    <div className="order-last flex shrink-0 items-center border-t border-outline bg-surface-raised px-1 pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label={m.rail_label()} className="flex min-w-0 flex-3">
+        <BarItem
+          icon={IoHomeOutline}
+          activeIcon={IoHome}
+          label={m.tab_home()}
+          active={Boolean(at({ to: "/transactions" }))}
+          // the whole of it again from an account's page, which is the same route
+          render={<Link to="/transactions" activeOptions={{ exact: true }} />}
+        />
+        {/* the month goes along; an account or a category picked on another screen does not */}
+        <BarItem
+          icon={IoSpeedometerOutline}
+          activeIcon={IoSpeedometer}
+          label={m.nav_budget()}
+          active={Boolean(at({ to: "/budget", fuzzy: true }))}
+          render={<Link to="/budget" search={{ month }} />}
+        />
+        <BarItem
+          icon={IoPieChartOutline}
+          activeIcon={IoPieChart}
+          label={m.nav_breakdown()}
+          active={Boolean(at({ to: "/analytics" }))}
+          render={<Link to="/analytics" search={{ month, compare }} />}
+        />
+      </nav>
       <span className="flex flex-1 justify-center">
         <Button
           size="bar-action"
@@ -61,22 +60,7 @@ export function PhoneBar({ onNewTransaction }: { onNewTransaction: () => void })
           <IoAdd />
         </Button>
       </span>
-      {/* the month goes along; an account or a category picked on another screen does not */}
-      <BarItem
-        icon={IoSpeedometerOutline}
-        activeIcon={IoSpeedometer}
-        label={m.nav_budget()}
-        active={budget}
-        render={<Link to="/budget" search={{ month }} />}
-      />
-      <BarItem
-        icon={IoPieChartOutline}
-        activeIcon={IoPieChart}
-        label={m.nav_breakdown()}
-        active={breakdown}
-        render={<Link to="/analytics" search={{ month, compare }} />}
-      />
-    </nav>
+    </div>
   );
 }
 

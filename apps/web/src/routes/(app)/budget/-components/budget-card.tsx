@@ -1,4 +1,4 @@
-import { IoCard, IoChevronDown } from "react-icons/io5";
+import { IoCard, IoChevronDown, IoGrid } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -50,7 +50,8 @@ import { PlanField } from "./plan-field.tsx";
 
 // One side of the month's budget (DESIGN.md, Budget) as a table of one-line rows: the category, its
 // bar, what it took, what is left and its limit, typed in place (`PlanField`). A category folds its
-// subcategories, and those without a limit stand together under one row at the end. Amounts are in
+// subcategories, and those without a limit stand together under one row at the end, Unplanned, which a
+// phone opens as a screen of its own. Amounts are in
 // the main currency, as ZenMoney keeps budgets.
 
 /** Holds the place of an amount in a message, to be split there. */
@@ -80,12 +81,18 @@ export function BudgetCard({
   month,
   kind,
   filters,
+  lead,
+  only,
 }: {
   ledger: Ledger;
   base: Instrument;
   month: Month;
   kind: BreakdownKind;
   filters: TransactionFilters | undefined;
+  /** Rows before the categories. */
+  lead?: React.ReactNode;
+  /** The categories without a limit alone: the screen a phone's Unplanned row opens. */
+  only?: "unplanned";
 }) {
   const filtered = filters !== undefined;
   const today = useToday();
@@ -166,7 +173,6 @@ export function BudgetCard({
   const finishPlan = canFinish ? finishBudget(view, kind) : undefined;
   const flat = limited.length === 0 && !view.repayments;
   const unlimitedOpen = showUnlimited ?? flat;
-  const archived = groups.some((g) => g.tag.archive || g.lines.some((line) => line.tag.archive));
   const covering = raised.length > 0;
   const finishing = finishPlan !== undefined && hasFinishWork(finishPlan);
   const actions: Context["actions"] =
@@ -198,6 +204,12 @@ export function BudgetCard({
         : m.budget_total_to_go(total)
   ).split(SLOT);
 
+  const unplanned = { tag: null, plan: none(outside), actual: outside };
+  const unplannedIcon = (
+    <IconChip size={phone ? undefined : "sm"}>
+      <IoGrid aria-hidden />
+    </IconChip>
+  );
   const rest = (
     <>
       {unlimited.map((group) => (
@@ -212,6 +224,30 @@ export function BudgetCard({
       )}
     </>
   );
+
+  const archivedToggle = (shown: ReadonlyArray<BudgetGroup>) =>
+    shown.some((g) => g.tag.archive || g.lines.some((line) => line.tag.archive)) && (
+      <div className="-ml-3 pt-2 @3xl/page:-ml-3.5">
+        <ArchivedToggle open={showArchived} onChange={setShowArchived} />
+      </div>
+    );
+
+  if (only) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{heading}</CardTitle>
+          <CardAction>
+            <Amount value={outside} currency={currency} tone="muted" />
+          </CardAction>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2 @3xl/page:gap-0">
+          {rest}
+          {archivedToggle(unlimited)}
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -290,6 +326,7 @@ export function BudgetCard({
             </>
           )}
         </div>
+        {lead}
         {view.repayments && (
           <BudgetRow
             line={{ ...view.repayments, tag: null }}
@@ -315,36 +352,44 @@ export function BudgetCard({
           rest
         ) : (
           <>
-            <div className={phone ? "flex items-center justify-between py-1" : rowLayout(actions)}>
-              <Button
-                variant="quiet"
-                size="sm"
-                className="-ml-3 justify-self-start @3xl/page:-ml-3.5"
-                aria-expanded={unlimitedOpen}
-                onClick={() => setShowUnlimited(!unlimitedOpen)}
+            {phone ? (
+              <Link
+                to="/budget/unplanned"
+                search={{ month: month === now ? undefined : month, kind: sideParam(kind) }}
+                className="flex rounded-lg py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
-                {kind === "expense" ? m.budget_no_limit() : m.budget_no_plan()}
-                <Chevron open={unlimitedOpen} />
-              </Button>
-              <Amount
-                value={outside}
-                currency={currency}
-                tone="muted"
-                className="text-right @3xl/page:col-start-3"
+                <BudgetFace
+                  line={{ ...unplanned, inPlan: unplanned.plan }}
+                  name={m.budget_unplanned()}
+                  icon={unplannedIcon}
+                  kind={kind}
+                  share={null}
+                  pace={pace}
+                  ledger={ledger}
+                  opens="page"
+                />
+              </Link>
+            ) : (
+              <BudgetRow
+                line={unplanned}
+                name={m.budget_unplanned()}
+                icon={unplannedIcon}
+                open={unlimitedOpen}
+                onOpenChange={setShowUnlimited}
+                {...context}
               />
-            </div>
-            {unlimitedOpen && rest}
+            )}
+            {!phone && unlimitedOpen && rest}
           </>
         )}
-        {archived && (
-          <div className="-ml-3 pt-2 @3xl/page:-ml-3.5">
-            <ArchivedToggle open={showArchived} onChange={setShowArchived} />
-          </div>
-        )}
+        {archivedToggle(phone && !filtered && !flat ? limited : groups)}
       </CardContent>
     </Card>
   );
 }
+
+/** A side in the URL, where expenses are the one it goes without. */
+const sideParam = (kind: BreakdownKind) => (kind === "income" ? kind : undefined);
 
 const none = (like: Money): Money => ({ units: 0, instrument: like.instrument });
 

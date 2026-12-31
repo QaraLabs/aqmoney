@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
 
 import { usePhone } from "#/hooks/use-phone.ts";
@@ -11,7 +11,6 @@ import { reportFiltersSchema } from "@aqmoney/core/lib/transaction-filters.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
-import { AccountsScreen } from "./-components/accounts-screen.tsx";
 import { OverviewPage } from "./-components/overview-page.tsx";
 
 // The month on show, the filters, what it is compared with and a day picked on its chart are in the
@@ -49,7 +48,12 @@ export const Route = createFileRoute("/(app)/overview/")({
   component: Overview,
 });
 
-// a phone's first screen is the accounts
+// a phone's first screen is the transactions, under the balance and the accounts
 function Overview() {
-  return usePhone() ? <AccountsScreen /> : <OverviewPage />;
+  const { accounts } = Route.useSearch();
+  return usePhone() ? (
+    <Navigate to="/transactions" search={{ accounts }} replace />
+  ) : (
+    <OverviewPage />
+  );
 }

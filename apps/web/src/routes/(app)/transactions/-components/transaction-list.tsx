@@ -35,6 +35,7 @@ export function TransactionList({
   selection,
   onToggle,
   head,
+  empty,
 }: {
   groups: ReadonlyArray<DayGroup>;
   ledger: Ledger;
@@ -44,6 +45,8 @@ export function TransactionList({
   onToggle: (id: string, range: boolean) => void;
   /** Stands over the first day and scrolls with the list. */
   head?: React.ReactNode;
+  /** Stands under the head while there is nothing to list. */
+  empty?: React.ReactNode;
 }) {
   const { open } = route.useSearch();
   const navigate = route.useNavigate();
@@ -125,6 +128,7 @@ export function TransactionList({
           {head}
         </div>
       )}
+      {items.length === 0 && empty}
       <div
         role="list"
         aria-label={m.nav_transactions()}

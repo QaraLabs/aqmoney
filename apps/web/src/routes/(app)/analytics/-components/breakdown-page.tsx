@@ -7,6 +7,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
+import { PhoneMark, SettingsLink } from "#/components/phone-header.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
 import { BlocksMenu } from "#/components/page-blocks.tsx";
@@ -82,8 +83,10 @@ export function BreakdownPage() {
   return (
     <Page>
       <PageHeader>
+        <PhoneMark />
         <BreakdownControls />
         {state.ledger && filterBar.toggle}
+        <SettingsLink />
       </PageHeader>
       {phone && <PageToolbar>{kindSwitch}</PageToolbar>}
       {state.ledger ? (
@@ -191,7 +194,7 @@ function BreakdownControls() {
   return (
     <>
       <PageHeaderTitle>
-        <span className="truncate sm:sr-only">{m.nav_breakdown()}</span>
+        <span className="sr-only">{m.nav_breakdown()}</span>
         {unit === "year" ? (
           <YearPicker
             title

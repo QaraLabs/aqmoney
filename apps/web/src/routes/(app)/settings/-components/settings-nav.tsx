@@ -5,6 +5,7 @@ import {
   IoColorPalette,
   IoDownload,
   IoFlask,
+  IoInformationCircle,
   IoKeypad,
   IoPerson,
   IoPricetag,
@@ -36,6 +37,7 @@ export const sectionTitle: Record<SettingsSection, () => string> = {
   files: m.settings_section_files,
   account: m.settings_account,
   labs: m.settings_labs,
+  about: m.settings_about,
 };
 
 const icons = {
@@ -49,6 +51,7 @@ const icons = {
   files: IoDownload,
   account: IoPerson,
   labs: IoFlask,
+  about: IoInformationCircle,
 } satisfies Record<SettingsSection, IconType>;
 
 const isRoute = (id: SettingsSection): id is (typeof SETTINGS_ROUTES)[number] =>
@@ -73,50 +76,49 @@ export function SettingsNav({
       title: m.settings_group_money(),
       sections: ["money", "categories", "payees"],
     },
-    { title: m.settings_section_data(), sections: ["sync", "files", "account"] },
+    { title: m.settings_section_data(), sections: ["sync", "files", "account", "about"] },
   ];
   return (
     <nav
       aria-label={m.settings_sections()}
       className={cn(
-        "flex w-full shrink-0 flex-col gap-4 max-sm:gap-0 @max-2xl:-mx-3 @max-2xl:w-[calc(100%+--spacing(6))] @2xl:sticky @2xl:top-0 @2xl:-ml-3 @2xl:w-56 @2xl:self-start",
+        "flex w-full shrink-0 flex-col gap-4 sm:@max-2xl:-mx-3 sm:@max-2xl:w-[calc(100%+--spacing(6))] @2xl:sticky @2xl:top-0 @2xl:-ml-3 @2xl:w-56 @2xl:self-start",
         chosen && "@max-2xl:hidden",
       )}
     >
       {groups.map(({ title, sections }) => (
-        <div
-          key={title}
-          className="flex flex-col gap-0.5 max-sm:-mx-1 max-sm:border-t-8 max-sm:border-surface-raised max-sm:px-1 max-sm:py-3"
-        >
-          <span className="px-3 py-1.5 type-label text-muted-foreground">{title}</span>
-          {sections.map((id) => {
-            const Icon = icons[id];
-            return (
-              <Button
-                key={id}
-                variant="quiet"
-                // narrow, nothing is open yet, so nothing is marked
-                className="w-full justify-start gap-3 max-sm:h-12 max-sm:text-foreground @2xl:data-active:bg-surface-raised @2xl:data-active:text-foreground"
-                data-active={id === open || undefined}
-                aria-current={chosen && id === open ? "page" : undefined}
-                nativeButton={false}
-                render={
-                  isRoute(id) ? (
-                    <Link to={`/settings/${id}`} search={{ accounts }} />
-                  ) : (
-                    <Link to="/settings" search={{ accounts, section: id }} />
-                  )
-                }
-              >
-                <Icon data-icon="inline-start" className="size-5" />
-                <span className="truncate">{sectionTitle[id]()}</span>
-                <IoChevronForward
-                  data-icon="inline-end"
-                  className="ml-auto text-faint @2xl:hidden"
-                />
-              </Button>
-            );
-          })}
+        <div key={title} className="flex flex-col gap-0.5">
+          <span className="px-3 py-1.5 type-label text-muted-foreground ">{title}</span>
+          <div className="flex flex-col gap-0.5">
+            {sections.map((id) => {
+              const Icon = icons[id];
+              return (
+                <Button
+                  key={id}
+                  variant="quiet"
+                  // narrow, nothing is open yet, so nothing is marked
+                  className="w-full justify-start gap-3 max-sm:h-12 max-sm:text-foreground @2xl:data-active:bg-surface-raised @2xl:data-active:text-foreground"
+                  data-active={id === open || undefined}
+                  aria-current={chosen && id === open ? "page" : undefined}
+                  nativeButton={false}
+                  render={
+                    isRoute(id) ? (
+                      <Link to={`/settings/${id}`} search={{ accounts }} />
+                    ) : (
+                      <Link to="/settings" search={{ accounts, section: id }} />
+                    )
+                  }
+                >
+                  <Icon data-icon="inline-start" className="size-5" />
+                  <span className="truncate">{sectionTitle[id]()}</span>
+                  <IoChevronForward
+                    data-icon="inline-end"
+                    className="ml-auto text-faint @2xl:hidden"
+                  />
+                </Button>
+              );
+            })}
+          </div>
         </div>
       ))}
     </nav>
