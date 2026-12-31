@@ -25,6 +25,7 @@ export function Headline({
   icon,
   hint,
   onPress,
+  figure,
   children,
 }: {
   label: string;
@@ -35,36 +36,63 @@ export function Headline({
   icon?: IconName | undefined;
   hint?: string | undefined;
   onPress?: (() => void) | undefined;
+  /** What a tap on the figure does, where it is not what one on the name does. */
+  figure?: { readonly hint: string; readonly onPress: () => void } | undefined;
   /** Under the figure. */
   children?: React.ReactNode;
 }) {
   const theme = useTheme();
+  const name = (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+      <AppText size="title" numberOfLines={1} style={{ flexShrink: 1 }}>
+        {label}
+      </AppText>
+      {icon && <Icon name={icon} size={12} weight="bold" color={theme.muted} />}
+    </View>
+  );
+  const amount = (
+    <Amount
+      value={value}
+      currency={ledger.currencyOf(value.instrument)}
+      size="display"
+      hidden={hidden}
+    />
+  );
+  const box = { alignItems: "center", gap: 4, paddingHorizontal: GUTTER, paddingTop: 12 } as const;
+  if (figure) {
+    return (
+      <View style={box}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={hint}
+          onPress={onPress}
+          hitSlop={{ top: 12, left: 24, right: 24 }}
+          style={({ pressed }) => ({ maxWidth: "100%", opacity: pressed ? 0.6 : 1 })}
+        >
+          {name}
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={figure.hint}
+          onPress={figure.onPress}
+          style={({ pressed }) => ({ maxWidth: "100%", opacity: pressed ? 0.6 : 1 })}
+        >
+          {amount}
+        </Pressable>
+        {children}
+      </View>
+    );
+  }
   return (
     <Pressable
       disabled={!onPress}
       accessibilityRole={onPress && "button"}
       accessibilityHint={hint}
       onPress={onPress}
-      style={({ pressed }) => ({
-        alignItems: "center",
-        gap: 4,
-        paddingHorizontal: GUTTER,
-        paddingTop: 12,
-        opacity: pressed ? 0.6 : 1,
-      })}
+      style={({ pressed }) => [box, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-        <AppText size="title" numberOfLines={1} style={{ flexShrink: 1 }}>
-          {label}
-        </AppText>
-        {icon && <Icon name={icon} size={12} weight="bold" color={theme.muted} />}
-      </View>
-      <Amount
-        value={value}
-        currency={ledger.currencyOf(value.instrument)}
-        size="display"
-        hidden={hidden}
-      />
+      {name}
+      {amount}
       {children}
     </Pressable>
   );

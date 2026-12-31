@@ -15,26 +15,33 @@ import {
 import type { AccountEdits } from "@aqmoney/core/accounts-panel/edit-account.ts";
 import { parseSyncIds } from "@aqmoney/core/accounts-panel/sync-ids.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
-import { transactionAccount } from "@aqmoney/core/lib/device-preferences.ts";
-import { useDeleteAccount, useSaveAccount } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { hiddenGroups, transactionAccount } from "@aqmoney/core/lib/device-preferences.ts";
+import {
+  accountGroup,
+  useDeleteAccount,
+  useSaveAccount,
+} from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import { shownAccount } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
 import { referrersOf } from "@aqmoney/core/shared/api/zenmoney/references.ts";
 import { useReplica } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
+import { useMoneyText } from "#/components/amount.tsx";
 import { Button } from "#/components/button.tsx";
 import { Field } from "#/components/field.tsx";
 import { Gone } from "#/components/gone.tsx";
 import { Group, OnSheet } from "#/components/group.tsx";
 import { GUTTER, PressRow } from "#/components/row.tsx";
-import { SwitchRow } from "#/components/setting-row.tsx";
+import { SettingRow, SwitchRow } from "#/components/setting-row.tsx";
 import { SheetHeader } from "#/components/sheet.tsx";
 import { AppText } from "#/components/text.tsx";
 import { undoneIfRefused } from "#/components/toast.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
+import { shownBalance } from "#/lib/data.ts";
 import { refused, succeeded } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
+import { canSetBalance } from "#/lib/use-account-settings.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 import { openAccount, setFilters, useList } from "#/lib/view.ts";
 
@@ -80,9 +87,15 @@ function Form({ account: current, ledger }: { account: Account; ledger: Ledger }
   const change = (next: Partial<AccountEdits>) => setEdits((now) => ({ ...now, ...next }));
   const fields = accountFields(account, edits, ledger);
 
+  const hidden = useSelector(hiddenGroups.atom).includes(accountGroup(current));
+  const money = useMoneyText(ledger);
+
   const unnamed = edits.title.trim() === "";
   const misread = edits.digits !== saved.digits && parseSyncIds(edits.digits) === undefined;
-  const rows = unnamed || misread ? [] : editedRows(account, edits, ledger);
+  // its balance can be set from here, and must not go back to what it was when the sheet opened
+  const { balance, startBalance } = current;
+  const rows =
+    unnamed || misread ? [] : editedRows({ ...account, balance, startBalance }, edits, ledger);
   const dirty = unnamed || misread || rows.length > 0 || starts !== usual;
   useEffect(() => navigation.setOptions({ gestureEnabled: !dirty }), [navigation, dirty]);
 
@@ -155,6 +168,15 @@ function Form({ account: current, ledger }: { account: Account; ledger: Ledger }
             </Field>
           )}
         </View>
+        {canSetBalance(current, ledger) && !hidden && (
+          <Group>
+            <SettingRow
+              label={m.accounts_balance()}
+              value={money(shownBalance(current, ledger).balance)}
+              onPress={() => router.push({ pathname: "/balance/[id]", params: { id: current.id } })}
+            />
+          </Group>
+        )}
         <Group>
           {!edits.archive && (
             <SwitchRow label={m.account_use_for_new()} value={starts} onChange={setStarts} />

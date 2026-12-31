@@ -39,6 +39,8 @@ function DayPage({ date }: { date: string }) {
         backgroundColor: theme.selected,
         alignItems: "center",
         justifyContent: "center",
+        // figures have nothing under their line, so the two would stand high
+        paddingTop: 2,
       }}
     >
       <AppText size="caption" tone="muted" fit style={{ fontSize: 11, lineHeight: 13 }}>
@@ -81,26 +83,22 @@ export function ScheduleCard({ ledger }: Pick<ScreenProps, "ledger">) {
           {next && parts && amount ? (
             <>
               <DayPage date={next.date} />
-              {/* the amount stands on the name's line, which leaves the words under it the whole width */}
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: 12 }}>
-                  <AppText numberOfLines={1} style={{ flex: 1 }}>
-                    {parts.movement === "expense" || parts.movement === "income"
-                      ? parts.label
-                      : (parts.payee ?? parts.account)}
-                  </AppText>
-                  <Amount
-                    value={amount}
-                    currency={ledger.currencyOf(amount.instrument)}
-                    tone={parts.movement === "income" ? "income" : "text"}
-                  />
-                </View>
-                <AppText size="sub" tone="muted" numberOfLines={1}>
-                  {[away ? capitalize(away, locale) : parts.account, missed]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </AppText>
-              </View>
+              <RowText
+                title={
+                  parts.movement === "expense" || parts.movement === "income"
+                    ? parts.label
+                    : (parts.payee ?? parts.account)
+                }
+                detail={[away ? capitalize(away, locale) : parts.account, missed]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
+              <Amount
+                value={amount}
+                currency={ledger.currencyOf(amount.instrument)}
+                tone={parts.movement === "income" ? "income" : "text"}
+                style={{ maxWidth: "50%" }}
+              />
             </>
           ) : (
             <>

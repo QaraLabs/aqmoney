@@ -86,6 +86,7 @@ function App() {
           <Stack.Screen name="settings" options={{ presentation: "modal" }} />
           <Stack.Screen name="reconnect" options={{ presentation: "modal" }} />
           <Stack.Screen name="limit" options={{ ...sheet, ...keypadSheet }} />
+          <Stack.Screen name="balance/[id]" options={{ ...sheet, ...keypadSheet }} />
           <Stack.Screen name="runway" options={{ ...sheet, ...keypadSheet }} />
           <Stack.Screen name="limits" options={{ presentation: "modal" }} />
           <Stack.Screen name="accounts" options={{ ...sheet, sheetAllowedDetents: [0.65, 1] }} />
