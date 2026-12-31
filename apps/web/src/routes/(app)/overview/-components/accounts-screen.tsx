@@ -34,6 +34,7 @@ import {
   hiddenGroups,
   setGroupHidden,
 } from "@aqmoney/core/lib/device-preferences.ts";
+import { LABS } from "@aqmoney/core/lib/layout.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { formatMoney } from "@aqmoney/core/lib/money.ts";
 import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
@@ -48,7 +49,7 @@ import { agendaOf } from "@aqmoney/core/schedule/agenda.ts";
 // are at the end of it.
 
 /** The screens the bar has no room for. */
-const ELSEWHERE = new Set(["networth", "schedule", "projections"]);
+const ELSEWHERE = new Set(["networth", "schedule", ...LABS]);
 
 export function AccountsScreen() {
   const state = useLedger();

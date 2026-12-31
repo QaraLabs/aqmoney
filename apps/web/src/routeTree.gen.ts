@@ -21,6 +21,7 @@ import { Route as appOverviewIndexRouteImport } from './routes/(app)/overview/in
 import { Route as appProjectionsIndexRouteImport } from './routes/(app)/projections/index'
 import { Route as appScheduleIndexRouteImport } from './routes/(app)/schedule/index'
 import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/index'
+import { Route as appSubscriptionsIndexRouteImport } from './routes/(app)/subscriptions/index'
 import { Route as appTransactionsIndexRouteImport } from './routes/(app)/transactions/index'
 import { Route as appWrappedIndexRouteImport } from './routes/(app)/wrapped/index'
 import { Route as authConnectIndexRouteImport } from './routes/(auth)/connect/index'
@@ -90,6 +91,11 @@ const appSettingsIndexRoute = appSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => appSettingsRouteRoute,
 } as any)
+const appSubscriptionsIndexRoute = appSubscriptionsIndexRouteImport.update({
+  id: '/subscriptions/',
+  path: '/subscriptions/',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appTransactionsIndexRoute = appTransactionsIndexRouteImport.update({
   id: '/transactions/',
   path: '/transactions/',
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/projections/': typeof appProjectionsIndexRoute
   '/schedule/': typeof appScheduleIndexRoute
   '/settings/': typeof appSettingsIndexRoute
+  '/subscriptions/': typeof appSubscriptionsIndexRoute
   '/transactions/': typeof appTransactionsIndexRoute
   '/wrapped/': typeof appWrappedIndexRoute
   '/connect/': typeof authConnectIndexRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/projections': typeof appProjectionsIndexRoute
   '/schedule': typeof appScheduleIndexRoute
   '/settings': typeof appSettingsIndexRoute
+  '/subscriptions': typeof appSubscriptionsIndexRoute
   '/transactions': typeof appTransactionsIndexRoute
   '/wrapped': typeof appWrappedIndexRoute
   '/connect': typeof authConnectIndexRoute
@@ -200,6 +208,7 @@ export interface FileRoutesById {
   '/(app)/projections/': typeof appProjectionsIndexRoute
   '/(app)/schedule/': typeof appScheduleIndexRoute
   '/(app)/settings/': typeof appSettingsIndexRoute
+  '/(app)/subscriptions/': typeof appSubscriptionsIndexRoute
   '/(app)/transactions/': typeof appTransactionsIndexRoute
   '/(app)/wrapped/': typeof appWrappedIndexRoute
   '/(auth)/connect/': typeof authConnectIndexRoute
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/projections/'
     | '/schedule/'
     | '/settings/'
+    | '/subscriptions/'
     | '/transactions/'
     | '/wrapped/'
     | '/connect/'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/projections'
     | '/schedule'
     | '/settings'
+    | '/subscriptions'
     | '/transactions'
     | '/wrapped'
     | '/connect'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/(app)/projections/'
     | '/(app)/schedule/'
     | '/(app)/settings/'
+    | '/(app)/subscriptions/'
     | '/(app)/transactions/'
     | '/(app)/wrapped/'
     | '/(auth)/connect/'
@@ -376,6 +388,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appSettingsIndexRouteImport
       parentRoute: typeof appSettingsRouteRoute
     }
+    '/(app)/subscriptions/': {
+      id: '/(app)/subscriptions/'
+      path: '/subscriptions'
+      fullPath: '/subscriptions/'
+      preLoaderRoute: typeof appSubscriptionsIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/transactions/': {
       id: '/(app)/transactions/'
       path: '/transactions'
@@ -473,6 +492,7 @@ interface appRouteRouteChildren {
   appOverviewIndexRoute: typeof appOverviewIndexRoute
   appProjectionsIndexRoute: typeof appProjectionsIndexRoute
   appScheduleIndexRoute: typeof appScheduleIndexRoute
+  appSubscriptionsIndexRoute: typeof appSubscriptionsIndexRoute
   appTransactionsIndexRoute: typeof appTransactionsIndexRoute
   appWrappedIndexRoute: typeof appWrappedIndexRoute
 }
@@ -486,6 +506,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appOverviewIndexRoute: appOverviewIndexRoute,
   appProjectionsIndexRoute: appProjectionsIndexRoute,
   appScheduleIndexRoute: appScheduleIndexRoute,
+  appSubscriptionsIndexRoute: appSubscriptionsIndexRoute,
   appTransactionsIndexRoute: appTransactionsIndexRoute,
   appWrappedIndexRoute: appWrappedIndexRoute,
 }

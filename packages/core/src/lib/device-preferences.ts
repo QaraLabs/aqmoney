@@ -268,4 +268,70 @@ export const projection = persistedAtom(
   { left: null, growth: null, plans: [] },
 );
 
-export const forgetProjection = () => projection.set({ left: null, growth: null, plans: [] });
+// Private lab data stays outside settings sync. References to the ledger are IDs, never copies of rows.
+// A demo can run next to a signed-in tab. Never load the reader's data into the demo or
+// save demo edits over them. A different account may also connect without a prior sign-out.
+function labList<T>(key: string, item: z.ZodMiniType<T>) {
+  const atom = createAtom<Array<T>>([]);
+  let owner: string | undefined;
+  const schema = z.object({ owner: z.string(), items: z.array(item) });
+  function open(account: string | undefined) {
+    owner = account;
+    if (owner !== undefined) {
+      try {
+        const raw = localStorage.getItem(PREFIX + key);
+        const value = raw && schema.safeParse(JSON.parse(raw));
+        if (value && value.success && value.data.owner === owner) {
+          atom.set(value.data.items);
+          return;
+        }
+      } catch {
+        // Storage may be blocked.
+      }
+    }
+    atom.set([]);
+  }
+  function set(items: Array<T>) {
+    atom.set(items);
+    if (owner === undefined) {
+      return;
+    }
+    try {
+      if (items.length) {
+        localStorage.setItem(PREFIX + key, JSON.stringify({ owner, items }));
+      } else {
+        localStorage.removeItem(PREFIX + key);
+      }
+    } catch {
+      // As with the other device preferences the change lasts for this visit.
+    }
+  }
+  return { atom, open, set };
+}
+
+const subscriptionSchema = z.object({
+  payee: z.string(),
+  status: z.enum(["cancelled", "ignored", "active"]),
+  date: z.iso.date(),
+  // Distinguish charges added later on the cancellation day.
+  known: z.array(z.string()),
+});
+export type SubscriptionChoice = z.infer<typeof subscriptionSchema>;
+export const subscriptionChoices = labList("subscriptions", subscriptionSchema);
+
+const privateLabs = [subscriptionChoices];
+
+export function openLabData(user: number | undefined, server: string | undefined) {
+  const owner = user === undefined ? undefined : JSON.stringify([server, user]);
+  for (const lab of privateLabs) {
+    lab.open(owner);
+  }
+}
+
+export function forgetLabData() {
+  projection.set({ left: null, growth: null, plans: [] });
+  for (const lab of privateLabs) {
+    lab.set([]);
+    lab.open(undefined);
+  }
+}

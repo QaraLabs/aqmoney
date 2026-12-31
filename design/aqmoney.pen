@@ -105695,6 +105695,230 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "labsTrack",
+          "x": 0,
+          "y": 19600,
+          "name": "Track · Experiments",
+          "gap": 80,
+          "children": [
+            {
+              "type": "frame",
+              "id": "subscriptionslab",
+              "name": "Labs · Subscriptions",
+              "width": 560,
+              "fill": "$surface",
+              "cornerRadius": 12,
+              "layout": "vertical",
+              "gap": 12,
+              "padding": 32,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "subscriptionstitle",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 28,
+                  "fontWeight": "500",
+                  "content": "Subscriptions"
+                },
+                {
+                  "type": "frame",
+                  "id": "subscriptionsrow0",
+                  "name": "Yearly estimate",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "subscriptions0left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Yearly estimate"
+                    },
+                    {
+                      "type": "text",
+                      "id": "subscriptions0right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "30 000 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "subscriptionsrow1",
+                  "name": "Paid in 12 months",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "subscriptions1left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Paid in 12 months"
+                    },
+                    {
+                      "type": "text",
+                      "id": "subscriptions1right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "27 500 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "subscriptions2",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "content": "Upcoming charges"
+                },
+                {
+                  "type": "frame",
+                  "id": "subscriptionsrow3",
+                  "name": "Music · Expected around 5 January",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "subscriptions3left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Music · Expected around 5 January"
+                    },
+                    {
+                      "type": "text",
+                      "id": "subscriptions3right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "2 500 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "subscriptionsrow4",
+                  "name": "Add to schedule",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "subscriptions4left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Add to schedule"
+                    },
+                    {
+                      "type": "text",
+                      "id": "subscriptions4right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Mark as cancelled"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "subscriptions5",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "content": "Price history"
+                },
+                {
+                  "type": "frame",
+                  "id": "subscriptionsrow6",
+                  "name": "5 December · Price changed",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "subscriptions6left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "5 December · Price changed"
+                    },
+                    {
+                      "type": "text",
+                      "id": "subscriptions6right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "2 500 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "subscriptionsrow7",
+                  "name": "5 November",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "subscriptions7left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "5 November"
+                    },
+                    {
+                      "type": "text",
+                      "id": "subscriptions7right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "2 250 ₸"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }

@@ -32,7 +32,7 @@ import { createAtom, useSelector } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
 import type { BackupPreview } from "#/lib/backup-file.ts";
-import { forgetProjection } from "#/lib/device-preferences.ts";
+import { forgetLabData, openLabData } from "#/lib/device-preferences.ts";
 import { platform } from "#/platform.ts";
 import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
 import type { SettingsSync } from "#/shared/settings-sync/settings.ts";
@@ -329,7 +329,7 @@ export class Session {
       await this.active.sync?.revoke().catch(() => {});
     }
     this.close();
-    forgetProjection();
+    forgetLabData();
     if (!demo) {
       this.deps.settings?.reset();
       if (typeof localStorage !== "undefined") {
@@ -684,6 +684,15 @@ export class Session {
       resetBackoff: started.resetBackoff,
     };
     this.syncServerAtom.set(sync?.server ?? null);
+    // A stored sign-in opens before its cached user list arrives.
+    replica.collections.user.onFirstReady(() => {
+      if (this.active?.replica === replica) {
+        openLabData(
+          mode === "demo" ? undefined : replica.list("user")[0]?.id,
+          signIn?.aqmoney?.server,
+        );
+      }
+    });
     this.collectionsAtom.set(replica.collections);
     this.backendAtom.set(mode === "demo" ? null : signIn?.aqmoney ? "aqmoney" : "zenmoney");
     this.mirrorAtom.set(mirror?.status ?? MIRROR_OFF);
@@ -861,7 +870,7 @@ export class Session {
     this.close();
     const state = await this.probe();
     if (state === "empty") {
-      forgetProjection();
+      forgetLabData();
     }
     this.setState(state);
   }

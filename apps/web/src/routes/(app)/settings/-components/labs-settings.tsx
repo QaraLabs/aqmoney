@@ -15,6 +15,7 @@ import type { Lab } from "@aqmoney/core/lib/layout.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 const texts: Record<Lab, { label: () => string; description: () => string }> = {
+  subscriptions: { label: m.nav_subscriptions, description: m.settings_labs_subscriptions },
   projections: { label: m.nav_projections, description: m.settings_labs_projections },
 };
 

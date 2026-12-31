@@ -1032,19 +1032,20 @@ TanStack Charts. Load its Intent skills before building one.
 
 ## Screens
 
-| Screen       | Question it answers                                                 |
-| ------------ | ------------------------------------------------------------------- |
-| Overview     | How is this month going?                                            |
-| Transactions | What happened, and is it recorded right?                            |
-| Net worth    | What am I worth, how much have I saved, and where did it come from? |
-| Projections  | Where is my money going, and how long would it last?                |
-| Breakdown    | Where did the money go this period, by category or payee?           |
-| Year Wrapped | What was this year like?                                            |
-| Budget       | Am I within this month's limits?                                    |
-| Schedule     | What is due, and what did I miss?                                   |
-| Account      | What happened on this account?                                      |
-| Categories   | Which categories do I sort by, and how do they look?                |
-| Payees       | Which payees does ZenMoney know, and which are duplicates?          |
+| Screen        | Question it answers                                                 |
+| ------------- | ------------------------------------------------------------------- |
+| Overview      | How is this month going?                                            |
+| Transactions  | What happened, and is it recorded right?                            |
+| Net worth     | What am I worth, how much have I saved, and where did it come from? |
+| Projections   | Where is my money going, and how long would it last?                |
+| Subscriptions | Which subscriptions renew next and what do they cost?               |
+| Breakdown     | Where did the money go this period, by category or payee?           |
+| Year Wrapped  | What was this year like?                                            |
+| Budget        | Am I within this month's limits?                                    |
+| Schedule      | What is due, and what did I miss?                                   |
+| Account       | What happened on this account?                                      |
+| Categories    | Which categories do I sort by, and how do they look?                |
+| Payees        | Which payees does ZenMoney know, and which are duplicates?          |
 
 ### Overview
 
@@ -1331,6 +1332,15 @@ three whole months of transactions it says so and draws nothing.
   it would take away.
 - What the reader tries stays in this browser, out of the URL and out of settings sync, and signing
   out deletes it. A hidden group's figures are dots.
+
+### Subscriptions
+
+A recurring payment is only a suggestion until the reader confirms it. Group charges by payee.
+Use the original charge currency for price changes and today's rates for a year at the last
+price. The past twelve months use the actual debits at their dated rates. A scheduled renewal
+sets the next date. A missing plan opens a monthly draft. Marking a cancellation watches for
+later charges without changing the service or its schedule. These choices stay in the browser
+until sign-out. The demo keeps its own choices in memory.
 
 ### Schedule
 
