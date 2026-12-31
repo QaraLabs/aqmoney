@@ -12,8 +12,8 @@ import {
 } from "react-icons/io5";
 import { cn } from "cn";
 import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 
-import { AccountEditDialog, AccountHead } from "#/components/blocks/accounts-panel/index.ts";
 import { PageBack } from "#/components/page-back.tsx";
 import {
   Page,
@@ -22,6 +22,7 @@ import {
   PageHeaderTitle,
   PageToolbar,
 } from "#/components/page.tsx";
+import { PhoneMark, SettingsLink } from "#/components/phone-header.tsx";
 import { PeriodPicker } from "#/components/period-picker.tsx";
 import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
@@ -37,13 +38,7 @@ import {
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { toast } from "#/components/ui/toast.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
-import {
-  ALL_FILTERS,
-  FilterBar,
-  FilterBarLoading,
-  useFilters,
-  useFiltersToggle,
-} from "#/features/filters/index.ts";
+import { ALL_FILTERS, FilterBar, FilterBarLoading, useFilters } from "#/features/filters/index.ts";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { NewTransactionButton } from "#/features/transaction-editor/index.ts";
 import { TransactionSearch } from "#/features/transaction-search/index.ts";
@@ -62,7 +57,6 @@ import { shortcuts } from "#/lib/shortcuts.ts";
 import { matchesFilters, soleAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 import { matchesSearch } from "@aqmoney/core/lib/transaction-query.ts";
 import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
-import { otherHolder } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import {
   useRestoreTransaction,
   useTransactions,
@@ -82,21 +76,21 @@ import {
 import { BulkEditDialog } from "./bulk-edit-dialog.tsx";
 import { MergeDialog } from "./merge-dialog.tsx";
 import { EntryPane } from "./entry-pane.tsx";
+import { HomeHead } from "./home-head.tsx";
 import { PeriodFigures } from "./period-figures.tsx";
-import { PlannedChips } from "./planned-chips.tsx";
 import { TransactionList } from "./transaction-list.tsx";
 import { ColumnsMenu, TransactionTable } from "./transaction-table.tsx";
 
 const route = getRouteApi("/(app)/transactions/");
 
-/** An account's own page narrows it further, never by account. */
-const WITHIN_ACCOUNT = ALL_FILTERS.filter((field) => field !== "accounts");
+/** On a phone the accounts over the list narrow it to one, so the bar has them only for several. */
+const BESIDE_ACCOUNTS = ALL_FILTERS.filter((field) => field !== "accounts");
 
 export function TransactionsPage() {
   const state = useLedger();
   const syncNow = useSyncNow();
   return (
-    // the list scrolls inside its card, so the header and filters stay in place
+    // the list scrolls by itself, so the header and filters stay in place
     <Page scroll={false} width={useAdvanced() ? "full" : "default"}>
       {state.status === "ready" ? (
         <Ledgered ledger={state.ledger} />
@@ -170,7 +164,9 @@ function useAdvanced() {
 function Header() {
   return (
     <PageHeader>
-      <PageHeaderTitle>{m.nav_transactions()}</PageHeaderTitle>
+      <PhoneMark />
+      <PageHeaderTitle className="max-sm:sr-only">{m.nav_transactions()}</PageHeaderTitle>
+      <SettingsLink />
     </PageHeader>
   );
 }
@@ -204,16 +200,20 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       ),
     [all, search, ledger, excluded],
   );
-  // On a phone the list of one account is that account's page, and says so in place of its filter.
+  // On a phone this is Home (`HomeHead`), and the list of one account is that account's page.
   const phone = usePhone();
   const sole = phone
     ? ledger.accountsById.get(soleAccount(search, ledger.joined) ?? "")
     : undefined;
   // debts stand on people: the account that holds them has no page of its own
   const account = sole?.type === "debt" ? undefined : sole;
-  const filters = useFilters(account ? WITHIN_ACCOUNT : ALL_FILTERS);
+  const several =
+    !account && (search.accounts?.length ?? 0) + (search.excludeAccounts?.length ?? 0);
+  const filters = useFilters(phone && !several ? BESIDE_ACCOUNTS : ALL_FILTERS);
   const filtered = filters.count > 0 || !!excluded;
-  const filterBar = useFiltersToggle(filters.count);
+  // a phone's search takes the header's place while it is used
+  const [searching, setSearching] = useState(false);
+  const inSearch = phone && (searching || !!search.q);
   const setPeriod = (next: typeof period) =>
     void navigate({
       search: (prev) => ({ ...prev, ...periodToSearch(next, TRANSACTIONS_DEFAULT_PERIOD) }),
@@ -256,22 +256,128 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
   // write it back still deleted.
   const deletedSelected = selected.filter((t) => t.deleted);
 
-  // over the list; on a phone it scrolls away with it
-  const head = (
-    <>
-      {account && <AccountHead account={account} ledger={ledger} month={period === "all"} />}
-      {phone && !account && !filtered && !search.q && period === "all" && (
-        <PlannedChips ledger={ledger} />
+  const periodPicker = (
+    <PeriodPicker
+      title
+      steps={false}
+      period={period}
+      resolve={resolve}
+      presets={TRANSACTIONS_PRESETS}
+      first={first}
+      today={today}
+      startDay={startDay}
+      hotkeys
+      onPeriodChange={setPeriod}
+    />
+  );
+  const searchField = (
+    <TransactionSearch
+      value={search.q ?? ""}
+      onChange={(q) =>
+        void navigate({
+          search: (prev) => ({ ...prev, q: q || undefined }),
+          replace: true,
+        })
+      }
+      autoFocus={searching}
+      className="flex-1 sm:max-w-72"
+    />
+  );
+  const filterBar = (
+    <PageToolbar>
+      <FilterBar filters={filters} ledger={ledger}>
+        {phone && periodPicker}
+      </FilterBar>
+      {excluded && (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() =>
+            void navigate({ search: (prev) => ({ ...prev, withoutEvents: undefined }) })
+          }
+        >
+          {m.event_show()}
+          <IoClose />
+        </Button>
       )}
-      {period !== "all" && shown.length > 0 && (
-        <PeriodFigures
-          transactions={shown}
-          ledger={ledger}
-          range={rangeDays(range)}
-          today={today}
-        />
-      )}
-    </>
+    </PageToolbar>
+  );
+  const figures = period !== "all" && shown.length > 0 && (
+    <PeriodFigures transactions={shown} ledger={ledger} range={rangeDays(range)} today={today} />
+  );
+
+  const empty = (
+    <Empty className="flex-1">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          {search.q || filtered ? <IoSearch /> : <IoFileTray />}
+        </EmptyMedia>
+        <EmptyTitle>
+          {search.q
+            ? m.tx_empty_search_title({ query: search.q })
+            : filtered
+              ? m.tx_empty_filters_title()
+              : period === "all"
+                ? m.tx_empty_all_title()
+                : m.tx_empty_period_title()}
+        </EmptyTitle>
+      </EmptyHeader>
+      <EmptyContent className="flex-row flex-wrap justify-center gap-2">
+        {search.q || filtered ? (
+          <>
+            {search.q && (
+              <Button
+                variant="secondary"
+                onClick={() => void navigate({ search: (prev) => ({ ...prev, q: undefined }) })}
+              >
+                {m.tx_clear_search()}
+              </Button>
+            )}
+            {filtered && (
+              <Button variant="secondary" onClick={filters.clear}>
+                {m.tx_filters_reset()}
+              </Button>
+            )}
+          </>
+        ) : (
+          <Button
+            render={
+              <Link
+                to="/transactions"
+                search={(prev) => ({
+                  ...prev,
+                  open: "new",
+                  copy: undefined,
+                })}
+              />
+            }
+            nativeButton={false}
+          >
+            <IoAdd data-icon="inline-start" />
+            {m.transactions_new()}
+          </Button>
+        )}
+        {/* A month opened from another screen, or a period left on, can hide every row of
+              an account or a search: the whole history is one press away. */}
+        {period !== "all" && (
+          <Button
+            variant="secondary"
+            render={
+              <Link
+                to="/transactions"
+                search={(prev) => ({
+                  ...prev,
+                  ...periodToSearch(TRANSACTIONS_DEFAULT_PERIOD, TRANSACTIONS_DEFAULT_PERIOD),
+                })}
+              />
+            }
+            nativeButton={false}
+          >
+            {m.tx_show_all_time()}
+          </Button>
+        )}
+      </EmptyContent>
+    </Empty>
   );
 
   return (
@@ -361,149 +467,83 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
           </div>
         ) : (
           <>
-            {account && <PageBack render={<Link to="/overview" search={{}} />} />}
-            <PageHeaderTitle>
-              {/* an account's own name is over its list */}
-              <span className={cn("truncate sm:sr-only", account && "sr-only")}>
-                {m.nav_transactions()}
-              </span>
-              <PeriodPicker
-                title
-                steps={false}
-                period={period}
-                resolve={resolve}
-                presets={TRANSACTIONS_PRESETS}
-                first={first}
-                today={today}
-                startDay={startDay}
-                hotkeys
-                onPeriodChange={setPeriod}
-              />
-            </PageHeaderTitle>
-            {account && otherHolder(account, ledger.users, ledger.user.id) === undefined && (
-              <AccountEditDialog account={account} ledger={ledger} size="icon-header" />
+            {inSearch ? (
+              <h1 className="sr-only">{m.nav_transactions()}</h1>
+            ) : account ? (
+              <PageBack render={<Link to="/transactions" search={{}} />} />
+            ) : (
+              <PhoneMark />
             )}
-            {filterBar.toggle}
-            {/* The search gives way first, so New stays on the title's row; on a phone it is a row of
-                its own over the filters, and on an account's page it comes out with them. */}
+            {phone ? (
+              !inSearch && (
+                <PageHeaderTitle className="sr-only">
+                  {account?.title ?? m.nav_transactions()}
+                </PageHeaderTitle>
+              )
+            ) : (
+              <PageHeaderTitle>
+                <span className="sr-only">{m.nav_transactions()}</span>
+                {periodPicker}
+              </PageHeaderTitle>
+            )}
+            {/* The search gives way first, so New stays on the title's row. */}
             <PageHeaderActions
               className={cn(
-                "shrink grow justify-end max-sm:w-full max-sm:pb-1.5 sm:basis-44",
-                account && !filterBar.shown && !search.q && "hidden",
+                "sm:shrink sm:grow sm:basis-44 sm:justify-end",
+                inSearch ? "w-full" : "max-sm:gap-0",
               )}
             >
-              <TransactionSearch
-                value={search.q ?? ""}
-                onChange={(q) =>
-                  void navigate({
-                    search: (prev) => ({ ...prev, q: q || undefined }),
-                    replace: true,
-                  })
-                }
-                className="flex-1 sm:max-w-72"
-              />
-              {/* the advanced view has the form open beside it */}
-              {advanced ? <ColumnsMenu /> : <NewTransactionButton />}
+              {(!phone || inSearch) && searchField}
+              {!phone ? (
+                // the advanced view has the form open beside it
+                advanced ? (
+                  <ColumnsMenu />
+                ) : (
+                  <NewTransactionButton />
+                )
+              ) : inSearch ? (
+                <Button
+                  variant="ghost"
+                  size="icon-header"
+                  className="-mr-2.5"
+                  aria-label={m.close()}
+                  onClick={() => {
+                    setSearching(false);
+                    void navigate({
+                      search: (prev) => ({ ...prev, q: undefined }),
+                      replace: true,
+                    });
+                  }}
+                >
+                  <IoClose />
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon-header"
+                    aria-label={m.tx_search_label()}
+                    onClick={() => {
+                      // Mobile browsers need the field to mount and take focus within this tap.
+                      flushSync(() => setSearching(true));
+                    }}
+                  >
+                    <IoSearch />
+                  </Button>
+                  <SettingsLink />
+                </>
+              )}
             </PageHeaderActions>
           </>
         )}
       </PageHeader>
-      {(filterBar.shown || excluded) && (
-        <PageToolbar>
-          {filterBar.shown && <FilterBar filters={filters} ledger={ledger} />}
-          {excluded && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                void navigate({ search: (prev) => ({ ...prev, withoutEvents: undefined }) })
-              }
-            >
-              {m.event_show()}
-              <IoClose />
-            </Button>
-          )}
-        </PageToolbar>
-      )}
-      {!phone && head}
-      <div className="flex min-h-0 flex-1 flex-col max-sm:-mx-(--page-gutter) max-sm:overflow-y-auto max-sm:px-(--page-gutter)">
-        {phone && groups.length === 0 && head}
-        {all === undefined ? (
+      {!phone && filterBar}
+      {!phone && figures}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {all === undefined && !phone ? (
           <ListSkeleton />
-        ) : groups.length === 0 ? (
-          <Empty className="flex-1">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                {search.q || filtered ? <IoSearch /> : <IoFileTray />}
-              </EmptyMedia>
-              <EmptyTitle>
-                {search.q
-                  ? m.tx_empty_search_title({ query: search.q })
-                  : filtered
-                    ? m.tx_empty_filters_title()
-                    : period === "all"
-                      ? m.tx_empty_all_title()
-                      : m.tx_empty_period_title()}
-              </EmptyTitle>
-            </EmptyHeader>
-            <EmptyContent className="flex-row flex-wrap justify-center gap-2">
-              {search.q || filtered ? (
-                <>
-                  {search.q && (
-                    <Button
-                      variant="secondary"
-                      onClick={() =>
-                        void navigate({ search: (prev) => ({ ...prev, q: undefined }) })
-                      }
-                    >
-                      {m.tx_clear_search()}
-                    </Button>
-                  )}
-                  {filtered && (
-                    <Button variant="secondary" onClick={filters.clear}>
-                      {m.tx_filters_reset()}
-                    </Button>
-                  )}
-                </>
-              ) : (
-                <Button
-                  render={
-                    <Link
-                      to="/transactions"
-                      search={(prev) => ({
-                        ...prev,
-                        open: "new",
-                        copy: undefined,
-                      })}
-                    />
-                  }
-                  nativeButton={false}
-                >
-                  <IoAdd data-icon="inline-start" />
-                  {m.transactions_new()}
-                </Button>
-              )}
-              {/* A month opened from another screen, or a period left on, can hide every row of
-                    an account or a search: the whole history is one press away. */}
-              {period !== "all" && (
-                <Button
-                  variant="secondary"
-                  render={
-                    <Link
-                      to="/transactions"
-                      search={(prev) => ({
-                        ...prev,
-                        ...periodToSearch(TRANSACTIONS_DEFAULT_PERIOD, TRANSACTIONS_DEFAULT_PERIOD),
-                      })}
-                    />
-                  }
-                  nativeButton={false}
-                >
-                  {m.tx_show_all_time()}
-                </Button>
-              )}
-            </EmptyContent>
-          </Empty>
+        ) : groups.length === 0 && !phone ? (
+          empty
         ) : advanced ? (
           <TransactionTable groups={groups} ledger={ledger} />
         ) : (
@@ -512,7 +552,17 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
             ledger={ledger}
             selection={selection}
             onToggle={toggle}
-            head={phone && head}
+            // on a phone all of it scrolls away with the list
+            head={
+              phone && (
+                <div className="flex flex-col gap-4 pb-6">
+                  {!inSearch && <HomeHead account={account} ledger={ledger} />}
+                  {filterBar}
+                  {figures}
+                </div>
+              )
+            }
+            empty={all === undefined ? <ListSkeleton /> : empty}
           />
         )}
       </div>

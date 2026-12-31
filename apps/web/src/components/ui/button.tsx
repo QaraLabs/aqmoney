@@ -45,8 +45,8 @@ const buttonVariants = cva(
         row: "h-row w-full min-w-0 gap-4 px-4 type-title [&_svg:not([class*='size-'])]:size-5",
         // an item of a phone's bottom bar: the icon over its name, in full ink on its screens
         bar: "h-16 min-w-0 flex-col gap-1 rounded-2xl px-0.5 text-[0.6875rem] tracking-tight aria-[current]:text-foreground [&_svg:not([class*='size-'])]:size-6",
-        // the round New transaction in the middle of it
-        "bar-action": "size-14 rounded-full [&_svg:not([class*='size-'])]:size-7",
+        // the round New transaction at its end
+        "bar-action": "size-12 rounded-full [&_svg:not([class*='size-'])]:size-7",
         // an icon in the header of a phone's screen
         "icon-header": "size-11 [&_svg:not([class*='size-'])]:size-6",
         // a screen's period as its title: the title's own text, its hover fill hanging outside it

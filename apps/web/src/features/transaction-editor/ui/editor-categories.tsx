@@ -114,6 +114,10 @@ export function EditorCategories({
   const size = phone ? "default" : "xs";
   const offered = pills.map((id) => {
     const tag = ledger.tagsById.get(id);
+    // in its colour only once it is chosen
+    const paint: React.CSSProperties & { "--chip"?: string } = tag
+      ? { "--chip": categoryColor(tag, ledger.tagsById) }
+      : {};
     return (
       <Toggle
         key={id}
@@ -128,8 +132,9 @@ export function EditorCategories({
         {tag && (
           <span
             data-icon="inline-start"
-            className="flex [&_[data-slot=icon-chip-mask]]:size-4"
-            style={{ color: categoryColor(tag, ledger.tagsById) }}
+            className="flex text-muted-foreground data-chosen:text-(--chip) [&_[data-slot=icon-chip-mask]]:size-4"
+            data-chosen={value.includes(id) || undefined}
+            style={paint}
           >
             <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
           </span>

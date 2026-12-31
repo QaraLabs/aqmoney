@@ -4,6 +4,7 @@ import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { useRef, useState } from "react";
 
+import { FilterPill, FilterPillTrigger } from "#/components/filter-pill.tsx";
 import { PeriodStepper } from "#/components/period-stepper.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Calendar } from "#/components/ui/calendar.tsx";
@@ -145,22 +146,31 @@ function PeriodPicker({
     className: title || beside ? "min-w-0" : "min-w-0 grow max-sm:px-2 sm:w-54",
   } as const;
 
+  const opens = {
+    "aria-haspopup": "dialog",
+    "aria-expanded": open,
+    onClick: () => setOpen(true),
+  } as const;
   const control = phone ? (
     <>
-      <Button
-        {...buttonProps}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-      >
-        {face}
-      </Button>
+      {beside && !steps ? (
+        // among the filters of a phone's list it is one of them
+        <FilterPill active={period !== "all"}>
+          <FilterPillTrigger ref={trigger} aria-label={buttonProps["aria-label"]} {...opens}>
+            <span className="truncate group-data-active/filter-pill:pr-1.5">{label}</span>
+          </FilterPillTrigger>
+        </FilterPill>
+      ) : (
+        <Button {...buttonProps} {...opens}>
+          {face}
+        </Button>
+      )}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="bottom"
           initialFocus={chosen}
           finalFocus={trigger}
-          className="max-h-[90dvh] overflow-y-auto rounded-t-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className="max-h-[90dvh] overflow-y-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
           <SheetHeader className="pb-2">
             <SheetTitle>{m.period_picker_label()}</SheetTitle>

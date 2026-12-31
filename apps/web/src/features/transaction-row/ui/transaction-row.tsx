@@ -7,12 +7,7 @@ import type { RowProps } from "#/components/row.tsx";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
 import { dateOf } from "@aqmoney/core/lib/month.ts";
-import {
-  counterAmount,
-  movementTone,
-  originalAmount,
-  shownAmount,
-} from "@aqmoney/core/lib/ledger.ts";
+import { counterAmount, originalAmount, shownAmount } from "@aqmoney/core/lib/ledger.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
@@ -106,7 +101,7 @@ export function TransactionRow({
         <Amount
           value={amount}
           currency={ledger.currencyOf(amount.instrument)}
-          tone={movementTone[movement]}
+          tone={movement === "income" ? "income" : "plain"}
           hidden={hideAmounts}
           struck={t.deleted}
         />

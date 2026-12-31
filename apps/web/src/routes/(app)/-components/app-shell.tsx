@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AccountNewDialog,
   AccountsPanel,
+  AccountsSheet,
   AccountsStrip,
 } from "#/components/blocks/accounts-panel/index.ts";
 import { AppRail } from "#/components/blocks/app-rail/index.ts";
@@ -40,7 +41,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { SessionBanner } from "./session-banner.tsx";
 
 // Wide screens share one sidebar for navigation and account filters. Below that the accounts open in
-// a sheet, and on a phone they are the first screen of its bottom bar.
+// a sheet: at the side, or on a phone from the bottom, under its Home.
 export function AppShell() {
   const navigate = useNavigate();
   const newTransaction = useNewTransaction();
@@ -68,8 +69,6 @@ export function AppShell() {
   const togglePanel = () => {
     if (wide) {
       panelCollapsed.set(!collapsed);
-    } else if (phone) {
-      void navigate({ to: "/overview" });
     } else {
       setSheetOpen((open) => !open);
     }
@@ -141,7 +140,7 @@ export function AppShell() {
       {/* The screen's panel, and a second one beside it while something is open, 8px from the
           window's edges and each other. On a phone the panel is the screen: it clears the notch
           (viewport-fit=cover) and runs to the sides and the bar. */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface-raised max-sm:pt-[env(safe-area-inset-top)] sm:gap-2 sm:py-2 sm:pr-2">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface max-sm:pt-[env(safe-area-inset-top)] sm:gap-2 sm:py-2 sm:pr-2">
         <SessionBanner />
         <div className="flex min-h-0 flex-1 gap-2">
           <PaneSlot value={paneSlot}>
@@ -150,6 +149,7 @@ export function AppShell() {
           <div ref={setPaneSlot} className="contents" />
         </div>
       </div>
+      {phone && <AccountsSheet open={sheetOpen} onOpenChange={setSheetOpen} />}
       {!wide && !phone && (
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetContent

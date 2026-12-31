@@ -26,7 +26,7 @@ export function BlocksMenu<P extends BlockPage>({
         title={m.layout_page()}
         layout={layout}
         onArrange={() => setOpen(true)}
-        className="flex shrink-0 grow flex-col gap-10 *:shrink-0 max-sm:gap-0"
+        className="flex shrink-0 grow flex-col gap-10 *:shrink-0 max-sm:gap-8"
       >
         {layout.parts.some((part) => part.shown) ? (
           children
@@ -110,7 +110,7 @@ export function PageBlocks<P extends BlockPage>({
     }
     return (
       <div key={id} className="@container/pair">
-        <div className="grid gap-x-12 gap-y-10 *:min-w-0 max-sm:gap-y-0 @3xl/pair:grid-cols-2">
+        <div className="grid gap-x-12 gap-y-10 *:min-w-0 max-sm:gap-y-8 @3xl/pair:grid-cols-2">
           {blocks[id]}
           {blocks[next]}
         </div>

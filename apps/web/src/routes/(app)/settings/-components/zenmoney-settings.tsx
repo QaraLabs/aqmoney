@@ -17,9 +17,11 @@ import { useSaveUser } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import type { User } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
+import { CurrencyFormatField } from "./currency-format-field.tsx";
+
 // The main currency and the day months start on: ZenMoney's own settings, kept on the user row, so a
 // change here reaches the user's other ZenMoney apps. Each saves as soon as it is picked; every
-// screen reads both from the user collection and redraws in place.
+// screen reads both from the user collection and redraws in place. How amounts are written stands with them.
 
 const FIRST_DAY = 1;
 const LAST_DAY = 31;
@@ -50,6 +52,7 @@ export function ZenMoneySettings() {
       <CardContent>
         <FieldGroup className="gap-5">
           <MainCurrencyField ledger={ledger} onPick={(currency) => update({ currency })} />
+          <CurrencyFormatField />
           <MonthStartField
             day={ledger.user.monthStartDay}
             onChange={(monthStartDay) => update({ monthStartDay })}

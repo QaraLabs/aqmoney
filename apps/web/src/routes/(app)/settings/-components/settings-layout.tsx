@@ -19,7 +19,7 @@ export function SettingsLayout() {
   return (
     <Page className="@container">
       <PageHeader className={cn(chosen && "@max-2xl:hidden")}>
-        <PageBack render={<Link to="/overview" />} />
+        <PageBack render={<Link to="/transactions" />} />
         <PageHeaderTitle>{m.nav_settings()}</PageHeaderTitle>
       </PageHeader>
       <div className="flex flex-1 items-stretch gap-12">

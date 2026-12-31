@@ -232,6 +232,21 @@
   font-weight: var(--tw-font-weight, 500);
   letter-spacing: -0.03em;
 }
+@utility type-hero {
+  /* The one figure a phone's screen opens with. `--chars` is how long it is written, so a long one
+     gets smaller instead of running out of the screen. */
+  font-size: min(42px, calc(92cqw / (var(--chars, 12) * 0.6)));
+  line-height: 1.15;
+  font-weight: var(--tw-font-weight, 650);
+  letter-spacing: -0.03em;
+}
+@utility type-figure {
+  /* One of two figures side by side (`FigureTabs`), in half of their row less its paddings. */
+  font-size: min(24px, calc((50cqw - 28px) / (var(--chars, 12) * 0.6)));
+  line-height: 30px;
+  font-weight: var(--tw-font-weight, 600);
+  letter-spacing: -0.02em;
+}
 @utility type-poster {
   /* Year Wrapped only: the sentence of a full-screen card */
   font-size: clamp(34px, min(4.9vw, 9dvh), 76px);

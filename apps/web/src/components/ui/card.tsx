@@ -2,18 +2,13 @@ import { cn } from "cn";
 
 // A section of the page's panel (DESIGN.md, Layout): a title over its content, on the panel's own
 // surface. It draws no box and adds no inset, so every section's text starts on the page's edge;
-// the space the page puts between sections is what separates them. On a phone, where the page runs to
-// the screen's sides, a raised band over each section does.
+// the space the page puts between sections is what separates them.
 
 function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        "group/card flex flex-col gap-4 text-sm text-card-foreground",
-        "max-sm:in-data-[slot=page]:data-[slot=card]:-mx-(--page-gutter) max-sm:in-data-[slot=page]:data-[slot=card]:border-t-8 max-sm:in-data-[slot=page]:data-[slot=card]:border-surface-raised max-sm:in-data-[slot=page]:data-[slot=card]:px-(--page-gutter) max-sm:in-data-[slot=page]:data-[slot=card]:py-5",
-        className,
-      )}
+      className={cn("group/card flex flex-col gap-4 text-sm text-card-foreground", className)}
       {...props}
     />
   );

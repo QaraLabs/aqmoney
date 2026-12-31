@@ -4,6 +4,7 @@ import { Stack, useRouter } from "expo-router";
 
 import { coverOverspending, finishBudget, hasFinishWork } from "@aqmoney/core/budget/budget.ts";
 import type { BudgetView } from "@aqmoney/core/budget/budget.ts";
+import { useAgainst, useMonths } from "@aqmoney/core/budget/use-months.ts";
 import { useTrajectory } from "@aqmoney/core/budget/use-trajectory.ts";
 import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import {
@@ -36,7 +37,7 @@ import { FigureTab, FigureTabs } from "#/components/summary.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { overspent, scaleTicks } from "#/lib/chart.ts";
-import { bySide, useAgainst, useBudget, useMonths, usePace } from "#/lib/data.ts";
+import { bySide, useBudget, usePace } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useCoverBudget, useFinishBudget } from "#/lib/use-budget-actions.ts";

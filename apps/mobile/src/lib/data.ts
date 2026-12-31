@@ -11,7 +11,6 @@ import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
 import { monthBreakdown, monthTotals } from "@aqmoney/core/lib/breakdown.ts";
 import type { AnalyticsContext, BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
-import { comparison } from "@aqmoney/core/lib/compare.ts";
 import { groupByDay } from "@aqmoney/core/lib/day-groups.ts";
 import { includeCreditPayments, projection } from "@aqmoney/core/lib/device-preferences.ts";
 import {
@@ -40,7 +39,6 @@ import { shared } from "@aqmoney/core/lib/shared.ts";
 import { matchesFilters } from "@aqmoney/core/lib/transaction-filters.ts";
 import type { TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
 import { matchesSearch } from "@aqmoney/core/lib/transaction-query.ts";
-import { plannedByDay } from "@aqmoney/core/overview/spending.ts";
 import { agendaOf } from "@aqmoney/core/schedule/agenda.ts";
 import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import { useBudgets } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
@@ -137,99 +135,6 @@ export function bySide(view: BudgetView) {
 
 /** How many months back a usual one is read from. */
 const YEAR = 12;
-
-/** How far ahead a budget can be planned from here. */
-const AHEAD = 12;
-
-const totalsOf = shared(
-  (
-    all: ReadonlyArray<Transaction>,
-    ctx: AnalyticsContext,
-    kind: BreakdownKind,
-    today: string,
-    withRepayments: boolean,
-  ) =>
-    monthTotals(
-      all.filter((t) => t.date <= today),
-      kind,
-      ctx,
-      withRepayments,
-    ),
-);
-
-/**
- * What every month there is came to on one side, and from this month on what it is to come to by its plans and
- * limits.
- */
-export function useMonths({ ledger, base }: ScreenProps, kind: BreakdownKind) {
-  const today = useToday();
-  const startDay = ledger.user.monthStartDay;
-  const now = useCurrentMonth(startDay);
-  const since = useFirstMonth();
-  const first = since && since < now ? since : now;
-  const last = shiftMonth(now, AHEAD);
-  const { all, ctx } = useAnalyticsData(ledger, base, first, last, today);
-  const budgets = useBudgets(now, last).data;
-  const markers = useReminderMarkers().data;
-  const withRepayments = useSelector(includeCreditPayments.atom);
-  const months = useMemo(() => {
-    if (!all || !budgets || !markers) {
-      return undefined;
-    }
-    const totals = totalsOf(all, ctx, kind, today, withRepayments);
-    // what is to come needs this month's transactions, and the plans the earlier ones were recorded for
-    const { from } = monthRange(now, startDay);
-    const recent = all.filter((t) => t.date >= from || t.reminderMarker !== null);
-    return monthsBetween(first, last).map((each) => {
-      const total = totals.get(each) ?? { units: 0, instrument: base.id };
-      if (each < now) {
-        return { month: each, total };
-      }
-      const end = plannedByDay(
-        markers,
-        each,
-        ctx,
-        today,
-        total,
-        recent,
-        budgets.filter((budget) => budget.date.startsWith(each)),
-        withRepayments,
-      ).at(-1);
-      return {
-        month: each,
-        total,
-        expected: end && (kind === "expense" ? end.total : sumMoney(base.id, [total, end.income])),
-      };
-    });
-  }, [all, budgets, markers, ctx, base, kind, now, first, last, startDay, today, withRepayments]);
-  return months;
-}
-
-/** How a month's side stands against the month before it, so far in both when it is running. */
-export function useAgainst({ ledger, base }: ScreenProps, month: Month, kind: BreakdownKind) {
-  const today = useToday();
-  const startDay = ledger.user.monthStartDay;
-  const now = useCurrentMonth(startDay);
-  const since = useFirstMonth();
-  const { all, ctx } = useAnalyticsData(ledger, base, shiftMonth(month, -1), month, today);
-  const withRepayments = useSelector(includeCreditPayments.atom);
-  return useMemo(() => {
-    // none for the first month, and none for one yet to come
-    const { ranges, months: before } = comparison(month, "previous", {
-      today,
-      startDay,
-      first: since,
-    });
-    if (!all || month > now || before[0] === undefined) {
-      return undefined;
-    }
-    const { change } = monthBreakdown(all, month, kind, "category", ctx, {
-      includeCreditPayments: kind === "expense" && withRepayments,
-      compare: ranges,
-    });
-    return change === null ? undefined : { month: before[0], change };
-  }, [all, ctx, month, kind, now, since, startDay, today, withRepayments]);
-}
 
 /** The days a period is compared with, named: from `before` to the day before it starts. */
 export const daysBefore = (before: string, from: string, locale: string): string =>

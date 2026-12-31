@@ -48,7 +48,7 @@ export function SchedulePage() {
   return (
     <Page scroll={false}>
       <PageHeader>
-        <PageBack render={<Link to="/overview" />} />
+        <PageBack render={<Link to="/transactions" />} />
         <PageHeaderTitle>{m.nav_schedule()}</PageHeaderTitle>
       </PageHeader>
       {state.status === "error" ? (
@@ -98,7 +98,7 @@ function Planned({ ledger }: { ledger: Ledger }) {
     // the agenda scrolls inside its card, so the header and the calendar stay in place
     <Page scroll={false}>
       <PageHeader>
-        <PageBack render={<Link to="/overview" />} />
+        <PageBack render={<Link to="/transactions" />} />
         <PageHeaderTitle>
           <span className="truncate">{m.nav_schedule()}</span>
         </PageHeaderTitle>
@@ -127,7 +127,9 @@ function Planned({ ledger }: { ledger: Ledger }) {
               />
             }
             nativeButton={false}
-            size={phone ? "icon" : "default"}
+            // on a phone the bar's + is the screen's main one
+            variant={phone ? "ghost" : "default"}
+            size={phone ? "icon-header" : "default"}
             aria-label={m.plan_new_title()}
           >
             <IoAdd data-icon={phone ? undefined : "inline-start"} />

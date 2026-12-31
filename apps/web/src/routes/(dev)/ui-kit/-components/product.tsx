@@ -45,7 +45,9 @@ import {
   FilterPillTrigger,
 } from "#/components/filter-pill.tsx";
 import { CategoryIcon } from "#/components/category-glyph.tsx";
+import { FigureTab, FigureTabs } from "#/components/figure-tabs.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
+import { PhoneMark, SettingsLink } from "#/components/phone-header.tsx";
 import { Logo } from "#/components/logo.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
@@ -337,6 +339,7 @@ function Amounts() {
               </Popover>
             </StatCard>
           </StatCards>
+          <FigureSwitch />
           <StatRows className="w-full max-w-80">
             <StatRow>
               <StatRowLabel>
@@ -360,6 +363,37 @@ function Amounts() {
         </Example>
       </div>
     </Section>
+  );
+}
+
+function FigureSwitch() {
+  const [kind, setKind] = useState<BreakdownKind>("expense");
+  return (
+    <div className="w-full max-w-88">
+      <FigureTabs
+        aria-label="Income or expenses"
+        values={["income", "expense"]}
+        value={kind}
+        onValueChange={setKind}
+        longest={10}
+      >
+        <FigureTab
+          value="income"
+          label="Income"
+          amount={money(869_813, KZT)}
+          currency={currencyOf(money(0, KZT))}
+          tone="income"
+          detail="+13% vs November"
+        />
+        <FigureTab
+          value="expense"
+          label="Expenses"
+          amount={money(481_806, KZT)}
+          currency={currencyOf(money(0, KZT))}
+          detail="+6% vs November"
+        />
+      </FigureTabs>
+    </div>
   );
 }
 
@@ -571,6 +605,18 @@ function Controls() {
             <PageHeaderControls>
               <MonthPicker month={month} onMonthChange={setMonth} className="max-sm:w-full" />
             </PageHeaderControls>
+          </PageHeader>
+        </Example>
+        <Example
+          title="A phone's header"
+          caption="On its three main screens: the mark, what the screen is narrowed by, and Settings. Only under sm."
+          className="sm:hidden"
+          stage="page"
+        >
+          <PageHeader className="w-full">
+            <PhoneMark />
+            <PageHeaderTitle />
+            <SettingsLink />
           </PageHeader>
         </Example>
         <Example

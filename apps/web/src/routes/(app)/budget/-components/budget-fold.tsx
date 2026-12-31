@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
 import { useState } from "react";
-import { IoChevronDown } from "react-icons/io5";
+import { IoChevronDown, IoChevronForward } from "react-icons/io5";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
@@ -82,7 +82,7 @@ export function BudgetFold({
           share={share}
           pace={pace}
           ledger={ledger}
-          folds
+          opens="fold"
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col pb-3 pl-14">
@@ -123,7 +123,7 @@ export function BudgetFace({
   share,
   pace,
   ledger,
-  folds = false,
+  opens,
 }: {
   line: Pick<BudgetLine, "plan" | "actual" | "inPlan">;
   name: string;
@@ -133,8 +133,8 @@ export function BudgetFace({
   share: number | null;
   pace: number | undefined;
   ledger: Ledger;
-  /** A caret after the name: it opens. */
-  folds?: boolean;
+  /** What a press does, for the caret after the name: down where it folds, forward to a screen. */
+  opens?: "fold" | "page";
 }) {
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
@@ -148,11 +148,14 @@ export function BudgetFace({
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="flex items-center gap-1.5">
           <span className="truncate">{name}</span>
-          {folds && (
+          {opens === "fold" && (
             <IoChevronDown
               aria-hidden
               className="size-3.5 shrink-0 text-faint transition-transform duration-150 group-aria-expanded/fold:rotate-180 motion-reduce:transition-none"
             />
+          )}
+          {opens === "page" && (
+            <IoChevronForward aria-hidden className="size-3.5 shrink-0 text-faint" />
           )}
           <Amount
             value={share === null ? line.actual : left.value}

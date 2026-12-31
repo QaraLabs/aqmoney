@@ -1,4 +1,4 @@
-import { crosshair, defineChart, dot, lineY, ruleX } from "@tanstack/charts";
+import { areaY, crosshair, defineChart, dot, lineY, ruleX } from "@tanstack/charts";
 import { decorative } from "@tanstack/charts/mark/decorative";
 import { Chart } from "@tanstack/charts/react/tooltip";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
@@ -10,6 +10,7 @@ import { useMemo } from "react";
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
 import {
+  AREA_OPACITY,
   chartTheme,
   crosshairRule,
   focusRing,
@@ -25,17 +26,27 @@ import {
   ChartTooltipRow,
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
+import { IconChip } from "#/components/icon-chip.tsx";
+import { PiggyBankIcon } from "#/components/icons.tsx";
 import { Amount } from "#/components/money/amount.tsx";
+import { FigureTab, FigureTabs } from "#/components/figure-tabs.tsx";
+import { MonthStrip } from "#/components/charts/month-strip.tsx";
 import { StatRow, StatRowLabel, StatRows, StatRowValue } from "#/components/stat.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import { usePhone } from "#/hooks/use-phone.ts";
+import { useCurrentMonth } from "@aqmoney/core/hooks/use-today.ts";
+import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import { currencyFormat, hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
-import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { formatComparedMonth, formatShortDate } from "@aqmoney/core/lib/format-date.ts";
 import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
+import { formatChange, formatPercent } from "@aqmoney/core/lib/format-percent.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
-import { formatMoney, subtractMoney } from "@aqmoney/core/lib/money.ts";
+import { formatMoney, ratio, roundUnits, subtractMoney } from "@aqmoney/core/lib/money.ts";
+import { shiftMonth } from "@aqmoney/core/lib/month.ts";
+import type { Month } from "@aqmoney/core/lib/month.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
+import { useAgainst, useMonths } from "@aqmoney/core/budget/use-months.ts";
 import { useTrajectory } from "@aqmoney/core/budget/use-trajectory.ts";
 import type { TrajectoryProps } from "@aqmoney/core/budget/use-trajectory.ts";
 
@@ -45,8 +56,20 @@ const PLAN_DASH = "3 4";
 // from, which are the legend of the chart beside them. The chart is a burn-up: solid actual income
 // and spending up to today, continuing as dotted lines through the rest of the month from planned
 // operations and remaining category budgets.
-export function MonthSummary(props: TrajectoryProps) {
-  const { ledger } = props;
+//
+// A phone has it as the iPhone app does: the chart, the months to choose from under it, and its two
+// sides (`PhoneMonth`), what is safe to spend, then what it kept (`KeptRow`) and the side that is on by category.
+export function MonthSummary(
+  props: TrajectoryProps & {
+    /** The side the page is on, where it shows one at a time. */
+    kind: BreakdownKind;
+    onKindChange: (kind: BreakdownKind) => void;
+    onMonthChange: (month: Month) => void;
+    /** Whether a figure may switch the sides: both are on the page. */
+    switchable: boolean;
+  },
+) {
+  const { ledger, kind } = props;
   const phone = usePhone();
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
@@ -62,6 +85,10 @@ export function MonthSummary(props: TrajectoryProps) {
     }
     const { actualPoints, projectedLine, timeline, daysInMonth, todayDay } = series;
     const lastActual = actualPoints.at(-1);
+    // the side that is off steps back
+    const income = { stroke: money.income, dim: phone && kind !== "income" ? 0.35 : 1 };
+    const spent = { stroke: money.ink, dim: phone && kind !== "expense" ? 0.35 : 1 };
+    const side = phone ? kind : "expense";
     const ticks = [1, Math.round(daysInMonth / 2), daysInMonth];
     return defineChart({
       marks: [
@@ -78,10 +105,19 @@ export function MonthSummary(props: TrajectoryProps) {
             ]
           : []),
         decorative(
+          areaY(actualPoints, {
+            x: "day",
+            y: side === "income" ? "income" : "spent",
+            fill: side === "income" ? money.income : money.ink,
+            fillOpacity: AREA_OPACITY,
+          }),
+        ),
+        decorative(
           lineY(actualPoints, {
             x: "day",
             y: "income",
-            stroke: money.income,
+            stroke: income.stroke,
+            strokeOpacity: income.dim,
             strokeWidth: LINE_WIDTH,
           }),
         ),
@@ -94,16 +130,17 @@ export function MonthSummary(props: TrajectoryProps) {
                   stroke: money.income,
                   strokeWidth: LINE_WIDTH,
                   strokeDasharray: PLAN_DASH,
-                  strokeOpacity: 0.7,
+                  strokeOpacity: 0.7 * income.dim,
                 }),
               ),
               decorative(
                 lineY(projectedLine, {
                   x: "day",
                   y: "spent",
-                  stroke: money.transfer,
+                  stroke: spent.stroke,
                   strokeWidth: LINE_WIDTH,
                   strokeDasharray: PLAN_DASH,
+                  strokeOpacity: 0.7 * spent.dim,
                 }),
               ),
             ]
@@ -119,14 +156,31 @@ export function MonthSummary(props: TrajectoryProps) {
           lineY(actualPoints, {
             x: "day",
             y: "spent",
-            stroke: money.ink,
+            stroke: spent.stroke,
+            strokeOpacity: spent.dim,
             strokeWidth: LINE_WIDTH,
           }),
         ),
         ...(lastActual && isCurrent
           ? [
-              decorative(dot([lastActual], { x: "day", y: "spent", r: 3.5, fill: money.ink })),
-              decorative(dot([lastActual], { x: "day", y: "income", r: 3.5, fill: money.income })),
+              decorative(
+                dot([lastActual], {
+                  x: "day",
+                  y: "spent",
+                  r: 3.5,
+                  fill: money.ink,
+                  fillOpacity: spent.dim,
+                }),
+              ),
+              decorative(
+                dot([lastActual], {
+                  x: "day",
+                  y: "income",
+                  r: 3.5,
+                  fill: money.income,
+                  fillOpacity: income.dim,
+                }),
+              ),
             ]
           : []),
       ],
@@ -176,7 +230,7 @@ export function MonthSummary(props: TrajectoryProps) {
         offset: 16,
       },
     });
-  }, [series, locale, isCurrent]);
+  }, [series, locale, isCurrent, phone, kind]);
 
   if (!series || !definition) {
     return null;
@@ -190,7 +244,7 @@ export function MonthSummary(props: TrajectoryProps) {
     { label: m.overview_income(), value: income, color: money.income },
     { label: m.plan_budget_spent(), value: spent, color: money.ink },
     ...(planned.units > 0
-      ? [{ label: m.plan_still_in_plans(), value: planned, color: money.transfer, dashed: true }]
+      ? [{ label: m.plan_still_in_plans(), value: planned, color: money.ink, dashed: true }]
       : []),
   ];
 
@@ -246,70 +300,8 @@ export function MonthSummary(props: TrajectoryProps) {
     </StatRow>
   );
 
-  // On a phone the month reads down one column: what was spent and what is still planned, the chart,
-  // then what they leave, framed as the page's answer.
   if (phone) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap justify-between gap-x-4 gap-y-2">
-            <div className="flex flex-col">
-              <span className="flex items-center gap-2 type-label font-normal text-muted-foreground">
-                <ChartSwatch color={money.ink} />
-                {m.plan_budget_spent()}
-              </span>
-              <Amount value={spent} currency={currency} size="headline" />
-            </div>
-            {planned.units > 0 && (
-              <div className="flex flex-col items-end">
-                <span className="flex items-center gap-2 type-label font-normal text-muted-foreground">
-                  <ChartSwatch color={money.transfer} shape="dashed" />
-                  {m.plan_still_in_plans()}
-                </span>
-                <Amount value={planned} currency={currency} size="headline" tone="transfer" />
-              </div>
-            )}
-          </div>
-          {chart}
-          <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-outline-strong px-4 py-2.5">
-            <div className="flex flex-col">
-              <span>
-                {isPast
-                  ? m.analytics_kept()
-                  : safe.units < 0
-                    ? m.plan_safe_short({ date: until })
-                    : m.plan_safe()}
-              </span>
-              {isCurrent && perDay && (
-                <span className="type-label font-normal text-muted-foreground">
-                  {m.plan_safe_per_day({
-                    amount: formatMoney(perDay, currency, locale, { format }),
-                  })}
-                </span>
-              )}
-            </div>
-            <Amount
-              value={headline}
-              currency={currency}
-              size="headline"
-              tone={headline.units < 0 ? "negative" : "plain"}
-            />
-          </div>
-          <StatRows>
-            <StatRow>
-              <StatRowLabel>
-                <ChartSwatch color={money.income} />
-                {m.overview_income()}
-              </StatRowLabel>
-              <StatRowValue>
-                <Amount value={income} currency={currency} />
-              </StatRowValue>
-            </StatRow>
-            {projected}
-          </StatRows>
-        </CardContent>
-      </Card>
-    );
+    return <PhoneMonth {...props} series={series} chart={chart} />;
   }
 
   return (
@@ -360,5 +352,148 @@ export function MonthSummary(props: TrajectoryProps) {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+/** Months ahead with something planned stay in reach, and no further. */
+const STRIP_AHEAD = 3;
+
+function PhoneMonth({
+  ledger,
+  base,
+  month,
+  kind,
+  onKindChange,
+  onMonthChange,
+  switchable,
+  series,
+  chart,
+}: React.ComponentProps<typeof MonthSummary> & {
+  series: NonNullable<ReturnType<typeof useTrajectory>["series"]>;
+  chart: React.ReactNode;
+}) {
+  const locale = useSelector(localeAtom);
+  const format = useSelector(currencyFormat.atom);
+  const now = useCurrentMonth(ledger.user.monthStartDay);
+  const side = { ledger, base };
+  const months = useMonths(side, kind);
+  const against = {
+    expense: useAgainst(side, month, "expense"),
+    income: useAgainst(side, month, "income"),
+  };
+  const currency = ledger.currencyOf(ledger.currency);
+  const { figures } = series;
+  const ahead = month > now;
+  const received = series.actualPoints.at(-1)?.incomeMoney ?? { ...figures.spent, units: 0 };
+  const [after] = [shiftMonth(month, 5), shiftMonth(now, STRIP_AHEAD)].sort();
+  const last = after && after > month ? after : month;
+  const strip = months?.filter((each) => each.month > shiftMonth(last, -12) && each.month <= last);
+  // of a month yet to come, what is planned
+  const amounts = {
+    income: ahead ? figures.income : received,
+    expense: ahead ? figures.planned : figures.spent,
+  };
+  const detail = (of: BreakdownKind) => {
+    const than = against[of];
+    return ahead
+      ? m.overview_planned()
+      : than &&
+          m.overview_vs({
+            change: formatChange(than.change, locale),
+            month: formatComparedMonth(than.month, locale),
+          });
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      {chart}
+      <div className="min-h-20">
+        {strip && (
+          <MonthStrip
+            strip={strip}
+            unit="month"
+            selected={month}
+            tone={kind === "income" ? "income" : "plain"}
+            currency={currency}
+            height={80}
+            onPick={onMonthChange}
+          />
+        )}
+      </div>
+      {switchable && (
+        <FigureTabs
+          aria-label={m.analytics_kind()}
+          values={["income", "expense"] as const}
+          value={kind}
+          onValueChange={onKindChange}
+          longest={Math.max(
+            ...Object.values(amounts).map(
+              (amount) =>
+                formatMoney({ ...amount, units: roundUnits(amount.units, 0) }, currency, locale, {
+                  format,
+                }).length + 1,
+            ),
+          )}
+        >
+          <FigureTab
+            value="income"
+            label={m.overview_income()}
+            amount={amounts.income}
+            currency={currency}
+            tone="income"
+            detail={detail("income")}
+          />
+          <FigureTab
+            value="expense"
+            label={m.overview_expenses()}
+            amount={amounts.expense}
+            currency={currency}
+            detail={detail("expense")}
+          />
+        </FigureTabs>
+      )}
+      {/* another month has nothing left to spend, or nothing yet */}
+      {month === now && (
+        <StatRow className="py-1">
+          <span className="text-muted-foreground">{m.plan_safe()}</span>
+          <Amount
+            value={figures.safe}
+            currency={currency}
+            tone={figures.safe.units < 0 ? "negative" : "muted"}
+            whole
+          />
+        </StatRow>
+      )}
+    </div>
+  );
+}
+
+/** What the month has kept, with the part of its income that is: first in a phone's list, in the style of its categories. */
+export function KeptRow(props: TrajectoryProps) {
+  const locale = useSelector(localeAtom);
+  const { series } = useTrajectory(props);
+  if (!series) {
+    return null;
+  }
+  const { spent } = series.figures;
+  const received = series.actualPoints.at(-1)?.incomeMoney ?? { ...spent, units: 0 };
+  const kept = subtractMoney(received, spent);
+  const share = ratio(kept, received);
+  return (
+    <div className="flex items-center gap-4 py-2">
+      <IconChip>
+        <PiggyBankIcon />
+      </IconChip>
+      <span className="flex min-w-0 flex-1 gap-1.5">
+        <span className="truncate">{m.analytics_kept()}</span>
+        {share !== null && share > 0 && (
+          <span className="text-faint">{formatPercent(share, locale)}</span>
+        )}
+      </span>
+      <Amount
+        value={kept}
+        currency={props.ledger.currencyOf(props.ledger.currency)}
+        tone={kept.units < 0 ? "negative" : "plain"}
+      />
+    </div>
   );
 }
