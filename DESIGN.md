@@ -1626,7 +1626,8 @@ plans ahead dotted, with the months as bars right under it. The day under the fi
 Income and Expenses under them, each against the month before, are the switch: the one that is on stands on a
 fill, the chart brings it forward and the list has it by category. In the month that is running a
 quiet line under them says what is safe to spend. Kept, with its share of the income, is the first row of the
-list, in the style of its categories. Subcategories always stand under their category, each with its own limit. Amounts
+list, in the style of its categories; what no limit covers is its last, Unplanned, which opens on a screen of its own
+(with no limit at all the list has it all in place). Subcategories always stand under their category, each with its own limit. Amounts
 have no cents here.
 
 **A category** opens on its own page: its bar, its limit, which a tap edits, all its subcategories, what is
@@ -1985,7 +1986,8 @@ plans ahead dotted, with the months as bars right under it. The day under the fi
 Income and Expenses under them, each against the month before, are the switch: the one that is on stands on a
 fill, the chart brings it forward and the list has it by category. In the month that is running a
 quiet line under them says what is safe to spend. Kept, with its share of the income, is the first row of the
-list, in the style of its categories. Subcategories always stand under their category, each with its own limit. Amounts
+list, in the style of its categories; what no limit covers is its last, Unplanned, which opens on a screen of its own
+(with no limit at all the list has it all in place). Subcategories always stand under their category, each with its own limit. Amounts
 have no cents here.
 
 **Analytics** is for a glance, not for reading: no lists. The month is a ring of its categories with the

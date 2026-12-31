@@ -13,7 +13,7 @@ import {
 } from "@aqmoney/core/lib/format-date.ts";
 import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
 import { formatChange, formatPercent } from "@aqmoney/core/lib/format-percent.ts";
-import { fromUnits, money, ratio, subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
+import { fromUnits, money, ratio, subtractMoney } from "@aqmoney/core/lib/money.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
 import { monthSchema } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
@@ -21,12 +21,17 @@ import { unitTick } from "@aqmoney/core/lib/period-label.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Amount, useMoneyText, whole } from "#/components/amount.tsx";
-import { CategoryRow, KeptRow, OutsideRow } from "#/components/budget-rows.tsx";
+import {
+  CategoryRow,
+  KeptRow,
+  OutsideRow,
+  RepaymentsRow,
+  UnplannedRows,
+} from "#/components/budget-rows.tsx";
 import type { BudgetSide } from "#/components/budget-rows.tsx";
 import { CHART_HEIGHT, LineChart, MonthBars } from "#/components/chart.tsx";
 import { GUTTER } from "#/components/row.tsx";
 import { tabActions, TabFigures, TabPage } from "#/components/screen.tsx";
-import { Subheading } from "#/components/section.tsx";
 import { FigureTab, FigureTabs } from "#/components/summary.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
@@ -248,7 +253,7 @@ function Kept({ series, ledger }: Pick<ScreenProps, "ledger"> & { series: Series
   );
 }
 
-/** One side of the month by category: first what has a limit, then what does not. */
+/** One side of the month: a row for each category with a limit, then one for all the rest, which has its own screen. */
 function Side({
   kind,
   view,
@@ -260,70 +265,28 @@ function Side({
   if (!view) {
     return null;
   }
-  const canFinish = month <= now;
-  const side: BudgetSide = { kind, month, ledger, pace, canFinish };
+  const side: BudgetSide = { kind, month, ledger, pace, canFinish: month <= now };
   const none = money(0, ledger.currency);
-  const { limited, others } = bySide(view);
-  const repayments = view.repayments && (
-    <OutsideRow
-      key="repayments"
-      title={m.overview_credit_payments()}
-      icon="hand-coins"
-      line={view.repayments}
-      finishPlan={
-        canFinish && view.repayments.pending.length > 0
-          ? { budgets: [], markers: view.repayments.pending }
-          : undefined
-      }
-      side={side}
-    />
-  );
-  const planned = (view.repayments?.plan.units ?? 0) > 0;
-  const plannedRows = [
-    ...limited.map((group) => <CategoryRow key={group.tag.id} group={group} side={side} />),
-    planned && repayments,
-  ].filter(Boolean);
-  const unplannedRows = [
-    ...others.map((group) => <CategoryRow key={group.tag.id} group={group} side={side} />),
-    !planned && repayments,
-    view.uncategorised.units !== 0 && (
-      <OutsideRow
-        key="uncategorised"
-        title={m.tx_filter_menu_uncategorised()}
-        icon="receipt"
-        line={{ plan: none, inPlan: none, actual: view.uncategorised }}
-        side={side}
-        onPress={() => router.push({ pathname: "/spending", params: { month, kind } })}
-      />
-    ),
-  ].filter(Boolean);
-  const outside = sumMoney(ledger.currency, [
-    ...others.map((group) => group.actual),
-    view.uncategorised,
-    ...(planned || !view.repayments ? [] : [view.repayments.actual]),
-  ]);
+  const { limited, repayments, unplanned } = bySide(view);
   return (
     <View style={{ paddingBottom: 12 }}>
-      {plannedRows}
-      {unplannedRows.length > 0 && (
-        <>
-          {plannedRows.length > 0 && (
-            <Subheading
-              end={
-                <Amount
-                  value={whole(outside)}
-                  currency={ledger.currencyOf(ledger.currency)}
-                  size="sub"
-                  tone="muted"
-                  style={{ flexShrink: 1 }}
-                />
-              }
-            >
-              {m.budget_unplanned()}
-            </Subheading>
-          )}
-          {unplannedRows}
-        </>
+      {limited.map((group) => (
+        <CategoryRow key={group.tag.id} group={group} side={side} />
+      ))}
+      {repayments && <RepaymentsRow line={repayments} side={side} />}
+      {limited.length === 0 && !repayments ? (
+        // without a limit anywhere they are the whole list
+        <UnplannedRows unplanned={unplanned} side={side} />
+      ) : (
+        !unplanned.empty && (
+          <OutsideRow
+            title={m.budget_unplanned()}
+            icon="grid"
+            line={{ plan: none, inPlan: none, actual: unplanned.actual }}
+            side={side}
+            onPress={() => router.push({ pathname: "/unplanned", params: { month, kind } })}
+          />
+        )
       )}
     </View>
   );
