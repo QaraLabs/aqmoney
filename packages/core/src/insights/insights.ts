@@ -1,4 +1,4 @@
-import { payeeOf } from "#/lib/breakdown.ts";
+import { CREDIT_PAYMENTS_KEY, payeeOf } from "#/lib/breakdown.ts";
 import type { AnalyticsContext, MonthBreakdown } from "#/lib/breakdown.ts";
 import { categoryOf, flowOf, originalAmount } from "#/lib/ledger.ts";
 import { change, money, subtractMoney, sumMoney } from "#/lib/money.ts";
@@ -6,6 +6,7 @@ import type { Money } from "#/lib/money.ts";
 import { convertAt, dayNumber, shiftDate } from "#/lib/rates.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { m } from "#/shared/i18n/messages.js";
 
 // What is worth noticing in a stretch of days: which categories moved, what recurs and what it costs now, who is
 // paid most often and the one purchase that stands out. Each finding has a threshold, so a quiet period has few.
@@ -201,20 +202,47 @@ export function mostFrequentPayee(
   };
 }
 
+export interface StandoutPurchase {
+  readonly transaction: Transaction;
+  readonly payee: string | null;
+  readonly tag: Tag | null;
+  /** A transfer to a loan or credit card counted alongside expenses (`CREDIT_PAYMENTS_KEY`). */
+  readonly repayment: boolean;
+  readonly value: Money;
+}
+
+/** How a standout purchase is named in findings: credit repayments, its payee, its category, or none. */
+export function standoutName(
+  standout: Pick<StandoutPurchase, "payee" | "tag" | "repayment">,
+): string {
+  return standout.repayment
+    ? m.overview_credit_payments()
+    : (standout.payee ?? standout.tag?.title ?? m.tx_no_category());
+}
+
+/** How a shifted group is named in findings: credit repayments, its category, or none. */
+export function shiftName(key: string, tagsById: ReadonlyMap<string, Tag>): string {
+  if (key === CREDIT_PAYMENTS_KEY) {
+    return m.overview_credit_payments();
+  }
+  return tagsById.get(key)?.title ?? m.tx_no_category();
+}
+
 /** The largest purchase of the period that does not come every month, when it is a visible part of it. */
 export function standoutPurchase(
   shown: MonthBreakdown,
   transactionsById: ReadonlyMap<string, Transaction>,
   ctx: AnalyticsContext,
   regular: ReadonlyArray<RegularPayment>,
-) {
+): StandoutPurchase | undefined {
   const monthly = new Set(regular.map((each) => each.payee.toLocaleLowerCase()));
   for (const each of shown.largest) {
     const transaction = transactionsById.get(each.id);
     if (!transaction) {
       continue;
     }
-    const payee = payeeOf(transaction, ctx.merchantsById);
+    const repayment = each.groupKey === CREDIT_PAYMENTS_KEY;
+    const payee = repayment ? null : payeeOf(transaction, ctx.merchantsById);
     if (payee !== null && monthly.has(payee.toLocaleLowerCase())) {
       continue;
     }
@@ -222,7 +250,8 @@ export function standoutPurchase(
       ? {
           transaction,
           payee,
-          tag: categoryOf(transaction, ctx.tagsById) ?? null,
+          tag: repayment ? null : (categoryOf(transaction, ctx.tagsById) ?? null),
+          repayment,
           value: each.value,
         }
       : undefined;

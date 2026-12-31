@@ -52,6 +52,8 @@ export interface BreakdownItem extends BreakdownSlice {
 export const REST_KEY = "\u0000rest";
 /** The line of what has no category, or no payee. */
 export const NONE_KEY = "\u0000none";
+/** Neutral series colour shared by credit repayments across charts and findings. */
+export const CREDIT_PAYMENTS_COLOR = "var(--chart-2)";
 
 /**
  * The colour of the `index`th of `count` subcategories: the parent's colour mixed into the surface,
@@ -73,7 +75,7 @@ export function lineOf(
     return {
       key: g.key,
       label: m.overview_credit_payments(),
-      color: "var(--chart-2)",
+      color: CREDIT_PAYMENTS_COLOR,
       tag: null,
       domain: null,
     };

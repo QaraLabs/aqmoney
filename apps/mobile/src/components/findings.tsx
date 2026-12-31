@@ -4,6 +4,8 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
+import { shiftName, standoutName } from "@aqmoney/core/insights/insights.ts";
+import { CREDIT_PAYMENTS_COLOR } from "@aqmoney/core/lib/breakdown-items.ts";
 import { CREDIT_PAYMENTS_KEY } from "@aqmoney/core/lib/breakdown.ts";
 import { categoryColor } from "@aqmoney/core/lib/category.ts";
 import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
@@ -126,10 +128,14 @@ export function Findings({
       <Finding
         key="largest"
         ledger={ledger}
-        icon={<Subject tag={standout.tag} ledger={ledger} />}
-        title={m.insight_largest({
-          name: standout.payee ?? standout.tag?.title ?? m.tx_no_category(),
-        })}
+        icon={
+          <Subject
+            tag={standout.tag}
+            ledger={ledger}
+            otherwise={standout.repayment ? "hand-coins" : "receipt"}
+          />
+        }
+        title={m.insight_largest({ name: standoutName(standout) })}
         detail={m.insight_largest_detail({
           date: formatShortDate(standout.transaction.date, locale),
           share: percent(ratio(standout.value, expense.total) ?? 0),
@@ -263,7 +269,7 @@ function Moved({
         )}
       </View>
       <AppText size="sub" tone="muted" numberOfLines={1} style={{ paddingTop: 10 }}>
-        {tag?.title ?? (repayments ? m.overview_credit_payments() : m.tx_no_category())}
+        {shiftName(shift.key, ledger.tagsById)}
       </AppText>
       <Amount
         value={whole(shift.delta)}
@@ -275,7 +281,13 @@ function Moved({
       <ComparedBars
         parts={shift.parts}
         height={44}
-        color={tag ? cssColor(categoryColor(tag, ledger.tagsById), theme) : theme.text}
+        color={
+          tag
+            ? cssColor(categoryColor(tag, ledger.tagsById), theme)
+            : repayments
+              ? cssColor(CREDIT_PAYMENTS_COLOR, theme)
+              : theme.text
+        }
       />
     </Pressable>
   );

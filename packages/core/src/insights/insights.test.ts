@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { monthBreakdown } from "#/lib/breakdown.ts";
+import { CREDIT_PAYMENTS_KEY, monthBreakdown } from "#/lib/breakdown.ts";
 import type { AnalyticsContext } from "#/lib/breakdown.ts";
 import { money } from "#/lib/money.ts";
 import { monthSchema } from "#/lib/month.ts";
 import { buildRateTable } from "#/lib/rates.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { m } from "#/shared/i18n/messages.js";
 
 import {
   categoryShifts,
   mostFrequentPayee,
   regularPayments,
+  shiftName,
+  standoutName,
   standoutPurchase,
 } from "./insights.ts";
 
@@ -112,8 +115,26 @@ describe("regular payments", () => {
   });
 });
 
-const breakdown = (transactions: ReadonlyArray<Transaction>) =>
-  monthBreakdown(transactions, monthSchema.parse("2026-12"), "expense", "category", ctx);
+const breakdown = (
+  transactions: ReadonlyArray<Transaction>,
+  { includeCreditPayments = false }: { includeCreditPayments?: boolean } = {},
+  context: AnalyticsContext = ctx,
+) =>
+  monthBreakdown(transactions, monthSchema.parse("2026-12"), "expense", "category", context, {
+    includeCreditPayments,
+  });
+
+function repayment(date: string, amount: number, more: Partial<Transaction> = {}): Transaction {
+  return paid(date, "", amount, {
+    payee: null,
+    tag: [],
+    outcomeAccount: demoIds.account.card,
+    incomeAccount: demoIds.account.loan,
+    income: amount,
+    outcome: amount,
+    ...more,
+  });
+}
 
 it("names the categories that moved by enough to feel", () => {
   const { leisure, taxi, rent, coffee } = demoIds.tag;
@@ -135,6 +156,23 @@ it("names the categories that moved by enough to feel", () => {
   ]);
 });
 
+it("keeps credit repayment shifts separate from uncategorised expenses", () => {
+  const shifts = categoryShifts(
+    breakdown(
+      [
+        repayment("2026-11-10", 100_000),
+        repayment("2026-12-10", 250_000),
+        paid("2026-12-12", "", 60_000, { payee: null, tag: [] }),
+      ],
+      { includeCreditPayments: true },
+    ),
+  );
+  expect(shifts.map((each) => [each.key, shiftName(each.key, ctx.tagsById), each.delta])).toEqual([
+    [CREDIT_PAYMENTS_KEY, m.overview_credit_payments(), kzt(150_000)],
+    ["", m.tx_no_category(), kzt(60_000)],
+  ]);
+});
+
 it("counts a habit, and not a few visits", () => {
   const days = { from: "2026-12-01", to: "2026-12-30" };
   const visits = ["01", "03", "05", "07", "09"].map((day) =>
@@ -149,6 +187,18 @@ it("counts a habit, and not a few visits", () => {
   expect(mostFrequentPayee(visits.slice(1), ctx, days)).toBeUndefined();
 });
 
+it("excludes credit repayment transfers from regular and frequent payee findings", () => {
+  const days = { from: "2026-12-01", to: "2026-12-30" };
+  const monthlyRepayments = ["2026-10-05", "2026-11-05", "2026-12-05"].map((date) =>
+    repayment(date, 180_000, { payee: "Mortgage Bank" }),
+  );
+  const frequentRepayments = ["01", "03", "05", "07", "09"].map((day) =>
+    repayment(`2026-12-${day}`, 10_000, { payee: "Credit Card" }),
+  );
+  expect(regularPayments(monthlyRepayments, ctx, TODAY)).toEqual([]);
+  expect(mostFrequentPayee(frequentRepayments, ctx, days)).toBeUndefined();
+});
+
 it("points at the largest purchase that does not come every month", () => {
   const list = [
     ...monthly("Rent", [180_000, 180_000, 180_000]),
@@ -161,5 +211,85 @@ it("points at the largest purchase that does not come every month", () => {
     ctx,
     regularPayments(list, ctx, TODAY),
   );
-  expect(found).toMatchObject({ payee: "Technodom", value: kzt(90_000) });
+  expect(found).toMatchObject({ payee: "Technodom", repayment: false, value: kzt(90_000) });
+  expect(found && standoutName(found)).toBe("Technodom");
+});
+
+describe("standout credit repayments", () => {
+  it("labels a loan repayment transfer as credit repayments when included in expenses", () => {
+    const mortgage = repayment("2026-12-15", 250_000);
+    const list = [mortgage, paid("2026-12-12", "Technodom", 90_000)];
+    const byId = new Map(list.map((t) => [t.id, t]));
+
+    const included = standoutPurchase(
+      breakdown(list, { includeCreditPayments: true }),
+      byId,
+      ctx,
+      [],
+    );
+    expect(included).toMatchObject({
+      transaction: mortgage,
+      payee: null,
+      tag: null,
+      repayment: true,
+      value: kzt(250_000),
+    });
+    expect(included && standoutName(included)).toBe(m.overview_credit_payments());
+
+    const excluded = standoutPurchase(breakdown(list), byId, ctx, []);
+    expect(excluded).toMatchObject({ payee: "Technodom", repayment: false, value: kzt(90_000) });
+    expect(excluded && standoutName(excluded)).toBe("Technodom");
+  });
+
+  it("ignores stray tags or payees on credit card repayment transfers", () => {
+    const card = ctx.accountsById.get(demoIds.account.card);
+    if (!card) {
+      throw new Error("fixture changed");
+    }
+    const creditCard = { ...card, id: "credit-card", type: "ccard", creditLimit: 500_000 };
+    const withCreditCard: AnalyticsContext = {
+      ...ctx,
+      accountsById: new Map([...ctx.accountsById, [creditCard.id, creditCard]]),
+    };
+    const transfer = repayment("2026-12-14", 200_000, {
+      incomeAccount: creditCard.id,
+      // even if a transfer carries a stray tag or shares text with a regular payee
+      tag: [demoIds.tag.cafe],
+      payee: "Bank",
+    });
+    const list = [...monthly("Bank", [10_000, 10_000, 10_000]), transfer];
+    const found = standoutPurchase(
+      breakdown(list, { includeCreditPayments: true }, withCreditCard),
+      new Map(list.map((t) => [t.id, t])),
+      withCreditCard,
+      regularPayments(list, withCreditCard, TODAY),
+    );
+    expect(found).toMatchObject({
+      transaction: transfer,
+      payee: null,
+      tag: null,
+      repayment: true,
+      value: kzt(200_000),
+    });
+    expect(found && standoutName(found)).toBe(m.overview_credit_payments());
+  });
+
+  it("keeps genuinely uncategorised expenses labeled as no category", () => {
+    const uncategorised = paid("2026-12-15", "", 80_000, { payee: null, tag: [] });
+    const list = [uncategorised, paid("2026-12-12", "Shop", 10_000)];
+    const found = standoutPurchase(
+      breakdown(list, { includeCreditPayments: true }),
+      new Map(list.map((t) => [t.id, t])),
+      ctx,
+      [],
+    );
+    expect(found).toMatchObject({
+      transaction: uncategorised,
+      payee: null,
+      tag: null,
+      repayment: false,
+      value: kzt(80_000),
+    });
+    expect(found && standoutName(found)).toBe(m.tx_no_category());
+  });
 });
