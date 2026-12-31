@@ -15,6 +15,7 @@ import { Route as authRouteRouteImport } from './routes/(auth)/route'
 import { Route as appSettingsRouteRouteImport } from './routes/(app)/settings/route'
 import { Route as appSplatIndexRouteImport } from './routes/(app)/$/index'
 import { Route as appAnalyticsIndexRouteImport } from './routes/(app)/analytics/index'
+import { Route as appAuditIndexRouteImport } from './routes/(app)/audit/index'
 import { Route as appBudgetIndexRouteImport } from './routes/(app)/budget/index'
 import { Route as appEventsIndexRouteImport } from './routes/(app)/events/index'
 import { Route as appNetWorthIndexRouteImport } from './routes/(app)/net-worth/index'
@@ -60,6 +61,11 @@ const appSplatIndexRoute = appSplatIndexRouteImport.update({
 const appAnalyticsIndexRoute = appAnalyticsIndexRouteImport.update({
   id: '/analytics/',
   path: '/analytics/',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const appAuditIndexRoute = appAuditIndexRouteImport.update({
+  id: '/audit/',
+  path: '/audit/',
   getParentRoute: () => appRouteRoute,
 } as any)
 const appBudgetIndexRoute = appBudgetIndexRouteImport.update({
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof appSettingsRouteRouteWithChildren
   '/$/': typeof appSplatIndexRoute
   '/analytics/': typeof appAnalyticsIndexRoute
+  '/audit/': typeof appAuditIndexRoute
   '/budget/': typeof appBudgetIndexRoute
   '/events/': typeof appEventsIndexRoute
   '/net-worth/': typeof appNetWorthIndexRoute
@@ -183,6 +190,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof appSplatIndexRoute
   '/analytics': typeof appAnalyticsIndexRoute
+  '/audit': typeof appAuditIndexRoute
   '/budget': typeof appBudgetIndexRoute
   '/events': typeof appEventsIndexRoute
   '/net-worth': typeof appNetWorthIndexRoute
@@ -210,6 +218,7 @@ export interface FileRoutesById {
   '/(app)/settings': typeof appSettingsRouteRouteWithChildren
   '/(app)/$/': typeof appSplatIndexRoute
   '/(app)/analytics/': typeof appAnalyticsIndexRoute
+  '/(app)/audit/': typeof appAuditIndexRoute
   '/(app)/budget/': typeof appBudgetIndexRoute
   '/(app)/events/': typeof appEventsIndexRoute
   '/(app)/net-worth/': typeof appNetWorthIndexRoute
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/$/'
     | '/analytics/'
+    | '/audit/'
     | '/budget/'
     | '/events/'
     | '/net-worth/'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/analytics'
+    | '/audit'
     | '/budget'
     | '/events'
     | '/net-worth'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/(app)/settings'
     | '/(app)/$/'
     | '/(app)/analytics/'
+    | '/(app)/audit/'
     | '/(app)/budget/'
     | '/(app)/events/'
     | '/(app)/net-worth/'
@@ -356,6 +368,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/analytics/'
       preLoaderRoute: typeof appAnalyticsIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/(app)/audit/': {
+      id: '/(app)/audit/'
+      path: '/audit'
+      fullPath: '/audit/'
+      preLoaderRoute: typeof appAuditIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/budget/': {
@@ -506,6 +525,7 @@ interface appRouteRouteChildren {
   appSettingsRouteRoute: typeof appSettingsRouteRouteWithChildren
   appSplatIndexRoute: typeof appSplatIndexRoute
   appAnalyticsIndexRoute: typeof appAnalyticsIndexRoute
+  appAuditIndexRoute: typeof appAuditIndexRoute
   appBudgetIndexRoute: typeof appBudgetIndexRoute
   appEventsIndexRoute: typeof appEventsIndexRoute
   appNetWorthIndexRoute: typeof appNetWorthIndexRoute
@@ -521,6 +541,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appSettingsRouteRoute: appSettingsRouteRouteWithChildren,
   appSplatIndexRoute: appSplatIndexRoute,
   appAnalyticsIndexRoute: appAnalyticsIndexRoute,
+  appAuditIndexRoute: appAuditIndexRoute,
   appBudgetIndexRoute: appBudgetIndexRoute,
   appEventsIndexRoute: appEventsIndexRoute,
   appNetWorthIndexRoute: appNetWorthIndexRoute,

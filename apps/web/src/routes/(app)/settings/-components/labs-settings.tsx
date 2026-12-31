@@ -17,6 +17,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 const texts: Record<Lab, { label: () => string; description: () => string }> = {
   subscriptions: { label: m.nav_subscriptions, description: m.settings_labs_subscriptions },
   events: { label: m.nav_events, description: m.settings_labs_events },
+  audit: { label: m.nav_audit, description: m.settings_labs_audit },
   projections: { label: m.nav_projections, description: m.settings_labs_projections },
 };
 
