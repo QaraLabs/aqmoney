@@ -56,7 +56,7 @@ import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { interestTagIds } from "../../net-worth/-lib/savings.ts";
-import { CUSHION_MONTHS, earlyPayoff, plannedMoney, savingsRate } from "../-lib/plan.ts";
+import { CUSHION_MONTHS, earlyPayoff, plannedMoney } from "../-lib/plan.ts";
 import {
   about,
   fromAverage,
@@ -68,6 +68,7 @@ import {
   spreadOf,
 } from "../-lib/projection.ts";
 import { lengthText, typicalExpenses } from "@aqmoney/core/lib/runway.ts";
+import { savingsRates } from "../-lib/savings-rate.ts";
 import { DEFAULT_SPAN, SPANS } from "../-lib/view.ts";
 import type { Span } from "../-lib/view.ts";
 import { HorizonChart } from "./horizon-chart.tsx";
@@ -176,6 +177,21 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
         : undefined,
     [past, all, markers, budgets, ledger, ctx, today],
   );
+  const rates = useMemo(
+    () =>
+      all && markers
+        ? savingsRates({
+            accounts: [...ledger.accountsById.values()],
+            transactions: all,
+            markers,
+            ctx,
+            interestTags: interestTagIds(ledger.tags),
+            today,
+            months: LONGEST,
+          })
+        : [],
+    [all, markers, ledger, ctx, today],
+  );
   // drawn from the past alone, so nothing the reader tries computes it again
   const spread = useMemo(() => {
     // a plan needs no past, but too short a one says nothing of how far off it can be
@@ -191,9 +207,6 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
   }
   const currency = ledger.currencyOf(base.id);
   const inBase = (value: Money) => convertAt(value, today, ctx.rates).money;
-  const growth = plan
-    ? savingsRate([...ledger.accountsById.values()], ctx, today, money.growth)
-    : money.growth;
   // the plan has the end of each loan already, so one added here before would count twice
   const events = plan
     ? tried.plans.filter((p) => !past.loans.some((loan) => loan.account.id === p.id))
@@ -210,7 +223,7 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
     money,
     {
       left: usual.map((month) => sumMoney(base.id, [month, unplanned])),
-      growth,
+      rates,
       saves: plan?.saves ?? false,
       plans,
     },
@@ -246,7 +259,14 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
     },
     { label: m.projection_unplanned(), value: beside, signed: true },
     {
-      label: m.projection_interest({ rate: formatPercent(growth, locale, 1) }),
+      // as a bank states it: a year of months, before the interest earns too
+      label: m.projection_interest({
+        rate: formatPercent(
+          (rates.slice(0, months).reduce((sum, rate) => sum + rate, 0) / months) * 12,
+          locale,
+          1,
+        ),
+      }),
       value: last.earned,
       signed: true,
     },
@@ -357,6 +377,11 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
                 {plan && (
                   <p className="type-label font-normal text-muted-foreground">
                     {m.projection_by_plan({ month: formatMonthInText(plan.until, locale) })}
+                  </p>
+                )}
+                {last.earned.units > 0 && (
+                  <p className="type-label font-normal text-muted-foreground">
+                    {m.projection_rates_about()}
                   </p>
                 )}
                 {past.converted && (

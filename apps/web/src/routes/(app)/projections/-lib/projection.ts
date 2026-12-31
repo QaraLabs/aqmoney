@@ -33,8 +33,6 @@ export interface PastMoney {
   readonly left: ReadonlyArray<Money>;
   /** How far each of them was from the usual one, in income and expenses alone. */
   readonly swings: ReadonlyArray<Money>;
-  /** What the savings earned in a year, as a share of what they held; 0 when it is not known. */
-  readonly growth: number;
   readonly rates: RateNote;
 }
 
@@ -83,7 +81,6 @@ export function pastMoney({
   const whole = opens && opens < running ? monthsBetween(opens, shiftMonth(running, -1)) : [];
   const byMonth = new Map<Month, number>(whole.map((month) => [month, 0]));
   const flows = new Map(byMonth);
-  let earned = 0;
   for (const t of transactions) {
     const [to, from] = [groups.get(t.incomeAccount ?? ""), groups.get(t.outcomeAccount ?? "")];
     // a move between two of these accounts leaves the total as it was
@@ -96,7 +93,6 @@ export function pastMoney({
       (from ? convertAt(legs.outcome, t.date, rates).money.units : 0);
     const account = ctx.accountsById.get(t.incomeAccount ?? "");
     if (units > 0 && to === "savings" && isInterest(t, account, interestTags)) {
-      earned += t.date > yearAgo ? units : 0;
       continue;
     }
     const month = monthOf(t.date, monthStartDay);
@@ -111,8 +107,6 @@ export function pastMoney({
       }
     }
   }
-  const average = saved.reduce((sum, units) => sum + units, 0) / Math.max(saved.length, 1);
-  const year = saved.length / 365;
   const inBase = (units: number): Money => ({ units, instrument: rates.base });
   const usual = medianMoney(rates.base, [...flows.values()].map(inBase))?.units ?? 0;
   return {
@@ -121,7 +115,6 @@ export function pastMoney({
     savings: inBase(saved.at(-1) ?? 0),
     left: [...byMonth.values()].map(inBase),
     swings: [...flows.values()].map((units) => inBase(units - usual)),
-    growth: average > 0 && year > 0 ? Math.max(earned / average / year, 0) : 0,
     rates: noteOf(notes),
   };
 }
@@ -214,8 +207,8 @@ export function spreadOf(swings: ReadonlyArray<Money>, months: number): Spread {
 export interface Assumptions {
   /** Left in each month from today. */
   readonly left: ReadonlyArray<Money>;
-  /** What the savings earn in a year, 0.1 for 10%; what they earn stays in them. */
-  readonly growth: number;
+  /** What the savings earn in each of them, as a share of what they hold; it stays in them. */
+  readonly rates: ReadonlyArray<number>;
   /** What is left goes into the savings; otherwise only what they hold today earns. */
   readonly saves: boolean;
   /** Only the ones that count, in the projection's currency. */
@@ -237,12 +230,11 @@ export interface ProjectedMonth {
 
 export function project(
   past: PastMoney,
-  { left, growth, saves, plans }: Assumptions,
+  { left, rates, saves, plans }: Assumptions,
   spread: Spread,
   { today, now }: { today: string; now: Month },
 ): Array<ProjectedMonth> {
   const opening = past.total.at(-1) ?? past.savings;
-  const rate = (1 + growth) ** (1 / 12);
   const brought = (month: number) =>
     plans.reduce((sum, plan) => sum + broughtBy(plan, now, month), 0);
   let expected = opening.units;
@@ -255,7 +247,7 @@ export function project(
   return [null, ...left].map((kept, month) => {
     if (kept) {
       const added = kept.units + brought(month) - brought(month - 1);
-      const earned = savings * (rate - 1);
+      const earned = savings * (rates[month - 1] ?? 0);
       expected += added + earned;
       savings = Math.max(savings + earned + (saves ? added : 0), 0);
       interest += earned;
