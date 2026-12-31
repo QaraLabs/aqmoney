@@ -265,6 +265,9 @@ A sidebar and a page share the viewport.
   In the sidebar and Accounts sheet, two or more deposits at the same bank share a row in Savings.
   Its name filters by all those deposits and its total in the main currency unfolds the individual
   deposit rows. Open and archived deposits have their own groups.
+  "New account" is the last row of the panel and of a phone's list. Its dialog leads with what the
+  account holds, large, then asks its type, currency, bank and name, and for a deposit or a loan its
+  terms; left without a name it takes its bank's.
   Another
   member's personal account shows by name with "Personal account of …" under it, and opens
   nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
@@ -1386,7 +1389,8 @@ was due under its amount in the caution colour.
   the check at a row's end, opens the transaction editor on the plan's values (dated as planned, or
   today if that is later) to check or change them; saving records the occurrence (`record`) and the
   agenda is there as it was. The row's menu has Edit this occurrence, Link an existing transaction
-  (a searchable list of unlinked transactions of the same kind across the full history; confirming
+  (a searchable list of unlinked transactions of the same kind across the full history, the likeliest
+  first and already chosen; confirming
   records the occurrence against the one chosen, which keeps its own date and details), and Skip
   this time (with Undo).
 - **The series.** Edit series in the row's menu or in the occurrence editor (and clicking a one-off
@@ -1744,7 +1748,8 @@ was due under its amount in the caution colour.
   the check at a row's end, opens the transaction editor on the plan's values (dated as planned, or
   today if that is later) to check or change them; saving records the occurrence (`record`) and the
   agenda is there as it was. The row's menu has Edit this occurrence, Link an existing transaction
-  (a searchable list of unlinked transactions of the same kind across the full history; confirming
+  (a searchable list of unlinked transactions of the same kind across the full history, the likeliest
+  first and already chosen; confirming
   records the occurrence against the one chosen, which keeps its own date and details), and Skip
   this time (with Undo).
 - **The series.** Edit series in the row's menu or in the occurrence editor (and clicking a one-off

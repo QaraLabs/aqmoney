@@ -1,8 +1,8 @@
 import { cn } from "cn";
 
 // The transaction editor's amount (DESIGN.md, Editor): one large figure, centred, that accepts math.
-// Set like the display number of a screen, with the currency's code after it, the same size so they
-// read as one amount. It has no sign and no money colour: the editor's kind says which way the money
+// Set like the display number of a screen. A currency other than the main one has its code after it,
+// the same size so they read as one amount. It has no sign and no money colour: the editor's kind says which way the money
 // goes, and the figure stays the same as the kind changes.
 //
 // On a touch screen the caret alone shows the focus, and the message under it an error, with no ring
@@ -15,8 +15,8 @@ function AmountInput({
   className,
   ...props
 }: Omit<React.ComponentProps<"input">, "type" | "size"> & {
-  /** The currency's code, such as KZT or USDT, or a control that shows and changes it. */
-  currency: React.ReactNode;
+  /** The currency's code, such as USD, or a control that shows and changes it; left out for the main currency. */
+  currency?: React.ReactNode;
 }) {
   return (
     <div
@@ -38,7 +38,7 @@ function AmountInput({
         className="h-[1lh] max-w-full min-w-[1ch] bg-transparent tabular-nums outline-none [field-sizing:content] placeholder:text-faint type-display text-foreground"
         {...props}
       />
-      <span className="shrink-0 type-display text-muted-foreground">{currency}</span>
+      {currency && <span className="shrink-0 type-display text-muted-foreground">{currency}</span>}
     </div>
   );
 }

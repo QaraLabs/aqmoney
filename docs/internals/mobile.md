@@ -115,8 +115,11 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   left out has a crossed-out coin after its name, as in ZenMoney.
 - With one account open, a tap on its figure on Home, or on Balance in its settings, sets what it actually holds
   (`app/balance/[id].tsx`): with a transaction for the difference, under a category or none, or without one. The sums are
-  the web dialog's (`accounts-panel/set-balance.ts`). Its name still opens the sheet of accounts. Dots, a closed account
-  and another member's cannot be set.
+  the web dialog's (`accounts-panel/set-balance.ts`). Its name opens its settings, and a back arrow in the bar goes back to
+  all of them. Dots, a closed account and another member's cannot be set.
+- An account is added from the sheet of accounts (`app/account/new.tsx`). The rows it is saved as are worked out in core
+  (`accounts-panel/new-account.ts`), as for the web's dialog. What a deposit or a loan holds is a transaction without a day,
+  since ZenMoney leaves their opening balance out of what they hold.
 - The circles on Home are dragged into the reader's own order (`src/components/circles.tsx`), which the phone's lists of
   accounts follow; it syncs with the settings, and the web still goes by title. One held and let go where it was opens
   its settings, as in a list of accounts (`app/account/[id].tsx`). What they change is
@@ -127,6 +130,8 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   and a year ahead, with an arrow on either side for the next one; a bar is grey until it is chosen, plans included; tapping the tab again comes back to this one.
 - Home's list is narrowed by an account in the row of circles, and by type, category and period under it
   (`src/components/filter-bar.tsx`). What a long press on a row narrows to, as a payee, joins them while it is on.
+- A tap on a planned operation offers all that can be done with it. Linking it to a recorded one
+  (`src/schedule/link-sheet.tsx`) starts from the likeliest (`linkCandidates` in `packages/core/src/schedule/match.ts`).
 - Plans are changed all at once in `app/limits.tsx`, or one at a time on the category's drawer. The schedule has a calendar
   over its list (`src/components/plan-calendar.tsx`) and is never narrowed by Home's filters.
 - Insights is in parts, each under its name: net worth, how long the money lasts (a bar for each month of it), the
@@ -139,7 +144,9 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   lost. A view wider than the bar has room for is folded into a menu by iOS 26.
 - Amounts are typed on the form's own keypad (`src/editor`), into fields that take the focus without
   bringing up the system's keyboard.
-- An amount stands alone in the middle of its form, with the currency, a sum's result or what is wrong on one line of
+- An amount's currency is its account's. It is named only when it is not the main one, and there is a choice only between
+  those the account holds.
+- An amount stands alone in the middle of its form, with the currencies, a sum's result or what is wrong on one line of
   fixed height under it (`src/editor/big-amount.tsx`), and what a kind has in place of the categories is as tall, so
   choosing another kind moves nothing. A category has its colour there only once it is chosen.
 

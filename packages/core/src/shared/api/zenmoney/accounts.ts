@@ -9,7 +9,7 @@ import type { Locale } from "#/shared/i18n/runtime.js";
 import type { Referrers } from "./references.ts";
 import { deletionRow } from "./replica.ts";
 import { rowsResult, useRows } from "./rows.ts";
-import type { Account } from "./schema.ts";
+import type { Account, Transaction } from "./schema.ts";
 import { toRows, useReplica } from "./session.ts";
 
 export type { Account };
@@ -145,6 +145,15 @@ export function useSaveAccount() {
   return useMutation({
     mutationFn: (rows: Account | ReadonlyArray<Account>) =>
       replica().save({ account: toRows(rows) }),
+  });
+}
+
+/** Saves a new account, with the row that holds what it began with where it has one. One batch, so neither is alone. */
+export function useCreateAccount() {
+  const replica = useReplica();
+  return useMutation({
+    mutationFn: ({ account, transaction }: { account: Account; transaction?: Transaction }) =>
+      replica().save({ account: [account], ...(transaction && { transaction: [transaction] }) }),
   });
 }
 

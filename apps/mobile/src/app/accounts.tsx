@@ -10,6 +10,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { AccountGroups } from "#/components/account-groups.tsx";
 import { Amount } from "#/components/amount.tsx";
+import { RoundButton } from "#/components/button.tsx";
 import { Chip } from "#/components/glyphs.tsx";
 import { Group } from "#/components/group.tsx";
 import { PressRow, RowText } from "#/components/row.tsx";
@@ -33,7 +34,13 @@ function Accounts({ ledger }: { ledger: Ledger }) {
   const balance = panel.balance.money;
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) }}>
-      <SheetHeader title={m.accounts_title()} onClose={() => router.back()} />
+      <SheetHeader title={m.accounts_title()} onClose={() => router.back()}>
+        <RoundButton
+          name="add"
+          label={m.account_new()}
+          onPress={() => router.push("/account/new")}
+        />
+      </SheetHeader>
       {/* from one account back to all of them */}
       <Group sheet style={{ paddingBottom: 24 }}>
         <PressRow

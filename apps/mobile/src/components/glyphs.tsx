@@ -153,7 +153,6 @@ export function AccountGlyph({
   savings?: boolean | null;
   size?: number;
 }) {
-  const theme = useTheme();
   const picked = useSelector(accountIcons.atom, (icons) => account && icons[account.id]) ?? "auto";
   const bank =
     typeof picked === "number"
@@ -161,11 +160,25 @@ export function AccountGlyph({
       : picked === "auto" && type !== "cash" && account
         ? (account.company ?? namedBank(account.title, type))
         : null;
-  const logo = bankLogo(bank);
   const automatic = savings ? "deposit" : type;
   const glyph =
     accountGlyphs.get(typeof picked === "string" && picked !== "auto" ? picked : automatic) ??
     "wallet";
+  return <BankGlyph company={bank} icon={glyph} size={size} />;
+}
+
+/** A bank's logo, or an icon where there is none. */
+export function BankGlyph({
+  company: bank,
+  icon = "business",
+  size = 32,
+}: {
+  company: number | null;
+  icon?: IconName;
+  size?: number;
+}) {
+  const theme = useTheme();
+  const logo = bankLogo(bank);
   return (
     <View
       accessibilityElementsHidden
@@ -180,7 +193,7 @@ export function AccountGlyph({
       }}
     >
       {logo === undefined ? (
-        <Icon name={glyph} size={size * 0.72} color={theme.muted} />
+        <Icon name={icon} size={size * 0.72} color={theme.muted} />
       ) : (
         <Image
           source={logo}

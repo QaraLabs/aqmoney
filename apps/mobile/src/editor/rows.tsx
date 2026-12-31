@@ -2,6 +2,7 @@ import { MenuView } from "@react-native-menu/menu";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
+import type { TextInputProps } from "react-native";
 
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
@@ -14,8 +15,9 @@ import { offeredCategories } from "@aqmoney/core/transaction-editor/suggest.ts";
 import type { SuggestedPayee } from "@aqmoney/core/transaction-editor/suggest.ts";
 
 import { IconButton } from "#/components/button.tsx";
-import { CategoryChip, PayeeGlyph } from "#/components/glyphs.tsx";
+import { CategoryChip, Chip, PayeeGlyph } from "#/components/glyphs.tsx";
 import { Icon } from "#/components/icon.tsx";
+import type { IconName } from "#/components/icon.tsx";
 import { GUTTER } from "#/components/row.tsx";
 import { AppText } from "#/components/text.tsx";
 import { tick } from "#/lib/haptics.ts";
@@ -124,7 +126,8 @@ export function AmountRow({
   id: string;
   label: string;
   lead: string;
-  code: string;
+  /** The currency when it is not the main one, or another unit. */
+  code?: string;
   value: string;
   placeholder?: string | undefined;
   error?: string | undefined;
@@ -154,7 +157,7 @@ export function AmountRow({
           box={{ flex: 1 }}
           style={{ minHeight: 44, fontSize: 17, textAlign: "right" }}
         />
-        <AppText tone="muted">{code}</AppText>
+        {code && <AppText tone="muted">{code}</AppText>}
       </View>
     </FormLine>
   );
@@ -243,6 +246,33 @@ export function TextRow({
         color: theme.text,
       }}
     />
+  );
+}
+
+/** A short text, on the right as other values are. */
+export function InputRow({
+  label,
+  error,
+  ...props
+}: Pick<
+  TextInputProps,
+  "value" | "onChangeText" | "onFocus" | "placeholder" | "keyboardType" | "autoCapitalize"
+> & { label: string; error?: string | undefined }) {
+  const theme = useTheme();
+  return (
+    <FormLine error={error}>
+      <AppText style={{ paddingLeft: GUTTER }}>{label}</AppText>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={theme.faint}
+        selectionColor={theme.brand}
+        maxFontSizeMultiplier={1.6}
+        autoCorrect={false}
+        returnKeyType="done"
+        {...props}
+        style={{ flex: 1, minHeight: 44, fontSize: 17, textAlign: "right", color: theme.muted }}
+      />
+    </FormLine>
   );
 }
 
@@ -400,12 +430,8 @@ export function CategoryCircles({
   // the order holds once one is chosen, so a circle never moves from under the finger
   const [held, setHeld] = useState<ReadonlyArray<string> | null>(null);
   const shown = offeredCategories(held ?? suggested, value, CIRCLES);
-  const circle = { flex: 1, alignItems: "center", gap: 6, paddingBottom: 6 } as const;
   return (
-    <View
-      accessibilityLabel={m.editor_category()}
-      style={{ flexDirection: "row", paddingHorizontal: GUTTER / 2 }}
-    >
+    <CircleRow label={m.editor_category()}>
       {shown.map((id) => {
         const tag = ledger.tagsById.get(id);
         const on = value.includes(id);
@@ -413,57 +439,124 @@ export function CategoryCircles({
         const ink = value.length > 0 && !on ? "muted" : "text";
         return (
           tag && (
-            <Pressable
+            <CircleButton
               key={id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
+              label={tag.title}
+              on={on}
+              tone={ink}
               onPress={() => {
                 tick();
                 setHeld(shown);
                 onChange(on ? value.filter((other) => other !== id) : [...value, id]);
               }}
-              style={circle}
             >
               <CategoryChip tag={tag} ledger={ledger} size={DISC} quiet={on ? undefined : ink} />
-              <AppText
-                size="caption"
-                weight={on ? "semibold" : "regular"}
-                tone={ink}
-                center
-                numberOfLines={1}
-                style={{ alignSelf: "stretch", paddingHorizontal: 2 }}
-              >
-                {tag.title}
-              </AppText>
-            </Pressable>
+            </CircleButton>
           )
         );
       })}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={m.editor_category_all()}
+      <CircleButton
+        label={m.editor_category_more()}
+        hint={m.editor_category_all()}
         onPress={() => {
           setHeld(shown);
           onAll();
         }}
-        style={circle}
       >
-        <View
-          style={{
-            width: DISC,
-            height: DISC,
-            borderRadius: DISC / 2,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: theme.raised,
-          }}
-        >
-          <Icon name="grid" size={20} color={theme.text} />
-        </View>
-        <AppText size="caption" center numberOfLines={1}>
-          {m.editor_category_more()}
-        </AppText>
-      </Pressable>
+        <Chip size={DISC} color={theme.raised} ink={theme.text} icon="grid" />
+      </CircleButton>
+    </CircleRow>
+  );
+}
+
+/** One of a few, as round buttons: what an account is. */
+export function ChoiceCircles<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: ReadonlyArray<{ readonly value: T; readonly label: string; readonly icon: IconName }>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <CircleRow label={label}>
+      {options.map((option) => {
+        const on = option.value === value;
+        return (
+          <CircleButton
+            key={option.value}
+            label={option.label}
+            on={on}
+            tone={on ? "text" : "muted"}
+            onPress={() => {
+              tick();
+              onChange(option.value);
+            }}
+          >
+            <Chip
+              size={DISC}
+              color={on ? theme.primary : theme.raised}
+              ink={on ? theme.onPrimary : theme.muted}
+              icon={option.icon}
+            />
+          </CircleButton>
+        );
+      })}
+    </CircleRow>
+  );
+}
+
+function CircleRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View
+      accessibilityLabel={label}
+      style={{ flexDirection: "row", paddingHorizontal: GUTTER / 2 }}
+    >
+      {children}
     </View>
+  );
+}
+
+function CircleButton({
+  label,
+  hint = label,
+  on,
+  tone = "text",
+  onPress,
+  children,
+}: {
+  label: string;
+  /** What VoiceOver says, where the label is too short to say it. */
+  hint?: string;
+  /** Absent on one that opens something. */
+  on?: boolean;
+  tone?: "text" | "muted";
+  onPress: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={hint}
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      style={{ flex: 1, alignItems: "center", gap: 6, paddingBottom: 6 }}
+    >
+      {children}
+      <AppText
+        size="caption"
+        weight={on ? "semibold" : "regular"}
+        tone={tone}
+        center
+        numberOfLines={1}
+        style={{ alignSelf: "stretch", paddingHorizontal: 2 }}
+      >
+        {label}
+      </AppText>
+    </Pressable>
   );
 }
