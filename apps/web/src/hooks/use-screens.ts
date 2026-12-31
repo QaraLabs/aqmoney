@@ -6,6 +6,7 @@ import {
   IoSpeedometer,
   IoTelescope,
   IoRepeat,
+  IoAlbums,
 } from "react-icons/io5";
 import { SwapIcon } from "#/components/icons.tsx";
 import { linkOptions } from "@tanstack/react-router";
@@ -61,6 +62,11 @@ export function useScreens() {
       label: m.nav_subscriptions(),
       icon: IoRepeat,
       link: linkOptions({ to: "/subscriptions", search: keep.accounts }),
+    },
+    events: {
+      label: m.nav_events(),
+      icon: IoAlbums,
+      link: linkOptions({ to: "/events", search: keep.accounts }),
     },
     projections: {
       label: m.nav_projections(),

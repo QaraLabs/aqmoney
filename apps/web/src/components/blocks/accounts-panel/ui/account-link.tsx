@@ -7,6 +7,7 @@ function useUnfilteredPage(): boolean {
   const matchRoute = useMatchRoute();
   return Boolean(
     matchRoute({ to: "/net-worth" }) ||
+    matchRoute({ to: "/events" }) ||
     matchRoute({ to: "/subscriptions" }) ||
     matchRoute({ to: "/settings", fuzzy: true }),
   );

@@ -16,6 +16,7 @@ import { Route as appSettingsRouteRouteImport } from './routes/(app)/settings/ro
 import { Route as appSplatIndexRouteImport } from './routes/(app)/$/index'
 import { Route as appAnalyticsIndexRouteImport } from './routes/(app)/analytics/index'
 import { Route as appBudgetIndexRouteImport } from './routes/(app)/budget/index'
+import { Route as appEventsIndexRouteImport } from './routes/(app)/events/index'
 import { Route as appNetWorthIndexRouteImport } from './routes/(app)/net-worth/index'
 import { Route as appOverviewIndexRouteImport } from './routes/(app)/overview/index'
 import { Route as appProjectionsIndexRouteImport } from './routes/(app)/projections/index'
@@ -64,6 +65,11 @@ const appAnalyticsIndexRoute = appAnalyticsIndexRouteImport.update({
 const appBudgetIndexRoute = appBudgetIndexRouteImport.update({
   id: '/budget/',
   path: '/budget/',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const appEventsIndexRoute = appEventsIndexRouteImport.update({
+  id: '/events/',
+  path: '/events/',
   getParentRoute: () => appRouteRoute,
 } as any)
 const appNetWorthIndexRoute = appNetWorthIndexRouteImport.update({
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/$/': typeof appSplatIndexRoute
   '/analytics/': typeof appAnalyticsIndexRoute
   '/budget/': typeof appBudgetIndexRoute
+  '/events/': typeof appEventsIndexRoute
   '/net-worth/': typeof appNetWorthIndexRoute
   '/overview/': typeof appOverviewIndexRoute
   '/projections/': typeof appProjectionsIndexRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/$': typeof appSplatIndexRoute
   '/analytics': typeof appAnalyticsIndexRoute
   '/budget': typeof appBudgetIndexRoute
+  '/events': typeof appEventsIndexRoute
   '/net-worth': typeof appNetWorthIndexRoute
   '/overview': typeof appOverviewIndexRoute
   '/projections': typeof appProjectionsIndexRoute
@@ -203,6 +211,7 @@ export interface FileRoutesById {
   '/(app)/$/': typeof appSplatIndexRoute
   '/(app)/analytics/': typeof appAnalyticsIndexRoute
   '/(app)/budget/': typeof appBudgetIndexRoute
+  '/(app)/events/': typeof appEventsIndexRoute
   '/(app)/net-worth/': typeof appNetWorthIndexRoute
   '/(app)/overview/': typeof appOverviewIndexRoute
   '/(app)/projections/': typeof appProjectionsIndexRoute
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
     | '/$/'
     | '/analytics/'
     | '/budget/'
+    | '/events/'
     | '/net-worth/'
     | '/overview/'
     | '/projections/'
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/analytics'
     | '/budget'
+    | '/events'
     | '/net-worth'
     | '/overview'
     | '/projections'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '/(app)/$/'
     | '/(app)/analytics/'
     | '/(app)/budget/'
+    | '/(app)/events/'
     | '/(app)/net-worth/'
     | '/(app)/overview/'
     | '/(app)/projections/'
@@ -351,6 +363,13 @@ declare module '@tanstack/react-router' {
       path: '/budget'
       fullPath: '/budget/'
       preLoaderRoute: typeof appBudgetIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/(app)/events/': {
+      id: '/(app)/events/'
+      path: '/events'
+      fullPath: '/events/'
+      preLoaderRoute: typeof appEventsIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/net-worth/': {
@@ -488,6 +507,7 @@ interface appRouteRouteChildren {
   appSplatIndexRoute: typeof appSplatIndexRoute
   appAnalyticsIndexRoute: typeof appAnalyticsIndexRoute
   appBudgetIndexRoute: typeof appBudgetIndexRoute
+  appEventsIndexRoute: typeof appEventsIndexRoute
   appNetWorthIndexRoute: typeof appNetWorthIndexRoute
   appOverviewIndexRoute: typeof appOverviewIndexRoute
   appProjectionsIndexRoute: typeof appProjectionsIndexRoute
@@ -502,6 +522,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appSplatIndexRoute: appSplatIndexRoute,
   appAnalyticsIndexRoute: appAnalyticsIndexRoute,
   appBudgetIndexRoute: appBudgetIndexRoute,
+  appEventsIndexRoute: appEventsIndexRoute,
   appNetWorthIndexRoute: appNetWorthIndexRoute,
   appOverviewIndexRoute: appOverviewIndexRoute,
   appProjectionsIndexRoute: appProjectionsIndexRoute,

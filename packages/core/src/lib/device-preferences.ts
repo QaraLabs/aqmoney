@@ -309,6 +309,16 @@ function labList<T>(key: string, item: z.ZodMiniType<T>) {
   return { atom, open, set };
 }
 
+const eventSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  participants: z.array(z.string()),
+  budget: z.nullable(amountSchema),
+  transactions: z.array(z.string()),
+});
+export type LifeEvent = z.infer<typeof eventSchema>;
+export const lifeEvents = labList("events", eventSchema);
+
 const subscriptionSchema = z.object({
   payee: z.string(),
   status: z.enum(["cancelled", "ignored", "active"]),
@@ -319,7 +329,7 @@ const subscriptionSchema = z.object({
 export type SubscriptionChoice = z.infer<typeof subscriptionSchema>;
 export const subscriptionChoices = labList("subscriptions", subscriptionSchema);
 
-const privateLabs = [subscriptionChoices];
+const privateLabs = [lifeEvents, subscriptionChoices];
 
 export function openLabData(user: number | undefined, server: string | undefined) {
   const owner = user === undefined ? undefined : JSON.stringify([server, user]);

@@ -105917,6 +105917,287 @@
                   ]
                 }
               ]
+            },
+            {
+              "type": "frame",
+              "id": "eventslab",
+              "name": "Labs · Events",
+              "width": 560,
+              "fill": "$surface",
+              "cornerRadius": 12,
+              "layout": "vertical",
+              "gap": 12,
+              "padding": 32,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "eventstitle",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 28,
+                  "fontWeight": "500",
+                  "content": "Events"
+                },
+                {
+                  "type": "frame",
+                  "id": "eventsrow0",
+                  "name": "My events",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "events0left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "My events"
+                    },
+                    {
+                      "type": "text",
+                      "id": "events0right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "New event"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "eventsrow1",
+                  "name": "Weekend in Almaty",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "events1left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Weekend in Almaty"
+                    },
+                    {
+                      "type": "text",
+                      "id": "events1right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "25 277 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "eventsrow2",
+                  "name": "Choose transactions",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "events2left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Choose transactions"
+                    },
+                    {
+                      "type": "text",
+                      "id": "events2right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Edit"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "events3",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "content": "Sam, Alex"
+                },
+                {
+                  "type": "frame",
+                  "id": "eventsrow4",
+                  "name": "Budget",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "events4left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Budget"
+                    },
+                    {
+                      "type": "text",
+                      "id": "events4right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "65 000 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "eventsrow5",
+                  "name": "Left",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "events5left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Left"
+                    },
+                    {
+                      "type": "text",
+                      "id": "events5right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "39 723 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "events6",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "content": "Expenses by category"
+                },
+                {
+                  "type": "frame",
+                  "id": "eventsrow7",
+                  "name": "Fuel",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "events7left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Fuel"
+                    },
+                    {
+                      "type": "text",
+                      "id": "events7right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "18 838 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "eventsrow8",
+                  "name": "Groceries",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "events8left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Groceries"
+                    },
+                    {
+                      "type": "text",
+                      "id": "events8right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "5 320 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "eventsrow9",
+                  "name": "Coffee",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "events9left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Coffee"
+                    },
+                    {
+                      "type": "text",
+                      "id": "events9right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "1 119 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "events10",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "content": "Open Breakdown without events"
+                }
+              ]
             }
           ]
         }

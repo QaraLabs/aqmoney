@@ -1039,6 +1039,7 @@ TanStack Charts. Load its Intent skills before building one.
 | Net worth     | What am I worth, how much have I saved, and where did it come from? |
 | Projections   | Where is my money going, and how long would it last?                |
 | Subscriptions | Which subscriptions renew next and what do they cost?               |
+| Events        | What did a trip or project cost me?                                 |
 | Breakdown     | Where did the money go this period, by category or payee?           |
 | Year Wrapped  | What was this year like?                                            |
 | Budget        | Am I within this month's limits?                                    |
@@ -1341,6 +1342,14 @@ price. The past twelve months use the actual debits at their dated rates. A sche
 sets the next date. A missing plan opens a monthly draft. Marking a cancellation watches for
 later charges without changing the service or its schedule. These choices stay in the browser
 until sign-out. The demo keeps its own choices in memory.
+
+### Events
+
+An event groups existing purchases and refunds without changing their categories. It has a name,
+optional participants and a budget. Opening the row shows the remaining budget, amounts by
+category and links to the underlying transactions. Only the event is removed on deletion.
+Excluding events on Breakdown applies the same filter to comparisons and linked transaction lists.
+Event details stay in the browser until sign-out. The demo keeps them in memory.
 
 ### Schedule
 
