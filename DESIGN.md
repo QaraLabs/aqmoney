@@ -1323,16 +1323,14 @@ year: what each whole month left and what the savings earned. With neither, and 
 months of transactions, it says so and draws nothing.
 
 - **Accounts and savings.** The past year as a solid line, then the amount expected, dashed, inside two
-  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did. Around
-  a plan the bands lean down, since a past month went over its usual more often than under it.
+  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did. A
+  plan is taken with as many big purchases and windfalls as the past year had beside its usual month.
   Dotted lines mark round lengths of living (a year, two), so height reads as time too. An
   amount in the future is said in three figures, since nobody knows it to the tenge. Exchange rates
   stay at today's, which the page says when an account is in another currency.
-- **Two sliders** under it: what is left each month and what savings earn in a year. They start from the
-  plan and the deposits' rates, or the past year, which the line under each states, and Reset goes back to
-  it. The first moves every month of a plan by the same amount. A line under them names the last planned
-  month and each loan's last payment. The end of the line can be
-  dragged too, which moves the first slider.
+- **What it is made of** stands under it, line by line: today's money, what the plan or the past year's pace
+  leaves, what came outside a plan in the past year, interest with its rate, and the reader's own events.
+  Nothing here is asked: it is all known. A note names the last planned month and each loan's last payment.
 - **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
   so the chart answers with it and without it. Without a plan, a loan that ends inside the projection is
   offered ready-made.
@@ -1700,16 +1698,14 @@ year: what each whole month left and what the savings earned. With neither, and 
 months of transactions, it says so and draws nothing.
 
 - **Accounts and savings.** The past year as a solid line, then the amount expected, dashed, inside two
-  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did. Around
-  a plan the bands lean down, since a past month went over its usual more often than under it.
+  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did. A
+  plan is taken with as many big purchases and windfalls as the past year had beside its usual month.
   Dotted lines mark round lengths of living (a year, two), so height reads as time too. An
   amount in the future is said in three figures, since nobody knows it to the tenge. Exchange rates
   stay at today's, which the page says when an account is in another currency.
-- **Two sliders** under it: what is left each month and what savings earn in a year. They start from the
-  plan and the deposits' rates, or the past year, which the line under each states, and Reset goes back to
-  it. The first moves every month of a plan by the same amount. A line under them names the last planned
-  month and each loan's last payment. The end of the line can be
-  dragged too, which moves the first slider.
+- **What it is made of** stands under it, line by line: today's money, what the plan or the past year's pace
+  leaves, what came outside a plan in the past year, interest with its rate, and the reader's own events.
+  Nothing here is asked: it is all known. A note names the last planned month and each loan's last payment.
 - **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
   so the chart answers with it and without it. Without a plan, a loan that ends inside the projection is
   offered ready-made.
@@ -2053,7 +2049,7 @@ springs, glides or bounces, and a screen adds no animation of its own. Motion is
 where a layer came from, and nowhere else.
 
 - Amounts never animate. Motion is for controls, not for money.
-- The line on Projections glides to where a slider puts it, over 420ms (`useGlide`), so the change reads as one.
+- The line on Projections glides to its new place when the span or an event changes, over 420ms (`useGlide`), so the change reads as one.
 - Two places are the exceptions, with keyframes of their own in `styles.css`: in Year Wrapped a
   card's colour opens over the last one and its picture builds up piece by piece (`poster-*`), and the
   landing page's scenes move with the scroll (`landing-*`). Reduced motion shows both still.

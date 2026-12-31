@@ -226,7 +226,7 @@ This app handles personal finance data. These rules are requirements.
   Subscriptions: names, days, payees and the ids of transactions, never the transactions. It is kept in
   localStorage for the open account alone, and signing out deletes it there. Only the app's own OAuth tokens may call
   `/v1/setup` and `/v1/preferences`.
-- What the reader tries on Projections (what is left each month, what savings earn, the what-if events),
+- What the reader tries on Projections (the what-if events),
   and on the phone the monthly spending typed under Living without income, stays in this browser's
   localStorage (`projection` in `packages/core/src/lib/device-preferences.ts`). It is not synced and never
   in the URL, and signing out deletes it.

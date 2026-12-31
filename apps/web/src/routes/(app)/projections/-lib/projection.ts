@@ -231,8 +231,8 @@ export interface ProjectedMonth {
   readonly innerLow: Money;
   readonly innerHigh: Money;
   readonly high: Money;
-  /** How much more is expected for each unit more left in every month. */
-  readonly gain: number;
+  /** What of it the savings have earned by then. */
+  readonly earned: Money;
 }
 
 export function project(
@@ -247,7 +247,7 @@ export function project(
     plans.reduce((sum, plan) => sum + broughtBy(plan, now, month), 0);
   let expected = opening.units;
   let savings = Math.max(past.savings.units, 0);
-  let gain = 0;
+  let interest = 0;
   const inBase = (units: number): Money => ({
     units: Math.round(units),
     instrument: opening.instrument,
@@ -258,7 +258,7 @@ export function project(
       const earned = savings * (rate - 1);
       expected += added + earned;
       savings = Math.max(savings + earned + (saves ? added : 0), 0);
-      gain = saves ? gain * rate + 1 : month;
+      interest += earned;
     }
     return {
       month,
@@ -268,7 +268,7 @@ export function project(
       innerLow: inBase(expected + (spread.innerLow[month] ?? 0)),
       innerHigh: inBase(expected + (spread.innerHigh[month] ?? 0)),
       high: inBase(expected + (spread.high[month] ?? 0)),
-      gain,
+      earned: inBase(interest),
     };
   });
 }
@@ -278,14 +278,6 @@ export const about = (value: Money): Money => ({
   ...value,
   units: Number(value.units.toPrecision(3)),
 });
-
-/** What would have to be left each month for the amount expected in the last month to be `units`. */
-export function leftFor(units: Units, last: ProjectedMonth, left: Money): Money {
-  return {
-    ...left,
-    units: left.units + Math.round((units - last.expected.units) / Math.max(last.gain, 1)),
-  };
-}
 
 /** When the expected amount first reaches `units`, in months from today; null when it does not. */
 export function reaches(months: ReadonlyArray<ProjectedMonth>, units: Units): number | null {
