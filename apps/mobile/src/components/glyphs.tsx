@@ -73,21 +73,21 @@ export function CategoryChip({
   ledger,
   label = tag.title,
   size,
-  quiet = false,
+  quiet,
 }: {
   tag: Tag;
   ledger: Pick<Ledger, "tagsById">;
   label?: string;
   size?: number;
-  /** Grey, beside others that are chosen. */
-  quiet?: boolean;
+  /** On grey, with the glyph in this, until it is chosen. */
+  quiet?: "text" | "muted" | undefined;
 }) {
   const theme = useTheme();
   return (
     <Chip
       size={size}
       color={quiet ? theme.raised : cssColor(categoryColor(tag, ledger.tagsById), theme)}
-      ink={quiet ? theme.muted : theme.surface}
+      ink={quiet ? theme[quiet] : theme.surface}
       icon={categoryGlyphName(tag, ledger.tagsById)}
       initial={label.trim().charAt(0).toLocaleUpperCase()}
     />

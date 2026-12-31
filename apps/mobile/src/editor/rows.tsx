@@ -441,8 +441,8 @@ export function CategoryCircles({
       {shown.map((id) => {
         const tag = ledger.tagsById.get(id);
         const on = value.includes(id);
-        // as the accounts on Home: the chosen keep their colour, and the others step back to grey
-        const passed = value.length > 0 && !on;
+        // only a chosen one has its colour, and beside it the others step back, as the accounts on Home do
+        const ink = value.length > 0 && !on ? "muted" : "text";
         return (
           tag && (
             <Pressable
@@ -456,11 +456,11 @@ export function CategoryCircles({
               }}
               style={circle}
             >
-              <CategoryChip tag={tag} ledger={ledger} size={DISC} quiet={passed} />
+              <CategoryChip tag={tag} ledger={ledger} size={DISC} quiet={on ? undefined : ink} />
               <AppText
                 size="caption"
                 weight={on ? "semibold" : "regular"}
-                tone={passed ? "muted" : "text"}
+                tone={ink}
                 center
                 numberOfLines={1}
                 style={{ alignSelf: "stretch", paddingHorizontal: 2 }}
@@ -487,7 +487,7 @@ export function CategoryCircles({
             borderRadius: DISC / 2,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: theme.selected,
+            backgroundColor: theme.raised,
           }}
         >
           <Icon name="grid" size={20} color={theme.text} />
