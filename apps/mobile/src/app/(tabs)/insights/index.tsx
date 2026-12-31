@@ -18,7 +18,6 @@ import { Icon } from "#/components/icon.tsx";
 import { GUTTER, PressRow } from "#/components/row.tsx";
 import { ClockFade, TabPage } from "#/components/screen.tsx";
 import { Segmented } from "#/components/segmented.tsx";
-import { Figure } from "#/components/summary.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { Worth } from "#/components/worth.tsx";
@@ -46,34 +45,16 @@ export default function InsightsScreen() {
   );
 }
 
-/** What there is and what was kept, what is worth noticing, and where the money went and came from. */
+/** What there is, what is worth noticing, and where the money went and came from. */
 function Insights(props: ScreenProps) {
   const { ledger } = props;
-  const locale = useLocale();
   const router = useRouter();
   // long enough for a habit to show, and short enough that a change in one is news
   const [range, setRange] = useState<Range>("quarter");
   const [kind, setKind] = useState<BreakdownKind>("expense");
   const insights = useInsights(props, range);
-  const share = insights && ratio(insights.kept, insights.income.total);
   return (
-    <Worth
-      {...props}
-      range={range}
-      onRange={setRange}
-      onOpen={() => router.push("/net-worth")}
-      beside={
-        insights && (
-          <Figure
-            label={m.analytics_kept()}
-            value={insights.kept}
-            note={share && share > 0 ? formatPercent(share, locale) : undefined}
-            tone={insights.kept.units < 0 ? "negative" : "text"}
-            ledger={ledger}
-          />
-        )
-      }
-    >
+    <Worth {...props} range={range} onRange={setRange} onOpen={() => router.push("/net-worth")}>
       {(days) =>
         insights && (
           <>

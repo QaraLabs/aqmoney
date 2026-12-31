@@ -14,6 +14,7 @@ import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { shownBalance } from "#/lib/data.ts";
+import { useAccountSettings } from "#/lib/use-account-settings.ts";
 import { showOnly } from "#/lib/view.ts";
 
 import { Amount } from "./amount.tsx";
@@ -41,7 +42,10 @@ const hideLabel: Record<AccountGroup, { hide: () => string; show: () => string }
 
 type Panel = ReturnType<typeof useAccountsPanel>;
 
-/** Every group in its own card, its total over it: an account, or a person in Debts, opens its transactions. */
+/**
+ * Every group in its own card, its total over it: an account, or a person in Debts, opens its transactions, and
+ * holding an account its settings.
+ */
 export function AccountGroups({
   panel,
   ledger,
@@ -93,6 +97,7 @@ function AccountsCard({
   sheet: boolean;
 }) {
   const router = useRouter();
+  const settings = useAccountSettings(ledger);
   const [archived, setArchived] = useState(false);
   const hidden = useSelector(hiddenGroups.atom).includes(group.group);
   const main = ledger.currencyOf(ledger.currency);
@@ -126,18 +131,26 @@ function AccountsCard({
       ) : (
         total(group.total.money, group.total.money.units < 0 && !hidden ? "negative" : "muted")
       )}
-      <IconButton
-        name={hidden ? "eye-off" : "eye"}
-        size={16}
-        label={hideLabel[group.group][hidden ? "show" : "hide"]()}
-        onPress={() => setGroupHidden(group.group, !hidden)}
-        hitSlop={8}
-        style={{ width: 28, height: 28, marginRight: -6, marginVertical: -6 }}
-      />
     </View>
   );
+  const eye = (
+    <IconButton
+      name={hidden ? "eye-off" : "eye"}
+      size={16}
+      label={hideLabel[group.group][hidden ? "show" : "hide"]()}
+      onPress={() => setGroupHidden(group.group, !hidden)}
+      hitSlop={8}
+      style={{ width: 28, height: 28, marginVertical: -6 }}
+    />
+  );
   return (
-    <Group title={groupTitle[group.group]()} end={end} sheet={sheet} inset={GUTTER + 32 + 14}>
+    <Group
+      title={groupTitle[group.group]()}
+      beside={eye}
+      end={end}
+      sheet={sheet}
+      inset={GUTTER + 32 + 14}
+    >
       {group.group === "debts"
         ? people.map((debt) => (
             <PressRow
@@ -165,7 +178,12 @@ function AccountsCard({
         : accounts.map((account) => {
             const { ids, balance } = shownBalance(account, ledger);
             return (
-              <PressRow key={account.id} onPress={() => show({ accounts: ids })} style={ROW}>
+              <PressRow
+                key={account.id}
+                {...settings(account)}
+                onPress={() => show({ accounts: ids })}
+                style={ROW}
+              >
                 <AccountGlyph account={account} savings={group.group === "savings"} />
                 <RowText
                   title={account.title}

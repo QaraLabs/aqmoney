@@ -79,6 +79,7 @@ function App() {
           <Stack.Screen name="(tabs)" options={{ title: m.nav_back() }} />
           <Stack.Screen name="transaction/[id]" options={{ presentation: "modal" }} />
           <Stack.Screen name="plan/[id]" options={{ presentation: "modal" }} />
+          <Stack.Screen name="account/[id]" options={{ presentation: "modal" }} />
           <Stack.Screen name="split" options={{ presentation: "modal" }} />
           <Stack.Screen name="schedule" options={bar} />
           <Stack.Screen name="net-worth/index" options={bar} />

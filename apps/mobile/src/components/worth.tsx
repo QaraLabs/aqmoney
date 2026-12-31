@@ -21,7 +21,7 @@ import { Amount, whole } from "./amount.tsx";
 import { CHART_HEIGHT, LineChart } from "./chart.tsx";
 import { GUTTER } from "./row.tsx";
 import { Segmented } from "./segmented.tsx";
-import { Figure, Figures } from "./summary.tsx";
+import { Headline } from "./summary.tsx";
 import { AppText } from "./text.tsx";
 
 const PERIODS: Record<Range, () => string> = {
@@ -46,7 +46,6 @@ export function Worth({
   range,
   onRange,
   onOpen,
-  beside,
   children,
   ...props
 }: ScreenProps & {
@@ -55,8 +54,6 @@ export function Worth({
   onRange: (range: Range) => void;
   /** Opens what the figure is made of. */
   onOpen?: () => void;
-  /** The figure in the other column. */
-  beside?: React.ReactNode;
   children: (days: ReadonlyArray<NetWorthDay>) => React.ReactNode;
 }) {
   const { ledger } = props;
@@ -91,37 +88,32 @@ export function Worth({
   const tone = hidden || change.units === 0 ? "muted" : change.units < 0 ? "negative" : "income";
   return (
     <>
-      <View style={{ paddingTop: 8 }}>
-        <Figures>
-          <Figure
-            label={onOpen && at === null ? m.nav_networth() : formatDay(shown.date, locale)}
-            value={worthOf(shown, group)}
-            ledger={ledger}
+      <Headline
+        label={onOpen && at === null ? m.nav_networth() : formatDay(shown.date, locale)}
+        value={whole(worthOf(shown, group))}
+        ledger={ledger}
+        hidden={hidden}
+        icon={onOpen && at === null ? "chevron-forward" : undefined}
+        onPress={at === null ? onOpen : undefined}
+      >
+        <View style={{ flexDirection: "row" }}>
+          <Amount
+            value={change}
+            currency={ledger.currencyOf(ledger.currency)}
+            size="sub"
+            tone={tone}
+            signed
             hidden={hidden}
-            onOpen={at === null ? onOpen : undefined}
-            detail={
-              <View style={{ flexDirection: "row" }}>
-                <Amount
-                  value={change}
-                  currency={ledger.currencyOf(ledger.currency)}
-                  size="sub"
-                  tone={tone}
-                  signed
-                  hidden={hidden}
-                  style={{ flexShrink: 1 }}
-                />
-                {/* until a day is picked, the control under the chart says since when */}
-                {at !== null && (
-                  <AppText size="sub" tone="muted" fit style={{ flexShrink: 1 }}>
-                    {` · ${formatShortDate(opening.date, locale)}`}
-                  </AppText>
-                )}
-              </View>
-            }
+            style={{ flexShrink: 1 }}
           />
-          {beside}
-        </Figures>
-      </View>
+          {/* until a day is picked, the control under the chart says since when */}
+          {at !== null && (
+            <AppText size="sub" tone="muted" fit style={{ flexShrink: 1 }}>
+              {` · ${formatShortDate(opening.date, locale)}`}
+            </AppText>
+          )}
+        </View>
+      </Headline>
       <View style={{ height: CHART_HEIGHT, marginTop: 14, marginHorizontal: GUTTER - 8 }}>
         {!hidden && (
           <LineChart

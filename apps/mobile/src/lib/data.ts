@@ -27,7 +27,6 @@ import {
   medianMoney,
   money,
   roundUnits,
-  subtractMoney,
   sumMoney,
 } from "@aqmoney/core/lib/money.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
@@ -377,7 +376,6 @@ export function useInsights({ ledger, base }: ScreenProps, range: Range) {
     return {
       income,
       expense,
-      kept: subtractMoney(income.total, expense.total),
       days,
       regular,
       shifts: before

@@ -88,9 +88,10 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   disc, not `transfer` blue as on the web, and money out of savings on a gold one. Plans
   ahead in Budget are grey. A limit's bar is ink, red past the limit.
 - Three tabs: Home is what there is and what happened, Budget is one month, planned and looked back on, and Insights
-  is the longer view over a period. Net worth has no tab: the balance on Home and the figure on Insights open it.
-- Budget and Insights are built the same way: two figures of one size in two columns (`src/components/summary.tsx`), a
-  drawing, the control that steers the drawing right under it, then rows on the page itself. Expenses or income is one
+  is the longer view over a period. Net worth has no tab: the figure on Insights opens it. The balance on
+  Home opens the sheet of accounts.
+- Home, Insights and Net worth open with one large figure in the middle, its name in ink over it; Budget with two of one
+  size in two columns (both in `src/components/summary.tsx`). Budget and Insights go on the same way: a drawing, the control that steers the drawing right under it, then rows on the page itself. Expenses or income is one
   switch over the list, and a total is written once on a page. Transactions stand in cards by day, and so do forms and
   settings (`src/components/group.tsx`). A category keeps its colour on a transaction's disc and in Insights; Budget's
   bars and icons are ink, so red there is only ever a limit gone over.
@@ -100,9 +101,13 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
 - No tab has its name over it: the bar at the foot says it. Home and Budget have only buttons at the top, and Insights,
   which has none, has no bar there.
 - The schedule opens from a card on Home (`src/components/schedule-card.tsx`): what is next, with its day
-  as a page of a calendar, and how many were missed, in grey. Nothing about plans has a badge.
+  as a page of a calendar, and how many were missed, in grey. It stands over the days, under what narrows them, and only
+  while nothing does. Nothing about plans has a badge.
 - Balance counts only the accounts ZenMoney keeps in it, a group's total every open one, so in the sheet of accounts one
   left out says "Not in Balance" under its name.
+- Holding an account, on Home or in a list of accounts, opens its settings (`app/account/[id].tsx`). What they change is
+  worked out in core (`accounts-panel/edit-account.ts`), as for the web's dialog; an icon, other currencies and turning a
+  deposit into a bank account are on the web only.
 - A comparison names the days it is with (`daysBefore` in `src/lib/data.ts`), never "the period before".
 - A control stands in one place. Budget's months are chosen on the bars alone, which scroll through every month there is
   and a year ahead; tapping the tab again comes back to this one.

@@ -663,7 +663,7 @@
   "projection_plan_past": "{month}, past",
   "projection_plan_count": "Include “{name}”",
   "projection_loan_repaid": "{name} paid off",
-  "projection_runway": "If income stops",
+  "projection_runway": "Living without income",
   "projection_runway_today": "Today’s balance lasts",
   "projection_runway_later": "Balance on {date} lasts",
   "projection_runway_until": "Until {date} at {amount} a month",

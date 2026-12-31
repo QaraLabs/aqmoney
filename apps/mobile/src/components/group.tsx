@@ -33,9 +33,11 @@ export function Separator({
     <View
       style={[
         {
-          height: StyleSheet.hairlineWidth,
+          // a border, not a view this thin: between two pixels, that one is rounded down to nothing
+          height: 1,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderColor: theme.outline,
           marginLeft: inset,
-          backgroundColor: theme.outline,
         },
         style,
       ]}
@@ -43,8 +45,16 @@ export function Separator({
   );
 }
 
-/** What a card is about, in small grey over it, and its figure at the end. */
-export function GroupHeading({ title, end }: { title: string; end?: React.ReactNode }) {
+/** What a card is about, in small grey over it, with what is done to it beside, and its figure at the end. */
+export function GroupHeading({
+  title,
+  beside,
+  end,
+}: {
+  title: string;
+  beside?: React.ReactNode;
+  end?: React.ReactNode;
+}) {
   return (
     <View
       style={{
@@ -56,9 +66,12 @@ export function GroupHeading({ title, end }: { title: string; end?: React.ReactN
         paddingBottom: 7,
       }}
     >
-      <AppText size="label" tone="muted" accessibilityRole="header" fit style={{ flexShrink: 1 }}>
-        {title}
-      </AppText>
+      <View style={{ flexShrink: 1, flexDirection: "row", alignItems: "center" }}>
+        <AppText size="label" tone="muted" accessibilityRole="header" fit style={{ flexShrink: 1 }}>
+          {title}
+        </AppText>
+        {beside}
+      </View>
       {end}
     </View>
   );
@@ -103,6 +116,7 @@ export function GroupRow({
 /** Rows in one card, a hairline between them, with the system's small heading and note around it. */
 export function Group({
   title,
+  beside,
   end,
   note,
   inset,
@@ -111,6 +125,8 @@ export function Group({
   children,
 }: {
   title?: string | undefined;
+  /** Stands right after the title. */
+  beside?: React.ReactNode;
   /** Stands at the end of the title's line. */
   end?: React.ReactNode;
   note?: string | undefined;
@@ -129,7 +145,7 @@ export function Group({
   }
   return (
     <View style={style}>
-      {title && <GroupHeading title={title} end={end} />}
+      {title && <GroupHeading title={title} beside={beside} end={end} />}
       <View
         style={{
           marginHorizontal: GUTTER,

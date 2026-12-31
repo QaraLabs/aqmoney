@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from "react-native";
 import { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
 import { roundUnits } from "@aqmoney/core/lib/money.ts";
-import { selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
+import { activeFilters, selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
@@ -16,38 +16,36 @@ import { shownBalance } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
 import { tick } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
+import { useAccountSettings } from "#/lib/use-account-settings.ts";
 import { openAccount, setFilters, useList } from "#/lib/view.ts";
 
 import { Amount } from "./amount.tsx";
 import { FilterBar } from "./filter-bar.tsx";
 import { AccountGlyph } from "./glyphs.tsx";
-import { Icon } from "./icon.tsx";
 import { GUTTER } from "./row.tsx";
 import { ScheduleCard } from "./schedule-card.tsx";
+import { Headline } from "./summary.tsx";
 import { AppText } from "./text.tsx";
 
 const CIRCLE = 88;
 const DISC = 58;
 
-/** Over the list of transactions: the balance, the accounts to narrow it to, what is planned, and what else narrows it. */
+/** Over the list of transactions: the balance, the accounts to narrow it to, what else narrows it, and what is planned. */
 export function FeedHeader({ ledger }: Pick<ScreenProps, "ledger">) {
   const view = useList();
   const searching = view.q.trim() !== "";
+  // it is never narrowed, so among the results of a filter it would pass for one of them
+  const everything = !searching && view.days === null && activeFilters(view.filters) === 0;
   return (
     <View>
-      {!searching && (
-        <>
-          <Balance ledger={ledger} />
-          <ScheduleCard ledger={ledger} />
-        </>
-      )}
+      {!searching && <Balance ledger={ledger} />}
       <FilterBar ledger={ledger} searching={searching} />
+      {everything && <ScheduleCard ledger={ledger} />}
     </View>
   );
 }
 
 function Balance({ ledger }: Pick<ScreenProps, "ledger">) {
-  const theme = useTheme();
   const router = useRouter();
   const { filters } = useList();
   const panel = useAccountsPanel(ledger);
@@ -59,35 +57,17 @@ function Balance({ ledger }: Pick<ScreenProps, "ledger">) {
   const circles = open && !daily.some((a) => a.id === open.id) ? [open, ...daily] : daily;
   return (
     <>
-      <Pressable
-        // one account is a part of what net worth is about, so only the whole balance leads there
-        disabled={open !== undefined}
-        accessibilityRole={open ? undefined : "button"}
-        accessibilityHint={open ? undefined : m.nav_networth()}
-        onPress={() => router.push("/net-worth")}
-        style={({ pressed }) => ({
-          alignItems: "center",
-          gap: 4,
-          paddingHorizontal: GUTTER,
-          paddingTop: 12,
-          paddingBottom: 16,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-          {/* in ink: grey is for the small figures under the accounts */}
-          <AppText size="title" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {open?.title ?? m.accounts_balance()}
-          </AppText>
-          {!open && <Icon name="chevron-forward" size={12} weight="bold" color={theme.muted} />}
-        </View>
-        <Amount
+      <View style={{ paddingBottom: 16 }}>
+        <Headline
+          label={open?.title ?? m.accounts_balance()}
           value={balance}
-          currency={ledger.currencyOf(balance.instrument)}
-          size="display"
+          ledger={ledger}
           hidden={hidden.includes(open ? accountGroup(open) : "accounts")}
+          icon="chevron-down"
+          hint={m.accounts_title()}
+          onPress={() => router.push("/accounts")}
         />
-      </Pressable>
+      </View>
       <Accounts accounts={circles} openId={open?.id} ledger={ledger} />
     </>
   );
@@ -103,7 +83,7 @@ function Accounts({
   ledger: ScreenProps["ledger"];
 }) {
   const theme = useTheme();
-  const router = useRouter();
+  const settings = useAccountSettings(ledger);
   const { filters } = useList();
   const hidden = useSelector(hiddenGroups.atom);
   const picked = filters.accounts ?? [];
@@ -111,8 +91,8 @@ function Accounts({
   const index = accounts.findIndex((account) => account.id === openId);
   useEffect(() => {
     if (index >= 0) {
-      // "All" stands before the accounts; half a neighbour shows there is more either way
-      scroll.current?.scrollTo({ x: Math.max(0, (index + 1) * CIRCLE - CIRCLE * 1.4) });
+      // half a neighbour shows there is more either way
+      scroll.current?.scrollTo({ x: Math.max(0, index * CIRCLE - CIRCLE * 1.4) });
     }
   }, [index]);
   // the picked account stands out by its fill: the others step back to grey, their logos as they were
@@ -135,19 +115,6 @@ function Accounts({
       // the first disc starts where the cards do
       contentContainerStyle={{ paddingHorizontal: GUTTER - (CIRCLE - DISC) / 2 }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${m.accounts_title()}: ${m.editor_category_more()}`}
-        onPress={() => router.push("/accounts")}
-        style={({ pressed }) => [circle, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        <View style={disc}>
-          <Icon name="grid" size={20} color={theme.text} />
-        </View>
-        <AppText size="caption" tone={narrowed ? "muted" : "text"} numberOfLines={1}>
-          {m.editor_category_more()}
-        </AppText>
-      </Pressable>
       {accounts.map((account) => {
         const { ids, balance } = shownBalance(account, ledger);
         const on = ids.some((id) => picked.includes(id));
@@ -156,6 +123,7 @@ function Accounts({
             key={account.id}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
+            {...settings(account)}
             onPress={() => {
               tick();
               setFilters(selectAccount(filters, ids));
