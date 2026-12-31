@@ -5,7 +5,7 @@ import type { Month } from "./month.ts";
 // Dates in the reader's language. English dates read day first ("Monday, 30 November"), as the
 // designs set them (intl.ts).
 
-const capitalize = (text: string, locale: string) =>
+export const capitalize = (text: string, locale: string) =>
   text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 
 const monthText = (date: Date, locale: string) =>

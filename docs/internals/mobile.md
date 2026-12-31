@@ -99,8 +99,8 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   the last twelve whole months with something in them.
 - No tab has its name over it: the bar at the foot says it. Home and Budget have only buttons at the top, and Insights,
   which has none, has no bar there.
-- The schedule opens from a card on Home (`src/components/schedule-card.tsx`): what is next, and how many were missed, in
-  grey. Nothing about plans has a badge.
+- The schedule opens from a card on Home (`src/components/schedule-card.tsx`): what is next, with its day
+  as a page of a calendar, and how many were missed, in grey. Nothing about plans has a badge.
 - Balance counts only the accounts ZenMoney keeps in it, a group's total every open one, so in the sheet of accounts one
   left out says "Not in Balance" under its name.
 - A comparison names the days it is with (`daysBefore` in `src/lib/data.ts`), never "the period before".

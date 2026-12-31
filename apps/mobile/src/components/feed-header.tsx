@@ -75,7 +75,8 @@ function Balance({ ledger }: Pick<ScreenProps, "ledger">) {
         })}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <AppText tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {/* in ink: grey is for the small figures under the accounts */}
+          <AppText size="title" numberOfLines={1} style={{ flexShrink: 1 }}>
             {open?.title ?? m.accounts_balance()}
           </AppText>
           {!open && <Icon name="chevron-forward" size={12} weight="bold" color={theme.muted} />}
