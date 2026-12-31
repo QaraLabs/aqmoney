@@ -412,6 +412,7 @@ export function PayeeRow({
 
 /** Side by side they fill the row, so none is hidden: these and the one that opens the rest. */
 const CIRCLES = 4;
+const DISC = 52;
 
 /** The likeliest categories as round buttons, and every other one behind the last. */
 export function CategoryCircles({
@@ -440,6 +441,8 @@ export function CategoryCircles({
       {shown.map((id) => {
         const tag = ledger.tagsById.get(id);
         const on = value.includes(id);
+        // as the accounts on Home: the chosen keep their colour, and the others step back to grey
+        const passed = value.length > 0 && !on;
         return (
           tag && (
             <Pressable
@@ -451,20 +454,13 @@ export function CategoryCircles({
                 setHeld(shown);
                 onChange(on ? value.filter((other) => other !== id) : [...value, id]);
               }}
-              style={[circle, value.length > 0 && !on && { opacity: 0.45 }]}
+              style={circle}
             >
-              <View
-                style={{
-                  padding: 3,
-                  borderRadius: 32,
-                  borderWidth: 2,
-                  borderColor: on ? theme.text : "transparent",
-                }}
-              >
-                <CategoryChip tag={tag} ledger={ledger} size={48} />
-              </View>
+              <CategoryChip tag={tag} ledger={ledger} size={DISC} quiet={passed} />
               <AppText
                 size="caption"
+                weight={on ? "semibold" : "regular"}
+                tone={passed ? "muted" : "text"}
                 center
                 numberOfLines={1}
                 style={{ alignSelf: "stretch", paddingHorizontal: 2 }}
@@ -486,16 +482,15 @@ export function CategoryCircles({
       >
         <View
           style={{
-            width: 48,
-            height: 48,
-            margin: 5,
-            borderRadius: 24,
+            width: DISC,
+            height: DISC,
+            borderRadius: DISC / 2,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: theme.selected,
           }}
         >
-          <Icon name="grid" size={18} color={theme.text} />
+          <Icon name="grid" size={20} color={theme.text} />
         </View>
         <AppText size="caption" center numberOfLines={1}>
           {m.editor_category_more()}
