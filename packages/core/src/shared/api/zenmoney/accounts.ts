@@ -1,15 +1,16 @@
 // Account groups shared by the panel and reports. Another client's service data account never appears here.
-import { eq, not, useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
+import { shared } from "#/lib/shared.ts";
 import { m } from "#/shared/i18n/messages.js";
 import { locales } from "#/shared/i18n/runtime.js";
 import type { Locale } from "#/shared/i18n/runtime.js";
 
 import type { Referrers } from "./references.ts";
 import { deletionRow } from "./replica.ts";
+import { rowsResult, useRows } from "./rows.ts";
 import type { Account } from "./schema.ts";
-import { liveResult, toRows, useCollections, useReplica } from "./session.ts";
+import { toRows, useReplica } from "./session.ts";
 
 export type { Account };
 
@@ -127,38 +128,15 @@ export function otherHolder(
     : undefined;
 }
 
+const open = shared((rows: ReadonlyArray<Account>) => rows.filter((a) => !a.archive));
+
 /**
  * Accounts with their server-computed `balance` (native currency). Archived ones only with `archived: true`.
  * `balance` already counts the saves the server has not answered yet, as the transactions shown do.
  */
 export function useAccounts({ archived = false }: { archived?: boolean } = {}) {
-  const collections = useCollections();
-  return liveResult(
-    useLiveQuery({
-      query: (q) => {
-        if (!collections) {
-          return undefined;
-        }
-        const all = q.from({ a: collections.account });
-        return archived ? all : all.where(({ a }) => not(a.archive));
-      },
-    }),
-  );
-}
-
-export function useAccount(id: string | undefined) {
-  const collections = useCollections();
-  return liveResult(
-    useLiveQuery({
-      query: (q) =>
-        collections && id !== undefined
-          ? q
-              .from({ a: collections.account })
-              .where(({ a }) => eq(a.id, id))
-              .findOne()
-          : undefined,
-    }),
-  );
+  const rows = useRows((all) => all.account);
+  return rowsResult(archived ? rows : rows && open(rows));
 }
 
 /** Saves whole edited rows (rename, archive, in-balance). */

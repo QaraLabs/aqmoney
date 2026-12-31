@@ -5,6 +5,7 @@ import { m } from "#/shared/i18n/messages.js";
 import { csvText } from "./csv.ts";
 import { categoryOf, isUndated } from "./ledger.ts";
 import { toDecimalString, toUnits } from "./money.ts";
+import { compareDates } from "./month.ts";
 
 // Transactions as a CSV file, built in the browser (Settings, Export). One row per transaction with
 // both of its sides as ZenMoney stores them: the account money left and the account it reached,
@@ -38,7 +39,7 @@ export function transactionsCsv(transactions: Iterable<Transaction>, ledger: Led
   ];
   // oldest first, the order a spreadsheet expects; within a day, by creation as the list shows it
   const chronological = [...transactions].sort(
-    (a, b) => a.date.localeCompare(b.date) || a.created - b.created,
+    (a, b) => compareDates(a.date, b.date) || a.created - b.created,
   );
   for (const t of chronological) {
     const merchant = t.merchant === null ? undefined : ledger.merchantsById.get(t.merchant);

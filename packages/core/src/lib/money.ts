@@ -1,4 +1,4 @@
-import { numberLocale } from "./intl.ts";
+import { numberFormat, numberLocale } from "./intl.ts";
 
 // The one money module. Every amount is an integer count of 1/10000 of the major unit (ZenMoney amounts have at most
 // 4 decimals), so sums are exact integer additions and never touch float rounding (safe up to ~9e11 major units).
@@ -105,8 +105,9 @@ export function parseAmount(input: string): Units | null {
 
 /** The mark between whole and decimal digits in the reader's language: `,` or `.`. */
 export const decimalMark = (locale: string): string =>
-  new Intl.NumberFormat(numberLocale(locale)).formatToParts(1.5).find((p) => p.type === "decimal")
-    ?.value ?? ".";
+  numberFormat(locale, {})
+    .formatToParts(1.5)
+    .find((p) => p.type === "decimal")?.value ?? ".";
 
 /**
  * An amount as an editable field shows it: grouped with spaces, the locale's decimal mark, no trailing zeros
@@ -534,10 +535,16 @@ const UNIT_LABELS = new Map(
   }),
 );
 
-const formatters = new Map<string, Intl.NumberFormat>();
+interface CurrencyFormatter {
+  readonly format: Intl.NumberFormat;
+  /** How many minor digits it shows. */
+  readonly digits: number;
+}
+
+const formatters = new Map<string, CurrencyFormatter>();
 
 /** A currency formatter, or a plain 2-decimal one for codes Intl rejects (USDT and other non-ISO instruments). */
-function formatterFor(locale: string, code: string): Intl.NumberFormat {
+function formatterFor(locale: string, code: string): CurrencyFormatter {
   const key = `${locale}|${code}`;
   const cached = formatters.get(key);
   if (cached) {
@@ -558,8 +565,9 @@ function formatterFor(locale: string, code: string): Intl.NumberFormat {
       signDisplay: "never",
     });
   }
-  formatters.set(key, format);
-  return format;
+  const made = { format, digits: format.resolvedOptions().maximumFractionDigits ?? 2 };
+  formatters.set(key, made);
+  return made;
 }
 
 /** Rounds half away from zero to `digits` decimals in integer arithmetic. */
@@ -579,8 +587,7 @@ export function formatMoneyParts(
   locale: string,
   options: FormatOptions = {},
 ): MoneyParts {
-  const format = formatterFor(locale, currency.shortTitle);
-  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
+  const { format, digits } = formatterFor(locale, currency.shortTitle);
   const rounded = roundUnits(value.units, digits);
   // a whole amount shows no minor units at all: `37 300 ₸`, `0 ₸` (DESIGN.md, Amounts)
   const hideMinor = rounded % SCALE === 0;

@@ -1,6 +1,6 @@
 import { createAtom, useSelector } from "@tanstack/react-store";
-import { useIsFocused } from "expo-router";
-import { useCallback, useEffect, useEffectEvent } from "react";
+import { useIsFocused, useSegments } from "expo-router";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useCurrentMonth } from "@aqmoney/core/hooks/use-today.ts";
@@ -56,6 +56,20 @@ export function resetView() {
 /** The one account the list is narrowed to. */
 export const openAccount = (filters: TransactionFilters, ledger: Ledger): Account | undefined =>
   ledger.accountsById.get(soleAccount(filters, ledger.joined) ?? "");
+
+export const TABS = ["(accounts)", "budget", "insights"] as const;
+export type Tab = (typeof TABS)[number];
+
+/** The tab that is open, also while a screen is over it: that one has no tab in its path. */
+export function useOpenTab(): Tab {
+  const segments: ReadonlyArray<string> = useSegments();
+  const [open, setOpen] = useState<Tab>(TABS[0]);
+  const found = segments[0] === "(tabs)" ? TABS.find((tab) => tab === segments[1]) : undefined;
+  if (found && found !== open) {
+    setOpen(found);
+  }
+  return found ?? open;
+}
 
 const again = new Set<() => void>();
 /** The open tab was tapped again. */

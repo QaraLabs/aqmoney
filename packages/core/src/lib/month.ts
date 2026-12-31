@@ -26,6 +26,12 @@ export const monthSchema = z
   .brand<"Month">();
 export type Month = z.infer<typeof monthSchema>;
 
+/**
+ * Orders ISO dates, the earliest first. Not `localeCompare`, which asks the system's language rules about every pair:
+ * over a whole ledger that alone holds a phone up.
+ */
+export const compareDates = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export const isMonth = (value: string): boolean => MONTH.test(value);
 
 const pad = (n: number) => String(n).padStart(2, "0");

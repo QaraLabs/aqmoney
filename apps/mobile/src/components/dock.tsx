@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { GlassView } from "expo-glass-effect";
-import { useRouter, useSegments } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
@@ -12,7 +12,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { tap, tick } from "#/lib/haptics.ts";
 import { GLASS, useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
-import { tapAgain } from "#/lib/view.ts";
+import { TABS, tapAgain, useOpenTab } from "#/lib/view.ts";
 
 import { Icon } from "./icon.tsx";
 import { AppText } from "./text.tsx";
@@ -85,11 +85,11 @@ function AddButton() {
   );
 }
 
-const tabs = [
-  { name: "(accounts)", href: "/", icon: "home", label: m.tab_home },
-  { name: "budget", href: "/budget", icon: "wallet", label: m.nav_budget },
-  { name: "insights", href: "/insights", icon: "pie-chart", label: m.tab_insights },
-] as const;
+const tabs = {
+  "(accounts)": { href: "/", icon: "home", label: m.tab_home },
+  budget: { href: "/budget", icon: "wallet", label: m.nav_budget },
+  insights: { href: "/insights", icon: "pie-chart", label: m.tab_insights },
+} as const;
 
 /** The tabs in one floating pill, and the button that adds a transaction beside it. */
 export function Dock() {
@@ -97,15 +97,9 @@ export function Dock() {
   const theme = useTheme();
   const router = useRouter();
   const bottom = useDockBottom();
-  const segments: ReadonlyArray<string> = useSegments();
   const [width, setWidth] = useState(0);
-  // a screen over the tabs has none of them in its path, and the dock keeps its place under it
-  const [open, setOpen] = useState(0);
-  const found = segments[0] === "(tabs)" ? tabs.findIndex((tab) => tab.name === segments[1]) : -1;
-  if (found >= 0 && found !== open) {
-    setOpen(found);
-  }
-  const each = (width - 2 * INNER) / tabs.length;
+  const open = TABS.indexOf(useOpenTab());
+  const each = (width - 2 * INNER) / TABS.length;
   return (
     <View
       pointerEvents="box-none"
@@ -141,7 +135,8 @@ export function Dock() {
               }}
             />
           )}
-          {tabs.map(({ name, href, icon, label }, index) => {
+          {TABS.map((name, index) => {
+            const { href, icon, label } = tabs[name];
             const on = index === open;
             const color = on ? theme.text : theme.muted;
             return (

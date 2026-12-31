@@ -5,11 +5,12 @@
 // ZenMoney's current rate inside the table, marked as such. Today itself always takes ZenMoney's current rate.
 import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { Ledger } from "#/hooks/use-ledger.ts";
 import { buildRateTable, MAX_RATE_AGE_DAYS, rateCode } from "#/lib/rates.ts";
 import type { RatesDay, RateTable } from "#/lib/rates.ts";
+import { shared } from "#/lib/shared.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Instrument } from "#/shared/api/zenmoney/instruments.ts";
 
@@ -92,25 +93,45 @@ export interface RateTableResult {
   readonly failed: boolean;
 }
 
-/** The pure part of `useRateTable`, tested without React. */
-export function combineRateYears(
-  base: Instrument,
-  instruments: ReadonlyMap<number, Instrument>,
-  results: ReadonlyArray<Pick<UseQueryResult<Array<RatesDay>>, "data" | "isPending" | "isError">>,
-  today: string,
-): RateTableResult {
-  return {
-    table: buildRateTable({
-      base: base.id,
+const tableOf = shared(
+  (
+    instruments: ReadonlyMap<number, Instrument>,
+    base: number,
+    today: string,
+    ...years: ReadonlyArray<ReadonlyArray<RatesDay> | undefined>
+  ) =>
+    buildRateTable({
+      base,
       instruments: instruments.values(),
-      days: results.flatMap((r) => r.data ?? []),
+      days: years.flatMap((days) => days ?? []),
       maxAgeDays: MAX_RATE_AGE_DAYS,
       today,
     }),
+);
+
+type YearResult = Pick<UseQueryResult<Array<RatesDay>>, "data" | "isPending" | "isError">;
+
+/** The pure part of `useRateTable`, tested without React. One table for the same years, whichever screen asks. */
+export function combineRateYears(
+  base: Instrument,
+  instruments: ReadonlyMap<number, Instrument>,
+  results: ReadonlyArray<YearResult>,
+  today: string,
+): RateTableResult {
+  return {
+    table: tableOf(instruments, base.id, today, ...results.map((r) => r.data)),
     pending: results.some((r) => r.isPending),
     failed: results.some((r) => r.isError),
   };
 }
+
+const yearResults = (results: Array<UseQueryResult<Array<RatesDay>>>) =>
+  results.map(({ data, isPending, isError, isLoading }) => ({
+    data,
+    isPending,
+    isError,
+    isLoading,
+  }));
 
 /**
  * Daily rates in `base` (the display currency) for every day from `first` to `last`, for the currencies of the
@@ -142,17 +163,25 @@ export function useRateTable({
     () => (key === "" ? [] : rateYears(first, last, today)),
     [key, first, last, today],
   );
-  const combine = useCallback(
-    (results: Array<UseQueryResult<Array<RatesDay>>>) =>
-      combineRateYears(base, ledger.instruments, results, today),
-    [base, ledger.instruments, today],
-  );
-  const result = useQueries({
+  const results = useQueries({
     queries: years.map(({ year, to }) =>
       ratesYearQuery(code ?? "", key === "" ? [] : key.split(","), year, to),
     ),
-    combine,
+    combine: yearResults,
   });
+  // The years answer one by one, and with each new table every figure on show is worked out again. So those still on
+  // their way are waited for and taken together. Offline there is nothing to wait for.
+  const [taken, setTaken] = useState({ years, results });
+  const loading = results.some((r) => r.isLoading);
+  if (taken.results !== results && (!loading || taken.years !== years)) {
+    setTaken({ years, results });
+  }
+  const { table } = combineRateYears(base, ledger.instruments, taken.results, today);
+  const result = {
+    table,
+    pending: results.some((r) => r.isPending),
+    failed: results.some((r) => r.isError),
+  };
   return {
     ...result,
     pending: listed.isPending || result.pending,

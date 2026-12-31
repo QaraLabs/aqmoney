@@ -2,6 +2,7 @@ import { groupByDay } from "#/lib/day-groups.ts";
 import type { DayGroup } from "#/lib/day-groups.ts";
 import { relativeFormat } from "#/lib/intl.ts";
 import type { LedgerContext } from "#/lib/ledger.ts";
+import { compareDates } from "#/lib/month.ts";
 import { dayNumber } from "#/lib/rates.ts";
 import { transactionOf } from "#/lib/schedule.ts";
 import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
@@ -45,7 +46,7 @@ export function agendaOf(
     listed.set(marker.id, marker);
     rows.push(transaction);
   }
-  rows.sort((a, b) => a.date.localeCompare(b.date));
+  rows.sort((a, b) => compareDates(a.date, b.date));
   return {
     missed: rows.filter((t) => t.date < today).reverse(),
     days: groupByDay(

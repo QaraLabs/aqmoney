@@ -90,8 +90,9 @@ export function Circles({
   const finger = useSharedValue(0);
   /** From the start of the row on the screen to the finger, less where the circle was. */
   const grip = useSharedValue(0);
-  const padding = GUTTER - (CIRCLE - DISC) / 2;
   const row = ids.length * CIRCLE;
+  // the first disc starts where the cards do, and a few that do not fill the row stand in the middle of it
+  const padding = Math.max(GUTTER - (CIRCLE - DISC) / 2, (width - row) / 2);
 
   useEffect(() => {
     if (at >= 0) {
@@ -165,7 +166,6 @@ export function Circles({
       ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
-      // the first disc starts where the cards do
       contentContainerStyle={{ paddingHorizontal: padding }}
     >
       <View style={{ flexDirection: "row", width: row }}>

@@ -12,6 +12,7 @@ import {
   transactionLegs,
 } from "./money.ts";
 import type { ConvertedTotal, InstrumentId, Legs, Money, Rate } from "./money.ts";
+import { compareDates } from "./month.ts";
 
 // What a transaction means for the reader: earned, spent, moved between own accounts, moved into or out of
 // savings, or a debt. Totals are built from these meanings, so a transfer is never income or an expense, and a
@@ -319,7 +320,7 @@ export function balanceHistory(
       (t) =>
         !t.deleted && (running.has(t.incomeAccount ?? "") || running.has(t.outcomeAccount ?? "")),
     )
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => compareDates(b.date, a.date));
   const out = new Map(
     list.map((a) => [
       a.id,

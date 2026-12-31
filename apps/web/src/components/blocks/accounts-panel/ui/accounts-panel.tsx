@@ -1,5 +1,4 @@
 import { Link, useSearch } from "@tanstack/react-router";
-import { not, useLiveQuery } from "@tanstack/react-db";
 import { useSelector } from "@tanstack/react-store";
 import {
   IoChevronDown,
@@ -46,7 +45,7 @@ import { otherHolder } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import type { Account, AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
 import type { JoinedAccount } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
-import { useCollections } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useCompanies } from "@aqmoney/core/shared/api/zenmoney/companies.ts";
 import { userName } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
 import { roundUnits, SCALE, totalConverted } from "@aqmoney/core/lib/money.ts";
@@ -151,14 +150,8 @@ function PanelContent({ ledger, onSelect }: { ledger: Ledger; onSelect?: () => v
   const shown = useSelector(archivedShown.atom);
   const isShown = useShown("panel");
   const { balance, groups, debts } = useAccountsPanel(ledger);
-  const collections = useCollections();
-  const banks = useLiveQuery({
-    query: (q) =>
-      collections
-        ? q.from({ company: collections.company }).where(({ company }) => not(company.deleted))
-        : undefined,
-  }).data;
-  const bankTitles = new Map(banks?.map((bank) => [bank.id, bank.title]));
+  const banks = useCompanies().data;
+  const bankTitles = new Map([...(banks?.values() ?? [])].map((bank) => [bank.id, bank.title]));
   const main = ledger.currencyOf(ledger.currency);
 
   const [reportOpen, setReportOpen] = useState(false);

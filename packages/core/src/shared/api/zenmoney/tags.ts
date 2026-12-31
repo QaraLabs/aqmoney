@@ -1,5 +1,4 @@
 // Categories (ZenMoney tags). At most one parent level.
-import { useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
 import { fromUnits, toUnits } from "#/lib/money.ts";
@@ -7,19 +6,13 @@ import { fromUnits, toUnits } from "#/lib/money.ts";
 import { referrersOf, rewriteReferences } from "./references.ts";
 import type { Referrers } from "./references.ts";
 import { deletionRow } from "./replica.ts";
+import { rowsResult, useRows } from "./rows.ts";
 import type { Budget, DiffPayload, Tag } from "./schema.ts";
-import { liveResult, toRows, useCollections, useReplica } from "./session.ts";
+import { toRows, useReplica } from "./session.ts";
 
 export type { Tag };
 
-export function useTags() {
-  const collections = useCollections();
-  return liveResult(
-    useLiveQuery({
-      query: (q) => (collections ? q.from({ t: collections.tag }) : undefined),
-    }),
-  );
-}
+export const useTags = () => rowsResult(useRows((all) => all.tag));
 
 export function useSaveTag() {
   const replica = useReplica();

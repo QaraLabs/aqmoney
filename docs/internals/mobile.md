@@ -101,6 +101,9 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   the last twelve whole months with something in them.
 - No tab has its name over it: the bar at the foot says it. Home and Budget have only buttons at the top, and Insights,
   which has none, has no bar there.
+- The system draws all three tabs at launch and keeps them. Budget and Insights stand in `TabFigures`
+  (`src/components/screen.tsx`): until first opened they are drawn when nothing else is going on, and later they stand
+  still while another tab is open, so a save waits only for the screen it is seen on.
 - The schedule opens from a card on Home (`src/components/schedule-card.tsx`): what is next, with its day
   as a page of a calendar, and how many were missed, in grey. It stands over what narrows the list, as
   nothing narrows it. Nothing about plans has a badge.

@@ -1,18 +1,15 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
+import { rowsResult, useRows } from "./rows.ts";
 import type { User } from "./schema.ts";
-import { liveResult, useCollections, useReplica } from "./session.ts";
+import { useReplica } from "./session.ts";
 
 export type { User };
 
 /** The signed-in user: main currency (`currency`), budget month start (`monthStartDay`). */
 export function useUser() {
-  const collections = useCollections();
-  // The collection itself, not a query over it: a query result is ordered by key, while the collection keeps
-  // ZenMoney's order, which puts the signed-in user first and family members, if any, after. The previous client
-  // relied on this.
-  const { data, isPending } = liveResult(useLiveQuery(() => collections?.user));
+  // the collection keeps ZenMoney's order, which puts the signed-in user first and family members, if any, after
+  const { data, isPending } = useUsers();
   return { data: data && (data[0] ?? null), isPending };
 }
 
@@ -20,10 +17,7 @@ export function useUser() {
  * Everyone who shares the account (docs/internals/shared-access.md): the signed-in user first, then the others. One
  * user for an account nobody shares.
  */
-export function useUsers() {
-  const collections = useCollections();
-  return liveResult(useLiveQuery(() => collections?.user));
-}
+export const useUsers = () => rowsResult(useRows((all) => all.user));
 
 /** How a user is named next to what they entered: their email before the @ (ZenMoney's user has no name). */
 export const userName = (user: Pick<User, "id" | "email">): string =>

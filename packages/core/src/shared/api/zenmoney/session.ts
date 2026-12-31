@@ -2,7 +2,7 @@
 // or the demo. The server is ZenMoney, or an AqMoney server reached with OAuth tokens (shared/api/aqmoney), which
 // speaks the same protocol; the stored sign-in says which. The engine lives outside React, one
 // per QueryClient. The open replica's TanStack DB collections are in `collectionsAtom`; the entity modules read them
-// with live queries through `useCollections()`, and get null while no session is open.
+// through `useRows()` (rows.ts), and get nothing while no session is open.
 //
 // Wiring (for the app shell):
 // - Nothing to register. The controller is created lazily for the QueryClient the hooks find through
@@ -1075,16 +1075,11 @@ export function useReadToken(): () => Promise<string | null> {
 // ---- for the entity modules ----
 
 /**
- * The open session's collections, for live queries; null while none is open. Each collection is ready once the cache
- * or the first sync has filled it.
+ * The open session's collections, which screens read through `rows.ts`; null while none is open. Each collection is
+ * ready once the cache or the first sync has filled it.
  */
 export function useCollections(): Collections | null {
   return useSelector(sessionFor(useQueryClient()).collectionsAtom);
-}
-
-/** A live query's result as the entity hooks return it: no data until the query is ready. */
-export function liveResult<T>(query: { data: T; isReady: boolean }) {
-  return { data: query.isReady ? query.data : undefined, isPending: !query.isReady };
 }
 
 /** The open replica for mutations. Throws NoSessionError when none is open. */

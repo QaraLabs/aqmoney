@@ -279,8 +279,9 @@ This app handles personal finance data. These rules are requirements.
   `routes/index.tsx` stay flat files; there are no other flat `name.tsx` routes and no sibling
   `-name/` folders.
 - TanStack DB owns the ZenMoney replica: one collection per entity, fed by the sync engine in
-  `packages/core/src/shared/api/zenmoney/replica.ts`. Read it with live queries through the entity hooks, and save
-  through the engine, which makes each save a DB transaction. TanStack Query owns the other server
+  `packages/core/src/shared/api/zenmoney/replica.ts`. Read it through the entity hooks, which share one
+  list per collection (`rows.ts`; no live query of your own), and save through the engine, which makes each save a DB
+  transaction. Wrap what goes through every transaction in `shared` (`lib/shared.ts`), not `useMemo`. TanStack Query owns the other server
   state (sync status, receipts, rates). TanStack Store is for client state that outlives a
   component and is not in the URL. Do not copy collection or query data into a store.
 - TanStack Form with shadcn `Field` primitives for forms. TanStack Table for tabular data.

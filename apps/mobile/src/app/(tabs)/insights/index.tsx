@@ -16,7 +16,7 @@ import { Donut } from "#/components/chart.tsx";
 import { Findings } from "#/components/findings.tsx";
 import { Icon } from "#/components/icon.tsx";
 import { GUTTER, PressRow } from "#/components/row.tsx";
-import { ClockFade, TabPage } from "#/components/screen.tsx";
+import { ClockFade, TabFigures, TabPage } from "#/components/screen.tsx";
 import { Heading } from "#/components/section.tsx";
 import { Segmented } from "#/components/segmented.tsx";
 import { AppText } from "#/components/text.tsx";
@@ -34,13 +34,15 @@ export default function InsightsScreen() {
     <>
       {/* nothing to do from here, and the tab under it is named already */}
       <Stack.Screen options={{ headerShown: false }} />
-      <WithLedger>
-        {(props) => (
-          <TabPage>
-            <Insights {...props} />
-          </TabPage>
-        )}
-      </WithLedger>
+      <TabFigures tab="insights">
+        <WithLedger>
+          {(props) => (
+            <TabPage>
+              <Insights {...props} />
+            </TabPage>
+          )}
+        </WithLedger>
+      </TabFigures>
       <ClockFade />
     </>
   );

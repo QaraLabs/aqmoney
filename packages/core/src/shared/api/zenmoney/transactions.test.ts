@@ -1,4 +1,3 @@
-import { queryOnce } from "@tanstack/react-db";
 import { describe, expect, it } from "vite-plus/test";
 
 import { money, transactionKind } from "#/lib/money.ts";
@@ -12,7 +11,7 @@ import {
   deletedTransaction,
   restoredTransaction,
   InvalidDraftError,
-  transactionsQuery,
+  transactionsOf,
 } from "./transactions.ts";
 import type { TransactionDraft, TransactionFilter } from "./transactions.ts";
 
@@ -196,23 +195,23 @@ describe("buildTransaction", () => {
   });
 });
 
-describe("transactionsQuery", () => {
+describe("transactionsOf", () => {
   const list = d.transaction ?? [];
 
   it("leaves out deleted rows, filters by date range, newest first", async () => {
     const replica = createReplica(fixtureSource(d));
     await replica.sync();
-    const run = (filter: TransactionFilter) =>
-      queryOnce((q) => transactionsQuery(q, replica.collections.transaction, filter));
+    const rows = replica.collections.transaction.toArray;
+    const run = (filter: TransactionFilter) => transactionsOf(rows, filter);
 
-    const all = await run({});
+    const all = run({});
     expect(all.some((t) => t.deleted)).toBe(false);
     expect(all.length).toBe(list.filter((t) => !t.deleted).length);
     for (let i = 1; i < all.length; i++) {
       expect((all[i - 1]?.date ?? "") >= (all[i]?.date ?? "")).toBe(true);
     }
-    const november = await run({ from: "2026-11-01", to: "2026-12-01" });
+    const november = run({ from: "2026-11-01", to: "2026-12-01" });
     expect(november.every((t) => t.date >= "2026-11-01" && t.date < "2026-12-01")).toBe(true);
-    expect(await run({ includeDeleted: true })).toHaveLength(list.length);
+    expect(run({ includeDeleted: true })).toHaveLength(list.length);
   });
 });

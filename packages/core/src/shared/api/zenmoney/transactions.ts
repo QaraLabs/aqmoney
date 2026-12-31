@@ -1,15 +1,16 @@
 // Transactions: list and detail reads, saves, soft deletes and restores, and the builder for a new row.
-import { eq, gte, lt, useLiveQuery } from "@tanstack/react-db";
-import type { Collection, InitialQueryBuilder } from "@tanstack/react-db";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { fromUnits } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
+import { compareDates } from "#/lib/month.ts";
+import { shared } from "#/lib/shared.ts";
 
 import { zenmoneyKeys } from "./keys.ts";
 import { recordedOccurrenceChanges } from "./reminders.ts";
+import { rowsResult, useRow, useRows } from "./rows.ts";
 import type { Account, Merchant, ReminderMarker, Transaction } from "./schema.ts";
-import { liveResult, sessionFor, toRows, useCollections, useReplica } from "./session.ts";
+import { sessionFor, toRows, useReplica } from "./session.ts";
 
 export type { Transaction };
 
@@ -22,49 +23,38 @@ export interface TransactionFilter {
   readonly includeDeleted?: boolean;
 }
 
-/** The live query for `filter`, newest first: by date, then by creation time. */
-export function transactionsQuery(
-  q: InitialQueryBuilder,
-  transactions: Collection<Transaction, string>,
+/** Newest first: by date, then by creation time. */
+const newestFirst = shared((rows: ReadonlyArray<Transaction>) =>
+  [...rows].sort((a, b) => compareDates(b.date, a.date) || b.created - a.created),
+);
+
+const ofDays = shared(
+  (
+    rows: ReadonlyArray<Transaction>,
+    from: string | undefined,
+    to: string | undefined,
+    includeDeleted: boolean,
+  ) =>
+    newestFirst(rows).filter(
+      (t) =>
+        (includeDeleted || !t.deleted) &&
+        (from === undefined || t.date >= from) &&
+        (to === undefined || t.date < to),
+    ),
+);
+
+/** The rows `filter` keeps, newest first. The same array for the same filter until a row changes. */
+export const transactionsOf = (
+  rows: ReadonlyArray<Transaction>,
   { from, to, includeDeleted = false }: TransactionFilter,
-) {
-  let query = q.from({ t: transactions });
-  if (!includeDeleted) {
-    query = query.where(({ t }) => eq(t.deleted, false));
-  }
-  if (from !== undefined) {
-    query = query.where(({ t }) => gte(t.date, from));
-  }
-  if (to !== undefined) {
-    query = query.where(({ t }) => lt(t.date, to));
-  }
-  return query.orderBy(({ t }) => t.date, "desc").orderBy(({ t }) => t.created, "desc");
-}
+): ReadonlyArray<Transaction> => ofDays(rows, from, to, includeDeleted);
 
 export function useTransactions(filter: TransactionFilter = {}) {
-  const collections = useCollections();
-  return liveResult(
-    useLiveQuery({
-      query: (q) =>
-        collections ? transactionsQuery(q, collections.transaction, filter) : undefined,
-    }),
-  );
+  const rows = useRows((all) => all.transaction);
+  return rowsResult(rows && transactionsOf(rows, filter));
 }
 
-export function useTransaction(id: string | undefined) {
-  const collections = useCollections();
-  return liveResult(
-    useLiveQuery({
-      query: (q) =>
-        collections && id !== undefined
-          ? q
-              .from({ t: collections.transaction })
-              .where(({ t }) => eq(t.id, id))
-              .findOne()
-          : undefined,
-    }),
-  );
-}
+export const useTransaction = (id: string | undefined) => useRow((all) => all.transaction, id);
 
 /**
  * The items of a transaction's receipt (its `qrCode`), read once per code. Under `zenmoneyKeys.all`, so signing out
