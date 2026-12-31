@@ -31,6 +31,7 @@ import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
 import { Keypad, replaceText, typeKey } from "#/components/money/keypad.tsx";
 import { MerchantGlyph, MerchantLogo } from "#/components/merchant-glyph.tsx";
+import { ScrollRow } from "#/components/scroll-row.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import {
   AlertDialog,
@@ -171,6 +172,7 @@ import { EditorCategories } from "./editor-categories.tsx";
 import { EditorDebtSide, EditorKind } from "./editor-kind.tsx";
 import { useDefaultAccounts } from "@aqmoney/core/transaction-editor/use-default-accounts.ts";
 import { labelOf, useSuggestions } from "@aqmoney/core/transaction-editor/use-suggestions.ts";
+import type { SuggestedPayee } from "@aqmoney/core/transaction-editor/suggest.ts";
 import { ReceiptScanner } from "./receipt-scanner.tsx";
 import {
   itemUnits,
@@ -576,7 +578,7 @@ function EditorForm({
     payeeItems,
     payees,
     setPayeeQuery,
-    suggestedPayee,
+    suggestedPayees,
     usual,
   } = useSuggestions({
     ledger,
@@ -1245,7 +1247,10 @@ function EditorForm({
                 const error = errorOf(field.state.meta.errors);
                 const Icon = debt ? IoPerson : IoStorefront;
                 return (
-                  <Field data-invalid={error ? true : undefined}>
+                  <Field
+                    data-invalid={error ? true : undefined}
+                    className={phone ? "gap-0" : "gap-1.5"}
+                  >
                     <FieldLabel htmlFor="editor-payee" className="sr-only">
                       {debt ? m.editor_person() : m.editor_payee()}
                     </FieldLabel>
@@ -1287,18 +1292,6 @@ function EditorForm({
                             <Icon />
                           </MerchantLogo>
                         </InputGroupAddon>
-                        {suggestedPayee && (
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupButton
-                              type="button"
-                              size={phone ? "row" : "xs"}
-                              className="max-w-48"
-                              onClick={() => field.handleChange(suggestedPayee.value)}
-                            >
-                              <span className="truncate">{suggestedPayee.label}</span>
-                            </InputGroupButton>
-                          </InputGroupAddon>
-                        )}
                         {/* a receipt says where and how much, so its scan is at the payee's end */}
                         {!debt && !receipt && (
                           <InputGroupAddon align="inline-end">
@@ -1343,6 +1336,14 @@ function EditorForm({
                         </ComboboxList>
                       </ComboboxContent>
                     </Combobox>
+                    {suggestedPayees.length > 0 && (
+                      <PayeeSuggestions
+                        items={suggestedPayees}
+                        domainOf={payeeDomain}
+                        phone={phone}
+                        onSelect={(value) => field.handleChange(value)}
+                      />
+                    )}
                     {error && <FieldError>{error}</FieldError>}
                   </Field>
                 );
@@ -1807,3 +1808,48 @@ const repeatLabel: Record<Repeat, () => string> = {
   month: m.plan_repeat_month,
   year: m.plan_repeat_year,
 };
+
+/** One-tap suggested payees under the payee field, wrapping on desktop and scrolling on a phone. */
+function PayeeSuggestions({
+  items,
+  domainOf,
+  phone,
+  onSelect,
+}: {
+  items: ReadonlyArray<SuggestedPayee>;
+  domainOf: (value: string) => string | null | undefined;
+  phone: boolean;
+  onSelect: (value: string) => void;
+}) {
+  const buttons = items.map((item) => (
+    <Button
+      key={item.value}
+      type="button"
+      variant="outline"
+      size={phone ? "sm" : "xs"}
+      className="max-w-full min-w-0"
+      onClick={() => onSelect(item.value)}
+    >
+      <span data-icon="inline-start" className="flex">
+        <MerchantLogo domain={domainOf(item.value)} className={phone ? "size-4" : "size-3.5"}>
+          <IoStorefront className="text-muted-foreground" />
+        </MerchantLogo>
+      </span>
+      <span className="truncate">{item.label}</span>
+    </Button>
+  ));
+  if (phone) {
+    return (
+      <div className="px-4 pb-3">
+        <ScrollRow wrap={false} role="group" aria-label={m.editor_payee_suggestions()}>
+          {buttons}
+        </ScrollRow>
+      </div>
+    );
+  }
+  return (
+    <div role="group" aria-label={m.editor_payee_suggestions()} className="flex flex-wrap gap-1.5">
+      {buttons}
+    </div>
+  );
+}

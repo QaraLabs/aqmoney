@@ -519,6 +519,7 @@
   "editor_account_placeholder": "Choose an account",
   "editor_balance_after": "After this:",
   "editor_payee": "Payee",
+  "editor_payee_suggestions": "Suggested payees",
   "editor_payee_placeholder": "Who you paid",
   "editor_payer_placeholder": "Who paid you",
   "editor_accounts_frequent": "Usually for this",

@@ -857,7 +857,8 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     keypad. Then full-width rows with a line between
     and no fill (the `row` variant of button, select, input group and the date picker): the
     account with its balance, the date (Today or Yesterday in words, the other one at the row's
-    end), the payee with the likeliest at its end, the comment, then the rest. A transfer leads
+    end), the payee with up to three likely payees under it once a category or amount is entered,
+    the comment, then the rest. A transfer leads
     with its amount too, with a button that swaps its accounts at the start of the line.
   - Then a stack of filled rows (the `filled` variant of select, input group and the date
     picker: the raised fill, no border, no label over it, the label kept for screen readers), each
@@ -865,7 +866,10 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     end, dots when its group is hidden): the date (the time the row was made muted at the end; inside the field's end a small
     quiet Yesterday button (muted ink, no border) that sets it in one press and is gone once yesterday is the date),
     the payee or the person (on an expense or income a QR button at the field's end scans a receipt,
-    gone once there is one), the comment, the receipt itself, then Repeats on a new one, always last.
+    gone once there is one; once a category or amount is entered and the field is blank, up to three
+    likely payees from history appear under it for one-tap selection, ranked by category, amount
+    similarity, account, recency and frequency, with routines leading and weak matches omitted),
+    the comment, the receipt itself, then Repeats on a new one, always last.
   - The payee list marks each payee as an account is marked, in a 32px slot: its logo at 24px
     (its website's icon, for the website its name or the bank's wording names), else a shop glyph,
     or a person for someone only ever named on debts, bare in muted ink. The chosen payee's logo
@@ -896,7 +900,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
   total and links between them.
   Scanning fills in the amount and the date, and the payee when an earlier receipt came from the
   same cash register, under the name it was saved with. A payee already chosen stays. For a shop not
-  scanned before, the suggestion at the payee's end is the seller the receipt names, never a guess
+  scanned before, the suggestion under the payee is the seller the receipt names, never a guess
   from history.
 - **Merge.** The opposite of split: ticked transactions become one. A row's
   icon is its checkbox: with the pointer on the icon, or keyboard focus, a hollow disc takes the
@@ -1575,7 +1579,8 @@ they wait, and a tap offers what to do with each.
 
 **The form** is one, for adding and for editing: the kind, the amount on our own keypad with arithmetic,
 four likely categories and All in one row that does not scroll, then rows with the label on the left and
-the value on the right. Scrolling puts the keypad away. Save stays at the bottom.
+the value on the right (with up to three likely payees under Payee once a category or amount is entered).
+Scrolling puts the keypad away. Save stays at the bottom.
 
 **Budget.** The month in the header. A chart of income and spending with a line at today, spending red where
 it runs above income and the plans ahead dotted; over it what was spent so far and what is still in plans,
@@ -1920,7 +1925,8 @@ they wait, and a tap offers what to do with each.
 
 **The form** is one, for adding and for editing: the kind, the amount on our own keypad with arithmetic,
 four likely categories and All in one row that does not scroll, then rows with the label on the left and
-the value on the right. Scrolling puts the keypad away. Save stays at the bottom.
+the value on the right (with up to three likely payees under Payee once a category or amount is entered).
+Scrolling puts the keypad away. Save stays at the bottom.
 
 **Budget.** The month in the header, Safe to spend and its amount a day, income and spending through the
 month, then Expenses or Income and every category, none folded away. A category with limits shows its bar

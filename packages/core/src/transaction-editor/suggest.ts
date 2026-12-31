@@ -6,14 +6,17 @@ import { convert } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-// The categories the editor offers before the reader looks for one, as ZenMoney's app does: the
-// ones this reader uses most, re-ranked while they type. Each past expense (or income) votes for
-// its category; a vote fades with age and counts more the closer its amount is to the one typed.
-// Once a payee is chosen or typed, the categories its past rows (or those of payees that read like
-// it) were filed under come first, the same payee ahead of a similar one, and the rest follow by
-// the votes above. With no payee to go by, an amount that repeats to the last unit on the same
-// account is a routine (the same bus fare, the same subscription): its category leads, however many
-// unrelated rows the votes would put before it. Ranking only: the reader still picks.
+import { payeeValue } from "./draft.ts";
+
+// The categories and payees the editor offers before the reader looks for one, as ZenMoney's app
+// does: the ones this reader uses most, re-ranked while they type. Each past expense (or income)
+// votes for its category and its payee; a vote fades with age and counts more the closer its amount
+// is to the one typed. Once a payee is chosen or typed, the categories its past rows (or those of
+// payees that read like it) were filed under come first, the same payee ahead of a similar one, and
+// the rest follow by the votes above. With no payee to go by, an amount that repeats to the last
+// unit on the same account is a routine (the same bus fare, the same subscription): its category
+// and payee lead, however many unrelated rows the votes would put before them. Ranking only: the
+// reader still picks.
 
 /** How long a vote takes to fade to half: a habit from last season still counts, a year-old one less. */
 const HALF_LIFE_DAYS = 90;
@@ -21,6 +24,12 @@ const HALF_LIFE_DAYS = 90;
 const AMOUNT_SPREAD = 0.4;
 /** A vote for an amount unlike the typed one keeps this much, so the usual categories stay in reach. */
 const AMOUNT_FLOOR = 0.15;
+/** Without a category, a row whose amount is less alike than this (~×2 either way) is no evidence for a payee. */
+const MIN_AMOUNT_LIKENESS = 0.25;
+/** Minimum recency/amount evidence needed to proactively suggest a payee once a category is chosen. */
+const MIN_CATEGORY_EVIDENCE = 0.25;
+/** Stronger evidence needed to proactively suggest a payee from an amount alone (outside a routine). */
+const MIN_AMOUNT_EVIDENCE = 0.6;
 /** What a row paid to the same payee as the typed one counts for, against one paid to a payee that only reads like it. */
 const SAME_PAYEE_EVIDENCE = 3;
 /** With a category chosen, a row of another category keeps this much of its vote when ranking places. */
@@ -42,6 +51,23 @@ interface HistoryContext {
 export interface SuggestionContext extends HistoryContext {
   /** The editor's payee value: `merchant:<id>`, `payee:<text>` or ''. */
   readonly payee: string;
+}
+
+export interface SuggestedPayee {
+  /** Editor payee value: `merchant:<id>` or `payee:<text>`. */
+  readonly value: string;
+  /** Display name of the payee. */
+  readonly label: string;
+}
+
+export interface PayeeSuggestionContext {
+  readonly kind: "expense" | "income";
+  /** Primary selected category id, if any. */
+  readonly category?: string;
+  readonly account?: string;
+  /** What has been typed, once it reads as a positive amount. */
+  readonly amount: Money | null;
+  readonly today: Date;
 }
 
 /**
@@ -180,6 +206,148 @@ export function payeeFit(typed: string, text: string): 0 | 1 | 2 {
 }
 
 /**
+ * Up to `limit` likely payees for an expense or income once a category or amount has been entered,
+ * most likely first. Returns empty with neither entered, or when history is empty or too weak, so
+ * the editor does not make noisy guesses.
+ *
+ * When a category is chosen, only rows filed under it count, ranked by recency, amount likeness,
+ * frequency, and same account. With only an amount entered, rows must have a genuinely similar
+ * amount (no floor), and a repeating exact entry on the same account leads. Plain payee texts
+ * without a merchant record count too, folding by name and keeping the most recent spelling.
+ */
+export function suggestPayees(
+  history: ReadonlyArray<Transaction>,
+  ledger: Ledger,
+  context: PayeeSuggestionContext,
+  limit: number,
+): Array<SuggestedPayee> {
+  const amount = context.amount && context.amount.units > 0 ? context.amount : null;
+  const { kind, category, account, today } = context;
+  if (limit <= 0 || (!category && !amount)) {
+    return [];
+  }
+
+  const through = isoDate(today);
+  const byName = new Map(ledger.merchants.map((m) => [foldPayee(m.title), m]));
+  const effective: HistoryContext = { kind, account, amount, today };
+  const candidates = new Map<
+    string,
+    { value: string; label: string; latestDate: string; latestChanged: number }
+  >();
+  const evidence = new Map<string, number>();
+  const scores = new Map<string, number>();
+  const exact = new Map<string, number>();
+  let exactTotal = 0;
+
+  for (const t of history) {
+    if (t.deleted || t.date > through) {
+      continue;
+    }
+    if (movementOf(t, ledger.accountsById) !== kind) {
+      continue;
+    }
+    if (category && !t.tag?.includes(category)) {
+      continue;
+    }
+
+    const sameEntry = isSameEntry(t, ledger, effective);
+    if (sameEntry) {
+      exactTotal += 1;
+    }
+
+    const resolved = resolvePayee(t, ledger, byName);
+    if (!resolved) {
+      continue;
+    }
+
+    const age = Math.max(0, today.getTime() - Date.parse(t.date)) / DAY_MS;
+    const recency = 0.5 ** (age / HALF_LIFE_DAYS);
+    let amountFactor = 1;
+    if (amount) {
+      const similar = sameEntry ? 1 : likeness(amount, t, ledger);
+      if (!category && similar < MIN_AMOUNT_LIKENESS) {
+        continue;
+      }
+      amountFactor = category ? AMOUNT_FLOOR + (1 - AMOUNT_FLOOR) * similar : similar;
+    }
+    // With a category chosen, category history itself is the evidence (an unusual amount re-ranks
+    // without hiding the category's usual places). With only an amount, similarity is the evidence.
+    const rowEvidence = category ? recency : recency * amountFactor;
+    const onAccount = Boolean(
+      account && (t.outcomeAccount === account || t.incomeAccount === account),
+    );
+    const score = recency * amountFactor * (onAccount ? ACCOUNT_WEIGHT : 1);
+
+    const existing = candidates.get(resolved.key);
+    if (
+      !existing ||
+      t.date > existing.latestDate ||
+      (t.date === existing.latestDate && t.changed > existing.latestChanged)
+    ) {
+      candidates.set(resolved.key, {
+        value: resolved.value,
+        label: resolved.label,
+        latestDate: t.date,
+        latestChanged: t.changed,
+      });
+    }
+    evidence.set(resolved.key, (evidence.get(resolved.key) ?? 0) + rowEvidence);
+    scores.set(resolved.key, (scores.get(resolved.key) ?? 0) + score);
+    if (sameEntry) {
+      exact.set(resolved.key, (exact.get(resolved.key) ?? 0) + 1);
+    }
+  }
+
+  const routine =
+    exactTotal > 0
+      ? [...exact].find(([, times]) => times >= ROUTINE_TIMES && times * 2 > exactTotal)?.[0]
+      : undefined;
+  const minEvidence = category ? MIN_CATEGORY_EVIDENCE : MIN_AMOUNT_EVIDENCE;
+
+  return [...candidates.entries()]
+    .filter(([key]) => key === routine || (evidence.get(key) ?? 0) >= minEvidence)
+    .sort(
+      ([keyA, a], [keyB, b]) =>
+        Number(keyB === routine) - Number(keyA === routine) ||
+        (scores.get(keyB) ?? 0) - (scores.get(keyA) ?? 0) ||
+        b.latestDate.localeCompare(a.latestDate) ||
+        a.label.localeCompare(b.label),
+    )
+    .slice(0, limit)
+    .map(([, { value, label }]) => ({ value, label }));
+}
+
+function resolvePayee(
+  t: Transaction,
+  ledger: Ledger,
+  byName: ReadonlyMap<string, Ledger["merchants"][number]>,
+): { key: string; value: string; label: string } | null {
+  const merchant = t.merchant ? ledger.merchantsById.get(t.merchant) : undefined;
+  if (merchant) {
+    const value = payeeValue.merchant(merchant.id);
+    return { key: value, value, label: merchant.title };
+  }
+  const raw = t.payee?.trim();
+  if (!raw) {
+    return null;
+  }
+  const folded = foldPayee(raw);
+  if (!folded) {
+    return null;
+  }
+  const byTitle = byName.get(folded);
+  if (byTitle) {
+    const value = payeeValue.merchant(byTitle.id);
+    return { key: value, value, label: byTitle.title };
+  }
+  return {
+    key: payeeValue.text(folded),
+    value: payeeValue.text(raw),
+    label: raw,
+  };
+}
+
+/**
  * Rank known payees by what the reader has recently used for this kind of transaction. With a category
  * chosen, the places used in it come first, most used and most recent first, and the rest after them.
  * A row that only has the payee's name, with no payee record linked, counts for the record of that name.
@@ -226,10 +394,16 @@ function historyWeight(t: Transaction, ledger: Ledger, { amount, account, today 
  * converted to the typed one at today's rate first; one that cannot be converted is not alike.
  */
 function likeness(amount: Money, t: Transaction, ledger: Ledger): number {
-  const shown = shownAmount(t, movementOf(t, ledger.accountsById));
+  const movement = movementOf(t, ledger.accountsById);
+  const original = originalAmount(t, movement);
+  const shown =
+    original && original.instrument === amount.instrument ? original : shownAmount(t, movement);
   let other: Money;
   try {
-    other = convert(shown, amount.instrument, ledger.instruments).money;
+    other =
+      shown.instrument === amount.instrument
+        ? shown
+        : convert(shown, amount.instrument, ledger.instruments).money;
   } catch {
     return 0;
   }

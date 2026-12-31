@@ -1,7 +1,7 @@
 import { MenuView } from "@react-native-menu/menu";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
-import { Keyboard, Pressable, TextInput, View } from "react-native";
+import { Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
 
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
@@ -13,9 +13,11 @@ import { REPEATS } from "@aqmoney/core/lib/schedule.ts";
 import type { Repeat } from "@aqmoney/core/lib/schedule.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { offeredCategories } from "@aqmoney/core/transaction-editor/suggest.ts";
+import type { SuggestedPayee } from "@aqmoney/core/transaction-editor/suggest.ts";
 
 import { Amount } from "#/components/amount.tsx";
-import { CategoryChip } from "#/components/glyphs.tsx";
+import { IconButton } from "#/components/button.tsx";
+import { CategoryChip, PayeeGlyph } from "#/components/glyphs.tsx";
 import { Icon } from "#/components/icon.tsx";
 import { GUTTER } from "#/components/row.tsx";
 import { AppText } from "#/components/text.tsx";
@@ -313,6 +315,98 @@ export function RepeatRow({
     >
       <FormRow label={m.plan_repeat()} value={repeatLabel(value, once)} />
     </MenuView>
+  );
+}
+
+/** Payee (or person for a debt), with one-tap suggestions from history under it while blank. */
+export function PayeeRow({
+  label,
+  value,
+  mark,
+  error,
+  suggestions,
+  domainOf,
+  onPick,
+  onClear,
+  onSelect,
+}: {
+  label: string;
+  value: string;
+  mark?: React.ReactNode;
+  error?: string | undefined;
+  suggestions: ReadonlyArray<SuggestedPayee>;
+  domainOf: (value: string) => string | null | undefined;
+  onPick: () => void;
+  onClear: () => void;
+  onSelect: (value: string) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View collapsable={false}>
+      <FormRow
+        mark={mark}
+        label={label}
+        value={value}
+        placeholder={!value}
+        error={error}
+        onPress={onPick}
+        end={
+          value ? (
+            <IconButton
+              name="close-circle"
+              size={18}
+              label={m.combobox_clear()}
+              color={theme.faint}
+              onPress={onClear}
+              style={{ marginRight: -12 }}
+            />
+          ) : undefined
+        }
+      />
+      {!value && suggestions.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          accessibilityLabel={m.editor_payee_suggestions()}
+          contentContainerStyle={{
+            gap: 8,
+            paddingHorizontal: GUTTER,
+            paddingBottom: 12,
+          }}
+        >
+          {suggestions.map((item) => (
+            <Pressable
+              key={item.value}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              onPress={() => {
+                tick();
+                onSelect(item.value);
+              }}
+              style={({ pressed }) => ({
+                minHeight: 34,
+                maxWidth: 200,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                paddingLeft: 8,
+                paddingRight: 12,
+                paddingVertical: 5,
+                borderRadius: 17,
+                backgroundColor: theme.raised,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <PayeeGlyph domain={domainOf(item.value)} size={18} />
+              <AppText size="label" weight="medium" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {item.label}
+              </AppText>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+    </View>
   );
 }
 
