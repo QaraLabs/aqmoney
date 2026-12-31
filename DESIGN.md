@@ -1317,9 +1317,11 @@ Settings, Labs: then it joins the menu after Net worth. Everything is computed i
 
 It follows the reader's plan once next month has spending limits and income ahead: each planned month's
 Budget totals, its planned transfers, and every loan until nothing is owed on it. After the last planned
-month the average of the last three goes on. Savings then earn by the rates of their deposits, and what is
-left each month earns with them if the plan moves money into savings. Without a plan it follows the past
-year: what each whole month left and what the savings earned. With neither, and fewer than three whole
+month the average of the last three goes on, and what is left each month earns interest if the plan moves
+money into savings. Without a plan it follows the past year: what each whole month left. Each savings
+account earns the interest the reader has planned on it, which says what a renewed or new deposit pays, and
+its latest rate after that; with none planned, the rate on the account; and with its term over or no rate,
+what it was really paid. With neither, and fewer than three whole
 months of transactions, it says so and draws nothing.
 
 - **Accounts and savings.** The past year as a solid line, then the amount expected, dashed, inside two
@@ -1330,7 +1332,9 @@ months of transactions, it says so and draws nothing.
   stay at today's, which the page says when an account is in another currency.
 - **What it is made of** stands under it, line by line: today's money, what the plan or the past year's pace
   leaves, what came outside a plan in the past year, interest with its rate, and the reader's own events.
-  Nothing here is asked: it is all known. A note names the last planned month and each loan's last payment.
+  Nothing here is asked: it is all known. A note names the last planned month.
+- **When the loans end**, with a plan: each loan's last payment by its schedule, then the first month the money,
+  with what is set aside for repayments, covers every loan, all of it spent or three months of living kept.
 - **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
   so the chart answers with it and without it. Without a plan, a loan that ends inside the projection is
   offered ready-made.
@@ -1692,9 +1696,11 @@ Settings, Labs: then it joins the menu after Net worth. Everything is computed i
 
 It follows the reader's plan once next month has spending limits and income ahead: each planned month's
 Budget totals, its planned transfers, and every loan until nothing is owed on it. After the last planned
-month the average of the last three goes on. Savings then earn by the rates of their deposits, and what is
-left each month earns with them if the plan moves money into savings. Without a plan it follows the past
-year: what each whole month left and what the savings earned. With neither, and fewer than three whole
+month the average of the last three goes on, and what is left each month earns interest if the plan moves
+money into savings. Without a plan it follows the past year: what each whole month left. Each savings
+account earns the interest the reader has planned on it, which says what a renewed or new deposit pays, and
+its latest rate after that; with none planned, the rate on the account; and with its term over or no rate,
+what it was really paid. With neither, and fewer than three whole
 months of transactions, it says so and draws nothing.
 
 - **Accounts and savings.** The past year as a solid line, then the amount expected, dashed, inside two
@@ -1705,7 +1711,9 @@ months of transactions, it says so and draws nothing.
   stay at today's, which the page says when an account is in another currency.
 - **What it is made of** stands under it, line by line: today's money, what the plan or the past year's pace
   leaves, what came outside a plan in the past year, interest with its rate, and the reader's own events.
-  Nothing here is asked: it is all known. A note names the last planned month and each loan's last payment.
+  Nothing here is asked: it is all known. A note names the last planned month.
+- **When the loans end**, with a plan: each loan's last payment by its schedule, then the first month the money,
+  with what is set aside for repayments, covers every loan, all of it spent or three months of living kept.
 - **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
   so the chart answers with it and without it. Without a plan, a loan that ends inside the projection is
   offered ready-made.

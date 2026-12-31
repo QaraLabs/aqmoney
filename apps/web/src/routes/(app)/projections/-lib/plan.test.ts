@@ -8,7 +8,7 @@ import { buildBudget } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
 import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 
-import { plannedMoney, savingsRate } from "./plan.ts";
+import { earlyPayoff, plannedMoney } from "./plan.ts";
 
 const today = "2026-12-31";
 const demo = demoDiff(new Date(2026, 11, 31));
@@ -100,6 +100,13 @@ const run = (changes: Partial<Parameters<typeof plannedMoney>[0]> = {}) =>
     ...changes,
   });
 
+const ahead = (amounts: ReadonlyArray<number>) =>
+  amounts.map((amount, month) => {
+    const expected = money(amount, KZT);
+    const same = { low: expected, innerLow: expected, innerHigh: expected, high: expected };
+    return { month, date: today, expected, ...same, earned: expected };
+  });
+
 describe("the plan", () => {
   it("is none without spending limits or income ahead", () => {
     expect(run({ budgets: [] })).toBeNull();
@@ -119,6 +126,17 @@ describe("the plan", () => {
     expect(plan?.repaid).toEqual([{ account: loan, date: "2027-03-15" }]);
   });
 
+  it("knows when the money covers what is owed, before the schedule does", () => {
+    const plan = run();
+    if (!plan) {
+      throw new Error("Expected a plan");
+    }
+    expect(plan.owed.map((m) => fromUnits(m.units))).toEqual([250, 150, 50, 0, 0, 0]);
+    // a month of living is 400, so the cushion is 1200
+    expect(earlyPayoff(plan, ahead([100, 160, 1250]))).toEqual({ all: 1, cushioned: 2 });
+    expect(earlyPayoff(plan, ahead([0, 0, 0, 0]))).toEqual({ all: null, cushioned: null });
+  });
+
   it("adds up over the same days from the middle of a month", () => {
     const from = "2027-01-10";
     const plan = run({ today: from, loans: [], markers: planned, months: 1 });
@@ -126,9 +144,4 @@ describe("the plan", () => {
     const left = fromUnits(plan?.left[0]?.units ?? 0);
     expect(left).toBeCloseTo(1000 - 400 - 100 - (300 * 10) / 28, 1);
   });
-});
-
-it("takes the savings' rate from the deposits, and the past one where there is none", () => {
-  expect(savingsRate(accounts, ctx, today, 0.05)).toBeCloseTo((1.01 ** 12 - 1 + 0.05) / 2, 6);
-  expect(savingsRate([], ctx, today, 0.05)).toBe(0.05);
 });

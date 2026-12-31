@@ -84,7 +84,12 @@ const plan = (over: Partial<Plan>): Plan => ({
 const ahead = (plans: ReadonlyArray<Plan>, growth = 0, saves = false) =>
   project(
     steady,
-    { left: Array.from({ length: 24 }, () => kzt(100)), growth, saves, plans },
+    {
+      left: Array.from({ length: 24 }, () => kzt(100)),
+      rates: Array.from({ length: 24 }, () => (1 + growth) ** (1 / 12) - 1),
+      saves,
+      plans,
+    },
     flat,
     { today, now },
   );

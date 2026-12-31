@@ -16,7 +16,7 @@ import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders
 import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
-import type { LoanEnd } from "./projection.ts";
+import type { LoanEnd, ProjectedMonth } from "./projection.ts";
 
 // The months the reader has planned (DESIGN.md, Projections). Someone who budgets ahead has already said what
 // comes in and goes out, so a past year's average, which one early repayment or a big trip bends, has no say.
@@ -32,10 +32,29 @@ export interface PlannedMoney {
   readonly saves: boolean;
   /** When each loan is paid for the last time. */
   readonly repaid: ReadonlyArray<{ readonly account: Account; readonly date: string }>;
+  /** What is owed on every loan, today and after each month. */
+  readonly owed: ReadonlyArray<Money>;
+  /** What is set aside for repayments then, which the projection's own money leaves out. */
+  readonly aside: ReadonlyArray<Money>;
 }
 
 /** The average of this many of the last planned months goes on after them. */
 const LAST_MONTHS = 3;
+
+/** Planned operations not recorded yet, this month's overdue ones too, and transactions dated ahead, by date. */
+export function upcoming(
+  markers: ReadonlyArray<ReminderMarker>,
+  transactions: ReadonlyArray<Transaction>,
+  today: string,
+  monthStartDay: number,
+): Array<ReminderMarker | Transaction> {
+  const recorded = new Set(transactions.flatMap((t) => (t.deleted ? [] : [t.reminderMarker])));
+  const starts = monthRange(monthOf(today, monthStartDay), monthStartDay).from;
+  return [
+    ...markers.filter((mk) => mk.state === "planned" && mk.date >= starts && !recorded.has(mk.id)),
+    ...transactions.filter((t) => !t.deleted && t.date > today),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+}
 
 export function plannedMoney({
   accounts,
@@ -110,6 +129,8 @@ export function plannedMoney({
   const size = dayNumber(last) - opens + 1;
   const left = new Float64Array(size);
   const cost = new Float64Array(size);
+  const paidOff = new Float64Array(size);
+  const setAside = new Float64Array(size);
   const add = (days: Float64Array, date: string, units: Units) => {
     // what is overdue is due today
     const day = Math.max(dayNumber(date) - opens, 0);
@@ -131,12 +152,7 @@ export function plannedMoney({
     const group = groups.get(id ?? "");
     return group === "accounts" || group === "savings";
   };
-  const recorded = new Set(transactions.flatMap((t) => (t.deleted ? [] : [t.reminderMarker])));
-  const starts = monthRange(now, monthStartDay).from;
-  const ahead = [
-    ...markers.filter((mk) => mk.state === "planned" && mk.date >= starts && !recorded.has(mk.id)),
-    ...transactions.filter((t) => !t.deleted && t.date > today),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  const ahead = upcoming(markers, transactions, today, monthStartDay);
 
   // what is on a date already, by month, so only the rest of its plan is spread over it
   const dated = new Map<Month, { income: Units; expense: Units }>();
@@ -157,10 +173,13 @@ export function plannedMoney({
       const into = groups.get(to ?? "");
       if (into === "loans" && to !== null) {
         add(cost, date, inBase(legs.income));
+        add(paidOff, date, inBase(legs.income));
         const paid = repayments.get(to) ?? [];
         paid.push({ date, paid: legs.income.units });
         repayments.set(to, paid);
       }
+      add(setAside, date, into === "reserves" ? inBase(legs.income) : 0);
+      add(setAside, date, groups.get(from ?? "") === "reserves" ? -inBase(legs.outcome) : 0);
       if (into !== groups.get(from ?? "")) {
         saved += into === "savings" ? inBase(legs.income) : 0;
         saved -= groups.get(from ?? "") === "savings" ? inBase(legs.outcome) : 0;
@@ -218,6 +237,7 @@ export function plannedMoney({
       const units = convertAt(part, date, ctx.rates).money.units;
       add(left, date, -units);
       add(cost, date, units);
+      add(paidOff, date, units);
       owed -= part.units;
     }
     return owed <= 0 && date <= last ? [{ account, date }] : [];
@@ -233,32 +253,51 @@ export function plannedMoney({
       return { units: Math.round(units), instrument: base };
     });
   };
-  return { until, left: byMonth(left), cost: byMonth(cost), saves: saved > 0, repaid };
+  const totalOf = (group: string) =>
+    accounts.reduce((sum, a) => {
+      const counts = !a.archive && groups.get(a.id) === group;
+      const value = convertAt(money(a.balance, a.instrument), today, ctx.rates).money;
+      return counts ? sum + value.units : sum;
+    }, 0);
+  /** A balance today and after each month, never below nothing. */
+  const running = (opening: Units, days: Float64Array, sign: 1 | -1) => {
+    let units = opening;
+    return [0, ...byMonth(days).map((month) => month.units)].map((change) => {
+      units += sign * change;
+      return { units: Math.max(units, 0), instrument: base };
+    });
+  };
+  return {
+    until,
+    left: byMonth(left),
+    cost: byMonth(cost),
+    saves: saved > 0,
+    repaid,
+    owed: running(-totalOf("loans"), paidOff, -1),
+    aside: running(totalOf("reserves"), setAside, 1),
+  };
+}
+
+/** What a month of living costs without the loans, kept back this many times. */
+export const CUSHION_MONTHS = 3;
+
+/**
+ * The first month whose money, with what is set aside, covers everything still owed: all of it, or with a
+ * cushion left. In months from today; null when the schedule ends the loans no later.
+ */
+export function earlyPayoff(plan: PlannedMoney, ahead: ReadonlyArray<ProjectedMonth>) {
+  const year = Math.min(plan.cost.length, 12);
+  const repayments = (plan.owed[0]?.units ?? 0) - (plan.owed[year]?.units ?? 0);
+  const spent = plan.cost.slice(0, year).reduce((sum, month) => sum + month.units, 0);
+  const cushion = ((spent - repayments) / Math.max(year, 1)) * CUSHION_MONTHS;
+  const first = (kept: Units) => {
+    const month = ahead.findIndex(({ expected }, i) => {
+      const owed = plan.owed[i]?.units ?? 0;
+      return owed <= 0 || expected.units + (plan.aside[i]?.units ?? 0) >= owed + kept;
+    });
+    return month < 0 || (plan.owed[month]?.units ?? 0) <= 0 ? null : month;
+  };
+  return { all: first(0), cushioned: first(cushion) };
 }
 
 const loanOwed = (account: Account): Units => money(-account.balance, account.instrument).units;
-
-/**
- * What the savings earn in a year by the rates of the deposits they are on, each by its balance; `past` for
- * one with no rate. Interest that is paid into the deposit earns too.
- */
-export function savingsRate(
-  accounts: ReadonlyArray<Account>,
-  ctx: AnalyticsContext,
-  today: string,
-  past: number,
-): number {
-  let [total, earned] = [0, 0];
-  for (const account of accounts) {
-    if (account.archive || accountGroup(account) !== "savings" || account.balance <= 0) {
-      continue;
-    }
-    const held = convertAt(money(account.balance, account.instrument), today, ctx.rates).money;
-    const percent = account.percent ?? 0;
-    const rate =
-      percent <= 0 ? past : account.capitalization ? (1 + percent / 1200) ** 12 - 1 : percent / 100;
-    total += held.units;
-    earned += held.units * rate;
-  }
-  return total > 0 ? earned / total : past;
-}

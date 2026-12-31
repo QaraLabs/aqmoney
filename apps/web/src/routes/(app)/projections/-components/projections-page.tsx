@@ -56,7 +56,7 @@ import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { interestTagIds } from "../../net-worth/-lib/savings.ts";
-import { plannedMoney, savingsRate } from "../-lib/plan.ts";
+import { CUSHION_MONTHS, earlyPayoff, plannedMoney } from "../-lib/plan.ts";
 import {
   about,
   fromAverage,
@@ -68,6 +68,7 @@ import {
   spreadOf,
 } from "../-lib/projection.ts";
 import { lengthText, typicalExpenses } from "@aqmoney/core/lib/runway.ts";
+import { savingsRates } from "../-lib/savings-rate.ts";
 import { DEFAULT_SPAN, SPANS } from "../-lib/view.ts";
 import type { Span } from "../-lib/view.ts";
 import { HorizonChart } from "./horizon-chart.tsx";
@@ -106,6 +107,8 @@ export function ProjectionsPage() {
   );
 }
 
+/** The plan is worked out this far whatever the page shows, since a loan can end after it. */
+const LONGEST = Math.max(...SPANS) * 12;
 /** The expected line alone. */
 const NO_SPREAD = spreadOf([], 0);
 
@@ -123,7 +126,7 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
   const { all, ctx } = useAnalyticsData(ledger, base, shiftMonth(now, -12), now, today);
   const months = years * 12;
   const markers = useReminderMarkers().data;
-  const budgets = useBudgets(now, shiftMonth(now, months + 1)).data;
+  const budgets = useBudgets(now, shiftMonth(now, LONGEST + 1)).data;
 
   const past = useMemo(() => {
     const first = all && firstDatedDay(all);
@@ -169,10 +172,25 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
             interestTags: interestTagIds(ledger.tags),
             loans: past.loans,
             today,
-            months,
+            months: LONGEST,
           })
         : undefined,
-    [past, all, markers, budgets, ledger, ctx, today, months],
+    [past, all, markers, budgets, ledger, ctx, today],
+  );
+  const rates = useMemo(
+    () =>
+      all && markers
+        ? savingsRates({
+            accounts: [...ledger.accountsById.values()],
+            transactions: all,
+            markers,
+            ctx,
+            interestTags: interestTagIds(ledger.tags),
+            today,
+            months: LONGEST,
+          })
+        : [],
+    [all, markers, ledger, ctx, today],
   );
   // drawn from the past alone, so nothing the reader tries computes it again
   const spread = useMemo(() => {
@@ -189,9 +207,6 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
   }
   const currency = ledger.currencyOf(base.id);
   const inBase = (value: Money) => convertAt(value, today, ctx.rates).money;
-  const growth = plan
-    ? savingsRate([...ledger.accountsById.values()], ctx, today, money.growth)
-    : money.growth;
   // the plan has the end of each loan already, so one added here before would count twice
   const events = plan
     ? tried.plans.filter((p) => !past.loans.some((loan) => loan.account.id === p.id))
@@ -199,22 +214,24 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
   const plans = events.filter((p) => p.on).map((p) => ({ ...p, amount: inBase(p.amount) }));
   const zero: Money = { units: 0, instrument: base.id };
   const usual =
-    plan?.left ?? Array.from({ length: months }, () => averageMoney(base.id, money.left) ?? zero);
+    plan?.left ?? Array.from({ length: LONGEST }, () => averageMoney(base.id, money.left) ?? zero);
   // A plan leaves out what nobody plans: the big purchases and windfalls that moved the past year off its usual
   // month. They will come again, so the plan is taken with as much of them as there was.
   const unplanned =
     (plan && money.swings.length >= LEAST_MONTHS && averageMoney(base.id, money.swings)) || zero;
-  const ahead = project(
+  const longest = project(
     money,
     {
       left: usual.map((month) => sumMoney(base.id, [month, unplanned])),
-      growth,
+      rates,
       saves: plan?.saves ?? false,
       plans,
     },
     spread,
     { today, now },
   );
+  const ahead = longest.slice(0, months + 1);
+  const payoff = plan && earlyPayoff(plan, longest);
   /** What a month costs around this one from today: a year of the plan, or the past year's usual. */
   const livingAt = (month: number): Money => {
     const from = Math.max(Math.min(Math.floor(month), months - 12), 0);
@@ -227,10 +244,10 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
   }
   const expected = about(last.expected);
   const change = about(subtractMoney(last.expected, first.expected));
-  const kept = sumMoney(base.id, usual);
+  const kept = sumMoney(base.id, usual.slice(0, months));
   const beside = sumMoney(
     base.id,
-    usual.map(() => unplanned),
+    usual.slice(0, months).map(() => unplanned),
   );
   // what the headline is made of, in the order it adds up
   const parts = [
@@ -242,7 +259,14 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
     },
     { label: m.projection_unplanned(), value: beside, signed: true },
     {
-      label: m.projection_interest({ rate: formatPercent(growth, locale, 1) }),
+      // as a bank states it: a year of months, before the interest earns too
+      label: m.projection_interest({
+        rate: formatPercent(
+          (rates.slice(0, months).reduce((sum, rate) => sum + rate, 0) / months) * 12,
+          locale,
+          1,
+        ),
+      }),
       value: last.earned,
       signed: true,
     },
@@ -352,15 +376,12 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
                 </StatRows>
                 {plan && (
                   <p className="type-label font-normal text-muted-foreground">
-                    {m.projection_by_plan({ month: formatMonthInText(plan.until, locale) })}{" "}
-                    {plan.repaid
-                      .map(({ account, date }) =>
-                        m.projection_last_payment({
-                          name: account.title,
-                          month: formatMonthInText(monthOf(date), locale),
-                        }),
-                      )
-                      .join(" · ")}
+                    {m.projection_by_plan({ month: formatMonthInText(plan.until, locale) })}
+                  </p>
+                )}
+                {last.earned.units > 0 && (
+                  <p className="type-label font-normal text-muted-foreground">
+                    {m.projection_rates_about()}
                   </p>
                 )}
                 {past.converted && (
@@ -368,6 +389,47 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
                     {m.projection_about()}
                   </p>
                 )}
+              </CardContent>
+            </Card>
+          ),
+          loans: plan && (plan.owed[0]?.units ?? 0) > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{m.projection_loans()}</CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-6">
+                <StatRows>
+                  {[
+                    ...plan.repaid.map(({ account, date }) => ({
+                      label: m.projection_loan_scheduled({ name: account.title }),
+                      date,
+                    })),
+                    ...[
+                      { label: m.projection_loans_early(), at: payoff?.all },
+                      {
+                        label: m.projection_loans_cushion({
+                          months: lengthText(CUSHION_MONTHS),
+                        }),
+                        at: payoff?.cushioned,
+                      },
+                    ].flatMap(({ label, at }) => {
+                      const date = longest[at ?? -1]?.date;
+                      return date ? [{ label, date }] : [];
+                    }),
+                  ].map(({ label, date }) => (
+                    <StatRow key={label}>
+                      <StatRowLabel>{label}</StatRowLabel>
+                      <StatRowValue>
+                        {date === today
+                          ? m.projection_loans_now()
+                          : formatMonthInText(monthOf(date), locale)}
+                      </StatRowValue>
+                    </StatRow>
+                  ))}
+                </StatRows>
+                <p className="type-label font-normal text-muted-foreground">
+                  {m.projection_loans_about()}
+                </p>
               </CardContent>
             </Card>
           ),
