@@ -1,6 +1,6 @@
 import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
-import { balanceHistory } from "@aqmoney/core/lib/ledger.ts";
-import { sumMoney, transactionLegs } from "@aqmoney/core/lib/money.ts";
+import { balanceHistory, flowOf } from "@aqmoney/core/lib/ledger.ts";
+import { medianMoney, sumMoney, transactionLegs } from "@aqmoney/core/lib/money.ts";
 import type { Money, Units } from "@aqmoney/core/lib/money.ts";
 import { monthOf, monthsBetween, shiftMonth } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
@@ -15,7 +15,8 @@ import { isInterest } from "../../net-worth/-lib/savings.ts";
 
 // Where the money goes from here (DESIGN.md, Projections). One measure: what is on the accounts and in the
 // savings, which is what can be lived on. The past year gives what is left each month and how much that
-// varies; the future is today's money plus what is left, what the savings earn and the reader's own plans.
+// varies, or the reader's plan does (plan.ts); the future is today's money plus what is left, what the savings
+// earn and the reader's own events.
 // Exchange rates stay at today's: guessing them would only widen the range with something nobody knows.
 
 const PAST_MONTHS = 12;
@@ -30,6 +31,8 @@ export interface PastMoney {
   readonly savings: Money;
   /** What each whole month left: money in less money out, a loan's repayment included; interest is apart. */
   readonly left: ReadonlyArray<Money>;
+  /** How far each of them was from the usual one, in income and expenses alone. */
+  readonly swings: ReadonlyArray<Money>;
   /** What the savings earned in a year, as a share of what they held; 0 when it is not known. */
   readonly growth: number;
   readonly rates: RateNote;
@@ -79,6 +82,7 @@ export function pastMoney({
     .at(-1);
   const whole = opens && opens < running ? monthsBetween(opens, shiftMonth(running, -1)) : [];
   const byMonth = new Map<Month, number>(whole.map((month) => [month, 0]));
+  const flows = new Map(byMonth);
   let earned = 0;
   for (const t of transactions) {
     const [to, from] = [groups.get(t.incomeAccount ?? ""), groups.get(t.outcomeAccount ?? "")];
@@ -99,16 +103,24 @@ export function pastMoney({
     const sum = byMonth.get(month);
     if (sum !== undefined) {
       byMonth.set(month, sum + units);
+      // what was bought on credit is spent in its month too, though the money leaves with the repayments
+      const flow = flowOf(t, ctx.accountsById, ctx.tagsById);
+      if (flow) {
+        const moved = convertAt(flow.amount, t.date, rates).money.units;
+        flows.set(month, (flows.get(month) ?? 0) + (flow.side === "income" ? moved : -moved));
+      }
     }
   }
   const average = saved.reduce((sum, units) => sum + units, 0) / Math.max(saved.length, 1);
   const year = saved.length / 365;
   const inBase = (units: number): Money => ({ units, instrument: rates.base });
+  const usual = medianMoney(rates.base, [...flows.values()].map(inBase))?.units ?? 0;
   return {
     dates,
     total: total.map(inBase),
     savings: inBase(saved.at(-1) ?? 0),
     left: [...byMonth.values()].map(inBase),
+    swings: [...flows.values()].map((units) => inBase(units - usual)),
     growth: average > 0 && year > 0 ? Math.max(earned / average / year, 0) : 0,
     rates: noteOf(notes),
   };
@@ -166,14 +178,19 @@ function seeded(seed: number) {
 /** How far below and above the expected amount the range goes after each month; all start at 0. */
 export type Spread = Record<keyof typeof BOUNDS, ReadonlyArray<number>>;
 
-/**
- * How far off the expected amount can be after each month, if the months to come vary as the past ones did:
- * many futures, each made of past months drawn at random. It does not depend on what is left each month,
- * so moving that moves the whole range at once.
- */
-export function spreadOf(left: ReadonlyArray<Money>, months: number): Spread {
+/** How far each month was from their average. */
+export function fromAverage(left: ReadonlyArray<Money>): Array<Money> {
   const average = left.reduce((sum, m) => sum + m.units, 0) / Math.max(left.length, 1);
-  const off = left.map((m) => m.units - average);
+  return left.map((m) => ({ ...m, units: m.units - average }));
+}
+
+/**
+ * How far off the expected amount can be after each month, if the months to come vary as the past ones did
+ * (`swings`): many futures, each made of past months drawn at random. It does not depend on what is left each
+ * month, so moving that moves the whole range at once.
+ */
+export function spreadOf(swings: ReadonlyArray<Money>, months: number): Spread {
+  const off = swings.map((m) => m.units);
   const random = seeded(20_260_101);
   const paths = new Float64Array(PATHS);
   const spread = { low: [0], innerLow: [0], innerHigh: [0], high: [0] };
@@ -195,10 +212,12 @@ export function spreadOf(left: ReadonlyArray<Money>, months: number): Spread {
 // ---- the projection ----
 
 export interface Assumptions {
-  /** Left each month. */
-  readonly left: Money;
-  /** What the savings held today earn in a year, 0.1 for 10%; what they earn stays in them. */
+  /** Left in each month from today. */
+  readonly left: ReadonlyArray<Money>;
+  /** What the savings earn in a year, 0.1 for 10%; what they earn stays in them. */
   readonly growth: number;
+  /** What is left goes into the savings; otherwise only what they hold today earns. */
+  readonly saves: boolean;
   /** Only the ones that count, in the projection's currency. */
   readonly plans: ReadonlyArray<Plan>;
 }
@@ -212,35 +231,44 @@ export interface ProjectedMonth {
   readonly innerLow: Money;
   readonly innerHigh: Money;
   readonly high: Money;
+  /** How much more is expected for each unit more left in every month. */
+  readonly gain: number;
 }
 
 export function project(
   past: PastMoney,
-  { left, growth, plans }: Assumptions,
+  { left, growth, saves, plans }: Assumptions,
   spread: Spread,
-  { today, now, months }: { today: string; now: Month; months: number },
+  { today, now }: { today: string; now: Month },
 ): Array<ProjectedMonth> {
-  const opening = past.total.at(-1) ?? { units: 0, instrument: left.instrument };
-  const savings = Math.max(past.savings.units, 0);
-  return Array.from({ length: months + 1 }, (_, month) => {
-    const earned = Math.round(savings * ((1 + growth) ** (month / 12) - 1));
-    const expected =
-      opening.units +
-      left.units * month +
-      earned +
-      plans.reduce((sum, plan) => sum + broughtBy(plan, now, month), 0);
-    const money = (units: number): Money => ({
-      units: Math.round(units),
-      instrument: opening.instrument,
-    });
+  const opening = past.total.at(-1) ?? past.savings;
+  const rate = (1 + growth) ** (1 / 12);
+  const brought = (month: number) =>
+    plans.reduce((sum, plan) => sum + broughtBy(plan, now, month), 0);
+  let expected = opening.units;
+  let savings = Math.max(past.savings.units, 0);
+  let gain = 0;
+  const inBase = (units: number): Money => ({
+    units: Math.round(units),
+    instrument: opening.instrument,
+  });
+  return [null, ...left].map((kept, month) => {
+    if (kept) {
+      const added = kept.units + brought(month) - brought(month - 1);
+      const earned = savings * (rate - 1);
+      expected += added + earned;
+      savings = Math.max(savings + earned + (saves ? added : 0), 0);
+      gain = saves ? gain * rate + 1 : month;
+    }
     return {
       month,
       date: addMonths(today, month),
-      expected: money(expected),
-      low: money(expected + (spread.low[month] ?? 0)),
-      innerLow: money(expected + (spread.innerLow[month] ?? 0)),
-      innerHigh: money(expected + (spread.innerHigh[month] ?? 0)),
-      high: money(expected + (spread.high[month] ?? 0)),
+      expected: inBase(expected),
+      low: inBase(expected + (spread.low[month] ?? 0)),
+      innerLow: inBase(expected + (spread.innerLow[month] ?? 0)),
+      innerHigh: inBase(expected + (spread.innerHigh[month] ?? 0)),
+      high: inBase(expected + (spread.high[month] ?? 0)),
+      gain,
     };
   });
 }
@@ -255,7 +283,7 @@ export const about = (value: Money): Money => ({
 export function leftFor(units: Units, last: ProjectedMonth, left: Money): Money {
   return {
     ...left,
-    units: left.units + Math.round((units - last.expected.units) / Math.max(last.month, 1)),
+    units: left.units + Math.round((units - last.expected.units) / Math.max(last.gain, 1)),
   };
 }
 

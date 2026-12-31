@@ -42,6 +42,7 @@ export function RunwayCard({
   money,
   later,
   living,
+  livingLater,
   currency,
   hidden,
 }: {
@@ -51,13 +52,15 @@ export function RunwayCard({
   later: ProjectedMonth;
   /** What a usual month costs. */
   living: Money;
+  /** The same at the end of the projection, when a loan may be repaid. */
+  livingLater: Money;
   currency: CurrencyInfo;
   hidden: boolean;
 }) {
   const locale = useSelector(localeAtom);
   const format = useSelector(currencyFormat.atom);
   const now = daysOfLiving(money, living);
-  const then = daysOfLiving(later.expected, living);
+  const then = daysOfLiving(later.expected, livingLater);
   const { unit, blocks } = useMemo(() => runway(today, now, then), [today, now, then]);
   const across = ACROSS[unit];
   return (

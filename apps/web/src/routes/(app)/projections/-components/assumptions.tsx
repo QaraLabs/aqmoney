@@ -10,12 +10,11 @@ import { formatMoney, fromUnits, toUnits } from "@aqmoney/core/lib/money.ts";
 import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import type { PastMoney } from "../-lib/projection.ts";
 import { niceStep } from "../-lib/view.ts";
 
 // The two figures a projection stands on (DESIGN.md, Projections), each on a slider: what is left each
-// month and what the savings earn. They start from the past year, which the line under each states, and
-// Reset goes back to it.
+// month and what the savings earn. They start from the reader's plan and the deposits' rates, or from the past
+// year without a plan, which the line under each states, and Reset goes back to it.
 
 export interface LeftRange {
   readonly min: number;
@@ -51,7 +50,9 @@ export function Assumptions({
   changedLeft,
   onLeft,
   growth,
-  past,
+  usualGrowth,
+  hasSavings,
+  byRates,
   changedGrowth,
   onGrowth,
   currency,
@@ -59,15 +60,18 @@ export function Assumptions({
 }: {
   left: Money;
   average: Money;
-  /** How many months the average is of. */
-  averageOf: number;
+  /** How many past months the average is of; null for the average of the plan. */
+  averageOf: number | null;
   range: LeftRange;
   /** The reader moved it away from the average. */
   changedLeft: boolean;
-  /** Null goes back to the past year's. */
+  /** Null goes back to the average. */
   onLeft: (left: Money | null) => void;
   growth: number;
-  past: PastMoney;
+  usualGrowth: number;
+  hasSavings: boolean;
+  /** `usualGrowth` comes from the deposits' rates and not from the past year. */
+  byRates: boolean;
   changedGrowth: boolean;
   onGrowth: (growth: number | null) => void;
   currency: CurrencyInfo;
@@ -94,10 +98,12 @@ export function Assumptions({
         note={
           hidden
             ? undefined
-            : m.projection_left_past({
-                months: m.projection_months({ count: averageOf }),
-                amount: text(average),
-              })
+            : averageOf === null
+              ? m.projection_left_plan({ amount: text(average) })
+              : m.projection_left_past({
+                  months: m.projection_months({ count: averageOf }),
+                  amount: text(average),
+                })
         }
         changed={changedLeft}
         onReset={() => onLeft(null)}
@@ -112,11 +118,13 @@ export function Assumptions({
           onValueChange={(next) => onLeft({ ...left, units: toUnits(next) })}
         />
       </Assumption>
-      {past.savings.units > 0 && (
+      {hasSavings && (
         <Assumption
           label={m.projection_growth()}
           value={<span className="type-title tabular-nums">{rate(growth)}</span>}
-          note={m.projection_growth_past({ rate: rate(past.growth) })}
+          note={(byRates ? m.projection_growth_rates : m.projection_growth_past)({
+            rate: rate(usualGrowth),
+          })}
           changed={changedGrowth}
           onReset={() => onGrowth(null)}
         >
@@ -124,7 +132,7 @@ export function Assumptions({
             aria-label={m.projection_growth()}
             valueText={rate(growth)}
             min={0}
-            max={Math.max(LEAST_GROWTH_TOP, Math.ceil(past.growth * 100))}
+            max={Math.max(LEAST_GROWTH_TOP, Math.ceil(usualGrowth * 100))}
             step={0.5}
             value={growth * 100}
             onValueChange={(next) => onGrowth(next / 100)}

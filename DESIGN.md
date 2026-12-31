@@ -1313,20 +1313,28 @@ from the evening before its first day.
 
 `/projections` looks ahead 1, 3, 5 or 10 years (`years` in the URL) from what is on accounts and in
 savings, which is what can be lived on. It is marked Experimental, and off until the reader turns it on in
-Settings, Labs: then it joins the menu after Net worth. Everything is computed in the browser from the past
-year: what each whole month left, how much that varied, and what the savings earned. With fewer than
-three whole months of transactions it says so and draws nothing.
+Settings, Labs: then it joins the menu after Net worth. Everything is computed in the browser.
+
+It follows the reader's plan once next month has spending limits and income ahead: each planned month's
+Budget totals, its planned transfers, and every loan until nothing is owed on it. After the last planned
+month the average of the last three goes on. Savings then earn by the rates of their deposits, and what is
+left each month earns with them if the plan moves money into savings. Without a plan it follows the past
+year: what each whole month left and what the savings earned. With neither, and fewer than three whole
+months of transactions, it says so and draws nothing.
 
 - **Accounts and savings.** The past year as a solid line, then the amount expected, dashed, inside two
-  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did.
+  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did. Around
+  a plan the bands lean down, since a past month went over its usual more often than under it.
   Dotted lines mark round lengths of living (a year, two), so height reads as time too. An
   amount in the future is said in three figures, since nobody knows it to the tenge. Exchange rates
   stay at today's, which the page says when an account is in another currency.
 - **Two sliders** under it: what is left each month and what savings earn in a year. They start from the
-  past year, which the line under each states, and Reset goes back to it. The end of the line can be
+  plan and the deposits' rates, or the past year, which the line under each states, and Reset goes back to
+  it. The first moves every month of a plan by the same amount. A line under them names the last planned
+  month and each loan's last payment. The end of the line can be
   dragged too, which moves the first slider.
 - **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
-  so the chart answers with it and without it. A loan that ends inside the projection is
+  so the chart answers with it and without it. Without a plan, a loan that ends inside the projection is
   offered ready-made.
 - **If your income stopped** counts out how long the money lasts: a dot a day, or a week or a month
   when there are many, filled for today's money, in outline for what the expected money adds, pale for what
@@ -1678,20 +1686,28 @@ from the evening before its first day.
 
 `/projections` looks ahead 1, 3, 5 or 10 years (`years` in the URL) from what is on accounts and in
 savings, which is what can be lived on. It is marked Experimental, and off until the reader turns it on in
-Settings, Labs: then it joins the menu after Net worth. Everything is computed in the browser from the past
-year: what each whole month left, how much that varied, and what the savings earned. With fewer than
-three whole months of transactions it says so and draws nothing.
+Settings, Labs: then it joins the menu after Net worth. Everything is computed in the browser.
+
+It follows the reader's plan once next month has spending limits and income ahead: each planned month's
+Budget totals, its planned transfers, and every loan until nothing is owed on it. After the last planned
+month the average of the last three goes on. Savings then earn by the rates of their deposits, and what is
+left each month earns with them if the plan moves money into savings. Without a plan it follows the past
+year: what each whole month left and what the savings earned. With neither, and fewer than three whole
+months of transactions, it says so and draws nothing.
 
 - **Accounts and savings.** The past year as a solid line, then the amount expected, dashed, inside two
-  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did.
+  bands: 8 outcomes of 10 fall in the light one and 5 in the dark one, if months vary as they did. Around
+  a plan the bands lean down, since a past month went over its usual more often than under it.
   Dotted lines mark round lengths of living (a year, two), so height reads as time too. An
   amount in the future is said in three figures, since nobody knows it to the tenge. Exchange rates
   stay at today's, which the page says when an account is in another currency.
 - **Two sliders** under it: what is left each month and what savings earn in a year. They start from the
-  past year, which the line under each states, and Reset goes back to it. The end of the line can be
+  plan and the deposits' rates, or the past year, which the line under each states, and Reset goes back to
+  it. The first moves every month of a plan by the same amount. A line under them names the last planned
+  month and each loan's last payment. The end of the line can be
   dragged too, which moves the first slider.
 - **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
-  so the chart answers with it and without it. A loan that ends inside the projection is
+  so the chart answers with it and without it. Without a plan, a loan that ends inside the projection is
   offered ready-made.
 - **If your income stopped** counts out how long the money lasts: a dot a day, or a week or a month
   when there are many, filled for today's money, in outline for what the expected money adds, pale for what
