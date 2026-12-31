@@ -121,8 +121,8 @@ function Header({
 }
 
 /**
- * How the month goes, the months to choose from under it, what it leaves, then its two sides, the one that is on by
- * category. That side is also the one the chart and the bars bring forward.
+ * How the month goes and what it leaves, the months to choose from, then its two sides, the one that is on by category.
+ * That side is also the one the chart and the bars bring forward.
  */
 function Budget(props: ScreenProps) {
   const { ledger, base } = props;
@@ -140,8 +140,8 @@ function Budget(props: ScreenProps) {
         {series && (
           <>
             <Course series={series} ledger={ledger} kind={kind} />
-            <Months months={months} ledger={ledger} month={month} kind={kind} />
             <Left series={series} ledger={ledger} month={month} />
+            <Months months={months} ledger={ledger} month={month} kind={kind} />
             <Sides {...props} series={series} month={month} kind={kind} onKind={setKind} />
             <Side kind={kind} view={view} ledger={ledger} />
           </>
@@ -204,9 +204,6 @@ function Months({
   );
 }
 
-const LEFT_LINE = 23;
-const LEFT_GAP = 10;
-
 /** What the month has kept, with the part of its income that is, and what it still lets be spent. */
 function Left({
   series,
@@ -219,20 +216,17 @@ function Left({
 }) {
   const locale = useLocale();
   const { now } = useMonth(ledger);
-  const { figures } = series;
   const received = receivedIn(series, ledger);
-  const kept = subtractMoney(received, figures.spent);
+  const kept = subtractMoney(received, series.figures.spent);
   const share = ratio(kept, received);
   return (
-    // as tall in a month that is over, so what is under it does not move from month to month
     <View
       style={{
-        justifyContent: "flex-end",
-        gap: LEFT_GAP,
-        minHeight: 2 * LEFT_LINE + LEFT_GAP + 30,
-        paddingTop: 16,
+        flexDirection: "row",
+        gap: 16,
+        paddingTop: 12,
         paddingBottom: 14,
-        paddingHorizontal: GUTTER + 12,
+        paddingHorizontal: GUTTER,
       }}
     >
       <Leftover
@@ -242,43 +236,48 @@ function Left({
         ledger={ledger}
       />
       {/* a month that is over has nothing left to spend */}
-      {month >= now && <Leftover label={m.plan_safe()} value={figures.safe} ledger={ledger} />}
+      {month >= now && (
+        <Leftover label={m.plan_safe()} value={series.figures.safe} ledger={ledger} end />
+      )}
     </View>
   );
 }
 
-/** Quiet: the figures under it are the page's own. */
+/** On one side of the row, and quieter than the page's own figures. */
 function Leftover({
   label,
   value,
   note,
+  end = false,
   ledger,
 }: Pick<ScreenProps, "ledger"> & {
   label: string;
   value: Money;
   /** Beside its name: what part of the income it is. */
   note?: string | undefined;
+  /** At the end of the row. */
+  end?: boolean;
 }) {
   return (
-    <View
-      accessible
-      style={{ flexDirection: "row", alignItems: "center", gap: 7, minHeight: LEFT_LINE }}
-    >
-      <AppText tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-        {label}
-      </AppText>
-      {note !== undefined && (
-        <AppText tone="faint" figures numberOfLines={1}>
-          {note}
+    <View accessible style={{ flex: 1, alignItems: end ? "flex-end" : "flex-start" }}>
+      <View style={{ flexDirection: "row", gap: 5 }}>
+        <AppText size="sub" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+          {label}
         </AppText>
-      )}
-      <View style={{ flex: 1, minWidth: "35%", alignItems: "flex-end" }}>
-        <Amount
-          value={whole(value)}
-          currency={ledger.currencyOf(value.instrument)}
-          tone={value.units < 0 ? "negative" : "muted"}
-        />
+        {note !== undefined && (
+          <AppText size="sub" tone="faint" figures numberOfLines={1}>
+            {note}
+          </AppText>
+        )}
       </View>
+      <Amount
+        value={whole(value)}
+        currency={ledger.currencyOf(value.instrument)}
+        weight="semibold"
+        tone={value.units < 0 ? "negative" : "text"}
+        fit
+        numberOfLines={1}
+      />
     </View>
   );
 }
