@@ -9,6 +9,7 @@ import { demoDiff } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 
 import { interestTagIds } from "../../net-worth/-lib/savings.ts";
 import {
+  fromAverage,
   leftFor,
   loanEnds,
   milestones,
@@ -71,7 +72,7 @@ describe("the past year", () => {
 });
 
 const steady = { ...past, total: [kzt(1000)], savings: kzt(400) };
-const flat = spreadOf([kzt(10), kzt(10)], 24);
+const flat = spreadOf(fromAverage([kzt(10), kzt(10)]), 24);
 const plan = (over: Partial<Plan>): Plan => ({
   id: "plan",
   name: "Plan",
@@ -81,8 +82,13 @@ const plan = (over: Partial<Plan>): Plan => ({
   on: true,
   ...over,
 });
-const ahead = (plans: ReadonlyArray<Plan>, growth = 0) =>
-  project(steady, { left: kzt(100), growth, plans }, flat, { today, now, months: 24 });
+const ahead = (plans: ReadonlyArray<Plan>, growth = 0, saves = false) =>
+  project(
+    steady,
+    { left: Array.from({ length: 24 }, () => kzt(100)), growth, saves, plans },
+    flat,
+    { today, now },
+  );
 const at = (months: ReturnType<typeof ahead>, month: number) => months[month]?.expected;
 
 describe("the projection", () => {
@@ -96,6 +102,15 @@ describe("the projection", () => {
   it("lets only the savings earn, and keeps what they earn", () => {
     expect(at(ahead([], 0.1), 12)).toEqual(kzt(1000 + 1200 + 40));
     expect(at(ahead([], 0.1), 24)).toEqual(kzt(1000 + 2400 + 84));
+  });
+
+  it("lets what is left earn too once it goes into savings, and still finds what to keep", () => {
+    const months = ahead([], 0.12, true);
+    expect(at(months, 24)?.units).toBeGreaterThan(at(ahead([], 0.12), 24)?.units ?? 0);
+    const last = months.at(-1);
+    const more = last && leftFor(last.expected.units + toUnits(270), last, kzt(100));
+    expect(more?.units).toBeGreaterThan(toUnits(110));
+    expect(more?.units).toBeLessThan(toUnits(100 + 270 / 24));
   });
 
   it("counts a plan once, or from its month on", () => {
@@ -131,14 +146,14 @@ describe("the projection", () => {
 describe("the range", () => {
   it("is nothing for months that are all alike, and widens for ones that vary", () => {
     expect(new Set([...flat.low, ...flat.high])).toEqual(new Set([0]));
-    const { low, high } = spreadOf(past.left, 36);
+    const { low, high } = spreadOf(fromAverage(past.left), 36);
     expect([low[0], high[0]]).toEqual([0, 0]);
     expect(high[36] ?? 0).toBeGreaterThan(high[6] ?? 0);
     expect(low[36] ?? 0).toBeLessThan(low[6] ?? 0);
   });
 
   it("is the same every time", () => {
-    expect(spreadOf(past.left, 12)).toEqual(spreadOf(past.left, 12));
+    expect(spreadOf(fromAverage(past.left), 12)).toEqual(spreadOf(fromAverage(past.left), 12));
   });
 });
 

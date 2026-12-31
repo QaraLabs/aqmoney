@@ -81,7 +81,7 @@ const mixView = (a: View, b: View, progress: number): View => {
 export function HorizonChart({
   past,
   months,
-  living,
+  livingAt,
   currency,
   hidden,
   onEnd,
@@ -89,8 +89,8 @@ export function HorizonChart({
   past: PastMoney;
   /** From today to the end of the projection. */
   months: ReadonlyArray<ProjectedMonth>;
-  /** What a usual month costs. */
-  living: Money;
+  /** What a month costs, so many months from today. */
+  livingAt: (month: number) => Money;
   currency: CurrencyInfo;
   hidden: boolean;
   /** The end of the line was dragged to this amount. */
@@ -101,11 +101,13 @@ export function HorizonChart({
   // the axis stands still while the line's end is held, or it would run away from the pointer
   const [held, setHeld] = useState<View | null>(null);
   const last = months.at(-1);
+  // the round lengths are for the money to come, so they go by what a month costs then
+  const living = livingAt(last?.month ?? 0).units;
 
   const line = useMemo(
     () =>
       past.dates.map((date, i): Point => {
-        const value = past.total[i] ?? living;
+        const value = past.total[i] ?? { ...past.savings, units: 0 };
         return {
           key: date,
           x: (i - past.dates.length + 1) / DAYS_IN_MONTH,
@@ -115,7 +117,7 @@ export function HorizonChart({
           ahead: null,
         };
       }),
-    [past, living],
+    [past],
   );
   const target = useMemo((): View => {
     const values = [
@@ -151,7 +153,7 @@ export function HorizonChart({
     }));
     const opening = months[0]?.expected.units ?? 0;
     const top = toUnits(view.high);
-    const steps = milestones(opening, top - (top - toUnits(view.low)) * 0.04, living.units, 3).map(
+    const steps = milestones(opening, top - (top - toUnits(view.low)) * 0.04, living, 3).map(
       ({ months: length, units }) => ({
         length,
         y: fromUnits(units),
@@ -365,7 +367,12 @@ export function HorizonChart({
           renderTooltipBody={({ points }) => {
             const point = points[0]?.datum;
             return point && !held ? (
-              <HorizonTooltip point={point} currency={currency} hidden={hidden} living={living} />
+              <HorizonTooltip
+                point={point}
+                currency={currency}
+                hidden={hidden}
+                living={livingAt(Math.max(point.x, 0))}
+              />
             ) : null;
           }}
         />

@@ -37,17 +37,21 @@ import { hiddenGroups, projection } from "@aqmoney/core/lib/device-preferences.t
 import { formatDate, formatMonthInText } from "@aqmoney/core/lib/format-date.ts";
 import { firstDatedDay } from "@aqmoney/core/lib/ledger.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
-import { averageMoney, roundUnits, subtractMoney } from "@aqmoney/core/lib/money.ts";
+import { averageMoney, roundUnits, subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
 import { monthOf, shiftMonth } from "@aqmoney/core/lib/month.ts";
 import { convertAt } from "@aqmoney/core/lib/rates.ts";
 import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
 import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { useBudgets } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
+import { useReminderMarkers } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { interestTagIds } from "../../net-worth/-lib/savings.ts";
+import { plannedMoney, savingsRate } from "../-lib/plan.ts";
 import {
   about,
+  fromAverage,
   LEAST_MONTHS,
   leftFor,
   loanEnds,
@@ -64,8 +68,8 @@ import { HorizonChart } from "./horizon-chart.tsx";
 import { Plans } from "./plans.tsx";
 import { RunwayCard } from "./runway-card.tsx";
 
-// Projections (DESIGN.md, Projections): where the money on accounts and in savings goes if things stay as they
-// were in the past year, and what changes it. Everything is computed here, from the reader's own data.
+// Projections (DESIGN.md, Projections): where the money on accounts and in savings goes by the reader's budgets
+// and planned operations, or if things stay as they were in the past year, and what changes it. Everything is computed here, from the reader's own data.
 
 const route = getRouteApi("/(app)/projections/");
 
@@ -96,6 +100,8 @@ export function ProjectionsPage() {
   );
 }
 
+/** The expected line alone. */
+const NO_SPREAD = spreadOf([], 0);
 const setLeft = (next: Money | null) => projection.set({ ...projection.atom.get(), left: next });
 
 function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
@@ -110,6 +116,9 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
   const today = useToday();
   const now = useCurrentMonth(ledger.user.monthStartDay);
   const { all, ctx } = useAnalyticsData(ledger, base, shiftMonth(now, -12), now, today);
+  const months = years * 12;
+  const markers = useReminderMarkers().data;
+  const budgets = useBudgets(now, shiftMonth(now, months + 1)).data;
 
   const past = useMemo(() => {
     const first = all && firstDatedDay(all);
@@ -141,31 +150,79 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
     };
   }, [all, ledger, ctx, today, now, base.id]);
   const money = past?.money;
-  const months = years * 12;
+  const plan = useMemo(
+    () =>
+      past && all && markers && budgets
+        ? plannedMoney({
+            accounts: [...ledger.accountsById.values()],
+            transactions: all,
+            markers,
+            budgets,
+            tags: ledger.tags,
+            ctx,
+            rates: ledger.instruments,
+            interestTags: interestTagIds(ledger.tags),
+            loans: past.loans,
+            today,
+            months,
+          })
+        : undefined,
+    [past, all, markers, budgets, ledger, ctx, today, months],
+  );
   // drawn from the past alone, so nothing the reader tries computes it again
-  const spread = useMemo(() => money && spreadOf(money.left, months), [money, months]);
+  const spread = useMemo(() => {
+    // a plan needs no past, but too short a one says nothing of how far off it can be
+    const enough = money && money.left.length >= LEAST_MONTHS;
+    return enough ? spreadOf(plan ? money.swings : fromAverage(money.left), months) : NO_SPREAD;
+  }, [money, plan, months]);
 
-  if (!past) {
+  if (!past || plan === undefined) {
     return <ProjectionsSkeleton />;
   }
-  if (!money || !spread || money.left.length < LEAST_MONTHS) {
+  if (!money || (!plan && money.left.length < LEAST_MONTHS)) {
     return <ShortHistory />;
   }
   const currency = ledger.currencyOf(base.id);
   const inBase = (value: Money) => convertAt(value, today, ctx.rates).money;
   const average = {
-    units: roundUnits(averageMoney(base.id, money.left)?.units ?? 0, 0),
+    units: roundUnits(averageMoney(base.id, plan?.left ?? money.left)?.units ?? 0, 0),
     instrument: base.id,
   };
   const left = tried.left ? inBase(tried.left) : average;
-  const growth = tried.growth ?? money.growth;
-  const plans = tried.plans.filter((p) => p.on).map((p) => ({ ...p, amount: inBase(p.amount) }));
-  const ahead = project(money, { left, growth, plans }, spread, { today, now, months });
+  const usualGrowth = plan
+    ? savingsRate([...ledger.accountsById.values()], ctx, today, money.growth)
+    : money.growth;
+  const growth = tried.growth ?? usualGrowth;
+  // the plan has the end of each loan already, so one added here before would count twice
+  const events = plan
+    ? tried.plans.filter((p) => !past.loans.some((loan) => loan.account.id === p.id))
+    : tried.plans;
+  const plans = events.filter((p) => p.on).map((p) => ({ ...p, amount: inBase(p.amount) }));
+  // the slider moves every month of a plan by the same amount and keeps its shape
+  const moved = tried.left ? subtractMoney(left, average) : null;
+  const monthly = plan
+    ? plan.left.map((month) => (moved ? sumMoney(base.id, [month, moved]) : month))
+    : Array.from({ length: months }, () => left);
+  const ahead = project(
+    money,
+    { left: monthly, growth, saves: plan?.saves ?? false, plans },
+    spread,
+    {
+      today,
+      now,
+    },
+  );
+  /** What a month costs around this one from today: a year of the plan, or the past year's usual. */
+  const livingAt = (month: number): Money => {
+    const from = Math.max(Math.min(Math.floor(month), months - 12), 0);
+    const cost = plan && averageMoney(base.id, plan.cost.slice(from, from + 12));
+    return cost ? { ...cost, units: roundUnits(cost.units, 0) } : past.living;
+  };
   const [first, last] = [ahead[0], ahead.at(-1)];
   if (!first || !last) {
     return null;
   }
-  const range = leftRange(average, past.living);
+  const range = leftRange(average, livingAt(months));
   const expected = about(last.expected);
   const change = about(subtractMoney(last.expected, first.expected));
   const out = first.expected.units > 0 ? reaches(ahead, 0) : null;
@@ -240,7 +297,7 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
                 <HorizonChart
                   past={money}
                   months={ahead}
-                  living={past.living}
+                  livingAt={livingAt}
                   currency={currency}
                   hidden={hidden}
                   onEnd={(units) => setLeft(range.fit(leftFor(units, last, left)))}
@@ -248,17 +305,32 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
                 <Assumptions
                   left={left}
                   average={average}
-                  averageOf={money.left.length}
+                  averageOf={plan ? null : money.left.length}
                   range={range}
                   changedLeft={tried.left !== null}
                   onLeft={setLeft}
                   growth={growth}
-                  past={money}
+                  usualGrowth={usualGrowth}
+                  hasSavings={money.savings.units > 0}
+                  byRates={plan !== null}
                   changedGrowth={tried.growth !== null}
                   onGrowth={(next) => projection.set({ ...projection.atom.get(), growth: next })}
                   currency={currency}
                   hidden={hidden}
                 />
+                {plan && (
+                  <p className="type-label font-normal text-muted-foreground">
+                    {m.projection_by_plan({ month: formatMonthInText(plan.until, locale) })}{" "}
+                    {plan.repaid
+                      .map(({ account, date }) =>
+                        m.projection_last_payment({
+                          name: account.title,
+                          month: formatMonthInText(monthOf(date), locale),
+                        }),
+                      )
+                      .join(" · ")}
+                  </p>
+                )}
                 {past.converted && (
                   <p className="type-label font-normal text-muted-foreground">
                     {m.projection_about()}
@@ -269,22 +341,23 @@ function Projections({ ledger, base }: { ledger: Ledger; base: Instrument }) {
           ),
           plans: (
             <Plans
-              plans={tried.plans}
+              plans={events}
               open={open}
               onOpen={(id) => void navigate({ search: (prev) => ({ ...prev, plan: id }) })}
-              loans={past.loans}
+              loans={plan ? [] : past.loans}
               ledger={ledger}
               now={now}
               months={months}
               hidden={hidden}
             />
           ),
-          runway: past.living.units > 0 && (
+          runway: livingAt(0).units > 0 && (
             <RunwayCard
               today={today}
               money={first.expected}
               later={last}
-              living={past.living}
+              living={livingAt(0)}
+              livingLater={livingAt(months)}
               currency={currency}
               hidden={hidden}
             />
