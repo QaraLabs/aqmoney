@@ -31,7 +31,7 @@ export const PAGE_BLOCKS = {
   analytics: ["summary", "chart", "changes", "largest"],
   // the savings block keeps the id readers' arrangements were saved with
   networth: ["networth", "growth", "flow", "loans", "balances"],
-  projections: ["projection", "plans", "runway"],
+  projections: ["projection", "loans", "plans", "runway"],
 } as const;
 export type BlockPage = keyof typeof PAGE_BLOCKS;
 
