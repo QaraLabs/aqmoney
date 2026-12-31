@@ -640,6 +640,7 @@
   "projection_runway_today": "Қазіргі баланспен",
   "projection_runway_later": "{date} балансымен",
   "projection_runway_until": "{date} дейін, айына {amount} шығынмен",
+  "projection_runway_cost": "Айлық шығын",
   "projection_runway_label": "Табыссыз жететін уақыт",
   "projection_dot_day": "1 нүкте = 1 күн",
   "projection_dot_week": "1 нүкте = 1 апта",

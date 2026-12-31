@@ -80,6 +80,13 @@ export interface AccountGroupRows {
 
 const byTitle = (x: Account, y: Account) => x.title.localeCompare(y.title);
 
+/** Accounts in the reader's own order. One it does not name, as a new one, comes after those, where it was. */
+export function inOrder(accounts: ReadonlyArray<Account>, order: ReadonlyArray<string>) {
+  const places = new Map(order.map((id, place) => [id, place]));
+  const placeOf = ({ id }: Account) => places.get(id) ?? order.length;
+  return [...accounts].sort((x, y) => placeOf(x) - placeOf(y));
+}
+
 /**
  * Keep the four standard headings even when empty. Show For repayments only when it has accounts.
  */

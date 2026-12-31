@@ -139,6 +139,9 @@ export const accountIcons = persistedAtom(
   {},
 );
 
+/** The accounts by id, in the order the reader dragged them into on a phone; empty for by title. */
+export const accountOrder = persistedAtom("account-order", z.array(z.string()), []);
+
 /** Single-key shortcuts (N, /, J, K, X, [ and ]) on or off, so they can be turned off (WCAG 2.1.4). */
 export const characterKeyShortcuts = persistedAtom("character-key-shortcuts", z.boolean(), true);
 
@@ -245,8 +248,9 @@ export const analyticsExclusions = persistedAtom(
 
 /**
  * What the reader tries on Projections (DESIGN.md, Projections): what is left each month and what the
- * savings earn, null while they follow the past year, and the plans typed in. They say how someone's life
- * may go, so they stay out of the URL and of settings sync, and signing out forgets them.
+ * savings earn, null while they follow the past year, and the plans typed in; and on the phone, what a month of living
+ * without income would cost, null for the median. They say how someone's life may go, so they stay out of the URL and
+ * of settings sync, and signing out forgets them.
  */
 const amountSchema = z.object({ units: z.int(), instrument: z.int() });
 export const projection = persistedAtom(
@@ -254,6 +258,8 @@ export const projection = persistedAtom(
   z.object({
     left: z.nullable(amountSchema),
     growth: z.nullable(z.number()),
+    // not in what was stored before it
+    living: z._default(z.nullable(amountSchema), null),
     plans: z.array(
       z.object({
         id: z.string(),
@@ -265,7 +271,8 @@ export const projection = persistedAtom(
       }),
     ),
   }),
-  { left: null, growth: null, plans: [] },
+  { left: null, growth: null, living: null, plans: [] },
 );
 
-export const forgetProjection = () => projection.set({ left: null, growth: null, plans: [] });
+export const forgetProjection = () =>
+  projection.set({ left: null, growth: null, living: null, plans: [] });

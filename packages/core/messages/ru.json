@@ -675,6 +675,7 @@
   "projection_runway_today": "С текущим балансом",
   "projection_runway_later": "С балансом на {date}",
   "projection_runway_until": "До {date} при расходах {amount} в месяц",
+  "projection_runway_cost": "Расходы в месяц",
   "projection_runway_label": "Запас без доходов",
   "projection_dot_day": "1 точка = 1 день",
   "projection_dot_week": "1 точка = 1 неделя",

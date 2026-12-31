@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { budgetView } from "@aqmoney/core/budget/budget.ts";
 import type { BudgetGroup, BudgetLine, BudgetView } from "@aqmoney/core/budget/budget.ts";
 import { balanceOf, joinedBalance } from "@aqmoney/core/accounts-panel/panel.ts";
+import { sidesOf } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
 import { useAnalyticsData } from "@aqmoney/core/hooks/use-analytics-data.ts";
 import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
@@ -12,7 +13,7 @@ import { monthBreakdown, monthTotals } from "@aqmoney/core/lib/breakdown.ts";
 import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import { comparison } from "@aqmoney/core/lib/compare.ts";
 import { groupByDay } from "@aqmoney/core/lib/day-groups.ts";
-import { includeCreditPayments } from "@aqmoney/core/lib/device-preferences.ts";
+import { includeCreditPayments, projection } from "@aqmoney/core/lib/device-preferences.ts";
 import {
   categoryShifts,
   mostFrequentPayee,
@@ -29,7 +30,6 @@ import {
   roundUnits,
   sumMoney,
 } from "@aqmoney/core/lib/money.ts";
-import type { Money } from "@aqmoney/core/lib/money.ts";
 import { monthOf, monthRange, monthsBetween, shiftMonth } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
 import { netWorthOn } from "@aqmoney/core/lib/net-worth.ts";
@@ -299,8 +299,12 @@ function useStart(ledger: Ledger, range: Range) {
   return { today, first, from: first && wanted && first > wanted ? first : (wanted ?? today) };
 }
 
-/** Net worth over the last days, or since the first transaction. */
-export function useWorth({ ledger, base }: ScreenProps, range: Range) {
+/** Net worth over the last days, or since the first transaction; and `own`, the same of one account alone. */
+export function useWorth(
+  { ledger, base }: ScreenProps,
+  range: Range,
+  account: Account | undefined,
+) {
   const { from, today } = useStart(ledger, range);
   const startDay = ledger.user.monthStartDay;
   const { all, ctx } = useAnalyticsData(
@@ -310,12 +314,16 @@ export function useWorth({ ledger, base }: ScreenProps, range: Range) {
     monthOf(today, startDay),
     today,
   );
-  return useMemo(
-    () =>
-      all &&
-      netWorthOn([...ledger.accountsById.values()], all, sampleDates(from, today), ctx.rates),
-    [all, ctx, ledger, from, today],
+  const dates = useMemo(() => sampleDates(from, today), [from, today]);
+  const days = useMemo(
+    () => all && netWorthOn([...ledger.accountsById.values()], all, dates, ctx.rates),
+    [all, ctx, ledger, dates],
   );
+  const own = useMemo(
+    () => all && account && netWorthOn(sidesOf(account, ledger.joined), all, dates, ctx.rates),
+    [all, ctx, ledger, dates, account],
+  );
+  return { days, own };
 }
 
 /**
@@ -393,22 +401,37 @@ export function useInsights({ ledger, base }: ScreenProps, range: Range) {
   }, [all, ctx, from, before, range, today, startDay, withRepayments]);
 }
 
-/** What a usual month costs, and how many days `held` lasts at that; undefined while too few months are known. */
-export function useRunway({ ledger, base }: ScreenProps, held: Money) {
+/**
+ * How many days accounts and savings last with nothing coming in, at what the reader says a month costs or else at the
+ * median one; undefined while too few months are known.
+ */
+export function useRunway({ ledger, base }: ScreenProps) {
   const today = useToday();
   const now = useCurrentMonth(ledger.user.monthStartDay);
   const since = useFirstMonth();
   const { all, ctx } = useAnalyticsData(ledger, base, shiftMonth(now, -YEAR), now, today);
-  const living = useMemo(
-    () => all && { units: roundUnits(typicalExpenses(all, ctx, today), 0), instrument: base.id },
-    [all, ctx, today, base],
-  );
+  const chosen = useSelector(projection.atom, ({ living }) => living);
+  const past = useMemo(() => {
+    const [now] =
+      (all && netWorthOn([...ledger.accountsById.values()], all, [today], ctx.rates)) ?? [];
+    return (
+      all &&
+      now && {
+        median: { units: roundUnits(typicalExpenses(all, ctx, today), 0), instrument: base.id },
+        held: sumMoney(
+          base.id,
+          (["accounts", "savings"] as const).flatMap((group) => now.byGroup.get(group) ?? []),
+        ),
+      }
+    );
+  }, [all, ctx, ledger, today, base]);
   // the first month is rarely whole, and fewer than three whole ones say nothing of a usual one
-  if (!living || living.units <= 0 || since === undefined || shiftMonth(since, 4) > now) {
+  if (!past || past.median.units <= 0 || since === undefined || shiftMonth(since, 4) > now) {
     return undefined;
   }
-  const days = daysOfLiving(held, living);
-  return { living, days, until: shiftDate(today, days) };
+  // one typed in another main currency says nothing in this one
+  const living = chosen?.instrument === base.id ? chosen : past.median;
+  return { ...past, living, days: daysOfLiving(past.held, living) };
 }
 
 /** What is planned: the missed ones and the days to come. */

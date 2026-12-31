@@ -34,9 +34,14 @@ export function typicalExpenses(
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
 }
 
+/** Longer than anyone plans for, and the dates after it soon run out. */
+const LONGEST = 100 * 12 * DAYS_IN_MONTH;
+
 /** How many days `money` lasts with nothing coming in. */
 export const daysOfLiving = (money: Money, living: Money): number =>
-  living.units > 0 ? Math.max(Math.floor((money.units / living.units) * DAYS_IN_MONTH), 0) : 0;
+  living.units > 0
+    ? Math.floor(Math.min(Math.max((money.units / living.units) * DAYS_IN_MONTH, 0), LONGEST))
+    : 0;
 
 /** Two years or more, and a whole one, are said in years; "18 months" is easier than "1 year 6 months". */
 const yearsAndMonths = (months: number): { years: number; months: number } =>

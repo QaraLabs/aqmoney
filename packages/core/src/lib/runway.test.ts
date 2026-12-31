@@ -11,4 +11,8 @@ describe("daysOfLiving", () => {
     expect(daysOfLiving(kzt(-10), kzt(100))).toBe(0);
     expect(daysOfLiving(kzt(10), kzt(0))).toBe(0);
   });
+
+  it("stops at a century, so its last day is still a date", () => {
+    expect(daysOfLiving(kzt(5_000_000), kzt(1))).toBe(36_525);
+  });
 });

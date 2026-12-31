@@ -2,6 +2,7 @@
 // is each device's own. The reader's server address is left out: a device needs it before it can read anything.
 import {
   accountIcons,
+  accountOrder,
   archivedShown,
   characterKeyShortcuts,
   collapsedGroups,
@@ -89,6 +90,7 @@ const groups: Record<SettingGroup, ReadonlyArray<SyncItem>> = {
     stored("collapsed-groups", collapsedGroups),
     stored("archived-shown", archivedShown),
     stored("account-icons", accountIcons),
+    stored("account-order", accountOrder),
   ],
   layout: [
     stored("panel-collapsed", panelCollapsed),

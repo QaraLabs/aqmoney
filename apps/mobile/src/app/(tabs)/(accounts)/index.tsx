@@ -23,9 +23,12 @@ import { TransactionRow } from "#/components/transaction-row.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { useFeed } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
-import { useTheme } from "#/lib/theme.ts";
+import { GLASS, useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 import { changeList, useList, useTapAgain } from "#/lib/view.ts";
+
+/** What the bar keeps for its margins and the button. A wider field does not fit, and iOS folds it all into a menu. */
+const SEARCH_BESIDE = 104;
 
 const button = (
   label: string,
@@ -38,10 +41,25 @@ const button = (
   onPress,
 });
 
-export default function AccountsScreen() {
-  const router = useRouter();
+/** Reads the text itself: through the bar's options it comes back late, and what was typed meanwhile is lost. */
+function BarSearch() {
   const { q } = useList();
   const { width } = useWindowDimensions();
+  return (
+    <View style={{ width: width - SEARCH_BESIDE, height: 36 }}>
+      <SearchField
+        autoFocus
+        bare={GLASS}
+        value={q}
+        onChange={(next) => changeList({ q: next })}
+        placeholder={m.tx_search_placeholder()}
+      />
+    </View>
+  );
+}
+
+export default function AccountsScreen() {
+  const router = useRouter();
   const [searching, setSearching] = useState(false);
   useLocale();
   return (
@@ -50,19 +68,7 @@ export default function AccountsScreen() {
         options={{
           title: "",
           // one bar: the search takes the place of what is in it
-          headerLeft: () =>
-            searching ? (
-              <View style={{ width: width - 2 * GUTTER - 52, height: 40 }}>
-                <SearchField
-                  autoFocus
-                  value={q}
-                  onChange={(next) => changeList({ q: next })}
-                  placeholder={m.tx_search_placeholder()}
-                />
-              </View>
-            ) : (
-              <Logo size={26} />
-            ),
+          headerLeft: () => (searching ? <BarSearch /> : <Logo size={26} />),
           unstable_headerRightItems: () =>
             searching
               ? [
@@ -72,8 +78,9 @@ export default function AccountsScreen() {
                   }),
                 ]
               : [
-                  button(m.tx_search_label(), "magnifyingglass", () => setSearching(true)),
                   button(m.nav_settings(), "gearshape", () => router.push("/settings")),
+                  // at the edge, where the button that closes it will be
+                  button(m.tx_search_label(), "magnifyingglass", () => setSearching(true)),
                 ],
         }}
       />

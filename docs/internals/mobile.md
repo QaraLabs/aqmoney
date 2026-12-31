@@ -88,9 +88,10 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   disc, not `transfer` blue as on the web, and money out of savings on a gold one. Plans
   ahead in Budget are grey. A limit's bar is ink, red past the limit.
 - Three tabs: Home is what there is and what happened, Budget is one month, planned and looked back on, and Insights
-  is the longer view over a period. Net worth has no tab: the figure on Insights opens it. The balance on
-  Home opens the sheet of accounts.
-- Home, Insights and Net worth open with one large figure in the middle, its name in ink over it; Budget with two of one
+  is the longer view over a period. Net worth is the top of Insights, with a row for each kind of account that opens
+  its own page (`app/net-worth/[group].tsx`), where a tap on an account puts its figure and line in the place of the
+  group's. The balance on Home opens the sheet of accounts.
+- Home, Insights and a kind of account open with one large figure in the middle, its name in ink over it; Budget with two of one
   size in two columns (both in `src/components/summary.tsx`). Budget and Insights go on the same way: a drawing, the control that steers the drawing right under it, then rows on the page itself. Expenses or income is one
   switch over the list, and a total is written once on a page. Transactions stand in cards by day, and so do forms and
   settings (`src/components/group.tsx`). A category keeps its colour on a transaction's disc and in Insights; Budget's
@@ -101,11 +102,13 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
 - No tab has its name over it: the bar at the foot says it. Home and Budget have only buttons at the top, and Insights,
   which has none, has no bar there.
 - The schedule opens from a card on Home (`src/components/schedule-card.tsx`): what is next, with its day
-  as a page of a calendar, and how many were missed, in grey. It stands over the days, under what narrows them, and only
-  while nothing does. Nothing about plans has a badge.
+  as a page of a calendar, and how many were missed, in grey. It stands over what narrows the list, as
+  nothing narrows it. Nothing about plans has a badge.
 - Balance counts only the accounts ZenMoney keeps in it, a group's total every open one, so in the sheet of accounts one
   left out says "Not in Balance" under its name.
-- Holding an account, on Home or in a list of accounts, opens its settings (`app/account/[id].tsx`). What they change is
+- The circles on Home are dragged into the reader's own order (`src/components/circles.tsx`), which the phone's lists of
+  accounts follow; it syncs with the settings, and the web still goes by title. One held and let go where it was opens
+  its settings, as in a list of accounts (`app/account/[id].tsx`). What they change is
   worked out in core (`accounts-panel/edit-account.ts`), as for the web's dialog; an icon, other currencies and turning a
   deposit into a bank account are on the web only.
 - A comparison names the days it is with (`daysBefore` in `src/lib/data.ts`), never "the period before".
@@ -115,9 +118,14 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   (`src/components/filter-bar.tsx`). What a long press on a row narrows to, as a payee, joins them while it is on.
 - Plans are changed all at once in `app/limits.tsx`, or one at a time on the category's drawer. The schedule has a calendar
   over its list (`src/components/plan-calendar.tsx`) and is never narrowed by Home's filters.
-- Insights says in words what changed (`packages/core/src/insights`): each finding has a threshold, so a quiet period has
-  few. The categories that moved are cards with their bars before and now, how long the money lasts is a card with a bar
-  for each month of it, and the rest are rows of one card.
+- Insights is in parts, each under its name: net worth, how long the money lasts (a bar for each month of it), the
+  categories that moved (a card each, with its bars before and now), what else is worth noticing (rows of one card), and
+  every category. What is said in words has a threshold (`packages/core/src/insights`), so a quiet period has little, and
+  a part with nothing in it is not there.
+- How long the money lasts goes by the median month of the past year, or by an amount typed in its drawer
+  (`app/runway.tsx`), which stays on this phone.
+- What is typed in the bar reads its text itself: passed through the bar's options it comes back late, and letters are
+  lost. A view wider than the bar has room for is folded into a menu by iOS 26.
 - Amounts are typed on the form's own keypad (`src/editor`), into fields that take the focus without
   bringing up the system's keyboard.
 

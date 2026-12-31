@@ -13,12 +13,15 @@ export function SearchField({
   placeholder,
   label = placeholder,
   autoFocus = false,
+  bare = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
   label?: string;
   autoFocus?: boolean;
+  /** What it stands on is a field already, as the bar's glass. */
+  bare?: boolean;
 }) {
   const theme = useTheme();
   return (
@@ -32,7 +35,7 @@ export function SearchField({
         paddingLeft: 10,
         borderRadius: 10,
         borderCurve: "continuous",
-        backgroundColor: theme.raised,
+        backgroundColor: bare ? undefined : theme.raised,
       }}
     >
       <Icon name="search" size={16} color={theme.muted} />

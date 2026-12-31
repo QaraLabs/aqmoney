@@ -667,6 +667,7 @@
   "projection_runway_today": "Today’s balance lasts",
   "projection_runway_later": "Balance on {date} lasts",
   "projection_runway_until": "Until {date} at {amount} a month",
+  "projection_runway_cost": "Monthly spending",
   "projection_runway_label": "Time covered without income",
   "projection_dot_day": "1 dot = 1 day",
   "projection_dot_week": "1 dot = 1 week",
