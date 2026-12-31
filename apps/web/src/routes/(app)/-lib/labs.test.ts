@@ -4,6 +4,7 @@ import { money } from "@aqmoney/core/lib/money.ts";
 import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
 import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { audit } from "../audit/-lib/audit.ts";
 import { eventSummary } from "../events/-lib/events.ts";
 import { subscriptions } from "../subscriptions/-lib/subscriptions.ts";
 
@@ -160,4 +161,70 @@ it("nets refunds at their dated rates, without counting duplicate links, removed
   expect(result.categories.map((g) => g.value)).toEqual([kzt(1500), kzt(1000)]);
   expect(result.rates.rateDate).toBe("2027-01-31");
   expect(result.rows.map((t) => t.id)).toEqual(["a", "b", "e"]);
+});
+
+describe("financial review", () => {
+  it("flags duplicates with a stable key, ignoring split parts and deleted rows", () => {
+    const a = purchase("a"),
+      b = purchase("b");
+    const result = audit(
+      [a, b, purchase("c", { source: "split" }), purchase("d", { deleted: true })],
+      ledger,
+      today,
+      [],
+    );
+    expect(result.map((f) => f.kind)).toEqual(["duplicate"]);
+    expect(audit([b, a], ledger, today, [])[0]?.id).toBe(result[0]?.id);
+    expect(
+      audit(
+        [
+          { ...a, qrCode: "same" },
+          { ...b, qrCode: "same" },
+        ],
+        ledger,
+        today,
+        [],
+      ),
+    ).toEqual([]);
+  });
+  it("requires an unambiguous same-currency pair on distinct accounts", () => {
+    const a = purchase("a", { tag: null });
+    const b = purchase("b", {
+      income: 1200,
+      outcome: 0,
+      incomeAccount: wallet,
+      outcomeAccount: wallet,
+      tag: null,
+    });
+    expect(audit([a, b], ledger, today, [])[0]?.kind).toBe("transfer");
+    expect(audit([a, { ...b, incomeInstrument: USD }], ledger, today, [])).toEqual([]);
+    expect(
+      audit([a, { ...b, incomeAccount: card, outcomeAccount: card }], ledger, today, []),
+    ).toEqual([]);
+  });
+  it("tracks explicit return requests and surfaces only later matching credits", () => {
+    const a = purchase("a"),
+      b = purchase("b", { income: 1200, outcome: 0, date: today });
+    expect(audit([a, b], ledger, today, [])).toEqual([]);
+    expect(audit([a, b], ledger, today, ["a"])[0]?.rows).toEqual([a, b]);
+    const before = { ...b, date: "2027-01-01" };
+    expect(
+      audit([{ ...a, comment: "Жду возврат" }, before], ledger, today, [])[0]?.rows,
+    ).toHaveLength(1);
+  });
+  it("compares purchases in the same currency and category and distinguishes store numbers", () => {
+    const rows = Array.from({ length: 5 }, (_, i) => purchase(String(i), { payee: String(i) }));
+    const large = purchase("large", { outcome: 6000 });
+    const findings = audit([...rows, large], ledger, today, []);
+    expect(findings[0]).toMatchObject({ kind: "large", median: kzt(1200), rows: [large] });
+    const merchantsById = new Map(
+      ["ТОО Супер Маркет", "супер-маркет", "Супермаркет 2"].map((title, i) => [
+        String(i),
+        { id: String(i), title, user: 1, mcc: null, changed: 0 },
+      ]),
+    );
+    expect(
+      audit([], { ...ledger, merchantsById }, today, [])[0]?.merchants?.map((m) => m.id),
+    ).toEqual(["0", "1"]);
+  });
 });

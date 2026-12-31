@@ -1,7 +1,7 @@
 // The order the reader gave the screens and each page's blocks. A saved order may be older than the
 // app: ids it does not know are dropped, and ones it lacks follow in the default order.
 
-export const LABS = ["projections", "subscriptions", "events"] as const;
+export const LABS = ["projections", "subscriptions", "events", "audit"] as const;
 
 export const SCREENS = [
   "overview",

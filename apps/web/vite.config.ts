@@ -136,6 +136,7 @@ const staticShellRoutes = [
   "projections",
   "subscriptions",
   "events",
+  "audit",
   "wrapped",
   "demo",
 ] as const;

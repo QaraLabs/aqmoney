@@ -106198,6 +106198,229 @@
                   "content": "Open Breakdown without events"
                 }
               ]
+            },
+            {
+              "type": "frame",
+              "id": "auditlab",
+              "name": "Labs · Financial review",
+              "width": 560,
+              "fill": "$surface",
+              "cornerRadius": 12,
+              "layout": "vertical",
+              "gap": 12,
+              "padding": 32,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "audittitle",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 28,
+                  "fontWeight": "500",
+                  "content": "Financial review"
+                },
+                {
+                  "type": "frame",
+                  "id": "auditrow0",
+                  "name": "To review · 2",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "audit0left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "To review · 2"
+                    },
+                    {
+                      "type": "text",
+                      "id": "audit0right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Dismissed · 0"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "audit1",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "content": "Expecting a refund"
+                },
+                {
+                  "type": "text",
+                  "id": "audit2",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "content": "Expected refunds"
+                },
+                {
+                  "type": "frame",
+                  "id": "auditrow3",
+                  "name": "5 December · No matching refund yet",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "audit3left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "5 December · No matching refund yet"
+                    },
+                    {
+                      "type": "text",
+                      "id": "audit3right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Dismiss"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "auditrow4",
+                  "name": "Shopping · Kaspi Gold",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "audit4left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Shopping · Kaspi Gold"
+                    },
+                    {
+                      "type": "text",
+                      "id": "audit4right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "37 757 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "audit5",
+                  "fill": "$on-surface",
+                  "fontFamily": "$font-sans",
+                  "fontSize": 16,
+                  "fontWeight": "500",
+                  "content": "Possible duplicates"
+                },
+                {
+                  "type": "frame",
+                  "id": "auditrow6",
+                  "name": "2 December",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "audit6left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "2 December"
+                    },
+                    {
+                      "type": "text",
+                      "id": "audit6right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Dismiss"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "auditrow7",
+                  "name": "Groceries · Magnum",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "audit7left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Groceries · Magnum"
+                    },
+                    {
+                      "type": "text",
+                      "id": "audit7right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "5 320 ₸"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "auditrow8",
+                  "name": "Groceries · Magnum",
+                  "width": "fill_container",
+                  "height": 40,
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "audit8left",
+                      "fill": "$on-surface-variant",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "Groceries · Magnum"
+                    },
+                    {
+                      "type": "text",
+                      "id": "audit8right",
+                      "fill": "$on-surface",
+                      "fontFamily": "$font-sans",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "5 320 ₸"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

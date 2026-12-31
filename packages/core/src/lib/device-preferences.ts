@@ -328,8 +328,10 @@ const subscriptionSchema = z.object({
 });
 export type SubscriptionChoice = z.infer<typeof subscriptionSchema>;
 export const subscriptionChoices = labList("subscriptions", subscriptionSchema);
+export const auditDismissed = labList("audit-dismissed", z.string());
+export const expectedRefunds = labList("expected-refunds", z.string());
 
-const privateLabs = [lifeEvents, subscriptionChoices];
+const privateLabs = [lifeEvents, subscriptionChoices, auditDismissed, expectedRefunds];
 
 export function openLabData(user: number | undefined, server: string | undefined) {
   const owner = user === undefined ? undefined : JSON.stringify([server, user]);
