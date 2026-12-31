@@ -11,10 +11,13 @@ import { useReceiptDetails, useTransactions } from "#/shared/api/zenmoney/transa
 
 import { isDebtKind, payeeValue } from "./draft.ts";
 import type { EditorValues } from "./draft.ts";
-import { frequentAccounts, payeeScores, suggestCategories } from "./suggest.ts";
+import { frequentAccounts, payeeScores, suggestCategories, suggestPayees } from "./suggest.ts";
+import type { SuggestedPayee } from "./suggest.ts";
 
-/** As many suggestions as the pills can ever show. */
+/** As many category suggestions as the pills can ever show. */
 const SUGGESTIONS = 8;
+/** As many one-tap payee suggestions as the editor shows under the payee field. */
+const PAYEE_SUGGESTIONS = 3;
 /** History older than a year no longer says what the reader buys: its votes have faded to nothing. */
 const suggestionsSince = (now: Date) =>
   new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
@@ -129,6 +132,50 @@ export function useSuggestions({
     },
     [usageOf, debt],
   );
+  // the seller a receipt names, by its legal name; the items under the form come with it
+  const seller = useReceiptDetails(receiptCode).data?.payee?.trim();
+  /** One-tap suggested payees when the field is blank: a receipt's seller, else the likeliest from history. */
+  const suggestedPayees = useMemo((): ReadonlyArray<SuggestedPayee> => {
+    if (debt || values.payee || query) {
+      return [];
+    }
+    if (receiptCode !== null) {
+      if (!seller) {
+        return [];
+      }
+      const known = payees.find((p) => foldPayee(p.label) === foldPayee(seller));
+      return [known ?? { value: payeeValue.text(seller), label: seller }];
+    }
+    if (!history || (side !== "expense" && side !== "income")) {
+      return [];
+    }
+    return suggestPayees(
+      history,
+      ledger,
+      {
+        kind: side,
+        category,
+        account: values.account,
+        amount: context.amount,
+        today: now,
+      },
+      PAYEE_SUGGESTIONS,
+    );
+  }, [
+    debt,
+    values.payee,
+    query,
+    receiptCode,
+    seller,
+    payees,
+    history,
+    side,
+    ledger,
+    category,
+    values.account,
+    context.amount,
+    now,
+  ]);
   const payeeItems = useMemo(() => {
     // The field displays the selected name until the reader types over it.
     const folded = foldPayee(query);
@@ -136,7 +183,9 @@ export function useSuggestions({
     const score = (value: string) => scores.get(value.slice("merchant:".length)) ?? 0;
     const byScore = (a: string, b: string) => score(b) - score(a);
     if (words.length === 0) {
-      // Keep the current payee first, then favor the payees that fit this transaction.
+      // Keep the current payee first, then the suggested ones, then the rest that fit this kind.
+      const suggestedRank = new Map(suggestedPayees.map((p, index) => [p.value, index]));
+      const rankOf = (value: string) => suggestedRank.get(value) ?? Number.POSITIVE_INFINITY;
       const fits = (value: string) =>
         !value.startsWith("merchant:") ||
         (debt ? usageOf(value)?.person === true : !isPerson(value));
@@ -145,6 +194,7 @@ export function useSuggestions({
         .sort(
           (a, b) =>
             Number(b === values.payee) - Number(a === values.payee) ||
+            rankOf(a) - rankOf(b) ||
             Number(fits(b)) - Number(fits(a)) ||
             byScore(a, b),
         );
@@ -162,26 +212,7 @@ export function useSuggestions({
       );
     const matched = matches.map((match) => match.value);
     return matches[0]?.exact ? matched : [...matched, payeeValue.text(query)];
-  }, [payees, query, payeeLabel, values.payee, usageOf, isPerson, debt, scores]);
-  // the seller a receipt names, by its legal name; the items under the form come with it
-  const seller = useReceiptDetails(receiptCode).data?.payee?.trim();
-  /** One-tap suggested payee when the field is blank: a receipt's seller, else the likeliest here. */
-  const suggestedPayee = useMemo(() => {
-    if (debt || values.payee || query) {
-      return null;
-    }
-    if (receiptCode !== null) {
-      if (!seller) {
-        return null;
-      }
-      const known = payees.find((p) => foldPayee(p.label) === foldPayee(seller));
-      return known ?? { value: payeeValue.text(seller), label: seller };
-    }
-    const top = payeeItems.find(
-      (id) => id.startsWith("merchant:") && (scores.get(id.slice("merchant:".length)) ?? 0) > 0,
-    );
-    return top ? { value: top, label: labelOf(payees, top) } : null;
-  }, [debt, values.payee, query, receiptCode, seller, payeeItems, scores, payees]);
+  }, [payees, query, payeeLabel, values.payee, usageOf, isPerson, debt, scores, suggestedPayees]);
 
   /** The website a payee option's logo comes from: the record's, or one a typed text names. */
   const payeeDomain = (value: string) =>
@@ -196,7 +227,7 @@ export function useSuggestions({
     payeeItems,
     payees,
     setPayeeQuery,
-    suggestedPayee,
+    suggestedPayees,
     usual,
   };
 }

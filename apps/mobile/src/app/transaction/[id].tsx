@@ -66,6 +66,7 @@ import {
   CategoryCircles,
   DateRow,
   FormRow,
+  PayeeRow,
   RepeatRow,
   TextRow,
 } from "#/editor/rows.tsx";
@@ -272,7 +273,7 @@ function EditorForm({
     receiptCode: receipt?.code ?? null,
     now,
   });
-  const { likely, payees, payeeDomain, isPerson, usual } = suggestions;
+  const { likely, payees, payeeDomain, isPerson, suggestedPayees, usual } = suggestions;
   const circles = useMemo(() => {
     const rest = categoryOptions(ledger, side, [], locale).filter((o) => o.parent === null);
     return [...new Set([...likely, ...rest.map((o) => o.value)])];
@@ -540,7 +541,7 @@ function EditorForm({
           )}
           <DateRow value={values.date} onChange={(date) => change({ date })} />
           {kind !== "transfer" && (
-            <FormRow
+            <PayeeRow
               mark={
                 values.payee ? (
                   <PayeeGlyph
@@ -552,21 +553,12 @@ function EditorForm({
               }
               label={debt ? m.editor_person() : m.editor_payee()}
               value={labelOf(payees, values.payee)}
-              placeholder={!values.payee}
               error={errorAt("payee")}
-              onPress={pick("payee")}
-              end={
-                values.payee ? (
-                  <IconButton
-                    name="close-circle"
-                    size={18}
-                    label={m.combobox_clear()}
-                    color={theme.faint}
-                    onPress={() => change({ payee: "" })}
-                    style={{ marginRight: -12 }}
-                  />
-                ) : undefined
-              }
+              suggestions={suggestedPayees}
+              domainOf={payeeDomain}
+              onPick={pick("payee")}
+              onClear={() => change({ payee: "" })}
+              onSelect={(payee) => change({ payee })}
             />
           )}
 

@@ -35,7 +35,7 @@ import { categoryOptions, optionsOf } from "@aqmoney/core/transaction-editor/opt
 import { useDefaultAccounts } from "@aqmoney/core/transaction-editor/use-default-accounts.ts";
 import { labelOf, useSuggestions } from "@aqmoney/core/transaction-editor/use-suggestions.ts";
 
-import { Button, IconButton } from "#/components/button.tsx";
+import { Button } from "#/components/button.tsx";
 import { AccountGlyph, PayeeGlyph } from "#/components/glyphs.tsx";
 import { Group } from "#/components/group.tsx";
 import { Gone } from "#/components/gone.tsx";
@@ -51,6 +51,7 @@ import {
   CategoryCircles,
   DateRow,
   FormRow,
+  PayeeRow,
   RepeatRow,
   TextRow,
 } from "#/editor/rows.tsx";
@@ -121,7 +122,6 @@ function PlanForm({
 }) {
   const router = useRouter();
   const navigation = useNavigation();
-  const theme = useTheme();
   const locale = useLocale();
   const today = useToday();
   const save = useSavePlan();
@@ -173,7 +173,7 @@ function PlanForm({
     receiptCode: null,
     now,
   });
-  const { likely, payees, payeeDomain, isPerson } = suggestions;
+  const { likely, payees, payeeDomain, isPerson, suggestedPayees } = suggestions;
   const circles = useMemo(() => {
     const rest = categoryOptions(ledger, side, [], locale).filter((o) => o.parent === null);
     return [...new Set([...likely, ...rest.map((o) => o.value)])];
@@ -379,7 +379,7 @@ function PlanForm({
             />
           )}
           {kind !== "transfer" && (
-            <FormRow
+            <PayeeRow
               mark={
                 values.payee ? (
                   <PayeeGlyph
@@ -391,21 +391,12 @@ function PlanForm({
               }
               label={m.editor_payee()}
               value={labelOf(payees, values.payee)}
-              placeholder={!values.payee}
               error={errorAt("payee")}
-              onPress={pick("payee")}
-              end={
-                values.payee ? (
-                  <IconButton
-                    name="close-circle"
-                    size={18}
-                    label={m.combobox_clear()}
-                    color={theme.faint}
-                    onPress={() => change({ payee: "" })}
-                    style={{ marginRight: -12 }}
-                  />
-                ) : undefined
-              }
+              suggestions={suggestedPayees}
+              domainOf={payeeDomain}
+              onPick={pick("payee")}
+              onClear={() => change({ payee: "" })}
+              onSelect={(payee) => change({ payee })}
             />
           )}
           <TextRow

@@ -13,9 +13,10 @@ import {
   payeeFit,
   payeeScores,
   suggestCategories,
+  suggestPayees,
   usualAccounts,
 } from "./suggest.ts";
-import type { SuggestionContext } from "./suggest.ts";
+import type { PayeeSuggestionContext, SuggestionContext } from "./suggest.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const instruments = new Map((d.instrument ?? []).map((i) => [i.id, i]));
@@ -307,5 +308,226 @@ describe("frequentAccounts", () => {
       frequentAccounts(rows, ledger, ctx, { payee: "merchant:m", category: T.groceries }),
     ).toEqual([card.id, cash]);
     expect(frequentAccounts(rows, ledger, ctx, { payee: "", category: undefined })).toEqual([]);
+  });
+});
+
+const payeeCtx = (over: Partial<PayeeSuggestionContext> = {}): PayeeSuggestionContext => ({
+  kind: "expense",
+  amount: null,
+  today,
+  ...over,
+});
+
+describe("suggestPayees", () => {
+  const M = demoIds.merchant;
+  const cash = demoIds.account.wallet;
+
+  it("returns nothing before a category or amount is entered, or when history is empty", () => {
+    const rows = [
+      row(T.coffee, 1500, "2026-11-17", { merchant: M.coffeeBoom }),
+      row(T.coffee, 1500, "2026-11-16", { merchant: M.coffeeBoom }),
+    ];
+    expect(suggestPayees(rows, ledger, payeeCtx(), 3)).toEqual([]);
+    expect(suggestPayees(rows, ledger, payeeCtx({ account: card.id }), 3)).toEqual([]);
+    expect(suggestPayees(rows, ledger, payeeCtx({ amount: kzt(0) }), 3)).toEqual([]);
+    expect(
+      suggestPayees([], ledger, payeeCtx({ category: T.coffee, amount: kzt(1500) }), 3),
+    ).toEqual([]);
+    expect(suggestPayees(rows, ledger, payeeCtx({ category: T.coffee }), 0)).toEqual([]);
+  });
+
+  it("ranks payees by matching category, frequency, and recency, ignoring wrong kind, deleted, and future rows", () => {
+    const rows = [
+      row(T.groceries, 12_000, "2026-11-17", { merchant: M.magnum }),
+      row(T.groceries, 10_000, "2026-11-15", { merchant: M.magnum }),
+      row(T.groceries, 9000, "2026-11-16", { merchant: M.small }),
+      row(T.coffee, 1500, "2026-11-17", { merchant: M.coffeeBoom }),
+      row(T.groceries, 12_000, "2026-11-17", { merchant: M.wolt, kind: "income" }),
+      { ...row(T.groceries, 12_000, "2026-11-17", { merchant: M.helios }), deleted: true },
+      row(T.groceries, 12_000, "2026-12-01", { merchant: M.kinopark }),
+    ];
+    expect(suggestPayees(rows, ledger, payeeCtx({ category: T.groceries }), 3)).toEqual([
+      { value: `merchant:${M.magnum}`, label: "Magnum" },
+      { value: `merchant:${M.small}`, label: "Small" },
+    ]);
+    // a category with no payee history never borrows payees from other categories
+    expect(suggestPayees(rows, ledger, payeeCtx({ category: T.gifts }), 3)).toEqual([]);
+    // income suggestions only read income history
+    expect(
+      suggestPayees(rows, ledger, payeeCtx({ kind: "income", category: T.groceries }), 3),
+    ).toEqual([{ value: `merchant:${M.wolt}`, label: "Wolt" }]);
+  });
+
+  it("lets older habits fade with age", () => {
+    const rows = [
+      row(T.groceries, 10_000, "2026-01-10", { merchant: M.small }),
+      row(T.groceries, 10_000, "2026-01-12", { merchant: M.small }),
+      row(T.groceries, 10_000, "2026-01-14", { merchant: M.small }),
+      row(T.groceries, 10_000, "2026-11-17", { merchant: M.magnum }),
+    ];
+    expect(suggestPayees(rows, ledger, payeeCtx({ category: T.groceries }), 1)).toEqual([
+      { value: `merchant:${M.magnum}`, label: "Magnum" },
+    ]);
+  });
+
+  it("re-ranks within a category by amount similarity", () => {
+    const rows = [
+      row(T.groceries, 20_000, "2026-11-17", { merchant: M.magnum }),
+      row(T.groceries, 18_000, "2026-11-14", { merchant: M.magnum }),
+      row(T.groceries, 3000, "2026-11-16", { merchant: M.small }),
+    ];
+    expect(
+      suggestPayees(rows, ledger, payeeCtx({ category: T.groceries, amount: kzt(3200) }), 2).map(
+        (p) => p.label,
+      ),
+    ).toEqual(["Small", "Magnum"]);
+    expect(
+      suggestPayees(rows, ledger, payeeCtx({ category: T.groceries, amount: kzt(19_000) }), 2).map(
+        (p) => p.label,
+      ),
+    ).toEqual(["Magnum", "Small"]);
+  });
+
+  it("favors payees used on the selected account", () => {
+    const rows = [
+      row(T.groceries, 10_000, "2026-11-17", { merchant: M.magnum }),
+      from(cash, row(T.groceries, 10_000, "2026-11-17", { merchant: M.small })),
+    ];
+    expect(
+      suggestPayees(rows, ledger, payeeCtx({ category: T.groceries, account: cash }), 2).map(
+        (p) => p.label,
+      ),
+    ).toEqual(["Small", "Magnum"]);
+    expect(
+      suggestPayees(rows, ledger, payeeCtx({ category: T.groceries, account: card.id }), 2).map(
+        (p) => p.label,
+      ),
+    ).toEqual(["Magnum", "Small"]);
+  });
+
+  it("suggests from amount alone when amounts genuinely match, and leads with a routine", () => {
+    const rows = [
+      // many small coffee purchases must not drown out a monthly exact-amount membership
+      ...Array.from({ length: 15 }, (_, i) =>
+        row(T.coffee, 1200, day(i), { merchant: M.coffeeBoom }),
+      ),
+      row(T.sport, 25_000, "2026-10-02", { merchant: M.invictus }),
+      row(T.sport, 25_000, "2026-11-02", { merchant: M.invictus }),
+      row(T.utilities, 24_500, "2026-11-15", { merchant: M.alseco }),
+      row(T.utilities, 24_800, "2026-11-16", { merchant: M.alseco }),
+      row(T.utilities, 25_200, "2026-11-17", { merchant: M.alseco }),
+    ];
+    // exact routine on the same account beats even more frequent near-matches
+    expect(
+      suggestPayees(rows, ledger, payeeCtx({ amount: kzt(25_000), account: card.id }), 3).map(
+        (p) => p.label,
+      ),
+    ).toEqual(["Invictus Fitness", "Alseco"]);
+    // without the exact amount or on another account, Coffee Boom still never appears for 25 000
+    expect(
+      suggestPayees(rows, ledger, payeeCtx({ amount: kzt(25_000), account: cash }), 3).map(
+        (p) => p.label,
+      ),
+    ).toEqual(["Alseco", "Invictus Fitness"]);
+    // an amount with no similar history produces no bad guess
+    expect(
+      suggestPayees(rows, ledger, payeeCtx({ amount: kzt(500_000), account: card.id }), 3),
+    ).toEqual([]);
+  });
+
+  it("does not treat an exact amount as a routine when most exact rows went elsewhere or had no payee", () => {
+    const rows = [
+      row(T.coffee, 1000, "2026-03-01", { merchant: M.coffeeBoom }),
+      row(T.coffee, 1000, "2026-03-02", { merchant: M.coffeeBoom }),
+      // four payee-less rows of the same exact amount mean Coffee Boom is not a majority routine
+      row(T.taxi, 1000, "2026-11-10"),
+      row(T.taxi, 1000, "2026-11-11"),
+      row(T.taxi, 1000, "2026-11-12"),
+      row(T.taxi, 1000, "2026-11-13"),
+    ];
+    expect(
+      suggestPayees(rows, ledger, payeeCtx({ amount: kzt(1000), account: card.id }), 3),
+    ).toEqual([]);
+  });
+
+  it("matches original-currency amounts without rate drift", () => {
+    const eur = { units: toUnits(12), instrument: demoIds.instrument.EUR };
+    const rows = [
+      {
+        ...row(T.cafe, 5940, "2026-11-15", { merchant: M.wolt }),
+        opOutcome: 12,
+        opOutcomeInstrument: demoIds.instrument.EUR,
+      },
+      {
+        ...row(T.cafe, 5940, "2026-11-16", { merchant: M.wolt }),
+        opOutcome: 12,
+        opOutcomeInstrument: demoIds.instrument.EUR,
+      },
+    ];
+    expect(suggestPayees(rows, ledger, payeeCtx({ amount: eur, account: card.id }), 1)).toEqual([
+      { value: `merchant:${M.wolt}`, label: "Wolt" },
+    ]);
+  });
+
+  it("includes plain-text payees, folds casing to the latest spelling, merges with known merchants, and skips deleted merchants", () => {
+    const rows = [
+      row(T.rent, 180_000, "2026-10-05", { payee: "landlord" }),
+      row(T.rent, 180_000, "2026-11-05", { payee: "Landlord" }),
+      // unlinked row whose payee matches a known merchant merges into that merchant record
+      row(T.groceries, 8000, "2026-11-17", { payee: "magnum" }),
+      // deleted merchant with no payee text is ignored
+      row(T.groceries, 8000, "2026-11-17", { merchant: M.deletedShop }),
+      // deleted merchant with payee text falls back to that text
+      row(T.leisure, 4000, "2026-11-17", { merchant: M.deletedShop, payee: "Old Cinema" }),
+    ];
+    expect(suggestPayees(rows, ledger, payeeCtx({ category: T.rent }), 3)).toEqual([
+      { value: "payee:Landlord", label: "Landlord" },
+    ]);
+    expect(suggestPayees(rows, ledger, payeeCtx({ category: T.groceries }), 3)).toEqual([
+      { value: `merchant:${M.magnum}`, label: "Magnum" },
+    ]);
+    expect(suggestPayees(rows, ledger, payeeCtx({ category: T.leisure }), 3)).toEqual([
+      { value: "payee:Old Cinema", label: "Old Cinema" },
+    ]);
+  });
+
+  it("avoids weak guesses from stale one-offs or distant amounts", () => {
+    const stale = [row(T.coffee, 1500, "2026-03-01", { merchant: M.coffeeBoom })];
+    // single 8-month-old transaction is too weak even with the category chosen
+    expect(suggestPayees(stale, ledger, payeeCtx({ category: T.coffee }), 3)).toEqual([]);
+    // single 4-month-old transaction is too weak from amount alone
+    const mediumOld = [row(T.coffee, 1500, "2026-07-15", { merchant: M.coffeeBoom })];
+    expect(suggestPayees(mediumOld, ledger, payeeCtx({ amount: kzt(1500) }), 3)).toEqual([]);
+    // single transaction with a 50% different amount is too weak without a category
+    const loose = [row(T.coffee, 1500, "2026-10-25", { merchant: M.coffeeBoom })];
+    expect(suggestPayees(loose, ledger, payeeCtx({ amount: kzt(2300) }), 3)).toEqual([]);
+  });
+
+  it("suggests real payees from the demo fixture for category, amount, and income", () => {
+    const tx = d.transaction ?? [];
+    expect(
+      suggestPayees(tx, ledger, payeeCtx({ category: T.groceries, account: card.id }), 3).map(
+        (p) => p.label,
+      ),
+    ).toEqual(["Magnum", "Small", "Green Bazaar"]);
+    expect(
+      suggestPayees(tx, ledger, payeeCtx({ category: T.rent, account: card.id }), 3).map(
+        (p) => p.label,
+      ),
+    ).toEqual(["Landlord"]);
+    expect(
+      suggestPayees(tx, ledger, payeeCtx({ amount: kzt(25_000), account: card.id }), 3)[0]?.label,
+    ).toBe("Invictus Fitness");
+    expect(
+      suggestPayees(
+        tx,
+        ledger,
+        payeeCtx({ kind: "income", category: T.salary, account: card.id }),
+        3,
+      ),
+    ).toEqual([{ value: "payee:Tengri Soft LLP", label: "Tengri Soft LLP" }]);
+    expect(
+      suggestPayees(tx, ledger, payeeCtx({ amount: kzt(500_000), account: card.id }), 3),
+    ).toEqual([]);
   });
 });
