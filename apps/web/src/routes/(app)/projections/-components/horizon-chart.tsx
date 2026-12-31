@@ -5,7 +5,7 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
 import { useSelector } from "@tanstack/react-store";
-import { useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
@@ -32,7 +32,7 @@ import { formatDate, formatMonthOfDate } from "@aqmoney/core/lib/format-date.ts"
 import { formatAxisDate, formatCompact } from "@aqmoney/core/lib/format-number.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { fromUnits, toUnits } from "@aqmoney/core/lib/money.ts";
-import type { CurrencyInfo, Money, Units } from "@aqmoney/core/lib/money.ts";
+import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
 import { dateOf } from "@aqmoney/core/lib/month.ts";
 import { addMonths } from "@aqmoney/core/lib/schedule.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
@@ -43,8 +43,7 @@ import { lengthText } from "@aqmoney/core/lib/runway.ts";
 
 // The past year and where it goes from here (DESIGN.md, Projections): the line that was, then the amount
 // expected, dashed, inside the range it is likely to end up in. Dotted lines mark round lengths of living, so the
-// height reads as time and not only as money. The end of the line can be dragged: the page then keeps
-// as much each month as that end takes. The slider under the chart does the same from the keyboard.
+// height reads as time and not only as money.
 
 const HEIGHT = 380;
 const MARGIN = { ...plotMargin, top: 12, right: 18 };
@@ -84,7 +83,6 @@ export function HorizonChart({
   livingAt,
   currency,
   hidden,
-  onEnd,
 }: {
   past: PastMoney;
   /** From today to the end of the projection. */
@@ -93,13 +91,8 @@ export function HorizonChart({
   livingAt: (month: number) => Money;
   currency: CurrencyInfo;
   hidden: boolean;
-  /** The end of the line was dragged to this amount. */
-  onEnd: (units: Units) => void;
 }) {
   const locale = useSelector(localeAtom);
-  const frame = useRef<HTMLDivElement>(null);
-  // the axis stands still while the line's end is held, or it would run away from the pointer
-  const [held, setHeld] = useState<View | null>(null);
   const last = months.at(-1);
   // the round lengths are for the money to come, so they go by what a month costs then
   const living = livingAt(last?.month ?? 0).units;
@@ -133,7 +126,7 @@ export function HorizonChart({
       high: high + (high - low) * 0.06,
     };
   }, [line, months, last]);
-  const view = useGlide(held ?? target, mixView);
+  const view = useGlide(target, mixView);
 
   const definition = useMemo(() => {
     const ahead = months.map((p): Point => ({
@@ -345,54 +338,26 @@ export function HorizonChart({
     );
   }, [line, months, living, view, hidden, locale]);
 
-  const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const end = last ? fromUnits(last.expected.units) : 0;
-  const endTop = MARGIN.top + plotHeight * (1 - (end - view.low) / (view.high - view.low));
-  const drag = (event: React.PointerEvent<HTMLDivElement>) => {
-    const box = frame.current?.getBoundingClientRect();
-    if (!box || !held) {
-      return;
-    }
-    const share = 1 - (event.clientY - box.top - MARGIN.top) / plotHeight;
-    onEnd(toUnits(Math.round(held.low + share * (held.high - held.low))));
-  };
   return (
-    <div ref={frame} className="relative">
-      <ChartFrame>
-        <Chart
-          definition={definition}
-          height={HEIGHT}
-          initialWidth={900}
-          ariaLabel={m.projection_chart_label()}
-          renderTooltipBody={({ points }) => {
-            const point = points[0]?.datum;
-            return point && !held ? (
-              <HorizonTooltip
-                point={point}
-                currency={currency}
-                hidden={hidden}
-                living={livingAt(Math.max(point.x, 0))}
-              />
-            ) : null;
-          }}
-        />
-      </ChartFrame>
-      {/* for a pointer only: the slider under the chart is the same control with a name and keys */}
-      <div
-        aria-hidden
-        className="group/end absolute size-11 translate-x-1/2 -translate-y-1/2 cursor-ns-resize touch-none"
-        style={{ top: endTop, right: MARGIN.right }}
-        onPointerDown={(event) => {
-          event.currentTarget.setPointerCapture(event.pointerId);
-          setHeld(view);
+    <ChartFrame>
+      <Chart
+        definition={definition}
+        height={HEIGHT}
+        initialWidth={900}
+        ariaLabel={m.projection_chart_label()}
+        renderTooltipBody={({ points }) => {
+          const point = points[0]?.datum;
+          return point ? (
+            <HorizonTooltip
+              point={point}
+              currency={currency}
+              hidden={hidden}
+              living={livingAt(Math.max(point.x, 0))}
+            />
+          ) : null;
         }}
-        onPointerMove={drag}
-        onPointerUp={() => setHeld(null)}
-        onPointerCancel={() => setHeld(null)}
-      >
-        <span className="absolute inset-3 rounded-full border-2 border-background bg-foreground ring-ring/50 group-hover/end:ring-4 group-active/end:ring-4" />
-      </div>
-    </div>
+      />
+    </ChartFrame>
   );
 }
 

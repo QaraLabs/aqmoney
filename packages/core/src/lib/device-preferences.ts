@@ -247,17 +247,14 @@ export const analyticsExclusions = persistedAtom(
 );
 
 /**
- * What the reader tries on Projections (DESIGN.md, Projections): what is left each month and what the
- * savings earn, null while they follow the past year, and the plans typed in; and on the phone, what a month of living
- * without income would cost, null for the median. They say how someone's life may go, so they stay out of the URL and
- * of settings sync, and signing out forgets them.
+ * What the reader tries on Projections (DESIGN.md, Projections): the events typed in; and on the
+ * phone, what a month of living without income would cost, null for the median. They say how someone's life may go, so
+ * they stay out of the URL and of settings sync, and signing out forgets them.
  */
 const amountSchema = z.object({ units: z.int(), instrument: z.int() });
 export const projection = persistedAtom(
   "projection",
   z.object({
-    left: z.nullable(amountSchema),
-    growth: z.nullable(z.number()),
     // not in what was stored before it
     living: z._default(z.nullable(amountSchema), null),
     plans: z.array(
@@ -271,7 +268,7 @@ export const projection = persistedAtom(
       }),
     ),
   }),
-  { left: null, growth: null, living: null, plans: [] },
+  { living: null, plans: [] },
 );
 
 // What the reader marks on the experimental screens, for one account. References to the ledger are IDs, never copies
@@ -386,7 +383,7 @@ export function reloadLabData() {
 }
 
 export function forgetLabData() {
-  projection.set({ left: null, growth: null, living: null, plans: [] });
+  projection.set({ living: null, plans: [] });
   for (const lab of labLists) {
     lab.forget();
   }

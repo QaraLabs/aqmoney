@@ -10,7 +10,6 @@ import { demoDiff } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 import { interestTagIds } from "../../net-worth/-lib/savings.ts";
 import {
   fromAverage,
-  leftFor,
   loanEnds,
   milestones,
   pastMoney,
@@ -104,13 +103,14 @@ describe("the projection", () => {
     expect(at(ahead([], 0.1), 24)).toEqual(kzt(1000 + 2400 + 84));
   });
 
-  it("lets what is left earn too once it goes into savings, and still finds what to keep", () => {
+  it("lets what is left earn too once it goes into savings, and says how much was earned", () => {
     const months = ahead([], 0.12, true);
     expect(at(months, 24)?.units).toBeGreaterThan(at(ahead([], 0.12), 24)?.units ?? 0);
-    const last = months.at(-1);
-    const more = last && leftFor(last.expected.units + toUnits(270), last, kzt(100));
-    expect(more?.units).toBeGreaterThan(toUnits(110));
-    expect(more?.units).toBeLessThan(toUnits(100 + 270 / 24));
+    const [first, last] = [months[0], months.at(-1)];
+    // 100 left in each of 24 months, and the rest of the change is interest
+    expect((last?.expected.units ?? 0) - (first?.expected.units ?? 0) - toUnits(2400)).toBe(
+      last?.earned.units,
+    );
   });
 
   it("counts a plan once, or from its month on", () => {
@@ -128,11 +128,6 @@ describe("the projection", () => {
     const month = monthSchema.parse("2026-01");
     expect(at(ahead([plan({ month })]), 5)).toEqual(kzt(1500));
     expect(at(ahead([plan({ month, repeat: "month", amount: kzt(10) })]), 5)).toEqual(kzt(1550));
-  });
-
-  it("finds what to keep for the line to end at an amount", () => {
-    const last = ahead([]).at(-1);
-    expect(last && leftFor(toUnits(5800), last, kzt(100))).toEqual(kzt(200));
   });
 
   it("knows when an amount is reached, on the way up and down", () => {
