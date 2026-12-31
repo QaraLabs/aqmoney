@@ -19,7 +19,7 @@ import { lengthOfDays } from "@aqmoney/core/lib/runway.ts";
 import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { useRunway } from "#/lib/data.ts";
+import { daysBefore, useRunway } from "#/lib/data.ts";
 import type { ScreenProps, useInsights } from "#/lib/data.ts";
 import { cssColor, useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
@@ -28,6 +28,7 @@ import { Amount, useMoneyText, whole } from "./amount.tsx";
 import { ICON_GAP } from "./category-icon.tsx";
 import { ComparedBars } from "./chart.tsx";
 import { CategoryChip, Chip } from "./glyphs.tsx";
+import { CARD_RADIUS, Group } from "./group.tsx";
 import type { IconName } from "./icon.tsx";
 import { GUTTER, PressRow, RowText } from "./row.tsx";
 import { Heading } from "./section.tsx";
@@ -64,8 +65,8 @@ function Subject({
 }
 
 /**
- * What of the period is worth noticing: the categories that moved, side by side, then a line for each of the rest. What
- * is behind one opens over the page.
+ * What of the period is worth noticing: the categories that moved, side by side, how long the money lasts, then a row for
+ * each of the rest. What is behind one opens over the page.
  */
 export function Findings({
   insights,
@@ -146,19 +147,6 @@ export function Findings({
         }
       />
     ),
-    runway && !concealed && (
-      <Finding
-        key="runway"
-        ledger={ledger}
-        icon={<Subject ledger={ledger} otherwise="wallet" tone="income" />}
-        title={`${m.projection_runway()}: ${lengthOfDays(runway.days)}`}
-        detail={m.projection_runway_until({
-          date: formatShortDate(runway.until, locale),
-          amount: text(runway.living),
-        })}
-        onPress={() => router.push("/net-worth")}
-      />
-    ),
     frequent && (
       <Finding
         key="frequent"
@@ -191,16 +179,20 @@ export function Findings({
       />
     ),
   ].filter(Boolean);
-  if (findings.length === 0 && shifts.length === 0) {
+  const lasting = !concealed && runway;
+  if (findings.length === 0 && shifts.length === 0 && !lasting) {
     return null;
   }
   return (
-    <>
+    <View style={{ gap: 10, paddingBottom: 14 }}>
       <Heading
         end={
-          shifts.length > 0 && (
+          shifts.length > 0 &&
+          insights.days.before && (
             <AppText size="sub" tone="muted" fit style={{ flexShrink: 1 }}>
-              {m.insights_vs_before()}
+              {m.insights_vs_before({
+                period: daysBefore(insights.days.before, insights.days.from, locale),
+              })}
             </AppText>
           )
         }
@@ -211,15 +203,16 @@ export function Findings({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 10, paddingHorizontal: GUTTER, paddingBottom: 12 }}
+          contentContainerStyle={{ gap: 10, paddingHorizontal: GUTTER }}
         >
           {shifts.slice(0, CARDS).map((shift) => (
             <Moved key={shift.key} shift={shift} days={insights.days} ledger={ledger} />
           ))}
         </ScrollView>
       )}
-      {findings}
-    </>
+      {lasting && <Lasting {...lasting} ledger={ledger} />}
+      <Group inset={GUTTER + DISC + ICON_GAP}>{findings}</Group>
+    </View>
   );
 }
 
@@ -289,6 +282,70 @@ function Moved({
               : theme.text
         }
       />
+    </Pressable>
+  );
+}
+
+/** A bar for each month it lasts, and no more than still read as bars. */
+const STEPS = { least: 6, most: 24 };
+
+/** How long the money lasts with nothing coming in: what is left at the start of each month, down to the last one. */
+function Lasting({
+  days,
+  until,
+  living,
+  ledger,
+}: NonNullable<ReturnType<typeof useRunway>> & { ledger: Ledger }) {
+  const theme = useTheme();
+  const locale = useLocale();
+  const router = useRouter();
+  const text = useMoneyText(ledger);
+  const steps = Math.min(Math.max(Math.round(days / 30), STEPS.least), STEPS.most);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push("/net-worth")}
+      style={({ pressed }) => ({
+        marginHorizontal: GUTTER,
+        padding: 14,
+        borderRadius: CARD_RADIUS,
+        borderCurve: "continuous",
+        backgroundColor: pressed ? theme.selected : theme.surface,
+      })}
+    >
+      <AppText size="sub" tone="muted" numberOfLines={1}>
+        {m.projection_runway()}
+      </AppText>
+      <AppText size="section" numberOfLines={1}>
+        {lengthOfDays(days)}
+      </AppText>
+      <View
+        accessibilityElementsHidden
+        style={{
+          height: 52,
+          flexDirection: "row",
+          alignItems: "flex-end",
+          gap: 4,
+          marginVertical: 12,
+        }}
+      >
+        {Array.from({ length: steps }, (_, step) => (
+          <View
+            key={step}
+            style={{
+              flex: 1,
+              height: `${((steps - step) / steps) * 100}%`,
+              borderRadius: 4,
+              borderCurve: "continuous",
+              backgroundColor: theme.income,
+              opacity: 1 - (step / steps) * 0.7,
+            }}
+          />
+        ))}
+      </View>
+      <AppText size="sub" tone="muted" numberOfLines={2}>
+        {m.projection_runway_until({ date: formatShortDate(until, locale), amount: text(living) })}
+      </AppText>
     </Pressable>
   );
 }

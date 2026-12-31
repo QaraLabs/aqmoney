@@ -8,12 +8,7 @@ import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSw
 
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
-import {
-  counterAmount,
-  movementTone,
-  originalAmount,
-  shownAmount,
-} from "@aqmoney/core/lib/ledger.ts";
+import { counterAmount, originalAmount, shownAmount } from "@aqmoney/core/lib/ledger.ts";
 import type { Movement } from "@aqmoney/core/lib/ledger.ts";
 import { dateOf } from "@aqmoney/core/lib/month.ts";
 import { filtersOf } from "@aqmoney/core/lib/transaction-filters.ts";
@@ -91,15 +86,14 @@ function Amounts({
 }) {
   const locale = useLocale();
   const amount = shownAmount(t, movement);
-  const tone = movementTone[movement];
   const second = counterAmount(t, movement) ?? originalAmount(t, movement);
   return (
     <View style={{ alignItems: "flex-end", maxWidth: "46%" }}>
       <Amount
         value={amount}
         currency={ledger.currencyOf(amount.instrument)}
-        // money moved between the reader's own accounts changes nothing, so it takes no colour here
-        tone={tone === "plain" || tone === "transfer" ? "text" : tone}
+        // money moved between the reader's own accounts changes nothing, so only income takes a colour here
+        tone={movement === "income" ? "income" : "text"}
       />
       {second && (
         <Amount

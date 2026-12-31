@@ -59,11 +59,15 @@ export function agendaOf(
 /** A day further off than this is read by its date alone. */
 const SOON_DAYS = 13;
 
-/** How far off a day to come is, "in 3 days", for its heading. */
-export function dayNote(date: string, today: string, locale: string): string | undefined {
+/** How far off a day is, "today", "in 3 days", while it is soon enough to be read that way. */
+export function dayAway(date: string, today: string, locale: string): string | undefined {
   const away = dayNumber(date) - dayNumber(today);
-  return away > 0 && away <= SOON_DAYS ? relativeFormat(locale).format(away, "day") : undefined;
+  return away >= 0 && away <= SOON_DAYS ? relativeFormat(locale).format(away, "day") : undefined;
 }
+
+/** `dayAway` for a day's heading, which says itself that it is today. */
+export const dayNote = (date: string, today: string, locale: string): string | undefined =>
+  date === today ? undefined : dayAway(date, today, locale);
 
 /** The row or day heading a picked day scrolls to: its own, or else the next day that has a plan. */
 export function agendaTarget(agenda: Agenda, day: string): string | undefined {

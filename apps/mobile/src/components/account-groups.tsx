@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { debtFilters } from "@aqmoney/core/accounts-panel/panel.ts";
+import { debtFilters, outOfBalance } from "@aqmoney/core/accounts-panel/panel.ts";
 import type { PanelGroup } from "@aqmoney/core/accounts-panel/panel.ts";
 import type { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
@@ -169,7 +169,14 @@ function AccountsCard({
                 <AccountGlyph account={account} savings={group.group === "savings"} />
                 <RowText
                   title={account.title}
-                  detail={account.archive ? m.accounts_archived() : null}
+                  detail={
+                    account.archive
+                      ? m.accounts_archived()
+                      : // why the group's total is not the Balance
+                        group.group === "accounts" && outOfBalance(account)
+                        ? m.accounts_outside_balance()
+                        : null
+                  }
                   dimmed={account.archive}
                 />
                 <Amount

@@ -23,18 +23,24 @@ import { FilterBar } from "./filter-bar.tsx";
 import { AccountGlyph } from "./glyphs.tsx";
 import { Icon } from "./icon.tsx";
 import { GUTTER } from "./row.tsx";
+import { ScheduleCard } from "./schedule-card.tsx";
 import { AppText } from "./text.tsx";
 
 const CIRCLE = 88;
 const DISC = 58;
 
-/** Over the list of transactions: the balance, the accounts to narrow it to, and what else narrows it. */
+/** Over the list of transactions: the balance, the accounts to narrow it to, what is planned, and what else narrows it. */
 export function FeedHeader({ ledger }: Pick<ScreenProps, "ledger">) {
   const view = useList();
   const searching = view.q.trim() !== "";
   return (
     <View>
-      {!searching && <Balance ledger={ledger} />}
+      {!searching && (
+        <>
+          <Balance ledger={ledger} />
+          <ScheduleCard ledger={ledger} />
+        </>
+      )}
       <FilterBar ledger={ledger} searching={searching} />
     </View>
   );

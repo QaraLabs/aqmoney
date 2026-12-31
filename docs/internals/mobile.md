@@ -84,8 +84,9 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   Form.
 - Colours are the tokens in `src/lib/theme.ts`, the same values as the web's. Core names colours in
   CSS; `src/lib/color.ts` turns them into hex.
-- Transfers, moves into savings and debts are plain ink on a grey disc in a list of transactions, not
-  `transfer` blue as on the web, and plans ahead in Budget are grey. A limit's bar is ink, red past the limit.
+- Only income has a coloured amount in a list of transactions. Transfers, moves into savings and debts stand on a grey
+  disc, not `transfer` blue as on the web, and money out of savings on a gold one. Plans
+  ahead in Budget are grey. A limit's bar is ink, red past the limit.
 - Three tabs: Home is what there is and what happened, Budget is one month, planned and looked back on, and Insights
   is the longer view over a period. Net worth has no tab: the balance on Home and the figure on Insights open it.
 - Budget and Insights are built the same way: two figures of one size in two columns (`src/components/summary.tsx`), a
@@ -98,6 +99,11 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   the last twelve whole months with something in them.
 - No tab has its name over it: the bar at the foot says it. Home and Budget have only buttons at the top, and Insights,
   which has none, has no bar there.
+- The schedule opens from a card on Home (`src/components/schedule-card.tsx`): what is next, and how many were missed, in
+  grey. Nothing about plans has a badge.
+- Balance counts only the accounts ZenMoney keeps in it, a group's total every open one, so in the sheet of accounts one
+  left out says "Not in Balance" under its name.
+- A comparison names the days it is with (`daysBefore` in `src/lib/data.ts`), never "the period before".
 - A control stands in one place. Budget's months are chosen on the bars alone, which scroll through every month there is
   and a year ahead; tapping the tab again comes back to this one.
 - Home's list is narrowed by an account in the row of circles, and by type, category and period under it
@@ -105,7 +111,8 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
 - Plans are changed all at once in `app/limits.tsx`, or one at a time on the category's drawer. The schedule has a calendar
   over its list (`src/components/plan-calendar.tsx`) and is never narrowed by Home's filters.
 - Insights says in words what changed (`packages/core/src/insights`): each finding has a threshold, so a quiet period has
-  few. The categories that moved are cards with their bars before and now; the rest are a line each.
+  few. The categories that moved are cards with their bars before and now, how long the money lasts is a card with a bar
+  for each month of it, and the rest are rows of one card.
 - Amounts are typed on the form's own keypad (`src/editor`), into fields that take the focus without
   bringing up the system's keyboard.
 

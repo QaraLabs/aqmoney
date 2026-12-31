@@ -19,6 +19,7 @@ import {
   regularPayments,
   standoutPurchase,
 } from "@aqmoney/core/insights/insights.ts";
+import { formatDayRange } from "@aqmoney/core/lib/format-date.ts";
 import { categoryOf, isUndated } from "@aqmoney/core/lib/ledger.ts";
 import {
   change,
@@ -198,6 +199,10 @@ export function useAgainst({ ledger, base }: ScreenProps, month: Month, kind: Br
     return change === null ? undefined : { month: before[0], change };
   }, [all, ctx, month, kind, now, since, startDay, today, withRepayments]);
 }
+
+/** The days a period is compared with, named: from `before` to the day before it starts. */
+export const daysBefore = (before: string, from: string, locale: string): string =>
+  formatDayRange(before, shiftDate(from, -1), locale);
 
 /** The days a drawer is about, both included, and the first of as many days before them. */
 export interface Period {

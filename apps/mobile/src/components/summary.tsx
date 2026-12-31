@@ -13,7 +13,7 @@ import { AppText } from "./text.tsx";
 import type { Tone } from "./text.tsx";
 
 // What a page opens with, the same on every tab: two figures of one size in two columns, then a drawing, then what
-// steers the drawing. Smaller figures under it stand in the same two columns.
+// steers the drawing.
 
 /** How much of its size each figure of a row can have in its column; all of them take the least. */
 const Row = createContext<{ scale: number; report: (id: string, scale: number | null) => void }>({
@@ -50,7 +50,6 @@ export function Figures({ children }: { children: React.ReactNode }) {
 }
 
 const lead = { fontSize: 26, lineHeight: 32 } as const;
-const under = { fontSize: 20, lineHeight: 26 } as const;
 /** Of a note, to the amount before it. */
 const NOTE = 0.62;
 
@@ -62,7 +61,6 @@ export function Figure({
   tone = "text",
   ledger,
   hidden = false,
-  small = false,
   onOpen,
 }: {
   label: string;
@@ -74,8 +72,6 @@ export function Figure({
   tone?: Tone;
   ledger: Ledger;
   hidden?: boolean;
-  /** Under the page's own. */
-  small?: boolean;
   /** Opens what it is made of. */
   onOpen?: (() => void) | undefined;
 }) {
@@ -91,7 +87,7 @@ export function Figure({
   }, [id, column, natural, report]);
   useEffect(() => () => report(id, null), [id, report]);
 
-  const { fontSize, lineHeight } = small ? under : lead;
+  const { fontSize, lineHeight } = lead;
   const line = (scale: number, fit: boolean) => (
     <>
       <Amount

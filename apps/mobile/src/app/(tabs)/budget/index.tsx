@@ -18,13 +18,13 @@ import type { Money } from "@aqmoney/core/lib/money.ts";
 import { monthSchema } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
 import { unitTick } from "@aqmoney/core/lib/period-label.ts";
-import { NO_FILTERS } from "@aqmoney/core/lib/transaction-filters.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Amount, useMoneyText, whole } from "#/components/amount.tsx";
 import { CategoryRow, OutsideRow } from "#/components/budget-rows.tsx";
 import type { BudgetSide } from "#/components/budget-rows.tsx";
 import { CHART_HEIGHT, LineChart, MonthBars } from "#/components/chart.tsx";
+import { Group } from "#/components/group.tsx";
 import { GUTTER } from "#/components/row.tsx";
 import { TabPage } from "#/components/screen.tsx";
 import { Subheading } from "#/components/section.tsx";
@@ -33,7 +33,7 @@ import { Figure, Figures } from "#/components/summary.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { overspent, scaleTicks } from "#/lib/chart.ts";
-import { bySide, useAgainst, useAgenda, useBudget, useMonths, usePace } from "#/lib/data.ts";
+import { bySide, useAgainst, useBudget, useMonths, usePace } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useCoverBudget, useFinishBudget } from "#/lib/use-budget-actions.ts";
@@ -46,7 +46,7 @@ export default function BudgetScreen() {
   return <WithLedger>{(props) => <Budget {...props} />}</WithLedger>;
 }
 
-/** The month's plans: when they fall, with how many were missed, and across from it a way to change any of them. */
+/** The one button over the page: every way to change the month's plans. */
 function Header({
   ledger,
   kind,
@@ -56,7 +56,6 @@ function Header({
   const { month, now } = useMonth(ledger);
   const cover = useCoverBudget();
   const finish = useFinishBudget();
-  const missed = useAgenda(ledger, NO_FILTERS)?.missed.length ?? 0;
   const raised = view && kind === "expense" ? coverOverspending(view.groups) : [];
   const finishPlan = view && month <= now ? finishBudget(view, kind) : undefined;
   const canFinish = finishPlan !== undefined && hasFinishWork(finishPlan);
@@ -67,19 +66,6 @@ function Header({
       options={{
         // the tab under it is named already
         title: "",
-        unstable_headerLeftItems: () => [
-          {
-            type: "button",
-            label: m.nav_schedule(),
-            accessibilityLabel:
-              missed > 0
-                ? `${m.nav_schedule()}, ${m.plan_missed_title()}: ${missed}`
-                : m.nav_schedule(),
-            icon: { type: "sfSymbol", name: "calendar" },
-            badge: missed > 0 ? { value: String(missed) } : undefined,
-            onPress: () => router.push("/schedule"),
-          },
-        ],
         unstable_headerRightItems: () => [
           {
             type: "menu",
@@ -229,9 +215,7 @@ function Months({
   );
 }
 
-const signTone = (value: Money) => (value.units < 0 ? "negative" : "text");
-
-/** What the month has kept, with the part of its income that is, and what it still lets be spent. Each has its own place. */
+/** What the month has kept, with the part of its income that is, and what it still lets be spent. */
 function Left({
   series,
   ledger,
@@ -248,27 +232,58 @@ function Left({
   const kept = subtractMoney(received, figures.spent);
   const share = ratio(kept, received);
   return (
-    <View style={{ paddingTop: 12, paddingBottom: 10 }}>
-      <Figures>
-        <Figure
-          small
-          label={m.analytics_kept()}
-          value={kept}
-          note={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
-          tone={signTone(kept)}
-          ledger={ledger}
+    <Group style={{ paddingTop: 14, paddingBottom: 12 }}>
+      <Leftover
+        label={m.analytics_kept()}
+        value={kept}
+        note={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
+        ledger={ledger}
+      />
+      {/* a month that is over has nothing left to spend */}
+      {month >= now && <Leftover label={m.plan_safe()} value={figures.safe} ledger={ledger} />}
+    </Group>
+  );
+}
+
+function Leftover({
+  label,
+  value,
+  note,
+  ledger,
+}: Pick<ScreenProps, "ledger"> & {
+  label: string;
+  value: Money;
+  /** Beside its name: what part of the income it is. */
+  note?: string | undefined;
+}) {
+  return (
+    <View
+      accessible
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        minHeight: 50,
+        paddingHorizontal: GUTTER,
+        paddingVertical: 10,
+      }}
+    >
+      <AppText numberOfLines={1} style={{ flexShrink: 1 }}>
+        {label}
+      </AppText>
+      {note !== undefined && (
+        <AppText tone="muted" figures numberOfLines={1}>
+          {note}
+        </AppText>
+      )}
+      <View style={{ flex: 1, minWidth: "35%", alignItems: "flex-end" }}>
+        <Amount
+          value={whole(value)}
+          currency={ledger.currencyOf(value.instrument)}
+          weight="semibold"
+          tone={value.units < 0 ? "negative" : "text"}
         />
-        {/* a month that is over has nothing left to spend, and what it kept does not move for it */}
-        {month >= now && (
-          <Figure
-            small
-            label={m.plan_safe()}
-            value={figures.safe}
-            tone={signTone(figures.safe)}
-            ledger={ledger}
-          />
-        )}
-      </Figures>
+      </View>
     </View>
   );
 }
