@@ -37,7 +37,11 @@ import {
   valuesOf,
 } from "@aqmoney/core/transaction-editor/draft.ts";
 import type { EditorValues } from "@aqmoney/core/transaction-editor/draft.ts";
-import { accountOptions, categoryOptions } from "@aqmoney/core/transaction-editor/options.ts";
+import {
+  accountOptions,
+  categoryOptions,
+  currenciesOf,
+} from "@aqmoney/core/transaction-editor/options.ts";
 import { parseReceipt } from "@aqmoney/core/transaction-editor/receipt.ts";
 import { canSplit } from "@aqmoney/core/transaction-editor/split.ts";
 import { useDefaultAccounts } from "@aqmoney/core/transaction-editor/use-default-accounts.ts";
@@ -62,7 +66,7 @@ import { showToast, undoneIfRefused } from "#/components/toast.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { AMOUNT, useTyping } from "#/editor/amount-field.tsx";
 import { FormSheet } from "#/editor/form-sheet.tsx";
-import { AccountPicker, CategoryPicker, CurrencyPicker, PayeePicker } from "#/editor/pickers.tsx";
+import { AccountPicker, CategoryPicker, PayeePicker } from "#/editor/pickers.tsx";
 import {
   AmountRow,
   CategoryCircles,
@@ -170,7 +174,7 @@ function Deleted({ transaction }: { transaction: Transaction }) {
   );
 }
 
-type Picking = "account" | "from" | "to" | "category" | "payee" | "currency" | null;
+type Picking = "account" | "from" | "to" | "category" | "payee" | null;
 
 function EditorForm({
   ledger,
@@ -259,6 +263,17 @@ function EditorForm({
     change({ [field]: next, ...(moved && { charged: "" }) });
   };
   const changeAmount = (amount: string) => change({ amount });
+  /** The account the amount is in. */
+  const paying = kind === "transfer" ? "from" : "account";
+  // an amount in the shop's own currency is in none of the account's
+  const held =
+    paidIn === null
+      ? currenciesOf(
+          ledger.accountsById.get(values[paying]),
+          ledger,
+          kind === "transfer" ? values.to : undefined,
+        )
+      : undefined;
 
   // A refund is income in an expense category, so it offers those (lib/ledger.ts, flowOf).
   const [refund, setRefund] = useState(
@@ -464,7 +479,11 @@ function EditorForm({
           error: errorAt("amount"),
           autoFocus: !original,
           onChange: changeAmount,
-          onCurrency: kind === "expense" || kind === "income" ? pick("currency") : undefined,
+          currencies: held && {
+            value: values[paying],
+            options: held,
+            onChange: (id) => changeAccount(paying, id),
+          },
         }}
         typing={typing}
         onClose={close}
@@ -676,18 +695,6 @@ function EditorForm({
         value={values.payee}
         suggestions={suggestions}
         onChange={(payee) => change({ payee })}
-        onClose={() => setPicking(null)}
-      />
-      <CurrencyPicker
-        open={picking === "currency"}
-        account={instrumentOf(values.account)}
-        value={spentIn}
-        ledger={ledger}
-        onChange={(instrument) =>
-          change({
-            currency: instrument === instrumentOf(values.account) ? "" : String(instrument),
-          })
-        }
         onClose={() => setPicking(null)}
       />
     </>

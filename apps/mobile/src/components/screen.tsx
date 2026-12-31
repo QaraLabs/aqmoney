@@ -37,7 +37,7 @@ export const LIST_END = DOCK_HEIGHT + 24;
 /** A button in the system's bar: an icon, and what VoiceOver calls it. */
 export const barButton = (
   label: string,
-  name: "gearshape" | "magnifyingglass" | "xmark",
+  name: "gearshape" | "magnifyingglass" | "xmark" | "chevron.backward",
   onPress: () => void,
 ): NativeStackHeaderItem => ({
   type: "button",

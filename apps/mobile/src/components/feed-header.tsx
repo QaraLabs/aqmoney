@@ -42,8 +42,10 @@ function Balance({ ledger }: Pick<ScreenProps, "ledger">) {
   const router = useRouter();
   const { filters } = useList();
   const panel = useAccountsPanel(ledger);
+  const settings = useAccountSettings(ledger);
   const hidden = useSelector(hiddenGroups.atom);
   const open = openAccount(filters, ledger);
+  const edit = open && settings(open).onLongPress;
   const balance = open ? shownBalance(open, ledger).balance : panel.balance.money;
   // an account opened from elsewhere, as savings from the sheet of accounts, joins the daily ones while it is open
   const daily = shownAccounts(panel.groups[0]?.accounts ?? [], ledger.joined);
@@ -60,9 +62,10 @@ function Balance({ ledger }: Pick<ScreenProps, "ledger">) {
           value={balance}
           ledger={ledger}
           hidden={dots}
-          icon="chevron-down"
-          hint={m.accounts_title()}
-          onPress={() => router.push("/accounts")}
+          // the balance is of all accounts, so it opens them; an account opens its own settings
+          icon={open ? edit && "pencil" : "chevron-down"}
+          hint={open ? m.account_edit() : m.accounts_title()}
+          onPress={open ? edit : () => router.push("/accounts")}
           // an account's own balance is set by a tap on it; dots stay private
           figure={
             open && !dots && canSetBalance(open, ledger)
