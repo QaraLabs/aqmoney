@@ -17,11 +17,11 @@ import { Findings } from "#/components/findings.tsx";
 import { Icon } from "#/components/icon.tsx";
 import { GUTTER, PressRow } from "#/components/row.tsx";
 import { ClockFade, TabPage } from "#/components/screen.tsx";
+import { Heading } from "#/components/section.tsx";
 import { Segmented } from "#/components/segmented.tsx";
-import { Figure } from "#/components/summary.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
-import { Worth } from "#/components/worth.tsx";
+import { Worth, WorthGroups } from "#/components/worth.tsx";
 import { useInsights } from "#/lib/data.ts";
 import type { Period, Range, ScreenProps } from "#/lib/data.ts";
 import { cssColor, useTheme } from "#/lib/theme.ts";
@@ -46,52 +46,37 @@ export default function InsightsScreen() {
   );
 }
 
-/** What there is and what was kept, what is worth noticing, and where the money went and came from. */
+/** What there is, what is worth noticing, and where the money went and came from. */
 function Insights(props: ScreenProps) {
   const { ledger } = props;
-  const locale = useLocale();
-  const router = useRouter();
   // long enough for a habit to show, and short enough that a change in one is news
   const [range, setRange] = useState<Range>("quarter");
   const [kind, setKind] = useState<BreakdownKind>("expense");
   const insights = useInsights(props, range);
-  const share = insights && ratio(insights.kept, insights.income.total);
   return (
-    <Worth
-      {...props}
-      range={range}
-      onRange={setRange}
-      onOpen={() => router.push("/net-worth")}
-      beside={
-        insights && (
-          <Figure
-            label={m.analytics_kept()}
-            value={insights.kept}
-            note={share && share > 0 ? formatPercent(share, locale) : undefined}
-            tone={insights.kept.units < 0 ? "negative" : "text"}
-            ledger={ledger}
-          />
-        )
-      }
-    >
-      {(days) =>
-        insights && (
-          <>
-            <Findings {...props} insights={insights} days={days} />
-            <Segmented
-              label={m.analytics_kind()}
-              options={[
-                { value: "expense", label: m.overview_expenses() },
-                { value: "income", label: m.overview_income() },
-              ]}
-              value={kind}
-              onChange={setKind}
-              style={{ marginTop: 18, marginBottom: 12, marginHorizontal: GUTTER }}
-            />
-            <Side key={kind} shown={insights[kind]} days={insights.days} ledger={ledger} />
-          </>
-        )
-      }
+    <Worth {...props} range={range} onRange={setRange}>
+      {(days) => (
+        <>
+          <WorthGroups days={days} ledger={ledger} />
+          {insights && (
+            <>
+              <Findings {...props} insights={insights} />
+              <Heading>{m.analytics_by_category()}</Heading>
+              <Segmented
+                label={m.analytics_kind()}
+                options={[
+                  { value: "expense", label: m.overview_expenses() },
+                  { value: "income", label: m.overview_income() },
+                ]}
+                value={kind}
+                onChange={setKind}
+                style={{ marginBottom: 12, marginHorizontal: GUTTER }}
+              />
+              <Side key={kind} shown={insights[kind]} days={insights.days} ledger={ledger} />
+            </>
+          )}
+        </>
+      )}
     </Worth>
   );
 }

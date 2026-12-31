@@ -1597,9 +1597,9 @@ the open tab again goes to the top.
 
 **Accounts** opens first. Its one header has the mark on the left, search and the settings gear on the
 right; the search field takes their place while it is open. Under it: Balance and a row of round account
-buttons, All first (a sheet with every group). Then two one-line rows, Safe to spend, which opens Budget,
-and Coming up, which opens Schedule, and every transaction, a card a day. A tap on an account narrows the
-list and the figure in place, a second tap clears it. An account opened from Net worth joins the row while
+buttons. A tap on Balance opens a sheet with every group. Then a card with what is planned next, which opens Schedule
+and says in grey how many plans were missed, what narrows the list, and every transaction, a card a day. A tap on an
+account narrows the list and the figure in place, a second tap clears it, holding it opens its settings, and dragging it from there gives it another place. An account opened from the sheet joins the row while
 it is open. A swipe left on a row deletes it at once, with Undo. Schedule draws its plans the same way.
 Settings is a sheet over it all, with the screens inside it opening in the same sheet.
 Payments from Shortcuts that need a look are one line over the lists, with their number and Review, which
@@ -1945,9 +1945,9 @@ the open tab again goes to the top.
 
 **Accounts** opens first. Its one header has the mark on the left, search and the settings gear on the
 right; the search field takes their place while it is open. Under it: Balance and a row of round account
-buttons, All first (a sheet with every group). Then two one-line rows, Safe to spend, which opens Budget,
-and Coming up, which opens Schedule, and every transaction, a card a day. A tap on an account narrows the
-list and the figure in place, a second tap clears it. An account opened from Net worth joins the row while
+buttons. A tap on Balance opens a sheet with every group. Then a card with what is planned next, which opens Schedule
+and says in grey how many plans were missed, what narrows the list, and every transaction, a card a day. A tap on an
+account narrows the list and the figure in place, a second tap clears it, holding it opens its settings, and dragging it from there gives it another place. An account opened from the sheet joins the row while
 it is open. A swipe left on a row deletes it at once, with Undo. Schedule draws its plans the same way.
 Settings is a sheet over it all, with the screens inside it opening in the same sheet.
 Payments from Shortcuts that need a look are one line over the lists, with their number and Review, which

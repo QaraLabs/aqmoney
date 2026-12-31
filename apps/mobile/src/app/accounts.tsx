@@ -23,7 +23,7 @@ function Accounts({ ledger }: { ledger: Ledger }) {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) }}>
       <SheetHeader title={m.accounts_title()} onClose={() => router.back()} />
-      <AccountGroups panel={panel} ledger={ledger} sheet />
+      <AccountGroups panel={panel} ledger={ledger} />
     </ScrollView>
   );
 }

@@ -3,17 +3,24 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { debtFilters } from "@aqmoney/core/accounts-panel/panel.ts";
+import { debtFilters, outOfBalance } from "@aqmoney/core/accounts-panel/panel.ts";
 import type { PanelGroup } from "@aqmoney/core/accounts-panel/panel.ts";
 import type { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
-import { hiddenGroups, setGroupHidden } from "@aqmoney/core/lib/device-preferences.ts";
+import {
+  accountOrder,
+  hiddenGroups,
+  setGroupHidden,
+} from "@aqmoney/core/lib/device-preferences.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
-import type { AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import type { Account, AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { inOrder } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { shownBalance } from "#/lib/data.ts";
+import { useTheme } from "#/lib/theme.ts";
+import { useAccountSettings } from "#/lib/use-account-settings.ts";
 import { showOnly } from "#/lib/view.ts";
 
 import { Amount } from "./amount.tsx";
@@ -41,19 +48,11 @@ const hideLabel: Record<AccountGroup, { hide: () => string; show: () => string }
 
 type Panel = ReturnType<typeof useAccountsPanel>;
 
-/** Every group in its own card, its total over it: an account, or a person in Debts, opens its transactions. */
-export function AccountGroups({
-  panel,
-  ledger,
-  only,
-  sheet = false,
-}: {
-  panel: Panel;
-  ledger: Ledger;
-  /** Just this one. */
-  only?: AccountGroup;
-  sheet?: boolean;
-}) {
+/**
+ * On the sheet of accounts, every group in its own card, its total over it: an account, or a person in Debts, opens its
+ * transactions, and holding an account its settings.
+ */
+export function AccountGroups({ panel, ledger }: { panel: Panel; ledger: Ledger }) {
   const hidden = useSelector(hiddenGroups.atom);
   return (
     <View style={{ gap: 24 }}>
@@ -61,38 +60,33 @@ export function AccountGroups({
         // nothing in it: nothing to show, but a hidden one stays, as only it can show its figures again
         .filter(
           ({ group, accounts, archived }) =>
-            (only === undefined || group === only) &&
-            (hidden.includes(group) ||
-              (group === "debts"
-                ? panel.debts &&
-                  panel.debts.owedToMePeople.length + panel.debts.iOwePeople.length > 0
-                : accounts.length + archived.length > 0)),
+            hidden.includes(group) ||
+            (group === "debts"
+              ? panel.debts && panel.debts.owedToMePeople.length + panel.debts.iOwePeople.length > 0
+              : accounts.length + archived.length > 0),
         )
         .map((group) => (
-          <AccountsCard
-            key={group.group}
-            group={group}
-            debts={panel.debts}
-            ledger={ledger}
-            sheet={sheet}
-          />
+          <AccountsCard key={group.group} group={group} debts={panel.debts} ledger={ledger} />
         ))}
     </View>
   );
 }
 
-function AccountsCard({
+export function AccountsCard({
   group,
   debts,
   ledger,
-  sheet,
+  choice,
 }: {
   group: PanelGroup;
   debts: Panel["debts"];
   ledger: Ledger;
-  sheet: boolean;
+  /** On a page that already names the group and its total: a tap picks an account there instead. */
+  choice?: { readonly id: string | undefined; readonly onPick: (account: Account) => void };
 }) {
+  const theme = useTheme();
   const router = useRouter();
+  const settings = useAccountSettings(ledger);
   const [archived, setArchived] = useState(false);
   const hidden = useSelector(hiddenGroups.atom).includes(group.group);
   const main = ledger.currencyOf(ledger.currency);
@@ -102,10 +96,9 @@ function AccountsCard({
     router.dismissTo("/");
   };
   const people = [...(debts?.owedToMePeople ?? []), ...(debts?.iOwePeople ?? [])];
-  const accounts = shownAccounts(
-    archived ? [...group.accounts, ...group.archived] : group.accounts,
-    ledger.joined,
-  );
+  const order = useSelector(accountOrder.atom);
+  const open = inOrder(group.accounts, order);
+  const accounts = shownAccounts(archived ? [...open, ...group.archived] : open, ledger.joined);
   const total = (value: Money, tone: "muted" | "negative" = "muted") => (
     <Amount value={value} currency={main} size="label" tone={tone} hidden={hidden} />
   );
@@ -126,22 +119,31 @@ function AccountsCard({
       ) : (
         total(group.total.money, group.total.money.units < 0 && !hidden ? "negative" : "muted")
       )}
-      <IconButton
-        name={hidden ? "eye-off" : "eye"}
-        size={16}
-        label={hideLabel[group.group][hidden ? "show" : "hide"]()}
-        onPress={() => setGroupHidden(group.group, !hidden)}
-        hitSlop={8}
-        style={{ width: 28, height: 28, marginRight: -6, marginVertical: -6 }}
-      />
     </View>
   );
+  const eye = (
+    <IconButton
+      name={hidden ? "eye-off" : "eye"}
+      size={16}
+      label={hideLabel[group.group][hidden ? "show" : "hide"]()}
+      onPress={() => setGroupHidden(group.group, !hidden)}
+      hitSlop={8}
+      style={{ width: 28, height: 28, marginVertical: -6 }}
+    />
+  );
   return (
-    <Group title={groupTitle[group.group]()} end={end} sheet={sheet} inset={GUTTER + 32 + 14}>
+    <Group
+      title={choice ? undefined : groupTitle[group.group]()}
+      beside={eye}
+      end={end}
+      sheet={!choice}
+      inset={GUTTER + 32 + 14}
+    >
       {group.group === "debts"
         ? people.map((debt) => (
             <PressRow
               key={debt.direction + debt.key}
+              disabled={choice !== undefined}
               onPress={() => show(debtFilters(debt))}
               style={ROW}
             >
@@ -165,11 +167,24 @@ function AccountsCard({
         : accounts.map((account) => {
             const { ids, balance } = shownBalance(account, ledger);
             return (
-              <PressRow key={account.id} onPress={() => show({ accounts: ids })} style={ROW}>
+              <PressRow
+                key={account.id}
+                {...settings(account)}
+                accessibilityState={choice && { selected: choice.id === account.id }}
+                onPress={() => (choice ? choice.onPick(account) : show({ accounts: ids }))}
+                style={[ROW, choice?.id === account.id && { backgroundColor: theme.selected }]}
+              >
                 <AccountGlyph account={account} savings={group.group === "savings"} />
                 <RowText
                   title={account.title}
-                  detail={account.archive ? m.accounts_archived() : null}
+                  detail={
+                    account.archive
+                      ? m.accounts_archived()
+                      : // why the group's total is not the Balance
+                        group.group === "accounts" && outOfBalance(account)
+                        ? m.accounts_outside_balance()
+                        : null
+                  }
                   dimmed={account.archive}
                 />
                 <Amount

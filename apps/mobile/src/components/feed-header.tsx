@@ -1,86 +1,69 @@
 import { useSelector } from "@tanstack/react-store";
 import { useRouter } from "expo-router";
-import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { View } from "react-native";
 
 import { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
-import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
-import { roundUnits } from "@aqmoney/core/lib/money.ts";
+import { accountOrder, hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
 import { selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
-import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
+import { accountGroup, inOrder } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { shownBalance } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
-import { tick } from "#/lib/haptics.ts";
-import { useTheme } from "#/lib/theme.ts";
+import { useAccountSettings } from "#/lib/use-account-settings.ts";
 import { openAccount, setFilters, useList } from "#/lib/view.ts";
 
-import { Amount } from "./amount.tsx";
+import { Circle, Circles } from "./circles.tsx";
 import { FilterBar } from "./filter-bar.tsx";
 import { AccountGlyph } from "./glyphs.tsx";
-import { Icon } from "./icon.tsx";
-import { GUTTER } from "./row.tsx";
-import { AppText } from "./text.tsx";
+import { ScheduleCard } from "./schedule-card.tsx";
+import { Headline } from "./summary.tsx";
 
-const CIRCLE = 88;
-const DISC = 58;
-
-/** Over the list of transactions: the balance, the accounts to narrow it to, and what else narrows it. */
+/** Over the list of transactions: the balance, the accounts to narrow it to, what is planned, and what else narrows it. */
 export function FeedHeader({ ledger }: Pick<ScreenProps, "ledger">) {
   const view = useList();
   const searching = view.q.trim() !== "";
   return (
     <View>
-      {!searching && <Balance ledger={ledger} />}
+      {!searching && (
+        <>
+          <Balance ledger={ledger} />
+          <ScheduleCard ledger={ledger} />
+        </>
+      )}
       <FilterBar ledger={ledger} searching={searching} />
     </View>
   );
 }
 
 function Balance({ ledger }: Pick<ScreenProps, "ledger">) {
-  const theme = useTheme();
   const router = useRouter();
   const { filters } = useList();
   const panel = useAccountsPanel(ledger);
   const hidden = useSelector(hiddenGroups.atom);
   const open = openAccount(filters, ledger);
   const balance = open ? shownBalance(open, ledger).balance : panel.balance.money;
-  // an account opened from elsewhere, as savings from Net worth, joins the daily ones while it is open
+  // an account opened from elsewhere, as savings from the sheet of accounts, joins the daily ones while it is open
   const daily = shownAccounts(panel.groups[0]?.accounts ?? [], ledger.joined);
-  const circles = open && !daily.some((a) => a.id === open.id) ? [open, ...daily] : daily;
+  const circles = inOrder(
+    open && !daily.some((a) => a.id === open.id) ? [open, ...daily] : daily,
+    useSelector(accountOrder.atom),
+  );
   return (
     <>
-      <Pressable
-        // one account is a part of what net worth is about, so only the whole balance leads there
-        disabled={open !== undefined}
-        accessibilityRole={open ? undefined : "button"}
-        accessibilityHint={open ? undefined : m.nav_networth()}
-        onPress={() => router.push("/net-worth")}
-        style={({ pressed }) => ({
-          alignItems: "center",
-          gap: 4,
-          paddingHorizontal: GUTTER,
-          paddingTop: 12,
-          paddingBottom: 16,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-          <AppText tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {open?.title ?? m.accounts_balance()}
-          </AppText>
-          {!open && <Icon name="chevron-forward" size={12} weight="bold" color={theme.muted} />}
-        </View>
-        <Amount
+      <View style={{ paddingBottom: 16 }}>
+        <Headline
+          label={open?.title ?? m.accounts_balance()}
           value={balance}
-          currency={ledger.currencyOf(balance.instrument)}
-          size="display"
+          ledger={ledger}
           hidden={hidden.includes(open ? accountGroup(open) : "accounts")}
+          icon="chevron-down"
+          hint={m.accounts_title()}
+          onPress={() => router.push("/accounts")}
         />
-      </Pressable>
+      </View>
       <Accounts accounts={circles} openId={open?.id} ledger={ledger} />
     </>
   );
@@ -95,91 +78,62 @@ function Accounts({
   openId: string | undefined;
   ledger: ScreenProps["ledger"];
 }) {
-  const theme = useTheme();
-  const router = useRouter();
+  const settings = useAccountSettings(ledger);
   const { filters } = useList();
   const hidden = useSelector(hiddenGroups.atom);
   const picked = filters.accounts ?? [];
-  const scroll = useRef<ScrollView>(null);
-  const index = accounts.findIndex((account) => account.id === openId);
-  useEffect(() => {
-    if (index >= 0) {
-      // "All" stands before the accounts; half a neighbour shows there is more either way
-      scroll.current?.scrollTo({ x: Math.max(0, (index + 1) * CIRCLE - CIRCLE * 1.4) });
-    }
-  }, [index]);
-  // the picked account stands out by its fill: the others step back to grey, their logos as they were
-  const narrowed = picked.length > 0;
-  const lit = theme.dark ? theme.selected : theme.surface;
-  const circle = { width: CIRCLE, alignItems: "center", gap: 6, paddingVertical: 6 } as const;
-  const disc = {
-    width: DISC,
-    height: DISC,
-    borderRadius: DISC / 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: narrowed ? theme.raised : theme.surface,
-  } as const;
+  const order = accounts.map((account) => account.id);
+  const byId = new Map(accounts.map((account) => [account.id, account]));
+  const swap = (id: string, by: 1 | -1) => {
+    const from = order.indexOf(id);
+    const next = order.filter((each) => each !== id);
+    next.splice(Math.max(0, from + by), 0, id);
+    accountOrder.set(next);
+  };
   return (
-    <ScrollView
-      ref={scroll}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      // the first disc starts where the cards do
-      contentContainerStyle={{ paddingHorizontal: GUTTER - (CIRCLE - DISC) / 2 }}
+    <Circles
+      ids={order}
+      at={openId === undefined ? -1 : order.indexOf(openId)}
+      onOrder={accountOrder.set}
+      onHold={(id) => {
+        const account = byId.get(id);
+        if (account) {
+          settings(account).onLongPress?.();
+        }
+      }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${m.accounts_title()}: ${m.editor_category_more()}`}
-        onPress={() => router.push("/accounts")}
-        style={({ pressed }) => [circle, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        <View style={disc}>
-          <Icon name="grid" size={20} color={theme.text} />
-        </View>
-        <AppText size="caption" tone={narrowed ? "muted" : "text"} numberOfLines={1}>
-          {m.editor_category_more()}
-        </AppText>
-      </Pressable>
-      {accounts.map((account) => {
+      {(id) => {
+        const account = byId.get(id);
+        if (!account) {
+          return null;
+        }
         const { ids, balance } = shownBalance(account, ledger);
-        const on = ids.some((id) => picked.includes(id));
+        const { accessibilityActions = [], onAccessibilityAction } = settings(account);
         return (
-          <Pressable
-            key={account.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            onPress={() => {
-              tick();
-              setFilters(selectAccount(filters, ids));
-            }}
-            style={({ pressed }) => [circle, { opacity: pressed ? 0.6 : 1 }]}
+          <Circle
+            name={account.title}
+            value={balance}
+            ledger={ledger}
+            hidden={hidden.includes(accountGroup(account))}
+            on={ids.some((each) => picked.includes(each))}
+            narrowed={picked.length > 0}
+            onPress={() => setFilters(selectAccount(filters, ids))}
+            // VoiceOver cannot drag
+            accessibilityActions={[
+              ...accessibilityActions,
+              { name: "up", label: m.arrange_up({ name: account.title }) },
+              { name: "down", label: m.arrange_down({ name: account.title }) },
+            ]}
+            onAccessibilityAction={({ nativeEvent }) =>
+              nativeEvent.actionName === "settings"
+                ? onAccessibilityAction?.()
+                : swap(id, nativeEvent.actionName === "up" ? -1 : 1)
+            }
           >
-            <View style={[disc, on && { backgroundColor: lit }]}>
-              <AccountGlyph account={account} size={34} />
-            </View>
-            <View style={{ alignSelf: "stretch", paddingHorizontal: 4 }}>
-              <AppText
-                size="caption"
-                weight={on ? "semibold" : "regular"}
-                tone={narrowed && !on ? "muted" : "text"}
-                center
-                numberOfLines={1}
-              >
-                {account.title}
-              </AppText>
-              <Amount
-                value={{ ...balance, units: roundUnits(balance.units, 0) }}
-                currency={ledger.currencyOf(balance.instrument)}
-                size="caption"
-                tone="muted"
-                center
-                hidden={hidden.includes(accountGroup(account))}
-              />
-            </View>
-          </Pressable>
+            <AccountGlyph account={account} size={34} />
+          </Circle>
         );
-      })}
-    </ScrollView>
+      }}
+    </Circles>
   );
 }

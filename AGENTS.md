@@ -224,9 +224,10 @@ This app handles personal finance data. These rules are requirements.
   connects a server, whose address and OAuth tokens are then kept in the IndexedDB record `sync`.
   The reader picks which groups each device syncs. Only the app's own OAuth tokens may call
   `/v1/setup` and `/v1/preferences`.
-- What the reader tries on Projections (what is left each month, what savings earn, the what-if events)
-  stays in this browser's localStorage (`projection` in `packages/core/src/lib/device-preferences.ts`). It is
-  not synced and never in the URL, and signing out deletes it.
+- What the reader tries on Projections (what is left each month, what savings earn, the what-if events),
+  and on the phone the monthly spending typed under Living without income, stays in this browser's
+  localStorage (`projection` in `packages/core/src/lib/device-preferences.ts`). It is not synced and never
+  in the URL, and signing out deletes it.
 - The service worker (`apps/web/src/sw.js`) caches only the app's own static files, never an API
   response or finance data, and signing out deletes its caches. See
   [`docs/internals/pwa.md`](docs/internals/pwa.md).

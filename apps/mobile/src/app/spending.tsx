@@ -41,7 +41,15 @@ import { Subheading } from "#/components/section.tsx";
 import { AppText } from "#/components/text.tsx";
 import { DatedContent, TransactionRow } from "#/components/transaction-row.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
-import { isLimited, useAgenda, useBudget, useFeed, usePace, useSpending } from "#/lib/data.ts";
+import {
+  daysBefore,
+  isLimited,
+  useAgenda,
+  useBudget,
+  useFeed,
+  usePace,
+  useSpending,
+} from "#/lib/data.ts";
 import type { Period, ScreenProps } from "#/lib/data.ts";
 import { tap } from "#/lib/haptics.ts";
 import { cssColor, useTheme } from "#/lib/theme.ts";
@@ -108,6 +116,7 @@ const rowsOf = (transactions: ReadonlyArray<Transaction>, ahead: boolean, headin
 function Spending({ tag, payee, month, days, kind, ...props }: SpendingProps) {
   const { ledger } = props;
   const router = useRouter();
+  const locale = useLocale();
   const insets = useSafeAreaInsets();
   const startDay = ledger.user.monthStartDay;
   const [from, to, before] = [days?.from, days?.to, days?.before];
@@ -179,7 +188,12 @@ function Spending({ tag, payee, month, days, kind, ...props }: SpendingProps) {
             />
           ) : (
             <>
-              <Total value={spending?.total} change={spending?.change} ledger={ledger} />
+              <Total
+                value={spending?.total}
+                change={spending?.change}
+                against={period.before && daysBefore(period.before, period.from, locale)}
+                ledger={ledger}
+              />
               <Months
                 spending={spending}
                 look={look}
@@ -292,12 +306,15 @@ function Head({
 function Total({
   value,
   change,
+  against = "",
   ledger,
   over = false,
   children,
 }: {
   value: Money | undefined;
   change?: number | null | undefined;
+  /** The days `change` is from. */
+  against?: string | undefined;
   ledger: ScreenProps["ledger"];
   over?: boolean;
   /** At the other edge. */
@@ -326,9 +343,10 @@ function Total({
       {change !== undefined && (
         <AppText size="sub" tone="muted">
           {change === null
-            ? m.insight_new()
+            ? m.insight_new({ period: against })
             : (change < 0 ? m.insight_below : m.insight_above)({
                 share: formatPercent(Math.abs(change), locale),
+                period: against,
               })}
         </AppText>
       )}

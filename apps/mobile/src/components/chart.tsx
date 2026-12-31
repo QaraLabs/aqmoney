@@ -545,25 +545,3 @@ export function ComparedBars({
     </View>
   );
 }
-
-/** How a figure went, small enough for a row that states it. */
-export function Sparkline({ values }: { values: ReadonlyArray<number> }) {
-  const theme = useTheme();
-  const [width, height, pad] = [56, 24, 2];
-  const low = Math.min(...values);
-  const range = Math.max(...values) - low || 1;
-  const d = values
-    .map((value, i) => {
-      const x = pad + (i / Math.max(values.length - 1, 1)) * (width - 2 * pad);
-      const y = height - pad - ((value - low) / range) * (height - 2 * pad);
-      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join("");
-  return (
-    <View accessibilityElementsHidden>
-      <Svg width={width} height={height}>
-        <Path d={d} fill="none" stroke={theme.muted} strokeWidth={1.5} strokeLinejoin="round" />
-      </Svg>
-    </View>
-  );
-}
