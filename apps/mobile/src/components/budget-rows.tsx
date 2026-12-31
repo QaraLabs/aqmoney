@@ -291,16 +291,12 @@ export function OutsideRow({
   );
 }
 
-/** What the month leaves, over the categories and in their style. */
-export function LeftRow({
-  title,
-  icon,
+/** What the month has kept, over the categories and in their style. */
+export function KeptRow({
   value,
   note,
   ledger,
 }: Pick<BudgetSide, "ledger"> & {
-  title: string;
-  icon: IconName;
   value: Money;
   /** Beside the name: what part of the income it is. */
   note?: string | undefined;
@@ -311,10 +307,10 @@ export function LeftRow({
       accessible
       style={[row, { flexDirection: "row", minHeight: 44, paddingHorizontal: GUTTER }]}
     >
-      <Icon name={icon} size={ICON} color={theme.text} />
+      <Icon name="piggy-bank" size={ICON} color={theme.text} />
       <View style={{ flex: 1, flexDirection: "row", gap: 7 }}>
         <AppText numberOfLines={1} style={{ flexShrink: 1 }}>
-          {title}
+          {m.analytics_kept()}
         </AppText>
         {note !== undefined && (
           <AppText tone="faint" figures>
