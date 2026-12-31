@@ -291,6 +291,43 @@ export function OutsideRow({
   );
 }
 
+/** What the month has kept, over the categories and as one of them. */
+export function KeptRow({
+  value,
+  share,
+  ledger,
+}: Pick<BudgetSide, "ledger"> & {
+  value: Money;
+  /** What part of the income it is. */
+  share: string | undefined;
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      accessible
+      style={[row, { flexDirection: "row", minHeight: 44, paddingHorizontal: GUTTER }]}
+    >
+      <Icon name="piggy-bank" size={ICON} color={theme.text} />
+      <View style={{ flex: 1, flexDirection: "row", gap: 7 }}>
+        <AppText numberOfLines={1} style={{ flexShrink: 1 }}>
+          {m.analytics_kept()}
+        </AppText>
+        {share !== undefined && (
+          <AppText tone="faint" figures>
+            {share}
+          </AppText>
+        )}
+      </View>
+      <Amount
+        value={whole(value)}
+        currency={ledger.currencyOf(value.instrument)}
+        tone={value.units < 0 ? "negative" : "text"}
+        style={{ maxWidth: "60%" }}
+      />
+    </View>
+  );
+}
+
 /** A line's own name: what is recorded on the category itself stands beside its subcategories as the rest. */
 export const lineTitle = (group: BudgetGroup, line: BudgetLine) =>
   line.tag.id === group.tag.id ? m.plan_budget_own({ name: line.tag.title }) : line.tag.title;

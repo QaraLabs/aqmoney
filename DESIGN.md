@@ -1622,10 +1622,11 @@ the value on the right (with up to three likely payees under Payee once a catego
 Scrolling puts the keypad away. Save stays at the bottom.
 
 **Budget.** A chart of income and spending opens the page, spending red where it runs above income and the
-plans ahead dotted. The day under the finger is said over the chart. Under it are Kept on the left and, until the
-month is over, Safe to spend on the right, then the months as bars. Income and Expenses under them, each against the
-month before, are the switch: the one that is on stands on a fill, the chart brings it forward and the list has it by
-category. Subcategories always stand under their category, each with its own limit. Amounts
+plans ahead dotted. The day under the finger is said over the chart. Safe to spend is a line under it in the
+month that is running, and in another the line stays empty, so nothing under it moves. Then the months as bars.
+Income and Expenses under them, each against the month before, are the switch: the one that is on stands on a
+fill, the chart brings it forward and the list has it by category. Kept, with its share of the income, is the
+first row of the list, in the style of its categories. Subcategories always stand under their category, each with its own limit. Amounts
 have no cents here.
 
 **A category** opens on its own page: its bar, its limit, which a tap edits, all its subcategories, what is
@@ -1980,10 +1981,11 @@ the value on the right (with up to three likely payees under Payee once a catego
 Scrolling puts the keypad away. Save stays at the bottom.
 
 **Budget.** A chart of income and spending opens the page, spending red where it runs above income and the
-plans ahead dotted. The day under the finger is said over the chart. Under it are Kept on the left and, until the
-month is over, Safe to spend on the right, then the months as bars. Income and Expenses under them, each against the
-month before, are the switch: the one that is on stands on a fill, the chart brings it forward and the list has it by
-category. Subcategories always stand under their category, each with its own limit. Amounts
+plans ahead dotted. The day under the finger is said over the chart. Safe to spend is a line under it in the
+month that is running, and in another the line stays empty, so nothing under it moves. Then the months as bars.
+Income and Expenses under them, each against the month before, are the switch: the one that is on stands on a
+fill, the chart brings it forward and the list has it by category. Kept, with its share of the income, is the
+first row of the list, in the style of its categories. Subcategories always stand under their category, each with its own limit. Amounts
 have no cents here.
 
 **Analytics** is for a glance, not for reading: no lists. The month is a ring of its categories with the

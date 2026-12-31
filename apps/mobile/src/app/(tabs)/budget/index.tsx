@@ -21,7 +21,7 @@ import { unitTick } from "@aqmoney/core/lib/period-label.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Amount, useMoneyText, whole } from "#/components/amount.tsx";
-import { CategoryRow, OutsideRow } from "#/components/budget-rows.tsx";
+import { CategoryRow, KeptRow, OutsideRow } from "#/components/budget-rows.tsx";
 import type { BudgetSide } from "#/components/budget-rows.tsx";
 import { CHART_HEIGHT, LineChart, MonthBars } from "#/components/chart.tsx";
 import { GUTTER } from "#/components/row.tsx";
@@ -121,8 +121,8 @@ function Header({
 }
 
 /**
- * How the month goes and what it leaves, the months to choose from, then its two sides, the one that is on by category.
- * That side is also the one the chart and the bars bring forward.
+ * How the month goes and what it still lets be spent, the months to choose from, its two sides, then what it keeps and the
+ * side that is on by category. That side is also the one the chart and the bars bring forward.
  */
 function Budget(props: ScreenProps) {
   const { ledger, base } = props;
@@ -140,9 +140,10 @@ function Budget(props: ScreenProps) {
         {series && (
           <>
             <Course series={series} ledger={ledger} kind={kind} />
-            <Left series={series} ledger={ledger} month={month} />
+            <Safe value={month === now ? series.figures.safe : undefined} ledger={ledger} />
             <Months months={months} ledger={ledger} month={month} kind={kind} />
             <Sides {...props} series={series} month={month} kind={kind} onKind={setKind} />
+            <Kept series={series} ledger={ledger} />
             <Side kind={kind} view={view} ledger={ledger} />
           </>
         )}
@@ -204,81 +205,49 @@ function Months({
   );
 }
 
-/** What the month has kept, with the part of its income that is, and what it still lets be spent. */
-function Left({
-  series,
-  ledger,
-  month,
-}: {
-  series: Series;
-  ledger: ScreenProps["ledger"];
-  month: Month;
-}) {
-  const locale = useLocale();
-  const { now } = useMonth(ledger);
-  const received = receivedIn(series, ledger);
-  const kept = subtractMoney(received, series.figures.spent);
-  const share = ratio(kept, received);
+/** What this month still lets be spent. Another month keeps the line's place, so what is under it does not move. */
+function Safe({ value, ledger }: Pick<ScreenProps, "ledger"> & { value: Money | undefined }) {
   return (
     <View
+      accessible={value !== undefined}
       style={{
         flexDirection: "row",
+        alignItems: "center",
         gap: 16,
-        paddingTop: 12,
-        paddingBottom: 14,
+        minHeight: 46,
         paddingHorizontal: GUTTER,
       }}
     >
-      <Leftover
-        label={m.analytics_kept()}
-        value={kept}
-        note={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
-        ledger={ledger}
-      />
-      {/* a month that is over has nothing left to spend */}
-      {month >= now && (
-        <Leftover label={m.plan_safe()} value={series.figures.safe} ledger={ledger} end />
+      {value && (
+        <>
+          <AppText tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {m.plan_safe()}
+          </AppText>
+          <View style={{ flex: 1, minWidth: "50%", alignItems: "flex-end" }}>
+            <Amount
+              value={whole(value)}
+              currency={ledger.currencyOf(value.instrument)}
+              weight="semibold"
+              tone={value.units < 0 ? "negative" : "text"}
+            />
+          </View>
+        </>
       )}
     </View>
   );
 }
 
-/** On one side of the row, and quieter than the page's own figures. */
-function Leftover({
-  label,
-  value,
-  note,
-  end = false,
-  ledger,
-}: Pick<ScreenProps, "ledger"> & {
-  label: string;
-  value: Money;
-  /** Beside its name: what part of the income it is. */
-  note?: string | undefined;
-  /** At the end of the row. */
-  end?: boolean;
-}) {
+function Kept({ series, ledger }: Pick<ScreenProps, "ledger"> & { series: Series }) {
+  const locale = useLocale();
+  const received = receivedIn(series, ledger);
+  const kept = subtractMoney(received, series.figures.spent);
+  const share = ratio(kept, received);
   return (
-    <View accessible style={{ flex: 1, alignItems: end ? "flex-end" : "flex-start" }}>
-      <View style={{ flexDirection: "row", gap: 5 }}>
-        <AppText size="sub" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-          {label}
-        </AppText>
-        {note !== undefined && (
-          <AppText size="sub" tone="faint" figures numberOfLines={1}>
-            {note}
-          </AppText>
-        )}
-      </View>
-      <Amount
-        value={whole(value)}
-        currency={ledger.currencyOf(value.instrument)}
-        weight="semibold"
-        tone={value.units < 0 ? "negative" : "text"}
-        fit
-        numberOfLines={1}
-      />
-    </View>
+    <KeptRow
+      value={kept}
+      share={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
+      ledger={ledger}
+    />
   );
 }
 
