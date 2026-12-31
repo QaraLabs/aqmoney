@@ -110,7 +110,7 @@ export function interestTagIds(tags: Iterable<Tag>): Set<string> {
  * interest), or whose category is one of `interestTags`. Any other income there is "other income".
  */
 export function isInterest(
-  t: Transaction,
+  t: Pick<Transaction, "tag">,
   account: Account | undefined,
   interestTags: ReadonlySet<string>,
 ): boolean {

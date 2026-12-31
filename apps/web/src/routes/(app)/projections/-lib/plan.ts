@@ -41,6 +41,21 @@ export interface PlannedMoney {
 /** The average of this many of the last planned months goes on after them. */
 const LAST_MONTHS = 3;
 
+/** Planned operations not recorded yet, this month's overdue ones too, and transactions dated ahead, by date. */
+export function upcoming(
+  markers: ReadonlyArray<ReminderMarker>,
+  transactions: ReadonlyArray<Transaction>,
+  today: string,
+  monthStartDay: number,
+): Array<ReminderMarker | Transaction> {
+  const recorded = new Set(transactions.flatMap((t) => (t.deleted ? [] : [t.reminderMarker])));
+  const starts = monthRange(monthOf(today, monthStartDay), monthStartDay).from;
+  return [
+    ...markers.filter((mk) => mk.state === "planned" && mk.date >= starts && !recorded.has(mk.id)),
+    ...transactions.filter((t) => !t.deleted && t.date > today),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function plannedMoney({
   accounts,
   transactions,
@@ -137,12 +152,7 @@ export function plannedMoney({
     const group = groups.get(id ?? "");
     return group === "accounts" || group === "savings";
   };
-  const recorded = new Set(transactions.flatMap((t) => (t.deleted ? [] : [t.reminderMarker])));
-  const starts = monthRange(now, monthStartDay).from;
-  const ahead = [
-    ...markers.filter((mk) => mk.state === "planned" && mk.date >= starts && !recorded.has(mk.id)),
-    ...transactions.filter((t) => !t.deleted && t.date > today),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  const ahead = upcoming(markers, transactions, today, monthStartDay);
 
   // what is on a date already, by month, so only the rest of its plan is spread over it
   const dated = new Map<Month, { income: Units; expense: Units }>();
@@ -291,28 +301,3 @@ export function earlyPayoff(plan: PlannedMoney, ahead: ReadonlyArray<ProjectedMo
 }
 
 const loanOwed = (account: Account): Units => money(-account.balance, account.instrument).units;
-
-/**
- * What the savings earn in a year by the rates of the deposits they are on, each by its balance; `past` for
- * one with no rate. Interest that is paid into the deposit earns too.
- */
-export function savingsRate(
-  accounts: ReadonlyArray<Account>,
-  ctx: AnalyticsContext,
-  today: string,
-  past: number,
-): number {
-  let [total, earned] = [0, 0];
-  for (const account of accounts) {
-    if (account.archive || accountGroup(account) !== "savings" || account.balance <= 0) {
-      continue;
-    }
-    const held = convertAt(money(account.balance, account.instrument), today, ctx.rates).money;
-    const percent = account.percent ?? 0;
-    const rate =
-      percent <= 0 ? past : account.capitalization ? (1 + percent / 1200) ** 12 - 1 : percent / 100;
-    total += held.units;
-    earned += held.units * rate;
-  }
-  return total > 0 ? earned / total : past;
-}

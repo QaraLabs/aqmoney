@@ -8,7 +8,7 @@ import { buildBudget } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
 import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 
-import { earlyPayoff, plannedMoney, savingsRate } from "./plan.ts";
+import { earlyPayoff, plannedMoney } from "./plan.ts";
 
 const today = "2026-12-31";
 const demo = demoDiff(new Date(2026, 11, 31));
@@ -144,9 +144,4 @@ describe("the plan", () => {
     const left = fromUnits(plan?.left[0]?.units ?? 0);
     expect(left).toBeCloseTo(1000 - 400 - 100 - (300 * 10) / 28, 1);
   });
-});
-
-it("takes the savings' rate from the deposits, and the past one where there is none", () => {
-  expect(savingsRate(accounts, ctx, today, 0.05)).toBeCloseTo((1.01 ** 12 - 1 + 0.05) / 2, 6);
-  expect(savingsRate([], ctx, today, 0.05)).toBe(0.05);
 });
