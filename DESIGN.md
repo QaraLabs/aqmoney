@@ -1344,10 +1344,12 @@ months of transactions, it says so and draws nothing.
 
 ### Subscriptions
 
-A recurring payment is only a suggestion until the reader confirms it. Group charges by payee.
+Payments in the reader's own category of subscriptions, found by its title, count at once, and other bills
+stay out. Without such a category a recurring payment is only a suggestion until the reader confirms it. A
+single charge there that says it is a subscription is offered as a yearly one. Group charges by payee.
 Use the original charge currency for price changes and today's rates for a year at the last
 price. The past twelve months use the actual debits at their dated rates. A scheduled renewal
-sets the next date. A missing plan opens a monthly draft. Marking a cancellation watches for
+sets the next date. A missing plan opens a draft, monthly or yearly. Marking a cancellation watches for
 later charges without changing the service or its schedule. These choices stay in the browser
 until sign-out. The demo keeps its own choices in memory.
 

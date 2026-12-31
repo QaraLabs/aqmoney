@@ -83,7 +83,7 @@ function paymentsByPayee(
 }
 
 /** Between two monthly payments: a short February, a weekend, a day or two late. */
-const MONTHLY = { least: 25, most: 37 };
+export const MONTHLY = { least: 25, most: 37 };
 /** How far back a payment is looked for: three of them, and one more that shows an old price. */
 const REGULAR_DAYS = 190;
 const REGULAR_COUNT = 3;

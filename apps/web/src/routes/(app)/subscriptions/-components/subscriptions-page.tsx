@@ -155,9 +155,12 @@ function Subscriptions({ transactions, ledger, base, today }: LabData) {
                           <RowTitle>{item.payee}</RowTitle>
                           <RowDescription>
                             {item.status === "active" || item.status === "suggested"
-                              ? item.marker
-                                ? m.sub_scheduled({ date })
-                                : m.sub_predicted({ date })
+                              ? [
+                                  item.yearly ? m.plan_repeat_year() : m.plan_repeat_month(),
+                                  item.marker
+                                    ? m.sub_scheduled({ date })
+                                    : m.sub_predicted({ date }),
+                                ].join(" · ")
                               : item.status === "cancelled" && item.choice
                                 ? m.sub_since({ date: formatDate(item.choice.date, getLocale()) })
                                 : m.sub_ignored()}
@@ -279,6 +282,7 @@ function SubscriptionDetails({
                   search={{
                     plan: "new",
                     copy: item.id,
+                    yearly: item.yearly ? true : undefined,
                     day: item.nextDate < today ? today : item.nextDate,
                   }}
                 />

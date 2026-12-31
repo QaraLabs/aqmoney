@@ -68,6 +68,7 @@ export function Schedule({
         ...prev,
         plan: undefined,
         copy: undefined,
+        yearly: undefined,
         occurrence: undefined,
         record: undefined,
       }),
@@ -88,6 +89,7 @@ export function Schedule({
           ledger={ledger}
           id={plan}
           copy={routeSearch.copy}
+          yearly={routeSearch.yearly}
           firstDay={day}
           onClose={close}
         />
