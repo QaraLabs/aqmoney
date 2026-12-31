@@ -826,7 +826,7 @@ tooltip itself is inverted ink, the label in the page colour (16.8:1 dark, 17.1:
     (suggested from the rate) takes what the account paid. A debt's and a transfer's code is plain
     text. There is no Details or other fold: what is rare is small, or last.
   - A new transaction or plan starts on the account the screen is filtered to, else on the default
-    account set in Settings or on the account itself, else (Automatic) on the one most expenses of
+    account set in Settings or on the account itself, else (Auto) on the one most expenses of
     the last two months were paid from.
   - Then "Category" heads up to three pills (the `chip` toggle, fully round), each a category's icon and its name, and All.
     Split is at the heading's end and nowhere else, off until there is an amount to share out.

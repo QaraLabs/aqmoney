@@ -1,7 +1,6 @@
 import { FlashList } from "@shopify/flash-list";
 import type { FlashListRef } from "@shopify/flash-list";
-import { Stack, useRouter } from "expo-router";
-import type { NativeStackHeaderItem } from "expo-router";
+import { Stack } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Keyboard, RefreshControl, useWindowDimensions, View } from "react-native";
@@ -15,7 +14,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { FeedHeader } from "#/components/feed-header.tsx";
 import { Logo } from "#/components/logo.tsx";
 import { GUTTER } from "#/components/row.tsx";
-import { LIST_END, Notices } from "#/components/screen.tsx";
+import { barButton, BarFade, LIST_END, Notices, tabActions } from "#/components/screen.tsx";
 import { SearchField } from "#/components/search-field.tsx";
 import { usePullToSync } from "#/components/sync-line.tsx";
 import { AppText } from "#/components/text.tsx";
@@ -29,17 +28,6 @@ import { changeList, useList, useTapAgain } from "#/lib/view.ts";
 
 /** What the bar keeps for its margins and the button. A wider field does not fit, and iOS folds it all into a menu. */
 const SEARCH_BESIDE = 104;
-
-const button = (
-  label: string,
-  name: "gearshape" | "magnifyingglass" | "xmark",
-  onPress: () => void,
-): NativeStackHeaderItem => ({
-  type: "button",
-  label,
-  icon: { type: "sfSymbol", name },
-  onPress,
-});
 
 /** Reads the text itself: through the bar's options it comes back late, and what was typed meanwhile is lost. */
 function BarSearch() {
@@ -59,31 +47,29 @@ function BarSearch() {
 }
 
 export default function AccountsScreen() {
-  const router = useRouter();
   const [searching, setSearching] = useState(false);
   useLocale();
   return (
     <>
       <Stack.Screen
         options={{
-          title: "",
           // one bar: the search takes the place of what is in it
           headerLeft: () => (searching ? <BarSearch /> : <Logo size={26} />),
           unstable_headerRightItems: () =>
             searching
               ? [
-                  button(m.close(), "xmark", () => {
+                  barButton(m.close(), "xmark", () => {
                     changeList({ q: "" });
                     setSearching(false);
                   }),
                 ]
-              : [
-                  button(m.tx_search_label(), "magnifyingglass", () => setSearching(true)),
-                  button(m.nav_settings(), "gearshape", () => router.push("/settings")),
-                ],
+              : tabActions(
+                  barButton(m.tx_search_label(), "magnifyingglass", () => setSearching(true)),
+                ),
         }}
       />
       <WithLedger>{(props) => <Feed {...props} />}</WithLedger>
+      <BarFade />
     </>
   );
 }

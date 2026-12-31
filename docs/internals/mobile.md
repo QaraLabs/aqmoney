@@ -99,8 +99,12 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
 - What is behind a figure opens in a drawer over the page (`app/spending.tsx`: a category, a payee or what has no
   category, in a month or a stretch of days). No page sends the reader to another tab for it. The drawer's median is of
   the last twelve whole months with something in them.
-- No tab has its name over it: the bar at the foot says it. Home and Budget have only buttons at the top, and Insights,
-  which has none, has no bar there.
+- No tab has its name over it: the bar at the foot says it. All three have the same bar at the top (`TabStack` in
+  `src/components/screen.tsx`): the mark, and Settings at the end, after what is done on that tab, as search on Home and
+  the plans on Budget (`tabActions`). What scrolls under it fades into the page (`BarFade`).
+- A setting's icon is filled and in ink, never on a colour. What a switch needs explained stands under its card
+  (`note` of `Group`), so such a switch has a card of its own, not lines inside its row, and
+  on the first page of Settings it is a row that opens it.
 - The system draws all three tabs at launch and keeps them. Budget and Insights stand in `TabFigures`
   (`src/components/screen.tsx`): until first opened they are drawn when nothing else is going on, and later they stand
   still while another tab is open, so a save waits only for the screen it is seen on.

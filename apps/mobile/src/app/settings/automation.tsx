@@ -33,7 +33,7 @@ import { Amount } from "#/components/amount.tsx";
 import { Button } from "#/components/button.tsx";
 import { AccountGlyph } from "#/components/glyphs.tsx";
 import { Group } from "#/components/group.tsx";
-import { Icon, Mark } from "#/components/icon.tsx";
+import { Icon } from "#/components/icon.tsx";
 import { Chevron, GUTTER, PressRow } from "#/components/row.tsx";
 import { StackScreen } from "#/components/screen.tsx";
 import { SETTING_INSET, SettingRow, SwitchRow } from "#/components/setting-row.tsx";
@@ -106,10 +106,10 @@ function Hero({ ledger }: { ledger: Ledger }) {
             borderCurve: "continuous",
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: theme.caution,
+            backgroundColor: theme.selected,
           }}
         >
-          <Icon name="wallet" size={28} color="#ffffff" />
+          <Icon name="wallet" size={28} color={theme.text} />
         </View>
         <View style={{ alignItems: "center", gap: 4 }}>
           <AppText size="title" weight="semibold" center>
@@ -412,7 +412,9 @@ function Review({ ledger }: { ledger: Ledger }) {
               {account ? (
                 <AccountGlyph account={account} size={28} />
               ) : (
-                <Mark name="card" color={theme.caution} />
+                <View style={{ width: 28, alignItems: "center" }}>
+                  <Icon name="card" size={21} color={theme.text} />
+                </View>
               )}
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText numberOfLines={1}>{label}</AppText>

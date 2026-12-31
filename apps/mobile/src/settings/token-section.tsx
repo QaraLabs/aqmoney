@@ -7,6 +7,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Button } from "#/components/button.tsx";
 import { GUTTER } from "#/components/row.tsx";
+import { SettingLabel } from "#/components/setting-row.tsx";
 import { AppText } from "#/components/text.tsx";
 import { showToast } from "#/components/toast.tsx";
 
@@ -38,12 +39,7 @@ export function TokenSection() {
   return (
     <View style={{ gap: 10, paddingHorizontal: GUTTER, paddingVertical: 10 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText>{m.token_title()}</AppText>
-          <AppText size="label" tone="muted">
-            {m.token_warning()}
-          </AppText>
-        </View>
+        <SettingLabel icon="key" label={m.token_title()} />
         <Button
           small
           variant="secondary"

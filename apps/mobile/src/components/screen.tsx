@@ -1,18 +1,20 @@
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import type { NativeStackHeaderItem, NativeStackNavigationOptions } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { Activity, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RowsHeld } from "@aqmoney/core/shared/api/zenmoney/rows.ts";
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { GLASS, useTheme } from "#/lib/theme.ts";
 import type { Theme } from "#/lib/theme.ts";
+import { useLocale } from "#/lib/use-locale.ts";
 import { useOpenTab, useTapAgain } from "#/lib/view.ts";
 import type { Tab } from "#/lib/view.ts";
 
 import { DOCK_HEIGHT } from "./dock.tsx";
+import { Logo } from "./logo.tsx";
 import { PaymentsBanner } from "#/automation/inbox.tsx";
 import { SessionBanner } from "./session-banner.tsx";
 import { SyncLine } from "./sync-line.tsx";
@@ -32,10 +34,39 @@ export const navigationBar = (theme: Theme): NativeStackNavigationOptions => ({
 /** A list ends far enough up to clear what floats over it. */
 export const LIST_END = DOCK_HEIGHT + 24;
 
-/** One of the tab bar's places: a stack of its own, so each has the system's bar over it. */
+/** A button in the system's bar: an icon, and what VoiceOver calls it. */
+export const barButton = (
+  label: string,
+  name: "gearshape" | "magnifyingglass" | "xmark",
+  onPress: () => void,
+): NativeStackHeaderItem => ({
+  type: "button",
+  label,
+  icon: { type: "sfSymbol", name },
+  onPress,
+});
+
+/** What a tab has at the end of its bar: what is done there, then Settings, on every one of them. */
+export const tabActions = (...own: ReadonlyArray<NativeStackHeaderItem>) => [
+  ...own,
+  barButton(m.nav_settings(), "gearshape", () => router.push("/settings")),
+];
+
+/** One of the tab bar's places: a stack of its own, with the same bar over each: the mark, and Settings. */
 export function TabStack() {
   const theme = useTheme();
-  return <Stack screenOptions={navigationBar(theme)} />;
+  useLocale();
+  return (
+    <Stack
+      screenOptions={{
+        ...navigationBar(theme),
+        // the tab under it is named already
+        title: "",
+        headerLeft: () => <Logo size={26} />,
+        unstable_headerRightItems: () => tabActions(),
+      }}
+    />
+  );
 }
 
 /** What stands over every tab's content: whose figures these are, and whether they may be behind. */
@@ -67,26 +98,13 @@ export function TabFigures({ tab, children }: { tab: Tab; children: React.ReactN
   );
 }
 
-/** One of the tab bar's screens that scrolls as a whole. */
-export function TabPage({ children }: { children: React.ReactNode }) {
-  const { top } = useSafeAreaInsets();
-  // a screen without a bar starts under the clock
-  const bar = Math.max(useHeaderHeight(), top);
-  const scroll = useRef<ScrollView>(null);
-  useTapAgain(() => scroll.current?.scrollTo({ y: -bar }));
-  return (
-    <ScrollView ref={scroll} contentInsetAdjustmentBehavior="automatic" scrollToOverflowEnabled>
-      <Notices />
-      {children}
-      <View style={{ height: LIST_END }} />
-    </ScrollView>
-  );
-}
-
-/** Under the clock of a screen without a bar: what scrolls there fades out before it reaches the time. */
-export function ClockFade() {
+/**
+ * What scrolls under a tab's bar is gone before it reaches the buttons: the system only blurs it, and between the two
+ * ends of the bar it could still be read. It goes after the list, which has to be the screen's first view.
+ */
+export function BarFade() {
   const theme = useTheme();
-  const { top } = useSafeAreaInsets();
+  const bar = useHeaderHeight();
   return (
     <View
       pointerEvents="none"
@@ -95,10 +113,27 @@ export function ClockFade() {
         top: 0,
         left: 0,
         right: 0,
-        height: top + 10,
-        experimental_backgroundImage: `linear-gradient(${theme.background} 65%, ${theme.background}00)`,
+        height: bar + 12,
+        experimental_backgroundImage: `linear-gradient(${theme.background} 45%, ${theme.background}e0 70%, ${theme.background}00)`,
       }}
     />
+  );
+}
+
+/** One of the tab bar's screens that scrolls as a whole. */
+export function TabPage({ children }: { children: React.ReactNode }) {
+  const bar = useHeaderHeight();
+  const scroll = useRef<ScrollView>(null);
+  useTapAgain(() => scroll.current?.scrollTo({ y: -bar }));
+  return (
+    <>
+      <ScrollView ref={scroll} contentInsetAdjustmentBehavior="automatic" scrollToOverflowEnabled>
+        <Notices />
+        {children}
+        <View style={{ height: LIST_END }} />
+      </ScrollView>
+      <BarFade />
+    </>
   );
 }
 

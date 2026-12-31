@@ -3,43 +3,42 @@ import { Switch, useWindowDimensions, View } from "react-native";
 
 import { useTheme } from "#/lib/theme.ts";
 
-import { Icon, Mark } from "./icon.tsx";
+import { Icon } from "./icon.tsx";
 import type { IconName } from "./icon.tsx";
 import { Chevron, GUTTER, PressRow } from "./row.tsx";
 import { AppText } from "./text.tsx";
 
-/** A row's icon stands on its own colour, as in the system's Settings; one not named here is grey. */
-const tints: Partial<Record<IconName, "income" | "transfer" | "caution" | "negative">> = {
-  language: "transfer",
-  cash: "income",
-  globe: "transfer",
-  calendar: "negative",
-  wallet: "caution",
-  card: "income",
-  "swap-horizontal": "caution",
-  "phone-portrait": "transfer",
-  link: "income",
-  flash: "caution",
-  business: "transfer",
-  layers: "transfer",
-};
+/** An icon's place, so that names line up whatever its shape. */
+const ICON = 24;
 
 /** Where a setting's text starts beside its icon. */
-export const SETTING_INSET = GUTTER + 28 + 14;
+export const SETTING_INSET = GUTTER + ICON + 14;
 
 interface RowProps {
   icon?: IconName;
   label: string;
   detail?: string | undefined;
+  tone?: "text" | "negative";
 }
 
-function Labels({ icon, label, detail, valued = false }: RowProps & { valued?: boolean }) {
+/** What stands at the start of a setting's row. */
+export function SettingLabel({
+  icon,
+  label,
+  detail,
+  tone = "text",
+  valued = false,
+}: RowProps & { valued?: boolean }) {
   const theme = useTheme();
   return (
     <>
-      {icon && <Mark name={icon} color={theme[tints[icon] ?? "faint"]} />}
+      {icon && (
+        <View style={{ width: ICON, alignItems: "center" }}>
+          <Icon name={icon} size={21} color={theme[tone]} />
+        </View>
+      )}
       <View style={[{ gap: 2 }, valued ? { maxWidth: "65%" } : { flex: 1 }]}>
-        <AppText>{label}</AppText>
+        <AppText tone={tone}>{label}</AppText>
         {detail && (
           <AppText size="label" tone="muted">
             {detail}
@@ -55,18 +54,25 @@ export function SettingRow({
   value,
   end = <Chevron />,
   onPress,
+  disabled,
   ...labels
-}: RowProps & { value?: string | undefined; end?: React.ReactNode; onPress?: () => void }) {
+}: RowProps & {
+  value?: string | undefined;
+  end?: React.ReactNode;
+  onPress?: () => void;
+  disabled?: boolean;
+}) {
   const stacked = useWindowDimensions().fontScale > 1.25;
   const beside = !stacked && value !== undefined;
   return (
     <PressRow
       onPress={onPress}
+      disabled={disabled}
       accessibilityLabel={[value ? `${labels.label}: ${value}` : labels.label, labels.detail]
         .filter(Boolean)
         .join(", ")}
     >
-      <Labels {...labels} detail={stacked ? value : labels.detail} valued={beside} />
+      <SettingLabel {...labels} detail={stacked ? value : labels.detail} valued={beside} />
       {beside && (
         <AppText tone="muted" numberOfLines={1} style={{ flex: 1, textAlign: "right" }}>
           {value}
@@ -137,7 +143,7 @@ export function SwitchRow({
         paddingHorizontal: flush ? 0 : GUTTER,
       }}
     >
-      <Labels {...labels} />
+      <SettingLabel {...labels} />
       <Switch
         accessibilityLabel={labels.label}
         accessibilityHint={labels.detail}

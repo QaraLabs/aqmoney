@@ -26,7 +26,7 @@ import type { BudgetSide } from "#/components/budget-rows.tsx";
 import { CHART_HEIGHT, LineChart, MonthBars } from "#/components/chart.tsx";
 import { Group } from "#/components/group.tsx";
 import { GUTTER } from "#/components/row.tsx";
-import { TabFigures, TabPage } from "#/components/screen.tsx";
+import { tabActions, TabFigures, TabPage } from "#/components/screen.tsx";
 import { Subheading } from "#/components/section.tsx";
 import { Segmented } from "#/components/segmented.tsx";
 import { Figure, Figures } from "#/components/summary.tsx";
@@ -50,7 +50,7 @@ export default function BudgetScreen() {
   );
 }
 
-/** The one button over the page: every way to change the month's plans. */
+/** What the bar has here besides Settings: every way to change the month's plans. */
 function Header({
   ledger,
   kind,
@@ -68,10 +68,8 @@ function Header({
   return (
     <Stack.Screen
       options={{
-        // the tab under it is named already
-        title: "",
-        unstable_headerRightItems: () => [
-          {
+        unstable_headerRightItems: () =>
+          tabActions({
             type: "menu",
             label: m.budget_edit(),
             icon: { type: "sfSymbol", name: "slider.horizontal.3" },
@@ -118,8 +116,7 @@ function Header({
                   : []),
               ],
             },
-          },
-        ],
+          }),
       }}
     />
   );
