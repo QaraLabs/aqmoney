@@ -109,6 +109,7 @@ export const blockLabels: BlockLabels = {
   }),
   projections: () => ({
     projection: m.projection_title(),
+    loans: m.projection_loans(),
     plans: m.projection_plans(),
     runway: m.projection_runway(),
   }),

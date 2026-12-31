@@ -1330,7 +1330,9 @@ months of transactions, it says so and draws nothing.
   stay at today's, which the page says when an account is in another currency.
 - **What it is made of** stands under it, line by line: today's money, what the plan or the past year's pace
   leaves, what came outside a plan in the past year, interest with its rate, and the reader's own events.
-  Nothing here is asked: it is all known. A note names the last planned month and each loan's last payment.
+  Nothing here is asked: it is all known. A note names the last planned month.
+- **When the loans end**, with a plan: each loan's last payment by its schedule, then the first month the money,
+  with what is set aside for repayments, covers every loan, all of it spent or three months of living kept.
 - **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
   so the chart answers with it and without it. Without a plan, a loan that ends inside the projection is
   offered ready-made.
@@ -1705,7 +1707,9 @@ months of transactions, it says so and draws nothing.
   stay at today's, which the page says when an account is in another currency.
 - **What it is made of** stands under it, line by line: today's money, what the plan or the past year's pace
   leaves, what came outside a plan in the past year, interest with its rate, and the reader's own events.
-  Nothing here is asked: it is all known. A note names the last planned month and each loan's last payment.
+  Nothing here is asked: it is all known. A note names the last planned month.
+- **When the loans end**, with a plan: each loan's last payment by its schedule, then the first month the money,
+  with what is set aside for repayments, covers every loan, all of it spent or three months of living kept.
 - **What if** lists the events the reader adds (a raise, a purchase), once or monthly, each on a switch
   so the chart answers with it and without it. Without a plan, a loan that ends inside the projection is
   offered ready-made.
