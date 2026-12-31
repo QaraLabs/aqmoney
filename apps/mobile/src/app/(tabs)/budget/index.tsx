@@ -24,12 +24,10 @@ import { Amount, useMoneyText, whole } from "#/components/amount.tsx";
 import { CategoryRow, OutsideRow } from "#/components/budget-rows.tsx";
 import type { BudgetSide } from "#/components/budget-rows.tsx";
 import { CHART_HEIGHT, LineChart, MonthBars } from "#/components/chart.tsx";
-import { Group } from "#/components/group.tsx";
 import { GUTTER } from "#/components/row.tsx";
 import { tabActions, TabFigures, TabPage } from "#/components/screen.tsx";
 import { Subheading } from "#/components/section.tsx";
-import { Segmented } from "#/components/segmented.tsx";
-import { Figure, Figures } from "#/components/summary.tsx";
+import { FigureTab, FigureTabs } from "#/components/summary.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { overspent, scaleTicks } from "#/lib/chart.ts";
@@ -123,8 +121,8 @@ function Header({
 }
 
 /**
- * How the month goes, the months to choose from under it, what it leaves, then one of its sides by category. The side
- * is also the one the chart and the bars bring forward.
+ * How the month goes, the months to choose from under it, what it leaves, then its two sides, the one that is on by
+ * category. That side is also the one the chart and the bars bring forward.
  */
 function Budget(props: ScreenProps) {
   const { ledger, base } = props;
@@ -141,19 +139,10 @@ function Budget(props: ScreenProps) {
       <TabPage>
         {series && (
           <>
-            <Course {...props} series={series} month={month} kind={kind} />
+            <Course series={series} ledger={ledger} kind={kind} />
             <Months months={months} ledger={ledger} month={month} kind={kind} />
             <Left series={series} ledger={ledger} month={month} />
-            <Segmented
-              label={m.analytics_kind()}
-              options={[
-                { value: "expense", label: m.overview_expenses() },
-                { value: "income", label: m.overview_income() },
-              ]}
-              value={kind}
-              onChange={setKind}
-              style={{ marginTop: 8, marginBottom: 6, marginHorizontal: GUTTER }}
-            />
+            <Sides {...props} series={series} month={month} kind={kind} onKind={setKind} />
             <Side kind={kind} view={view} ledger={ledger} />
           </>
         )}
@@ -215,6 +204,9 @@ function Months({
   );
 }
 
+const LEFT_LINE = 23;
+const LEFT_GAP = 10;
+
 /** What the month has kept, with the part of its income that is, and what it still lets be spent. */
 function Left({
   series,
@@ -232,7 +224,17 @@ function Left({
   const kept = subtractMoney(received, figures.spent);
   const share = ratio(kept, received);
   return (
-    <Group style={{ paddingTop: 14, paddingBottom: 12 }}>
+    // as tall in a month that is over, so what is under it does not move from month to month
+    <View
+      style={{
+        justifyContent: "flex-end",
+        gap: LEFT_GAP,
+        minHeight: 2 * LEFT_LINE + LEFT_GAP + 30,
+        paddingTop: 16,
+        paddingBottom: 14,
+        paddingHorizontal: GUTTER + 12,
+      }}
+    >
       <Leftover
         label={m.analytics_kept()}
         value={kept}
@@ -241,10 +243,11 @@ function Left({
       />
       {/* a month that is over has nothing left to spend */}
       {month >= now && <Leftover label={m.plan_safe()} value={figures.safe} ledger={ledger} />}
-    </Group>
+    </View>
   );
 }
 
+/** Quiet: the figures under it are the page's own. */
 function Leftover({
   label,
   value,
@@ -259,20 +262,13 @@ function Leftover({
   return (
     <View
       accessible
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        minHeight: 50,
-        paddingHorizontal: GUTTER,
-        paddingVertical: 10,
-      }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 7, minHeight: LEFT_LINE }}
     >
-      <AppText numberOfLines={1} style={{ flexShrink: 1 }}>
+      <AppText tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
         {label}
       </AppText>
       {note !== undefined && (
-        <AppText tone="muted" figures numberOfLines={1}>
+        <AppText tone="faint" figures numberOfLines={1}>
           {note}
         </AppText>
       )}
@@ -280,8 +276,7 @@ function Leftover({
         <Amount
           value={whole(value)}
           currency={ledger.currencyOf(value.instrument)}
-          weight="semibold"
-          tone={value.units < 0 ? "negative" : "text"}
+          tone={value.units < 0 ? "negative" : "muted"}
         />
       </View>
     </View>
@@ -374,26 +369,18 @@ const BARS = 52;
 type Series = NonNullable<ReturnType<typeof useTrajectory>["series"]>;
 
 /**
- * What was spent and what came in, each against the month before, over their running totals, the plans ahead dotted;
- * of a month yet to come, what is planned. The side that is not open is drawn faint; open, spending is red where it
- * runs above income.
+ * The running totals of both sides, the plans ahead dotted. The side that is not open is drawn faint; open, spending is
+ * red where it runs above income.
  */
 function Course({
   series,
-  month,
   kind,
-  ...props
-}: ScreenProps & { series: Series; month: Month; kind: BreakdownKind }) {
-  const { ledger } = props;
+  ledger,
+}: Pick<ScreenProps, "ledger"> & { series: Series; kind: BreakdownKind }) {
   const theme = useTheme();
   const locale = useLocale();
-  const ahead = month > useMonth(ledger).now;
-  const against = {
-    expense: useAgainst(props, month, "expense"),
-    income: useAgainst(props, month, "income"),
-  };
   const [day, setDay] = useState<number | null>(null);
-  const { actualPoints, projectedLine, timeline, daysInMonth, todayDay, figures } = series;
+  const { actualPoints, projectedLine, timeline, daysInMonth, todayDay } = series;
   const [start] = timeline;
   const now = actualPoints.at(-1);
   const picked = day === null ? undefined : (timeline.findLast((p) => p.day <= day) ?? timeline[0]);
@@ -435,60 +422,27 @@ function Course({
   }, [actualPoints, projectedLine, timeline, colors, theme, kind, locale]);
 
   const point = picked ?? now;
-  const under = (side: BreakdownKind) => {
-    const than = against[side];
-    if (picked) {
-      return formatShortDate(picked.date, locale);
-    }
-    if (ahead) {
-      return m.overview_planned();
-    }
-    return than
-      ? m.overview_vs({
-          change: formatChange(than.change, locale),
-          month: formatComparedMonth(than.month, locale),
-        })
-      : " ";
-  };
-  // the line under a figure keeps its place when there is nothing to say, so the chart does too
-  const detail = (side: BreakdownKind) => (
-    <AppText size="sub" tone="muted" fit>
-      {under(side)}
-    </AppText>
-  );
   return (
-    <View>
-      <View style={{ paddingTop: 8, paddingBottom: 14 }}>
-        <Figures>
-          <Figure
-            label={m.overview_income()}
-            value={picked?.incomeMoney ?? (ahead ? figures.income : receivedIn(series, ledger))}
-            tone="income"
-            detail={detail("income")}
-            ledger={ledger}
-          />
-          <Figure
-            label={m.overview_expenses()}
-            value={picked?.spentMoney ?? (ahead ? figures.planned : figures.spent)}
-            detail={detail("expense")}
-            ledger={ledger}
-          />
-        </Figures>
-      </View>
+    <View style={{ paddingTop: 8 }}>
       {!empty && (
         <View style={{ paddingHorizontal: GUTTER - 8 }}>
           <LineChart
             height={CHART_HEIGHT}
             domain={[1, daysInMonth]}
             scale={scale}
-            stamps={[
-              ...(start && (todayDay === undefined || todayDay > 9)
-                ? [{ x: 1, label: formatShortDate(start.date, locale) }]
-                : []),
-              ...(now && todayDay !== undefined && todayDay > 1
-                ? [{ x: todayDay, label: formatShortDate(now.date, locale) }]
-                : []),
-            ]}
+            // a day under the finger is said in their place
+            stamps={
+              picked
+                ? []
+                : [
+                    ...(start && (todayDay === undefined || todayDay > 9)
+                      ? [{ x: 1, label: formatShortDate(start.date, locale) }]
+                      : []),
+                    ...(now && todayDay !== undefined && todayDay > 1
+                      ? [{ x: todayDay, label: formatShortDate(now.date, locale) }]
+                      : []),
+                  ]
+            }
             lines={lines}
             ruled={picked !== undefined}
             marks={
@@ -499,8 +453,99 @@ function Course({
             }
             onPick={setDay}
           />
+          {picked && <Picked point={picked} ledger={ledger} />}
         </View>
       )}
+    </View>
+  );
+}
+
+/** The day under the finger and what had come and gone by it, over the chart, where the hand does not cover it. */
+function Picked({
+  point,
+  ledger,
+}: Pick<ScreenProps, "ledger"> & { point: Series["timeline"][number] }) {
+  const locale = useLocale();
+  const currency = ledger.currencyOf(ledger.currency);
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: GUTTER,
+        right: GUTTER,
+        flexDirection: "row",
+        gap: 14,
+      }}
+    >
+      <AppText size="label" tone="muted" figures style={{ flex: 1 }}>
+        {formatShortDate(point.date, locale)}
+      </AppText>
+      <Amount value={whole(point.incomeMoney)} currency={currency} size="label" tone="income" />
+      <Amount value={whole(point.spentMoney)} currency={currency} size="label" weight="semibold" />
+    </View>
+  );
+}
+
+/**
+ * What came in and what was spent, each against the month before; of a month yet to come, what is planned. A tap on one
+ * opens it by category under them.
+ */
+function Sides({
+  series,
+  month,
+  kind,
+  onKind,
+  ...props
+}: ScreenProps & {
+  series: Series;
+  month: Month;
+  kind: BreakdownKind;
+  onKind: (kind: BreakdownKind) => void;
+}) {
+  const { ledger } = props;
+  const locale = useLocale();
+  const ahead = month > useMonth(ledger).now;
+  const { figures } = series;
+  const against = {
+    expense: useAgainst(props, month, "expense"),
+    income: useAgainst(props, month, "income"),
+  };
+  // the line keeps its place when there is nothing to say, so what is under it does too
+  const under = (side: BreakdownKind) => {
+    const than = against[side];
+    if (ahead) {
+      return m.overview_planned();
+    }
+    return than
+      ? m.overview_vs({
+          change: formatChange(than.change, locale),
+          month: formatComparedMonth(than.month, locale),
+        })
+      : " ";
+  };
+  const tab = (side: BreakdownKind) => ({
+    detail: under(side),
+    on: kind === side,
+    onPress: () => onKind(side),
+    ledger,
+  });
+  return (
+    <View style={{ paddingBottom: 6 }}>
+      <FigureTabs label={m.analytics_kind()}>
+        <FigureTab
+          label={m.overview_income()}
+          value={ahead ? figures.income : receivedIn(series, ledger)}
+          tone="income"
+          {...tab("income")}
+        />
+        <FigureTab
+          label={m.overview_expenses()}
+          value={ahead ? figures.planned : figures.spent}
+          {...tab("expense")}
+        />
+      </FigureTabs>
     </View>
   );
 }

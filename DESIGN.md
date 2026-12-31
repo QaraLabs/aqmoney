@@ -1621,13 +1621,12 @@ four likely categories and All in one row that does not scroll, then rows with t
 the value on the right (with up to three likely payees under Payee once a category or amount is entered).
 Scrolling puts the keypad away. Save stays at the bottom.
 
-**Budget.** The month in the header. A chart of income and spending with a line at today, spending red where
-it runs above income and the plans ahead dotted; over it what was spent so far and what is still in plans,
-or the day under the finger. Then Safe to spend with its amount a day, and the categories: Income folded to
-its total, Expenses with a limit, and Unplanned, which has every other category. Subcategories always stand
-under their category, each with its own limit. A bar is green for what was spent, blue for payments still to
-come, and red past the limit, with a mark for today. A category has a bar only when its limits cover all of
-it. Amounts have no cents here.
+**Budget.** A chart of income and spending opens the page, spending red where it runs above income and the
+plans ahead dotted, with the months as bars right under it. The day under the finger is said over the chart.
+Then two quiet lines, Kept and, until the month is over, Safe to spend. Income and Expenses under them, each
+against the month before, are the switch: the one that is on stands on a fill, the chart brings it forward and
+the list has it by category. Subcategories always stand under their category, each with its own limit. Amounts
+have no cents here.
 
 **A category** opens on its own page: its bar, its limit, which a tap edits, all its subcategories, what is
 still to be paid and the month's transactions. Plus there starts a transaction in it. The limit's sheet
@@ -1980,9 +1979,12 @@ four likely categories and All in one row that does not scroll, then rows with t
 the value on the right (with up to three likely payees under Payee once a category or amount is entered).
 Scrolling puts the keypad away. Save stays at the bottom.
 
-**Budget.** The month in the header, Safe to spend and its amount a day, income and spending through the
-month, then Expenses or Income and every category, none folded away. A category with limits shows its bar
-with a mark for today. It unfolds to its subcategories, whose limits a tap edits, and to its transactions.
+**Budget.** A chart of income and spending opens the page, spending red where it runs above income and the
+plans ahead dotted, with the months as bars right under it. The day under the finger is said over the chart.
+Then two quiet lines, Kept and, until the month is over, Safe to spend. Income and Expenses under them, each
+against the month before, are the switch: the one that is on stands on a fill, the chart brings it forward and
+the list has it by category. Subcategories always stand under their category, each with its own limit. Amounts
+have no cents here.
 
 **Analytics** is for a glance, not for reading: no lists. The month is a ring of its categories with the
 total in the middle, the categories as round buttons under it, twelve months as bars in the same colours,
