@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import { DatePicker } from "#/components/date-picker.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Dialog,
@@ -13,6 +14,7 @@ import { Input } from "#/components/ui/input.tsx";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { LifeEvent } from "@aqmoney/core/lib/device-preferences.ts";
 import { amountInputText, evaluateAmount } from "@aqmoney/core/lib/money.ts";
+import { dateOf, isoDate } from "@aqmoney/core/lib/month.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 
@@ -32,10 +34,14 @@ export function EventForm({
     defaultValues: {
       name: event?.name ?? "",
       participants: event?.participants.join(", ") ?? "",
+      from: event?.days?.from ?? "",
+      to: event?.days?.to ?? "",
       budget: event?.budget ? amountInputText(event.budget.units, getLocale()) : "",
     },
     onSubmit: ({ value }) => {
       const units = evaluateAmount(value.budget);
+      // one day alone is a day out, and the two can be picked in either order
+      const [from, to] = [value.from || value.to, value.to || value.from].sort();
       onSave({
         id: event?.id ?? crypto.randomUUID(),
         name: value.name.trim(),
@@ -49,6 +55,8 @@ export function EventForm({
         ],
         budget: units === null ? null : { units, instrument },
         transactions: event?.transactions ?? [],
+        ...(from && to && { days: { from, to } }),
+        ...(event?.excluded && { excluded: event.excluded }),
       });
     },
   });
@@ -93,6 +101,49 @@ export function EventForm({
                 </Field>
               )}
             </form.Field>
+            <div className="flex flex-col gap-2">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {(["from", "to"] as const).map((name) => (
+                  <form.Field key={name} name={name}>
+                    {(field) => (
+                      <Field>
+                        <FieldLabel htmlFor={`event-${name}`}>
+                          {name === "from" ? m.event_first_day() : m.event_last_day()}
+                        </FieldLabel>
+                        <DatePicker
+                          id={`event-${name}`}
+                          value={field.state.value ? dateOf(field.state.value) : undefined}
+                          placeholder={m.event_no_day()}
+                          onValueChange={(date) => field.handleChange(isoDate(date))}
+                        />
+                      </Field>
+                    )}
+                  </form.Field>
+                ))}
+              </div>
+              <div className="flex min-h-control-sm items-center justify-between gap-3">
+                <p className="type-label font-normal text-muted-foreground">
+                  {m.event_days_hint()}
+                </p>
+                <form.Subscribe selector={(state) => state.values.from + state.values.to}>
+                  {(days) =>
+                    days && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="quiet"
+                        onClick={() => {
+                          form.setFieldValue("from", "");
+                          form.setFieldValue("to", "");
+                        }}
+                      >
+                        {m.arrange_reset()}
+                      </Button>
+                    )
+                  }
+                </form.Subscribe>
+              </div>
+            </div>
             <form.Field name="participants">
               {(field) => (
                 <Field>

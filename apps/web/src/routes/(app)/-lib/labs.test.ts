@@ -4,7 +4,7 @@ import { money } from "@aqmoney/core/lib/money.ts";
 import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
 import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
-import { eventSummary } from "../events/-lib/events.ts";
+import { eventSummary, suggestedEvents } from "../events/-lib/events.ts";
 import { subscriptions } from "../subscriptions/-lib/subscriptions.ts";
 
 const today = "2027-02-10";
@@ -172,16 +172,63 @@ it("nets refunds at their dated rates, without counting duplicate links, removed
     participants: ["A"],
     transactions: ["a", "b", "c", "d", "e", "e", "gone"],
   };
-  const result = eventSummary(
-    event,
-    new Map(rows.map((t) => [t.id, t])),
-    ledger,
-    ledger.rates,
-    today,
-  );
+  const result = eventSummary(event, rows, ledger, ledger.rates, today);
   expect(result.total).toEqual(kzt(2500));
   expect(result.remaining).toEqual(kzt(500));
   expect(result.categories.map((g) => g.value)).toEqual([kzt(1500), kzt(1000)]);
   expect(result.rates.rateDate).toBe("2027-01-31");
   expect(result.rows.map((t) => t.id)).toEqual(["a", "b", "e"]);
+});
+
+it("takes in what is bought on an event's days, but for scheduled payments and what was left out", () => {
+  const rows = [
+    purchase("before", { date: "2027-01-09" }),
+    purchase("a", { date: "2027-01-10" }),
+    purchase("left out", { date: "2027-01-11" }),
+    purchase("rent", { date: "2027-01-11", reminderMarker: demoIds.marker.gym }),
+    purchase("b", { date: "2027-01-12" }),
+    purchase("ticket", { date: "2026-12-01" }),
+  ];
+  const event = {
+    id: "event",
+    name: "Trip",
+    budget: null,
+    participants: [],
+    transactions: ["ticket"],
+    days: { from: "2027-01-10", to: "2027-01-12" },
+    excluded: ["left out"],
+  };
+  const { rows: found } = eventSummary(event, rows, ledger, ledger.rates, today);
+  expect(found.map((t) => t.id)).toEqual(["b", "a", "ticket"]);
+});
+
+it("suggests big purchases of one category close together, until they are in an event", () => {
+  const usual = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"].map((month) =>
+    purchase(month, {
+      date: `${month}-05`,
+      outcome: 1000,
+      payee: "Landlord",
+      tag: [demoIds.tag.cafe],
+    }),
+  );
+  const trip = [
+    purchase("visa", { date: "2027-01-02", outcome: 20 }),
+    purchase("flight", { date: "2027-01-10", outcome: 700, comment: "Tickets to Prague" }),
+    purchase("hotel", { date: "2027-01-20", outcome: 400 }),
+    purchase("share", { date: "2027-01-21", income: 100, outcome: 0 }),
+    purchase("later", { date: "2027-02-09", outcome: 20 }),
+  ];
+  const all = [...usual, ...trip];
+  const [found, ...others] = suggestedEvents([], all, ledger, today);
+  expect(others).toEqual([]);
+  expect(found?.name).toBe("Tickets to Prague");
+  expect(found?.transactions.map((t) => t.id)).toEqual(["visa", "flight", "hotel", "share"]);
+  const kept = {
+    id: "event",
+    name: "Prague",
+    budget: null,
+    participants: [],
+    transactions: ["flight", "hotel"],
+  };
+  expect(suggestedEvents([kept], all, ledger, today)).toEqual([]);
 });
