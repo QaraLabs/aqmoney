@@ -1350,8 +1350,8 @@ single charge there that says it is a subscription is offered as a yearly one. G
 Use the original charge currency for price changes and today's rates for a year at the last
 price. The past twelve months use the actual debits at their dated rates. A scheduled renewal
 sets the next date. A missing plan opens a draft, monthly or yearly. Marking a cancellation watches for
-later charges without changing the service or its schedule. These choices stay in the browser
-until sign-out. The demo keeps its own choices in memory.
+later charges without changing the service or its schedule. These choices sync with the settings (the
+Labs group). The demo keeps its own choices in memory.
 
 ### Events
 
@@ -1361,7 +1361,7 @@ scheduled payments and what the reader left out. Big purchases of one category c
 as an event, named after the largest. Opening the row shows the remaining budget, amounts by
 category and links to the underlying transactions. Only the event is removed on deletion.
 Excluding events on Breakdown applies the same filter to comparisons and linked transaction lists.
-Event details stay in the browser until sign-out. The demo keeps them in memory.
+Events sync with the settings (the Labs group). The demo keeps them in memory.
 
 ### Schedule
 

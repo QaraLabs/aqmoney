@@ -32,7 +32,7 @@ import { createAtom, useSelector } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
 import type { BackupPreview } from "#/lib/backup-file.ts";
-import { forgetLabData, openLabData } from "#/lib/device-preferences.ts";
+import { forgetLabData, openLabData, reloadLabData } from "#/lib/device-preferences.ts";
 import { platform } from "#/platform.ts";
 import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
 import type { SettingsSync } from "#/shared/settings-sync/settings.ts";
@@ -838,6 +838,7 @@ export class Session {
     }
     if (message.type === "settings-synced") {
       this.lastSettingsSyncAt = Math.max(this.lastSettingsSyncAt, message.at);
+      reloadLabData();
       return;
     }
     if (message.type === "synced") {

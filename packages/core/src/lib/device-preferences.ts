@@ -274,46 +274,77 @@ export const projection = persistedAtom(
   { left: null, growth: null, living: null, plans: [] },
 );
 
-// Private lab data stays outside settings sync. References to the ledger are IDs, never copies of rows.
-// A demo can run next to a signed-in tab. Never load the reader's data into the demo or
-// save demo edits over them. A different account may also connect without a prior sign-out.
+// What the reader marks on the experimental screens, for one account. References to the ledger are IDs, never copies
+// of rows. A demo can run next to a signed-in tab: never load the reader's data into the demo or save demo edits
+// over them. A different account may also connect without a prior sign-out.
 function labList<T>(key: string, item: z.ZodMiniType<T>) {
+  const items = z.array(item);
+  const schema = z.object({ owner: z.string(), items });
   const atom = createAtom<Array<T>>([]);
   let owner: string | undefined;
-  const schema = z.object({ owner: z.string(), items: z.array(item) });
+  /** What is kept here for the open account; undefined when nothing ever was. An emptied list is kept as empty. */
+  function kept(): Array<T> | undefined {
+    try {
+      const raw = localStorage.getItem(PREFIX + key);
+      const value = raw ? schema.safeParse(JSON.parse(raw)) : undefined;
+      return value?.success && value.data.owner === owner ? value.data.items : undefined;
+    } catch {
+      // Storage may be blocked.
+      return undefined;
+    }
+  }
+  /** Another tab may have written it. Publishes only a change, or two tabs would answer each other forever. */
+  function reload() {
+    const next = (owner !== undefined && kept()) || [];
+    if (JSON.stringify(next) !== JSON.stringify(atom.get())) {
+      atom.set(next);
+    }
+  }
   function open(account: string | undefined) {
     owner = account;
+    reload();
+  }
+  function set(next: Array<T>) {
     if (owner !== undefined) {
       try {
-        const raw = localStorage.getItem(PREFIX + key);
-        const value = raw && schema.safeParse(JSON.parse(raw));
-        if (value && value.success && value.data.owner === owner) {
-          atom.set(value.data.items);
-          return;
-        }
+        localStorage.setItem(PREFIX + key, JSON.stringify({ owner, items: next }));
       } catch {
-        // Storage may be blocked.
+        // As with the other device preferences the change lasts for this visit.
       }
     }
-    atom.set([]);
+    atom.set(next);
   }
-  function set(items: Array<T>) {
-    atom.set(items);
-    if (owner === undefined) {
+  function forget() {
+    const opened = owner !== undefined;
+    // closed first, so the settings sync does not take this for the reader emptying it
+    open(undefined);
+    // leaving the demo leaves the reader's own alone
+    if (!opened) {
       return;
     }
     try {
-      if (items.length) {
-        localStorage.setItem(PREFIX + key, JSON.stringify({ owner, items }));
-      } else {
-        localStorage.removeItem(PREFIX + key);
-      }
+      localStorage.removeItem(PREFIX + key);
     } catch {
-      // As with the other device preferences the change lasts for this visit.
+      // blocked storage kept nothing
     }
   }
-  return { atom, open, set };
+  const stored = () => {
+    const value = kept();
+    return value && JSON.stringify(value);
+  };
+  /** An account is open, and what it keeps fits the server, which would refuse every setting along with it. */
+  const ready = () => owner !== undefined && (stored()?.length ?? 0) <= SYNCED_VALUE_MAX;
+  const adopt = (value: unknown) => {
+    const parsed = items.safeParse(value);
+    if (parsed.success) {
+      set(parsed.data);
+    }
+  };
+  return { atom, open, set, forget, reload, stored, ready, adopt };
 }
+
+/** The longest value an AqMoney server takes (apps/server/src/setup/http.ts): some 400 transactions picked by hand. */
+const SYNCED_VALUE_MAX = 16_384;
 
 const eventSchema = z.object({
   id: z.uuid(),
@@ -338,19 +369,25 @@ const subscriptionSchema = z.object({
 export type SubscriptionChoice = z.infer<typeof subscriptionSchema>;
 export const subscriptionChoices = labList("subscriptions", subscriptionSchema);
 
-const privateLabs = [lifeEvents, subscriptionChoices];
+const labLists = [lifeEvents, subscriptionChoices];
 
 export function openLabData(user: number | undefined, server: string | undefined) {
   const owner = user === undefined ? undefined : JSON.stringify([server, user]);
-  for (const lab of privateLabs) {
+  for (const lab of labLists) {
     lab.open(owner);
+  }
+}
+
+/** Reads what another tab saved. */
+export function reloadLabData() {
+  for (const lab of labLists) {
+    lab.reload();
   }
 }
 
 export function forgetLabData() {
   projection.set({ left: null, growth: null, living: null, plans: [] });
-  for (const lab of privateLabs) {
-    lab.set([]);
-    lab.open(undefined);
+  for (const lab of labLists) {
+    lab.forget();
   }
 }

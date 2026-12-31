@@ -13,12 +13,14 @@ import {
   homePage,
   includeCreditPayments,
   labs,
+  lifeEvents,
   pageBlocks,
   panelCollapsed,
   panelEverywhere,
   savingsSet,
   screenOrder,
   sidebarWidth,
+  subscriptionChoices,
   syncGroupsOff,
   transactionAccount,
   transactionColumns,
@@ -69,7 +71,7 @@ const locale: SyncItem = {
   watch: (changed) => unsubscribeOf(localeAtom.subscribe(changed)),
 };
 
-export const SETTING_GROUPS = ["appearance", "entry", "accounts", "layout"] as const;
+export const SETTING_GROUPS = ["appearance", "entry", "accounts", "layout", "labs"] as const;
 export type SettingGroup = (typeof SETTING_GROUPS)[number];
 
 const groups: Record<SettingGroup, ReadonlyArray<SyncItem>> = {
@@ -103,6 +105,10 @@ const groups: Record<SettingGroup, ReadonlyArray<SyncItem>> = {
     stored("screen-order", screenOrder),
     stored("page-blocks", pageBlocks),
     stored("labs", labs),
+  ],
+  labs: [
+    { ...stored("events", lifeEvents), ready: lifeEvents.ready },
+    { ...stored("subscriptions", subscriptionChoices), ready: subscriptionChoices.ready },
   ],
 };
 

@@ -10,6 +10,8 @@ export interface SyncItem {
   adopt(value: unknown): void;
   /** What an unchosen setting means, as JSON, for one that is stored only when it differs (the theme). */
   readonly fallback?: string;
+  /** False while there is nothing to read or keep it in, such as before an account opens; it then waits. */
+  ready?(): boolean;
   /** Calls `changed` whenever the value here changes; returns the unsubscribe. */
   watch(changed: () => void): () => void;
 }
@@ -32,6 +34,12 @@ export async function syncItems(
   const push: Base = {};
   for (const item of items) {
     const { key } = item;
+    if (item.ready && !item.ready()) {
+      if (base[key] !== undefined) {
+        next[key] = base[key];
+      }
+      continue;
+    }
     const local = item.read() ?? (key in base ? item.fallback : undefined);
     const theirs = remote[key];
     const changedHere = key in base && local !== base[key];
