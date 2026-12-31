@@ -8,11 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
-import {
-  currencyFormat,
-  includeCreditPayments,
-  transactionAccount,
-} from "@aqmoney/core/lib/device-preferences.ts";
+import { currencyFormat, transactionAccount } from "@aqmoney/core/lib/device-preferences.ts";
 import { changeLocale } from "@aqmoney/core/lib/locale.ts";
 import { CURRENCY_FORMATS, formatMoney, money } from "@aqmoney/core/lib/money.ts";
 import { changeTheme, themeAtom } from "@aqmoney/core/lib/theme.ts";
@@ -30,9 +26,9 @@ import { useSyncLabel } from "@aqmoney/core/sync-status/use-sync-label.ts";
 
 import { Button } from "#/components/button.tsx";
 import { Group } from "#/components/group.tsx";
-import { GUTTER, PressRow } from "#/components/row.tsx";
-import { StackScreen } from "#/components/screen.tsx";
-import { MenuRow, SETTING_INSET, SettingRow, SwitchRow } from "#/components/setting-row.tsx";
+import { GUTTER } from "#/components/row.tsx";
+import { barButton, StackScreen } from "#/components/screen.tsx";
+import { MenuRow, SETTING_INSET, SettingRow } from "#/components/setting-row.tsx";
 import { AppText } from "#/components/text.tsx";
 import { showToast } from "#/components/toast.tsx";
 import { CurrencyPicker } from "#/editor/pickers.tsx";
@@ -52,24 +48,23 @@ export default function Settings() {
   return (
     <StackScreen
       title={m.nav_settings()}
-      actions={[
-        {
-          type: "button",
-          label: m.close(),
-          icon: { type: "sfSymbol", name: "xmark" },
-          onPress: () => router.back(),
-        },
-      ]}
+      actions={[barButton(m.close(), "xmark", () => router.back())]}
     >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{ gap: 28, paddingTop: 12, paddingBottom: insets.bottom + 24 }}
       >
         {!demo && <SyncSection />}
-        <AppSection ledger={ledger} />
-        {ledger && <MoneySection ledger={ledger} />}
+        <AppearanceSection />
+        {ledger && (
+          <>
+            <CurrencySection ledger={ledger} />
+            <ReportsSection ledger={ledger} />
+          </>
+        )}
         <DataSection demo={demo} />
         <AccountSection demo={demo} />
+        <AboutSection />
       </ScrollView>
     </StackScreen>
   );
@@ -111,16 +106,11 @@ function SyncSection() {
   );
 }
 
-const EXAMPLE = 123_456.78;
-
-function AppSection({ ledger }: { ledger: Ledger | null | undefined }) {
+function AppearanceSection() {
   const locale = useLocale();
   const theme = useSelector(themeAtom);
-  const format = useSelector(currencyFormat.atom);
-  const currency = ledger?.currencyOf(ledger.currency) ?? { shortTitle: "KZT" };
-  const example = money(EXAMPLE, ledger?.currency ?? 0);
   return (
-    <Group title={m.settings_group_app()} inset={SETTING_INSET}>
+    <Group title={m.settings_appearance()} inset={SETTING_INSET}>
       <MenuRow
         icon="contrast"
         label={m.theme_label()}
@@ -143,31 +133,75 @@ function AppSection({ ledger }: { ledger: Ledger | null | undefined }) {
         }))}
         onChange={changeLocale}
       />
-      <MenuRow
-        icon="cash"
-        label={m.settings_currency_format()}
-        value={format}
-        options={CURRENCY_FORMATS.map((option) => ({
-          value: option,
-          label:
-            option === "auto"
-              ? m.settings_transaction_account_auto()
-              : formatMoney(example, currency, locale, { format: option }),
-        }))}
-        onChange={currencyFormat.set}
-      />
     </Group>
   );
 }
 
+const EXAMPLE = 123_456.78;
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
 
-function MoneySection({ ledger }: { ledger: Ledger }) {
+function CurrencySection({ ledger }: { ledger: Ledger }) {
+  const locale = useLocale();
   const router = useRouter();
   const save = useUserSettings(ledger);
+  const format = useSelector(currencyFormat.atom);
+  const [picking, setPicking] = useState(false);
+  const currency = ledger.currencyOf(ledger.currency);
+  const example = money(EXAMPLE, ledger.currency);
+  return (
+    <>
+      <Group title={m.settings_zenmoney()} inset={SETTING_INSET}>
+        <SettingRow
+          icon="cash"
+          label={m.settings_main_currency()}
+          value={currency.shortTitle}
+          onPress={() => setPicking(true)}
+        />
+        <MenuRow
+          icon="number-circle"
+          label={m.settings_currency_format()}
+          value={format}
+          options={CURRENCY_FORMATS.map((option) => ({
+            value: option,
+            label:
+              option === "auto"
+                ? m.settings_transaction_account_auto()
+                : formatMoney(example, currency, locale, { format: option }),
+          }))}
+          onChange={currencyFormat.set}
+        />
+        <SettingRow
+          icon="swap-circle"
+          label={m.settings_rates()}
+          onPress={() => router.push("/settings/rates")}
+        />
+        <MenuRow
+          icon="calendar-filled"
+          label={m.settings_month_start()}
+          value={String(ledger.user.monthStartDay)}
+          options={DAYS.map((day) => ({ value: day, label: day }))}
+          onChange={(day) => save({ monthStartDay: Number(day) })}
+        />
+      </Group>
+      <CurrencyPicker
+        open={picking}
+        account={ledger.currency}
+        value={ledger.currency}
+        ledger={ledger}
+        onChange={(next) => {
+          if (next !== ledger.currency) {
+            save({ currency: next });
+          }
+        }}
+        onClose={() => setPicking(false)}
+      />
+    </>
+  );
+}
+
+function ReportsSection({ ledger }: { ledger: Ledger }) {
+  const router = useRouter();
   const configured = useSelector(transactionAccount.atom);
-  const withRepayments = useSelector(includeCreditPayments.atom);
-  const [pickingCurrency, setPickingCurrency] = useState(false);
   const accounts = [
     { value: "", label: m.settings_transaction_account_auto() },
     ...shownAccounts(ledger.accounts, ledger.joined)
@@ -175,54 +209,20 @@ function MoneySection({ ledger }: { ledger: Ledger }) {
       .map((account) => ({ value: account.id, label: account.title })),
   ];
   return (
-    <>
-      <Group title={m.settings_group_money()} inset={SETTING_INSET}>
-        <SettingRow
-          icon="globe"
-          label={m.settings_main_currency()}
-          value={ledger.currencyOf(ledger.currency).shortTitle}
-          onPress={() => setPickingCurrency(true)}
-        />
-        <MenuRow
-          icon="calendar"
-          label={m.settings_month_start()}
-          value={String(ledger.user.monthStartDay)}
-          options={DAYS.map((day) => ({ value: day, label: day }))}
-          onChange={(day) => save({ monthStartDay: Number(day) })}
-        />
-        <MenuRow
-          icon="wallet"
-          label={m.settings_transaction_account()}
-          value={accounts.some(({ value }) => value === configured) ? configured : ""}
-          options={accounts}
-          onChange={transactionAccount.set}
-        />
-        <SwitchRow
-          icon="card"
-          label={m.overview_include_credit_payments()}
-          detail={m.settings_layout_repayments_description()}
-          value={withRepayments}
-          onChange={includeCreditPayments.set}
-        />
-        <SettingRow
-          icon="swap-horizontal"
-          label={m.settings_rates()}
-          onPress={() => router.push("/settings/rates")}
-        />
-      </Group>
-      <CurrencyPicker
-        open={pickingCurrency}
-        account={ledger.currency}
-        value={ledger.currency}
-        ledger={ledger}
-        onChange={(currency) => {
-          if (currency !== ledger.currency) {
-            save({ currency });
-          }
-        }}
-        onClose={() => setPickingCurrency(false)}
+    <Group title={m.settings_layout_reports_transactions()} inset={SETTING_INSET}>
+      <MenuRow
+        icon="wallet"
+        label={m.settings_transaction_account()}
+        value={accounts.some(({ value }) => value === configured) ? configured : ""}
+        options={accounts}
+        onChange={transactionAccount.set}
       />
-    </>
+      <SettingRow
+        icon="pie-chart"
+        label={m.settings_layout_reports()}
+        onPress={() => router.push("/settings/reports")}
+      />
+    </Group>
   );
 }
 
@@ -237,7 +237,7 @@ function DataSection({ demo }: { demo: boolean }) {
     <Group title={m.settings_section_data()} inset={SETTING_INSET}>
       {!demo && (
         <SettingRow
-          icon="phone-portrait"
+          icon="sync-circle"
           label={m.setup_title()}
           onPress={() => router.push("/settings/devices")}
         />
@@ -289,19 +289,43 @@ function AccountSection({ demo }: { demo: boolean }) {
         { text: m.sign_out(), style: "destructive", onPress: leave },
       ],
     );
+  const token = backend === "zenmoney";
   return (
     <Group
       title={m.settings_account()}
-      note={m.settings_version({ version: Constants.expoConfig?.version ?? "" })}
+      note={token ? m.token_warning() : undefined}
+      inset={SETTING_INSET}
     >
-      {backend === "zenmoney" && <TokenSection />}
-      <PressRow disabled={signOut.isPending} onPress={demo ? leave : ask}>
-        <AppText tone={demo ? "text" : "negative"} style={{ flex: 1 }}>
-          {demo ? m.demo_leave() : m.sign_out()}
-        </AppText>
-        {signOut.isPending && <ActivityIndicator size="small" />}
-      </PressRow>
-      <SettingRow label={m.settings_source()} onPress={() => void openBrowserAsync(SOURCE)} />
+      {token && <TokenSection />}
+      <SettingRow
+        icon="log-out"
+        label={demo ? m.demo_leave() : m.sign_out()}
+        tone={demo ? "text" : "negative"}
+        disabled={signOut.isPending}
+        end={signOut.isPending && <ActivityIndicator size="small" />}
+        onPress={demo ? leave : ask}
+      />
+    </Group>
+  );
+}
+
+function AboutSection() {
+  const build = Constants.platform?.ios?.buildNumber;
+  const version = Constants.expoConfig?.version ?? "";
+  return (
+    <Group title={m.settings_about()} inset={SETTING_INSET}>
+      <SettingRow
+        icon="information-circle"
+        label={m.settings_version_label()}
+        value={build ? `${version} (${build})` : version}
+        disabled
+        end={null}
+      />
+      <SettingRow
+        icon="logo-github"
+        label={m.settings_source()}
+        onPress={() => void openBrowserAsync(SOURCE)}
+      />
     </Group>
   );
 }

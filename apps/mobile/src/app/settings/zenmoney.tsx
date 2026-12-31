@@ -62,21 +62,16 @@ export default function ZenMoneyLink() {
             </Notice>
           </View>
         )}
-        <Group>
+        <Group note={m.mirror_description()}>
           <SwitchRow
             label={m.mirror_label()}
-            detail={m.mirror_description()}
             value={mirror.enabled}
             disabled={disable.isPending}
             onChange={(on) => (on ? setSheet("mirror") : disable.mutate())}
           />
         </Group>
         <Group note={m.zsync_open_description()} inset={SETTING_INSET}>
-          <SettingRow
-            icon="swap-horizontal"
-            label={m.zsync_open()}
-            onPress={() => setSheet("sync")}
-          />
+          <SettingRow icon="swap-circle" label={m.zsync_open()} onPress={() => setSheet("sync")} />
         </Group>
       </ScrollView>
       <PickerSheet open={sheet === "mirror"} title={m.mirror_label()} onClose={close}>

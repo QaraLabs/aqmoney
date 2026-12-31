@@ -578,7 +578,6 @@ function Months({
       {spending && (
         <MonthBars
           height={BARS}
-          margin={GUTTER}
           selected={spending.months.filter((each) => each.open).map((each) => each.month)}
           color={look ? cssColor(categoryColor(look, ledger.tagsById), theme) : theme.text}
           level={median ? fromUnits(median.units) : undefined}

@@ -1,11 +1,10 @@
 import { createContext, use, useEffect, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, TextInput } from "react-native";
 import type { TextStyle, ViewStyle } from "react-native";
 
 import { pressKey } from "@aqmoney/core/lib/keypad.ts";
 import type { KeypadKey } from "@aqmoney/core/lib/keypad.ts";
 
-import { weights } from "#/components/text.tsx";
 import { useTheme } from "#/lib/theme.ts";
 
 // Amounts are typed on the form's own keypad. A field takes the focus, so its caret shows and a keyboard plugged in
@@ -129,62 +128,5 @@ export function AmountInput({
         ]}
       />
     </Pressable>
-  );
-}
-
-/** The amount across the form, its currency beside it. It gets smaller as it gets longer, and never wraps. */
-export function BigAmount({
-  label,
-  value,
-  onChange,
-  autoFocus = true,
-  children,
-}: {
-  label: string;
-  value: string;
-  onChange: (text: string) => void;
-  autoFocus?: boolean;
-  /** The currency. */
-  children: React.ReactNode;
-}) {
-  const size = value.length <= 9 ? 52 : Math.max(24, 52 * (9 / value.length) ** 0.9);
-  const figure: TextStyle = {
-    fontWeight: weights.semibold,
-    fontSize: size,
-    fontVariant: ["tabular-nums"],
-  };
-  return (
-    <View
-      style={{
-        height: 64,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 8,
-        paddingHorizontal: 16,
-      }}
-    >
-      {/* the same text gives the field its width: a field on its own is drawn a key behind */}
-      <View style={{ flexShrink: 1 }}>
-        <Text
-          aria-hidden
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.2}
-          style={[figure, { opacity: 0, paddingHorizontal: 4 }]}
-        >
-          {value || "0"}
-        </Text>
-        <AmountInput
-          id={AMOUNT}
-          label={label}
-          value={value}
-          onChange={onChange}
-          autoFocus={autoFocus}
-          box={{ position: "absolute", inset: 0 }}
-          style={{ ...figure, flex: 1, textAlign: "right" }}
-        />
-      </View>
-      {children}
-    </View>
   );
 }

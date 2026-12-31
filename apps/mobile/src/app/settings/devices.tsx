@@ -99,9 +99,10 @@ function Choices() {
             }
           />
         ))}
+      </Group>
+      <Group note={noToken ? m.setup_token_needs_mirror() : m.setup_token_description()}>
         <SwitchRow
           label={m.setup_token()}
-          detail={noToken ? m.setup_token_needs_mirror() : m.setup_token_description()}
           value={!!saved.data}
           disabled={noToken || !saved.isSuccess || keep.isPending}
           onChange={(on) =>

@@ -1,4 +1,4 @@
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -16,7 +16,7 @@ import { Donut } from "#/components/chart.tsx";
 import { Findings } from "#/components/findings.tsx";
 import { Icon } from "#/components/icon.tsx";
 import { GUTTER, PressRow } from "#/components/row.tsx";
-import { ClockFade, TabFigures, TabPage } from "#/components/screen.tsx";
+import { TabFigures, TabPage } from "#/components/screen.tsx";
 import { Heading } from "#/components/section.tsx";
 import { Segmented } from "#/components/segmented.tsx";
 import { AppText } from "#/components/text.tsx";
@@ -31,20 +31,15 @@ import { useLocale } from "#/lib/use-locale.ts";
 export default function InsightsScreen() {
   useLocale();
   return (
-    <>
-      {/* nothing to do from here, and the tab under it is named already */}
-      <Stack.Screen options={{ headerShown: false }} />
-      <TabFigures tab="insights">
-        <WithLedger>
-          {(props) => (
-            <TabPage>
-              <Insights {...props} />
-            </TabPage>
-          )}
-        </WithLedger>
-      </TabFigures>
-      <ClockFade />
-    </>
+    <TabFigures tab="insights">
+      <WithLedger>
+        {(props) => (
+          <TabPage>
+            <Insights {...props} />
+          </TabPage>
+        )}
+      </WithLedger>
+    </TabFigures>
   );
 }
 

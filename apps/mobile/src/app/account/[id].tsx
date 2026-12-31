@@ -195,20 +195,21 @@ function Form({ account: current, ledger }: { account: Account; ledger: Ledger }
               onChange={(savings) => change({ savings })}
             />
           )}
-          {fields.reserved && (
-            <SwitchRow
-              label={m.account_reserve()}
-              detail={m.account_reserve_description({ suffix: reserveSuffix(account).trim() })}
-              value={edits.reserved}
-              onChange={(reserved) => change({ reserved })}
-            />
-          )}
           <SwitchRow
             label={m.accounts_archived()}
             value={edits.archive}
             onChange={(archive) => change({ archive })}
           />
         </Group>
+        {fields.reserved && (
+          <Group note={m.account_reserve_description({ suffix: reserveSuffix(account).trim() })}>
+            <SwitchRow
+              label={m.account_reserve()}
+              value={edits.reserved}
+              onChange={(reserved) => change({ reserved })}
+            />
+          </Group>
+        )}
         {deletable && (
           <Group>
             <PressRow onPress={ask}>

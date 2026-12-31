@@ -82,13 +82,15 @@ export function Worth({
   const { points, scale } = useMemo(() => {
     const heights = values.map((value) => fromUnits(value.units));
     const [highest, lowest] = [Math.max(...heights), Math.min(...heights)];
-    // a figure where the line starts would stand on it
-    const clear = (y: number) => Math.abs(y - (heights[0] ?? 0)) > (highest - lowest) * 0.12;
     return {
       points: heights.map((y, x) => ({ x, y })),
-      scale: scaleTicks(highest, lowest).flatMap((y) =>
-        clear(y) ? [{ y, label: formatCompact(y, locale) }] : [],
-      ),
+      scale: [
+        // the foot of the chart
+        { y: lowest, label: "" },
+        ...scaleTicks(highest, lowest)
+          .filter((y) => y - lowest > (highest - lowest) * 0.12)
+          .map((y) => ({ y, label: formatCompact(y, locale) })),
+      ],
     };
   }, [values, locale]);
   const last = values.length - 1;

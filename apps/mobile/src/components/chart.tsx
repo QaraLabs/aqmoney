@@ -5,9 +5,12 @@ import { scheduleOnRN } from "react-native-worklets";
 import Animated from "react-native-reanimated";
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from "react-native-svg";
 
+import { m } from "@aqmoney/core/shared/i18n/messages.js";
+
 import { tick } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
 
+import { IconButton } from "./button.tsx";
 import { AppText } from "./text.tsx";
 
 // Lines over time. A finger along the chart picks a point, whose figures the screen states above it; lifted, the
@@ -21,13 +24,15 @@ export interface ChartLine {
   readonly filled?: boolean;
 }
 
-/** Every chart that opens a page is this tall. */
+/** Every chart that opens a page is this tall, with its main line filled and a hairline at its foot. */
 export const CHART_HEIGHT = 180;
 
 const AXIS = { fontSize: 11, lineHeight: 14 } as const;
 const PAD = 8;
-const STAMP_HEIGHT = 26;
+const STAMP_HEIGHT = 32;
 const STAMP_WIDTH = 72;
+/** About as wide as a figure of the scale. */
+const FIGURE_WIDTH = 38;
 
 export function LineChart({
   lines,
@@ -48,7 +53,7 @@ export function LineChart({
   marks?: ReadonlyArray<{ readonly x: number; readonly y: number; readonly color: string }>;
   /** A line down through them. */
   ruled?: boolean;
-  /** Hairlines across, each with its figure standing on it. */
+  /** Hairlines across, each with its figure standing on it unless a line runs through there. */
   scale?: ReadonlyArray<{ readonly y: number; readonly label: string }>;
   /** Names over the chart at their x, a dashed line down from any between the first x and the last. */
   stamps?: ReadonlyArray<{ readonly x: number; readonly label: string }>;
@@ -98,6 +103,18 @@ export function LineChart({
         scheduleOnRN(onPick, null);
       }
     });
+
+  const crossed = (figure: number) =>
+    lines.some(({ points }) =>
+      points.some((point, index) => {
+        const before = points[index - 1] ?? point;
+        return (
+          x(before.x) < left + FIGURE_WIDTH &&
+          Math.min(y(before.y), y(point.y)) < y(figure) &&
+          Math.max(y(before.y), y(point.y)) > y(figure) - 16
+        );
+      }),
+    );
 
   const at = marks?.[0];
   return (
@@ -151,7 +168,7 @@ export function LineChart({
                       </LinearGradient>
                     </Defs>
                     <Path
-                      d={`${path(points)}L${x(end.x)},${height}L${x(start.x)},${height}Z`}
+                      d={`${path(points)}L${x(end.x)},${height - PAD}L${x(start.x)},${height - PAD}Z`}
                       fill={`url(#${id}${index})`}
                     />
                   </Fragment>
@@ -192,17 +209,19 @@ export function LineChart({
           </Svg>
         )}
         {width > 0 &&
-          scale?.map((each) => (
-            <AppText
-              key={each.y}
-              allowFontScaling={false}
-              tone="muted"
-              figures
-              style={[AXIS, { position: "absolute", left, top: y(each.y) - 16 }]}
-            >
-              {each.label}
-            </AppText>
-          ))}
+          scale
+            ?.filter((each) => !crossed(each.y))
+            .map((each) => (
+              <AppText
+                key={each.y}
+                allowFontScaling={false}
+                tone="muted"
+                figures
+                style={[AXIS, { position: "absolute", left, top: y(each.y) - 16 }]}
+              >
+                {each.label}
+              </AppText>
+            ))}
         {width > 0 &&
           stamps?.map((stamp) => (
             <AppText
@@ -365,15 +384,16 @@ interface MonthBar {
   readonly label: string;
 }
 
-/** How many months fit across the screen. */
-const ACROSS = 12;
+/** How many months stand between the arrows. */
+const ACROSS = 11;
+const ARROW = 40;
 const BAR_GAP = 7;
 /** Over the bars, so the short ones are easy to hit. */
 const BAR_TOP = 8;
 
 /**
- * Every month side by side, one figure each, what is still planned in outline over it. A tap on one opens it, and a
- * drag goes back through the years. The bars are measured against the year around the selected one, so one month with
+ * Every month side by side, one figure each with what is still planned: grey, and the selected one in its colour as far
+ * as it has come. A tap on one opens it, the arrows the one before and after, and a drag goes back through the years. The bars are measured against the year around the selected one, so one month with
  * a flat bought in it does not flatten the rest.
  */
 export function MonthBars({
@@ -382,7 +402,6 @@ export function MonthBars({
   color,
   level,
   height,
-  margin,
   onPick,
 }: {
   bars: ReadonlyArray<MonthBar>;
@@ -392,14 +411,13 @@ export function MonthBars({
   /** Drawn across them as a dashed line. */
   level?: number | undefined;
   height: number;
-  /** On either side; the row scrolls through it. */
-  margin: number;
   onPick: (key: string) => void;
 }) {
   const theme = useTheme();
   const { width } = useWindowDimensions();
   const scroll = useRef<ScrollView>(null);
-  const step = (width - 2 * margin + BAR_GAP) / ACROSS;
+  const room = width - 2 * ARROW;
+  const step = room / ACROSS;
   const at = Math.max(
     0,
     bars.findIndex((bar) => bar.key === selected.at(-1)),
@@ -411,104 +429,130 @@ export function MonthBars({
     ...bars.slice(Math.max(0, at - ACROSS), at + ACROSS).map(full),
   );
   // two months after the open one are in sight, and the year behind it
-  const target = Math.max(0, Math.min(at + 3, bars.length) * step - (width - 2 * margin + BAR_GAP));
+  const target = Math.max(0, Math.min(at + 3, bars.length) * step - room);
   const [start] = useState(target);
   const offset = useRef(start);
   useEffect(() => {
-    const from = at * step + margin - offset.current;
-    if (from < 0 || from + step > width) {
+    const from = at * step - offset.current;
+    // half a point: the offset comes back rounded to a pixel
+    if (from < -0.5 || from + step > room + 0.5) {
       scroll.current?.scrollTo({ x: target, animated: true });
     }
-  }, [at, step, margin, width, target]);
+  }, [at, step, room, target]);
+  const opened = bars.findIndex((bar) => selected.includes(bar.key));
+  const arrow = (
+    name: "chevron-back" | "chevron-forward",
+    label: string,
+    to: MonthBar | undefined,
+  ) => (
+    <IconButton
+      name={name}
+      label={label}
+      size={14}
+      disabled={!to}
+      onPress={() => {
+        if (to) {
+          tick();
+          onPick(to.key);
+        }
+      }}
+      style={{ width: ARROW, height, marginTop: BAR_TOP }}
+    />
+  );
   return (
-    <View collapsable={false}>
-      <ScrollView
-        ref={scroll}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentOffset={{ x: start, y: 0 }}
-        scrollEventThrottle={64}
-        onScroll={({ nativeEvent }) => {
-          offset.current = nativeEvent.contentOffset.x;
-        }}
-        contentContainerStyle={{ paddingHorizontal: margin - BAR_GAP / 2 }}
-      >
-        {bars.map((bar) => {
-          const on = selected.includes(bar.key);
-          const whole = full(bar);
-          const ahead = whole > bar.amount;
-          return (
-            <Pressable
-              key={bar.key}
-              accessibilityRole="button"
-              accessibilityLabel={bar.label}
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                tick();
-                onPick(bar.key);
-              }}
-              style={{
-                width: step,
-                paddingHorizontal: BAR_GAP / 2,
-                paddingVertical: BAR_TOP,
-                gap: 6,
-              }}
-            >
-              <View style={{ height, justifyContent: "flex-end" }}>
-                <Animated.View
-                  style={{
-                    height: Math.max(3, Math.min(1, whole / top) * height),
-                    justifyContent: "flex-end",
-                    overflow: "hidden",
-                    borderRadius: 5,
-                    borderCurve: "continuous",
-                    borderWidth: ahead ? 1 : 0,
-                    borderColor: on ? color : theme.faint,
-                    transitionProperty: "height",
-                    transitionDuration: 300,
-                  }}
-                >
-                  <View
-                    style={{
-                      height: whole > 0 ? `${(bar.amount / whole) * 100}%` : "100%",
-                      backgroundColor: on ? color : theme.raised,
-                    }}
-                  />
-                </Animated.View>
-              </View>
-              <AppText
-                allowFontScaling={false}
-                tone={on ? "text" : "muted"}
-                weight={on ? "semibold" : "regular"}
-                center
-                fit
-                style={[AXIS, { marginHorizontal: -BAR_GAP / 2 }]}
-              >
-                {bar.tick}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      {level !== undefined && (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          style={{ position: "absolute", top: BAR_TOP - 1 + (1 - level / top) * height }}
+    <View collapsable={false} style={{ flexDirection: "row" }}>
+      {arrow("chevron-back", m.ui_previous_month(), bars[opened - 1])}
+      <View style={{ width: room }}>
+        <ScrollView
+          ref={scroll}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentOffset={{ x: start, y: 0 }}
+          scrollEventThrottle={64}
+          onScroll={({ nativeEvent }) => {
+            offset.current = nativeEvent.contentOffset.x;
+          }}
+          // whole months between the arrows, never the half of one
+          snapToInterval={step}
         >
-          <Svg width={width} height={2}>
-            <Line
-              x1={0}
-              x2={width}
-              y1={1}
-              y2={1}
-              stroke={theme.text}
-              strokeOpacity={0.55}
-              strokeDasharray="4 4"
-            />
-          </Svg>
-        </View>
-      )}
+          {bars.map((bar) => {
+            const on = selected.includes(bar.key);
+            const whole = full(bar);
+            return (
+              <Pressable
+                key={bar.key}
+                accessibilityRole="button"
+                accessibilityLabel={bar.label}
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  tick();
+                  onPick(bar.key);
+                }}
+                style={{
+                  width: step,
+                  paddingHorizontal: BAR_GAP / 2,
+                  paddingVertical: BAR_TOP,
+                  gap: 6,
+                }}
+              >
+                <View style={{ height, justifyContent: "flex-end" }}>
+                  <Animated.View
+                    style={{
+                      height: Math.max(3, Math.min(1, whole / top) * height),
+                      justifyContent: "flex-end",
+                      overflow: "hidden",
+                      borderRadius: 5,
+                      borderCurve: "continuous",
+                      backgroundColor: theme.raised,
+                      transitionProperty: "height",
+                      transitionDuration: 300,
+                    }}
+                  >
+                    {on && (
+                      <View
+                        style={{
+                          height: whole > 0 ? `${(bar.amount / whole) * 100}%` : "100%",
+                          backgroundColor: color,
+                        }}
+                      />
+                    )}
+                  </Animated.View>
+                </View>
+                <AppText
+                  allowFontScaling={false}
+                  tone={on ? "text" : "muted"}
+                  weight={on ? "semibold" : "regular"}
+                  center
+                  fit
+                  style={[AXIS, { marginHorizontal: -BAR_GAP / 2 }]}
+                >
+                  {bar.tick}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {level !== undefined && (
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            style={{ position: "absolute", top: BAR_TOP - 1 + (1 - level / top) * height }}
+          >
+            <Svg width={room} height={2}>
+              <Line
+                x1={0}
+                x2={room}
+                y1={1}
+                y2={1}
+                stroke={theme.text}
+                strokeOpacity={0.55}
+                strokeDasharray="4 4"
+              />
+            </Svg>
+          </View>
+        )}
+      </View>
+      {arrow("chevron-forward", m.ui_next_month(), opened < 0 ? undefined : bars[at + 1])}
     </View>
   );
 }

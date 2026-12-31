@@ -20,10 +20,9 @@ import { AppText } from "#/components/text.tsx";
 import { undoneIfRefused } from "#/components/toast.tsx";
 import { Gone } from "#/components/gone.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
-import { BigAmount, TypingProvider, useTyping } from "#/editor/amount-field.tsx";
-import { CurrencyCode } from "#/editor/form-sheet.tsx";
+import { TypingProvider, useTyping } from "#/editor/amount-field.tsx";
+import { BigAmount } from "#/editor/big-amount.tsx";
 import { Keypad } from "#/editor/keypad.tsx";
-import { FormError, SumOf } from "#/editor/rows.tsx";
 import { refused, succeeded, tick } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
@@ -146,16 +145,10 @@ function Form({
             setWrong(false);
             setText(next);
           }}
-        >
-          <CurrencyCode>{ledger.currencyOf(ledger.currency).shortTitle}</CurrencyCode>
-        </BigAmount>
-        <View style={{ minHeight: 28, paddingHorizontal: 16 }}>
-          {wrong ? (
-            <FormError>{m.editor_problem_amount_invalid()}</FormError>
-          ) : (
-            <SumOf text={text} instrument={ledger.currency} ledger={ledger} />
-          )}
-        </View>
+          instrument={ledger.currency}
+          ledger={ledger}
+          error={wrong ? m.editor_problem_amount_invalid() : undefined}
+        />
         {spent > 0 && (
           <View style={{ alignItems: "center", paddingBottom: 14 }}>
             <Button
