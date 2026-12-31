@@ -1,7 +1,7 @@
 import { MenuView } from "@react-native-menu/menu";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Keyboard, Pressable, View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
@@ -61,11 +61,12 @@ import { AppText } from "#/components/text.tsx";
 import { showToast, undoneIfRefused } from "#/components/toast.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { AMOUNT, useTyping } from "#/editor/amount-field.tsx";
-import { CurrencyCode, FormSheet } from "#/editor/form-sheet.tsx";
+import { FormSheet } from "#/editor/form-sheet.tsx";
 import { AccountPicker, CategoryPicker, CurrencyPicker, PayeePicker } from "#/editor/pickers.tsx";
 import {
   AmountRow,
   CategoryCircles,
+  CIRCLES_HEIGHT,
   DateRow,
   FormRow,
   PayeeRow,
@@ -463,42 +464,26 @@ function EditorForm({
           error: errorAt("amount"),
           autoFocus: !original,
           onChange: changeAmount,
-          currency:
-            kind === "expense" || kind === "income" ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={m.editor_currency_current({ currency: codeOf(spentIn) })}
-                onPress={pick("currency")}
-                hitSlop={12}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 2,
-                  opacity: pressed ? 0.5 : 1,
-                })}
-              >
-                <CurrencyCode>{codeOf(spentIn)}</CurrencyCode>
-                <Icon name="chevron-down" size={16} color={theme.faint} />
-              </Pressable>
-            ) : (
-              <CurrencyCode>{codeOf(spentIn)}</CurrencyCode>
-            ),
+          onCurrency: kind === "expense" || kind === "income" ? pick("currency") : undefined,
         }}
         typing={typing}
         onClose={close}
         onSave={submit}
       >
         {debt ? (
-          <Segmented
-            label={m.editor_debt()}
-            value={kind}
-            options={[
-              { value: "lent", label: m.editor_lent() },
-              { value: "borrowed", label: m.editor_borrowed() },
-            ]}
-            onChange={(next) => change({ kind: next })}
-            style={{ marginHorizontal: 16 }}
-          />
+          // the rows under it stay where they are when the kind changes
+          <View style={{ height: CIRCLES_HEIGHT, justifyContent: "center" }}>
+            <Segmented
+              label={m.editor_debt()}
+              value={kind}
+              options={[
+                { value: "lent", label: m.editor_lent() },
+                { value: "borrowed", label: m.editor_borrowed() },
+              ]}
+              onChange={(next) => change({ kind: next })}
+              style={{ marginHorizontal: 16 }}
+            />
+          </View>
         ) : (
           kind !== "transfer" && (
             <CategoryCircles

@@ -1,18 +1,16 @@
 import { Keyboard, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
-import type { InstrumentId } from "@aqmoney/core/lib/money.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Button, CONTROL, RoundButton } from "#/components/button.tsx";
 import { AppText } from "#/components/text.tsx";
 import { useTheme } from "#/lib/theme.ts";
 
-import { BigAmount, TypingProvider } from "./amount-field.tsx";
+import { TypingProvider } from "./amount-field.tsx";
 import type { useTyping } from "./amount-field.tsx";
+import { BigAmount } from "./big-amount.tsx";
 import { Keypad } from "./keypad.tsx";
-import { FormError, SumOf } from "./rows.tsx";
 
 /**
  * The sheet a transaction and a plan are entered on: the kind at the top, the amount, the rows, then the keypad and
@@ -34,16 +32,7 @@ export function FormSheet({
   kinds: React.ReactNode;
   /** What else can be done, as a button in the corner. */
   menu?: React.ReactNode;
-  amount: {
-    label: string;
-    value: string;
-    instrument: InstrumentId;
-    ledger: Ledger;
-    error: string | undefined;
-    autoFocus: boolean;
-    currency: React.ReactNode;
-    onChange: (text: string) => void;
-  };
+  amount: React.ComponentProps<typeof BigAmount>;
   typing: ReturnType<typeof useTyping>;
   onClose: () => void;
   onSave: () => void;
@@ -70,21 +59,7 @@ export function FormSheet({
       </View>
 
       <View style={{ paddingTop: 14, paddingBottom: 10 }}>
-        <BigAmount
-          label={amount.label}
-          value={amount.value}
-          onChange={amount.onChange}
-          autoFocus={amount.autoFocus}
-        >
-          {amount.currency}
-        </BigAmount>
-        <View style={{ minHeight: 20, paddingHorizontal: 16 }}>
-          {amount.error ? (
-            <FormError>{amount.error}</FormError>
-          ) : (
-            <SumOf text={amount.value} instrument={amount.instrument} ledger={amount.ledger} />
-          )}
-        </View>
+        <BigAmount {...amount} />
       </View>
 
       <ScrollView
@@ -139,14 +114,5 @@ export function SaveBar({
         <Button onPress={onSave}>{children}</Button>
       </View>
     </View>
-  );
-}
-
-/** The currency beside the amount. */
-export function CurrencyCode({ children }: { children: string }) {
-  return (
-    <AppText tone="muted" maxFontSizeMultiplier={1.2} style={{ fontSize: 26, lineHeight: 34 }}>
-      {children}
-    </AppText>
   );
 }

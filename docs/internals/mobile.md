@@ -139,6 +139,9 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   lost. A view wider than the bar has room for is folded into a menu by iOS 26.
 - Amounts are typed on the form's own keypad (`src/editor`), into fields that take the focus without
   bringing up the system's keyboard.
+- An amount stands alone in the middle of its form, with the currency, a sum's result or what is wrong on one line of
+  fixed height under it (`src/editor/big-amount.tsx`), and what a kind has in place of the categories is as tall, so
+  choosing another kind moves nothing. A category has its colour there only once it is chosen.
 
 ## Traps
 

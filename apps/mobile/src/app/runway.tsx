@@ -16,10 +16,9 @@ import { RunwayBars } from "#/components/runway.tsx";
 import { SheetHeader } from "#/components/sheet.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
-import { BigAmount, TypingProvider, useTyping } from "#/editor/amount-field.tsx";
-import { CurrencyCode } from "#/editor/form-sheet.tsx";
+import { TypingProvider, useTyping } from "#/editor/amount-field.tsx";
+import { BigAmount } from "#/editor/big-amount.tsx";
 import { Keypad } from "#/editor/keypad.tsx";
-import { FormError, SumOf } from "#/editor/rows.tsx";
 import { useRunway } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
 import { refused, succeeded, tick } from "#/lib/haptics.ts";
@@ -103,16 +102,14 @@ function Form({
         <AppText size="label" tone="muted" center>
           {m.projection_runway_cost()}
         </AppText>
-        <BigAmount label={m.projection_runway_cost()} value={text} onChange={change}>
-          <CurrencyCode>{ledger.currencyOf(median.instrument).shortTitle}</CurrencyCode>
-        </BigAmount>
-        <View style={{ minHeight: 28, paddingHorizontal: 16 }}>
-          {wrong ? (
-            <FormError>{m.editor_problem_amount_invalid()}</FormError>
-          ) : (
-            <SumOf text={text} instrument={median.instrument} ledger={ledger} />
-          )}
-        </View>
+        <BigAmount
+          label={m.projection_runway_cost()}
+          value={text}
+          onChange={change}
+          instrument={median.instrument}
+          ledger={ledger}
+          error={wrong ? m.editor_problem_amount_invalid() : undefined}
+        />
         <View style={{ alignItems: "center", paddingBottom: 14 }}>
           <Button
             small

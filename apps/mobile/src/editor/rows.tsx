@@ -6,8 +6,6 @@ import { Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
 import { isUndated } from "@aqmoney/core/lib/ledger.ts";
-import { evaluateAmount } from "@aqmoney/core/lib/money.ts";
-import type { InstrumentId } from "@aqmoney/core/lib/money.ts";
 import { dateOf, isoDate } from "@aqmoney/core/lib/month.ts";
 import { REPEATS } from "@aqmoney/core/lib/schedule.ts";
 import type { Repeat } from "@aqmoney/core/lib/schedule.ts";
@@ -15,7 +13,6 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { offeredCategories } from "@aqmoney/core/transaction-editor/suggest.ts";
 import type { SuggestedPayee } from "@aqmoney/core/transaction-editor/suggest.ts";
 
-import { Amount } from "#/components/amount.tsx";
 import { IconButton } from "#/components/button.tsx";
 import { CategoryChip, PayeeGlyph } from "#/components/glyphs.tsx";
 import { Icon } from "#/components/icon.tsx";
@@ -110,37 +107,6 @@ export function FormError({ inset = false, children }: { inset?: boolean; childr
     >
       {children}
     </AppText>
-  );
-}
-
-const isSum = (text: string) => /[+\-−*/×÷()]/.test(text.trim().replace(/^[-−]/, ""));
-
-/** What a typed sum comes to. */
-export function SumOf({
-  text,
-  instrument,
-  ledger,
-}: {
-  text: string;
-  instrument: InstrumentId;
-  ledger: Ledger;
-}) {
-  const units = evaluateAmount(text);
-  if (!isSum(text) || units === null) {
-    return null;
-  }
-  return (
-    <View style={{ flexDirection: "row", justifyContent: "center", gap: 4 }}>
-      <AppText size="label" tone="muted">
-        =
-      </AppText>
-      <Amount
-        value={{ units, instrument }}
-        currency={ledger.currencyOf(instrument)}
-        size="label"
-        tone="muted"
-      />
-    </View>
   );
 }
 
@@ -413,6 +379,8 @@ export function PayeeRow({
 /** Side by side they fill the row, so none is hidden: these and the one that opens the rest. */
 const CIRCLES = 4;
 const DISC = 52;
+/** As tall as the circles with their names: what another kind has in their place takes as much. */
+export const CIRCLES_HEIGHT = DISC + 28;
 
 /** The likeliest categories as round buttons, and every other one behind the last. */
 export function CategoryCircles({
@@ -432,7 +400,7 @@ export function CategoryCircles({
   // the order holds once one is chosen, so a circle never moves from under the finger
   const [held, setHeld] = useState<ReadonlyArray<string> | null>(null);
   const shown = offeredCategories(held ?? suggested, value, CIRCLES);
-  const circle = { flex: 1, alignItems: "center", gap: 6, paddingVertical: 6 } as const;
+  const circle = { flex: 1, alignItems: "center", gap: 6, paddingBottom: 6 } as const;
   return (
     <View
       accessibilityLabel={m.editor_category()}

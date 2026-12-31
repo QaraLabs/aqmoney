@@ -31,11 +31,11 @@ import { SheetHeader } from "#/components/sheet.tsx";
 import { AppText } from "#/components/text.tsx";
 import { undoneIfRefused } from "#/components/toast.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
-import { BigAmount, TypingProvider, useTyping } from "#/editor/amount-field.tsx";
-import { CurrencyCode } from "#/editor/form-sheet.tsx";
+import { TypingProvider, useTyping } from "#/editor/amount-field.tsx";
+import { BigAmount } from "#/editor/big-amount.tsx";
 import { Keypad } from "#/editor/keypad.tsx";
 import { CategoryPicker } from "#/editor/pickers.tsx";
-import { CategoryCircles, FormError, SumOf } from "#/editor/rows.tsx";
+import { CategoryCircles } from "#/editor/rows.tsx";
 import { refused, succeeded } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
@@ -166,38 +166,23 @@ function Form({
             setWrong(false);
             setText(next);
           }}
+          instrument={account.instrument}
+          ledger={ledger}
+          error={wrong ? m.editor_problem_amount_invalid() : undefined}
         >
-          <CurrencyCode>{ledger.currencyOf(account.instrument).shortTitle}</CurrencyCode>
+          <View style={{ flexDirection: "row", gap: 4 }}>
+            <AppText size="sub" tone="muted">
+              {m.balance_difference()}
+            </AppText>
+            <Amount
+              value={{ units: difference, instrument: account.instrument }}
+              currency={ledger.currencyOf(account.instrument)}
+              size="sub"
+              tone="muted"
+              signed
+            />
+          </View>
         </BigAmount>
-        <View
-          style={{
-            minHeight: 34,
-            flexDirection: "row",
-            justifyContent: "center",
-            gap: 10,
-            paddingHorizontal: GUTTER,
-          }}
-        >
-          {wrong ? (
-            <FormError>{m.editor_problem_amount_invalid()}</FormError>
-          ) : (
-            <>
-              <SumOf text={text} instrument={account.instrument} ledger={ledger} />
-              <View style={{ flexDirection: "row", gap: 4 }}>
-                <AppText size="label" tone="muted">
-                  {m.balance_difference()}
-                </AppText>
-                <Amount
-                  value={{ units: difference, instrument: account.instrument }}
-                  currency={ledger.currencyOf(account.instrument)}
-                  size="label"
-                  tone="muted"
-                  signed
-                />
-              </View>
-            </>
-          )}
-        </View>
         {canSetWithoutAdjustment(account) && (
           <Segmented
             label={m.balance_mode()}

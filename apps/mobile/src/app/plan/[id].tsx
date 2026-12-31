@@ -44,7 +44,7 @@ import { AppText } from "#/components/text.tsx";
 import { undoneIfRefused } from "#/components/toast.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { AMOUNT, useTyping } from "#/editor/amount-field.tsx";
-import { CurrencyCode, FormSheet } from "#/editor/form-sheet.tsx";
+import { FormSheet } from "#/editor/form-sheet.tsx";
 import { AccountPicker, CategoryPicker, PayeePicker } from "#/editor/pickers.tsx";
 import {
   AmountRow,
@@ -161,7 +161,6 @@ function PlanForm({
   const side = kind === "income" ? "income" : "expense";
   const instrumentOf = (id: string) => ledger.accountsById.get(id)?.instrument ?? ledger.currency;
   const spentIn = instrumentOf(kind === "transfer" ? values.from : values.account);
-  const code = ledger.currencyOf(spentIn).shortTitle;
   const cross = crossCurrency(values, ledger);
   const arriving = cross ? suggestedReceived(values, ledger) : null;
   const typed = evaluateAmount(values.amount);
@@ -330,7 +329,6 @@ function PlanForm({
           error: errorAt("amount"),
           autoFocus: !original,
           onChange: (amount) => change({ amount }),
-          currency: <CurrencyCode>{code}</CurrencyCode>,
         }}
         typing={typing}
         onClose={close}
