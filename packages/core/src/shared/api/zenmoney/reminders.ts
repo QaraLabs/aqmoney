@@ -1,45 +1,31 @@
 // Planned operations. Other clients' service reminders and their markers never appear here, and the replica refuses
 // to write them.
-import { gte, lt, useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
 import { isUndated } from "#/lib/ledger.ts";
+import { compareDates } from "#/lib/month.ts";
+import { shared } from "#/lib/shared.ts";
 
 import type { Replica } from "./replica.ts";
+import { rowsResult, useRows } from "./rows.ts";
 import type { DiffPayload, Reminder, ReminderMarker, Transaction } from "./schema.ts";
-import { liveResult, useCollections, useReplica } from "./session.ts";
+import { useReplica } from "./session.ts";
 
 export type { Reminder, ReminderMarker };
 
-export function useReminders() {
-  const collections = useCollections();
-  return liveResult(
-    useLiveQuery({
-      query: (q) => (collections ? q.from({ r: collections.reminder }) : undefined),
-    }),
-  );
-}
+export const useReminders = () => rowsResult(useRows((all) => all.reminder));
+
+const byDate = shared(
+  (rows: ReadonlyArray<ReminderMarker>, from: string | undefined, to: string | undefined) =>
+    rows
+      .filter((m) => (from === undefined || m.date >= from) && (to === undefined || m.date < to))
+      .sort((a, b) => compareDates(a.date, b.date)),
+);
 
 /** Markers dated in [from, to) when given, by date. */
 export function useReminderMarkers({ from, to }: { from?: string; to?: string } = {}) {
-  const collections = useCollections();
-  return liveResult(
-    useLiveQuery({
-      query: (q) => {
-        if (!collections) {
-          return undefined;
-        }
-        let markers = q.from({ m: collections.reminderMarker });
-        if (from !== undefined) {
-          markers = markers.where(({ m }) => gte(m.date, from));
-        }
-        if (to !== undefined) {
-          markers = markers.where(({ m }) => lt(m.date, to));
-        }
-        return markers.orderBy(({ m }) => m.date, "asc");
-      },
-    }),
-  );
+  const rows = useRows((all) => all.reminderMarker);
+  return rowsResult(rows && byDate(rows, from, to));
 }
 
 /**

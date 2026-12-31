@@ -10,7 +10,7 @@ import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useCurrentMonth, useToday } from "@aqmoney/core/hooks/use-today.ts";
 import { monthBreakdown, monthTotals } from "@aqmoney/core/lib/breakdown.ts";
-import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
+import type { AnalyticsContext, BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import { comparison } from "@aqmoney/core/lib/compare.ts";
 import { groupByDay } from "@aqmoney/core/lib/day-groups.ts";
 import { includeCreditPayments, projection } from "@aqmoney/core/lib/device-preferences.ts";
@@ -34,7 +34,9 @@ import { monthOf, monthRange, monthsBetween, shiftMonth } from "@aqmoney/core/li
 import type { Month } from "@aqmoney/core/lib/month.ts";
 import { netWorthOn } from "@aqmoney/core/lib/net-worth.ts";
 import { dayNumber, eachDay, sampleDates, shiftDate } from "@aqmoney/core/lib/rates.ts";
+import type { RateTable } from "@aqmoney/core/lib/rates.ts";
 import { daysOfLiving, typicalExpenses } from "@aqmoney/core/lib/runway.ts";
+import { shared } from "@aqmoney/core/lib/shared.ts";
 import { matchesFilters } from "@aqmoney/core/lib/transaction-filters.ts";
 import type { TransactionFilters } from "@aqmoney/core/lib/transaction-filters.ts";
 import { matchesSearch } from "@aqmoney/core/lib/transaction-query.ts";
@@ -49,7 +51,8 @@ import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions
 
 import type { ListView } from "./view.ts";
 
-// What the screens read. Every figure comes from the same functions as the web app's screens.
+// What the screens read. Every figure comes from the same functions as the web app's screens. What goes through every
+// transaction is `shared`: a tab, the sheet over it and the next visit read one result.
 
 export interface ScreenProps {
   ledger: Ledger;
@@ -120,6 +123,22 @@ const YEAR = 12;
 /** How far ahead a budget can be planned from here. */
 const AHEAD = 12;
 
+const totalsOf = shared(
+  (
+    all: ReadonlyArray<Transaction>,
+    ctx: AnalyticsContext,
+    kind: BreakdownKind,
+    today: string,
+    withRepayments: boolean,
+  ) =>
+    monthTotals(
+      all.filter((t) => t.date <= today),
+      kind,
+      ctx,
+      withRepayments,
+    ),
+);
+
 /**
  * What every month there is came to on one side, and from this month on what it is to come to by its plans and
  * limits.
@@ -139,12 +158,7 @@ export function useMonths({ ledger, base }: ScreenProps, kind: BreakdownKind) {
     if (!all || !budgets || !markers) {
       return undefined;
     }
-    const totals = monthTotals(
-      all.filter((t) => t.date <= today),
-      kind,
-      ctx,
-      withRepayments,
-    );
+    const totals = totalsOf(all, ctx, kind, today, withRepayments);
     // what is to come needs this month's transactions, and the plans the earlier ones were recorded for
     const { from } = monthRange(now, startDay);
     const recent = all.filter((t) => t.date >= from || t.reminderMarker !== null);
@@ -275,12 +289,14 @@ export function useSpending(
   }, [all, ctx, ledger, base, filters, period, kind, first, last, opening, closing, now, today]);
 }
 
+const regularOf = shared(regularPayments);
+
 /** Everyone who is paid about once a month. */
 export function useRegular({ ledger, base }: ScreenProps) {
   const today = useToday();
   const now = useCurrentMonth(ledger.user.monthStartDay);
   const { all, ctx } = useAnalyticsData(ledger, base, shiftMonth(now, -YEAR), now, today);
-  return useMemo(() => all && regularPayments(all, ctx, today), [all, ctx, today]);
+  return all && regularOf(all, ctx, today);
 }
 
 export const RANGES = { month: 30, quarter: 91, year: 365, all: null } as const;
@@ -299,6 +315,23 @@ function useStart(ledger: Ledger, range: Range) {
   return { today, first, from: first && wanted && first > wanted ? first : (wanted ?? today) };
 }
 
+const worthOf = shared(
+  (
+    all: ReadonlyArray<Transaction>,
+    ledger: Ledger,
+    rates: RateTable,
+    from: string,
+    today: string,
+    account?: Account,
+  ) =>
+    netWorthOn(
+      account ? sidesOf(account, ledger.joined) : [...ledger.accountsById.values()],
+      all,
+      sampleDates(from, today),
+      rates,
+    ),
+);
+
 /** Net worth over the last days, or since the first transaction; and `own`, the same of one account alone. */
 export function useWorth(
   { ledger, base }: ScreenProps,
@@ -314,41 +347,23 @@ export function useWorth(
     monthOf(today, startDay),
     today,
   );
-  const dates = useMemo(() => sampleDates(from, today), [from, today]);
-  const days = useMemo(
-    () => all && netWorthOn([...ledger.accountsById.values()], all, dates, ctx.rates),
-    [all, ctx, ledger, dates],
-  );
-  const own = useMemo(
-    () => all && account && netWorthOn(sidesOf(account, ledger.joined), all, dates, ctx.rates),
-    [all, ctx, ledger, dates, account],
-  );
-  return { days, own };
+  return {
+    days: all && worthOf(all, ledger, ctx.rates, from, today),
+    own: all && account && worthOf(all, ledger, ctx.rates, from, today, account),
+  };
 }
 
-/**
- * Where the money of the last days went and came from, against as many days before them; and what of it is worth
- * noticing (`insights.ts`).
- */
-export function useInsights({ ledger, base }: ScreenProps, range: Range) {
-  const { from, first, today } = useStart(ledger, range);
-  const startDay = ledger.user.monthStartDay;
-  const back = RANGES[range];
-  const earlier = back === null ? undefined : shiftDate(from, -back);
-  // half a period before is no comparison
-  const before = first && earlier && earlier >= first ? earlier : undefined;
-  const { all, ctx } = useAnalyticsData(
-    ledger,
-    base,
-    monthOf(before ?? from, startDay),
-    monthOf(today, startDay),
-    today,
-  );
-  const withRepayments = useSelector(includeCreditPayments.atom);
-  return useMemo(() => {
-    if (!all) {
-      return undefined;
-    }
+const insightsOf = shared(
+  (
+    all: ReadonlyArray<Transaction>,
+    ctx: AnalyticsContext,
+    range: Range,
+    from: string,
+    before: string | undefined,
+    today: string,
+    withRepayments: boolean,
+  ) => {
+    const startDay = ctx.monthStartDay;
     const end = shiftDate(today, 1);
     const of = (side: BreakdownKind) =>
       monthBreakdown(all, monthOf(today, startDay), side, "category", ctx, {
@@ -360,7 +375,7 @@ export function useInsights({ ledger, base }: ScreenProps, range: Range) {
       });
     const [income, expense] = [of("income"), of("expense")];
     const days = { from, to: today, before };
-    const regular = regularPayments(all, ctx, today);
+    const regular = regularOf(all, ctx, today);
     const count = 2 * PARTS[range];
     const length = before ? dayNumber(end) - dayNumber(before) : 0;
     const cut = (part: number) => shiftDate(before ?? from, Math.round((length * part) / count));
@@ -398,8 +413,47 @@ export function useInsights({ ledger, base }: ScreenProps, range: Range) {
       frequent: mostFrequentPayee(all, ctx, days),
       standout: standoutPurchase(expense, new Map(all.map((t) => [t.id, t])), ctx, regular),
     };
-  }, [all, ctx, from, before, range, today, startDay, withRepayments]);
+  },
+);
+
+/**
+ * Where the money of the last days went and came from, against as many days before them; and what of it is worth
+ * noticing (`insights.ts`).
+ */
+export function useInsights({ ledger, base }: ScreenProps, range: Range) {
+  const { from, first, today } = useStart(ledger, range);
+  const startDay = ledger.user.monthStartDay;
+  const back = RANGES[range];
+  const earlier = back === null ? undefined : shiftDate(from, -back);
+  // half a period before is no comparison
+  const before = first && earlier && earlier >= first ? earlier : undefined;
+  const { all, ctx } = useAnalyticsData(
+    ledger,
+    base,
+    monthOf(before ?? from, startDay),
+    monthOf(today, startDay),
+    today,
+  );
+  const withRepayments = useSelector(includeCreditPayments.atom);
+  return all && insightsOf(all, ctx, range, from, before, today, withRepayments);
 }
+
+/** What accounts and savings hold today, and what a usual month costs. */
+const heldOf = shared(
+  (all: ReadonlyArray<Transaction>, ledger: Ledger, ctx: AnalyticsContext, today: string) => {
+    const [now] = netWorthOn([...ledger.accountsById.values()], all, [today], ctx.rates);
+    const { base } = ctx.rates;
+    return (
+      now && {
+        median: { units: roundUnits(typicalExpenses(all, ctx, today), 0), instrument: base },
+        held: sumMoney(
+          base,
+          (["accounts", "savings"] as const).flatMap((group) => now.byGroup.get(group) ?? []),
+        ),
+      }
+    );
+  },
+);
 
 /**
  * How many days accounts and savings last with nothing coming in, at what the reader says a month costs or else at the
@@ -411,20 +465,7 @@ export function useRunway({ ledger, base }: ScreenProps) {
   const since = useFirstMonth();
   const { all, ctx } = useAnalyticsData(ledger, base, shiftMonth(now, -YEAR), now, today);
   const chosen = useSelector(projection.atom, ({ living }) => living);
-  const past = useMemo(() => {
-    const [now] =
-      (all && netWorthOn([...ledger.accountsById.values()], all, [today], ctx.rates)) ?? [];
-    return (
-      all &&
-      now && {
-        median: { units: roundUnits(typicalExpenses(all, ctx, today), 0), instrument: base.id },
-        held: sumMoney(
-          base.id,
-          (["accounts", "savings"] as const).flatMap((group) => now.byGroup.get(group) ?? []),
-        ),
-      }
-    );
-  }, [all, ctx, ledger, today, base]);
+  const past = all && heldOf(all, ledger, ctx, today);
   // the first month is rarely whole, and fewer than three whole ones say nothing of a usual one
   if (!past || past.median.units <= 0 || since === undefined || shiftMonth(since, 4) > now) {
     return undefined;

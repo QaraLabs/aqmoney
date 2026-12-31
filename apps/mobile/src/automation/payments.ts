@@ -5,7 +5,7 @@ import { movementOf } from "@aqmoney/core/lib/ledger.ts";
 import { foldPayee } from "@aqmoney/core/lib/merchant-usage.ts";
 import { amountInputText, parseAmount, toUnits } from "@aqmoney/core/lib/money.ts";
 import type { InstrumentId, Money } from "@aqmoney/core/lib/money.ts";
-import { dateOf } from "@aqmoney/core/lib/month.ts";
+import { compareDates, dateOf } from "@aqmoney/core/lib/month.ts";
 import { shiftDate } from "@aqmoney/core/lib/rates.ts";
 import { buildTransaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
@@ -191,7 +191,7 @@ export function judge(
                 instrument: t.opOutcomeInstrument,
               }))),
       )
-      .sort((a, b) => a.date.localeCompare(b.date))[0];
+      .sort((a, b) => compareDates(a.date, b.date))[0];
   };
 
   return sorted.flatMap((payment, index): Array<Verdict> => {

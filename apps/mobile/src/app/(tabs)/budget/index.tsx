@@ -26,7 +26,7 @@ import type { BudgetSide } from "#/components/budget-rows.tsx";
 import { CHART_HEIGHT, LineChart, MonthBars } from "#/components/chart.tsx";
 import { Group } from "#/components/group.tsx";
 import { GUTTER } from "#/components/row.tsx";
-import { TabPage } from "#/components/screen.tsx";
+import { TabFigures, TabPage } from "#/components/screen.tsx";
 import { Subheading } from "#/components/section.tsx";
 import { Segmented } from "#/components/segmented.tsx";
 import { Figure, Figures } from "#/components/summary.tsx";
@@ -43,7 +43,11 @@ import { useMonth, useTapAgain } from "#/lib/view.ts";
 // The month, planned and looked back on: what ZenMoney's own app has as Plans, and any other month a tap away.
 
 export default function BudgetScreen() {
-  return <WithLedger>{(props) => <Budget {...props} />}</WithLedger>;
+  return (
+    <TabFigures tab="budget">
+      <WithLedger>{(props) => <Budget {...props} />}</WithLedger>
+    </TabFigures>
+  );
 }
 
 /** The one button over the page: every way to change the month's plans. */

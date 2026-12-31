@@ -1,23 +1,16 @@
 // Payees ZenMoney knows by id.
-import { useLiveQuery } from "@tanstack/react-db";
 import { useMutation } from "@tanstack/react-query";
 
 import { referrersOf, rewriteReferences } from "./references.ts";
 import type { Referrers } from "./references.ts";
 import { deletionRow } from "./replica.ts";
+import { rowsResult, useRows } from "./rows.ts";
 import type { DiffPayload, Merchant } from "./schema.ts";
-import { liveResult, toRows, useCollections, useReplica } from "./session.ts";
+import { toRows, useReplica } from "./session.ts";
 
 export type { Merchant };
 
-export function useMerchants() {
-  const collections = useCollections();
-  return liveResult(
-    useLiveQuery({
-      query: (q) => (collections ? q.from({ m: collections.merchant }) : undefined),
-    }),
-  );
-}
+export const useMerchants = () => rowsResult(useRows((all) => all.merchant));
 
 export function useSaveMerchant() {
   const replica = useReplica();

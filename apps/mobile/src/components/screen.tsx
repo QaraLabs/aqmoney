@@ -1,13 +1,16 @@
 import { Stack } from "expo-router";
 import type { NativeStackHeaderItem, NativeStackNavigationOptions } from "expo-router";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { useRef } from "react";
+import { Activity, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { RowsHeld } from "@aqmoney/core/shared/api/zenmoney/rows.ts";
+
 import { GLASS, useTheme } from "#/lib/theme.ts";
 import type { Theme } from "#/lib/theme.ts";
-import { useTapAgain } from "#/lib/view.ts";
+import { useOpenTab, useTapAgain } from "#/lib/view.ts";
+import type { Tab } from "#/lib/view.ts";
 
 import { DOCK_HEIGHT } from "./dock.tsx";
 import { PaymentsBanner } from "#/automation/inbox.tsx";
@@ -43,6 +46,24 @@ export function Notices() {
       <PaymentsBanner />
       <SyncLine />
     </>
+  );
+}
+
+/**
+ * A tab whose figures take long to work out. The system draws every tab at launch and keeps them all, so until it is
+ * first opened this one is drawn when nothing else is going on, and later it stands still while another tab is open.
+ * It is not hidden again then: a scroll view that was comes back moved by the height of the bar.
+ */
+export function TabFigures({ tab, children }: { tab: Tab; children: React.ReactNode }) {
+  const open = useOpenTab() === tab;
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) {
+    setOpened(true);
+  }
+  return (
+    <Activity mode={open || opened ? "visible" : "hidden"}>
+      <RowsHeld value={!open}>{children}</RowsHeld>
+    </Activity>
   );
 }
 

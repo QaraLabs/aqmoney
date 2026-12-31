@@ -1,6 +1,5 @@
-import { useMemo } from "react";
-
 import type { CurrencyInfo, InstrumentId } from "#/lib/money.ts";
+import { shared } from "#/lib/shared.ts";
 import { useAccounts } from "#/shared/api/zenmoney/accounts.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import { joinAccounts } from "#/shared/api/zenmoney/joined-accounts.ts";
@@ -51,6 +50,35 @@ export type LedgerState =
 
 const UNKNOWN_CURRENCY: CurrencyInfo = { shortTitle: "¤" };
 
+/** One ledger for every screen, so that what one of them worked out from it is ready for the others. */
+const ledgerOf = shared(
+  (
+    allAccounts: ReadonlyArray<Account>,
+    users: ReadonlyArray<User>,
+    user: User,
+    instruments: ReadonlyMap<InstrumentId, Instrument>,
+    tags: ReadonlyArray<Tag>,
+    merchants: ReadonlyArray<Merchant>,
+  ): Ledger => ({
+    user,
+    users,
+    currency: user.currency,
+    instruments,
+    accounts: allAccounts.filter((a) => !a.archive),
+    accountsById: new Map(allAccounts.map((a) => [a.id, a])),
+    joined: joinAccounts(allAccounts),
+    tags,
+    tagsById: new Map(tags.map((t) => [t.id, t])),
+    merchants,
+    merchantsById: new Map(merchants.map((m) => [m.id, m])),
+    enteredBy: (id) => {
+      const by = users.length > 1 ? users.find((u) => u.id === id) : undefined;
+      return by && userName(by);
+    },
+    currencyOf: (id) => instruments.get(id) ?? UNKNOWN_CURRENCY,
+  }),
+);
+
 export function useLedger(): LedgerState {
   const users = useUsers().data;
   const user = users?.[0];
@@ -60,29 +88,10 @@ export function useLedger(): LedgerState {
   const merchants = useMerchants().data;
   const { error } = useSyncStatus();
 
-  const ledger = useMemo((): Ledger | undefined => {
-    if (!users || !user || !instruments || !allAccounts || !tags || !merchants) {
-      return undefined;
-    }
-    return {
-      user,
-      users,
-      currency: user.currency,
-      instruments,
-      accounts: allAccounts.filter((a) => !a.archive),
-      accountsById: new Map(allAccounts.map((a) => [a.id, a])),
-      joined: joinAccounts(allAccounts),
-      tags,
-      tagsById: new Map(tags.map((t) => [t.id, t])),
-      merchants,
-      merchantsById: new Map(merchants.map((m) => [m.id, m])),
-      enteredBy: (id) => {
-        const by = users.length > 1 ? users.find((u) => u.id === id) : undefined;
-        return by && userName(by);
-      },
-      currencyOf: (id) => instruments.get(id) ?? UNKNOWN_CURRENCY,
-    };
-  }, [users, user, instruments, allAccounts, tags, merchants]);
+  const ledger =
+    users && user && instruments && allAccounts && tags && merchants
+      ? ledgerOf(allAccounts, users, user, instruments, tags, merchants)
+      : undefined;
 
   if (ledger) {
     return { status: "ready", ledger };

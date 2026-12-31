@@ -2,21 +2,46 @@
 // numbers as in English and currency names in English. There Kazakh is written here instead, as
 // CLDR has it (intl.test.ts compares the two where Intl does have the data).
 
+let knowsKazakh: boolean | undefined;
+
 export const missingKazakh = (locale: string) =>
-  locale === "kk" && new Intl.NumberFormat("kk").format(1.5) !== "1,5";
+  locale === "kk" && !(knowsKazakh ??= new Intl.NumberFormat("kk").format(1.5) === "1,5");
 
 /** The locale numbers are written in. Kazakh writes them as Russian does. */
 export const numberLocale = (locale: string) => (missingKazakh(locale) ? "ru" : locale);
 
 type DateFormat = Pick<Intl.DateTimeFormat, "format" | "formatRange">;
 
-/** A date formatter. English dates read day first, as the British write them. */
-export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): DateFormat {
-  if (missingKazakh(locale)) {
-    return kazakhDateFormat(options);
+const dateFormats = new Map<string, DateFormat>();
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+/** The formatter under `key`, made the first time: making one costs a phone more than all it then formats. */
+function made<T>(formats: Map<string, T>, key: string, make: () => T): T {
+  const known = formats.get(key);
+  if (known) {
+    return known;
   }
-  return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, options);
+  const format = make();
+  formats.set(key, format);
+  return format;
 }
+
+/** A date formatter. English dates read day first, as the British write them. */
+export const dateFormat = (locale: string, options: Intl.DateTimeFormatOptions): DateFormat =>
+  // a formatter keeps the time zone it was made in, and a traveller's phone moves to another
+  made(dateFormats, `${locale}|${new Date().getTimezoneOffset()}|${JSON.stringify(options)}`, () =>
+    missingKazakh(locale)
+      ? kazakhDateFormat(options)
+      : new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, options),
+  );
+
+/** A number formatter, as `dateFormat` is one for dates. */
+export const numberFormat = (locale: string, options: Intl.NumberFormatOptions) =>
+  made(
+    numberFormats,
+    `${locale}|${JSON.stringify(options)}`,
+    () => new Intl.NumberFormat(numberLocale(locale), options),
+  );
 
 const MONTHS = "қаңтар ақпан наурыз сәуір мамыр маусым шілде тамыз қыркүйек қазан қараша желтоқсан";
 const SHORT_MONTHS = "қаң. ақп. нау. сәу. мам. мау. шіл. там. қыр. қаз. қар. жел.";

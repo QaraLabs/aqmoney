@@ -9,7 +9,7 @@ import {
   transactionLegs,
 } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
-import { monthOf, monthRange, shiftUnit, unitRange, unitStart } from "#/lib/month.ts";
+import { compareDates, monthOf, monthRange, shiftUnit, unitRange, unitStart } from "#/lib/month.ts";
 import type { Month, PeriodUnit } from "#/lib/month.ts";
 import { convertAt, convertLeg, noteOf, shiftDate } from "#/lib/rates.ts";
 import type { RateNote, RateTable, Valued } from "#/lib/rates.ts";
@@ -480,7 +480,7 @@ export function monthBreakdown(
       .sort(
         (a, b) =>
           b.valued.money.units - a.valued.money.units ||
-          b.transaction.date.localeCompare(a.transaction.date),
+          compareDates(b.transaction.date, a.transaction.date),
       )
       .slice(0, largestLimit)
       .map((i) => ({

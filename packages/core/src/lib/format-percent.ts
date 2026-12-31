@@ -1,4 +1,4 @@
-import { missingKazakh, numberLocale } from "./intl.ts";
+import { missingKazakh, numberFormat } from "./intl.ts";
 
 /**
  * A ratio as a whole percent in the reader's language: 0.25 → "25%", "25 %". A negative ratio
@@ -6,7 +6,7 @@ import { missingKazakh, numberLocale } from "./intl.ts";
  * `Intl` writes a hyphen.
  */
 export function formatPercent(ratio: number, locale: string, digits = 0): string {
-  const text = new Intl.NumberFormat(numberLocale(locale), {
+  const text = numberFormat(locale, {
     style: "percent",
     maximumFractionDigits: digits,
   })

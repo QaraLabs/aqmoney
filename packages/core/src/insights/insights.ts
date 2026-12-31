@@ -3,6 +3,7 @@ import type { AnalyticsContext, MonthBreakdown } from "#/lib/breakdown.ts";
 import { categoryOf, flowOf, originalAmount } from "#/lib/ledger.ts";
 import { change, money, subtractMoney, sumMoney } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
+import { compareDates } from "#/lib/month.ts";
 import { convertAt, dayNumber, shiftDate } from "#/lib/rates.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -77,7 +78,7 @@ function paymentsByPayee(
     byPayee.set(key, list);
   }
   for (const list of byPayee.values()) {
-    list.sort((a, b) => a.transaction.date.localeCompare(b.transaction.date));
+    list.sort((a, b) => compareDates(a.transaction.date, b.transaction.date));
   }
   return byPayee;
 }

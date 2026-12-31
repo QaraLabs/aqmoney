@@ -1,6 +1,7 @@
 import { parse } from "tldts-icann";
 
 import { transactionKind } from "#/lib/money.ts";
+import { shared } from "#/lib/shared.ts";
 import type { Account } from "#/shared/api/zenmoney/accounts.ts";
 import type { Merchant } from "#/shared/api/zenmoney/merchants.ts";
 import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
@@ -65,7 +66,8 @@ export function websiteDomain(...texts: ReadonlyArray<string | null | undefined>
   return null;
 }
 
-export function merchantUsage(
+/** What the transactions say about each payee, read once for the same rows. */
+export const merchantUsage = shared(function readUsage(
   merchants: ReadonlyArray<Merchant>,
   transactions: ReadonlyArray<Transaction>,
   accountsById: ReadonlyMap<string, Account>,
@@ -138,7 +140,7 @@ export function merchantUsage(
     });
   }
   return usage;
-}
+});
 
 /**
  * The website of a payee by its name, as `merchantUsage` finds it for a record of that name, else one

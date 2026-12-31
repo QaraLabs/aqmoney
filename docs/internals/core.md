@@ -26,6 +26,22 @@ Storage has one rule every platform keeps: a write states which sign-in it belon
 if another one took over. That is what stops a sync that was already running from bringing back data
 the reader signed out of.
 
+## Reading the whole ledger
+
+A screen is made of many components that want the same rows and the same totals, and an account has tens of thousands of
+transactions. Two rules keep that from being paid for in each:
+
+- The entity hooks read one list per collection
+  ([`rows.ts`](../../packages/core/src/shared/api/zenmoney/rows.ts)) and hand out the same array until a row changes. A
+  live query in a hook would filter and sort everything again for each component, about a third of a second on a phone.
+- What is worked out from every transaction is wrapped in
+  [`shared`](../../packages/core/src/lib/shared.ts), outside the component: one result for the same rows, whoever asks.
+  `useMemo` is per component, and starts over when React draws a new one twice. Results are held by the rows they came
+  from, so signing out leaves none behind.
+
+ISO dates are compared with `compareDates`, not `localeCompare`, which on a phone asks the system about every pair. `Intl`
+formatters come from `lib/intl.ts`, which keeps the ones it made.
+
 ## Imports
 
 `#/` means the package's own `src`, resolved by `imports` in each `package.json`, so the same specifier

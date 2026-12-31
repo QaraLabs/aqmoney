@@ -1,4 +1,4 @@
-import { dateFormat, missingKazakh, numberLocale } from "./intl.ts";
+import { dateFormat, missingKazakh, numberFormat } from "./intl.ts";
 
 // Short forms for chart axes, where an exact amount would crowd the labels. The exact figure is in
 // the tooltip; an axis label only places the grid.
@@ -9,7 +9,7 @@ import { dateFormat, missingKazakh, numberLocale } from "./intl.ts";
  * 2.8M twice) while a wide one still reads 1.5M.
  */
 export function formatCompact(value: number, locale: string): string {
-  const text = new Intl.NumberFormat(numberLocale(locale), {
+  const text = numberFormat(locale, {
     notation: "compact",
     maximumSignificantDigits: 4,
   })
@@ -19,21 +19,13 @@ export function formatCompact(value: number, locale: string): string {
   return missingKazakh(locale) ? text.replace("тыс.", "мың") : text;
 }
 
-const dayFormats = new Map<string, ReturnType<typeof dateFormat>>();
-
 /**
  * A chart date (UTC midnight of a calendar day) as an axis label: the short month name for a span
  * of months ("Mar", "мар."), the day and month for a span of weeks ("14 Mar").
  */
 export function formatAxisDate(date: Date, locale: string, unit: "day" | "month"): string {
-  const key = `${locale}|${unit}`;
-  let format = dayFormats.get(key);
-  if (!format) {
-    format = dateFormat(locale, {
-      timeZone: "UTC",
-      ...(unit === "month" ? { month: "short" } : { day: "numeric", month: "short" }),
-    });
-    dayFormats.set(key, format);
-  }
-  return format.format(date);
+  return dateFormat(locale, {
+    timeZone: "UTC",
+    ...(unit === "month" ? { month: "short" } : { day: "numeric", month: "short" }),
+  }).format(date);
 }

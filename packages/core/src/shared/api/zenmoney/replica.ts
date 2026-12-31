@@ -1,6 +1,6 @@
 // The sync engine: a normalized copy of the ZenMoney data as the server last confirmed it, collection -> key -> raw
 // row (unknown fields kept, so rows can be sent back whole), and one TanStack DB collection per entity that the app
-// reads with live queries. The engine feeds each DB collection the rows the app may see; it never hands out another
+// reads through `rows.ts`. The engine feeds each DB collection the rows the app may see; it never hands out another
 // client's service data, and refuses to write it.
 //
 // A save is a DB transaction: its rows show at once as optimistic state over the confirmed rows, the push runs as the
@@ -181,7 +181,7 @@ export interface Replica {
   /**
    * Stamps `changed` with now (or the shown copy's + 1 if that is not older) and deletion `stamp` with now, shows the
    * change at once, then pushes (after any running sync) and applies the server's answer. Rows are whole objects; DB's
-   * virtual `$` fields on rows read from a live query are dropped. On failure the change stops showing and the error
+   * virtual `$` fields on rows read from a collection are dropped. On failure the change stops showing and the error
    * is rethrown, except when the server could not be reached: the change then waits in the outbox, shown, and this
    * resolves (see the top of this file). Rejects with ServiceDataWriteError, before anything shows, when the change touches another client's
    * service data.
