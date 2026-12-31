@@ -205,7 +205,6 @@ function Months({
       {bars && (
         <MonthBars
           height={BARS}
-          margin={GUTTER}
           selected={[month]}
           color={kind === "income" ? theme.income : theme.text}
           bars={bars}
@@ -408,6 +407,7 @@ function Course({
   const { lines, scale, empty } = useMemo(() => {
     const line = (key: "income" | "spent", points: Series["timeline"], color: string) => ({
       color,
+      filled: points === actualPoints && (key === "income") === (kind === "income"),
       points: points.map((p) => ({ x: p.day, y: p[key] })),
     });
     const highest = Math.max(0, ...timeline.flatMap((p) => [p.income, p.spent]));

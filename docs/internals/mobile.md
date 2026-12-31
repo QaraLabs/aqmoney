@@ -124,7 +124,7 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   deposit into a bank account are on the web only.
 - A comparison names the days it is with (`daysBefore` in `src/lib/data.ts`), never "the period before".
 - A control stands in one place. Budget's months are chosen on the bars alone, which scroll through every month there is
-  and a year ahead; tapping the tab again comes back to this one.
+  and a year ahead, with an arrow on either side for the next one; a bar is grey until it is chosen, plans included; tapping the tab again comes back to this one.
 - Home's list is narrowed by an account in the row of circles, and by type, category and period under it
   (`src/components/filter-bar.tsx`). What a long press on a row narrows to, as a payee, joins them while it is on.
 - Plans are changed all at once in `app/limits.tsx`, or one at a time on the category's drawer. The schedule has a calendar
