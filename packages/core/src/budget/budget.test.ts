@@ -9,7 +9,18 @@ import { transactionOf } from "#/lib/schedule.ts";
 import { buildBudget } from "#/shared/api/zenmoney/budgets.ts";
 import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
 
-import { budgetRow, budgetView, coverOverspending, groupShape, leftOfPlan } from "./budget.ts";
+import {
+  budgetRow,
+  budgetView,
+  coverOverspending,
+  finishBudget,
+  finishBudgetChanges,
+  finishGroup,
+  finishLine,
+  groupShape,
+  hasFinishWork,
+  leftOfPlan,
+} from "./budget.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const NOV = monthSchema.parse("2026-11");
@@ -119,6 +130,8 @@ describe("budget", () => {
       plan: money(55_000, KZT),
       actual: money(45_000, KZT),
       inPlan: money(45_000, KZT),
+      ahead: money(0, KZT),
+      pending: [],
     });
     expect(withRepayments.plan).toEqual(money(55_000, KZT));
     expect(leftOfPlan("expense", withRepayments).value).toEqual(money(10_000, KZT));
@@ -235,6 +248,221 @@ describe("budget", () => {
     expect(both.after.plan.units).toBe(spent);
     // within its limit: untouched
     expect(cover(limit(T.food, 900_000)).raised).toEqual([]);
+  });
+
+  it("finishes remaining limits and open planned markers without raising overspent limits", () => {
+    const applyDiff = (
+      budgets: ReadonlyArray<ReturnType<typeof limit>>,
+      markers: ReadonlyArray<NonNullable<typeof d.reminderMarker>[number]>,
+      diff: ReturnType<typeof finishBudgetChanges>["apply"],
+    ) => {
+      const updatedTags = new Set((diff.budget ?? []).map((b) => b.tag));
+      const updatedMarkers = new Map((diff.reminderMarker ?? []).map((m) => [m.id, m]));
+      return {
+        budgets: [...budgets.filter((b) => !updatedTags.has(b.tag)), ...(diff.budget ?? [])],
+        markers: markers.map((m) => updatedMarkers.get(m.id) ?? m),
+      };
+    };
+
+    const foodSpent = view("expense").groups.find((g) => g.tag.id === T.food)?.actual.units ?? 0;
+    const groceriesSpent =
+      view("expense")
+        .groups.find((g) => g.tag.id === T.food)
+        ?.lines.find((l) => l.tag.id === T.groceries)?.actual.units ?? 0;
+
+    // 1. Under-budget locked limits lower to actual; overspent locked limits stay untouched.
+    const initialBudgets = [
+      limit(T.groceries, 90_000),
+      limit(T.cafe, 1), // overspent
+      limit(T.gifts, 50_000), // zero actual spent
+    ];
+    const openMarker = {
+      ...(d.reminderMarker?.[0] ??
+        (() => {
+          throw new Error("missing marker");
+        })()),
+      id: "open-sport-nov",
+      date: "2026-11-25",
+      tag: [T.sport],
+      income: 0,
+      outcome: 25_000,
+      incomeAccount: demoIds.account.card,
+      outcomeAccount: demoIds.account.card,
+      incomeInstrument: KZT,
+      outcomeInstrument: KZT,
+      state: "planned",
+    };
+    const overspentMarker = {
+      ...openMarker,
+      id: "open-cafe-nov",
+      tag: [T.cafe],
+      outcome: 8000,
+    };
+    const nextMonthMarker = {
+      ...openMarker,
+      id: "open-sport-dec",
+      date: "2026-12-25",
+    };
+    const initialMarkers = [openMarker, overspentMarker, nextMonthMarker];
+
+    const before = view("expense", initialBudgets, { markers: initialMarkers });
+    const plan = finishBudget(before, "expense");
+    expect(hasFinishWork(plan)).toBe(true);
+    // Groceries lowers to actual, Gifts clears (null), Cafe is overspent so never raised, Sport stays unlocked.
+    expect(plan.budgets.map(({ line, amount }) => [line.tag.id, amount?.units ?? null])).toEqual([
+      [T.groceries, groceriesSpent],
+      [T.gifts, null],
+    ]);
+    expect(plan.markers.map((m) => m.id).sort()).toEqual(["open-cafe-nov", "open-sport-nov"]);
+
+    const changes = finishBudgetChanges(plan, { month: NOV, kind: "expense", user: 1 });
+    const applied = applyDiff(initialBudgets, initialMarkers, changes.apply);
+    const after = view("expense", applied.budgets, { markers: applied.markers });
+
+    // Idempotent after apply: no remaining unused limits or open markers in November.
+    expect(hasFinishWork(finishBudget(after, "expense"))).toBe(false);
+    expect(after.groups.find((g) => g.tag.id === T.sport)?.ahead.units).toBe(0);
+    // Overspent Cafe still has its original limit (not raised) and its open marker was closed.
+    const cafeAfter = after.groups
+      .find((g) => g.tag.id === T.food)
+      ?.lines.find((l) => l.tag.id === T.cafe);
+    expect(cafeAfter?.plan.units).toBe(toUnits(1));
+    expect(cafeAfter?.pending).toEqual([]);
+    // Next month's recurring marker was never touched.
+    expect(applied.markers.find((m) => m.id === "open-sport-dec")?.state).toBe("planned");
+
+    // Undo restores every budget row and every skipped marker.
+    const undone = applyDiff(applied.budgets, applied.markers, changes.undo);
+    const restored = view("expense", undone.budgets, { markers: undone.markers });
+    expect(
+      restored.groups.find((g) => g.tag.id === T.food)?.lines.find((l) => l.tag.id === T.groceries)
+        ?.plan.units,
+    ).toBe(toUnits(90_000));
+    expect(restored.groups.find((g) => g.tag.id === T.gifts)?.plan.units).toBe(toUnits(50_000));
+    expect(undone.markers.find((m) => m.id === "open-sport-nov")?.state).toBe("planned");
+    expect(undone.markers.find((m) => m.id === "open-cafe-nov")?.state).toBe("planned");
+
+    // 2. Parent + subcategory limits: finishing the group closes excess without pushing the group over.
+    const combinedBudgets = [
+      limit(T.food, 500_000),
+      limit(T.groceries, 90_000),
+      limit(T.cafe, 1), // overspent child stays at 1
+    ];
+    const combinedBefore = view("expense", combinedBudgets, { markers: [] });
+    const foodGroup = combinedBefore.groups.find((g) => g.tag.id === T.food);
+    if (!foodGroup) {
+      throw new Error("missing food group");
+    }
+    const combinedPlan = finishGroup(foodGroup, "expense");
+    const combinedChanges = finishBudgetChanges(combinedPlan, {
+      month: NOV,
+      kind: "expense",
+      user: 1,
+    });
+    const combinedApplied = applyDiff(combinedBudgets, [], combinedChanges.apply);
+    const combinedAfter = view("expense", combinedApplied.budgets, { markers: [] });
+    const foodAfter = combinedAfter.groups.find((g) => g.tag.id === T.food);
+    if (!foodAfter) {
+      throw new Error("missing food group after finish");
+    }
+    expect(foodAfter.plan.units).toBe(foodSpent);
+    expect(leftOfPlan("expense", foodAfter).over).toBe(false);
+    expect(hasFinishWork(finishGroup(foodAfter, "expense"))).toBe(false);
+
+    // 3. Finishing a single subcategory leaves siblings alone; finishing `own` accounts for unlimited children.
+    const groceriesLine = foodGroup.lines.find((l) => l.tag.id === T.groceries);
+    const ownLine = foodGroup.lines.find((l) => l.tag.id === T.food);
+    if (!groceriesLine || !ownLine) {
+      throw new Error("missing food lines");
+    }
+    const singlePlan = finishLine(groceriesLine, foodGroup, "expense");
+    expect(singlePlan.budgets.map(({ line }) => line.tag.id)).toEqual([T.groceries]);
+
+    const ownPlan = finishLine(ownLine, foodGroup, "expense");
+    const ownApplied = applyDiff(
+      combinedBudgets,
+      [],
+      finishBudgetChanges(ownPlan, { month: NOV, kind: "expense", user: 1 }).apply,
+    );
+    const ownFoodAfter = view("expense", ownApplied.budgets, { markers: [] }).groups.find(
+      (g) => g.tag.id === T.food,
+    );
+    if (!ownFoodAfter) {
+      throw new Error("missing food group after own finish");
+    }
+    expect(leftOfPlan("expense", ownFoodAfter).over).toBe(false);
+  });
+
+  it("finishes processed markers, repayments, and income plans cleanly", () => {
+    const [marker] = d.reminderMarker ?? [];
+    if (!marker) {
+      throw new Error("missing marker");
+    }
+    // Unlocked category with a processed marker whose recorded amount is lower (or zero): locks to 0 so processed doesn't reopen it.
+    const processedZero = {
+      ...marker,
+      id: "processed-gifts-nov",
+      date: "2026-11-10",
+      tag: [T.gifts],
+      income: 0,
+      outcome: 15_000,
+      incomeAccount: demoIds.account.card,
+      outcomeAccount: demoIds.account.card,
+      incomeInstrument: KZT,
+      outcomeInstrument: KZT,
+      state: "processed",
+    };
+    const processedView = view("expense", [], { markers: [processedZero] });
+    const giftsGroup = processedView.groups.find((g) => g.tag.id === T.gifts);
+    if (!giftsGroup) {
+      throw new Error("missing gifts group");
+    }
+    const giftsPlan = finishGroup(giftsGroup, "expense");
+    // Must lock to 0 (not null) because a processed marker still contributes to an unlocked plan.
+    expect(giftsPlan.budgets).toHaveLength(1);
+    expect(giftsPlan.budgets[0]?.amount).toEqual(money(0, KZT));
+    const giftsApplied = finishBudgetChanges(giftsPlan, { month: NOV, kind: "expense", user: 1 });
+    expect(giftsApplied.apply.budget?.[0]).toMatchObject({ outcome: 0, outcomeLock: true });
+    expect(giftsApplied.undo.budget?.[0]).toMatchObject({ outcome: 0, outcomeLock: false });
+
+    // Credit repayments: open planned repayment marker is closed by finishBudget.
+    const repayment = {
+      ...marker,
+      id: "repay-nov",
+      date: "2026-11-20",
+      tag: null,
+      incomeAccount: demoIds.account.loan,
+      outcomeAccount: demoIds.account.card,
+      incomeInstrument: KZT,
+      outcomeInstrument: KZT,
+      income: 55_000,
+      outcome: 55_000,
+      state: "planned",
+    };
+    const repayView = view("expense", [], {
+      repaymentRates: ctx.rates,
+      markers: [repayment],
+      breakdown: monthBreakdown([], NOV, "expense", "category", ctx, {
+        includeCreditPayments: true,
+      }),
+    });
+    expect(finishBudget(repayView, "expense").markers.map((m) => m.id)).toEqual(["repay-nov"]);
+
+    // Income side: unrealized income plan lowers to actual, above-plan income stays untouched.
+    const salaryHigh = {
+      ...buildBudget({ month: NOV, tag: T.salary, income: money(900_000, KZT) }, { user: 1 }),
+      incomeLock: true,
+    };
+    const salaryLow = {
+      ...buildBudget({ month: NOV, tag: T.salary, income: money(100_000, KZT) }, { user: 1 }),
+      incomeLock: true,
+    };
+    const incHigh = view("income", [salaryHigh], { markers: [] });
+    const salaryActual = incHigh.groups.find((g) => g.tag.id === T.salary)?.actual.units ?? 0;
+    expect(finishBudget(incHigh, "income").budgets[0]?.amount?.units).toBe(salaryActual);
+    expect(
+      hasFinishWork(finishBudget(view("income", [salaryLow], { markers: [] }), "income")),
+    ).toBe(false);
   });
 
   it("splits the month into its categories and what has none", () => {

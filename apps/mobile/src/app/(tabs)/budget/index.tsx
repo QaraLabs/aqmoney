@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 
+import { coverOverspending, finishBudget, hasFinishWork } from "@aqmoney/core/budget/budget.ts";
+import type { BudgetView } from "@aqmoney/core/budget/budget.ts";
 import { useTrajectory } from "@aqmoney/core/budget/use-trajectory.ts";
 import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import {
@@ -34,31 +36,32 @@ import { overspent, scaleTicks } from "#/lib/chart.ts";
 import { bySide, useAgainst, useAgenda, useBudget, useMonths, usePace } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
 import { useTheme } from "#/lib/theme.ts";
+import { useCoverBudget, useFinishBudget } from "#/lib/use-budget-actions.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 import { useMonth, useTapAgain } from "#/lib/view.ts";
 
 // The month, planned and looked back on: what ZenMoney's own app has as Plans, and any other month a tap away.
 
 export default function BudgetScreen() {
-  return (
-    <WithLedger>
-      {(props) => (
-        <>
-          <Header ledger={props.ledger} />
-          <Budget {...props} />
-        </>
-      )}
-    </WithLedger>
-  );
+  return <WithLedger>{(props) => <Budget {...props} />}</WithLedger>;
 }
 
 /** The month's plans: when they fall, with how many were missed, and across from it a way to change any of them. */
-function Header({ ledger }: Pick<ScreenProps, "ledger">) {
+function Header({
+  ledger,
+  kind,
+  view,
+}: Pick<ScreenProps, "ledger"> & { kind: BreakdownKind; view: BudgetView | undefined }) {
   const router = useRouter();
-  const { month } = useMonth(ledger);
+  const { month, now } = useMonth(ledger);
+  const cover = useCoverBudget();
+  const finish = useFinishBudget();
   const missed = useAgenda(ledger, NO_FILTERS)?.missed.length ?? 0;
-  const limits = (kind: BreakdownKind) => () =>
-    router.push({ pathname: "/limits", params: { month, kind } });
+  const raised = view && kind === "expense" ? coverOverspending(view.groups) : [];
+  const finishPlan = view && month <= now ? finishBudget(view, kind) : undefined;
+  const canFinish = finishPlan !== undefined && hasFinishWork(finishPlan);
+  const limits = (side: BreakdownKind) => () =>
+    router.push({ pathname: "/limits", params: { month, kind: side } });
   return (
     <Stack.Screen
       options={{
@@ -103,6 +106,26 @@ function Header({ ledger }: Pick<ScreenProps, "ledger">) {
                   icon: { type: "sfSymbol", name: "calendar.badge.plus" },
                   onPress: () => router.push({ pathname: "/plan/[id]", params: { id: "new" } }),
                 },
+                ...(raised.length > 0
+                  ? [
+                      {
+                        type: "action" as const,
+                        label: m.budget_cover(),
+                        icon: { type: "sfSymbol" as const, name: "arrow.up.to.line" as const },
+                        onPress: () => cover(raised, month, ledger.user.id),
+                      },
+                    ]
+                  : []),
+                ...(canFinish
+                  ? [
+                      {
+                        type: "action" as const,
+                        label: m.budget_finish(),
+                        icon: { type: "sfSymbol" as const, name: "checkmark.circle" as const },
+                        onPress: () => finish(finishPlan, { month, kind, user: ledger.user.id }),
+                      },
+                    ]
+                  : []),
               ],
             },
           },
@@ -121,30 +144,34 @@ function Budget(props: ScreenProps) {
   const { month, now, show } = useMonth(ledger);
   const { series } = useTrajectory({ ledger, base, month });
   const [kind, setKind] = useState<BreakdownKind>("expense");
+  const view = useBudget(props, month, kind);
   const months = useMonths(props, kind);
   // from a month years back, the tab itself is the way home
   useTapAgain(() => show(now));
   return (
-    <TabPage>
-      {series && (
-        <>
-          <Course {...props} series={series} month={month} kind={kind} />
-          <Months months={months} ledger={ledger} month={month} kind={kind} />
-          <Left series={series} ledger={ledger} month={month} />
-          <Segmented
-            label={m.analytics_kind()}
-            options={[
-              { value: "expense", label: m.overview_expenses() },
-              { value: "income", label: m.overview_income() },
-            ]}
-            value={kind}
-            onChange={setKind}
-            style={{ marginTop: 8, marginBottom: 6, marginHorizontal: GUTTER }}
-          />
-          <Side kind={kind} {...props} />
-        </>
-      )}
-    </TabPage>
+    <>
+      <Header ledger={ledger} kind={kind} view={view} />
+      <TabPage>
+        {series && (
+          <>
+            <Course {...props} series={series} month={month} kind={kind} />
+            <Months months={months} ledger={ledger} month={month} kind={kind} />
+            <Left series={series} ledger={ledger} month={month} />
+            <Segmented
+              label={m.analytics_kind()}
+              options={[
+                { value: "expense", label: m.overview_expenses() },
+                { value: "income", label: m.overview_income() },
+              ]}
+              value={kind}
+              onChange={setKind}
+              style={{ marginTop: 8, marginBottom: 6, marginHorizontal: GUTTER }}
+            />
+            <Side kind={kind} view={view} ledger={ledger} />
+          </>
+        )}
+      </TabPage>
+    </>
   );
 }
 
@@ -247,16 +274,19 @@ function Left({
 }
 
 /** One side of the month by category: first what has a limit, then what does not. */
-function Side({ kind, ...props }: ScreenProps & { kind: BreakdownKind }) {
-  const { ledger } = props;
+function Side({
+  kind,
+  view,
+  ledger,
+}: Pick<ScreenProps, "ledger"> & { kind: BreakdownKind; view: BudgetView | undefined }) {
   const router = useRouter();
-  const { month } = useMonth(ledger);
+  const { month, now } = useMonth(ledger);
   const pace = usePace(ledger, month);
-  const view = useBudget(props, month, kind);
   if (!view) {
     return null;
   }
-  const side: BudgetSide = { kind, month, ledger, pace };
+  const canFinish = month <= now;
+  const side: BudgetSide = { kind, month, ledger, pace, canFinish };
   const none = money(0, ledger.currency);
   const { limited, others } = bySide(view);
   const repayments = view.repayments && (
@@ -265,6 +295,11 @@ function Side({ kind, ...props }: ScreenProps & { kind: BreakdownKind }) {
       title={m.overview_credit_payments()}
       icon="hand-coins"
       line={view.repayments}
+      finishPlan={
+        canFinish && view.repayments.pending.length > 0
+          ? { budgets: [], markers: view.repayments.pending }
+          : undefined
+      }
       side={side}
     />
   );

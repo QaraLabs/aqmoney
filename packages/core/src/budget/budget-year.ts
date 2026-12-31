@@ -189,7 +189,9 @@ export function budgetYear(input: {
         tag: null,
         role: "single",
         cells: views.map(({ view }) => ({
-          ...(view.repayments ?? { plan: zero, actual: zero, inPlan: zero }),
+          plan: view.repayments?.plan ?? zero,
+          actual: view.repayments?.actual ?? zero,
+          inPlan: view.repayments?.inPlan ?? zero,
           locked: false,
           row: undefined,
         })),

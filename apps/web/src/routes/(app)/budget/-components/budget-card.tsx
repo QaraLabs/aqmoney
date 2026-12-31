@@ -34,13 +34,17 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import {
   budgetView,
   coverOverspending,
+  finishBudget,
+  finishGroup,
+  finishLine,
   groupShape,
+  hasFinishWork,
   leftOfPlan,
   usedShare,
 } from "@aqmoney/core/budget/budget.ts";
-import type { BudgetGroup, BudgetLine } from "@aqmoney/core/budget/budget.ts";
+import type { BudgetGroup, BudgetLine, FinishBudgetPlan } from "@aqmoney/core/budget/budget.ts";
 import { BudgetFace, BudgetFold } from "./budget-fold.tsx";
-import { CoverButton } from "./cover-button.tsx";
+import { CoverButton, FinishButton } from "./cover-button.tsx";
 import { LimitBar } from "./limit-bar.tsx";
 import { PlanField } from "./plan-field.tsx";
 
@@ -62,8 +66,10 @@ export interface Context {
   /** Today's position in the current month (0–100), or undefined for other months. */
   pace: number | undefined;
   showArchived: boolean;
-  /** Some limit is overspent, so the wide table ends with a column of Cover buttons. */
-  covering: boolean;
+  /** Whether finishing for the month is offered (current or past month, unfiltered). */
+  canFinish: boolean;
+  /** How much width the trailing action column reserves: none, one button, or two side by side. */
+  actions: "none" | "one" | "both";
   /** A phone's rows: a line each with its bar, which opens to the limits (`BudgetFold`). */
   phone: boolean;
 }
@@ -156,11 +162,30 @@ export function BudgetCard({
   }
   const left = leftOfPlan(kind, view);
   const raised = kind === "expense" ? coverOverspending(view.groups) : [];
+  const canFinish = !filtered && month <= now;
+  const finishPlan = canFinish ? finishBudget(view, kind) : undefined;
   const flat = limited.length === 0 && !view.repayments;
   const unlimitedOpen = showUnlimited ?? flat;
   const archived = groups.some((g) => g.tag.archive || g.lines.some((line) => line.tag.archive));
   const covering = raised.length > 0;
-  const context: Context = { ledger, month, kind, filtered, pace, showArchived, covering, phone };
+  const finishing = finishPlan !== undefined && hasFinishWork(finishPlan);
+  const actions: Context["actions"] =
+    covering && finishing && hasRowWithBoth(groups, kind)
+      ? "both"
+      : covering || finishing
+        ? "one"
+        : "none";
+  const context: Context = {
+    ledger,
+    month,
+    kind,
+    filtered,
+    pace,
+    showArchived,
+    canFinish,
+    actions,
+    phone,
+  };
   // the sentence around what is left, which alone takes a colour
   const total = { left: SLOT, plan: formatMoney(view.plan, currency, locale, { format }) };
   const [before, after] = (
@@ -210,15 +235,40 @@ export function BudgetCard({
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-2 @3xl/page:gap-0">
+        {(covering || finishing) && (
+          <div className="-mt-2 -mr-2.5 flex flex-wrap items-center justify-end gap-1 pb-1 max-sm:-my-1 max-sm:-mr-3 max-sm:pb-0">
+            {covering && (
+              <CoverButton
+                raised={raised}
+                month={month}
+                user={ledger.user.id}
+                size={phone ? "sm" : "xs"}
+              >
+                {m.budget_cover()}
+              </CoverButton>
+            )}
+            {finishing && (
+              <FinishButton
+                plan={finishPlan}
+                month={month}
+                kind={kind}
+                user={ledger.user.id}
+                size={phone ? "sm" : "xs"}
+              >
+                {m.budget_finish()}
+              </FinishButton>
+            )}
+          </div>
+        )}
         <div
           className={cn(
-            columnsOf(covering),
+            columnsOf(actions),
             "grid pb-1 type-label text-muted-foreground max-sm:hidden",
           )}
         >
           <span
             aria-hidden
-            className="col-start-2 row-start-2 text-right @3xl/page:col-start-3 @3xl/page:row-start-1"
+            className="col-start-2 row-start-1 text-right @3xl/page:col-start-3 @3xl/page:row-start-1"
           >
             {kind === "expense" ? m.plan_budget_spent() : m.plan_budget_received()}
           </span>
@@ -233,36 +283,13 @@ export function BudgetCard({
               {/* over the figures, which start inside their fields */}
               <span
                 aria-hidden
-                className="col-start-3 row-start-2 pr-2.25 text-right @3xl/page:col-start-5 @3xl/page:row-start-1"
+                className="col-start-3 row-start-1 pr-2.25 text-right @3xl/page:col-start-5 @3xl/page:row-start-1"
               >
                 {kind === "expense" ? m.budget_limit() : m.plan_budget_planned()}
               </span>
             </>
           )}
-          {/* at the head of the rows' own buttons; on a narrow page, under the total */}
-          {covering && (
-            <CoverButton
-              raised={raised}
-              month={month}
-              user={ledger.user.id}
-              size="xs"
-              className="col-span-full row-start-1 -mr-2.5 justify-self-end @3xl/page:col-span-1 @3xl/page:col-start-6 @3xl/page:mr-0"
-            >
-              {m.budget_cover()}
-            </CoverButton>
-          )}
         </div>
-        {phone && covering && (
-          <CoverButton
-            raised={raised}
-            month={month}
-            user={ledger.user.id}
-            size="sm"
-            className="-my-1 -mr-3 self-end"
-          >
-            {m.budget_cover()}
-          </CoverButton>
-        )}
         {view.repayments && (
           <BudgetRow
             line={{ ...view.repayments, tag: null }}
@@ -273,6 +300,11 @@ export function BudgetCard({
               </IconChip>
             }
             measured={!filtered}
+            finishPlan={
+              canFinish && view.repayments.pending.length > 0
+                ? { budgets: [], markers: view.repayments.pending }
+                : undefined
+            }
             {...context}
           />
         )}
@@ -283,7 +315,7 @@ export function BudgetCard({
           rest
         ) : (
           <>
-            <div className={phone ? "flex items-center justify-between py-1" : rowLayout(covering)}>
+            <div className={phone ? "flex items-center justify-between py-1" : rowLayout(actions)}>
               <Button
                 variant="quiet"
                 size="sm"
@@ -329,23 +361,40 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
+function hasRowWithBoth(groups: ReadonlyArray<BudgetGroup>, kind: BreakdownKind): boolean {
+  if (kind !== "expense") {
+    return false;
+  }
+  const over = (line: Pick<BudgetLine, "plan" | "inPlan">) =>
+    line.plan.units > 0 && leftOfPlan(kind, line).over;
+  return groups.some((group) => {
+    const shape = groupShape(group, kind);
+    if (shape.typed) {
+      return shape.measured && over(group) && hasFinishWork(finishGroup(group, kind));
+    }
+    return shape.lines.some((line) => over(line) && hasFinishWork(finishLine(line, group, kind)));
+  });
+}
+
 // The name takes what is left, so the bars, the sums and the limits line up down the list whatever a
-// row is indented by. A narrow page has two columns of figures, the wide one five, and a sixth for the
-// Cover buttons while there are any, which the bar makes room for.
-const columnsOf = (covering: boolean) =>
+// row is indented by. A narrow page has two columns of figures, the wide one five, and a sixth for
+// Cover / Finish buttons while there are any, which the bar makes room for.
+const columnsOf = (actions: Context["actions"]) =>
   cn(
     "grid-cols-[minmax(0,1fr)_6.25rem_5.75rem] items-center gap-x-2 @md/page:gap-x-4",
-    covering
-      ? "@3xl/page:grid-cols-[minmax(0,1fr)_3rem_7rem_7rem_7rem_5.75rem] @4xl/page:grid-cols-[minmax(0,1fr)_8rem_8rem_8rem_8rem_5.75rem]"
-      : "@3xl/page:grid-cols-[minmax(0,1fr)_8rem_7.5rem_7.5rem_7.5rem] @4xl/page:grid-cols-[minmax(0,1fr)_13rem_8rem_8rem_8rem]",
+    actions === "both"
+      ? "@3xl/page:grid-cols-[minmax(0,1fr)_3rem_6rem_6rem_6rem_10.5rem] @4xl/page:grid-cols-[minmax(0,1fr)_5.5rem_7rem_7rem_7rem_10.5rem]"
+      : actions === "one"
+        ? "@3xl/page:grid-cols-[minmax(0,1fr)_3rem_6.75rem_6.75rem_6.75rem_6.25rem] @4xl/page:grid-cols-[minmax(0,1fr)_8rem_8rem_8rem_8rem_6.25rem]"
+        : "@3xl/page:grid-cols-[minmax(0,1fr)_8rem_7.5rem_7.5rem_7.5rem] @4xl/page:grid-cols-[minmax(0,1fr)_13rem_8rem_8rem_8rem]",
   );
-const rowLayout = (covering: boolean) =>
-  cn(columnsOf(covering), "grid gap-y-1 py-1.5 @3xl/page:h-11 @3xl/page:py-0");
+const rowLayout = (actions: Context["actions"]) =>
+  cn(columnsOf(actions), "grid gap-y-1 py-1.5 @3xl/page:h-11 @3xl/page:py-0");
 
 // A category and, unfolded, its subcategories. It is folded unless that would hide a limit or
 // something overspent (`groupShape`).
 function BudgetGroupRows({ group, ...context }: Context & { group: BudgetGroup }) {
-  const { kind, filtered, showArchived } = context;
+  const { kind, filtered, showArchived, canFinish } = context;
   const shape = groupShape(group, kind);
   const [chosen, setChosen] = useState<boolean>();
   const open = chosen ?? shape.open;
@@ -359,6 +408,7 @@ function BudgetGroupRows({ group, ...context }: Context & { group: BudgetGroup }
   if (context.phone) {
     return <BudgetFold group={group} shape={shape} lines={lines} {...context} />;
   }
+  const groupTyped = shape.typed && !filtered;
   return (
     <>
       {showGroup && (
@@ -366,7 +416,8 @@ function BudgetGroupRows({ group, ...context }: Context & { group: BudgetGroup }
           line={group}
           name={group.tag.title}
           measured={shape.measured}
-          typed={shape.typed && !filtered}
+          typed={groupTyped}
+          finishPlan={canFinish && groupTyped ? finishGroup(group, kind) : undefined}
           open={lines.length > 0 ? open : undefined}
           onOpenChange={setChosen}
           {...context}
@@ -375,6 +426,7 @@ function BudgetGroupRows({ group, ...context }: Context & { group: BudgetGroup }
       {(open || !showGroup) &&
         lines.map((line) => {
           const own = line.tag.id === group.tag.id;
+          const lineTyped = !filtered && !(own && shape.typed);
           return (
             <BudgetRow
               key={line.tag.id}
@@ -383,7 +435,8 @@ function BudgetGroupRows({ group, ...context }: Context & { group: BudgetGroup }
               icon={own ? <span className="size-chip-sm shrink-0" /> : undefined}
               nested={showGroup}
               measured={line.plan.units > 0 && !(own && shape.typed)}
-              typed={!filtered && !(own && shape.typed)}
+              typed={lineTyped}
+              finishPlan={canFinish && lineTyped ? finishLine(line, group, kind) : undefined}
               {...context}
             />
           );
@@ -402,6 +455,7 @@ function BudgetRow({
   nested = false,
   measured = false,
   typed = false,
+  finishPlan,
   open,
   onOpenChange,
   ledger,
@@ -409,7 +463,7 @@ function BudgetRow({
   kind,
   filtered,
   pace,
-  covering,
+  actions,
   phone,
 }: Context & {
   line: BudgetLine | (Pick<BudgetLine, "plan" | "actual"> & { inPlan?: Money; tag: null });
@@ -421,6 +475,8 @@ function BudgetRow({
   measured?: boolean;
   /** The limit is typed on this row; otherwise it is only read. */
   typed?: boolean;
+  /** Remaining limits and open planned markers this row can close for the month. */
+  finishPlan?: FinishBudgetPlan | undefined;
   /** Whether its subcategories show; undefined without any. */
   open?: boolean | undefined;
   onOpenChange?: (open: boolean) => void;
@@ -431,9 +487,11 @@ function BudgetRow({
   const left = leftOfPlan(kind, { plan, inPlan });
   const over = share !== null && left.over && kind === "expense";
   const coverable = over && typed && tag !== null;
+  const finishable = finishPlan !== undefined && hasFinishWork(finishPlan);
+  const both = coverable && finishable;
   if (phone) {
     return (
-      <div className="py-2">
+      <div className="flex flex-col py-2">
         <BudgetFace
           line={{ plan, actual, inPlan }}
           name={name}
@@ -443,12 +501,25 @@ function BudgetRow({
           pace={pace}
           ledger={ledger}
         />
+        {finishable && (
+          <FinishButton
+            plan={finishPlan}
+            month={month}
+            kind={kind}
+            user={ledger.user.id}
+            size="xs"
+            className="-mr-2.5 self-end"
+            aria-label={m.plan_budget_finish_category({ name })}
+          >
+            {m.budget_finish_one()}
+          </FinishButton>
+        )}
       </div>
     );
   }
 
   return (
-    <div className={rowLayout(covering)}>
+    <div className={rowLayout(actions)}>
       <span
         className={cn(
           "col-start-1 row-start-1 flex min-w-0 items-center gap-3 @3xl/page:gap-4",
@@ -532,13 +603,13 @@ function BudgetRow({
           <span
             className={cn(
               "col-start-2 row-start-2 flex items-baseline justify-end gap-2 @3xl/page:col-span-1 @3xl/page:col-start-4 @3xl/page:row-start-1",
-              !coverable && "col-span-2",
+              (!coverable && !finishable) || both ? "col-span-2" : undefined,
             )}
           >
             <span
               className={cn(
                 "type-label text-muted-foreground @3xl/page:hidden",
-                coverable && "sr-only",
+                (coverable || finishable) && !both && "sr-only",
               )}
             >
               {kind === "expense" ? m.plan_budget_left() : m.plan_budget_to_go()}
@@ -557,20 +628,40 @@ function BudgetRow({
               }
             />
           </span>
-          {/* at the end of the row, or under the limit on a narrow page */}
+        </>
+      )}
+      {/* at the end of the row on wide screens, under the limit on narrow pages */}
+      {(coverable || finishable) && (
+        <span
+          className={cn(
+            "-mr-2.5 flex items-center justify-end gap-0.5 @3xl/page:col-span-1 @3xl/page:col-start-6 @3xl/page:row-start-1",
+            both ? "col-span-full row-start-3" : "col-start-3 row-start-2 justify-self-end",
+          )}
+        >
           {coverable && (
             <CoverButton
               raised={[{ line, amount: inPlan }]}
               month={month}
               user={ledger.user.id}
               size="xs"
-              className="col-start-3 row-start-2 -mr-2.5 justify-self-end @3xl/page:col-start-6 @3xl/page:row-start-1 @3xl/page:mr-0"
               aria-label={m.plan_budget_cover_category({ name })}
             >
               {m.budget_cover_one()}
             </CoverButton>
           )}
-        </>
+          {finishable && (
+            <FinishButton
+              plan={finishPlan}
+              month={month}
+              kind={kind}
+              user={ledger.user.id}
+              size="xs"
+              aria-label={m.plan_budget_finish_category({ name })}
+            >
+              {m.budget_finish_one()}
+            </FinishButton>
+          )}
+        </span>
       )}
     </div>
   );

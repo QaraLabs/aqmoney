@@ -1,8 +1,18 @@
+import { MenuView } from "@react-native-menu/menu";
+import type { MenuAction } from "@react-native-menu/menu";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 
-import { leftOfPlan, usedShare } from "@aqmoney/core/budget/budget.ts";
-import type { BudgetGroup, BudgetLine } from "@aqmoney/core/budget/budget.ts";
+import {
+  coverOverspending,
+  finishGroup,
+  finishLine,
+  hasFinishWork,
+  leftOfPlan,
+  usedShare,
+} from "@aqmoney/core/budget/budget.ts";
+import type { BudgetGroup, BudgetLine, FinishBudgetPlan } from "@aqmoney/core/budget/budget.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import { ratio } from "@aqmoney/core/lib/money.ts";
@@ -12,6 +22,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { isLimited } from "#/lib/data.ts";
 import { useTheme } from "#/lib/theme.ts";
+import { useCoverBudget, useFinishBudget } from "#/lib/use-budget-actions.ts";
 
 import { Amount, useMoneyText, whole } from "./amount.tsx";
 import { CategoryIcon, ICON, ICON_GAP } from "./category-icon.tsx";
@@ -30,6 +41,8 @@ export interface BudgetSide {
   readonly ledger: Ledger;
   /** Where today is in the month; undefined for another month. */
   readonly pace: number | undefined;
+  /** Whether closing remaining limits and open planned items for the month is offered. */
+  readonly canFinish?: boolean;
 }
 
 /** How a line stands against its limit. */
@@ -187,6 +200,69 @@ function Measured({
   );
 }
 
+/** Long-press menu for Cover / Finish actions on a budget row, only mounted when an action applies. */
+function ActionRow({
+  raised = [],
+  finishPlan,
+  side: { kind, month, ledger },
+  onPress,
+  style,
+  children,
+}: {
+  raised?: ReturnType<typeof coverOverspending>;
+  finishPlan?: FinishBudgetPlan | undefined;
+  side: BudgetSide;
+  onPress?: (() => void) | undefined;
+  style?: StyleProp<ViewStyle>;
+  children: React.ReactNode;
+}) {
+  const cover = useCoverBudget();
+  const finish = useFinishBudget();
+  const finishable = finishPlan !== undefined && hasFinishWork(finishPlan);
+  const actions: Array<MenuAction> = [
+    ...(raised.length > 0
+      ? [{ id: "cover", title: m.budget_cover_one(), image: "arrow.up.to.line" }]
+      : []),
+    ...(finishable
+      ? [{ id: "finish", title: m.budget_finish_one(), image: "checkmark.circle" }]
+      : []),
+  ];
+  if (actions.length === 0) {
+    return (
+      <PressRow disabled={!onPress} onPress={onPress} style={style}>
+        {children}
+      </PressRow>
+    );
+  }
+  const run = (action: string) => {
+    if (action === "cover") {
+      cover(raised, month, ledger.user.id);
+    } else if (action === "finish" && finishPlan) {
+      finish(finishPlan, { month, kind, user: ledger.user.id });
+    }
+  };
+  return (
+    <MenuView
+      shouldOpenOnLongPress
+      actions={actions}
+      onPressAction={({ nativeEvent: { event } }) => run(event)}
+    >
+      <PressRow
+        onPress={onPress}
+        onLongPress={() => {}}
+        style={style}
+        accessibilityActions={actions.map((action) => ({
+          name: action.id ?? "",
+          label: action.title,
+        }))}
+        onAccessibilityAction={({ nativeEvent: { actionName } }) => run(actionName)}
+      >
+        {children}
+      </PressRow>
+    </MenuView>
+  );
+}
+
 /** The icon stands by the name, not by the middle of a row with a bar under it. */
 const row = { alignItems: "flex-start", gap: ICON_GAP, paddingVertical: 11 } as const;
 
@@ -195,21 +271,23 @@ export function OutsideRow({
   title,
   icon,
   line,
+  finishPlan,
   side,
   onPress,
 }: {
   title: string;
   icon: IconName;
   line: Line;
+  finishPlan?: FinishBudgetPlan | undefined;
   side: BudgetSide;
   onPress?: () => void;
 }) {
   const theme = useTheme();
   return (
-    <PressRow disabled={!onPress} onPress={onPress} style={row}>
+    <ActionRow finishPlan={finishPlan} side={side} onPress={onPress} style={row}>
       <Icon name={icon} size={ICON} color={theme.text} />
       <Measured title={title} line={line} side={side} />
-    </PressRow>
+    </ActionRow>
   );
 }
 
@@ -221,18 +299,25 @@ export const lineTitle = (group: BudgetGroup, line: BudgetLine) =>
 export function SubcategoryRow({
   title,
   line,
+  group,
   side,
   onPress,
 }: {
   title: string;
   line: BudgetLine;
+  group?: BudgetGroup | undefined;
   side: BudgetSide;
   onPress: () => void;
 }) {
+  const raised =
+    side.kind === "expense" && line.plan.units > 0 && leftOfPlan(side.kind, line).over
+      ? [{ line, amount: line.inPlan }]
+      : [];
+  const finishPlan = side.canFinish && group ? finishLine(line, group, side.kind) : undefined;
   return (
-    <PressRow onPress={onPress}>
+    <ActionRow raised={raised} finishPlan={finishPlan} side={side} onPress={onPress}>
       <Measured title={title} line={line} side={side} />
-    </PressRow>
+    </ActionRow>
   );
 }
 
@@ -242,7 +327,7 @@ export function SubcategoryRow({
  */
 export function CategoryRow({ group, side }: { group: BudgetGroup; side: BudgetSide }) {
   const router = useRouter();
-  const { ledger, month, kind } = side;
+  const { ledger, month, kind, canFinish } = side;
   const open = (id: string) =>
     router.push({ pathname: "/spending", params: { category: id, month, kind } });
   // the ones with nothing in them this month are in the category's drawer
@@ -257,21 +342,39 @@ export function CategoryRow({ group, side }: { group: BudgetGroup; side: BudgetS
           Number(a.tag.id === group.tag.id) - Number(b.tag.id === group.tag.id) ||
           b.actual.units - a.actual.units,
       );
+  const groupRaised = kind === "expense" ? coverOverspending([group]) : [];
+  const groupFinish = canFinish ? finishGroup(group, kind) : undefined;
   return (
     <View style={{ paddingBottom: shown.length > 0 ? 8 : 0 }}>
-      <PressRow onPress={() => open(group.tag.id)} style={row}>
+      <ActionRow
+        raised={groupRaised}
+        finishPlan={groupFinish}
+        side={side}
+        onPress={() => open(group.tag.id)}
+        style={row}
+      >
         <CategoryIcon tag={group.tag} ledger={ledger} />
         <Measured title={group.tag.title} line={group} side={side} />
-      </PressRow>
-      {shown.map((line) => (
-        <PressRow
-          key={line.tag.id}
-          onPress={() => open(line.tag.id)}
-          style={{ minHeight: 40, paddingLeft: GUTTER + ICON + ICON_GAP, paddingVertical: 8 }}
-        >
-          <Measured nested title={lineTitle(group, line)} line={line} side={side} />
-        </PressRow>
-      ))}
+      </ActionRow>
+      {shown.map((line) => {
+        const lineRaised =
+          kind === "expense" && line.plan.units > 0 && leftOfPlan(kind, line).over
+            ? [{ line, amount: line.inPlan }]
+            : [];
+        const lineFinish = canFinish ? finishLine(line, group, kind) : undefined;
+        return (
+          <ActionRow
+            key={line.tag.id}
+            raised={lineRaised}
+            finishPlan={lineFinish}
+            side={side}
+            onPress={() => open(line.tag.id)}
+            style={{ minHeight: 40, paddingLeft: GUTTER + ICON + ICON_GAP, paddingVertical: 8 }}
+          >
+            <Measured nested title={lineTitle(group, line)} line={line} side={side} />
+          </ActionRow>
+        );
+      })}
     </View>
   );
 }

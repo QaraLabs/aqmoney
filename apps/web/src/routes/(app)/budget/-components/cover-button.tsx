@@ -1,12 +1,17 @@
 import { Button } from "#/components/ui/button.tsx";
 import { toast } from "#/components/ui/toast.tsx";
+import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
-import { useSaveBudget } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
+import { useSaveBudget, useSaveBudgetChanges } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { budgetRow } from "@aqmoney/core/budget/budget.ts";
-import type { BudgetLine, coverOverspending } from "@aqmoney/core/budget/budget.ts";
+import { budgetRow, finishBudgetChanges } from "@aqmoney/core/budget/budget.ts";
+import type {
+  BudgetLine,
+  FinishBudgetPlan,
+  coverOverspending,
+} from "@aqmoney/core/budget/budget.ts";
 
 const saveFailed = () =>
   toast.add({
@@ -52,4 +57,39 @@ export function CoverButton({
       });
     }, saveFailed);
   return <Button variant="quiet" disabled={save.isPending} onClick={cover} {...props} />;
+}
+
+// Closes remaining unused limits and skips open planned occurrences for the month, in one atomic
+// save (never raising an overspent limit). Offers Undo for both the limits and the skipped markers.
+export function FinishButton({
+  plan,
+  month,
+  kind,
+  user,
+  ...props
+}: {
+  plan: FinishBudgetPlan;
+  month: Month;
+  kind: BreakdownKind;
+  user: number;
+} & Pick<React.ComponentProps<typeof Button>, "size" | "className" | "aria-label" | "children">) {
+  const save = useSaveBudgetChanges();
+  const finish = () => {
+    const { apply, undo } = finishBudgetChanges(plan, { month, kind, user });
+    void save.mutateAsync(apply).then(() => {
+      const shown = toast.add({
+        title: m.budget_finished(),
+        type: "success",
+        timeout: 10_000,
+        actionProps: {
+          children: m.undo(),
+          onClick: () => {
+            toast.close(shown);
+            save.mutateAsync(undo).catch(saveFailed);
+          },
+        },
+      });
+    }, saveFailed);
+  };
+  return <Button variant="quiet" disabled={save.isPending} onClick={finish} {...props} />;
 }
