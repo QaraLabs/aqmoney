@@ -16,14 +16,32 @@ export interface AccountOption {
   readonly label: string;
   /** Undefined for an id the replica no longer shows: a deleted account, or another client's data. */
   readonly account: Account | undefined;
-  /** A joined account's currencies, each its own `value`; `taken` is the one a transfer's other side is on. */
-  readonly currencies?: ReadonlyArray<{
-    readonly value: string;
-    readonly code: string;
-    readonly taken: boolean;
-  }>;
+  readonly currencies?: ReadonlyArray<CurrencyOption>;
   /** One of the few accounts this payee or category usually goes through: listed first, apart. */
   readonly frequent?: boolean;
+}
+
+/** One currency of a joined account: an account of its own. `taken` is the one a transfer's other side is on. */
+export interface CurrencyOption {
+  readonly value: string;
+  readonly code: string;
+  readonly taken: boolean;
+}
+
+/** The currencies an account holds; undefined for one, which leaves nothing to choose. */
+export function currenciesOf(
+  account: Account | undefined,
+  ledger: Pick<Ledger, "joined" | "currencyOf">,
+  other = "",
+): ReadonlyArray<CurrencyOption> | undefined {
+  const sides = account ? sidesOf(account, ledger.joined) : [];
+  return sides.length > 1
+    ? sides.map((a) => ({
+        value: a.id,
+        code: ledger.currencyOf(a.instrument).shortTitle,
+        taken: a.id === other,
+      }))
+    : undefined;
 }
 
 /**
@@ -39,18 +57,8 @@ export function optionsOf(
   return shownAccounts(accounts, ledger.joined).map((account) => {
     const sides = sidesOf(account, ledger.joined);
     const on = sides.find((a) => a.id === current) ?? sides.find((a) => a.id !== other) ?? account;
-    return {
-      value: on.id,
-      label: account.title,
-      account,
-      ...(sides.length > 1 && {
-        currencies: sides.map((a) => ({
-          value: a.id,
-          code: ledger.currencyOf(a.instrument).shortTitle,
-          taken: a.id === other,
-        })),
-      }),
-    };
+    const currencies = currenciesOf(account, ledger, other);
+    return { value: on.id, label: account.title, account, ...(currencies && { currencies }) };
   });
 }
 

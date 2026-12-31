@@ -24,7 +24,7 @@ import { useFeed } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
 import { GLASS, useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
-import { changeList, useList, useTapAgain } from "#/lib/view.ts";
+import { changeList, setFilters, useList, useTapAgain } from "#/lib/view.ts";
 
 /** What the bar keeps for its margins and the button. A wider field does not fit, and iOS folds it all into a menu. */
 const SEARCH_BESIDE = 104;
@@ -48,6 +48,7 @@ function BarSearch() {
 
 export default function AccountsScreen() {
   const [searching, setSearching] = useState(false);
+  const inAccount = Boolean(useList().filters.accounts?.length) && !searching;
   useLocale();
   return (
     <>
@@ -55,6 +56,14 @@ export default function AccountsScreen() {
         options={{
           // one bar: the search takes the place of what is in it
           headerLeft: () => (searching ? <BarSearch /> : <Logo size={26} />),
+          // an account opens on this same screen, so the way back to all of them stands where one always does
+          unstable_headerLeftItems: inAccount
+            ? () => [
+                barButton(m.nav_back(), "chevron.backward", () =>
+                  setFilters({ accounts: undefined }),
+                ),
+              ]
+            : undefined,
           unstable_headerRightItems: () =>
             searching
               ? [

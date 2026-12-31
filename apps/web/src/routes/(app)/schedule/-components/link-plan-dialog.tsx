@@ -20,12 +20,9 @@ import { toast } from "#/components/ui/toast.tsx";
 import { TransactionRow } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { formatDate, formatShortDate } from "@aqmoney/core/lib/format-date.ts";
-import { transactionKind } from "@aqmoney/core/lib/money.ts";
 import { matchesSearch } from "@aqmoney/core/lib/transaction-query.ts";
-import {
-  canLinkToPlan,
-  useLinkPlanTransaction,
-} from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { linkCandidates } from "@aqmoney/core/schedule/match.ts";
+import { useLinkPlanTransaction } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
@@ -48,19 +45,19 @@ export function LinkPlanDialog({
   const [selected, setSelected] = useState<string>();
   const { data } = useTransactions();
   const link = useLinkPlanTransaction();
-  const kind = transactionKind(marker, ledger.accountsById);
+  const candidates = useMemo(
+    () => data && linkCandidates(marker, data, ledger),
+    [data, marker, ledger],
+  );
   const matches = useMemo(
     () =>
-      data?.filter(
-        (t) =>
-          canLinkToPlan(t) &&
-          transactionKind(t, ledger.accountsById) === kind &&
-          matchesSearch(t, query, ledger),
-      ),
-    [data, kind, ledger, query],
+      candidates &&
+      [...candidates.likely, ...candidates.others].filter((t) => matchesSearch(t, query, ledger)),
+    [candidates, query, ledger],
   );
   const shown = matches?.slice(0, limit);
-  const chosen = shown?.find((t) => t.id === selected);
+  // the likeliest is chosen for the reader; one no longer listed cannot be linked unseen
+  const chosen = shown?.find((t) => t.id === (selected ?? candidates?.likely[0]?.id));
   const locale = getLocale();
 
   return (
@@ -101,7 +98,7 @@ export function LinkPlanDialog({
                 value={transaction.id}
                 onSelect={setSelected}
                 disabled={link.isPending}
-                data-checked={transaction.id === selected || undefined}
+                data-checked={transaction === chosen || undefined}
               >
                 <time
                   dateTime={transaction.date}

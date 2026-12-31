@@ -21,7 +21,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { shownBalance } from "#/lib/data.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useAccountSettings } from "#/lib/use-account-settings.ts";
-import { showOnly } from "#/lib/view.ts";
+import { showOnly, useList } from "#/lib/view.ts";
 
 import { Amount } from "./amount.tsx";
 import { IconButton } from "./button.tsx";
@@ -96,6 +96,7 @@ export function AccountsCard({
     // from the sheet of accounts, back to the list under it
     router.dismissTo("/");
   };
+  const { accounts: narrowed = [] } = useList().filters;
   const people = [...(debts?.owedToMePeople ?? []), ...(debts?.iOwePeople ?? [])];
   const order = useSelector(accountOrder.atom);
   const open = inOrder(group.accounts, order);
@@ -167,13 +168,16 @@ export function AccountsCard({
           ))
         : accounts.map((account) => {
             const { ids, balance } = shownBalance(account, ledger);
+            const on = choice
+              ? choice.id === account.id
+              : ids.some((each) => narrowed.includes(each));
             return (
               <PressRow
                 key={account.id}
                 {...settings(account)}
-                accessibilityState={choice && { selected: choice.id === account.id }}
+                accessibilityState={{ selected: on }}
                 onPress={() => (choice ? choice.onPick(account) : show({ accounts: ids }))}
-                style={[ROW, choice?.id === account.id && { backgroundColor: theme.selected }]}
+                style={[ROW, on && { backgroundColor: theme.selected }]}
               >
                 <AccountGlyph account={account} savings={group.group === "savings"} />
                 <RowText

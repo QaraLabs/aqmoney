@@ -109,6 +109,7 @@ const symbols = {
   "number-circle": "number.circle.fill",
   nutrition: "carrot.fill",
   paw: "pawprint.fill",
+  pencil: "pencil",
   people: "person.2.fill",
   person: "person.fill",
   "person-circle": "person.crop.circle.fill",

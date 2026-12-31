@@ -1,12 +1,11 @@
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Keyboard, View } from "react-native";
+import { Keyboard, View } from "react-native";
 
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
 import { amountInputText, evaluateAmount } from "@aqmoney/core/lib/money.ts";
 import {
-  deleteReminderChanges,
   repeatOf,
   planTransaction,
   saveMarkerChanges,
@@ -31,7 +30,11 @@ import {
   valuesOf,
 } from "@aqmoney/core/transaction-editor/draft.ts";
 import type { EditorValues } from "@aqmoney/core/transaction-editor/draft.ts";
-import { categoryOptions, optionsOf } from "@aqmoney/core/transaction-editor/options.ts";
+import {
+  categoryOptions,
+  currenciesOf,
+  optionsOf,
+} from "@aqmoney/core/transaction-editor/options.ts";
 import { useDefaultAccounts } from "@aqmoney/core/transaction-editor/use-default-accounts.ts";
 import { labelOf, useSuggestions } from "@aqmoney/core/transaction-editor/use-suggestions.ts";
 
@@ -59,6 +62,7 @@ import { useEntry } from "#/editor/use-entry.ts";
 import { succeeded } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
+import { useDeletePlan } from "#/lib/use-delete-plan.ts";
 import { useSkipOccurrence } from "#/lib/use-skip.ts";
 
 interface PlanValues extends EditorValues {
@@ -126,6 +130,7 @@ function PlanForm({
   const today = useToday();
   const save = useSavePlan();
   const skip = useSkipOccurrence();
+  const deletePlan = useDeletePlan();
   const [now] = useState(() => new Date());
   const [picking, setPicking] = useState<Picking>(null);
   const series = original !== undefined && repeatOf(original) !== "once";
@@ -160,7 +165,13 @@ function PlanForm({
     values.kind === "income" ? "income" : values.kind === "transfer" ? "transfer" : "expense";
   const side = kind === "income" ? "income" : "expense";
   const instrumentOf = (id: string) => ledger.accountsById.get(id)?.instrument ?? ledger.currency;
-  const spentIn = instrumentOf(kind === "transfer" ? values.from : values.account);
+  const paying = kind === "transfer" ? "from" : "account";
+  const spentIn = instrumentOf(values[paying]);
+  const held = currenciesOf(
+    ledger.accountsById.get(values[paying]),
+    ledger,
+    kind === "transfer" ? values.to : undefined,
+  );
   const cross = crossCurrency(values, ledger);
   const arriving = cross ? suggestedReceived(values, ledger) : null;
   const typed = evaluateAmount(values.amount);
@@ -253,30 +264,6 @@ function PlanForm({
     close();
   };
 
-  const remove = () => {
-    if (!original) {
-      return;
-    }
-    Alert.alert(
-      series ? m.plan_delete_series_title() : m.plan_delete_title(),
-      m.plan_delete_description(),
-      [
-        { text: m.cancel(), style: "cancel" },
-        {
-          text: m.editor_delete(),
-          style: "destructive",
-          onPress: () => {
-            undoneIfRefused(
-              save.mutateAsync(deleteReminderChanges(original, markers, today)),
-              m.editor_delete_failed(),
-            );
-            close();
-          },
-        },
-      ],
-    );
-  };
-
   const accountRow = (field: "account" | "from" | "to", label: string) => {
     const on = ledger.accountsById.get(values[field]);
     return (
@@ -329,6 +316,11 @@ function PlanForm({
           error: errorAt("amount"),
           autoFocus: !original,
           onChange: (amount) => change({ amount }),
+          currencies: held && {
+            value: values[paying],
+            options: held,
+            onChange: (id) => change({ [paying]: id }),
+          },
         }}
         typing={typing}
         onClose={close}
@@ -436,7 +428,11 @@ function PlanForm({
                 </Button>
               </>
             ) : (
-              <Button variant="destructive" icon="trash" onPress={remove}>
+              <Button
+                variant="destructive"
+                icon="trash"
+                onPress={() => deletePlan(original, close)}
+              >
                 {series ? m.plan_delete_series() : m.editor_delete()}
               </Button>
             )}
