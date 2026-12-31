@@ -7,7 +7,6 @@ import {
   IoTelescope,
   IoRepeat,
   IoAlbums,
-  IoCheckmarkDoneCircle,
 } from "react-icons/io5";
 import { SwapIcon } from "#/components/icons.tsx";
 import { linkOptions } from "@tanstack/react-router";
@@ -68,11 +67,6 @@ export function useScreens() {
       label: m.nav_events(),
       icon: IoAlbums,
       link: linkOptions({ to: "/events", search: keep.accounts }),
-    },
-    audit: {
-      label: m.nav_audit(),
-      icon: IoCheckmarkDoneCircle,
-      link: linkOptions({ to: "/audit", search: keep.accounts }),
     },
     projections: {
       label: m.nav_projections(),
