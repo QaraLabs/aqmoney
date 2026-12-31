@@ -12,7 +12,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { shownBalance } from "#/lib/data.ts";
 import type { ScreenProps } from "#/lib/data.ts";
-import { useAccountSettings } from "#/lib/use-account-settings.ts";
+import { canSetBalance, useAccountSettings } from "#/lib/use-account-settings.ts";
 import { openAccount, setFilters, useList } from "#/lib/view.ts";
 
 import { Circle, Circles } from "./circles.tsx";
@@ -51,6 +51,7 @@ function Balance({ ledger }: Pick<ScreenProps, "ledger">) {
     open && !daily.some((a) => a.id === open.id) ? [open, ...daily] : daily,
     useSelector(accountOrder.atom),
   );
+  const dots = hidden.includes(open ? accountGroup(open) : "accounts");
   return (
     <>
       <View style={{ paddingBottom: 16 }}>
@@ -58,10 +59,20 @@ function Balance({ ledger }: Pick<ScreenProps, "ledger">) {
           label={open?.title ?? m.accounts_balance()}
           value={balance}
           ledger={ledger}
-          hidden={hidden.includes(open ? accountGroup(open) : "accounts")}
+          hidden={dots}
           icon="chevron-down"
           hint={m.accounts_title()}
           onPress={() => router.push("/accounts")}
+          // an account's own balance is set by a tap on it; dots stay private
+          figure={
+            open && !dots && canSetBalance(open, ledger)
+              ? {
+                  hint: m.balance_update({ account: open.title }),
+                  onPress: () =>
+                    router.push({ pathname: "/balance/[id]", params: { id: open.id } }),
+                }
+              : undefined
+          }
         />
       </View>
       <Accounts accounts={circles} openId={open?.id} ledger={ledger} />

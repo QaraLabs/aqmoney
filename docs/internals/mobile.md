@@ -104,8 +104,12 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
 - The schedule opens from a card on Home (`src/components/schedule-card.tsx`): what is next, with its day
   as a page of a calendar, and how many were missed, in grey. It stands over what narrows the list, as
   nothing narrows it. Nothing about plans has a badge.
-- Balance counts only the accounts ZenMoney keeps in it, a group's total every open one, so in the sheet of accounts one
-  left out says "Not in Balance" under its name.
+- Balance counts only the accounts ZenMoney keeps in it, a group's total every open one, so in the lists of accounts one
+  left out has a crossed-out coin after its name, as in ZenMoney.
+- With one account open, a tap on its figure on Home, or on Balance in its settings, sets what it actually holds
+  (`app/balance/[id].tsx`): with a transaction for the difference, under a category or none, or without one. The sums are
+  the web dialog's (`accounts-panel/set-balance.ts`). Its name still opens the sheet of accounts. Dots, a closed account
+  and another member's cannot be set.
 - The circles on Home are dragged into the reader's own order (`src/components/circles.tsx`), which the phone's lists of
   accounts follow; it syncs with the settings, and the web still goes by title. One held and let go where it was opens
   its settings, as in a list of accounts (`app/account/[id].tsx`). What they change is

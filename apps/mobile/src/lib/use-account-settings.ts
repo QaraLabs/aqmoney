@@ -7,6 +7,10 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { tap } from "./haptics.ts";
 
+/** The reader can say what it holds: not on a closed account, another member's, or the one debts are kept on. */
+export const canSetBalance = (account: Account, { users, user }: Ledger): boolean =>
+  !account.archive && account.type !== "debt" && otherHolder(account, users, user.id) === undefined;
+
 /**
  * What holding an account does: its settings open, for VoiceOver as an action of its own. Nothing on another member's,
  * which only they can change.

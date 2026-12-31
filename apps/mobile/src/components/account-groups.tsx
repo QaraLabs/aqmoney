@@ -27,6 +27,7 @@ import { Amount } from "./amount.tsx";
 import { IconButton } from "./button.tsx";
 import { AccountGlyph } from "./glyphs.tsx";
 import { Group } from "./group.tsx";
+import { Icon } from "./icon.tsx";
 import { GUTTER, PressRow, RowText } from "./row.tsx";
 import { AppText } from "./text.tsx";
 
@@ -177,13 +178,14 @@ export function AccountsCard({
                 <AccountGlyph account={account} savings={group.group === "savings"} />
                 <RowText
                   title={account.title}
-                  detail={
-                    account.archive
-                      ? m.accounts_archived()
-                      : // why the group's total is not the Balance
-                        group.group === "accounts" && outOfBalance(account)
-                        ? m.accounts_outside_balance()
-                        : null
+                  detail={account.archive ? m.accounts_archived() : null}
+                  // why the group's total is not the Balance
+                  after={
+                    outOfBalance(account) && (
+                      <View accessibilityLabel={m.accounts_outside_balance()}>
+                        <Icon name="not-counted" size={14} color={theme.muted} />
+                      </View>
+                    )
                   }
                   dimmed={account.archive}
                 />
