@@ -126,7 +126,8 @@ export function AmountRow({
   id: string;
   label: string;
   lead: string;
-  code: string;
+  /** The currency when it is not the main one, or another unit. */
+  code?: string;
   value: string;
   placeholder?: string | undefined;
   error?: string | undefined;
@@ -156,7 +157,7 @@ export function AmountRow({
           box={{ flex: 1 }}
           style={{ minHeight: 44, fontSize: 17, textAlign: "right" }}
         />
-        <AppText tone="muted">{code}</AppText>
+        {code && <AppText tone="muted">{code}</AppText>}
       </View>
     </FormLine>
   );

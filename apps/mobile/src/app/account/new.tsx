@@ -92,6 +92,8 @@ function Form({ ledger }: { ledger: Ledger }) {
   const loan = type === "loan";
   const title = defaultTitle(values, companies);
   const currency = ledger.currencyOf(values.instrument);
+  // the main currency goes without saying
+  const code = values.instrument === ledger.currency ? undefined : currency.shortTitle;
   const instrument = ledger.instruments.get(values.instrument);
   const bank = values.company === null ? undefined : companies?.get(values.company);
   const balance = loan ? m.account_owed_now() : m.account_balance_now();
@@ -190,7 +192,7 @@ function Form({ ledger }: { ledger: Ledger }) {
               id="limit"
               label={m.account_credit_limit()}
               lead={m.account_credit_limit()}
-              code={currency.shortTitle}
+              code={code}
               value={values.creditLimit}
               error={problems.creditLimit}
               onChange={(creditLimit) => change({ creditLimit })}
@@ -203,7 +205,7 @@ function Form({ ledger }: { ledger: Ledger }) {
               id="opening"
               label={loan ? m.account_opening_loan() : m.account_opening_deposit()}
               lead={loan ? m.account_opening_loan() : m.account_opening_deposit()}
-              code={currency.shortTitle}
+              code={code}
               placeholder={holds ? amountInputText(holds, locale) : undefined}
               value={values.opening}
               error={problems.opening}
