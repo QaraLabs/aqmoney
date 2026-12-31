@@ -3,11 +3,13 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, SectionList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { bankChoices } from "@aqmoney/core/accounts-panel/new-account.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { currencyName } from "@aqmoney/core/lib/currency-name.ts";
 import { hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
 import { foldPayee } from "@aqmoney/core/lib/merchant-usage.ts";
 import type { InstrumentId } from "@aqmoney/core/lib/money.ts";
+import type { Company } from "@aqmoney/core/shared/api/zenmoney/companies.ts";
 import { buildTag, useSaveTag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { categoryOptions, groupOf } from "@aqmoney/core/transaction-editor/options.ts";
@@ -18,7 +20,7 @@ import type { useSuggestions } from "@aqmoney/core/transaction-editor/use-sugges
 import { groupTitle } from "#/components/account-groups.tsx";
 import { Amount } from "#/components/amount.tsx";
 import { Button } from "#/components/button.tsx";
-import { AccountGlyph, CategoryChip, PayeeGlyph } from "#/components/glyphs.tsx";
+import { AccountGlyph, BankGlyph, CategoryChip, PayeeGlyph } from "#/components/glyphs.tsx";
 import { GroupHeading, GroupRow } from "#/components/group.tsx";
 import { Icon } from "#/components/icon.tsx";
 import { GUTTER, PressRow, RowText } from "#/components/row.tsx";
@@ -449,6 +451,71 @@ export function CurrencyPicker({
               </AppText>
               <RowText title={item.name} />
               <Tick on={item.id === value} />
+            </PressRow>
+          </GroupRow>
+        )}
+      />
+    </PickerSheet>
+  );
+}
+
+/** The bank an account is with: the reader's own banks first, then those of their country. */
+export function BankPicker({
+  open,
+  companies,
+  value,
+  ledger,
+  onChange,
+  onClose,
+}: {
+  open: boolean;
+  companies: ReadonlyMap<number, Company>;
+  value: number | null;
+  ledger: Ledger;
+  onChange: (company: number | null) => void;
+  onClose: () => void;
+}) {
+  const locale = useLocale();
+  const insets = useSafeAreaInsets();
+  const [query, setQuery] = useState("");
+  const banks = useMemo(
+    () => (open ? bankChoices(companies, ledger, locale) : []),
+    [open, companies, ledger, locale],
+  );
+  const words = foldPayee(query);
+  const shown: ReadonlyArray<Company | null> = words
+    ? banks.filter((bank) => foldPayee(`${bank.title} ${bank.fullTitle ?? ""}`).includes(words))
+    : [null, ...banks];
+  const close = () => {
+    setQuery("");
+    onClose();
+  };
+  return (
+    <PickerSheet open={open} title={m.account_bank()} onClose={close}>
+      <Search>
+        <SearchField value={query} onChange={setQuery} placeholder={m.account_bank_search()} />
+      </Search>
+      <FlatList
+        data={shown}
+        keyExtractor={(bank) => String(bank?.id)}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
+        ListEmptyComponent={<Nothing>{m.account_bank_empty()}</Nothing>}
+        renderItem={({ item: bank, index }) => (
+          <GroupRow sheet first={index === 0} last={index === shown.length - 1} inset={beside(32)}>
+            <PressRow
+              accessibilityState={{ selected: (bank?.id ?? null) === value }}
+              onPress={() => {
+                tick();
+                onChange(bank?.id ?? null);
+                close();
+              }}
+              style={ROW}
+            >
+              <BankGlyph company={bank?.id ?? null} />
+              <RowText title={bank?.title ?? m.account_bank_none()} />
+              <Tick on={(bank?.id ?? null) === value} />
             </PressRow>
           </GroupRow>
         )}
