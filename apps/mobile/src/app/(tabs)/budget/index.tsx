@@ -460,16 +460,16 @@ function Course({
       <View style={{ paddingTop: 8, paddingBottom: 14 }}>
         <Figures>
           <Figure
-            label={m.overview_expenses()}
-            value={picked?.spentMoney ?? (ahead ? figures.planned : figures.spent)}
-            detail={detail("expense")}
-            ledger={ledger}
-          />
-          <Figure
             label={m.overview_income()}
             value={picked?.incomeMoney ?? (ahead ? figures.income : receivedIn(series, ledger))}
             tone="income"
             detail={detail("income")}
+            ledger={ledger}
+          />
+          <Figure
+            label={m.overview_expenses()}
+            value={picked?.spentMoney ?? (ahead ? figures.planned : figures.spent)}
+            detail={detail("expense")}
             ledger={ledger}
           />
         </Figures>
