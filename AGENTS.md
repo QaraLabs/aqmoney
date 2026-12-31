@@ -222,7 +222,9 @@ This app handles personal finance data. These rules are requirements.
 - The app's settings (`packages/core/src/shared/settings-sync`) sync through the reader's AqMoney server
   (`/v1/preferences`): automatically for an AqMoney account, and for ZenMoney only once the reader
   connects a server, whose address and OAuth tokens are then kept in the IndexedDB record `sync`.
-  The reader picks which groups each device syncs. Only the app's own OAuth tokens may call
+  The reader picks which groups each device syncs. One of them is what they mark on Events and
+  Subscriptions: names, days, payees and the ids of transactions, never the transactions. It is kept in
+  localStorage for the open account alone, and signing out deletes it there. Only the app's own OAuth tokens may call
   `/v1/setup` and `/v1/preferences`.
 - What the reader tries on Projections (what is left each month, what savings earn, the what-if events),
   and on the phone the monthly spending typed under Living without income, stays in this browser's

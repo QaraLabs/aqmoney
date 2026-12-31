@@ -65,6 +65,7 @@ const groupText: Record<SettingGroup, { title: () => string; description: () => 
   entry: { title: m.setup_group_entry, description: m.setup_group_entry_description },
   accounts: { title: m.setup_group_accounts, description: m.setup_group_accounts_description },
   layout: { title: m.setup_group_layout, description: m.setup_group_layout_description },
+  labs: { title: m.settings_labs, description: m.setup_group_labs_description },
 };
 
 function Choices({ server }: { server: string }) {

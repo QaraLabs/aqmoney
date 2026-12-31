@@ -38,3 +38,57 @@ it("remembers both repayment choices and syncs them only with Layout", async () 
   expect(values["include-credit-payments"]).toBe("false");
   expect((await openDevice()).includeCreditPayments.stored()).toBe("false");
 });
+
+async function openEvents() {
+  vi.resetModules();
+  const preferences = await import("#/lib/device-preferences.ts");
+  const { deviceSettingsSync } = await import("./settings.ts");
+  return { ...preferences, sync: deviceSettingsSync() };
+}
+
+it("syncs events for the open account, and never takes a sign-out or a demo for emptying them", async () => {
+  const values: Record<string, string> = {};
+  const api = {
+    preferences: async () => ({ ...values }),
+    savePreferences: async (next: Record<string, string>) => void Object.assign(values, next),
+  };
+  const event = {
+    id: "7f3f7f0e-6a59-4a3c-9d0c-0c8f5a1f2b11",
+    name: "Trip",
+    participants: [],
+    budget: null,
+    transactions: ["a"],
+  };
+  const first = await openEvents();
+  first.openLabData(1, "server");
+  first.lifeEvents.set([event]);
+  await first.sync.run(api);
+  expect(JSON.parse(values.events ?? "")).toEqual([event]);
+
+  first.openLabData(undefined, undefined);
+  await first.sync.run(api);
+  first.openLabData(1, "server");
+  expect(first.lifeEvents.atom.get()).toEqual([event]);
+  first.forgetLabData();
+  await first.sync.run(api);
+  expect(JSON.parse(values.events ?? "")).toEqual([event]);
+
+  localStorage.clear();
+  const second = await openEvents();
+  await second.sync.run(api);
+  expect(second.lifeEvents.atom.get()).toEqual([]);
+  second.openLabData(1, "server");
+  await second.sync.run(api);
+  expect(second.lifeEvents.atom.get()).toEqual([event]);
+
+  // too long for the server: it stays here, and the other settings still sync
+  second.lifeEvents.set([{ ...event, name: "x".repeat(20_000) }]);
+  second.includeCreditPayments.set(true);
+  await second.sync.run(api);
+  expect(values["include-credit-payments"]).toBe("true");
+  expect(JSON.parse(values.events ?? "")).toEqual([event]);
+
+  second.lifeEvents.set([]);
+  await second.sync.run(api);
+  expect(values.events).toBe("[]");
+});
