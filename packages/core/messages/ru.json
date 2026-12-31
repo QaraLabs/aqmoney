@@ -1005,6 +1005,9 @@
   "budget_cover": "Покрыть всё",
   "budget_cover_one": "Покрыть",
   "budget_covered": "Перерасход покрыт",
+  "budget_finish": "Завершить месяц",
+  "budget_finish_one": "Завершить",
+  "budget_finished": "Оставшиеся планы закрыты",
   "plan_unit": "Месяц или год",
   "plan_missed_title": "Просроченные",
   "plan_day_count": [
@@ -1088,6 +1091,7 @@
   "plan_budget_set_limit": "Задать",
   "plan_budget_set_plan": "Задать",
   "plan_budget_cover_category": "Покрыть перерасход в категории «{name}»",
+  "plan_budget_finish_category": "Завершить «{name}» в этом месяце",
   "plan_safe": "Можно потратить",
   "plan_safe_until": "Можно потратить до {date}",
   "plan_safe_short": "Не хватает до {date}",

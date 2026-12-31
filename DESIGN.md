@@ -1397,8 +1397,8 @@ folded.
   Spent and Limit, and the bar goes under the name with what is left at its end.
   - On a phone a category is a line of its own (`BudgetFold`): its icon and name with what is left of its limit, the bar,
     then what was counted of the limit. Limits on some subcategories are read against what was counted in those.
-    A press opens its subcategories, each with what it took, its limit to type and Cover where it is
-    overspent; a name there opens its transactions.
+    A press opens its subcategories, each with what it took, its limit to type, Cover where it is
+    overspent and Finish where unused plans or open planned operations remain; a name there opens its transactions.
   - Subcategories fold into their category, which opens by itself only when folding would hide a limit
     or something overspent. What was recorded on the category itself is a line of its own among them. A
     category with limits on only some of its subcategories shows its sum, with no limit and no bar.
@@ -1407,10 +1407,12 @@ folded.
     plan is in the year's table; a sum beside them that cannot be typed has no fill. It is saved on Enter or on leaving it. An empty field means ZenMoney's unlocked plan, the month's planned
     operations in that category, shown as the placeholder; with none, it says Set limit.
   - The bar is what was taken of the limit, with a mark for today. Over the limit, the bar is what was
-    spent, the part past the limit in red, and Left is negative in red. Cover, in a column of its own
-    after Limit that is there only while something is overspent (under the limit on a phone), raises
-    that limit to exactly what was spent. Cover all heads that column (under the total on a phone) and
-    does it for every overspent limit. A toast offers Undo. Income short of its plan is not overspending: To go is in plain
+    spent, the part past the limit in red, and Left is negative in red. Cover and Finish sit in a column
+    of their own after Limit while something can be covered or finished (under the limit on a phone):
+    Cover raises an overspent limit to what was spent, and Finish (for the current or a past month)
+    closes remaining unused limits to what was recorded and skips open planned operations of the month
+    without raising overspent limits. Cover all and Finish month sit under the total and apply to the
+    whole side. Both actions offer Undo in a toast. Income short of its plan is not overspending: To go is in plain
     ink, and green once more came in.
 - **Year.** The year's budget as one table (`year`, `←` `→`).
   Income, then expenses, each a total row that folds its categories away, and income less
@@ -1743,8 +1745,8 @@ folded.
   Spent and Limit, and the bar goes under the name with what is left at its end.
   - On a phone a category is a line of its own (`BudgetFold`): its icon and name with what is left of its limit, the bar,
     then what was counted of the limit. Limits on some subcategories are read against what was counted in those.
-    A press opens its subcategories, each with what it took, its limit to type and Cover where it is
-    overspent; a name there opens its transactions.
+    A press opens its subcategories, each with what it took, its limit to type, Cover where it is
+    overspent and Finish where unused plans or open planned operations remain; a name there opens its transactions.
   - Subcategories fold into their category, which opens by itself only when folding would hide a limit
     or something overspent. What was recorded on the category itself is a line of its own among them. A
     category with limits on only some of its subcategories shows its sum, with no limit and no bar.
@@ -1753,10 +1755,12 @@ folded.
     plan is in the year's table; a sum beside them that cannot be typed has no fill. It is saved on Enter or on leaving it. An empty field means ZenMoney's unlocked plan, the month's planned
     operations in that category, shown as the placeholder; with none, it says Set limit.
   - The bar is what was taken of the limit, with a mark for today. Over the limit, the bar is what was
-    spent, the part past the limit in red, and Left is negative in red. Cover, in a column of its own
-    after Limit that is there only while something is overspent (under the limit on a phone), raises
-    that limit to exactly what was spent. Cover all heads that column (under the total on a phone) and
-    does it for every overspent limit. A toast offers Undo. Income short of its plan is not overspending: To go is in plain
+    spent, the part past the limit in red, and Left is negative in red. Cover and Finish sit in a column
+    of their own after Limit while something can be covered or finished (under the limit on a phone):
+    Cover raises an overspent limit to what was spent, and Finish (for the current or a past month)
+    closes remaining unused limits to what was recorded and skips open planned operations of the month
+    without raising overspent limits. Cover all and Finish month sit under the total and apply to the
+    whole side. Both actions offer Undo in a toast. Income short of its plan is not overspending: To go is in plain
     ink, and green once more came in.
 - **Year.** The year's budget as one table (`year`, `←` `→`).
   Income, then expenses, each a total row that folds its categories away, and income less

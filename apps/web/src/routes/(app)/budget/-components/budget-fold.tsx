@@ -22,10 +22,21 @@ import { formatMoney } from "@aqmoney/core/lib/money.ts";
 import { monthToSearch } from "@aqmoney/core/lib/period.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { leftOfPlan, usedShare } from "@aqmoney/core/budget/budget.ts";
-import type { BudgetGroup, BudgetLine, groupShape } from "@aqmoney/core/budget/budget.ts";
+import {
+  finishGroup,
+  finishLine,
+  hasFinishWork,
+  leftOfPlan,
+  usedShare,
+} from "@aqmoney/core/budget/budget.ts";
+import type {
+  BudgetGroup,
+  BudgetLine,
+  FinishBudgetPlan,
+  groupShape,
+} from "@aqmoney/core/budget/budget.ts";
 import type { Context } from "./budget-card.tsx";
-import { CoverButton } from "./cover-button.tsx";
+import { CoverButton, FinishButton } from "./cover-button.tsx";
 import { LimitBar } from "./limit-bar.tsx";
 import { PlanField } from "./plan-field.tsx";
 
@@ -41,6 +52,7 @@ export function BudgetFold({
   month,
   kind,
   filtered,
+  canFinish,
   pace,
 }: Context & {
   group: BudgetGroup;
@@ -74,15 +86,25 @@ export function BudgetFold({
         />
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col pb-3 pl-14">
-        {whole && <FoldLine line={group} name={group.tag.title} typed {...context} />}
+        {whole && (
+          <FoldLine
+            line={group}
+            name={group.tag.title}
+            typed
+            finishPlan={canFinish ? finishGroup(group, kind) : undefined}
+            {...context}
+          />
+        )}
         {lines.map((line) => {
           const own = line.tag.id === group.tag.id;
+          const lineTyped = !(own && shape.typed);
           return (
             <FoldLine
               key={line.tag.id}
               line={line}
               name={own ? m.plan_budget_own({ name: line.tag.title }) : line.tag.title}
-              typed={!(own && shape.typed)}
+              typed={lineTyped}
+              finishPlan={canFinish && lineTyped ? finishLine(line, group, kind) : undefined}
               {...context}
             />
           );
@@ -173,6 +195,7 @@ function FoldLine({
   line,
   name,
   typed,
+  finishPlan,
   ledger,
   month,
   kind,
@@ -181,9 +204,12 @@ function FoldLine({
   line: BudgetLine;
   name: string;
   typed: boolean;
+  finishPlan?: FinishBudgetPlan | undefined;
 }) {
   const currency = ledger.currencyOf(ledger.currency);
   const over = kind === "expense" && line.plan.units > 0 && leftOfPlan(kind, line).over;
+  const coverable = !filtered && typed && over;
+  const finishable = !filtered && typed && finishPlan !== undefined && hasFinishWork(finishPlan);
   return (
     <div
       className={cn(
@@ -216,17 +242,32 @@ function FoldLine({
           label={m.plan_budget_field({ name })}
         />
       )}
-      {!filtered && typed && over && (
-        <CoverButton
-          raised={[{ line, amount: line.inPlan }]}
-          month={month}
-          user={ledger.user.id}
-          size="xs"
-          className="col-start-3 -mr-2.5 justify-self-end"
-          aria-label={m.plan_budget_cover_category({ name })}
-        >
-          {m.budget_cover_one()}
-        </CoverButton>
+      {(coverable || finishable) && (
+        <span className="col-span-full -mr-2.5 flex items-center justify-end gap-1">
+          {coverable && (
+            <CoverButton
+              raised={[{ line, amount: line.inPlan }]}
+              month={month}
+              user={ledger.user.id}
+              size="xs"
+              aria-label={m.plan_budget_cover_category({ name })}
+            >
+              {m.budget_cover_one()}
+            </CoverButton>
+          )}
+          {finishable && (
+            <FinishButton
+              plan={finishPlan}
+              month={month}
+              kind={kind}
+              user={ledger.user.id}
+              size="xs"
+              aria-label={m.plan_budget_finish_category({ name })}
+            >
+              {m.budget_finish_one()}
+            </FinishButton>
+          )}
+        </span>
       )}
     </div>
   );

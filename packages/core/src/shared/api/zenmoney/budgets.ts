@@ -6,7 +6,7 @@ import { fromUnits } from "#/lib/money.ts";
 import type { Money } from "#/lib/money.ts";
 
 import { GLOBAL_BUDGET_TAG } from "./schema.ts";
-import type { Budget } from "./schema.ts";
+import type { Budget, DiffPayload } from "./schema.ts";
 import { liveResult, toRows, useCollections, useReplica } from "./session.ts";
 
 export type { Budget };
@@ -33,6 +33,15 @@ export function useSaveBudget() {
   const replica = useReplica();
   return useMutation({
     mutationFn: (rows: Budget | ReadonlyArray<Budget>) => replica().save({ budget: toRows(rows) }),
+  });
+}
+
+/** Saves budget rows and reminder marker updates in one atomic sync batch. */
+export function useSaveBudgetChanges() {
+  const replica = useReplica();
+  return useMutation({
+    mutationFn: (changes: Pick<DiffPayload, "budget" | "reminderMarker">) =>
+      replica().save(changes),
   });
 }
 

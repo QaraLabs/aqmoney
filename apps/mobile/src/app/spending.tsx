@@ -3,8 +3,15 @@ import { useMemo } from "react";
 import { FlatList, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { leftOfPlan } from "@aqmoney/core/budget/budget.ts";
+import {
+  coverOverspending,
+  finishGroup,
+  finishLine,
+  hasFinishWork,
+  leftOfPlan,
+} from "@aqmoney/core/budget/budget.ts";
 import type { BudgetGroup, BudgetLine } from "@aqmoney/core/budget/budget.ts";
+import { useCurrentMonth } from "@aqmoney/core/hooks/use-today.ts";
 import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import { categoryColor } from "@aqmoney/core/lib/category.ts";
 import { formatDayRange, formatMonth } from "@aqmoney/core/lib/format-date.ts";
@@ -38,6 +45,7 @@ import { isLimited, useAgenda, useBudget, useFeed, usePace, useSpending } from "
 import type { Period, ScreenProps } from "#/lib/data.ts";
 import { tap } from "#/lib/haptics.ts";
 import { cssColor, useTheme } from "#/lib/theme.ts";
+import { useCoverBudget, useFinishBudget } from "#/lib/use-budget-actions.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 
 // What is behind a figure, in a drawer over the page the figure is on: nobody is sent to another tab for it. It is
@@ -338,6 +346,10 @@ function MonthOf({
 }: ScreenProps & { tag: Tag; month: Month; kind: BreakdownKind; bars: React.ReactNode }) {
   const { ledger } = props;
   const router = useRouter();
+  const cover = useCoverBudget();
+  const finish = useFinishBudget();
+  const now = useCurrentMonth(ledger.user.monthStartDay);
+  const canFinish = month <= now;
   const pace = usePace(ledger, month);
   const view = useBudget(props, month, kind);
   const group = view?.groups.find((each) => each.tag.id === (tag.parent ?? tag.id));
@@ -348,6 +360,24 @@ function MonthOf({
   // the subcategories' own limits add to the category's, so it needs only what they do not cover
   const covered = lines.filter(isLimited);
   const actual = line?.actual ?? money(0, ledger.currency);
+  const raised =
+    kind !== "expense"
+      ? []
+      : tag.parent === null
+        ? group
+          ? coverOverspending([group])
+          : []
+        : line && line.plan.units > 0 && leftOfPlan(kind, line).over
+          ? [{ line, amount: line.inPlan }]
+          : [];
+  const finishPlan =
+    !canFinish || !group
+      ? undefined
+      : tag.parent === null
+        ? finishGroup(group, kind)
+        : line
+          ? finishLine(line, group, kind)
+          : undefined;
   const setLimit = () =>
     router.push({
       pathname: "/limit",
@@ -366,10 +396,21 @@ function MonthOf({
         ),
       },
     });
-  const side: BudgetSide = { kind, month, ledger, pace };
+  const side: BudgetSide = { kind, month, ledger, pace, canFinish };
   return (
     <>
-      <Limit line={line} actual={actual} side={side} onSet={setLimit} />
+      <Limit
+        line={line}
+        actual={actual}
+        side={side}
+        onSet={setLimit}
+        onCover={raised.length > 0 ? () => cover(raised, month, ledger.user.id) : undefined}
+        onFinish={
+          finishPlan && hasFinishWork(finishPlan)
+            ? () => finish(finishPlan, { month, kind, user: ledger.user.id })
+            : undefined
+        }
+      />
       {bars}
       {group && lines.length > 0 && (
         <View style={{ paddingTop: 10 }}>
@@ -380,6 +421,7 @@ function MonthOf({
                 key={each.tag.id}
                 title={lineTitle(group, each)}
                 line={each}
+                group={group}
                 side={side}
                 // the rest of a category has no drawer of its own
                 onPress={
@@ -405,11 +447,15 @@ function Limit({
   actual,
   side: { kind, ledger, pace },
   onSet,
+  onCover,
+  onFinish,
 }: {
   line: BudgetLine | BudgetGroup | undefined;
   actual: Money;
   side: BudgetSide;
   onSet: () => void;
+  onCover?: (() => void) | undefined;
+  onFinish?: (() => void) | undefined;
 }) {
   const format = useMoneyText(ledger);
   const text = (value: Money) => format(whole(value));
@@ -453,6 +499,29 @@ function Limit({
             </View>
           </View>
         </PressRow>
+      )}
+      {(onCover || onFinish) && (
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 8,
+            paddingHorizontal: GUTTER,
+            paddingTop: 6,
+            paddingBottom: 2,
+          }}
+        >
+          {onCover && (
+            <Button small variant="secondary" onPress={onCover}>
+              {m.budget_cover_one()}
+            </Button>
+          )}
+          {onFinish && (
+            <Button small variant="secondary" onPress={onFinish}>
+              {m.budget_finish_one()}
+            </Button>
+          )}
+        </View>
       )}
     </>
   );
