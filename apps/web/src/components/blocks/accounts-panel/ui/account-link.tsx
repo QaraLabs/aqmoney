@@ -2,10 +2,16 @@ import { Link, useMatchRoute, useNavigate } from "@tanstack/react-router";
 
 import { selectAccount, toggleAccount } from "@aqmoney/core/lib/transaction-filters.ts";
 
-/** Savings and Settings do not filter by an account, so a row there opens its transactions. */
+/** Account-wide screens do not filter by an account, so a row there opens its transactions. */
 function useUnfilteredPage(): boolean {
   const matchRoute = useMatchRoute();
-  return Boolean(matchRoute({ to: "/net-worth" }) || matchRoute({ to: "/settings", fuzzy: true }));
+  return Boolean(
+    matchRoute({ to: "/net-worth" }) ||
+    matchRoute({ to: "/events" }) ||
+    matchRoute({ to: "/audit" }) ||
+    matchRoute({ to: "/subscriptions" }) ||
+    matchRoute({ to: "/settings", fuzzy: true }),
+  );
 }
 
 /**

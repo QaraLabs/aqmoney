@@ -1032,19 +1032,22 @@ TanStack Charts. Load its Intent skills before building one.
 
 ## Screens
 
-| Screen       | Question it answers                                                 |
-| ------------ | ------------------------------------------------------------------- |
-| Overview     | How is this month going?                                            |
-| Transactions | What happened, and is it recorded right?                            |
-| Net worth    | What am I worth, how much have I saved, and where did it come from? |
-| Projections  | Where is my money going, and how long would it last?                |
-| Breakdown    | Where did the money go this period, by category or payee?           |
-| Year Wrapped | What was this year like?                                            |
-| Budget       | Am I within this month's limits?                                    |
-| Schedule     | What is due, and what did I miss?                                   |
-| Account      | What happened on this account?                                      |
-| Categories   | Which categories do I sort by, and how do they look?                |
-| Payees       | Which payees does ZenMoney know, and which are duplicates?          |
+| Screen           | Question it answers                                                 |
+| ---------------- | ------------------------------------------------------------------- |
+| Overview         | How is this month going?                                            |
+| Transactions     | What happened, and is it recorded right?                            |
+| Net worth        | What am I worth, how much have I saved, and where did it come from? |
+| Projections      | Where is my money going, and how long would it last?                |
+| Subscriptions    | Which subscriptions renew next and what do they cost?               |
+| Events           | What did a trip or project cost me?                                 |
+| Financial review | Which entries need a closer look?                                   |
+| Breakdown        | Where did the money go this period, by category or payee?           |
+| Year Wrapped     | What was this year like?                                            |
+| Budget           | Am I within this month's limits?                                    |
+| Schedule         | What is due, and what did I miss?                                   |
+| Account          | What happened on this account?                                      |
+| Categories       | Which categories do I sort by, and how do they look?                |
+| Payees           | Which payees does ZenMoney know, and which are duplicates?          |
 
 ### Overview
 
@@ -1331,6 +1334,31 @@ three whole months of transactions it says so and draws nothing.
   it would take away.
 - What the reader tries stays in this browser, out of the URL and out of settings sync, and signing
   out deletes it. A hidden group's figures are dots.
+
+### Subscriptions
+
+A recurring payment is only a suggestion until the reader confirms it. Group charges by payee.
+Use the original charge currency for price changes and today's rates for a year at the last
+price. The past twelve months use the actual debits at their dated rates. A scheduled renewal
+sets the next date. A missing plan opens a monthly draft. Marking a cancellation watches for
+later charges without changing the service or its schedule. These choices stay in the browser
+until sign-out. The demo keeps its own choices in memory.
+
+### Events
+
+An event groups existing purchases and refunds without changing their categories. It has a name,
+optional participants and a budget. Opening the row shows the remaining budget, amounts by
+category and links to the underlying transactions. Only the event is removed on deletion.
+Excluding events on Breakdown applies the same filter to comparisons and linked transaction lists.
+Event details stay in the browser until sign-out. The demo keeps them in memory.
+
+### Financial review
+
+Look for matching payments, transfers entered as two transactions and unusually large charges
+over 365 days. Compare payee names and check expected refunds separately. A refund can be marked
+from the purchase list or by writing “refund pending” in its comment. Each finding links to its
+transactions or payees for correction. Dismissed findings can be reopened. Choices stay in the
+browser until sign-out. The demo keeps them in memory.
 
 ### Schedule
 

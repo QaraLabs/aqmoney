@@ -36,6 +36,7 @@ import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.t
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { BREAKDOWN_CHARTS, STRIP_PERIODS, stripEnd } from "../-lib/view.ts";
+import { useEventExclusion } from "../../-lib/use-event-exclusion.ts";
 import { BreakdownSkeleton } from "./breakdown-skeleton.tsx";
 import { CashFlow } from "./cash-flow.tsx";
 import { CategoryTrend } from "./category-trend.tsx";
@@ -90,17 +91,29 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
     shiftMonth(first, -1),
   ].sort();
   const { accounts, categories, excludeAccounts, excludeCategories } = search;
+  const excluded = useEventExclusion(ledger, search.withoutEvents);
   const filters = useMemo(
-    () => ({ accounts, categories, excludeAccounts, excludeCategories }),
-    [accounts, categories, excludeAccounts, excludeCategories],
+    () => ({
+      accounts,
+      categories,
+      excludeAccounts,
+      excludeCategories,
+      withoutEvents: excluded ? true : undefined,
+    }),
+    [accounts, categories, excludeAccounts, excludeCategories, excluded],
   );
-  const { transactions, ctx } = useAnalyticsData(
+  const { transactions: filtered, ctx } = useAnalyticsData(
     ledger,
     base,
     earliest,
     shiftMonth(last, UNIT_MONTHS[unit] - 1),
     today,
     filters,
+  );
+
+  const transactions = useMemo(
+    () => (excluded ? filtered?.filter((t) => !excluded(t)) : filtered),
+    [filtered, excluded],
   );
 
   const set = (patch: Partial<typeof search>) =>

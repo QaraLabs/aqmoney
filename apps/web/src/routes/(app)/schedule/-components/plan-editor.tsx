@@ -52,6 +52,9 @@ import {
   useSavePlan,
 } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 import type { Reminder, ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { useTransaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { payeeOf } from "@aqmoney/core/lib/breakdown.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import {
@@ -145,18 +148,28 @@ export function useSkipOccurrence() {
 export function PlanEditor({
   ledger,
   id,
+  copy,
+  firstDay,
   onClose,
 }: {
   ledger: Ledger;
   /** A reminder id, or `new`. */
   id: string;
+  copy: string | undefined;
+  firstDay: string | undefined;
   onClose: () => void;
 }) {
+  const source = useTransaction(id === "new" ? copy : undefined);
   const wide = useMediaQuery("(min-width: 1280px)");
   const reminders = useReminders().data;
   const markers = useReminderMarkers().data;
   const defaults = useDefaultAccounts(ledger);
-  if (reminders === undefined || markers === undefined || defaults === undefined) {
+  if (
+    reminders === undefined ||
+    markers === undefined ||
+    defaults === undefined ||
+    (copy && id === "new" && source.isPending)
+  ) {
     return null;
   }
   const original = reminders.find((r) => r.id === id);
@@ -166,6 +179,11 @@ export function PlanEditor({
       ledger={ledger}
       original={original}
       defaults={defaults}
+      copy={
+        source.data && !source.data.deleted && firstDay
+          ? { ...source.data, date: firstDay }
+          : undefined
+      }
       markers={markers}
       onClose={onClose}
     />
@@ -223,6 +241,7 @@ const errorOf = (field: { state: { meta: { errors: Array<unknown> } } }) =>
 
 function PlanForm({
   ledger,
+  copy,
   original,
   defaults,
   occurrence,
@@ -231,6 +250,7 @@ function PlanForm({
 }: {
   ledger: Ledger;
   original: Reminder | undefined;
+  copy?: Transaction | undefined;
   /** The accounts a new plan starts on, the first that can be used. */
   defaults?: ReadonlyArray<string>;
   /** When set, edits only this single occurrence instead of the whole series. */
@@ -257,6 +277,20 @@ function PlanForm({
         repeat: original ? repeatOf(original) : "once",
         payeeText: merchant?.title ?? occurrence.payee ?? "",
       };
+    }
+    if (!original && copy) {
+      const values = valuesOf(copy, ledger, locale);
+      if (values.kind === "expense") {
+        return {
+          ...values,
+          amount: values.charged || values.amount,
+          currency: "",
+          charged: "",
+          qrCode: "",
+          repeat: "month",
+          payeeText: payeeOf(copy, ledger.merchantsById) ?? "",
+        };
+      }
     }
     if (!original) {
       return {

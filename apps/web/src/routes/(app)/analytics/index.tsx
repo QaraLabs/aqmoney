@@ -19,6 +19,7 @@ import { BREAKDOWN_CHARTS, BREAKDOWN_GROUPINGS, BREAKDOWN_KINDS } from "./-lib/v
 export const Route = createFileRoute("/(app)/analytics/")({
   validateSearch: z.object({
     ...reportFiltersSchema,
+    withoutEvents: optionalParam(z.boolean()),
     month: optionalParam(monthSchema),
     unit: optionalParam(z.enum(PERIOD_UNITS)),
     // what the period is compared with; without it, nothing (`#/lib/compare.ts`)

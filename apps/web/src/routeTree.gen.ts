@@ -15,12 +15,15 @@ import { Route as authRouteRouteImport } from './routes/(auth)/route'
 import { Route as appSettingsRouteRouteImport } from './routes/(app)/settings/route'
 import { Route as appSplatIndexRouteImport } from './routes/(app)/$/index'
 import { Route as appAnalyticsIndexRouteImport } from './routes/(app)/analytics/index'
+import { Route as appAuditIndexRouteImport } from './routes/(app)/audit/index'
 import { Route as appBudgetIndexRouteImport } from './routes/(app)/budget/index'
+import { Route as appEventsIndexRouteImport } from './routes/(app)/events/index'
 import { Route as appNetWorthIndexRouteImport } from './routes/(app)/net-worth/index'
 import { Route as appOverviewIndexRouteImport } from './routes/(app)/overview/index'
 import { Route as appProjectionsIndexRouteImport } from './routes/(app)/projections/index'
 import { Route as appScheduleIndexRouteImport } from './routes/(app)/schedule/index'
 import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/index'
+import { Route as appSubscriptionsIndexRouteImport } from './routes/(app)/subscriptions/index'
 import { Route as appTransactionsIndexRouteImport } from './routes/(app)/transactions/index'
 import { Route as appWrappedIndexRouteImport } from './routes/(app)/wrapped/index'
 import { Route as authConnectIndexRouteImport } from './routes/(auth)/connect/index'
@@ -60,9 +63,19 @@ const appAnalyticsIndexRoute = appAnalyticsIndexRouteImport.update({
   path: '/analytics/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appAuditIndexRoute = appAuditIndexRouteImport.update({
+  id: '/audit/',
+  path: '/audit/',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appBudgetIndexRoute = appBudgetIndexRouteImport.update({
   id: '/budget/',
   path: '/budget/',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const appEventsIndexRoute = appEventsIndexRouteImport.update({
+  id: '/events/',
+  path: '/events/',
   getParentRoute: () => appRouteRoute,
 } as any)
 const appNetWorthIndexRoute = appNetWorthIndexRouteImport.update({
@@ -89,6 +102,11 @@ const appSettingsIndexRoute = appSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => appSettingsRouteRoute,
+} as any)
+const appSubscriptionsIndexRoute = appSubscriptionsIndexRouteImport.update({
+  id: '/subscriptions/',
+  path: '/subscriptions/',
+  getParentRoute: () => appRouteRoute,
 } as any)
 const appTransactionsIndexRoute = appTransactionsIndexRouteImport.update({
   id: '/transactions/',
@@ -148,12 +166,15 @@ export interface FileRoutesByFullPath {
   '/settings': typeof appSettingsRouteRouteWithChildren
   '/$/': typeof appSplatIndexRoute
   '/analytics/': typeof appAnalyticsIndexRoute
+  '/audit/': typeof appAuditIndexRoute
   '/budget/': typeof appBudgetIndexRoute
+  '/events/': typeof appEventsIndexRoute
   '/net-worth/': typeof appNetWorthIndexRoute
   '/overview/': typeof appOverviewIndexRoute
   '/projections/': typeof appProjectionsIndexRoute
   '/schedule/': typeof appScheduleIndexRoute
   '/settings/': typeof appSettingsIndexRoute
+  '/subscriptions/': typeof appSubscriptionsIndexRoute
   '/transactions/': typeof appTransactionsIndexRoute
   '/wrapped/': typeof appWrappedIndexRoute
   '/connect/': typeof authConnectIndexRoute
@@ -169,12 +190,15 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof appSplatIndexRoute
   '/analytics': typeof appAnalyticsIndexRoute
+  '/audit': typeof appAuditIndexRoute
   '/budget': typeof appBudgetIndexRoute
+  '/events': typeof appEventsIndexRoute
   '/net-worth': typeof appNetWorthIndexRoute
   '/overview': typeof appOverviewIndexRoute
   '/projections': typeof appProjectionsIndexRoute
   '/schedule': typeof appScheduleIndexRoute
   '/settings': typeof appSettingsIndexRoute
+  '/subscriptions': typeof appSubscriptionsIndexRoute
   '/transactions': typeof appTransactionsIndexRoute
   '/wrapped': typeof appWrappedIndexRoute
   '/connect': typeof authConnectIndexRoute
@@ -194,12 +218,15 @@ export interface FileRoutesById {
   '/(app)/settings': typeof appSettingsRouteRouteWithChildren
   '/(app)/$/': typeof appSplatIndexRoute
   '/(app)/analytics/': typeof appAnalyticsIndexRoute
+  '/(app)/audit/': typeof appAuditIndexRoute
   '/(app)/budget/': typeof appBudgetIndexRoute
+  '/(app)/events/': typeof appEventsIndexRoute
   '/(app)/net-worth/': typeof appNetWorthIndexRoute
   '/(app)/overview/': typeof appOverviewIndexRoute
   '/(app)/projections/': typeof appProjectionsIndexRoute
   '/(app)/schedule/': typeof appScheduleIndexRoute
   '/(app)/settings/': typeof appSettingsIndexRoute
+  '/(app)/subscriptions/': typeof appSubscriptionsIndexRoute
   '/(app)/transactions/': typeof appTransactionsIndexRoute
   '/(app)/wrapped/': typeof appWrappedIndexRoute
   '/(auth)/connect/': typeof authConnectIndexRoute
@@ -218,12 +245,15 @@ export interface FileRouteTypes {
     | '/settings'
     | '/$/'
     | '/analytics/'
+    | '/audit/'
     | '/budget/'
+    | '/events/'
     | '/net-worth/'
     | '/overview/'
     | '/projections/'
     | '/schedule/'
     | '/settings/'
+    | '/subscriptions/'
     | '/transactions/'
     | '/wrapped/'
     | '/connect/'
@@ -239,12 +269,15 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/analytics'
+    | '/audit'
     | '/budget'
+    | '/events'
     | '/net-worth'
     | '/overview'
     | '/projections'
     | '/schedule'
     | '/settings'
+    | '/subscriptions'
     | '/transactions'
     | '/wrapped'
     | '/connect'
@@ -263,12 +296,15 @@ export interface FileRouteTypes {
     | '/(app)/settings'
     | '/(app)/$/'
     | '/(app)/analytics/'
+    | '/(app)/audit/'
     | '/(app)/budget/'
+    | '/(app)/events/'
     | '/(app)/net-worth/'
     | '/(app)/overview/'
     | '/(app)/projections/'
     | '/(app)/schedule/'
     | '/(app)/settings/'
+    | '/(app)/subscriptions/'
     | '/(app)/transactions/'
     | '/(app)/wrapped/'
     | '/(auth)/connect/'
@@ -334,11 +370,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appAnalyticsIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/audit/': {
+      id: '/(app)/audit/'
+      path: '/audit'
+      fullPath: '/audit/'
+      preLoaderRoute: typeof appAuditIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/budget/': {
       id: '/(app)/budget/'
       path: '/budget'
       fullPath: '/budget/'
       preLoaderRoute: typeof appBudgetIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/(app)/events/': {
+      id: '/(app)/events/'
+      path: '/events'
+      fullPath: '/events/'
+      preLoaderRoute: typeof appEventsIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
     '/(app)/net-worth/': {
@@ -375,6 +425,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/'
       preLoaderRoute: typeof appSettingsIndexRouteImport
       parentRoute: typeof appSettingsRouteRoute
+    }
+    '/(app)/subscriptions/': {
+      id: '/(app)/subscriptions/'
+      path: '/subscriptions'
+      fullPath: '/subscriptions/'
+      preLoaderRoute: typeof appSubscriptionsIndexRouteImport
+      parentRoute: typeof appRouteRoute
     }
     '/(app)/transactions/': {
       id: '/(app)/transactions/'
@@ -468,11 +525,14 @@ interface appRouteRouteChildren {
   appSettingsRouteRoute: typeof appSettingsRouteRouteWithChildren
   appSplatIndexRoute: typeof appSplatIndexRoute
   appAnalyticsIndexRoute: typeof appAnalyticsIndexRoute
+  appAuditIndexRoute: typeof appAuditIndexRoute
   appBudgetIndexRoute: typeof appBudgetIndexRoute
+  appEventsIndexRoute: typeof appEventsIndexRoute
   appNetWorthIndexRoute: typeof appNetWorthIndexRoute
   appOverviewIndexRoute: typeof appOverviewIndexRoute
   appProjectionsIndexRoute: typeof appProjectionsIndexRoute
   appScheduleIndexRoute: typeof appScheduleIndexRoute
+  appSubscriptionsIndexRoute: typeof appSubscriptionsIndexRoute
   appTransactionsIndexRoute: typeof appTransactionsIndexRoute
   appWrappedIndexRoute: typeof appWrappedIndexRoute
 }
@@ -481,11 +541,14 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appSettingsRouteRoute: appSettingsRouteRouteWithChildren,
   appSplatIndexRoute: appSplatIndexRoute,
   appAnalyticsIndexRoute: appAnalyticsIndexRoute,
+  appAuditIndexRoute: appAuditIndexRoute,
   appBudgetIndexRoute: appBudgetIndexRoute,
+  appEventsIndexRoute: appEventsIndexRoute,
   appNetWorthIndexRoute: appNetWorthIndexRoute,
   appOverviewIndexRoute: appOverviewIndexRoute,
   appProjectionsIndexRoute: appProjectionsIndexRoute,
   appScheduleIndexRoute: appScheduleIndexRoute,
+  appSubscriptionsIndexRoute: appSubscriptionsIndexRoute,
   appTransactionsIndexRoute: appTransactionsIndexRoute,
   appWrappedIndexRoute: appWrappedIndexRoute,
 }

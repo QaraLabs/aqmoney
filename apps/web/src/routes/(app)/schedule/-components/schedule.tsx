@@ -57,13 +57,20 @@ export function Schedule({
   filters: Filters;
   onDayChange: (day: string | undefined) => void;
 }) {
-  const { day, plan, occurrence, record } = route.useSearch();
+  const routeSearch = route.useSearch();
+  const { day, plan, occurrence, record } = routeSearch;
   const navigate = route.useNavigate();
   const wide = useMediaQuery("(min-width: 1280px)");
   const [linking, setLinking] = useState<ReminderMarker>();
   const close = () =>
     void navigate({
-      search: (prev) => ({ ...prev, plan: undefined, occurrence: undefined, record: undefined }),
+      search: (prev) => ({
+        ...prev,
+        plan: undefined,
+        copy: undefined,
+        occurrence: undefined,
+        record: undefined,
+      }),
     });
 
   return (
@@ -76,7 +83,14 @@ export function Schedule({
         )}
       </div>
       {plan ? (
-        <PlanEditor key={plan} ledger={ledger} id={plan} onClose={close} />
+        <PlanEditor
+          key={plan}
+          ledger={ledger}
+          id={plan}
+          copy={routeSearch.copy}
+          firstDay={day}
+          onClose={close}
+        />
       ) : occurrence ? (
         <OccurrenceEditor
           key={occurrence}

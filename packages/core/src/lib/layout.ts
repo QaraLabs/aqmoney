@@ -1,6 +1,8 @@
 // The order the reader gave the screens and each page's blocks. A saved order may be older than the
 // app: ids it does not know are dropped, and ones it lacks follow in the default order.
 
+export const LABS = ["projections", "subscriptions", "events", "audit"] as const;
+
 export const SCREENS = [
   "overview",
   "transactions",
@@ -8,12 +10,11 @@ export const SCREENS = [
   "budget",
   "analytics",
   "networth",
-  "projections",
+  ...LABS,
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 
 /** Experimental screens, which appear once the reader turns them on in Settings, Labs. */
-export const LABS = ["projections"] as const satisfies ReadonlyArray<Screen>;
 export type Lab = (typeof LABS)[number];
 
 /** The screens in the reader's order, without the experimental ones that are off. */
