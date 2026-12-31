@@ -112,6 +112,30 @@ describe("subscriptions", () => {
         .active[0]?.marker,
     ).toBeUndefined();
   });
+  it("counts a subscriptions category at once, leaves other bills out and offers yearly ones", () => {
+    const template = demo.tag?.[0];
+    if (!template) {
+      throw new Error("Missing demo category");
+    }
+    const tag = { ...template, id: "subscriptions", title: "Подписки", parent: null };
+    const filed = {
+      ...ledger,
+      tagsById: new Map([...ledger.tagsById, [tag.id, tag] as const]),
+    };
+    const rows = [
+      ...history.map((t) => ({ ...t, tag: [tag.id] })),
+      ...history.map((t) => ({ ...t, id: `rent ${t.id}`, payee: "Landlord" })),
+      purchase("year", { payee: "Anime", date: "2026-08-20", tag: [tag.id], comment: "На год" }),
+      purchase("once", { payee: "Donation", date: "2026-10-20", tag: [tag.id] }),
+    ];
+    const result = subscriptions(rows, filed, today, [], [], []);
+    expect(result.items.map((i) => [i.payee, i.status, i.yearly, i.nextDate])).toEqual([
+      ["Music", "active", false, "2027-02-28"],
+      ["Anime", "suggested", true, "2027-08-20"],
+    ]);
+    const confirmed = { ...active, payee: "Anime" };
+    expect(subscriptions(rows, filed, today, [confirmed], [], []).annual).toEqual(kzt(19_200));
+  });
   it("keeps cancelled subscriptions under review when the recurring pattern ends", () => {
     const cancelled: SubscriptionChoice = {
       ...active,

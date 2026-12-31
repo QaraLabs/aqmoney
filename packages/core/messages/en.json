@@ -359,7 +359,7 @@
   "lab_local": "Changes on this screen stay in this browser and are cleared when you sign out.",
   "lab_search": "Payee, category, amount or YYYY-MM-DD",
   "sub_cost": "Subscription costs",
-  "sub_explain": "Confirm which recurring payments are subscriptions. We group charges by payee and estimate the year at the latest price and today’s rates.",
+  "sub_explain": "Payments filed under a Subscriptions category count at once; without one, confirm the regular payments that are subscriptions. Charges are grouped by payee. The yearly estimate uses the latest price and today’s exchange rate.",
   "sub_suggested": "Possible subscriptions",
   "sub_confirm": "Confirm subscription",
   "sub_add": "Add",

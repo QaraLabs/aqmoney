@@ -19,6 +19,8 @@ export const Route = createFileRoute("/(app)/schedule/")({
     plan: optionalParam(z.string().check(z.minLength(1))),
     /** An expense to copy into a new monthly plan. */
     copy: optionalParam(z.string().check(z.minLength(1))),
+    /** The copied expense is paid once a year. */
+    yearly: optionalParam(z.boolean()),
     /** A single planned occurrence (a reminder marker) open in its editor. */
     occurrence: optionalParam(z.string().check(z.minLength(1))),
     /** The planned occurrence (a reminder marker) being saved as a transaction. */

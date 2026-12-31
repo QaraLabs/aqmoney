@@ -149,6 +149,7 @@ export function PlanEditor({
   ledger,
   id,
   copy,
+  yearly,
   firstDay,
   onClose,
 }: {
@@ -156,6 +157,8 @@ export function PlanEditor({
   /** A reminder id, or `new`. */
   id: string;
   copy: string | undefined;
+  /** The copy repeats every year, not every month. */
+  yearly: boolean | undefined;
   firstDay: string | undefined;
   onClose: () => void;
 }) {
@@ -184,6 +187,7 @@ export function PlanEditor({
           ? { ...source.data, date: firstDay }
           : undefined
       }
+      yearly={yearly}
       markers={markers}
       onClose={onClose}
     />
@@ -242,6 +246,7 @@ const errorOf = (field: { state: { meta: { errors: Array<unknown> } } }) =>
 function PlanForm({
   ledger,
   copy,
+  yearly,
   original,
   defaults,
   occurrence,
@@ -251,6 +256,7 @@ function PlanForm({
   ledger: Ledger;
   original: Reminder | undefined;
   copy?: Transaction | undefined;
+  yearly?: boolean | undefined;
   /** The accounts a new plan starts on, the first that can be used. */
   defaults?: ReadonlyArray<string>;
   /** When set, edits only this single occurrence instead of the whole series. */
@@ -287,7 +293,7 @@ function PlanForm({
           currency: "",
           charged: "",
           qrCode: "",
-          repeat: "month",
+          repeat: yearly ? "year" : "month",
           payeeText: payeeOf(copy, ledger.merchantsById) ?? "",
         };
       }
