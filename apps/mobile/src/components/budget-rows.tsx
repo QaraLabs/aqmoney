@@ -12,15 +12,21 @@ import {
   leftOfPlan,
   usedShare,
 } from "@aqmoney/core/budget/budget.ts";
-import type { BudgetGroup, BudgetLine, FinishBudgetPlan } from "@aqmoney/core/budget/budget.ts";
+import type {
+  BudgetGroup,
+  BudgetLine,
+  BudgetView,
+  FinishBudgetPlan,
+} from "@aqmoney/core/budget/budget.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
-import { ratio } from "@aqmoney/core/lib/money.ts";
+import { money, ratio } from "@aqmoney/core/lib/money.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { isLimited } from "#/lib/data.ts";
+import type { bySide } from "#/lib/data.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useCoverBudget, useFinishBudget } from "#/lib/use-budget-actions.ts";
 
@@ -266,7 +272,7 @@ function ActionRow({
 /** The icon stands by the name, not by the middle of a row with a bar under it. */
 const row = { alignItems: "flex-start", gap: ICON_GAP, paddingVertical: 11 } as const;
 
-/** What the month's total counts outside the categories: repayments, and what has no category. */
+/** What the month's total counts outside the categories: repayments, what has no category, and all that no limit covers. */
 export function OutsideRow({
   title,
   icon,
@@ -288,6 +294,43 @@ export function OutsideRow({
       <Icon name={icon} size={ICON} color={theme.text} />
       <Measured title={title} line={line} side={side} />
     </ActionRow>
+  );
+}
+
+/** What the month has kept, over the categories and in their style. */
+export function KeptRow({
+  value,
+  note,
+  ledger,
+}: Pick<BudgetSide, "ledger"> & {
+  value: Money;
+  /** Beside the name: what part of the income it is. */
+  note?: string | undefined;
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      accessible
+      style={[row, { flexDirection: "row", minHeight: 44, paddingHorizontal: GUTTER }]}
+    >
+      <Icon name="piggy-bank" size={ICON} color={theme.text} />
+      <View style={{ flex: 1, flexDirection: "row", gap: 7 }}>
+        <AppText numberOfLines={1} style={{ flexShrink: 1 }}>
+          {m.analytics_kept()}
+        </AppText>
+        {note !== undefined && (
+          <AppText tone="faint" figures>
+            {note}
+          </AppText>
+        )}
+      </View>
+      <Amount
+        value={whole(value)}
+        currency={ledger.currencyOf(value.instrument)}
+        tone={value.units < 0 ? "negative" : "text"}
+        style={{ maxWidth: "60%" }}
+      />
+    </View>
   );
 }
 
@@ -376,5 +419,58 @@ export function CategoryRow({ group, side }: { group: BudgetGroup; side: BudgetS
         );
       })}
     </View>
+  );
+}
+
+/** What went on repaying loans and cards: closed for the month here, and with nothing of its own to open. */
+export function RepaymentsRow({
+  line,
+  side,
+}: {
+  line: NonNullable<BudgetView["repayments"]>;
+  side: BudgetSide;
+}) {
+  return (
+    <OutsideRow
+      title={m.overview_credit_payments()}
+      icon="hand-coins"
+      line={line}
+      finishPlan={
+        side.canFinish && line.pending.length > 0
+          ? { budgets: [], markers: line.pending }
+          : undefined
+      }
+      side={side}
+    />
+  );
+}
+
+/** Everything no limit covers, a row each. */
+export function UnplannedRows({
+  unplanned: { groups, repayments, uncategorised },
+  side,
+}: {
+  unplanned: ReturnType<typeof bySide>["unplanned"];
+  side: BudgetSide;
+}) {
+  const router = useRouter();
+  const { ledger, month, kind } = side;
+  const none = money(0, ledger.currency);
+  return (
+    <>
+      {groups.map((group) => (
+        <CategoryRow key={group.tag.id} group={group} side={side} />
+      ))}
+      {repayments && <RepaymentsRow line={repayments} side={side} />}
+      {uncategorised.units !== 0 && (
+        <OutsideRow
+          title={m.tx_filter_menu_uncategorised()}
+          icon="receipt"
+          line={{ plan: none, inPlan: none, actual: uncategorised }}
+          side={side}
+          onPress={() => router.push({ pathname: "/spending", params: { month, kind } })}
+        />
+      )}
+    </>
   );
 }

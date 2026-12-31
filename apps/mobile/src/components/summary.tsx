@@ -4,6 +4,7 @@ import { Pressable, View } from "react-native";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
 
+import { tick } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
 
 import { Amount, whole } from "./amount.tsx";
@@ -13,8 +14,8 @@ import { GUTTER } from "./row.tsx";
 import { AppText } from "./text.tsx";
 import type { Tone } from "./text.tsx";
 
-// What a page opens with: one figure across the screen, for what there is, or two of one size in two columns, for what a
-// month brought. A drawing comes under it, then what steers the drawing.
+// The figures of a page: one across the screen, for what there is, or two of one size that are also the switch between
+// the sides they name.
 
 /** What there is: its name in ink over a figure as large as the screen takes, both in the middle. */
 export function Headline({
@@ -98,14 +99,16 @@ export function Headline({
   );
 }
 
+const PAD = 12;
+
 /** How much of its size each figure of a row can have in its column; all of them take the least. */
 const Row = createContext<{ scale: number; report: (id: string, scale: number | null) => void }>({
   scale: 1,
   report: () => {},
 });
 
-/** Figures side by side. A long one makes them all smaller, so they are always of one size. */
-export function Figures({ children }: { children: React.ReactNode }) {
+/** Figures side by side, one of them on. A long one makes them all smaller, so they are always of one size. */
+export function FigureTabs({ label, children }: { label: string; children: React.ReactNode }) {
   const [scales, setScales] = useState<Readonly<Record<string, number>>>({});
   const report = useCallback(
     (id: string, scale: number | null) =>
@@ -119,12 +122,9 @@ export function Figures({ children }: { children: React.ReactNode }) {
   return (
     <Row value={row}>
       <View
-        style={{
-          flexDirection: "row",
-          alignItems: "flex-start",
-          gap: 12,
-          paddingHorizontal: GUTTER,
-        }}
+        accessibilityRole="tablist"
+        accessibilityLabel={label}
+        style={{ flexDirection: "row", gap: 8, paddingHorizontal: GUTTER }}
       >
         {children}
       </View>
@@ -132,22 +132,28 @@ export function Figures({ children }: { children: React.ReactNode }) {
   );
 }
 
-const lead = { fontSize: 26, lineHeight: 32 } as const;
+const lead = { fontSize: 24, lineHeight: 30 } as const;
 
-export function Figure({
+/** One side's figure. On, it stands on a fill; the other one steps back. */
+export function FigureTab({
   label,
   value,
   detail,
   tone = "text",
+  on,
+  onPress,
   ledger,
 }: {
   label: string;
   value: Money;
   /** Under the amount. */
-  detail?: React.ReactNode;
+  detail: string;
   tone?: Tone;
+  on: boolean;
+  onPress: () => void;
   ledger: Ledger;
 }) {
+  const theme = useTheme();
   const id = useId();
   const { scale, report } = use(Row);
   const [column, setColumn] = useState(0);
@@ -172,8 +178,24 @@ export function Figure({
     />
   );
   return (
-    <View onLayout={({ nativeEvent }) => setColumn(nativeEvent.layout.width)} style={{ flex: 1 }}>
-      <AppText size="sub" tone="muted" numberOfLines={1}>
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityState={{ selected: on }}
+      onPress={() => {
+        tick();
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        flex: 1,
+        paddingHorizontal: PAD,
+        paddingVertical: 10,
+        borderRadius: 18,
+        borderCurve: "continuous",
+        backgroundColor: on ? theme.raised : undefined,
+        opacity: pressed ? 0.6 : 1,
+      })}
+    >
+      <AppText size="sub" tone={on ? "text" : "muted"} numberOfLines={1}>
         {label}
       </AppText>
       {/* never seen: how wide it is at its full size, with nothing to stop it */}
@@ -186,8 +208,15 @@ export function Figure({
           {line(1, false)}
         </View>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "baseline" }}>{line(scale, true)}</View>
-      {detail}
-    </View>
+      <View
+        onLayout={({ nativeEvent }) => setColumn(nativeEvent.layout.width)}
+        style={{ flexDirection: "row", alignItems: "baseline", opacity: on ? 1 : 0.6 }}
+      >
+        {line(scale, true)}
+      </View>
+      <AppText size="sub" tone="muted" fit>
+        {detail}
+      </AppText>
+    </Pressable>
   );
 }

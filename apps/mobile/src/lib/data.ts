@@ -107,13 +107,31 @@ export function useBudget({ ledger, base }: ScreenProps, month: Month, kind: Bre
 export const isLimited = (line: BudgetLine | BudgetGroup): boolean =>
   line.plan.units > 0 || line.locked || ("lines" in line && line.lines.some((l) => l.locked));
 
-/** The categories with a limit, the largest on top so each keeps its place all month, and the others by what they came to. None is left out. */
+/**
+ * A side of the budget in its two parts. `limited` has the largest on top, so each keeps its place all month. `unplanned`
+ * is what no limit covers: the categories without one by what they came to, the repayments when none is planned, and what
+ * has no category. None is left out.
+ */
 export function bySide(view: BudgetView) {
+  const others = view.groups
+    .filter((group) => !isLimited(group))
+    .sort((a, b) => b.actual.units - a.actual.units);
+  const planned = view.repayments !== undefined && view.repayments.plan.units > 0;
+  const loose = planned ? undefined : view.repayments;
   return {
     limited: view.groups.filter(isLimited),
-    others: view.groups
-      .filter((group) => !isLimited(group))
-      .sort((a, b) => b.actual.units - a.actual.units),
+    repayments: planned ? view.repayments : undefined,
+    unplanned: {
+      groups: others,
+      repayments: loose,
+      uncategorised: view.uncategorised,
+      actual: sumMoney(view.actual.instrument, [
+        ...others.map((group) => group.actual),
+        view.uncategorised,
+        ...(loose ? [loose.actual] : []),
+      ]),
+      empty: others.length === 0 && !loose && view.uncategorised.units === 0,
+    },
   };
 }
 

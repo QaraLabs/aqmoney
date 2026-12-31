@@ -84,6 +84,7 @@ function App() {
           <Stack.Screen name="split" options={{ presentation: "modal" }} />
           <Stack.Screen name="schedule" options={bar} />
           <Stack.Screen name="net-worth/[group]" options={bar} />
+          <Stack.Screen name="unplanned" options={bar} />
           <Stack.Screen name="settings" options={{ presentation: "modal" }} />
           <Stack.Screen name="reconnect" options={{ presentation: "modal" }} />
           <Stack.Screen name="limit" options={{ ...sheet, ...keypadSheet }} />

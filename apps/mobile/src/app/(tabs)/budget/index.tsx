@@ -13,7 +13,7 @@ import {
 } from "@aqmoney/core/lib/format-date.ts";
 import { formatCompact } from "@aqmoney/core/lib/format-number.ts";
 import { formatChange, formatPercent } from "@aqmoney/core/lib/format-percent.ts";
-import { fromUnits, money, ratio, subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
+import { fromUnits, money, ratio, subtractMoney } from "@aqmoney/core/lib/money.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
 import { monthSchema } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
@@ -21,15 +21,18 @@ import { unitTick } from "@aqmoney/core/lib/period-label.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Amount, useMoneyText, whole } from "#/components/amount.tsx";
-import { CategoryRow, OutsideRow } from "#/components/budget-rows.tsx";
+import {
+  CategoryRow,
+  KeptRow,
+  OutsideRow,
+  RepaymentsRow,
+  UnplannedRows,
+} from "#/components/budget-rows.tsx";
 import type { BudgetSide } from "#/components/budget-rows.tsx";
 import { CHART_HEIGHT, LineChart, MonthBars } from "#/components/chart.tsx";
-import { Group } from "#/components/group.tsx";
 import { GUTTER } from "#/components/row.tsx";
 import { tabActions, TabFigures, TabPage } from "#/components/screen.tsx";
-import { Subheading } from "#/components/section.tsx";
-import { Segmented } from "#/components/segmented.tsx";
-import { Figure, Figures } from "#/components/summary.tsx";
+import { FigureTab, FigureTabs } from "#/components/summary.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { overspent, scaleTicks } from "#/lib/chart.ts";
@@ -123,8 +126,8 @@ function Header({
 }
 
 /**
- * How the month goes, the months to choose from under it, what it leaves, then one of its sides by category. The side
- * is also the one the chart and the bars bring forward.
+ * How the month goes, the months to choose from under it, its two sides, then what it leaves and the side that is on by
+ * category. That side is also the one the chart and the bars bring forward.
  */
 function Budget(props: ScreenProps) {
   const { ledger, base } = props;
@@ -141,19 +144,12 @@ function Budget(props: ScreenProps) {
       <TabPage>
         {series && (
           <>
-            <Course {...props} series={series} month={month} kind={kind} />
+            <Course series={series} ledger={ledger} kind={kind} />
             <Months months={months} ledger={ledger} month={month} kind={kind} />
-            <Left series={series} ledger={ledger} month={month} />
-            <Segmented
-              label={m.analytics_kind()}
-              options={[
-                { value: "expense", label: m.overview_expenses() },
-                { value: "income", label: m.overview_income() },
-              ]}
-              value={kind}
-              onChange={setKind}
-              style={{ marginTop: 8, marginBottom: 6, marginHorizontal: GUTTER }}
-            />
+            <Sides {...props} series={series} month={month} kind={kind} onKind={setKind} />
+            {/* another month has nothing left to spend, or nothing yet */}
+            {month === now && <Safe value={series.figures.safe} ledger={ledger} />}
+            <Kept series={series} ledger={ledger} />
             <Side kind={kind} view={view} ledger={ledger} />
           </>
         )}
@@ -215,80 +211,49 @@ function Months({
   );
 }
 
-/** What the month has kept, with the part of its income that is, and what it still lets be spent. */
-function Left({
-  series,
-  ledger,
-  month,
-}: {
-  series: Series;
-  ledger: ScreenProps["ledger"];
-  month: Month;
-}) {
-  const locale = useLocale();
-  const { now } = useMonth(ledger);
-  const { figures } = series;
-  const received = receivedIn(series, ledger);
-  const kept = subtractMoney(received, figures.spent);
-  const share = ratio(kept, received);
-  return (
-    <Group style={{ paddingTop: 14, paddingBottom: 12 }}>
-      <Leftover
-        label={m.analytics_kept()}
-        value={kept}
-        note={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
-        ledger={ledger}
-      />
-      {/* a month that is over has nothing left to spend */}
-      {month >= now && <Leftover label={m.plan_safe()} value={figures.safe} ledger={ledger} />}
-    </Group>
-  );
-}
-
-function Leftover({
-  label,
-  value,
-  note,
-  ledger,
-}: Pick<ScreenProps, "ledger"> & {
-  label: string;
-  value: Money;
-  /** Beside its name: what part of the income it is. */
-  note?: string | undefined;
-}) {
+/** What this month still lets be spent: a word on the figures over it, not a row of the list. */
+function Safe({ value, ledger }: Pick<ScreenProps, "ledger"> & { value: Money }) {
   return (
     <View
       accessible
       style={{
         flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        minHeight: 50,
+        gap: 16,
+        paddingTop: 10,
+        paddingBottom: 11,
         paddingHorizontal: GUTTER,
-        paddingVertical: 10,
       }}
     >
-      <AppText numberOfLines={1} style={{ flexShrink: 1 }}>
-        {label}
+      <AppText tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+        {m.plan_safe()}
       </AppText>
-      {note !== undefined && (
-        <AppText tone="muted" figures numberOfLines={1}>
-          {note}
-        </AppText>
-      )}
-      <View style={{ flex: 1, minWidth: "35%", alignItems: "flex-end" }}>
+      <View style={{ flex: 1, minWidth: "50%", alignItems: "flex-end" }}>
         <Amount
           value={whole(value)}
           currency={ledger.currencyOf(value.instrument)}
-          weight="semibold"
-          tone={value.units < 0 ? "negative" : "text"}
+          tone={value.units < 0 ? "negative" : "muted"}
         />
       </View>
     </View>
   );
 }
 
-/** One side of the month by category: first what has a limit, then what does not. */
+/** What the month has kept, with the part of its income that is. */
+function Kept({ series, ledger }: Pick<ScreenProps, "ledger"> & { series: Series }) {
+  const locale = useLocale();
+  const received = receivedIn(series, ledger);
+  const kept = subtractMoney(received, series.figures.spent);
+  const share = ratio(kept, received);
+  return (
+    <KeptRow
+      value={kept}
+      note={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
+      ledger={ledger}
+    />
+  );
+}
+
+/** One side of the month: a row for each category with a limit, then one for all the rest, which has its own screen. */
 function Side({
   kind,
   view,
@@ -300,70 +265,28 @@ function Side({
   if (!view) {
     return null;
   }
-  const canFinish = month <= now;
-  const side: BudgetSide = { kind, month, ledger, pace, canFinish };
+  const side: BudgetSide = { kind, month, ledger, pace, canFinish: month <= now };
   const none = money(0, ledger.currency);
-  const { limited, others } = bySide(view);
-  const repayments = view.repayments && (
-    <OutsideRow
-      key="repayments"
-      title={m.overview_credit_payments()}
-      icon="hand-coins"
-      line={view.repayments}
-      finishPlan={
-        canFinish && view.repayments.pending.length > 0
-          ? { budgets: [], markers: view.repayments.pending }
-          : undefined
-      }
-      side={side}
-    />
-  );
-  const planned = (view.repayments?.plan.units ?? 0) > 0;
-  const plannedRows = [
-    ...limited.map((group) => <CategoryRow key={group.tag.id} group={group} side={side} />),
-    planned && repayments,
-  ].filter(Boolean);
-  const unplannedRows = [
-    ...others.map((group) => <CategoryRow key={group.tag.id} group={group} side={side} />),
-    !planned && repayments,
-    view.uncategorised.units !== 0 && (
-      <OutsideRow
-        key="uncategorised"
-        title={m.tx_filter_menu_uncategorised()}
-        icon="receipt"
-        line={{ plan: none, inPlan: none, actual: view.uncategorised }}
-        side={side}
-        onPress={() => router.push({ pathname: "/spending", params: { month, kind } })}
-      />
-    ),
-  ].filter(Boolean);
-  const outside = sumMoney(ledger.currency, [
-    ...others.map((group) => group.actual),
-    view.uncategorised,
-    ...(planned || !view.repayments ? [] : [view.repayments.actual]),
-  ]);
+  const { limited, repayments, unplanned } = bySide(view);
   return (
     <View style={{ paddingBottom: 12 }}>
-      {plannedRows}
-      {unplannedRows.length > 0 && (
-        <>
-          {plannedRows.length > 0 && (
-            <Subheading
-              end={
-                <Amount
-                  value={whole(outside)}
-                  currency={ledger.currencyOf(ledger.currency)}
-                  size="sub"
-                  tone="muted"
-                  style={{ flexShrink: 1 }}
-                />
-              }
-            >
-              {m.budget_unplanned()}
-            </Subheading>
-          )}
-          {unplannedRows}
-        </>
+      {limited.map((group) => (
+        <CategoryRow key={group.tag.id} group={group} side={side} />
+      ))}
+      {repayments && <RepaymentsRow line={repayments} side={side} />}
+      {limited.length === 0 && !repayments ? (
+        // without a limit anywhere they are the whole list
+        <UnplannedRows unplanned={unplanned} side={side} />
+      ) : (
+        !unplanned.empty && (
+          <OutsideRow
+            title={m.budget_unplanned()}
+            icon="grid"
+            line={{ plan: none, inPlan: none, actual: unplanned.actual }}
+            side={side}
+            onPress={() => router.push({ pathname: "/unplanned", params: { month, kind } })}
+          />
+        )
       )}
     </View>
   );
@@ -374,26 +297,18 @@ const BARS = 52;
 type Series = NonNullable<ReturnType<typeof useTrajectory>["series"]>;
 
 /**
- * What was spent and what came in, each against the month before, over their running totals, the plans ahead dotted;
- * of a month yet to come, what is planned. The side that is not open is drawn faint; open, spending is red where it
- * runs above income.
+ * The running totals of both sides, the plans ahead dotted. The side that is not open is drawn faint; open, spending is
+ * red where it runs above income.
  */
 function Course({
   series,
-  month,
   kind,
-  ...props
-}: ScreenProps & { series: Series; month: Month; kind: BreakdownKind }) {
-  const { ledger } = props;
+  ledger,
+}: Pick<ScreenProps, "ledger"> & { series: Series; kind: BreakdownKind }) {
   const theme = useTheme();
   const locale = useLocale();
-  const ahead = month > useMonth(ledger).now;
-  const against = {
-    expense: useAgainst(props, month, "expense"),
-    income: useAgainst(props, month, "income"),
-  };
   const [day, setDay] = useState<number | null>(null);
-  const { actualPoints, projectedLine, timeline, daysInMonth, todayDay, figures } = series;
+  const { actualPoints, projectedLine, timeline, daysInMonth, todayDay } = series;
   const [start] = timeline;
   const now = actualPoints.at(-1);
   const picked = day === null ? undefined : (timeline.findLast((p) => p.day <= day) ?? timeline[0]);
@@ -435,60 +350,27 @@ function Course({
   }, [actualPoints, projectedLine, timeline, colors, theme, kind, locale]);
 
   const point = picked ?? now;
-  const under = (side: BreakdownKind) => {
-    const than = against[side];
-    if (picked) {
-      return formatShortDate(picked.date, locale);
-    }
-    if (ahead) {
-      return m.overview_planned();
-    }
-    return than
-      ? m.overview_vs({
-          change: formatChange(than.change, locale),
-          month: formatComparedMonth(than.month, locale),
-        })
-      : " ";
-  };
-  // the line under a figure keeps its place when there is nothing to say, so the chart does too
-  const detail = (side: BreakdownKind) => (
-    <AppText size="sub" tone="muted" fit>
-      {under(side)}
-    </AppText>
-  );
   return (
-    <View>
-      <View style={{ paddingTop: 8, paddingBottom: 14 }}>
-        <Figures>
-          <Figure
-            label={m.overview_income()}
-            value={picked?.incomeMoney ?? (ahead ? figures.income : receivedIn(series, ledger))}
-            tone="income"
-            detail={detail("income")}
-            ledger={ledger}
-          />
-          <Figure
-            label={m.overview_expenses()}
-            value={picked?.spentMoney ?? (ahead ? figures.planned : figures.spent)}
-            detail={detail("expense")}
-            ledger={ledger}
-          />
-        </Figures>
-      </View>
+    <View style={{ paddingTop: 8 }}>
       {!empty && (
         <View style={{ paddingHorizontal: GUTTER - 8 }}>
           <LineChart
             height={CHART_HEIGHT}
             domain={[1, daysInMonth]}
             scale={scale}
-            stamps={[
-              ...(start && (todayDay === undefined || todayDay > 9)
-                ? [{ x: 1, label: formatShortDate(start.date, locale) }]
-                : []),
-              ...(now && todayDay !== undefined && todayDay > 1
-                ? [{ x: todayDay, label: formatShortDate(now.date, locale) }]
-                : []),
-            ]}
+            // a day under the finger is said in their place
+            stamps={
+              picked
+                ? []
+                : [
+                    ...(start && (todayDay === undefined || todayDay > 9)
+                      ? [{ x: 1, label: formatShortDate(start.date, locale) }]
+                      : []),
+                    ...(now && todayDay !== undefined && todayDay > 1
+                      ? [{ x: todayDay, label: formatShortDate(now.date, locale) }]
+                      : []),
+                  ]
+            }
             lines={lines}
             ruled={picked !== undefined}
             marks={
@@ -499,8 +381,99 @@ function Course({
             }
             onPick={setDay}
           />
+          {picked && <Picked point={picked} ledger={ledger} />}
         </View>
       )}
+    </View>
+  );
+}
+
+/** The day under the finger and what had come and gone by it, over the chart, where the hand does not cover it. */
+function Picked({
+  point,
+  ledger,
+}: Pick<ScreenProps, "ledger"> & { point: Series["timeline"][number] }) {
+  const locale = useLocale();
+  const currency = ledger.currencyOf(ledger.currency);
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: GUTTER,
+        right: GUTTER,
+        flexDirection: "row",
+        gap: 14,
+      }}
+    >
+      <AppText size="label" tone="muted" figures style={{ flex: 1 }}>
+        {formatShortDate(point.date, locale)}
+      </AppText>
+      <Amount value={whole(point.incomeMoney)} currency={currency} size="label" tone="income" />
+      <Amount value={whole(point.spentMoney)} currency={currency} size="label" weight="semibold" />
+    </View>
+  );
+}
+
+/**
+ * What came in and what was spent, each against the month before; of a month yet to come, what is planned. A tap on one
+ * opens it by category under them.
+ */
+function Sides({
+  series,
+  month,
+  kind,
+  onKind,
+  ...props
+}: ScreenProps & {
+  series: Series;
+  month: Month;
+  kind: BreakdownKind;
+  onKind: (kind: BreakdownKind) => void;
+}) {
+  const { ledger } = props;
+  const locale = useLocale();
+  const ahead = month > useMonth(ledger).now;
+  const { figures } = series;
+  const against = {
+    expense: useAgainst(props, month, "expense"),
+    income: useAgainst(props, month, "income"),
+  };
+  // the line keeps its place when there is nothing to say, so what is under it does too
+  const under = (side: BreakdownKind) => {
+    const than = against[side];
+    if (ahead) {
+      return m.overview_planned();
+    }
+    return than
+      ? m.overview_vs({
+          change: formatChange(than.change, locale),
+          month: formatComparedMonth(than.month, locale),
+        })
+      : " ";
+  };
+  const tab = (side: BreakdownKind) => ({
+    detail: under(side),
+    on: kind === side,
+    onPress: () => onKind(side),
+    ledger,
+  });
+  return (
+    <View style={{ paddingBottom: 6 }}>
+      <FigureTabs label={m.analytics_kind()}>
+        <FigureTab
+          label={m.overview_income()}
+          value={ahead ? figures.income : receivedIn(series, ledger)}
+          tone="income"
+          {...tab("income")}
+        />
+        <FigureTab
+          label={m.overview_expenses()}
+          value={ahead ? figures.planned : figures.spent}
+          {...tab("expense")}
+        />
+      </FigureTabs>
     </View>
   );
 }
