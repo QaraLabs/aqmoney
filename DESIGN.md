@@ -1356,7 +1356,9 @@ until sign-out. The demo keeps its own choices in memory.
 ### Events
 
 An event groups existing purchases and refunds without changing their categories. It has a name,
-optional participants and a budget. Opening the row shows the remaining budget, amounts by
+optional participants, a budget and, for a trip, its days: what is bought on them joins the event, except
+scheduled payments and what the reader left out. Big purchases of one category close together are suggested
+as an event, named after the largest. Opening the row shows the remaining budget, amounts by
 category and links to the underlying transactions. Only the event is removed on deletion.
 Excluding events on Breakdown applies the same filter to comparisons and linked transaction lists.
 Event details stay in the browser until sign-out. The demo keeps them in memory.

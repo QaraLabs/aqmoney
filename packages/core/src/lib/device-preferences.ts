@@ -321,6 +321,9 @@ const eventSchema = z.object({
   participants: z.array(z.string()),
   budget: z.nullable(amountSchema),
   transactions: z.array(z.string()),
+  // A trip takes in what is bought on its days, but for the purchases left out by hand.
+  days: z.optional(z.object({ from: z.iso.date(), to: z.iso.date() })),
+  excluded: z.optional(z.array(z.string())),
 });
 export type LifeEvent = z.infer<typeof eventSchema>;
 export const lifeEvents = labList("events", eventSchema);

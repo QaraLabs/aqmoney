@@ -29,15 +29,22 @@ import { TransactionRow } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { lifeEvents } from "@aqmoney/core/lib/device-preferences.ts";
 import type { LifeEvent } from "@aqmoney/core/lib/device-preferences.ts";
-import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
-import { noteOf } from "@aqmoney/core/lib/rates.ts";
+import { formatDate, formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { noteOf, shiftDate } from "@aqmoney/core/lib/rates.ts";
 import { useRateTable } from "@aqmoney/core/shared/api/rates/queries.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 import { LabPage } from "../../-components/lab-page.tsx";
 import type { LabData } from "../../-components/lab-page.tsx";
 import { PurchasePicker } from "../../-components/purchase-picker.tsx";
-import { eventExpense, eventSummary } from "../-lib/events.ts";
+import {
+  eventExpense,
+  eventSummary,
+  inEvent,
+  onEventDays,
+  suggestedEvents,
+} from "../-lib/events.ts";
+import type { SuggestedEvent } from "../-lib/events.ts";
 import { EventForm } from "./event-form.tsx";
 
 const route = getRouteApi("/(app)/events/");
@@ -52,23 +59,31 @@ function Events({ transactions, ledger, base, today }: LabData) {
   const events = useSelector(lifeEvents.atom);
   const [dialog, setDialog] = useState<"new" | "edit" | "pick">();
   const active = events.find((e) => e.id === open);
-  const byId = useMemo(() => new Map(transactions.map((t) => [t.id, t])), [transactions]);
-  const first = useMemo(
-    () =>
-      events.reduce(
-        (min, e) =>
-          e.transactions.reduce((day, id) => {
-            const date = byId.get(id)?.date;
-            return date && date < day ? date : day;
-          }, min),
-        today,
-      ),
-    [byId, events, today],
-  );
+  const first = useMemo(() => {
+    const has = events.map(inEvent);
+    // the suggestions look a year back
+    return transactions.reduce(
+      (min, t) => (t.date < min && has.some((inOne) => inOne(t)) ? t.date : min),
+      shiftDate(today, -365),
+    );
+  }, [transactions, events, today]);
   const { table } = useRateTable({ ledger, base, today, first, last: today });
   const summaries = useMemo(
-    () => events.map((e) => eventSummary(e, byId, ledger, table, today)),
-    [events, byId, ledger, table, today],
+    () => events.map((e) => eventSummary(e, transactions, ledger, table, today)),
+    [events, transactions, ledger, table, today],
+  );
+  const suggested = useMemo(
+    () =>
+      suggestedEvents(
+        events,
+        transactions,
+        { ...ledger, monthStartDay: ledger.user.monthStartDay, rates: table },
+        today,
+      ).map((suggestion) => {
+        const event = eventOf(suggestion);
+        return { event, summary: eventSummary(event, transactions, ledger, table, today) };
+      }),
+    [events, transactions, ledger, table, today],
   );
   const save = (event: LifeEvent) => {
     const exists = events.some((e) => e.id === event.id);
@@ -114,7 +129,11 @@ function Events({ transactions, ledger, base, today }: LabData) {
                   <RowContent>
                     <RowTitle>{event.name}</RowTitle>
                     <RowDescription>
-                      {[m.event_count({ count: rows.length }), ...event.participants].join(" · ")}
+                      {[
+                        ...(event.days ? [daysText(event.days)] : []),
+                        m.event_count({ count: rows.length }),
+                        ...event.participants,
+                      ].join(" · ")}
                     </RowDescription>
                   </RowContent>
                   <RowTrailing>
@@ -152,6 +171,45 @@ function Events({ transactions, ledger, base, today }: LabData) {
         )}
         <p className="type-label text-muted-foreground">{m.lab_local()}</p>
       </Card>
+      {suggested.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{m.event_suggested()}</CardTitle>
+            <CardDescription>{m.event_suggested_about()}</CardDescription>
+          </CardHeader>
+          <CardContent className="list-bleed">
+            {suggested.map(({ event, summary }) => (
+              <div key={event.transactions[0]} className="flex items-center gap-2 pr-3">
+                <Row className="min-w-0 flex-1">
+                  <RowContent>
+                    <RowTitle>{event.name}</RowTitle>
+                    <RowDescription>
+                      {[
+                        daysText({
+                          from: summary.rows.at(-1)?.date ?? today,
+                          to: summary.rows[0]?.date ?? today,
+                        }),
+                        m.event_count({ count: summary.rows.length }),
+                      ].join(" · ")}
+                    </RowDescription>
+                  </RowContent>
+                  <RowTrailing>
+                    <ValuedAmount value={summary.total} rates={summary.rates} currency={base} />
+                  </RowTrailing>
+                </Row>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label={`${m.sub_add()}: ${event.name}`}
+                  onClick={() => save({ ...event, id: crypto.randomUUID() })}
+                >
+                  {m.sub_add()}
+                </Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
       {(dialog === "new" || (dialog === "edit" && active)) && (
         <EventForm
           event={dialog === "new" ? undefined : active}
@@ -165,17 +223,39 @@ function Events({ transactions, ledger, base, today }: LabData) {
           ledger={ledger}
           title={active.name}
           transactions={transactions.filter((t) => eventExpense(t, ledger))}
-          initial={active.transactions.filter((id) => {
-            const t = byId.get(id);
-            return t && eventExpense(t, ledger);
-          })}
-          onSave={(ids) => save({ ...active, transactions: ids })}
+          initial={transactions
+            .filter((t) => eventExpense(t, ledger) && inEvent(active)(t))
+            .map((t) => t.id)}
+          onSave={(ids) => {
+            const picked = new Set(ids);
+            const onDays = transactions.filter((t) => onEventDays(active, t)).map((t) => t.id);
+            const own = new Set(onDays);
+            save({
+              ...active,
+              transactions: ids.filter((id) => !own.has(id)),
+              excluded: onDays.filter((id) => !picked.has(id)),
+            });
+          }}
           onClose={() => setDialog(undefined)}
         />
       )}
     </>
   );
 }
+
+/** The id is given once it is kept. */
+const eventOf = ({ name, transactions }: SuggestedEvent): LifeEvent => ({
+  id: "",
+  name,
+  participants: [],
+  budget: null,
+  transactions: transactions.map((t) => t.id),
+});
+
+const daysText = ({ from, to }: { from: string; to: string }) =>
+  from === to
+    ? formatDate(to, getLocale())
+    : `${formatShortDate(from, getLocale())} – ${formatDate(to, getLocale())}`;
 
 function EventDetails({
   ledger,
