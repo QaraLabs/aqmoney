@@ -56,9 +56,6 @@
 /events
   Cache-Control: no-cache
 
-/audit
-  Cache-Control: no-cache
-
 /wrapped
   Cache-Control: no-cache
 

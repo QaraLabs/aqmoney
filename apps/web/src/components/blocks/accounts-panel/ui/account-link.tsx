@@ -8,7 +8,6 @@ function useUnfilteredPage(): boolean {
   return Boolean(
     matchRoute({ to: "/net-worth" }) ||
     matchRoute({ to: "/events" }) ||
-    matchRoute({ to: "/audit" }) ||
     matchRoute({ to: "/subscriptions" }) ||
     matchRoute({ to: "/settings", fuzzy: true }),
   );

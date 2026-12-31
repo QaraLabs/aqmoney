@@ -64,7 +64,6 @@ export function useSidebarParts(showAccountsShortcut = true) {
     ...(on.includes("projections") && { projections: m.nav_projections() }),
     ...(on.includes("subscriptions") && { subscriptions: m.nav_subscriptions() }),
     ...(on.includes("events") && { events: m.nav_events() }),
-    ...(on.includes("audit") && { audit: m.nav_audit() }),
     analytics: m.nav_breakdown(),
     search: m.shortcut_search(),
   });
