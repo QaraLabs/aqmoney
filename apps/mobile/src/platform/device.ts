@@ -18,7 +18,8 @@ export const rows: Rows = {
   // deleted rows stay readable in the write-ahead file until it is folded into the database
   purge: () =>
     db().execSync(
-      `DELETE FROM shortcut_accounts; DELETE FROM shortcut_payments;
+      `DELETE FROM shortcut_accounts; DELETE FROM shortcut_cards; DELETE FROM shortcut_payments;
+       DELETE FROM settings WHERE key = 'automation-enabled';
        PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE)`,
     ),
   transaction: (body) => db().withTransactionSync(body),

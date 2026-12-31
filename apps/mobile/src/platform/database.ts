@@ -27,6 +27,9 @@ const open = (key: string): SQLiteDatabase => {
     CREATE TABLE IF NOT EXISTS records (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS shortcut_accounts (id TEXT PRIMARY KEY NOT NULL, label TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS shortcut_cards (
+      card_key TEXT PRIMARY KEY NOT NULL, label TEXT NOT NULL, account TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS shortcut_payments (
       id TEXT PRIMARY KEY NOT NULL, account TEXT NOT NULL, payload TEXT NOT NULL,
       state TEXT NOT NULL DEFAULT 'new', stands_for TEXT

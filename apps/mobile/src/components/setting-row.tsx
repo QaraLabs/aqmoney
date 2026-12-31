@@ -20,6 +20,8 @@ const tints: Partial<Record<IconName, "income" | "transfer" | "caution" | "negat
   "phone-portrait": "transfer",
   link: "income",
   flash: "caution",
+  business: "transfer",
+  layers: "transfer",
 };
 
 /** Where a setting's text starts beside its icon. */

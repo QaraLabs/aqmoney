@@ -1569,7 +1569,9 @@ list and the figure in place, a second tap clears it. An account opened from Net
 it is open. A swipe left on a row deletes it at once, with Undo. Schedule draws its plans the same way.
 Settings is a sheet over it all, with the screens inside it opening in the same sheet.
 Payments from Shortcuts that need a look are one line over the lists, with their number and Review, which
-opens Automation in Settings. There each says why it waits, and a tap offers what to do with it.
+opens Automation in Settings. Automation installs ready-made Apple Pay and bank-notification shortcuts,
+matches cards to accounts automatically, and remembers any card linked by hand. Waiting payments say why
+they wait, and a tap offers what to do with each.
 
 **The form** is one, for adding and for editing: the kind, the amount on our own keypad with arithmetic,
 four likely categories and All in one row that does not scroll, then rows with the label on the left and
@@ -1912,7 +1914,9 @@ list and the figure in place, a second tap clears it. An account opened from Net
 it is open. A swipe left on a row deletes it at once, with Undo. Schedule draws its plans the same way.
 Settings is a sheet over it all, with the screens inside it opening in the same sheet.
 Payments from Shortcuts that need a look are one line over the lists, with their number and Review, which
-opens Automation in Settings. There each says why it waits, and a tap offers what to do with it.
+opens Automation in Settings. Automation installs ready-made Apple Pay and bank-notification shortcuts,
+matches cards to accounts automatically, and remembers any card linked by hand. Waiting payments say why
+they wait, and a tap offers what to do with each.
 
 **The form** is one, for adding and for editing: the kind, the amount on our own keypad with arithmetic,
 four likely categories and All in one row that does not scroll, then rows with the label on the left and

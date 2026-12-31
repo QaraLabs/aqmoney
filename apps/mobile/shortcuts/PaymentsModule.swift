@@ -3,11 +3,75 @@ internal import ExpoModulesCore
 internal import ExpoSQLite
 import Foundation
 import Security
+import UIKit
 
 private let received = Notification.Name("AqMoneyPayment")
 
+private final class ShortcutPresenter: NSObject, UIDocumentInteractionControllerDelegate {
+  private var controller: UIDocumentInteractionController?
+  private var staged: URL?
+
+  @MainActor
+  func present(_ bundled: URL, displayName: String) -> Bool {
+    guard let window = UIApplication.shared.connectedScenes
+      .compactMap({ $0 as? UIWindowScene })
+      .flatMap(\.windows)
+      .first(where: \.isKeyWindow),
+      var presenter = window.rootViewController
+    else { return false }
+    while let next = presenter.presentedViewController {
+      presenter = next
+    }
+
+    // Copy to a temporary file under the localised shortcut name so Shortcuts adopts it on import.
+    if let old = staged {
+      try? FileManager.default.removeItem(at: old)
+      staged = nil
+    }
+    let cleanName = displayName
+      .replacingOccurrences(of: #"[/\\:]+"#, with: " ", options: .regularExpression)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    let fileName = (cleanName.isEmpty ? "AqMoney" : cleanName) + ".shortcut"
+    let target = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
+    try? FileManager.default.removeItem(at: target)
+    do {
+      try FileManager.default.copyItem(at: bundled, to: target)
+    } catch {
+      return false
+    }
+    staged = target
+
+    let doc = UIDocumentInteractionController(url: target)
+    doc.uti = "com.apple.shortcut"
+    doc.delegate = self
+    controller = doc
+    let anchor = CGRect(
+      x: presenter.view.bounds.midX,
+      y: presenter.view.bounds.maxY - 80,
+      width: 1,
+      height: 1
+    )
+    if doc.presentOpenInMenu(from: anchor, in: presenter.view, animated: true) {
+      return true
+    }
+    // Fallback to the standard share sheet if Open In has no handler.
+    let sheet = UIActivityViewController(activityItems: [target], applicationActivities: nil)
+    if let popover = sheet.popoverPresentationController {
+      popover.sourceView = presenter.view
+      popover.sourceRect = anchor
+    }
+    presenter.present(sheet, animated: true)
+    return true
+  }
+
+  func documentInteractionControllerDidDismissOpenInMenu(_ controller: UIDocumentInteractionController) {
+    self.controller = nil
+  }
+}
+
 final class PaymentsModule: Module {
   private var observer: NSObjectProtocol?
+  private let presenter = ShortcutPresenter()
 
   func definition() -> ModuleDefinition {
     Name("AqMoneyPayments")
@@ -21,6 +85,20 @@ final class PaymentsModule: Module {
       if let observer = self.observer { NotificationCenter.default.removeObserver(observer) }
       self.observer = nil
     }
+    AsyncFunction("installShortcut") { (kind: String, displayName: String) -> Bool in
+      let resource: String
+      switch kind {
+      case "wallet": resource = "AqMoneyApplePay"
+      case "bank": resource = "AqMoneyBankNotifications"
+      default: return false
+      }
+      guard let bundled = Bundle.main.url(forResource: resource, withExtension: "shortcut") else {
+        return false
+      }
+      return await MainActor.run {
+        self.presenter.present(bundled, displayName: displayName)
+      }
+    }
   }
 }
 
@@ -30,7 +108,7 @@ private enum PaymentError: LocalizedError {
 }
 
 // Open only the existing Expo SQLCipher database. A locked keychain, missing
-// database or account turned off must never cause a new database to be created.
+// database or automation turned off must never cause a new database to be created.
 private func withStore<T>(_ body: (OpaquePointer) throws -> T) throws -> T {
   let name = Data("database-key".utf8)
   let query: [String: Any] = [
@@ -55,6 +133,57 @@ private func withStore<T>(_ body: (OpaquePointer) throws -> T) throws -> T {
   return try body(db)
 }
 
+private func queue(_ payment: Payment, account: String?) throws {
+  let json = String(decoding: try JSONEncoder().encode(payment), as: UTF8.self)
+  try withStore { db in
+    let sql: String
+    if account != nil {
+      // Explicit account chosen in a custom shortcut: accept when automation is on or the account is enabled.
+      sql = """
+        INSERT INTO shortcut_payments(id, account, payload)
+        SELECT ?, ?, ?
+        WHERE EXISTS(SELECT 1 FROM records WHERE key = 'sign-in')
+          AND (
+            EXISTS(SELECT 1 FROM shortcut_accounts WHERE id = ?)
+            OR EXISTS(SELECT 1 FROM settings WHERE key = 'automation-enabled' AND value = '1')
+          )
+        """
+    } else {
+      // Automatic card-to-account matching: accept while signed in and automation is on.
+      sql = """
+        INSERT INTO shortcut_payments(id, account, payload)
+        SELECT ?, '', ?
+        WHERE EXISTS(SELECT 1 FROM records WHERE key = 'sign-in')
+          AND (
+            EXISTS(SELECT 1 FROM settings WHERE key = 'automation-enabled' AND value = '1')
+            OR EXISTS(SELECT 1 FROM shortcut_accounts)
+          )
+        """
+    }
+    var stmt: OpaquePointer?
+    defer { exsqlite3_finalize(stmt) }
+    guard exsqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { throw PaymentError.unavailable }
+    let inserted = UUID().uuidString.lowercased().withCString { event in
+      json.withCString { payload in
+        if let account {
+          return account.withCString { id in
+            exsqlite3_bind_text(stmt, 1, event, -1, nil) == SQLITE_OK &&
+              exsqlite3_bind_text(stmt, 2, id, -1, nil) == SQLITE_OK &&
+              exsqlite3_bind_text(stmt, 3, payload, -1, nil) == SQLITE_OK &&
+              exsqlite3_bind_text(stmt, 4, id, -1, nil) == SQLITE_OK &&
+              exsqlite3_step(stmt) == SQLITE_DONE && exsqlite3_changes(db) == 1
+          }
+        }
+        return exsqlite3_bind_text(stmt, 1, event, -1, nil) == SQLITE_OK &&
+          exsqlite3_bind_text(stmt, 2, payload, -1, nil) == SQLITE_OK &&
+          exsqlite3_step(stmt) == SQLITE_DONE && exsqlite3_changes(db) == 1
+      }
+    }
+    guard inserted else { throw PaymentError.unavailable }
+  }
+  NotificationCenter.default.post(name: received, object: nil)
+}
+
 @available(iOS 27.0, *)
 struct PaymentAccount: AppEntity {
   static let typeDisplayRepresentation: TypeDisplayRepresentation = "intent_account"
@@ -62,33 +191,6 @@ struct PaymentAccount: AppEntity {
   let id: String
   let label: String
   var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(label)") }
-
-  func receive(_ payment: Payment) throws {
-    let json = String(decoding: try JSONEncoder().encode(payment), as: UTF8.self)
-    try withStore { db in
-      // Nothing is taken once the reader turned the account off or signed out.
-      let sql = """
-        INSERT INTO shortcut_payments(id, account, payload)
-        SELECT ?, id, ? FROM shortcut_accounts WHERE id = ?
-        AND EXISTS(SELECT 1 FROM records WHERE key = 'sign-in')
-        """
-      var stmt: OpaquePointer?
-      defer { exsqlite3_finalize(stmt) }
-      guard exsqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { throw PaymentError.unavailable }
-      let inserted = UUID().uuidString.lowercased().withCString { event in
-        json.withCString { payload in
-          id.withCString { account in
-            exsqlite3_bind_text(stmt, 1, event, -1, nil) == SQLITE_OK &&
-              exsqlite3_bind_text(stmt, 2, payload, -1, nil) == SQLITE_OK &&
-              exsqlite3_bind_text(stmt, 3, account, -1, nil) == SQLITE_OK &&
-              exsqlite3_step(stmt) == SQLITE_DONE && exsqlite3_changes(db) == 1
-          }
-        }
-      }
-      guard inserted else { throw PaymentError.unavailable }
-    }
-    NotificationCenter.default.post(name: received, object: nil)
-  }
 }
 
 @available(iOS 27.0, *)
@@ -125,13 +227,14 @@ struct PaymentAccountQuery: EntityQuery {
 struct RecordWalletPayment: AppIntent {
   static let title: LocalizedStringResource = "intent_wallet"
   static var supportedModes: IntentModes { .background }
-  @Parameter(title: "intent_account") var account: PaymentAccount
-  @Parameter(title: "intent_amount") var amount: String
+  @Parameter(title: "intent_card") var card: String?
+  @Parameter(title: "intent_amount") var amount: String?
   @Parameter(title: "intent_merchant") var merchant: String?
   @Parameter(title: "intent_currency") var currency: String?
+  @Parameter(title: "intent_account") var account: PaymentAccount?
 
   func perform() async throws -> some IntentResult {
-    try account.receive(.wallet(amount, merchant: merchant ?? "", currency: currency))
+    try queue(.wallet(amount, merchant: merchant, currency: currency, card: card), account: account?.id)
     return .result()
   }
 }
@@ -140,11 +243,15 @@ struct RecordWalletPayment: AppIntent {
 struct RecordBankPayment: AppIntent {
   static let title: LocalizedStringResource = "intent_bank"
   static var supportedModes: IntentModes { .background }
-  @Parameter(title: "intent_account") var account: PaymentAccount
-  @Parameter(title: "intent_notification") var notification: String
+  @Parameter(title: "intent_notification") var notification: String?
+  @Parameter(title: "intent_notification_title") var title: String?
+  @Parameter(title: "intent_app") var app: String?
+  @Parameter(title: "intent_account") var account: PaymentAccount?
 
   func perform() async throws -> some IntentResult {
-    if let payment = Payment.bank(notification) { try account.receive(payment) }
+    if let payment = Payment.bank(notification, title: title, app: app) {
+      try queue(payment, account: account?.id)
+    }
     return .result()
   }
 }

@@ -43,9 +43,11 @@ import { canSplit } from "@aqmoney/core/transaction-editor/split.ts";
 import { useDefaultAccounts } from "@aqmoney/core/transaction-editor/use-default-accounts.ts";
 import { labelOf, useSuggestions } from "@aqmoney/core/transaction-editor/use-suggestions.ts";
 
+import { canonicalAccountId, matchAccount } from "#/automation/match.ts";
 import { paymentValues } from "#/automation/payments.ts";
 import type { Payment } from "#/automation/payments.ts";
-import { markPayment, paymentsAtom } from "#/automation/store.ts";
+import { markPayment, paymentsAtom, saveCardLink } from "#/automation/store.ts";
+import { useMatchContext } from "#/automation/use-payments.ts";
 import { useMoneyText } from "#/components/amount.tsx";
 import { Button, IconButton, RoundButton } from "#/components/button.tsx";
 import { Empty, Gone } from "#/components/gone.tsx";
@@ -204,6 +206,7 @@ function EditorForm({
   const deleteWithUndo = useDeleteWithUndo();
   const [repeat, setRepeat] = useState<Repeat>("once");
   const [picking, setPicking] = useState<Picking>(null);
+  const matchContext = useMatchContext();
   // kept as it was opened, as the plan is
   const [payment] = useState(incoming);
   const [initial] = useState((): EditorValues => {
@@ -216,7 +219,8 @@ function EditorForm({
       return planned ? values : { ...values, date: today };
     }
     if (payment) {
-      return paymentValues(payment, ledger, locale);
+      const matched = matchAccount(payment, ledger, matchContext)?.id ?? null;
+      return paymentValues(payment, ledger, locale, matched);
     }
     return {
       ...newValues(ledger, account, undefined, defaults),
@@ -318,8 +322,18 @@ function EditorForm({
         merchant,
         planned,
       });
+      const chosenAccount =
+        (transaction.outcome > 0 ? transaction.outcomeAccount : transaction.incomeAccount) ??
+        undefined;
       undoneIfRefused(
-        payment ? saving.then(() => markPayment(payment.id, "recorded")) : saving,
+        payment
+          ? saving.then(() => {
+              markPayment(payment.id, "recorded", null, chosenAccount);
+              if (!payment.account && payment.card && chosenAccount) {
+                saveCardLink(payment.card, canonicalAccountId(chosenAccount, ledger));
+              }
+            })
+          : saving,
         m.editor_save_failed(),
       );
       succeeded();
