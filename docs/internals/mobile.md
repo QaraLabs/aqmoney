@@ -92,7 +92,7 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   its own page (`app/net-worth/[group].tsx`), where a tap on an account puts its figure and line in the place of the
   group's. The balance on Home opens the sheet of accounts.
 - Home, Insights and a kind of account open with one large figure in the middle, its name in ink over it. Budget opens
-  with its drawing, what this month still lets be spent, and the months to choose from; its income and expenses, two
+  with its drawing and the months to choose from, and the list under it with what the month leaves; its income and expenses, two
   figures of one size, are the switch over the list (both in `src/components/summary.tsx`). On Insights that is a
   switch over the list, and a total is written once on a page. Transactions stand in cards by day, and so do forms and
   settings (`src/components/group.tsx`). A category keeps its colour on a transaction's disc and in Insights; Budget's

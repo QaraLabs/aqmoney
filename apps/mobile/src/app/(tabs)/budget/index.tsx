@@ -21,7 +21,7 @@ import { unitTick } from "@aqmoney/core/lib/period-label.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { Amount, useMoneyText, whole } from "#/components/amount.tsx";
-import { CategoryRow, KeptRow, OutsideRow } from "#/components/budget-rows.tsx";
+import { CategoryRow, LeftRow, OutsideRow } from "#/components/budget-rows.tsx";
 import type { BudgetSide } from "#/components/budget-rows.tsx";
 import { CHART_HEIGHT, LineChart, MonthBars } from "#/components/chart.tsx";
 import { GUTTER } from "#/components/row.tsx";
@@ -121,8 +121,8 @@ function Header({
 }
 
 /**
- * How the month goes and what it still lets be spent, the months to choose from, its two sides, then what it keeps and the
- * side that is on by category. That side is also the one the chart and the bars bring forward.
+ * How the month goes, the months to choose from under it, its two sides, then what it leaves and the side that is on by
+ * category. That side is also the one the chart and the bars bring forward.
  */
 function Budget(props: ScreenProps) {
   const { ledger, base } = props;
@@ -140,9 +140,17 @@ function Budget(props: ScreenProps) {
         {series && (
           <>
             <Course series={series} ledger={ledger} kind={kind} />
-            <Safe value={month === now ? series.figures.safe : undefined} ledger={ledger} />
             <Months months={months} ledger={ledger} month={month} kind={kind} />
             <Sides {...props} series={series} month={month} kind={kind} onKind={setKind} />
+            {/* another month has nothing left to spend, or nothing yet */}
+            {month === now && (
+              <LeftRow
+                title={m.plan_safe()}
+                icon="card"
+                value={series.figures.safe}
+                ledger={ledger}
+              />
+            )}
             <Kept series={series} ledger={ledger} />
             <Side kind={kind} view={view} ledger={ledger} />
           </>
@@ -205,47 +213,17 @@ function Months({
   );
 }
 
-/** What this month still lets be spent. Another month keeps the line's place, so what is under it does not move. */
-function Safe({ value, ledger }: Pick<ScreenProps, "ledger"> & { value: Money | undefined }) {
-  return (
-    <View
-      accessible={value !== undefined}
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 16,
-        minHeight: 46,
-        paddingHorizontal: GUTTER,
-      }}
-    >
-      {value && (
-        <>
-          <AppText tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {m.plan_safe()}
-          </AppText>
-          <View style={{ flex: 1, minWidth: "50%", alignItems: "flex-end" }}>
-            <Amount
-              value={whole(value)}
-              currency={ledger.currencyOf(value.instrument)}
-              weight="semibold"
-              tone={value.units < 0 ? "negative" : "text"}
-            />
-          </View>
-        </>
-      )}
-    </View>
-  );
-}
-
 function Kept({ series, ledger }: Pick<ScreenProps, "ledger"> & { series: Series }) {
   const locale = useLocale();
   const received = receivedIn(series, ledger);
   const kept = subtractMoney(received, series.figures.spent);
   const share = ratio(kept, received);
   return (
-    <KeptRow
+    <LeftRow
+      title={m.analytics_kept()}
+      icon="piggy-bank"
       value={kept}
-      share={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
+      note={share !== null && share > 0 ? formatPercent(share, locale) : undefined}
       ledger={ledger}
     />
   );
