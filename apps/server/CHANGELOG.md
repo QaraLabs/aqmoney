@@ -1,5 +1,16 @@
 # @aqmoney/server
 
+## 1.15.0
+
+### Minor Changes
+
+- 254d873: The AqMoney server now runs on Cloudflare too, and ours has moved there; `aqmoney-server worker` moves a database either way. Bank sync and importing statements are gone, with the connections and logins the server kept: transactions you already imported stay. An AqMoney account looks up receipts of the Kazakh operators WOFD and KOFD only.
+
+### Patch Changes
+
+- 9ff6bf0: The API reference at `/docs` loads nothing from other sites any more: its fonts came from Scalar's.
+- 7ed4025: Receipts of WOFD and KOFD load again: one with an amount of 1,000 ₸ or more, a discount or a long product name was refused.
+
 ## 1.14.0
 
 No changes in this release.

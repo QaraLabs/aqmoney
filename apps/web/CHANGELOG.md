@@ -1,5 +1,48 @@
 # @aqmoney/web
 
+## 1.15.0
+
+### Minor Changes
+
+- 6edd167: Finish a category or a whole budget side for the month with Finish and Finish month alongside Cover and Cover all. Remaining unused limits drop to what was actually recorded, open planned operations for that month are skipped without raising overspent limits, and Undo brings both back.
+- 254d873: The AqMoney server now runs on Cloudflare too, and ours has moved there; `aqmoney-server worker` moves a database either way. Bank sync and importing statements are gone, with the connections and logins the server kept: transactions you already imported stay. An AqMoney account looks up receipts of the Kazakh operators WOFD and KOFD only.
+- 559016d: Cover all of a month's overspending with Cover all in the budget. It raises each overspent limit to what you spent, and you can undo it.
+- 2c127ac: Cover one category's overspending with the Cover button on its row in the budget, and undo it if you change your mind.
+- 6cc9292: Filter from a row that is always in sight: Account, Category, Payee and Type each open their own list and show what you picked, with its logo or icon. It is on Transactions, Overview, Breakdown, Budget and Schedule. Search on Transactions is now a field you can always see. The arrows beside its period are gone; press the period to change it. Expenses or Income on Breakdown and the currency on Net worth are pills in the same row, and Breakdown's Categories and Payees are two icons.
+- bc4591d: On a phone the web app now looks and works like the iPhone app: a floating glass bar with Home, Budget and Insights, cards by day, the same transaction form with its keypad, and sheets you pull down to close. Insights is new there: net worth, how long your money lasts and what changed. On a computer, turn on Glass interface in Settings → Labs to have the same look.
+- 169faf2: There is an iPhone app now, with the same budget, insights and experimental screens, and payments recorded through Shortcuts. It is not in the App Store: build it from `apps/mobile` with Xcode.
+- 43ecdfc: Turn on Events in Settings → Labs. Group purchases and refunds by event, or let a trip take in everything bought on its days. Big purchases are suggested as events. Track a budget and exclude events from Breakdown.
+- bb71ec4: Turn on Subscriptions in Settings → Labs. Payments in your Subscriptions category count at once, monthly or yearly. See price changes and watch for charges after cancellation.
+- 4d09367: Events and the subscriptions you confirmed or left out now follow you between devices through an AqMoney server.
+- fe2a1f8: The landing page shows what the app does with pictures you can try: what is still free to spend this month, who you pay the most, a receipt split by items, each month by category, the payments ahead and every account over a year. Its colours now go from lime to indigo.
+- 201031d: Net worth now shows, month by month, what raised and lowered your net worth, then the same for your savings. Flow shows how money moved between your accounts.
+
+  These charts replace the stacked bars, Income and expenses, the savings value chart and What changed. Press a figure under Savings for its transactions, and a savings account in Balance history for its details. The Accounts and Movements lists are gone.
+
+- 169faf2: Add an account by hand with New account, under your accounts: a card, a bank account, cash, a deposit or a loan, with its bank, currency, balance and terms.
+- 8183232: Open a category's or payee's transactions by pressing their count in Settings. The counts cover all time, and a category's includes its subcategories.
+- ac985c0: The app is rebuilt for phones around three screens: Home, with your balance, your accounts, what is planned next and every transaction; Budget, with what is left of each limit; and Insights, which Breakdown opens from. A round button beside them adds a transaction. An account opens on its own page with its balance and its transactions. Filters wait behind one button in the header. Budget on a phone no longer shows the projected balance, the sum for each day or the table of a year; a wide screen still does.
+- 3788062: Projections say when each loan ends and when your money would be enough to repay them all early.
+- 5cadf1b: Projections follow your budgets, planned operations and loans once you plan ahead, with interest at your deposit rates and as much unplanned spending as last year had. The page shows what the amount is made of, with nothing to set.
+- 64c6395: Projections take each deposit’s rate from the interest you planned, then from the account, then from what it was really paid, so a renewal or a new rate is counted.
+- 5dec3af: Turn on Projections in Settings → Labs to forecast your accounts and savings. Test future events and see how long your money lasts without income.
+- 01f374c: Drag the sidebar's edge to make it wider or narrower. Double-click the edge to reset it.
+- 8f89ffb: Year Wrapped now includes a card showing how many months you saved money, with a petal for each month.
+
+### Patch Changes
+
+- e453f37: The button that opens an account's settings is now a gear, and it no longer overlaps the balance beside it. The balance of a card in several currencies no longer opens a tooltip over the row above.
+- ebb6749: The demo and your own account no longer share what you try on Projections, the accounts that count as savings, the default account or the order of accounts. Leaving the demo no longer deletes what you tried in your own account.
+- 064edd8: On a phone, Insights can leave your events out, as Breakdown does.
+- caa1d97: Switching a transaction to an account in another currency no longer asks you to confirm the amount before saving. The number stays as you typed it, and only the currency beside it changes.
+- 76ddcd3: Editing a planned operation that does not repeat changes it, also when it is overdue or more than a year ahead. It could stay as it was, show twice or disappear.
+- 169faf2: With days picked on Overview's spending chart, the list under it adds up to the same total as the chart, refunds included.
+- 12bbe42: A privacy page in English, Russian and Kazakh says what is kept, who sees it, and how to opt out or erase it. The front page and Settings, About link to it.
+- f041938: Shift-click accounts in the sidebar to filter by several at once. Shift-click one again to take it out.
+- 8ef08c7: Signing out now deletes your data from the browser at once. Before, it could take several seconds with the data still there.
+- c4b0712: Suggest up to three likely payees under the Payee field once you enter a category or amount, ranked by category, amount similarity, account, recency, and frequency, with one-tap selection on both web and iOS.
+- 8ef08c7: Undo after deleting a transaction, and Restore on a deleted one, bring it back. ZenMoney and AqMoney servers used to keep it deleted.
+
 ## 1.14.0
 
 ### Minor Changes
