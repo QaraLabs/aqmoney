@@ -1,6 +1,6 @@
 // The API reference: Scalar at /docs, the OpenAPI document at /openapi.json, and / sends a visitor
-// to the reference, as t3code's relay does. Scalar is the copy bundled with Effect, so the page
-// loads no script from anywhere else.
+// to the reference, as t3code's relay does. Scalar is the copy bundled with Effect, and its own fonts
+// and assistant are off, so the page asks nothing of anywhere else (PRIVACY.md).
 import * as Effect from "effect/Effect";
 import * as Function from "effect/Function";
 import * as Layer from "effect/Layer";
@@ -18,7 +18,10 @@ const openApi = Function.memoize((api: typeof Api) =>
 );
 
 export const layerRoutes = Layer.mergeAll(
-  HttpApiScalar.layer(Api, { path: "/docs" }),
+  HttpApiScalar.layer(Api, {
+    path: "/docs",
+    scalar: { withDefaultFonts: false, agent: { disabled: true } },
+  }),
   HttpRouter.add(
     "GET",
     "/openapi.json",

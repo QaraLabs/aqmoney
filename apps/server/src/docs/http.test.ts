@@ -23,7 +23,11 @@ it.layer(layerServer)("docs", (it) => {
     Effect.gen(function* () {
       const docs = yield* HttpClient.get("/docs");
       assert.strictEqual(docs.status, 200);
-      assert.include(yield* docs.text, "AqMoney API");
+      const page = yield* docs.text;
+      assert.include(page, "AqMoney API");
+      // or a reader's browser would ask Scalar's servers for them
+      assert.match(page, /"withDefaultFonts":\s*false/);
+      assert.match(page, /"agent":\s*\{\s*"disabled":\s*true/);
 
       const document = yield* HttpClient.get("/openapi.json");
       assert.strictEqual(document.status, 200);
