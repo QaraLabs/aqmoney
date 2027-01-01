@@ -7,7 +7,7 @@ import { optionalParam } from "@aqmoney/core/lib/search-param.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { ProjectionsPage } from "./-components/projections-page.tsx";
-import { SPANS } from "./-lib/view.ts";
+import { SPANS } from "@aqmoney/core/projections/use-projection.ts";
 
 // Projections (DESIGN.md, Projections). How far ahead it looks and the plan in the editor are in the
 // URL. What the reader tries is not: amounts stay on this device (`lib/device-preferences.ts`).

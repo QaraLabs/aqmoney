@@ -43,6 +43,7 @@ import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
 import { hiddenGroups, savingsSet } from "@aqmoney/core/lib/device-preferences.ts";
+import { interestTagIds } from "@aqmoney/core/lib/interest.ts";
 import { firstDatedDay } from "@aqmoney/core/lib/ledger.ts";
 import {
   periodFromSearch,
@@ -62,7 +63,6 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import {
   savingsAccountIds,
   firstSavingsDate,
-  interestTagIds,
   savingsAccounts,
   savingsHeadline,
   savingsSeries,

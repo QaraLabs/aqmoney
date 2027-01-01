@@ -1,5 +1,4 @@
-import { useSelector } from "@tanstack/react-store";
-import { labs, lifeEvents } from "@aqmoney/core/lib/device-preferences.ts";
+import { useHasEvents } from "@aqmoney/core/events/use-events.ts";
 import { IoWarning } from "react-icons/io5";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link } from "@tanstack/react-router";
@@ -59,8 +58,7 @@ export function BreakdownPage() {
   // everything is valued in the main currency, which always has its instrument row
   const base = state.ledger?.instruments.get(state.ledger.currency);
   const { kind = "expense", withoutEvents } = route.useSearch();
-  const eventsOn = useSelector(labs.atom, (on) => on.includes("events"));
-  const hasEvents = useSelector(lifeEvents.atom, (events) => events.length > 0);
+  const hasEvents = useHasEvents();
   const navigate = route.useNavigate();
   const filters = useFilters(kind === "income" ? REPORT_FILTERS : expenseFilters);
 
@@ -98,7 +96,7 @@ export function BreakdownPage() {
               {!phone && kindSwitch}
             </FilterBar>
           )}
-          {eventsOn && hasEvents && (
+          {hasEvents && (
             <Button
               size="sm"
               variant={withoutEvents ? "secondary" : "outline"}

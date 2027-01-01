@@ -8,7 +8,9 @@ import { PageBack } from "#/components/page-back.tsx";
 import { Page, PageHeader, PageHeaderActions, PageHeaderTitle } from "#/components/page.tsx";
 import { PhoneMark, SettingsLink } from "#/components/phone-header.tsx";
 import { BarsSkeleton, RowsSkeleton } from "#/components/skeletons.tsx";
+import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import { useEventExclusion, useHasEvents } from "@aqmoney/core/events/use-events.ts";
 import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useInsights } from "@aqmoney/core/insights/use-insights.ts";
@@ -75,10 +77,12 @@ export function InsightsPage() {
 }
 
 function Insights(subject: Subject) {
-  const { range = "quarter", kind = "expense", group } = route.useSearch();
+  const { range = "quarter", kind = "expense", group, withoutEvents } = route.useSearch();
   const navigate = route.useNavigate();
-  const insights = useInsights(subject, range);
   const { ledger } = subject;
+  const hasEvents = useHasEvents();
+  const excluded = useEventExclusion(ledger, withoutEvents);
+  const insights = useInsights(subject, range, excluded);
   return (
     <>
       <div className="flex flex-col gap-4">
@@ -117,13 +121,36 @@ function Insights(subject: Subject) {
                   })
                 }
               />
+              {hasEvents && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="self-start"
+                  aria-pressed={!!withoutEvents}
+                  onClick={() =>
+                    void navigate({
+                      search: (prev) => ({
+                        ...prev,
+                        withoutEvents: withoutEvents ? undefined : true,
+                      }),
+                      replace: true,
+                    })
+                  }
+                >
+                  {withoutEvents ? m.event_show() : m.event_hide()}
+                </Button>
+              )}
               <BreakdownBlock
                 key={kind}
                 breakdown={insights[kind]}
                 ledger={ledger}
                 title={kind === "income" ? m.overview_income() : m.overview_expenses()}
                 showChange={insights.days.before !== undefined}
-                into={{ from: insights.days.from, to: insights.days.to }}
+                into={{
+                  from: insights.days.from,
+                  to: insights.days.to,
+                  withoutEvents: excluded ? true : undefined,
+                }}
               />
             </CardContent>
           </Card>

@@ -1,15 +1,15 @@
-import { chargedFor, MONTHLY, regularPayments } from "@aqmoney/core/insights/insights.ts";
-import { payeeOf } from "@aqmoney/core/lib/breakdown.ts";
-import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
-import type { SubscriptionChoice } from "@aqmoney/core/lib/device-preferences.ts";
-import { categoryOf, flowOf } from "@aqmoney/core/lib/ledger.ts";
-import { sumMoney, transactionLegs } from "@aqmoney/core/lib/money.ts";
-import { monthOf, monthRange, shiftMonth } from "@aqmoney/core/lib/month.ts";
-import { convertAt, dayNumber, noteOf, shiftDate } from "@aqmoney/core/lib/rates.ts";
-import { transactionOf } from "@aqmoney/core/lib/schedule.ts";
-import type { Reminder, ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
-import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
-import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { chargedFor, MONTHLY, regularPayments } from "#/insights/insights.ts";
+import { payeeOf } from "#/lib/breakdown.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
+import type { SubscriptionChoice } from "#/lib/device-preferences.ts";
+import { categoryOf, flowOf } from "#/lib/ledger.ts";
+import { sumMoney, transactionLegs } from "#/lib/money.ts";
+import { monthOf, monthRange, shiftMonth } from "#/lib/month.ts";
+import { convertAt, dayNumber, noteOf, shiftDate } from "#/lib/rates.ts";
+import { transactionOf } from "#/lib/schedule.ts";
+import type { Reminder, ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
+import type { Tag } from "#/shared/api/zenmoney/tags.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 const SUBSCRIPTIONS = /подпис|subscri|жазыл/iu;
 const YEARLY = /на год|годов|annual|yearly|per year|жылдық|домен|domain/iu;

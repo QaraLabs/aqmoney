@@ -222,6 +222,11 @@ function ReportsSection({ ledger }: { ledger: Ledger }) {
         label={m.settings_layout_reports()}
         onPress={() => router.push("/settings/reports")}
       />
+      <SettingRow
+        icon="flask"
+        label={m.settings_labs()}
+        onPress={() => router.push("/settings/labs")}
+      />
     </Group>
   );
 }

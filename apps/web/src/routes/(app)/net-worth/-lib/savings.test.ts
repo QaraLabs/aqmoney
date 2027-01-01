@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { interestTagIds } from "@aqmoney/core/lib/interest.ts";
 import { sumMoney } from "@aqmoney/core/lib/money.ts";
 import { matchesFilters } from "@aqmoney/core/lib/transaction-filters.ts";
 import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
@@ -12,7 +13,6 @@ import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions
 import {
   savingsAccountIds,
   firstSavingsDate,
-  interestTagIds,
   savingsAccounts,
   savingsFlowOf,
   savingsHeadline,

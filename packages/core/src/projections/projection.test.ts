@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
-import { toUnits } from "@aqmoney/core/lib/money.ts";
-import type { Money } from "@aqmoney/core/lib/money.ts";
-import { monthSchema } from "@aqmoney/core/lib/month.ts";
-import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
-import { demoDiff } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
+import { toUnits } from "#/lib/money.ts";
+import type { Money } from "#/lib/money.ts";
+import { monthSchema } from "#/lib/month.ts";
+import { buildRateTable } from "#/lib/rates.ts";
+import { demoDiff } from "#/shared/api/zenmoney/fixture.ts";
 
-import { interestTagIds } from "../../net-worth/-lib/savings.ts";
+import { interestTagIds } from "#/lib/interest.ts";
 import {
   fromAverage,
   loanEnds,

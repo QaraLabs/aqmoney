@@ -1,9 +1,9 @@
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { useSelector } from "@tanstack/react-store";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { IoAdd, IoChevronDown, IoChevronForward } from "react-icons/io5";
 import { ValuedAmount } from "#/components/money/valued-amount.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
+import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { StatRows, StatRow, StatRowLabel, StatRowValue } from "#/components/stat.tsx";
 import {
   AlertDialog,
@@ -27,24 +27,23 @@ import {
 } from "#/components/ui/card.tsx";
 import { TransactionRow } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
-import { lifeEvents } from "@aqmoney/core/lib/device-preferences.ts";
 import type { LifeEvent } from "@aqmoney/core/lib/device-preferences.ts";
-import { formatDate, formatShortDate } from "@aqmoney/core/lib/format-date.ts";
-import { noteOf, shiftDate } from "@aqmoney/core/lib/rates.ts";
-import { useRateTable } from "@aqmoney/core/shared/api/rates/queries.ts";
+import {
+  eventDetail,
+  eventPurchases,
+  removeEvent,
+  saveEvent,
+  useEvents,
+  withPurchases,
+} from "@aqmoney/core/events/use-events.ts";
+import type { EventSummary } from "@aqmoney/core/events/use-events.ts";
+import { formatShortDate } from "@aqmoney/core/lib/format-date.ts";
+import { noteOf } from "@aqmoney/core/lib/rates.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
 import { LabPage } from "../../-components/lab-page.tsx";
 import type { LabData } from "../../-components/lab-page.tsx";
 import { PurchasePicker } from "../../-components/purchase-picker.tsx";
-import {
-  eventExpense,
-  eventSummary,
-  inEvent,
-  onEventDays,
-  suggestedEvents,
-} from "../-lib/events.ts";
-import type { SuggestedEvent } from "../-lib/events.ts";
 import { EventForm } from "./event-form.tsx";
 
 const route = getRouteApi("/(app)/events/");
@@ -53,43 +52,20 @@ export function EventsPage() {
   return <LabPage title={m.nav_events()} content={Events} />;
 }
 
-function Events({ transactions, ledger, base, today }: LabData) {
+function Events({ ledger, base }: LabData) {
   const { open } = route.useSearch();
   const navigate = route.useNavigate();
-  const events = useSelector(lifeEvents.atom);
   const [dialog, setDialog] = useState<"new" | "edit" | "pick">();
-  const active = events.find((e) => e.id === open);
-  const first = useMemo(() => {
-    const has = events.map(inEvent);
-    // the suggestions look a year back
-    return transactions.reduce(
-      (min, t) => (t.date < min && has.some((inOne) => inOne(t)) ? t.date : min),
-      shiftDate(today, -365),
-    );
-  }, [transactions, events, today]);
-  const { table } = useRateTable({ ledger, base, today, first, last: today });
-  const summaries = useMemo(
-    () => events.map((e) => eventSummary(e, transactions, ledger, table, today)),
-    [events, transactions, ledger, table, today],
-  );
-  const suggested = useMemo(
-    () =>
-      suggestedEvents(
-        events,
-        transactions,
-        { ...ledger, monthStartDay: ledger.user.monthStartDay, rates: table },
-        today,
-      ).map((suggestion) => {
-        const event = eventOf(suggestion);
-        return { event, summary: eventSummary(event, transactions, ledger, table, today) };
-      }),
-    [events, transactions, ledger, table, today],
-  );
+  const found = useEvents({ ledger, base });
+  if (!found) {
+    return <RowsSkeleton count={5} />;
+  }
+  const { transactions, summaries, suggested } = found;
+  const active = summaries.find(({ event }) => event.id === open)?.event;
+  const choice = dialog === "pick" && active && eventPurchases(active, transactions, ledger);
   const save = (event: LifeEvent) => {
-    const exists = events.some((e) => e.id === event.id);
-    lifeEvents.set(
-      exists ? events.map((e) => (e.id === event.id ? event : e)) : [event, ...events],
-    );
+    const exists = summaries.some((summary) => summary.event.id === event.id);
+    saveEvent(event);
     setDialog(undefined);
     if (!exists) {
       void navigate({ search: (prev) => ({ ...prev, open: event.id }) });
@@ -111,7 +87,7 @@ function Events({ transactions, ledger, base, today }: LabData) {
         <CardContent className={summaries.length === 0 ? "hidden" : undefined}>
           <div className="list-bleed">
             {summaries.map((summary) => {
-              const { event, rows } = summary;
+              const { event } = summary;
               const expanded = event.id === open;
               const Chevron = expanded ? IoChevronDown : IoChevronForward;
               return (
@@ -129,12 +105,8 @@ function Events({ transactions, ledger, base, today }: LabData) {
                     <Chevron className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                     <RowContent>
                       <RowTitle>{event.name}</RowTitle>
-                      <RowDescription>
-                        {[
-                          ...(event.days ? [daysText(event.days)] : []),
-                          m.event_count({ count: rows.length }),
-                          ...event.participants,
-                        ].join(" · ")}
+                      <RowDescription className="max-sm:whitespace-normal">
+                        {eventDetail(summary, getLocale())}
                       </RowDescription>
                     </RowContent>
                     <RowTrailing>
@@ -148,7 +120,7 @@ function Events({ transactions, ledger, base, today }: LabData) {
                       onEdit={() => setDialog("edit")}
                       onPick={() => setDialog("pick")}
                       onRemove={() => {
-                        lifeEvents.set(events.filter((e) => e.id !== event.id));
+                        removeEvent(event.id);
                         void navigate({ search: (prev) => ({ ...prev, open: undefined }) });
                       }}
                     />
@@ -158,7 +130,7 @@ function Events({ transactions, ledger, base, today }: LabData) {
             })}
           </div>
         </CardContent>
-        {events.length > 0 && (
+        {summaries.length > 0 && (
           <div>
             <Button
               size="sm"
@@ -181,19 +153,13 @@ function Events({ transactions, ledger, base, today }: LabData) {
           </CardHeader>
           <CardContent>
             <div className="list-bleed">
-              {suggested.map(({ event, summary }) => (
-                <div key={event.transactions[0]} className="flex items-center gap-2 pr-3">
+              {suggested.map((summary) => (
+                <div key={summary.event.transactions[0]} className="flex items-center gap-2 pr-3">
                   <Row className="min-w-0 flex-1">
                     <RowContent>
-                      <RowTitle>{event.name}</RowTitle>
-                      <RowDescription>
-                        {[
-                          daysText({
-                            from: summary.rows.at(-1)?.date ?? today,
-                            to: summary.rows[0]?.date ?? today,
-                          }),
-                          m.event_count({ count: summary.rows.length }),
-                        ].join(" · ")}
+                      <RowTitle>{summary.event.name}</RowTitle>
+                      <RowDescription className="max-sm:whitespace-normal">
+                        {eventDetail(summary, getLocale())}
                       </RowDescription>
                     </RowContent>
                     <RowTrailing>
@@ -203,8 +169,8 @@ function Events({ transactions, ledger, base, today }: LabData) {
                   <Button
                     size="sm"
                     variant="secondary"
-                    aria-label={`${m.sub_add()}: ${event.name}`}
-                    onClick={() => save({ ...event, id: crypto.randomUUID() })}
+                    aria-label={`${m.sub_add()}: ${summary.event.name}`}
+                    onClick={() => save({ ...summary.event, id: crypto.randomUUID() })}
                   >
                     {m.sub_add()}
                   </Button>
@@ -222,44 +188,19 @@ function Events({ transactions, ledger, base, today }: LabData) {
           onClose={() => setDialog(undefined)}
         />
       )}
-      {dialog === "pick" && active && (
+      {choice && (
         <PurchasePicker
           ledger={ledger}
           title={active.name}
-          transactions={transactions.filter((t) => eventExpense(t, ledger))}
-          initial={transactions
-            .filter((t) => eventExpense(t, ledger) && inEvent(active)(t))
-            .map((t) => t.id)}
-          onSave={(ids) => {
-            const picked = new Set(ids);
-            const onDays = transactions.filter((t) => onEventDays(active, t)).map((t) => t.id);
-            const own = new Set(onDays);
-            save({
-              ...active,
-              transactions: ids.filter((id) => !own.has(id)),
-              excluded: onDays.filter((id) => !picked.has(id)),
-            });
-          }}
+          transactions={choice.purchases}
+          initial={choice.picked}
+          onSave={(ids) => save(withPurchases(active, ids, transactions))}
           onClose={() => setDialog(undefined)}
         />
       )}
     </>
   );
 }
-
-/** The id is given once it is kept. */
-const eventOf = ({ name, transactions }: SuggestedEvent): LifeEvent => ({
-  id: "",
-  name,
-  participants: [],
-  budget: null,
-  transactions: transactions.map((t) => t.id),
-});
-
-const daysText = ({ from, to }: { from: string; to: string }) =>
-  from === to
-    ? formatDate(to, getLocale())
-    : `${formatShortDate(from, getLocale())} – ${formatDate(to, getLocale())}`;
 
 function EventDetails({
   ledger,
@@ -269,7 +210,7 @@ function EventDetails({
   onRemove,
 }: {
   ledger: Ledger;
-  summary: ReturnType<typeof eventSummary>;
+  summary: EventSummary;
   onEdit: () => void;
   onPick: () => void;
   onRemove: () => void;

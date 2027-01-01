@@ -82,9 +82,15 @@ function App() {
           <Stack.Screen name="account/[id]" options={{ presentation: "modal" }} />
           <Stack.Screen name="account/new" options={{ presentation: "modal" }} />
           <Stack.Screen name="split" options={{ presentation: "modal" }} />
+          <Stack.Screen name="what-if/[id]" options={{ presentation: "modal" }} />
+          <Stack.Screen name="event/edit" options={{ presentation: "modal" }} />
           <Stack.Screen name="schedule" options={bar} />
           <Stack.Screen name="net-worth/[group]" options={bar} />
           <Stack.Screen name="unplanned" options={bar} />
+          <Stack.Screen name="projections" options={bar} />
+          <Stack.Screen name="subscriptions" options={bar} />
+          <Stack.Screen name="events" options={bar} />
+          <Stack.Screen name="event/[id]" options={bar} />
           <Stack.Screen name="settings" options={{ presentation: "modal" }} />
           <Stack.Screen name="reconnect" options={{ presentation: "modal" }} />
           <Stack.Screen name="limit" options={{ ...sheet, ...keypadSheet }} />
@@ -94,6 +100,10 @@ function App() {
           <Stack.Screen name="accounts" options={{ ...sheet, sheetAllowedDetents: [0.65, 1] }} />
           <Stack.Screen name="spending" options={{ ...sheet, sheetAllowedDetents: [0.65, 1] }} />
           <Stack.Screen name="regular" options={{ ...sheet, sheetAllowedDetents: [0.65, 1] }} />
+          <Stack.Screen
+            name="subscription"
+            options={{ ...sheet, sheetAllowedDetents: [0.65, 1] }}
+          />
           <Stack.Screen
             name="period"
             options={{ ...sheet, sheetAllowedDetents: "fitToContents" }}

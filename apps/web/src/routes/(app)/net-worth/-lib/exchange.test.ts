@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { interestTagIds } from "@aqmoney/core/lib/interest.ts";
 import { subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
 import {
@@ -16,7 +17,7 @@ import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions
 
 import { bucketMonths, explainExchange } from "./exchange";
 import type { ExchangeExplanation } from "./exchange";
-import { savingsAccountIds, firstSavingsDate, interestTagIds, savingsWaterfall } from "./savings";
+import { savingsAccountIds, firstSavingsDate, savingsWaterfall } from "./savings";
 import type { SavingsInput } from "./savings";
 
 const USD = 1;

@@ -84,10 +84,19 @@ export function Headline({
       </View>
     );
   }
+  if (!onPress) {
+    // not a button that is off: VoiceOver would call the figure dimmed
+    return (
+      <View accessible style={box}>
+        {name}
+        {amount}
+        {children}
+      </View>
+    );
+  }
   return (
     <Pressable
-      disabled={!onPress}
-      accessibilityRole={onPress && "button"}
+      accessibilityRole="button"
       accessibilityHint={hint}
       onPress={onPress}
       style={({ pressed }) => [box, { opacity: pressed ? 0.6 : 1 }]}

@@ -1,11 +1,11 @@
 import { expect, it } from "vite-plus/test";
 
-import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
-import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
-import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
-import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
-import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
-import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
+import { buildRateTable } from "#/lib/rates.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
+import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import { savingsRates } from "./savings-rate.ts";
 

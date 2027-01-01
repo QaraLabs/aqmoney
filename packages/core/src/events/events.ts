@@ -1,14 +1,14 @@
-import { payeeOf } from "@aqmoney/core/lib/breakdown.ts";
-import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
-import type { LifeEvent } from "@aqmoney/core/lib/device-preferences.ts";
-import { categoryOf, flowOf } from "@aqmoney/core/lib/ledger.ts";
-import { subtractMoney, sumMoney } from "@aqmoney/core/lib/money.ts";
-import { monthOf } from "@aqmoney/core/lib/month.ts";
-import { convertAt, dayNumber, noteOf, shiftDate } from "@aqmoney/core/lib/rates.ts";
-import type { RateTable, Valued } from "@aqmoney/core/lib/rates.ts";
-import { typicalExpenses } from "@aqmoney/core/lib/runway.ts";
-import type { Lookups } from "@aqmoney/core/lib/transaction-query.ts";
-import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { payeeOf } from "#/lib/breakdown.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
+import type { LifeEvent } from "#/lib/device-preferences.ts";
+import { categoryOf, flowOf } from "#/lib/ledger.ts";
+import { subtractMoney, sumMoney } from "#/lib/money.ts";
+import { monthOf } from "#/lib/month.ts";
+import { convertAt, dayNumber, noteOf, shiftDate } from "#/lib/rates.ts";
+import type { RateTable, Valued } from "#/lib/rates.ts";
+import { typicalExpenses } from "#/lib/runway.ts";
+import type { Lookups } from "#/lib/transaction-query.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 export function eventExpense(t: Transaction, ledger: Lookups) {
   const flow = flowOf(t, ledger.accountsById, ledger.tagsById);

@@ -16,6 +16,7 @@ export const Route = createFileRoute("/(app)/insights/")({
     range: optionalParam(z.enum(["month", "year", "all"])),
     kind: optionalParam(z.enum(["income"])),
     group: optionalParam(z.enum(ACCOUNT_GROUPS)),
+    withoutEvents: optionalParam(z.boolean()),
   }),
   head: () => ({ meta: [{ title: documentTitle(m.tab_insights()) }] }),
   component: Insights,

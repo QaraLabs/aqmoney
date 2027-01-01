@@ -25,8 +25,7 @@ import { Input } from "#/components/ui/input.tsx";
 import { Switch } from "#/components/ui/switch.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
-import { projection } from "@aqmoney/core/lib/device-preferences.ts";
-import { formatMonth, formatMonthInText } from "@aqmoney/core/lib/format-date.ts";
+import { formatMonthInText } from "@aqmoney/core/lib/format-date.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { amountInputText, evaluateAmount, negate } from "@aqmoney/core/lib/money.ts";
 import type { InstrumentId } from "@aqmoney/core/lib/money.ts";
@@ -35,41 +34,33 @@ import { shiftMonth } from "@aqmoney/core/lib/month.ts";
 import { shortcuts, useShortcutCaps } from "#/lib/shortcuts.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { monthsApart } from "../-lib/projection.ts";
-import type { LoanEnd, Plan } from "../-lib/projection.ts";
+import type { LoanEnd, Plan } from "@aqmoney/core/projections/projection.ts";
+import { loanRepaid, planWhen, savePlans } from "@aqmoney/core/projections/use-projection.ts";
 
 // What if (DESIGN.md, Projections): the events the reader expects or wonders about, each on a switch, so
 // the chart above answers "with it and without it". A loan that ends inside the projection is offered
 // ready-made. They are kept on this device only.
 
-const save = (plans: ReadonlyArray<Plan>) =>
-  projection.set({ ...projection.atom.get(), plans: [...plans] });
-
 export function Plans({
   plans,
+  offered,
   open,
   onOpen,
-  loans,
   ledger,
   now,
-  months,
   hidden,
 }: {
   plans: ReadonlyArray<Plan>;
+  /** Loans whose end can be put in with one press. */
+  offered: ReadonlyArray<LoanEnd>;
   /** The plan in the editor: its id, or `new`. */
   open: string | undefined;
   onOpen: (id: string | undefined) => void;
-  loans: ReadonlyArray<LoanEnd>;
   ledger: Ledger;
   now: Month;
-  /** How far ahead the projection looks. */
-  months: number;
   hidden: boolean;
 }) {
   const locale = useSelector(localeAtom);
-  const offered = loans.filter(
-    (loan) => monthsApart(now, loan.month) < months && !plans.some((p) => p.id === loan.account.id),
-  );
   const edited = plans.find((p) => p.id === open);
   return (
     <Card>
@@ -98,7 +89,7 @@ export function Plans({
                   <PlanChip plan={plan} />
                   <RowContent>
                     <RowTitle>{plan.name}</RowTitle>
-                    <RowDescription>{whenText(plan, now, locale)}</RowDescription>
+                    <RowDescription>{planWhen(plan, now, locale)}</RowDescription>
                   </RowContent>
                   <RowTrailing>
                     <Amount
@@ -113,7 +104,7 @@ export function Plans({
                   aria-label={m.projection_plan_count({ name: plan.name })}
                   checked={plan.on}
                   onCheckedChange={(on) =>
-                    save(plans.map((p) => (p.id === plan.id ? { ...p, on } : p)))
+                    savePlans(plans.map((p) => (p.id === plan.id ? { ...p, on } : p)))
                   }
                 />
               </li>
@@ -122,28 +113,15 @@ export function Plans({
         )}
         {offered.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {offered.map(({ account, payment, month }) => (
+            {offered.map(loanRepaid).map((plan) => (
               <Button
-                key={account.id}
+                key={plan.id}
                 variant="outline"
                 size="sm"
-                onClick={() =>
-                  save([
-                    ...plans,
-                    {
-                      id: account.id,
-                      name: m.projection_loan_repaid({ name: account.title }),
-                      amount: payment,
-                      month,
-                      repeat: "month",
-                      on: true,
-                    },
-                  ])
-                }
+                onClick={() => savePlans([...plans, plan])}
               >
                 <IoAdd data-icon="inline-start" />
-                {m.projection_loan_repaid({ name: account.title })},{" "}
-                {formatMonthInText(month, locale)}
+                {plan.name}, {formatMonthInText(plan.month, locale)}
               </Button>
             ))}
           </div>
@@ -158,9 +136,9 @@ export function Plans({
             ledger={ledger}
             now={now}
             onSave={(plan) =>
-              save(edited ? plans.map((p) => (p.id === plan.id ? plan : p)) : [...plans, plan])
+              savePlans(edited ? plans.map((p) => (p.id === plan.id ? plan : p)) : [...plans, plan])
             }
-            onDelete={() => save(plans.filter((p) => p.id !== edited?.id))}
+            onDelete={() => savePlans(plans.filter((p) => p.id !== edited?.id))}
             onClose={() => onOpen(undefined)}
           />
         </EditorSheet>
@@ -178,14 +156,6 @@ function PlanChip({ plan }: { plan: Plan }) {
       {plan.amount.units < 0 ? <IoArrowUp /> : <IoArrowDown />}
     </IconChip>
   );
-}
-
-function whenText(plan: Plan, now: Month, locale: string): string {
-  if (plan.repeat === "month") {
-    return m.projection_plan_monthly({ month: formatMonthInText(plan.month, locale) });
-  }
-  const month = formatMonth(plan.month, locale);
-  return plan.month < now ? m.projection_plan_past({ month }) : month;
 }
 
 const DIRECTIONS = ["out", "in"] as const;

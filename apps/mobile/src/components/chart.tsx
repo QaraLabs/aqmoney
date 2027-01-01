@@ -34,8 +34,13 @@ const STAMP_WIDTH = 72;
 /** About as wide as a figure of the scale. */
 const FIGURE_WIDTH = 38;
 
+type Band = ReadonlyArray<{ readonly x: number; readonly low: number; readonly high: number }>;
+/** One and the same, so a chart without any is not measured anew each time it is drawn. */
+const NO_BANDS: ReadonlyArray<Band> = [];
+
 export function LineChart({
   lines,
+  bands = NO_BANDS,
   domain,
   height,
   marks,
@@ -46,6 +51,8 @@ export function LineChart({
 }: {
   /** Drawn in order: the last is on top. */
   lines: ReadonlyArray<ChartLine>;
+  /** How far off a line can be, in ink behind it, one over another. */
+  bands?: ReadonlyArray<Band>;
   /** The first and the last x. */
   domain: readonly [first: number, last: number];
   height: number;
@@ -69,6 +76,7 @@ export function LineChart({
   const { x, y } = useMemo(() => {
     const values = [
       ...lines.flatMap((line) => line.points.map((p) => p.y)),
+      ...bands.flatMap((band) => band.flatMap((p) => [p.low, p.high])),
       ...(scale ?? []).map((each) => each.y),
     ];
     const low = Math.min(...values);
@@ -78,7 +86,7 @@ export function LineChart({
       x: (value: number) => left + ((value - first) / (last - first || 1)) * (width - left - PAD),
       y: (value: number) => height - PAD - ((value - low) / range) * (height - top - PAD),
     };
-  }, [lines, scale, first, last, width, height, left, top]);
+  }, [lines, bands, scale, first, last, width, height, left, top]);
 
   const path = (points: ChartLine["points"]) =>
     points
@@ -154,6 +162,16 @@ export function LineChart({
                   />
                 ),
             )}
+            {bands.map((band, index) => (
+              <Path
+                key={index}
+                d={`${path(band.map((p) => ({ x: p.x, y: p.high })))}${path(
+                  band.map((p) => ({ x: p.x, y: p.low })).reverse(),
+                ).replace("M", "L")}Z`}
+                fill={theme.text}
+                fillOpacity={0.08}
+              />
+            ))}
             {lines.map(({ filled, color, points }, index) => {
               const [start, end] = [points[0], points.at(-1)];
               return (

@@ -37,7 +37,7 @@ import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.t
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { BREAKDOWN_CHARTS, STRIP_PERIODS, stripEnd } from "../-lib/view.ts";
-import { useEventExclusion } from "../../-lib/use-event-exclusion.ts";
+import { useEventExclusion } from "@aqmoney/core/events/use-events.ts";
 import { BreakdownSkeleton } from "./breakdown-skeleton.tsx";
 import { CashFlow } from "./cash-flow.tsx";
 import { CategoryTrend } from "./category-trend.tsx";
