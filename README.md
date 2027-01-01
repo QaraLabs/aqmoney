@@ -1,10 +1,11 @@
 # AqMoney
 
-Open-source personal finance web app and [ZenMoney](https://zenmoney.ru)-compatible server. Runs in
-your browser with no analytics — connect ZenMoney, use an AqMoney server, or try the demo.
+Open-source personal finance app for the web and iPhone, and a [ZenMoney](https://zenmoney.ru)-compatible
+server. No ads and no analytics — connect ZenMoney, use an AqMoney server, or try the demo.
 
-[Web app](https://aqmoney.app) · [Server](docs/operations/server.md) ·
-[Self-hosting](docs/operations/deployment.md) · [Docs](docs/README.md)
+[Web app](https://aqmoney.app) · [iPhone app](docs/internals/mobile.md#running-it) ·
+[Server](docs/operations/server.md) · [Self-hosting](docs/operations/deployment.md) ·
+[Privacy](PRIVACY.md) · [Docs](docs/README.md)
 
 <!-- Taken from the demo by scripts/capture-screenshots.ts. -->
 <picture>
@@ -14,17 +15,24 @@ your browser with no analytics — connect ZenMoney, use an AqMoney server, or t
 
 ## Features
 
-- **Overview & accounts** — multi-currency balances, monthly totals, and daily spending.
+- **Overview & accounts** — multi-currency balances, monthly totals, and daily spending. Accounts come from
+  ZenMoney or are added by hand: cards, cash, deposits, and loans.
 - **Transactions & receipts** — search, filter, edit, split, merge, and scan receipts.
 - **Net worth & savings** — contributions, interest, currency impact, and loans paid off.
 - **Projections** (experimental) — where your money is heading, and how long it would last.
 - **Subscriptions** (experimental) — confirm recurring payments, see price changes and watch for charges after cancellation.
 - **Events** (experimental) — group purchases and refunds by event, track a budget and exclude events from the reports.
 - **Breakdown** — a cash flow diagram, spending by category or payee, and what changed.
-- **Budget** — monthly or yearly category limits, and what is safe to spend.
+- **Budget** — monthly or yearly category limits, and what is safe to spend. One press covers what was
+  overspent, another closes what is left of the month.
+- **Insights** — on a phone: net worth, how long your money would last without income, and what changed.
 - **Schedule** — recurring plans, a payment calendar, and what was missed.
 - **Two-way sync** — syncs directly with ZenMoney or an AqMoney server, including
   shared accounts on AqMoney.
+- **On a phone** — a layout of its own, with a glass bar, sheets, and a keypad. A wide screen can have the same
+  glass look (experimental).
+- **iPhone app** — the same budget, insights, and experimental screens in a native app, and payments recorded
+  through Shortcuts. It is not in the App Store: [build it yourself](docs/internals/mobile.md#running-it).
 - **Installable & offline** — changes made without a connection are sent when it returns.
 - **Yours to arrange** — reorder the menu and page blocks, and sync settings between devices through
   an AqMoney server. In English, Russian, and Kazakh.

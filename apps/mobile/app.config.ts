@@ -1,6 +1,7 @@
 import type { ExpoConfig } from "expo/config";
 
-import { version } from "./package.json";
+// released with the web app and the server, under one number
+import { version } from "../web/package.json";
 
 // The scheme is the app's own OAuth redirect address: NATIVE_REDIRECT_URI in
 // packages/core/src/shared/api/aqmoney/oauth.ts.
