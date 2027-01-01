@@ -32,7 +32,12 @@ import { createAtom, useSelector } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
 import type { BackupPreview } from "#/lib/backup-file.ts";
-import { forgetLabData, openLabData, reloadLabData } from "#/lib/device-preferences.ts";
+import {
+  forgetLabData,
+  openChoices,
+  openLabData,
+  reloadLabData,
+} from "#/lib/device-preferences.ts";
 import { platform } from "#/platform.ts";
 import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
 import type { SettingsSync } from "#/shared/settings-sync/settings.ts";
@@ -329,7 +334,7 @@ export class Session {
       await this.active.sync?.revoke().catch(() => {});
     }
     this.close();
-    forgetLabData();
+    forgetLabData(demo);
     if (!demo) {
       this.deps.settings?.reset();
       if (typeof localStorage !== "undefined") {
@@ -684,6 +689,7 @@ export class Session {
       resetBackoff: started.resetBackoff,
     };
     this.syncServerAtom.set(sync?.server ?? null);
+    openChoices(mode === "demo");
     // A stored sign-in opens before its cached user list arrives.
     replica.collections.user.onFirstReady(() => {
       if (this.active?.replica === replica) {
