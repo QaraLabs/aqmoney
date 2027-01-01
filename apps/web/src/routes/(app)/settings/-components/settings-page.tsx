@@ -14,6 +14,7 @@ import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
 import { RestoreBackupCard } from "#/features/restore-backup/index.ts";
 import { ZenMoneyLink } from "#/features/zenmoney-link/index.ts";
 import { install, useInstallPrompt } from "#/lib/pwa.ts";
+import { privacyPage, REPOSITORY } from "@aqmoney/core/lib/repository.ts";
 import {
   useBackend,
   useIsMainUser,
@@ -34,8 +35,6 @@ import { ExportData } from "./export-data.tsx";
 import { ShortcutSettings } from "./shortcut-settings.tsx";
 import { ZenMoneySettings } from "./zenmoney-settings.tsx";
 import { AppVersion } from "./app-version.tsx";
-
-const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
 
 export function SettingsPage() {
   const session = useSession();
@@ -152,15 +151,22 @@ export function SettingsPage() {
         <Card>
           <CardContent className="flex flex-wrap items-center gap-2">
             <AppVersion />
-            <Button
-              variant="ghost"
-              className="-mx-3.5"
-              render={<a href={REPOSITORY} target="_blank" rel="noreferrer" />}
-              nativeButton={false}
-            >
-              {m.settings_source()}
-              <IoOpen data-icon="inline-end" />
-            </Button>
+            <div className="-mx-3.5 flex flex-wrap">
+              {[
+                { label: m.settings_source(), href: REPOSITORY },
+                { label: m.settings_privacy(), href: privacyPage() },
+              ].map(({ label, href }) => (
+                <Button
+                  key={href}
+                  variant="ghost"
+                  render={<a href={href} target="_blank" rel="noreferrer" />}
+                  nativeButton={false}
+                >
+                  {label}
+                  <IoOpen data-icon="inline-end" />
+                </Button>
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}

@@ -32,6 +32,15 @@ your browser with no analytics — connect ZenMoney, use an AqMoney server, or t
 - **Server extras** — accounts [shared by several people](docs/internals/shared-access.md) and an
   [MCP endpoint](docs/operations/server.md#connect-an-assistant) for AI assistants.
 
+## Privacy
+
+There are no ads and no analytics. Signed in with ZenMoney, your finances are on your device and in
+ZenMoney, not with us. With an account on our server they are in its database: whoever runs the server
+can read them, and there is no button to delete the account yet.
+
+[PRIVACY.md](PRIVACY.md) says what is kept, who sees it, and how to opt out or erase it. It is also in
+[Russian](PRIVACY.ru.md) and [Kazakh](PRIVACY.kk.md).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and PR guidelines. Small fixes are welcome; discuss
