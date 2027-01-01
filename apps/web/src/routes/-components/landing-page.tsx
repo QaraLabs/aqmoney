@@ -7,6 +7,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
 import { useAppNameToggle } from "#/hooks/use-app-name-toggle.ts";
+import { REPOSITORY } from "@aqmoney/core/lib/repository.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { LandingAfford } from "./landing-afford.tsx";
@@ -19,8 +20,6 @@ import { Column, column, Words } from "./landing-parts.tsx";
 import { LandingPlans } from "./landing-plans.tsx";
 import { LandingReceipt } from "./landing-receipt.tsx";
 import { LandingWorth } from "./landing-worth.tsx";
-
-const REPOSITORY = "https://github.com/QaraLabs/aqmoney";
 
 // The first screen for a reader with nothing on this device (DESIGN.md, Landing): what the app is
 // for, written on the money parting into its categories, a month of payments sorted, and then

@@ -17,6 +17,13 @@ Alchemy keeps what it deployed in a state store inside the Cloudflare account, c
 | `APP_DOMAIN`            | variable, optional | the app's custom domain, such as `money.example.com` |
 
 4. Push to `main`. Without the token the deploy workflow skips itself, so a fork that only wants CI needs none of this.
+5. With a custom domain, turn off what Cloudflare measures by itself. For a new domain it turns on Web Analytics, which adds a script to every page, and Network Error Logging, which makes browsers report failed connections. The app's pages refuse the script, but the server's API reference does not. With the domain's zone id and a token that may edit its zone settings:
+
+```sh
+zone=https://api.cloudflare.com/client/v4/zones/$ZONE_ID/settings
+curl -X PATCH "$zone/rum" -H "Authorization: Bearer $TOKEN" --json '{"value":"off"}'
+curl -X PATCH "$zone/nel" -H "Authorization: Bearer $TOKEN" --json '{"value":{"enabled":false}}'
+```
 
 By hand, from `apps/web`, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set, or after adding the account to Alchemy's profile with `vp exec alchemy profile edit --add Cloudflare`:
 

@@ -1525,7 +1525,7 @@ folded.
 One screen: the list of sections stays on the left and the open one is on the right, under its name in
 `headline`. Categories, Payees and Banks are sections like the rest, each at its own route. On a phone
 the list is the page, a card for each group, and a section opens over it, its name as the title after a way back. Item labels are
-regular weight, so none reads as the section's name. About, last, has the version and the source. Keyboard is left out in the phone layout and on a
+regular weight, so none reads as the section's name. About, last, has the version, the source and the privacy page. Keyboard is left out in the phone layout and on a
 touch-first device. Labs lists what is still being tried (`LABS` in `lib/layout.ts`), each a switch with one
 line on what it does, off at first: Glass interface, which a phone does not list as it always has it, and the experimental
 screens, which the iPhone app has too; a link to one that is off opens Labs.
@@ -1732,7 +1732,7 @@ rows in the categories' colours. There are no screenshots.
     Balance history draws them, each as tall as its own largest. Pointing at a day gives its figures
     and the net worth.
 - Four short facts about the app itself (where the data is, offline, privacy, export), each with a
-  disc; an invitation to the demo with the two actions; then a footer of one line, the mark and name
+  disc, and the privacy page (`PRIVACY.md`, in the reader's language) linked from its own; an invitation to the demo with the two actions; then a footer of one line, the mark and name
   on the left and a short note on the right.
 
 Money over time is drawn as the app draws it: a straight line from day to day, never smoothed into a

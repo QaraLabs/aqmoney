@@ -11,6 +11,7 @@ import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { currencyFormat, transactionAccount } from "@aqmoney/core/lib/device-preferences.ts";
 import { changeLocale } from "@aqmoney/core/lib/locale.ts";
 import { CURRENCY_FORMATS, formatMoney, money } from "@aqmoney/core/lib/money.ts";
+import { privacyPage, REPOSITORY } from "@aqmoney/core/lib/repository.ts";
 import { changeTheme, themeAtom } from "@aqmoney/core/lib/theme.ts";
 import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
 import {
@@ -36,8 +37,6 @@ import { useLocale } from "#/lib/use-locale.ts";
 import { resetView } from "#/lib/view.ts";
 import { useUserSettings } from "#/settings/save-user.ts";
 import { TokenSection } from "#/settings/token-section.tsx";
-
-const SOURCE = "https://github.com/QaraLabs/aqmoney";
 
 export default function Settings() {
   useLocale();
@@ -329,7 +328,12 @@ function AboutSection() {
       <SettingRow
         icon="logo-github"
         label={m.settings_source()}
-        onPress={() => void openBrowserAsync(SOURCE)}
+        onPress={() => void openBrowserAsync(REPOSITORY)}
+      />
+      <SettingRow
+        icon="hand-left"
+        label={m.settings_privacy()}
+        onPress={() => void openBrowserAsync(privacyPage())}
       />
     </Group>
   );
