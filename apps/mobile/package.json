@@ -1,6 +1,6 @@
 {
   "name": "@aqmoney/mobile",
-  "version": "1.14.0",
+  "version": "0.0.0",
   "private": true,
   "main": "index.ts",
   "imports": {

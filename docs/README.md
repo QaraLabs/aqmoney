@@ -2,7 +2,7 @@
 
 Start with [`CONTRIBUTING.md`](../CONTRIBUTING.md) for development setup and PR workflow,
 [`AGENTS.md`](../AGENTS.md) for codebase conventions, and [`DESIGN.md`](../DESIGN.md) for the
-design system.
+design system. What is kept about a person, and who sees it, is in [`PRIVACY.md`](../PRIVACY.md).
 
 Internal docs capture architectural decisions, cross-cutting constraints, and conventions that
 reading a single source file does not show. Most code changes do not need a doc update; see

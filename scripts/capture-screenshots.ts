@@ -184,7 +184,8 @@ async function captureReadme(
 ) {
   const { context, page } = await openContext(browser, baseUrl, {
     theme,
-    viewport: { width: 1440, height: 900 },
+    // as tall as the chart by day needs to be whole
+    viewport: { width: 1440, height: 1010 },
   });
   try {
     await openDemo(page, baseUrl, `/overview?month=${month}&compare=typical`);
