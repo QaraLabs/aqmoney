@@ -341,7 +341,8 @@ A sidebar and a page share the viewport.
   headline 20px, the display 28px, a page's one figure 44px and an amount as it is typed 52px.
   Totals that sit in a line on wide screens become equal columns, label over figure.
 - **Demo.** The demo shows a slim note above the main zone, on every screen, with a way to leave
-  it. The demo data is made up and kept in memory only.
+  it. The demo data is made up and kept in memory only, with what is tried, marked and chosen about it: the reader's
+  own is neither shown there nor changed.
 - **App updates.** If an edit postpones the reload, a note above the main zone offers Reload.
   While a dialog or sheet is open, the note appears after it closes.
 

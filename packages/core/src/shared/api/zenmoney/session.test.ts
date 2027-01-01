@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { z } from "zod/mini";
 
-import { subscriptionChoices } from "#/lib/device-preferences.ts";
+import { projection, savingsSet, subscriptionChoices } from "#/lib/device-preferences.ts";
 import type { BackupPreview } from "#/lib/backup-file.ts";
 
 import { ZenMoneyError } from "./client.ts";
@@ -513,8 +513,11 @@ function states(tab: ReturnType<typeof setup>) {
   return seen;
 }
 
+/** What a month without income is said to cost, as it is kept for Projections. */
+const living = (units: number) => ({ living: { units, instrument: 1 }, plans: [] });
+
 describe("session across reloads", () => {
-  it("restores private subscription choices from cache, isolates the demo and forgets them at sign-out", async () => {
+  it("restores what is private to an account from cache, isolates the demo and forgets it at sign-out", async () => {
     freshChannel();
     const saved = new Map<string, string>();
     vi.stubGlobal("localStorage", {
@@ -522,25 +525,37 @@ describe("session across reloads", () => {
       setItem: (key: string, value: string) => saved.set(key, value),
       removeItem: (key: string) => saved.delete(key),
     });
+    vi.stubGlobal("window", globalThis);
     try {
       const tab = setup();
       await tab.session.connect({ token: "good-token" });
+      projection.set(living(100));
+      savingsSet.set(["own"]);
       subscriptionChoices.set([
         { payee: "Music", status: "cancelled", date: "2026-10-10", known: [] },
       ]);
       expect(saved.has("qaramoney-subscriptions")).toBe(true);
       await tab.session.startDemo();
       expect(subscriptionChoices.atom.get()).toEqual([]);
+      expect(projection.atom.get().living).toBeNull();
+      expect(savingsSet.atom.get()).toBeNull();
       subscriptionChoices.set([{ payee: "Demo", status: "active", date: "2026-10-10", known: [] }]);
+      projection.set(living(200));
+      savingsSet.set(["demo"]);
       await tab.session.signOut();
       await vi.waitFor(() => expect(subscriptionChoices.atom.get()[0]?.payee).toBe("Music"));
+      expect(projection.atom.get()).toEqual(living(100));
+      expect(savingsSet.atom.get()).toEqual(["own"]);
       const next = reload(tab);
       await next.queryClient.fetchQuery(next.session.stateQuery);
       await vi.waitFor(() => expect(next.collection("user")?.size).toBeGreaterThan(0));
       expect(subscriptionChoices.atom.get()[0]?.payee).toBe("Music");
       await next.session.signOut();
       expect(saved.has("qaramoney-subscriptions")).toBe(false);
+      expect(saved.has("qaramoney-projection")).toBe(false);
       expect(subscriptionChoices.atom.get()).toEqual([]);
+      // a setting of the app, which stays as the others do
+      expect(saved.get("qaramoney-savings-set")).toBe('["own"]');
     } finally {
       vi.unstubAllGlobals();
     }
