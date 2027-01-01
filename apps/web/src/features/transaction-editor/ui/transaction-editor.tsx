@@ -4,12 +4,12 @@ import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
   IoAdd,
-  IoArrowBack,
   IoArrowDown,
   IoArrowUndo,
   IoChatbox,
   IoClose,
   IoCopy,
+  IoEllipsisHorizontal,
   IoEllipsisVertical,
   IoFunnel,
   IoGitBranch,
@@ -29,7 +29,7 @@ import { DatePicker } from "#/components/date-picker.tsx";
 import { Gone } from "#/components/gone.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
-import { Keypad, replaceText, typeKey } from "#/components/money/keypad.tsx";
+import { Keypad, typeKey } from "#/components/money/keypad.tsx";
 import { MerchantGlyph, MerchantLogo } from "#/components/merchant-glyph.tsx";
 import { ScrollRow } from "#/components/scroll-row.tsx";
 import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
@@ -44,6 +44,7 @@ import {
   AlertDialogTitle,
 } from "#/components/ui/alert-dialog.tsx";
 import { Button } from "#/components/ui/button.tsx";
+import { CardLines } from "#/components/ui/card.tsx";
 import {
   Combobox,
   ComboboxContent,
@@ -110,7 +111,6 @@ import {
   evaluateAmount,
   formatMoney,
   impliedQuote,
-  money,
 } from "@aqmoney/core/lib/money.ts";
 import type { InstrumentId } from "@aqmoney/core/lib/money.ts";
 import { dateOf, isoDate } from "@aqmoney/core/lib/month.ts";
@@ -206,8 +206,6 @@ export function problemMessage(problem: EditorProblem): string {
   }
 }
 
-/** The categories, or which way a debt goes: the same room for both. */
-const categoriesBlock = "flex flex-col gap-1 py-1 max-sm:px-4 max-sm:py-3";
 /** The amount every kind starts with: what the keypad types in first. */
 const AMOUNT_ID = "editor-amount";
 /** Whether a typed amount is a sum to work out rather than a plain number. */
@@ -298,7 +296,7 @@ function Deleted({ transaction, onClose }: { transaction: Transaction; onClose: 
         <Tooltip>
           <TooltipTrigger
             render={
-              <Button variant="quiet" size="icon-sm" aria-label={m.close()} onClick={onClose} />
+              <Button variant="close" size="icon-sm" aria-label={m.close()} onClick={onClose} />
             }
           >
             <IoClose />
@@ -379,24 +377,17 @@ function EditorForm({
   const phone = usePhone();
   // On a touch screen amounts are typed on the form's own keypad, under the fields and over Save,
   // where the system's would cover both. It is there while an amount is the last thing typed in
-  // (`typing`, its field's id) and gives its room to the other rows once a text field is.
+  // (`typing`, its field's id) and gives its room to the other rows once a text field is, or once they are scrolled.
   const touch = useMediaQuery("(pointer: coarse)");
   const [typing, setTyping] = useState<string | null>(focusAmount ? AMOUNT_ID : null);
   const formRef = useRef<HTMLFormElement>(null);
   // a change of kind can take the field away; every kind has the first one
   const field = (id: string) => formRef.current?.querySelector<HTMLInputElement>(`#${id}`);
   const keypad = touch && typing !== null;
-  const typeAmount = (key: KeypadKey | "equals") => {
+  const typeAmount = (key: KeypadKey) => {
     const input = field(typing ?? AMOUNT_ID) ?? field(AMOUNT_ID);
-    if (!input) {
-      return;
-    }
-    if (key !== "equals") {
-      return typeKey(input, key);
-    }
-    const result = evaluateAmount(input.value);
-    if (result !== null) {
-      replaceText(input, amountInputText(result, locale));
+    if (input) {
+      typeKey(input, key);
     }
   };
   const caps = useShortcutCaps();
@@ -600,10 +591,7 @@ function EditorForm({
     if (!account) {
       return null;
     }
-    // a phone's row always says what is on the account, before there is an amount too
-    const after =
-      balanceAfter(account, values, original, ledger) ??
-      (phone ? money(account.balance, account.instrument) : null);
+    const after = balanceAfter(account, values, original, ledger);
     if (!after) {
       return null;
     }
@@ -615,7 +603,7 @@ function EditorForm({
           value={after}
           currency={ledger.currencyOf(account.instrument)}
           tone={after.units < 0 && !isHidden ? "negative" : "muted"}
-          size={phone ? "body" : "label"}
+          size="label"
           hidden={isHidden}
         />
       </span>
@@ -672,7 +660,7 @@ function EditorForm({
     return m.editor_rate({ quantity: text(quote.quantity), value: text(quote.value) });
   })();
 
-  // a row of the form: filled, in a stack; on a phone full width, with a line between
+  // a row of the form: filled, in a stack; on a phone a line of a card
   const row = phone ? "row" : "filled";
 
   /**
@@ -706,8 +694,7 @@ function EditorForm({
           value={field.state.value}
           kinds={kinds}
           onValueChange={field.handleChange}
-          variant={phone ? "pill" : "outline"}
-          className="w-full"
+          className={phone ? "min-w-0 flex-1" : "w-full"}
         />
       )}
     </form.Field>
@@ -721,44 +708,19 @@ function EditorForm({
           return (
             <Field
               data-invalid={error ? true : undefined}
-              className="relative items-center py-3 pointer-coarse:py-5"
+              className="relative items-center py-3 max-sm:gap-0 max-sm:py-0 sm:pointer-coarse:py-5"
             >
               <FieldLabel htmlFor={AMOUNT_ID} className="sr-only">
                 {m.editor_amount()}
               </FieldLabel>
-              {/* an error reddens the message, not the buttons beside the amount */}
-              <div className="relative text-foreground max-sm:px-9">
-                {phone && kind === "transfer" && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-lg"
-                    aria-label={m.editor_swap()}
-                    className="absolute inset-y-0 -left-3 my-auto"
-                    onClick={swapAccounts}
-                  >
-                    <IoSwapVertical />
-                  </Button>
-                )}
-                {phone && offersSplit && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-lg"
-                    aria-label={m.split_action()}
-                    disabled={!splitCandidate}
-                    className="absolute inset-y-0 -left-3 my-auto"
-                    onClick={() => setDialog("split")}
-                  >
-                    <IoGitBranch />
-                  </Button>
-                )}
+              {/* an error reddens the message, not the amount */}
+              <div className="text-foreground">
                 <AmountInput
                   id={AMOUNT_ID}
                   // the first thing to type when the editor opens
                   autoFocus={focusAmount}
                   inputMode={touch ? "none" : "decimal"}
-                  currency={currencyOfAmount}
+                  currency={!phone && currencyOfAmount}
                   placeholder="0"
                   value={field.state.value}
                   onChange={(event) => changeAmount(event.target.value)}
@@ -768,12 +730,13 @@ function EditorForm({
                 />
               </div>
               {/* on a touch screen the line under the amount is always kept, so the rows
-                          below do not move as a sum is typed */}
-              <div className="empty:hidden pointer-coarse:absolute pointer-coarse:inset-x-0 pointer-coarse:-bottom-0.5 pointer-coarse:flex pointer-coarse:justify-center">
+                          below do not move as a sum is typed; a phone says the currency there */}
+              <div className="empty:hidden max-sm:flex max-sm:h-7 max-sm:justify-center sm:pointer-coarse:absolute sm:pointer-coarse:inset-x-0 sm:pointer-coarse:-bottom-0.5 sm:pointer-coarse:flex sm:pointer-coarse:justify-center">
                 {error ? (
                   <FieldError className="text-center text-xs">{error}</FieldError>
                 ) : (
-                  resultOf(field.state.value, spentIn, "editor-amount-result")
+                  (resultOf(field.state.value, spentIn, "editor-amount-result") ??
+                  (phone && <span className="text-muted-foreground">{currencyOfAmount}</span>))
                 )}
               </div>
             </Field>
@@ -839,7 +802,7 @@ function EditorForm({
       {debt ? (
         <form.Field name="kind">
           {(field) => (
-            <div className={categoriesBlock}>
+            <div className="flex flex-col gap-1 max-sm:h-20.5 max-sm:justify-center sm:py-1">
               {!phone && (
                 <div className="flex min-h-control-sm items-center">
                   <span className="type-label text-muted-foreground">{m.editor_debt()}</span>
@@ -852,8 +815,8 @@ function EditorForm({
       ) : (
         <form.Field name="categories">
           {(field) => (
-            <div className={categoriesBlock}>
-              {/* a phone's pills need no heading; their Split is beside the amount */}
+            <div className="flex flex-col gap-1 sm:py-1">
+              {/* a phone's circles need no heading; its Split is a line of the card */}
               {!phone && (
                 <div className="flex min-h-control-sm items-center justify-between">
                   <span className="type-label text-muted-foreground">{m.editor_category()}</span>
@@ -936,34 +899,27 @@ function EditorForm({
         }
       }}
     >
-      <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:px-1 max-sm:pt-1 max-sm:pb-1">
+      <div className="flex items-center gap-1 px-6 pt-5 pb-2 max-sm:gap-3 max-sm:px-4 max-sm:pt-4">
         {/* the head names the editor and holds its menu and close; the kind is the form's first
-            field. A phone's is Back and Save, as a screen of its own. */}
-        {phone && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-lg"
-            aria-label={m.close()}
-            onClick={onClose}
-          >
-            <IoArrowBack />
-          </Button>
-        )}
+            field. A phone's has the kind itself between the two. */}
         <h2 className={phone ? "sr-only" : "mr-auto min-w-0 truncate type-title"}>
           {original ? m.editor_title_edit() : m.editor_title_new()}
         </h2>
-        {phone && <span className="flex-1" />}
         {original && (
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button type="button" variant="quiet" size="icon-sm" aria-label={m.editor_more()} />
+                <Button
+                  type="button"
+                  variant={phone ? "close" : "quiet"}
+                  size={phone ? "icon" : "icon-sm"}
+                  aria-label={m.editor_more()}
+                />
               }
             >
-              <IoEllipsisVertical />
+              {phone ? <IoEllipsisHorizontal /> : <IoEllipsisVertical />}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto">
+            <DropdownMenuContent align={phone ? "start" : "end"} className="w-auto">
               {/* a copy is another place to go, so it is a link: it opens in a new tab too */}
               <DropdownMenuItem
                 render={
@@ -1010,9 +966,18 @@ function EditorForm({
           </DropdownMenu>
         )}
         {phone && (
-          <Button type="submit" variant="ghost" size="lg" disabled={save.isPending}>
-            {m.editor_save()}
-          </Button>
+          <>
+            {kindField}
+            <Button
+              type="button"
+              variant="close"
+              size="icon"
+              aria-label={m.close()}
+              onClick={onClose}
+            >
+              <IoClose />
+            </Button>
+          </>
         )}
         {!phone && !onSaved && (
           <Tooltip>
@@ -1020,7 +985,7 @@ function EditorForm({
               render={
                 <Button
                   type="button"
-                  variant="quiet"
+                  variant="close"
                   size="icon-sm"
                   aria-label={m.close()}
                   onClick={onClose}
@@ -1035,29 +1000,18 @@ function EditorForm({
       </div>
 
       {/* a phone keeps the amount in view over the rows that scroll */}
-      {phone && (
-        <div className="flex flex-col gap-1 border-b px-4 pb-1">
-          {kindField}
-          {amountField}
-        </div>
-      )}
+      {phone && <div className="px-4 pt-1.5 pb-2.5">{amountField}</div>}
 
       <div
-        className={cn(
-          "min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-3 max-sm:px-0 max-sm:pt-0",
-          !keypad && "max-sm:pb-[env(safe-area-inset-bottom)]",
-        )}
+        className="min-h-0 flex-1 overflow-y-auto px-6 pt-2 pb-3 max-sm:px-4 max-sm:pt-0"
+        // scrolling the rows puts the keypad away, as it does the system's
+        onTouchMove={() => setTyping(null)}
       >
-        <FieldGroup
-          className={
-            phone
-              ? "gap-0 divide-y border-b [&_[data-slot=field-error]]:px-4 [&_[data-slot=field-error]]:pb-2"
-              : "gap-2"
-          }
-        >
+        <FieldGroup className="gap-2 max-sm:gap-3.5">
           {!phone && kindField}
+          {phone && kind !== "transfer" && categoriesField}
           {kind === "transfer" ? (
-            <>
+            <Lines phone={phone}>
               <form.Field name="from">
                 {(field) => (
                   <EditorAccount
@@ -1107,7 +1061,7 @@ function EditorForm({
                 </form.Field>
               )}
 
-              {!phone && (
+              {phone ? null : (
                 <div className="flex justify-center">
                   <Tooltip>
                     <TooltipTrigger
@@ -1148,6 +1102,12 @@ function EditorForm({
                   </EditorAccount>
                 )}
               </form.Field>
+              {phone && (
+                <Button type="button" variant="row" size="row" onClick={swapAccounts}>
+                  {m.editor_swap()}
+                  <IoSwapVertical className="ml-auto text-muted-foreground" />
+                </Button>
+              )}
               {/* between currencies what arrived is its own amount; else it is the amount sent */}
               {(!phone || cross) && (
                 <form.Field
@@ -1190,333 +1150,348 @@ function EditorForm({
                   }}
                 </form.Field>
               )}
-            </>
+            </Lines>
           ) : (
-            <>
-              {!phone && amountField}
-
-              {/* the account decides the currency, so it is first; a phone, where the amount and the
-                  categories are what is pressed most, has it under them */}
-              {phone ? [categoriesField, accountFields] : [accountFields, categoriesField]}
-            </>
+            !phone && (
+              <>
+                {amountField}
+                {/* the account decides the currency, so it is first; a phone, where the amount and the
+                    categories are what is pressed most, has it under them */}
+                {accountFields}
+                {categoriesField}
+              </>
+            )
           )}
 
-          <form.Field name="date">
-            {(field) => (
-              <Field>
-                <FieldLabel htmlFor="editor-date" className="sr-only">
-                  {m.editor_date()}
-                </FieldLabel>
-                <DatePicker
-                  id="editor-date"
-                  variant={row}
-                  // an opening amount has no date: not 1 January 1970, and a calendar on today
-                  value={
-                    isUndated({ date: field.state.value }) ? undefined : dateOf(field.state.value)
-                  }
-                  placeholder={m.editor_no_date()}
-                  onValueChange={(date) => field.handleChange(isoDate(date))}
-                  // one press for the other day most entries are for; gone once it is the date
-                  action={
-                    field.state.value !== yesterday
-                      ? {
-                          label: m.editor_yesterday(),
-                          onClick: () => field.handleChange(yesterday),
-                        }
-                      : phone
-                        ? { label: m.period_today(), onClick: () => field.handleChange(today) }
-                        : undefined
-                  }
-                  label={
-                    !phone
-                      ? undefined
-                      : field.state.value === today
-                        ? m.period_today()
-                        : field.state.value === yesterday
-                          ? m.editor_yesterday()
-                          : undefined
-                  }
-                >
-                  {/* ZenMoney keeps a day, not a time: the time is when the row was made */}
-                  {original && !phone && formatTime(original.created, locale)}
-                </DatePicker>
-              </Field>
-            )}
-          </form.Field>
-
-          {kind !== "transfer" && (
-            <form.Field name="payee">
-              {(field) => {
-                const error = errorOf(field.state.meta.errors);
-                const Icon = debt ? IoPerson : IoStorefront;
-                return (
-                  <Field
-                    data-invalid={error ? true : undefined}
-                    className={phone ? "gap-0" : "gap-1.5"}
-                  >
-                    <FieldLabel htmlFor="editor-payee" className="sr-only">
-                      {debt ? m.editor_person() : m.editor_payee()}
-                    </FieldLabel>
-                    <Combobox
-                      items={payeeItems}
-                      // the list above is already the answer to what was typed
-                      filter={null}
-                      itemToStringLabel={(value: string) => labelOf(payees, value)}
-                      value={field.state.value || null}
-                      onValueChange={(next: string | null) => field.handleChange(next ?? "")}
-                      onInputValueChange={setPayeeQuery}
-                    >
-                      <ComboboxInput
-                        id="editor-payee"
-                        variant={row}
-                        showTrigger={!phone}
-                        placeholder={
-                          phone
-                            ? debt
-                              ? m.editor_person()
-                              : m.editor_payee()
-                            : kind === "lent"
-                              ? m.editor_person_lent()
-                              : kind === "borrowed"
-                                ? m.editor_person_borrowed()
-                                : kind === "income"
-                                  ? m.editor_payer_placeholder()
-                                  : m.editor_payee_placeholder()
-                        }
-                        showClear={Boolean(field.state.value)}
-                        aria-invalid={error ? true : undefined}
-                        className="w-full"
-                      >
-                        <InputGroupAddon>
-                          <MerchantLogo
-                            domain={payeeDomain(field.state.value)}
-                            className={phone ? "size-5" : "size-4"}
-                          >
-                            <Icon />
-                          </MerchantLogo>
-                        </InputGroupAddon>
-                        {/* a receipt says where and how much, so its scan is at the payee's end */}
-                        {!debt && !receipt && (
-                          <InputGroupAddon align="inline-end">
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <InputGroupButton
-                                    size={phone ? "icon-lg" : "icon-sm"}
-                                    aria-label={m.receipt_scan()}
-                                    onClick={() => setDialog("scan")}
-                                  />
-                                }
-                              >
-                                <IoQrCode />
-                              </TooltipTrigger>
-                              <TooltipContent>{m.receipt_scan()}</TooltipContent>
-                            </Tooltip>
-                          </InputGroupAddon>
-                        )}
-                      </ComboboxInput>
-                      <ComboboxContent>
-                        <ComboboxEmpty>{m.editor_payee_empty()}</ComboboxEmpty>
-                        <ComboboxList>
-                          {(value: string) =>
-                            payees.some((p) => p.value === value) ? (
-                              <ComboboxItem key={value} value={value}>
-                                <MerchantGlyph
-                                  domain={payeeDomain(value)}
-                                  person={isPerson(value)}
-                                />
-                                {labelOf(payees, value)}
-                              </ComboboxItem>
-                            ) : (
-                              <ComboboxItem key={value} value={value}>
-                                <span className="flex size-chip-sm shrink-0 items-center justify-center">
-                                  <IoAdd />
-                                </span>
-                                {m.editor_payee_new({ name: labelOf(payees, value) })}
-                              </ComboboxItem>
-                            )
+          <Lines phone={phone}>
+            {phone && kind !== "transfer" && accountFields}
+            <form.Field name="date">
+              {(field) => (
+                <Field>
+                  <FieldLabel htmlFor="editor-date" className="sr-only">
+                    {m.editor_date()}
+                  </FieldLabel>
+                  <DatePicker
+                    id="editor-date"
+                    variant={row}
+                    // an opening amount has no date: not 1 January 1970, and a calendar on today
+                    value={
+                      isUndated({ date: field.state.value }) ? undefined : dateOf(field.state.value)
+                    }
+                    placeholder={m.editor_no_date()}
+                    onValueChange={(date) => field.handleChange(isoDate(date))}
+                    // one press for the other day most entries are for; gone once it is the date
+                    action={
+                      field.state.value !== yesterday
+                        ? {
+                            label: m.editor_yesterday(),
+                            onClick: () => field.handleChange(yesterday),
                           }
-                        </ComboboxList>
-                      </ComboboxContent>
-                    </Combobox>
-                    {suggestedPayees.length > 0 && (
-                      <PayeeSuggestions
-                        items={suggestedPayees}
-                        domainOf={payeeDomain}
-                        phone={phone}
-                        onSelect={(value) => field.handleChange(value)}
-                      />
-                    )}
-                    {error && <FieldError>{error}</FieldError>}
-                  </Field>
-                );
-              }}
+                        : phone
+                          ? { label: m.period_today(), onClick: () => field.handleChange(today) }
+                          : undefined
+                    }
+                    label={m.editor_date()}
+                  >
+                    {/* ZenMoney keeps a day, not a time: the time is when the row was made */}
+                    {original && !phone && formatTime(original.created, locale)}
+                  </DatePicker>
+                </Field>
+              )}
             </form.Field>
-          )}
 
-          <form.Field name="comment">
-            {(field) => (
+            {kind !== "transfer" && (
+              <form.Field name="payee">
+                {(field) => {
+                  const error = errorOf(field.state.meta.errors);
+                  const Icon = debt ? IoPerson : IoStorefront;
+                  return (
+                    <Field
+                      data-invalid={error ? true : undefined}
+                      className={phone ? "gap-0" : "gap-1.5"}
+                    >
+                      <FieldLabel htmlFor="editor-payee" className="sr-only">
+                        {debt ? m.editor_person() : m.editor_payee()}
+                      </FieldLabel>
+                      <Combobox
+                        items={payeeItems}
+                        // the list above is already the answer to what was typed
+                        filter={null}
+                        itemToStringLabel={(value: string) => labelOf(payees, value)}
+                        value={field.state.value || null}
+                        onValueChange={(next: string | null) => field.handleChange(next ?? "")}
+                        onInputValueChange={setPayeeQuery}
+                      >
+                        <ComboboxInput
+                          id="editor-payee"
+                          variant={row}
+                          showTrigger={!phone}
+                          placeholder={
+                            phone
+                              ? undefined
+                              : kind === "lent"
+                                ? m.editor_person_lent()
+                                : kind === "borrowed"
+                                  ? m.editor_person_borrowed()
+                                  : kind === "income"
+                                    ? m.editor_payer_placeholder()
+                                    : m.editor_payee_placeholder()
+                          }
+                          showClear={Boolean(field.state.value)}
+                          aria-invalid={error ? true : undefined}
+                          className="w-full"
+                        >
+                          <InputGroupAddon>
+                            {phone ? (
+                              <span aria-hidden>{debt ? m.editor_person() : m.editor_payee()}</span>
+                            ) : (
+                              <MerchantLogo
+                                domain={payeeDomain(field.state.value)}
+                                className="size-4"
+                              >
+                                <Icon />
+                              </MerchantLogo>
+                            )}
+                          </InputGroupAddon>
+                          {/* a receipt says where and how much, so its scan is at the payee's end */}
+                          {!debt && !receipt && (
+                            <InputGroupAddon align="inline-end">
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={
+                                    <InputGroupButton
+                                      size={phone ? "icon-lg" : "icon-sm"}
+                                      aria-label={m.receipt_scan()}
+                                      onClick={() => setDialog("scan")}
+                                    />
+                                  }
+                                >
+                                  <IoQrCode />
+                                </TooltipTrigger>
+                                <TooltipContent>{m.receipt_scan()}</TooltipContent>
+                              </Tooltip>
+                            </InputGroupAddon>
+                          )}
+                        </ComboboxInput>
+                        <ComboboxContent>
+                          <ComboboxEmpty>{m.editor_payee_empty()}</ComboboxEmpty>
+                          <ComboboxList>
+                            {(value: string) =>
+                              payees.some((p) => p.value === value) ? (
+                                <ComboboxItem key={value} value={value}>
+                                  <MerchantGlyph
+                                    domain={payeeDomain(value)}
+                                    person={isPerson(value)}
+                                  />
+                                  {labelOf(payees, value)}
+                                </ComboboxItem>
+                              ) : (
+                                <ComboboxItem key={value} value={value}>
+                                  <span className="flex size-chip-sm shrink-0 items-center justify-center">
+                                    <IoAdd />
+                                  </span>
+                                  {m.editor_payee_new({ name: labelOf(payees, value) })}
+                                </ComboboxItem>
+                              )
+                            }
+                          </ComboboxList>
+                        </ComboboxContent>
+                      </Combobox>
+                      {suggestedPayees.length > 0 && (
+                        <PayeeSuggestions
+                          items={suggestedPayees}
+                          domainOf={payeeDomain}
+                          phone={phone}
+                          onSelect={(value) => field.handleChange(value)}
+                        />
+                      )}
+                      {error && <FieldError>{error}</FieldError>}
+                    </Field>
+                  );
+                }}
+              </form.Field>
+            )}
+
+            <form.Field name="comment">
+              {(field) => (
+                <Field>
+                  <FieldLabel htmlFor="editor-comment" className="sr-only">
+                    {m.editor_comment()}
+                  </FieldLabel>
+                  <InputGroup variant={row}>
+                    <InputGroupTextarea
+                      id="editor-comment"
+                      rows={1}
+                      placeholder={phone ? m.editor_comment() : m.editor_comment_placeholder()}
+                      value={field.state.value}
+                      onChange={(event) => field.handleChange(event.target.value)}
+                    />
+                    {!phone && (
+                      <InputGroupAddon>
+                        <IoChatbox />
+                      </InputGroupAddon>
+                    )}
+                  </InputGroup>
+                </Field>
+              )}
+            </form.Field>
+
+            {receipt && (
+              <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-muted p-4 max-sm:mt-0 max-sm:rounded-none max-sm:bg-transparent">
+                <div className="flex items-center gap-3">
+                  <IoReceipt className="size-5 shrink-0 text-muted-foreground" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="type-body text-foreground">{m.receipt_title()}</span>
+                    <span className="type-label text-muted-foreground">
+                      {[receipt.date && formatDate(receipt.date, locale), receipt.time]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </div>
+                  <form.Field name="qrCode">
+                    {(field) => (
+                      <Button
+                        type="button"
+                        variant="quiet"
+                        size="icon-sm"
+                        aria-label={m.receipt_remove()}
+                        onClick={() => {
+                          setReceiptSelected(new Set());
+                          field.handleChange("");
+                        }}
+                      >
+                        <IoClose />
+                      </Button>
+                    )}
+                  </form.Field>
+                </div>
+                <SharedReceiptTransactions
+                  transactions={linkedOnReceipt}
+                  currentId={original?.id}
+                  ledger={ledger}
+                />
+                <ReceiptItems
+                  code={receipt.code}
+                  ledger={ledger}
+                  instrument={amountInstrument}
+                  selection={
+                    offersSplit && splitCandidate
+                      ? {
+                          idPrefix: "editor-receipt-item",
+                          selected: receiptSelected,
+                          onToggle: (index) =>
+                            setReceiptSelected((set) => {
+                              const next = new Set(set);
+                              if (!next.delete(index)) {
+                                next.add(index);
+                              }
+                              return next;
+                            }),
+                        }
+                      : undefined
+                  }
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  {offersSplit && splitCandidate && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setDialog("split")}
+                      >
+                        <IoGitBranch data-icon="inline-start" />
+                        {receiptSelected.size > 0
+                          ? m.receipt_split_selected({ count: receiptSelected.size })
+                          : m.receipt_split()}
+                      </Button>
+                      {receiptSelected.size > 0 && (
+                        <>
+                          <Amount
+                            value={{ units: receiptSelectedTotal, instrument: amountInstrument }}
+                            currency={ledger.currencyOf(amountInstrument)}
+                            tone="muted"
+                            size="label"
+                          />
+                          <Button
+                            type="button"
+                            variant="quiet"
+                            size="icon-sm"
+                            aria-label={m.cancel()}
+                            onClick={() => setReceiptSelected(new Set())}
+                          >
+                            <IoClose />
+                          </Button>
+                        </>
+                      )}
+                    </>
+                  )}
+                  {receipt.url &&
+                    (receiptFrameUrl(receipt) ? (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setDialog("receipt")}
+                      >
+                        <IoReceipt data-icon="inline-start" />
+                        {m.receipt_open()}
+                      </Button>
+                    ) : (
+                      <ReceiptFrame receipt={receipt} />
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {phone && offersSplit && (
+              <Button
+                type="button"
+                variant="row"
+                size="row"
+                disabled={!splitCandidate}
+                onClick={() => setDialog("split")}
+              >
+                {m.split_action()}
+                <IoGitBranch className="ml-auto text-muted-foreground" />
+              </Button>
+            )}
+
+            {/* the rarest choice, so the last row */}
+            {canRepeat && (
               <Field>
-                <FieldLabel htmlFor="editor-comment" className="sr-only">
-                  {m.editor_comment()}
+                <FieldLabel htmlFor="editor-repeat" className="sr-only">
+                  {m.plan_repeat()}
                 </FieldLabel>
-                <InputGroup variant={row}>
-                  <InputGroupTextarea
-                    id="editor-comment"
-                    rows={1}
-                    placeholder={phone ? m.editor_comment() : m.editor_comment_placeholder()}
-                    value={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                  />
-                  <InputGroupAddon>
-                    <IoChatbox />
-                  </InputGroupAddon>
-                </InputGroup>
+                <Select
+                  items={REPEATS.map((r) => ({ value: r, label: repeatLabel[r]() }))}
+                  value={repeat}
+                  onValueChange={(next: Repeat | null) => next && setRepeat(next)}
+                >
+                  <SelectTrigger id="editor-repeat" variant={row} className="w-full">
+                    {phone && <span aria-hidden>{m.plan_repeat()}</span>}
+                    <SelectValue>
+                      {(value: Repeat) => (
+                        <>
+                          {!phone && <IoRepeat />}
+                          {repeatLabel[value]()}
+                        </>
+                      )}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent alignItemWithTrigger={false}>
+                    <SelectGroup>
+                      {REPEATS.map((r) => (
+                        <SelectItem key={r} value={r}>
+                          {repeatLabel[r]()}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
               </Field>
             )}
-          </form.Field>
-
-          {receipt && (
-            <div className="mt-2 flex flex-col gap-2 rounded-2xl bg-muted p-4 max-sm:mt-0 max-sm:rounded-none max-sm:bg-transparent">
-              <div className="flex items-center gap-3">
-                <IoReceipt className="size-5 shrink-0 text-muted-foreground" />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="type-body text-foreground">{m.receipt_title()}</span>
-                  <span className="type-label text-muted-foreground">
-                    {[receipt.date && formatDate(receipt.date, locale), receipt.time]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </span>
-                </div>
-                <form.Field name="qrCode">
-                  {(field) => (
-                    <Button
-                      type="button"
-                      variant="quiet"
-                      size="icon-sm"
-                      aria-label={m.receipt_remove()}
-                      onClick={() => {
-                        setReceiptSelected(new Set());
-                        field.handleChange("");
-                      }}
-                    >
-                      <IoClose />
-                    </Button>
-                  )}
-                </form.Field>
-              </div>
-              <SharedReceiptTransactions
-                transactions={linkedOnReceipt}
-                currentId={original?.id}
-                ledger={ledger}
-              />
-              <ReceiptItems
-                code={receipt.code}
-                ledger={ledger}
-                instrument={amountInstrument}
-                selection={
-                  offersSplit && splitCandidate
-                    ? {
-                        idPrefix: "editor-receipt-item",
-                        selected: receiptSelected,
-                        onToggle: (index) =>
-                          setReceiptSelected((set) => {
-                            const next = new Set(set);
-                            if (!next.delete(index)) {
-                              next.add(index);
-                            }
-                            return next;
-                          }),
-                      }
-                    : undefined
-                }
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                {offersSplit && splitCandidate && (
-                  <>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setDialog("split")}
-                    >
-                      <IoGitBranch data-icon="inline-start" />
-                      {receiptSelected.size > 0
-                        ? m.receipt_split_selected({ count: receiptSelected.size })
-                        : m.receipt_split()}
-                    </Button>
-                    {receiptSelected.size > 0 && (
-                      <>
-                        <Amount
-                          value={{ units: receiptSelectedTotal, instrument: amountInstrument }}
-                          currency={ledger.currencyOf(amountInstrument)}
-                          tone="muted"
-                          size="label"
-                        />
-                        <Button
-                          type="button"
-                          variant="quiet"
-                          size="icon-sm"
-                          aria-label={m.cancel()}
-                          onClick={() => setReceiptSelected(new Set())}
-                        >
-                          <IoClose />
-                        </Button>
-                      </>
-                    )}
-                  </>
-                )}
-                {receipt.url &&
-                  (receiptFrameUrl(receipt) ? (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setDialog("receipt")}
-                    >
-                      <IoReceipt data-icon="inline-start" />
-                      {m.receipt_open()}
-                    </Button>
-                  ) : (
-                    <ReceiptFrame receipt={receipt} />
-                  ))}
-              </div>
-            </div>
-          )}
-
-          {/* the rarest choice, so the last row */}
-          {canRepeat && (
-            <Field>
-              <FieldLabel htmlFor="editor-repeat" className="sr-only">
-                {m.plan_repeat()}
-              </FieldLabel>
-              <Select
-                items={REPEATS.map((r) => ({ value: r, label: repeatLabel[r]() }))}
-                value={repeat}
-                onValueChange={(next: Repeat | null) => next && setRepeat(next)}
-              >
-                <SelectTrigger id="editor-repeat" variant={row} className="w-full">
-                  <SelectValue>
-                    {(value: Repeat) => (
-                      <>
-                        <IoRepeat />
-                        {repeatLabel[value]()}
-                      </>
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  <SelectGroup>
-                    {REPEATS.map((r) => (
-                      <SelectItem key={r} value={r}>
-                        {repeatLabel[r]()}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
+          </Lines>
         </FieldGroup>
 
         {(original || rate) && (
@@ -1545,10 +1520,20 @@ function EditorForm({
         <Keypad
           decimalMark={decimalMark(locale)}
           onKey={typeAmount}
-          onEquals={() => typeAmount("equals")}
-          onHide={() => setTyping(null)}
-          className="pb-[env(safe-area-inset-bottom)]"
+          className="sm:pb-[max(--spacing(1.5),env(safe-area-inset-bottom))]"
         />
+      )}
+      {phone && (
+        <div
+          className={cn(
+            "pt-1 pb-[max(--spacing(1.5),env(safe-area-inset-bottom))]",
+            keypad ? "bg-(--keyboard) px-1.5" : "px-4",
+          )}
+        >
+          <Button type="submit" size="lg" className="w-full" disabled={save.isPending}>
+            {m.editor_save()}
+          </Button>
+        </div>
       )}
 
       {original && (
@@ -1687,6 +1672,11 @@ function CurrencyPicker({
       </ComboboxContent>
     </Combobox>
   );
+}
+
+/** The lines of a phone's form that belong together, in one card with a hairline between them; elsewhere a stack of fields. */
+function Lines({ phone, children }: { phone: boolean; children: React.ReactNode }) {
+  return phone ? <CardLines>{children}</CardLines> : children;
 }
 
 /** An amount in a row: typed with math, its currency's code at the end, an optional word before it. */

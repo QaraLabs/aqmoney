@@ -35,7 +35,6 @@ function KindSwitch({
   if (whole) {
     return (
       <SegmentedControl
-        variant="pill"
         aria-label={m.analytics_kind()}
         values={KINDS}
         value={kind}

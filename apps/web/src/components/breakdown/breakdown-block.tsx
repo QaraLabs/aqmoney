@@ -103,6 +103,30 @@ export function BreakdownBlock({
     link.current?.(key);
   }, []);
   const hovered = sliceOf(items, active);
+  const readout = (
+    <>
+      <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground max-sm:text-[0.9375rem]/5">
+        {hovered?.label ?? title}
+      </span>
+      <Amount
+        value={hovered?.total ?? breakdown.total}
+        currency={currency}
+        tone={tone}
+        size="title"
+        whole={phone}
+        className="max-sm:text-[1.625rem]/8"
+      />
+      <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
+        {hovered
+          ? hovered.share === null
+            ? ""
+            : formatPercent(hovered.share, locale)
+          : short
+            ? ""
+            : (detail ?? "")}
+      </span>
+    </>
+  );
   const label = m.breakdown_chart_label({ title, month: detail ?? "" });
 
   const wide = chart !== "donut" || replacement !== undefined;
@@ -160,6 +184,23 @@ export function BreakdownBlock({
               onActiveChange={setChartActive}
               onLink={setLink}
             />
+          ) : phone ? (
+            // the iPhone app's: one ring with the readout in it
+            <div className="relative mx-auto w-full max-w-58">
+              <Donut
+                single
+                items={items}
+                label={label}
+                onActiveChange={setChartActive}
+                onLink={setLink}
+              />
+              <div
+                aria-live="polite"
+                className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 px-12 text-center"
+              >
+                {readout}
+              </div>
+            </div>
           ) : (
             // The readout sits beside the ring: a total of seven figures and a long name do not
             // fit in a hole, and beside it they need not shrink. It is as wide as the
@@ -170,16 +211,14 @@ export function BreakdownBlock({
             // leaves the ring where it is.
             <div
               className={cn("flex flex-wrap items-center gap-6", short && "gap-4")}
-              style={{
-                minHeight: phone ? undefined : `calc(var(--spacing-row-compact) * ${items.length})`,
-              }}
+              style={{ minHeight: `calc(var(--spacing-row-compact) * ${items.length})` }}
             >
               <div
                 // grows from 10rem to `donutSize`; its intrinsic width is `donutSize`, so an `auto`
                 // grid column sizes to a full ring rather than to whatever the chart last measured
                 className={cn(
                   "grow contain-inline-size",
-                  short ? "min-w-28 basis-28" : "min-w-40 basis-40 max-sm:min-w-28 max-sm:basis-28",
+                  short ? "min-w-28 basis-28" : "min-w-40 basis-40",
                 )}
                 style={{ maxWidth: donutSize, containIntrinsicInlineSize: donutSize }}
               >
@@ -192,29 +231,9 @@ export function BreakdownBlock({
               </div>
               <div
                 aria-live="polite"
-                className={cn(
-                  "flex flex-col gap-0.5",
-                  short ? "min-w-36" : "min-w-48 max-sm:min-w-36",
-                )}
+                className={cn("flex flex-col gap-0.5", short ? "min-w-36" : "min-w-48")}
               >
-                <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
-                  {hovered?.label ?? title}
-                </span>
-                <Amount
-                  value={hovered?.total ?? breakdown.total}
-                  currency={currency}
-                  tone={tone}
-                  size="title"
-                />
-                <span className="w-0 min-w-full truncate type-label font-normal text-muted-foreground">
-                  {hovered
-                    ? hovered.share === null
-                      ? ""
-                      : formatPercent(hovered.share, locale)
-                    : short
-                      ? ""
-                      : (detail ?? "")}
-                </span>
+                {readout}
               </div>
             </div>
           ))}
@@ -263,8 +282,8 @@ function RankedList({
       className={cn(
         "grid min-w-0",
         showChange
-          ? "grid-cols-[minmax(0,1fr)_auto_auto_auto] max-sm:grid-cols-[minmax(0,1fr)_auto_auto]"
-          : "grid-cols-[minmax(0,1fr)_auto_auto] @max-[19rem]/ranking:grid-cols-[minmax(0,1fr)_auto]",
+          ? "grid-cols-[minmax(0,1fr)_auto_auto_auto] max-sm:grid-cols-[minmax(0,1fr)_auto]"
+          : "grid-cols-[minmax(0,1fr)_auto_auto] max-sm:grid-cols-[minmax(0,1fr)_auto] @max-[19rem]/ranking:grid-cols-[minmax(0,1fr)_auto]",
       )}
       onMouseLeave={() => onPoint?.(null)}
     >
@@ -436,6 +455,7 @@ function Line({
   render?: React.ComponentProps<typeof Row>["render"];
 }) {
   const locale = useSelector(localeAtom);
+  const phone = usePhone();
   return (
     <Row
       density="compact"
@@ -447,16 +467,16 @@ function Line({
       // On a narrow Overview list, put the share under the amount to keep category names readable.
       className={cn(
         subgrid,
-        "gap-y-1.5 max-sm:py-2 @max-[19rem]/ranking:gap-y-0 @max-[19rem]/ranking:py-1",
+        "gap-y-1 max-sm:py-2.75 @max-[19rem]/ranking:gap-y-0 @max-[19rem]/ranking:py-1",
       )}
     >
       <span
         className={cn(
           "flex min-w-0 items-center gap-3 @max-[19rem]/ranking:row-span-2 @max-[19rem]/ranking:gap-1.5",
-          nested && "pl-11 @max-[19rem]/ranking:pl-3",
+          nested && "pl-11 max-sm:pl-9 @max-[19rem]/ranking:pl-3",
         )}
       >
-        <LineChip slice={slice} color={chipColor ?? slice.color} ledger={ledger} />
+        <LineChip slice={slice} color={chipColor ?? slice.color} bare={phone} ledger={ledger} />
         <span className="min-w-0 truncate" title={slice.label}>
           {slice.label}
         </span>
@@ -470,30 +490,39 @@ function Line({
           />
         )}
       </span>
-      {showChange && (
+      {showChange && !phone && (
         <span className="text-right type-label font-normal text-muted-foreground tabular-nums max-sm:hidden">
           {change === null ? "" : formatChange(change, locale)}
         </span>
       )}
-      <span className="text-right type-label font-normal text-muted-foreground tabular-nums @max-[19rem]/ranking:col-start-2 @max-[19rem]/ranking:row-start-2">
-        {slice.share === null ? "" : formatPercent(slice.share, locale)}
-      </span>
+      {!phone && (
+        <span className="text-right type-label font-normal text-muted-foreground tabular-nums @max-[19rem]/ranking:col-start-2 @max-[19rem]/ranking:row-start-2">
+          {slice.share === null ? "" : formatPercent(slice.share, locale)}
+        </span>
+      )}
       <Amount
         value={slice.total}
         currency={ledger.currencyOf(slice.total.instrument)}
         tone={tone}
+        whole={phone}
         className="text-right @max-[19rem]/ranking:col-start-2 @max-[19rem]/ranking:row-start-1"
       />
-      {longest !== undefined && (
-        <span aria-hidden className="col-span-full h-1.5 rounded-full bg-muted sm:hidden">
+      {/* under it on a phone: a bar as long as its part of the largest one, its share and how it changed */}
+      {phone && longest !== undefined && (
+        <span className="col-span-full flex flex-col gap-1 pl-9">
           <span
-            className="block h-full rounded-full"
+            aria-hidden
+            className="h-0.75 min-w-0.75 rounded-full"
             // the runtime values: the line's size and its colour
             style={{
               width: `${(Math.max(0, slice.total.units) / longest) * 100}%`,
               background: slice.color,
             }}
           />
+          <span className="flex justify-between type-label font-normal text-muted-foreground tabular-nums">
+            <span>{slice.share === null ? "" : formatPercent(slice.share, locale)}</span>
+            {showChange && change !== null && <span>{formatChange(change, locale)}</span>}
+          </span>
         </span>
       )}
     </Row>

@@ -6,6 +6,7 @@ import { tooltip } from "@tanstack/charts/tooltip";
 import { portal } from "@tanstack/charts/tooltip/portal";
 import { useSelector } from "@tanstack/react-store";
 import { useMemo } from "react";
+import { IoChevronBack, IoChevronForward } from "react-icons/io5";
 
 import { ChartFrame } from "#/components/charts/chart-frame.tsx";
 import { ChartSwatch } from "#/components/charts/chart-swatch.tsx";
@@ -13,10 +14,14 @@ import {
   AREA_OPACITY,
   chartTheme,
   crosshairRule,
+  dayLabels,
+  fadingFill,
   focusRing,
   grid,
+  insideLabels,
   LINE_WIDTH,
   money,
+  openPlotMargin,
   plotMargin,
   tickLabels,
 } from "#/components/charts/chart-theme.ts";
@@ -26,12 +31,12 @@ import {
   ChartTooltipRow,
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
-import { IconChip } from "#/components/icon-chip.tsx";
 import { PiggyBankIcon } from "#/components/icons.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { FigureTab, FigureTabs } from "#/components/figure-tabs.tsx";
 import { MonthStrip } from "#/components/charts/month-strip.tsx";
 import { StatRow, StatRowLabel, StatRows, StatRowValue } from "#/components/stat.tsx";
+import { Button } from "#/components/ui/button.tsx";
 import { Card, CardContent } from "#/components/ui/card.tsx";
 import { usePhone } from "#/hooks/use-phone.ts";
 import { useCurrentMonth } from "@aqmoney/core/hooks/use-today.ts";
@@ -46,18 +51,20 @@ import { shiftMonth } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
+import { overspent } from "@aqmoney/core/budget/overspent.ts";
 import { useAgainst, useMonths } from "@aqmoney/core/budget/use-months.ts";
 import { useTrajectory } from "@aqmoney/core/budget/use-trajectory.ts";
 import type { TrajectoryProps } from "@aqmoney/core/budget/use-trajectory.ts";
 
 const PLAN_DASH = "3 4";
+const SIDE_FILL = "budget-side";
 
 // The top of Budget (DESIGN.md, Budget): what can still be spent this month and the figures it comes
 // from, which are the legend of the chart beside them. The chart is a burn-up: solid actual income
 // and spending up to today, continuing as dotted lines through the rest of the month from planned
 // operations and remaining category budgets.
 //
-// A phone has it as the iPhone app does: the chart, the months to choose from under it, and its two
+// A phone has it as the iPhone app does: the chart from edge to edge, the months to choose from under it, and its two
 // sides (`PhoneMonth`), what is safe to spend, then what it kept (`KeptRow`) and the side that is on by category.
 export function MonthSummary(
   props: TrajectoryProps & {
@@ -83,14 +90,17 @@ export function MonthSummary(
     if (!series) {
       return null;
     }
-    const { actualPoints, projectedLine, timeline, daysInMonth, todayDay } = series;
+    const { actualPoints, projectedLine, timeline, daysInMonth, todayDay, last } = series;
     const lastActual = actualPoints.at(-1);
     // the side that is off steps back
     const income = { stroke: money.income, dim: phone && kind !== "income" ? 0.35 : 1 };
     const spent = { stroke: money.ink, dim: phone && kind !== "expense" ? 0.35 : 1 };
     const side = phone ? kind : "expense";
     const ticks = [1, Math.round(daysInMonth / 2), daysInMonth];
+    const dayOf = (day: number) => timeline.find((p) => p.day === day)?.date ?? last;
+    const sideColor = side === "income" ? money.income : money.ink;
     return defineChart({
+      gradients: [fadingFill(SIDE_FILL, sideColor)],
       marks: [
         crosshair({ x: crosshairRule, y: false }),
         ...(todayDay !== undefined
@@ -108,8 +118,9 @@ export function MonthSummary(
           areaY(actualPoints, {
             x: "day",
             y: side === "income" ? "income" : "spent",
-            fill: side === "income" ? money.income : money.ink,
-            fillOpacity: AREA_OPACITY,
+            ...(phone
+              ? { fill: `url(#${SIDE_FILL})`, fillOpacity: 1 }
+              : { fill: sideColor, fillOpacity: AREA_OPACITY }),
           }),
         ),
         decorative(
@@ -161,6 +172,14 @@ export function MonthSummary(
             strokeWidth: LINE_WIDTH,
           }),
         ),
+        // on a phone, as in the iPhone app, red where it runs above income
+        ...(phone && kind === "expense"
+          ? overspent(actualPoints).map((run) =>
+              decorative(
+                lineY(run, { x: "x", y: "y", stroke: money.negative, strokeWidth: LINE_WIDTH }),
+              ),
+            )
+          : []),
         ...(lastActual && isCurrent
           ? [
               decorative(
@@ -185,39 +204,65 @@ export function MonthSummary(
           : []),
       ],
       scales: {
-        x: {
-          scale: scaleLinear().domain([1, daysInMonth]),
-          axis: {
-            line: false,
-            ticks: {
-              size: 0,
-              values:
-                todayDay !== undefined
-                  ? [...new Set([...ticks, todayDay])].sort((a, b) => a - b)
-                  : ticks,
-              format: (value: number) =>
-                value === todayDay
-                  ? m.overview_today()
-                  : String(Number(timeline.find((p) => p.day === value)?.date.slice(8) ?? value)),
+        x: phone
+          ? {
+              scale: scaleLinear().domain([1, daysInMonth]),
+              side: "top",
+              axis: {
+                line: false,
+                ticks: {
+                  size: 0,
+                  // the month's first day, and today's unless it would stand on it
+                  values: todayDay === undefined ? [1] : todayDay > 6 ? [1, todayDay] : [todayDay],
+                  format: (day: number) => formatShortDate(dayOf(day), locale),
+                },
+                tickLabels: {
+                  ...dayLabels,
+                  anchor: ({ value }: { value: number }) =>
+                    value === 1 ? "start" : value > daysInMonth - 4 ? "end" : "middle",
+                },
+              },
+            }
+          : {
+              scale: scaleLinear().domain([1, daysInMonth]),
+              axis: {
+                line: false,
+                ticks: {
+                  size: 0,
+                  values:
+                    todayDay !== undefined
+                      ? [...new Set([...ticks, todayDay])].sort((a, b) => a - b)
+                      : ticks,
+                  format: (value: number) =>
+                    value === todayDay
+                      ? m.overview_today()
+                      : String(
+                          Number(timeline.find((p) => p.day === value)?.date.slice(8) ?? value),
+                        ),
+                },
+                tickLabels: {
+                  ...tickLabels,
+                  thin: todayDay !== undefined ? { keep: [todayDay] } : true,
+                },
+              },
             },
-            tickLabels: {
-              ...tickLabels,
-              thin: todayDay !== undefined ? { keep: [todayDay] } : true,
-            },
-          },
-        },
         y: {
           scale: scaleLinear,
           nice: true,
           grid,
           axis: {
             line: false,
-            ticks: { size: 0, count: 4, format: (v: number) => formatCompact(v, locale) },
-            tickLabels,
+            ticks: {
+              size: 0,
+              count: 4,
+              // the foot of a phone's chart is 0, and says so by itself
+              format: (v: number) => (phone && v === 0 ? "" : formatCompact(v, locale)),
+            },
+            tickLabels: phone ? insideLabels : tickLabels,
           },
         },
       },
-      margin: plotMargin,
+      margin: phone ? openPlotMargin : plotMargin,
       theme: chartTheme,
       focus: "nearest-x",
       maxFocusDistance: Number.POSITIVE_INFINITY,
@@ -387,7 +432,18 @@ function PhoneMonth({
   const received = series.actualPoints.at(-1)?.incomeMoney ?? { ...figures.spent, units: 0 };
   const [after] = [shiftMonth(month, 5), shiftMonth(now, STRIP_AHEAD)].sort();
   const last = after && after > month ? after : month;
-  const strip = months?.filter((each) => each.month > shiftMonth(last, -12) && each.month <= last);
+  const strip = months?.filter((each) => each.month > shiftMonth(last, -11) && each.month <= last);
+  const step = (by: -1 | 1) => (
+    <Button
+      variant="quiet"
+      size="icon-xs"
+      aria-label={by < 0 ? m.ui_previous_month() : m.ui_next_month()}
+      disabled={by < 0 && month <= (months?.[0]?.month ?? month)}
+      onClick={() => onMonthChange(shiftMonth(month, by))}
+    >
+      {by < 0 ? <IoChevronBack className="size-4" /> : <IoChevronForward className="size-4" />}
+    </Button>
+  );
   // of a month yet to come, what is planned
   const amounts = {
     income: ahead ? figures.income : received,
@@ -406,18 +462,22 @@ function PhoneMonth({
   return (
     <div className="flex flex-col gap-3">
       {chart}
-      <div className="min-h-20">
-        {strip && (
-          <MonthStrip
-            strip={strip}
-            unit="month"
-            selected={month}
-            tone={kind === "income" ? "income" : "plain"}
-            currency={currency}
-            height={80}
-            onPick={onMonthChange}
-          />
-        )}
+      <div className="flex min-h-20 items-center gap-1">
+        {step(-1)}
+        <div className="min-w-0 flex-1">
+          {strip && (
+            <MonthStrip
+              strip={strip}
+              unit="month"
+              selected={month}
+              tone={kind === "income" ? "income" : "plain"}
+              currency={currency}
+              height={80}
+              onPick={onMonthChange}
+            />
+          )}
+        </div>
+        {step(1)}
       </div>
       {switchable && (
         <FigureTabs
@@ -479,10 +539,8 @@ export function KeptRow(props: TrajectoryProps) {
   const kept = subtractMoney(received, spent);
   const share = ratio(kept, received);
   return (
-    <div className="flex items-center gap-4 py-2">
-      <IconChip>
-        <PiggyBankIcon />
-      </IconChip>
+    <div className="flex items-center gap-3.5 py-2.75">
+      <PiggyBankIcon aria-hidden className="size-5.5 shrink-0" />
       <span className="flex min-w-0 flex-1 gap-1.5">
         <span className="truncate">{m.analytics_kept()}</span>
         {share !== null && share > 0 && (
@@ -493,6 +551,7 @@ export function KeptRow(props: TrajectoryProps) {
         value={kept}
         currency={props.ledger.currencyOf(props.ledger.currency)}
         tone={kept.units < 0 ? "negative" : "plain"}
+        whole
       />
     </div>
   );

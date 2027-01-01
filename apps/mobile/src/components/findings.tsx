@@ -18,8 +18,9 @@ import { lengthOfDays } from "@aqmoney/core/lib/runway.ts";
 import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { daysBefore, useRunway } from "#/lib/data.ts";
-import type { ScreenProps, useInsights } from "#/lib/data.ts";
+import { daysBefore, useRunway } from "@aqmoney/core/insights/use-insights.ts";
+import type { useInsights } from "@aqmoney/core/insights/use-insights.ts";
+import type { ScreenProps } from "#/lib/data.ts";
 import { cssColor, useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 

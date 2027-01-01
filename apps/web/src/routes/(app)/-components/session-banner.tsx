@@ -108,7 +108,7 @@ function Row({
     <div
       role="note"
       className={cn(
-        "flex min-h-12 items-center gap-3 py-1.5 pr-3 pl-4 type-label font-normal text-foreground sm:rounded-panel sm:bg-surface max-sm:min-h-10 max-sm:gap-2 max-sm:py-0.5 max-sm:pr-2 max-sm:pl-4",
+        "flex min-h-12 items-center gap-3 py-1.5 pr-3 pl-4 type-label font-normal text-foreground sm:rounded-panel sm:bg-surface glass:sm:mx-2 glass:sm:mt-2 glass:sm:rounded-full glass:sm:material max-sm:min-h-10 max-sm:gap-2 max-sm:py-0.5 max-sm:pr-2 max-sm:pl-4",
         className,
       )}
     >

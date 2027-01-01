@@ -57,10 +57,14 @@ function PeriodStepper({
     >
       {!title && back}
       {children}
-      {title && back}
-      <StepButton step={next} className={stuck}>
-        <IoChevronForward />
-      </StepButton>
+      <span
+        className={cn("flex", title && "glass:sm:ml-2 glass:sm:rounded-full glass:sm:material")}
+      >
+        {title && back}
+        <StepButton step={next} className={stuck}>
+          <IoChevronForward />
+        </StepButton>
+      </span>
     </div>
   );
 }

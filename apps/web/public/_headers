@@ -41,6 +41,9 @@
 /analytics
   Cache-Control: no-cache
 
+/insights
+  Cache-Control: no-cache
+
 /net-worth
   Cache-Control: no-cache
 

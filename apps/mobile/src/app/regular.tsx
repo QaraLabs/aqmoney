@@ -12,7 +12,7 @@ import { CategoryChip, Chip } from "#/components/glyphs.tsx";
 import { Chevron, PressRow, RowText } from "#/components/row.tsx";
 import { SheetHeader } from "#/components/sheet.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
-import { useRegular } from "#/lib/data.ts";
+import { useRegular } from "@aqmoney/core/insights/use-insights.ts";
 import type { ScreenProps } from "#/lib/data.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";

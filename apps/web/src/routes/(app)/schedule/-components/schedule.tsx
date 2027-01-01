@@ -18,9 +18,10 @@ import {
 } from "#/components/ui/empty.tsx";
 import type { Filters } from "#/features/filters/index.ts";
 import { TransactionEditor, TransactionEditorSheet } from "#/features/transaction-editor/index.ts";
-import { DayHeader, GroupHeader, useDayList } from "#/features/transaction-row/index.ts";
+import { DayHeader, DayRow, GroupHeader, useDayList } from "#/features/transaction-row/index.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useMediaQuery } from "#/hooks/use-media-query.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
 import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
@@ -80,7 +81,12 @@ export function Schedule({
         {agenda.markers.size === 0 ? (
           <NothingPlanned filters={filters} />
         ) : (
-          <AgendaList agenda={agenda} ledger={ledger} onLink={setLinking} />
+          <AgendaList
+            agenda={agenda}
+            ledger={ledger}
+            onDayChange={onDayChange}
+            onLink={setLinking}
+          />
         )}
       </div>
       {plan ? (
@@ -109,7 +115,8 @@ export function Schedule({
         />
       ) : (
         wide && (
-          <Card className="w-70 shrink-0 self-start">
+          // as wide as the calendar, and the card's own inset in the glass look
+          <Card className="w-70 shrink-0 self-start glass:w-82">
             <CardContent>
               <ScheduleCalendar
                 agenda={agenda}
@@ -132,12 +139,15 @@ export function Schedule({
 function AgendaList({
   agenda,
   ledger,
+  onDayChange,
   onLink,
 }: {
   agenda: Agenda;
   ledger: Ledger;
+  onDayChange: (day: string | undefined) => void;
   onLink: (marker: ReminderMarker) => void;
 }) {
+  const phone = usePhone();
   const { day, plan, occurrence, record } = route.useSearch();
   const reminders = useReminders().data;
   const remindersById = useMemo(
@@ -153,20 +163,24 @@ function AgendaList({
   const [showAll, setShowAll] = useState(false);
   // a picked day's missed operation shows whatever is folded
   const folded = !showAll && !agenda.missed.slice(MISSED_SHOWN).some((t) => t.id === target);
+  // on a phone, as in the iPhone app, a picked day leaves its own alone
+  const only = phone ? day : undefined;
   const groups = useMemo((): Array<DayGroup> => {
-    const missed = folded ? agenda.missed.slice(0, MISSED_SHOWN) : agenda.missed;
+    const missed = only
+      ? agenda.missed.filter((t) => t.date === only)
+      : folded
+        ? agenda.missed.slice(0, MISSED_SHOWN)
+        : agenda.missed;
+    const days = only ? agenda.days.filter(({ date }) => date === only) : agenda.days;
     const none = { money: money(0, ledger.currency), rateDate: null };
     return missed[0]
-      ? [
-          { date: missed[0].date, transactions: missed, expenses: none, income: none },
-          ...agenda.days,
-        ]
-      : [...agenda.days];
-  }, [agenda, folded, ledger.currency]);
+      ? [{ date: missed[0].date, transactions: missed, expenses: none, income: none }, ...days]
+      : [...days];
+  }, [agenda, folded, only, ledger.currency]);
 
   // Back and Forward bring the agenda back to the row it showed, as the Transactions list does
   const restored = useElementScrollRestoration({ id: "agenda" });
-  const { items, current, setCursor, virtualizer } = useDayList({
+  const { items, current, setCursor, virtualizer, before, measureHead } = useDayList({
     groups,
     scrollRef,
     rowHeight: ROW_HEIGHT,
@@ -179,7 +193,7 @@ function AgendaList({
   // coming back to this entry, leaves the agenda where the reader had it.
   const scrolledTo = useRef(restored ? day : undefined);
   useEffect(() => {
-    if (scrolledTo.current === day) {
+    if (phone || scrolledTo.current === day) {
       return;
     }
     const index = items.findIndex((item) => item.key === target);
@@ -190,17 +204,32 @@ function AgendaList({
     if (index >= 0) {
       virtualizer.scrollToIndex(index, { align: "start" });
     }
-  }, [day, target, items, virtualizer]);
+  }, [day, target, items, virtualizer, phone]);
 
   return (
     <div
       ref={scrollRef}
       data-scroll-restoration-id="agenda"
-      className="page-bleed -mr-3 min-h-0 flex-1 overflow-y-auto pr-0 pb-16 max-sm:pb-4"
-      role="list"
-      aria-label={m.nav_schedule()}
+      className="page-bleed -mr-3 min-h-0 flex-1 overflow-y-auto pr-0 pb-16 max-sm:pb-dock-end glass:mr-[calc(var(--page-gutter)*-1)] glass:pr-(--page-gutter) glass:sm:-mt-6 glass:sm:mask-t-from-[calc(100%-24px)]"
     >
-      <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+      <div ref={measureHead} className="glass:sm:pt-6">
+        {phone && (
+          <ScheduleCalendar
+            agenda={agenda}
+            ledger={ledger}
+            day={day}
+            onDayChange={onDayChange}
+            across
+            className="p-0"
+          />
+        )}
+      </div>
+      <div
+        role="list"
+        aria-label={m.nav_schedule()}
+        className="relative w-full"
+        style={{ height: virtualizer.getTotalSize() }}
+      >
         {virtualizer.getVirtualItems().map((virtual) => {
           const item = items[virtual.index];
           if (!item) {
@@ -210,14 +239,17 @@ function AgendaList({
           const missed = (item.kind === "day" ? item.group.date : item.transaction.date) < today;
           // the picked day stands out whole: its heading and its rows on one fill
           const date = item.kind === "day" ? item.group.date : item.transaction.date;
-          const picked = date === day && !(missed && item.kind === "day");
+          const picked = !phone && date === day && !(missed && item.kind === "day");
           return (
             <div
               key={virtual.key}
               data-index={virtual.index}
               ref={virtualizer.measureElement}
-              className={cn("absolute top-0 left-0 w-full", picked && "rounded-xl bg-selected")}
-              style={{ transform: `translateY(${virtual.start}px)` }}
+              className={cn(
+                "absolute top-0 left-0 w-full",
+                picked && "rounded-xl bg-selected glass:bg-transparent",
+              )}
+              style={{ transform: `translateY(${virtual.start - before}px)` }}
               role="listitem"
               aria-current={picked && item.kind === "day" ? "date" : undefined}
             >
@@ -226,19 +258,23 @@ function AgendaList({
                 (() => {
                   const reminder = remindersById.get(marker.reminder);
                   return (
-                    <PlannedRow
-                      marker={marker}
-                      transaction={item.transaction}
-                      ledger={ledger}
-                      missed={missed}
-                      series={reminder !== undefined && repeatOf(reminder) !== "once"}
-                      selected={
-                        record === marker.id || occurrence === marker.id || plan === marker.reminder
-                      }
-                      current={current === item.key}
-                      onFocus={() => setCursor(item.key)}
-                      onLink={onLink}
-                    />
+                    <DayRow item={item} className={picked ? "glass:bg-selected" : undefined}>
+                      <PlannedRow
+                        marker={marker}
+                        transaction={item.transaction}
+                        ledger={ledger}
+                        missed={missed}
+                        series={reminder !== undefined && repeatOf(reminder) !== "once"}
+                        selected={
+                          record === marker.id ||
+                          occurrence === marker.id ||
+                          plan === marker.reminder
+                        }
+                        current={current === item.key}
+                        onFocus={() => setCursor(item.key)}
+                        onLink={onLink}
+                      />
+                    </DayRow>
                   );
                 })()
               ) : missed ? (

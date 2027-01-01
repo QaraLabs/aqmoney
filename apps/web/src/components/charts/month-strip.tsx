@@ -17,6 +17,7 @@ import {
   ChartTooltipTitle,
 } from "#/components/charts/chart-tooltip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
 import { fromUnits } from "@aqmoney/core/lib/money.ts";
 import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
@@ -52,6 +53,7 @@ export function MonthStrip({
   onPick: (month: Month) => void;
 }) {
   const locale = useSelector(localeAtom);
+  const phone = usePhone();
   const definition = useMemo(() => {
     const rows = strip.map((s) => ({
       ...s,
@@ -74,7 +76,7 @@ export function MonthStrip({
                   x: "month",
                   y: "ahead",
                   key: "month",
-                  fill: "var(--chart-4)",
+                  fill: "var(--strip)",
                   fillOpacity: 0.5,
                   radius: 4,
                 }),
@@ -85,7 +87,7 @@ export function MonthStrip({
           x: "month",
           y: "value",
           key: "month",
-          fill: (r) => (r.month === selected ? chosen : "var(--chart-4)"),
+          fill: (r) => (r.month === selected ? chosen : "var(--strip)"),
           radius: 4,
           states: [{ when: { focus: "primary" }, style: { fill: "var(--chart-3)" } }],
         }),
@@ -98,6 +100,7 @@ export function MonthStrip({
             ticks: { size: 0, format: label },
             tickLabels: {
               ...tickLabels,
+              ...(phone && { fontSize: 11 }),
               thin: { keep: [selected], minGap: 2 },
               fontWeight: ({ value }: { value: string }) => (value === selected ? 600 : undefined),
             },
@@ -111,7 +114,7 @@ export function MonthStrip({
       focusRing: false,
       tooltip: { use: tooltip, portal, anchor: "point", placement: ["top", "bottom"] },
     });
-  }, [strip, unit, selected, tone, locale]);
+  }, [strip, unit, selected, tone, locale, phone]);
 
   return (
     <ChartFrame>

@@ -7,7 +7,8 @@ import { createPortal } from "react-dom";
 // and every row's text start on the same left edge and end on the same right one; nothing inside
 // adds a horizontal padding of its own. The column is centred and as wide on every screen, so moving
 // between them moves nothing, and a line reads at once from its name to its amount. Sections are set apart by space alone.
-// On a phone the page runs to the screen's sides, and its header stays: what scrolls under it fades out.
+// In the glass look there is no panel: cards stand on the window's own ground, and the header stays, what scrolls
+// under it fading out before it reaches the glass there. On a phone the page runs to the screen's sides.
 //
 //   <Page>
 //     <PageHeader>
@@ -40,14 +41,14 @@ function Page({
   return (
     <div
       data-slot="page-panel"
-      className="@container/page flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface sm:rounded-panel"
+      className="@container/page flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface sm:rounded-panel glass:rounded-none glass:bg-transparent"
     >
       <div
         data-slot="page"
         className={cn(
           "relative flex min-h-0 min-w-0 flex-1 flex-col gap-10 px-(--page-gutter) [--page-gutter:max(--spacing(4),calc((100cqw_-_var(--page-width))/2))] max-sm:gap-8 @2xl/page:[--page-gutter:max(--spacing(10),calc((100cqw_-_var(--page-width))/2))]",
           widths[width],
-          scroll ? "overflow-y-auto pb-16 *:shrink-0 max-sm:pb-8" : "overflow-hidden",
+          scroll ? "overflow-y-auto pb-16 *:shrink-0 max-sm:pb-dock-end" : "overflow-hidden",
           className,
         )}
         {...props}
@@ -69,7 +70,7 @@ function Pane({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="pane"
       className={cn(
-        "flex min-h-0 w-pane shrink-0 flex-col overflow-hidden rounded-panel bg-surface",
+        "flex min-h-0 w-pane shrink-0 flex-col overflow-hidden rounded-panel bg-surface glass:my-2 glass:mr-2 glass:sheet-ground glass:material glass:material-thick",
         className,
       )}
       {...props}
@@ -78,9 +79,17 @@ function Pane({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** A header that stays on a phone: solid, with what scrolls under it fading out at its foot. */
-const phoneHeader =
-  "max-sm:sticky max-sm:top-0 max-sm:z-20 max-sm:-mx-(--page-gutter) max-sm:-mb-6 max-sm:min-h-14 max-sm:gap-x-1 max-sm:bg-surface max-sm:px-(--page-gutter) max-sm:py-1.5 max-sm:after:pointer-events-none max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:top-full max-sm:after:h-4 max-sm:after:bg-linear-to-b max-sm:after:from-surface max-sm:after:to-transparent";
+/**
+ * A header that stays in the glass look, with what scrolls under it fading into the page. On a phone its title is in
+ * the middle, whatever is on either side.
+ */
+const stayingHeader = cn(
+  "glass:sticky glass:top-0 glass:z-20 glass:-mx-(--page-gutter) glass:-mb-6 glass:px-(--page-gutter) glass:py-3",
+  "glass:before:pointer-events-none glass:before:absolute glass:before:inset-x-0 glass:before:top-0 glass:before:-bottom-3 glass:before:-z-1 glass:before:bg-[linear-gradient(var(--background)_45%,color-mix(in_srgb,var(--background)_88%,transparent)_70%,transparent)]",
+  // a wide screen's title is as tall as the header
+  "glass:sm:before:bg-[linear-gradient(var(--background)_70%,transparent)]",
+  "max-sm:grid max-sm:min-h-14 max-sm:grid-cols-[1fr_auto_1fr] max-sm:gap-x-2 glass:max-sm:py-1.5",
+);
 
 // The top of a screen: the title, right after it what narrows the screen (Filter, search), and its
 // actions (New) at the row's end. The row is one control tall on every screen, so the title and the
@@ -91,7 +100,7 @@ function PageHeader({ className, ...props }: React.ComponentProps<"header">) {
       data-slot="page-header"
       className={cn(
         "-mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 pt-10",
-        phoneHeader,
+        stayingHeader,
         className,
       )}
       {...props}
@@ -104,7 +113,7 @@ function PageHeaderTitle({ className, ...props }: React.ComponentProps<"h1">) {
     <h1
       data-slot="page-header-title"
       className={cn(
-        "flex min-h-control min-w-0 items-center type-page text-foreground max-sm:flex-1 max-sm:gap-1 max-sm:text-xl max-sm:font-semibold",
+        "flex min-h-control min-w-0 items-center type-page text-foreground max-sm:col-start-2 max-sm:type-title",
         className,
       )}
       {...props}
@@ -118,7 +127,10 @@ function PageHeaderControls({ className, ...props }: React.ComponentProps<"div">
   return (
     <div
       data-slot="page-header-controls"
-      className={cn("-ml-2 flex min-w-0 items-center", className)}
+      className={cn(
+        "-ml-2 flex min-w-0 items-center max-sm:col-start-3 max-sm:justify-self-end glass:sm:ml-0",
+        className,
+      )}
       {...props}
     />
   );
@@ -129,7 +141,10 @@ function PageHeaderActions({ className, ...props }: React.ComponentProps<"div">)
   return (
     <div
       data-slot="page-header-actions"
-      className={cn("ml-auto flex shrink-0 items-center gap-2", className)}
+      className={cn(
+        "ml-auto flex shrink-0 items-center gap-2 empty:hidden max-sm:col-start-3 max-sm:gap-0 max-sm:rounded-full max-sm:material",
+        className,
+      )}
       {...props}
     />
   );
@@ -157,5 +172,5 @@ export {
   PageHeaderControls,
   PageHeaderActions,
   PageToolbar,
-  phoneHeader,
+  stayingHeader,
 };

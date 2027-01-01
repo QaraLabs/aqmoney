@@ -8,7 +8,7 @@ import { Gone } from "#/components/gone.tsx";
 import { StackScreen, TabPage } from "#/components/screen.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { Worth } from "#/components/worth.tsx";
-import type { Range } from "#/lib/data.ts";
+import type { Range } from "@aqmoney/core/insights/use-insights.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 
 /** One kind of account: how it went, and the accounts in it. */

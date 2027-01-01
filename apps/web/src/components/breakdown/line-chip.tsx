@@ -13,22 +13,25 @@ import type { BreakdownSlice } from "@aqmoney/core/lib/breakdown-items.ts";
 export function LineChip({
   slice,
   color,
+  bare = false,
   ledger,
 }: {
   slice: Pick<BreakdownSlice, "key" | "label" | "tag" | "domain">;
   color: string;
+  /** Without its disc. */
+  bare?: boolean;
   ledger: Ledger;
 }) {
   if (slice.key.endsWith(CREDIT_PAYMENTS_KEY)) {
     return (
-      <IconChip size="sm" color={color}>
+      <IconChip size="sm" bare={bare} color={color}>
         <IoCard />
       </IconChip>
     );
   }
   if (slice.key === REST_KEY) {
     return (
-      <IconChip size="sm">
+      <IconChip size="sm" bare={bare}>
         <IoEllipsisHorizontal />
       </IconChip>
     );
@@ -36,13 +39,13 @@ export function LineChip({
   // no category, no payee, or a category's part with no payee, inside a folded line too
   if (slice.key.endsWith(NONE_KEY) || slice.key.endsWith(PAYEE_CHILD)) {
     return (
-      <IconChip size="sm">
+      <IconChip size="sm" bare={bare}>
         <IoReceipt />
       </IconChip>
     );
   }
   return (
-    <IconChip size="sm" color={color}>
+    <IconChip size="sm" bare={bare} color={color}>
       {slice.tag ? (
         <CategoryGlyph tag={slice.tag} tagsById={ledger.tagsById} label={slice.label} />
       ) : (

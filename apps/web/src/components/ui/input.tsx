@@ -13,7 +13,8 @@ const inputVariants = cva(
   {
     variants: {
       variant: {
-        default: "h-control rounded-4xl border-input px-4 py-1 text-base md:text-sm",
+        default:
+          "h-control rounded-4xl border-input px-4 py-1 text-base md:text-sm glass:border-transparent glass:bg-surface-raised",
         figure:
           "h-8 rounded-lg border-transparent bg-surface-raised px-2 text-right tabular-nums placeholder:text-muted-foreground hover:border-input hover:bg-surface-raised max-sm:px-1.5 pointer-coarse:h-9",
       },

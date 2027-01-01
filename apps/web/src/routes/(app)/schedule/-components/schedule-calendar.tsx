@@ -41,11 +41,19 @@ interface DayPlans {
 
 const PlansContext = createContext<ReadonlyMap<string, DayPlans>>(new Map());
 
+/** Across a phone the days stand apart, each a circle still. */
+const ACROSS = {
+  day: "group/day relative flex flex-1 justify-center select-none *:w-(--cell-size)",
+  today: "*:not-data-[selected-single=true]:bg-muted",
+};
+
 export interface ScheduleCalendarProps {
   agenda: Agenda;
   ledger: Ledger;
   day: string | undefined;
   onDayChange: (day: string | undefined) => void;
+  /** From edge to edge of a phone's page. */
+  across?: boolean;
   className?: string;
 }
 
@@ -54,6 +62,7 @@ export function ScheduleCalendar({
   ledger,
   day,
   onDayChange,
+  across = false,
   className,
 }: ScheduleCalendarProps) {
   const locale = useSelector(localeAtom);
@@ -95,6 +104,7 @@ export function ScheduleCalendar({
       <Calendar
         mode="single"
         className={cn("w-full", className)}
+        {...(across && { classNames: ACROSS })}
         selected={day === undefined ? undefined : dateOf(day)}
         onSelect={(date) => onDayChange(date && isoDate(date))}
         month={shown.month}

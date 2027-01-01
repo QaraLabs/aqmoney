@@ -9,13 +9,15 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        outline: "border border-input bg-transparent hover:bg-accent",
+        outline:
+          "border border-input bg-transparent hover:bg-accent glass:border-transparent glass:text-foreground",
         // a choice among a few, fully rounded: a category in the transaction editor
-        chip: "rounded-full border border-input bg-transparent text-foreground aria-pressed:border-outline-strong",
+        chip: "rounded-full border border-input bg-transparent text-foreground aria-pressed:border-outline-strong glass:border-transparent glass:bg-surface-raised glass:aria-pressed:border-transparent glass:aria-pressed:bg-selected",
+        // a round button over its name: a category in a phone's form
+        circle:
+          "min-w-0 flex-1 flex-col rounded-2xl bg-transparent font-normal text-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:font-semibold",
         // a series in a chart's legend: its swatch and name, with nothing behind them
         legend: "bg-transparent font-normal aria-pressed:bg-transparent",
-        // a segment of a rounded track: the chosen one is cut out of it
-        pill: "rounded-full border border-transparent aria-pressed:border-border aria-pressed:bg-card",
       },
       size: {
         default:
@@ -26,6 +28,7 @@ const toggleVariants = cva(
         // text that starts on its column's edge, its hover fill hanging outside it
         text: "h-7 px-2 type-label",
         lg: "h-12 min-w-12 px-5 text-sm has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        circle: "gap-1.5 px-0.5 pb-1.5 text-[0.75rem]/4",
         // an icon alone, one control square: a choice in a grid of icons or colours
         icon: "size-control",
         // an icon alone beside a label, as Button's `icon-xs`: a group header's eye

@@ -354,7 +354,7 @@ export function BudgetTable({
                   <TableRow
                     key={row.id}
                     className={cn(
-                      // a total: an opaque fill, so the sticky category cell matches it
+                      // a total, whose sticky category cell has the same fill
                       row.original.type !== "line" &&
                         "bg-surface-raised font-medium hover:bg-surface-raised",
                     )}
@@ -367,7 +367,10 @@ export function BudgetTable({
                           cell.column.id === "category"
                             ? cn(
                                 "sticky left-0 z-10 overflow-hidden",
-                                row.original.type === "line" ? "bg-card" : "bg-surface-raised",
+                                // over the card's own, as in the glass look the fill is see-through
+                                "bg-card",
+                                row.original.type !== "line" &&
+                                  "bg-linear-to-r from-surface-raised to-surface-raised",
                               )
                             : "text-right",
                           edge(cell.column.id),

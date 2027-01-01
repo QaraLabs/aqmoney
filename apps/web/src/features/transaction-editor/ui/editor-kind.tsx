@@ -22,13 +22,11 @@ export function EditorKind({
   value,
   kinds,
   onValueChange,
-  variant,
   className,
 }: {
   value: EditorKind;
   kinds: ReadonlyArray<EditorKind>;
   onValueChange: (kind: EditorKind) => void;
-  variant?: "outline" | "pill";
   className?: string;
 }) {
   const segments = kinds.filter((kind) => !isDebtKind(kind));
@@ -41,7 +39,6 @@ export function EditorKind({
       value={value}
       values={shown ? [...segments, shown] : segments}
       onValueChange={onValueChange}
-      variant={variant}
       className={className}
     >
       {segments.map((kind) => (
@@ -74,8 +71,9 @@ export function EditorDebtSide({
   return (
     <SegmentedControl
       aria-label={m.editor_debt()}
-      variant="chip"
+      variant={phone ? "outline" : "chip"}
       size={phone ? "default" : "xs"}
+      className={phone ? "w-full" : undefined}
       value={value}
       values={DEBT_SIDES}
       onValueChange={onValueChange}

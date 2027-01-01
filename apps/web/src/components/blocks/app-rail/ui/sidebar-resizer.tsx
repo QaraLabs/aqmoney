@@ -60,7 +60,7 @@ export function SidebarResizer() {
         }
       }}
       onDoubleClick={() => sidebarWidth.set(SIDEBAR_WIDTH.initial)}
-      className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:bg-faint after:opacity-0 after:transition-opacity after:duration-150 hover:after:opacity-100 focus-visible:after:bg-ring focus-visible:after:opacity-100 active:after:opacity-100 motion-reduce:after:transition-none"
+      className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-1/2 glass:after:inset-y-8 after:w-0.5 after:-translate-x-1/2 after:bg-faint after:opacity-0 after:transition-opacity after:duration-150 hover:after:opacity-100 focus-visible:after:bg-ring focus-visible:after:opacity-100 active:after:opacity-100 motion-reduce:after:transition-none"
     />
   );
 }

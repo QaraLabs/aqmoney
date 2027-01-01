@@ -14,9 +14,8 @@ interface SegmentedControlProps<Value extends string> extends Omit<
   onValueChange: (value: Value) => void;
   /** The options' values, so a picked value is known to be one of them. */
   values: ReadonlyArray<Value>;
-  /** `pill`: a rounded track with the chosen option cut out of it, the head of a phone's form. `chip`: separate round
-   *  pills, beside or in place of other chips. */
-  variant?: "outline" | "pill" | "chip";
+  /** `chip`: separate round pills, beside or in place of other chips. */
+  variant?: "outline" | "chip";
 }
 
 function SegmentedControl<Value extends string>({
@@ -30,7 +29,7 @@ function SegmentedControl<Value extends string>({
   return (
     <ToggleGroup
       variant={variant}
-      spacing={{ outline: 0, pill: 1, chip: 2 }[variant]}
+      spacing={variant === "chip" ? 2 : 0}
       size={size}
       value={[value]}
       onValueChange={(next) => {

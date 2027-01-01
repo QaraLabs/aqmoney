@@ -504,7 +504,7 @@ function PlanForm({
               render={
                 <Button
                   type="button"
-                  variant="quiet"
+                  variant="close"
                   size="icon-sm"
                   aria-label={m.close()}
                   onClick={onClose}

@@ -14,8 +14,10 @@ import { isoDate } from "@aqmoney/core/lib/month.ts";
 // opening a calendar in the reader's language with the week starting on Monday. Picking a day
 // closes it. `variant="filled"` is the field on the raised fill, in a stack of rows without labels
 // over them; children follow the date at the field's end, muted (the transaction editor's time).
-// `variant="row"` is the same in a phone's full-width form. `action` is a small button inside the field's end that sets a date in one press (the editor's
+// `action` is a small button inside the field's end that sets a date in one press (the editor's
 // Yesterday): a button cannot hold a button, so it lies over the field, which keeps its width free.
+// `variant="row"` is a line of a phone's form: its name on the left, the date in the system's way on the right, a pill
+// that opens the calendar, with the action as another before it.
 //
 //   <DatePicker id="date" value={date} onValueChange={setDate} />
 
@@ -33,7 +35,7 @@ function DatePicker({
   /** Undefined for a row that has no date: the field then reads `placeholder`. */
   value: Date | undefined;
   placeholder?: string;
-  /** Said in place of the date written out, such as Today. */
+  /** What a `row` is called. */
   label?: string;
   onValueChange: (date: Date) => void;
   variant?: "outline" | "filled" | "row";
@@ -42,6 +44,40 @@ function DatePicker({
 }) {
   const locale = useSelector(localeAtom);
   const [open, setOpen] = useState(false);
+  const calendar = (
+    <PopoverContent align={variant === "row" ? "end" : "start"} className="w-auto p-0">
+      <Calendar
+        mode="single"
+        required
+        selected={value}
+        defaultMonth={value}
+        onSelect={(date) => {
+          onValueChange(date);
+          setOpen(false);
+        }}
+        {...calendarOptions(locale)}
+      />
+    </PopoverContent>
+  );
+  const said = value ? formatDate(isoDate(value), locale) : placeholder;
+  if (variant === "row") {
+    return (
+      <div className="flex h-11 items-center gap-2 pr-2 pl-4 type-body">
+        <span className="mr-auto truncate">{label}</span>
+        {action && (
+          <Button type="button" variant="secondary" size="sm" onClick={action.onClick}>
+            {action.label}
+          </Button>
+        )}
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger render={<Button id={id} variant="secondary" size="sm" />}>
+            {said}
+          </PopoverTrigger>
+          {calendar}
+        </Popover>
+      </div>
+    );
+  }
   return (
     <div className="relative">
       <Popover open={open} onOpenChange={setOpen}>
@@ -50,55 +86,29 @@ function DatePicker({
             <Button
               id={id}
               variant={variant === "filled" ? "secondary" : variant}
-              size={variant === "row" ? "row" : "default"}
               className="w-full min-w-0 justify-start font-normal"
             />
           }
         >
           <IoCalendarClear data-icon="inline-start" className="text-muted-foreground" />
-          <span className="truncate">
-            {label ?? (value ? formatDate(isoDate(value), locale) : placeholder)}
-          </span>
+          <span className="truncate">{said}</span>
           {children && (
             <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">{children}</span>
           )}
           {action && (
-            <span
-              aria-hidden
-              className={
-                variant === "row"
-                  ? "invisible shrink-0"
-                  : "invisible shrink-0 px-2.5 text-xs font-medium"
-              }
-            >
+            <span aria-hidden className="invisible shrink-0 px-2.5 text-xs font-medium">
               {action.label}
             </span>
           )}
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-auto p-0">
-          <Calendar
-            mode="single"
-            required
-            selected={value}
-            defaultMonth={value}
-            onSelect={(date) => {
-              onValueChange(date);
-              setOpen(false);
-            }}
-            {...calendarOptions(locale)}
-          />
-        </PopoverContent>
+        {calendar}
       </Popover>
       {action && (
         <Button
           type="button"
           variant="quiet"
-          size={variant === "row" ? "row" : "xs"}
-          className={
-            variant === "row"
-              ? "absolute inset-y-0 right-0 w-auto font-normal"
-              : "absolute inset-y-0 right-1.5 my-auto"
-          }
+          size="xs"
+          className="absolute inset-y-0 right-1.5 my-auto"
           onClick={action.onClick}
         >
           {action.label}

@@ -1,7 +1,12 @@
 // The order the reader gave the screens and each page's blocks. A saved order may be older than the
 // app: ids it does not know are dropped, and ones it lacks follow in the default order.
 
-export const LABS = ["projections", "subscriptions", "events"] as const;
+/** Experimental screens, which appear once the reader turns them on in Settings, Labs. */
+export const LAB_SCREENS = ["projections", "subscriptions", "events"] as const;
+
+/** All that Labs offers: the phone's glass look on a wide screen too, and the screens. */
+export const LABS = ["glass", ...LAB_SCREENS] as const;
+export type Lab = (typeof LABS)[number];
 
 export const SCREENS = [
   "overview",
@@ -10,19 +15,18 @@ export const SCREENS = [
   "budget",
   "analytics",
   "networth",
-  ...LABS,
+  ...LAB_SCREENS,
 ] as const;
 export type Screen = (typeof SCREENS)[number];
-
-/** Experimental screens, which appear once the reader turns them on in Settings, Labs. */
-export type Lab = (typeof LABS)[number];
 
 /** The screens in the reader's order, without the experimental ones that are off. */
 export function shownScreens(
   saved: ReadonlyArray<string>,
   labs: ReadonlyArray<string>,
 ): Array<Screen> {
-  return arrange(saved, SCREENS).filter((id) => labs.includes(id) || !LABS.some((l) => l === id));
+  return arrange(saved, SCREENS).filter(
+    (id) => labs.includes(id) || !LAB_SCREENS.some((lab) => lab === id),
+  );
 }
 
 export const PAGE_BLOCKS = {

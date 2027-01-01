@@ -138,9 +138,9 @@ export function AppShell() {
         onNewTransaction={newTransaction}
       />
       {/* The screen's panel, and a second one beside it while something is open, 8px from the
-          window's edges and each other. On a phone the panel is the screen: it clears the notch
-          (viewport-fit=cover) and runs to the sides and the bar. */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface max-sm:pt-[env(safe-area-inset-top)] sm:gap-2 sm:py-2 sm:pr-2">
+          window's edges and each other. In the glass look the screen is the window's own ground. On a phone
+          it clears the notch (viewport-fit=cover) and runs to the sides, under the bar. */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:pt-[env(safe-area-inset-top)] sm:gap-2 sm:py-2 sm:pr-2 glass:sm:py-0 glass:sm:pr-0">
         <SessionBanner />
         <div className="flex min-h-0 flex-1 gap-2">
           <PaneSlot value={paneSlot}>

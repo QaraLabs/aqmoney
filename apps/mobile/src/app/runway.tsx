@@ -19,7 +19,7 @@ import { WithLedger } from "#/components/with-ledger.tsx";
 import { TypingProvider, useTyping } from "#/editor/amount-field.tsx";
 import { BigAmount } from "#/editor/big-amount.tsx";
 import { Keypad } from "#/editor/keypad.tsx";
-import { useRunway } from "#/lib/data.ts";
+import { useRunway } from "@aqmoney/core/insights/use-insights.ts";
 import type { ScreenProps } from "#/lib/data.ts";
 import { refused, succeeded, tick } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";

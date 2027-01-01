@@ -131,6 +131,7 @@ const staticShellRoutes = [
   "transactions",
   "budget",
   "analytics",
+  "insights",
   "net-worth",
   "schedule",
   "projections",

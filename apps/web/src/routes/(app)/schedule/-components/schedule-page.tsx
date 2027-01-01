@@ -94,6 +94,13 @@ function Planned({ ledger }: { ledger: Ledger }) {
   const pickDay = (next: string | undefined) =>
     void navigate({ search: (prev) => ({ ...prev, day: next }) });
 
+  // a phone has it over the list
+  const calendar = agenda &&
+    !phone &&
+    (!wide || search.plan || search.occurrence || search.record) && (
+      <ScheduleCalendarButton agenda={agenda} ledger={ledger} day={day} onDayChange={pickDay} />
+    );
+
   return (
     // the agenda scrolls inside its card, so the header and the calendar stay in place
     <Page scroll={false}>
@@ -102,17 +109,9 @@ function Planned({ ledger }: { ledger: Ledger }) {
         <PageHeaderTitle>
           <span className="truncate">{m.nav_schedule()}</span>
         </PageHeaderTitle>
-        <PageHeaderControls>
-          {agenda && (!wide || search.plan || search.occurrence || search.record) && (
-            <ScheduleCalendarButton
-              agenda={agenda}
-              ledger={ledger}
-              day={day}
-              onDayChange={pickDay}
-            />
-          )}
-        </PageHeaderControls>
+        {calendar && <PageHeaderControls>{calendar}</PageHeaderControls>}
         <PageHeaderActions>
+          {filterBar.toggle}
           <Button
             render={
               <Link
@@ -136,7 +135,6 @@ function Planned({ ledger }: { ledger: Ledger }) {
             {!phone && m.plan_new_title()}
           </Button>
         </PageHeaderActions>
-        {filterBar.toggle}
       </PageHeader>
       {filterBar.shown && (
         <PageToolbar>

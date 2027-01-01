@@ -51,6 +51,7 @@ import { PhoneMark, SettingsLink } from "#/components/phone-header.tsx";
 import { Logo } from "#/components/logo.tsx";
 import { Amount } from "#/components/money/amount.tsx";
 import { AmountInput } from "#/components/money/amount-input.tsx";
+import { HeroAmount } from "#/components/money/hero-amount.tsx";
 import { Keypad, typeKey } from "#/components/money/keypad.tsx";
 import { DeltaPill } from "#/components/money/delta-pill.tsx";
 import { ScrollBox } from "#/components/scroll-box.tsx";
@@ -113,13 +114,7 @@ import { Toggle } from "#/components/ui/toggle.tsx";
 import { tagColor } from "@aqmoney/core/lib/category.ts";
 import { currencyFormat } from "@aqmoney/core/lib/device-preferences.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
-import {
-  amountInputText,
-  CURRENCY_FORMATS,
-  evaluateAmount,
-  formatMoney,
-  money,
-} from "@aqmoney/core/lib/money.ts";
+import { CURRENCY_FORMATS, formatMoney, money } from "@aqmoney/core/lib/money.ts";
 import { currentMonth } from "@aqmoney/core/lib/month.ts";
 import type { Month } from "@aqmoney/core/lib/month.ts";
 import { resolvePeriod } from "@aqmoney/core/lib/period.ts";
@@ -203,6 +198,14 @@ function Amounts() {
                 </span>
               </div>
             ))}
+          </div>
+        </Example>
+        <Example title="The figure of a phone’s page" caption="Smaller the longer it is written.">
+          <div className="@container w-full max-w-88 text-center">
+            <HeroAmount
+              value={money(5_140_553, KZT)}
+              ledger={{ currencyOf: (id) => currencyOf(money(0, id)) }}
+            />
           </div>
         </Example>
         <Example title="Delta pill">
@@ -998,21 +1001,23 @@ function Screen() {
             <CardHeader>
               <CardTitle>Latest</CardTitle>
             </CardHeader>
-            <CardContent className="list-bleed flex flex-col">
-              {transactions.slice(0, 3).map((t, index) => (
-                <Row key={t.id}>
-                  <IconChip color={t.category?.color} tone="transfer">
-                    {index === 1 ? <SwapIcon /> : <IoBasket />}
-                  </IconChip>
-                  <RowContent>
-                    <RowTitle>{t.title}</RowTitle>
-                    <RowDescription>{t.detail}</RowDescription>
-                  </RowContent>
-                  <RowTrailing>
-                    <Amount value={t.amount} currency={currencyOf(t.amount)} tone={t.tone} />
-                  </RowTrailing>
-                </Row>
-              ))}
+            <CardContent>
+              <div className="list-bleed flex flex-col">
+                {transactions.slice(0, 3).map((t, index) => (
+                  <Row key={t.id}>
+                    <IconChip color={t.category?.color} tone="transfer">
+                      {index === 1 ? <SwapIcon /> : <IoBasket />}
+                    </IconChip>
+                    <RowContent>
+                      <RowTitle>{t.title}</RowTitle>
+                      <RowDescription>{t.detail}</RowDescription>
+                    </RowContent>
+                    <RowTrailing>
+                      <Amount value={t.amount} currency={currencyOf(t.amount)} tone={t.tone} />
+                    </RowTrailing>
+                  </Row>
+                ))}
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -1137,13 +1142,6 @@ function EditorParts() {
                 typeKey(input, key);
               }
             }}
-            onEquals={() => {
-              const result = evaluateAmount(amount);
-              if (result !== null) {
-                setAmount(amountInputText(result, "en"));
-              }
-            }}
-            onHide={() => setKeypad(false)}
           />
         )}
       </div>

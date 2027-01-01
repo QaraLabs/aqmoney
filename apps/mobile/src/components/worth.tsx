@@ -14,8 +14,9 @@ import type { AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { scaleTicks } from "#/lib/chart.ts";
-import { useWorth } from "#/lib/data.ts";
-import type { Range, ScreenProps } from "#/lib/data.ts";
+import { useWorth } from "@aqmoney/core/insights/use-insights.ts";
+import type { Range } from "@aqmoney/core/insights/use-insights.ts";
+import type { ScreenProps } from "#/lib/data.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 

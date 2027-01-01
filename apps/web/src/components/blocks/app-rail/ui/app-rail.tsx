@@ -44,13 +44,17 @@ export function AppRail(props: RailProps) {
       layout={layout}
       accounts
       onArrange={() => setArranging(true)}
-      className="relative flex shrink-0"
+      // over the page, which its shadow falls on
+      className="relative flex shrink-0 glass:z-10 glass:p-2 glass:pr-0"
     >
       {props.wide ? <Sidebar {...props} /> : <IconRail {...props} />}
       {props.wide && props.panelOpen && <SidebarResizer />}
     </LayoutMenu>
   );
 }
+
+/** In the glass look the column is a pane of its own, 8px from the window's edges. */
+const sidebarGlass = "glass:rounded-panel glass:material glass:material-thick";
 
 interface RailProps {
   wide: boolean;
@@ -99,7 +103,8 @@ function Sidebar({
     <div
       className={cn(
         "flex shrink-0 flex-col gap-4 overflow-y-auto p-3",
-        panelOpen ? "w-sidebar" : "w-rail",
+        sidebarGlass,
+        panelOpen ? "w-sidebar glass:w-[calc(var(--spacing-sidebar)-var(--spacing)*2)]" : "w-rail",
       )}
     >
       <div className="flex h-10 shrink-0 items-center">
@@ -232,7 +237,10 @@ function IconRail({ panelOpen, onTogglePanel, onNewTransaction }: RailProps) {
   return (
     <nav
       aria-label={m.rail_label()}
-      className="flex w-rail shrink-0 flex-col items-center gap-1 overflow-y-auto pt-2 pb-3"
+      className={cn(
+        "flex w-rail shrink-0 flex-col items-center gap-1 overflow-y-auto pt-2 pb-3",
+        sidebarGlass,
+      )}
     >
       <RailMark />
       {withAccounts(kept).map((screen) =>

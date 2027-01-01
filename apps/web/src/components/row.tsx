@@ -114,7 +114,10 @@ function RowDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="row-description"
-      className={cn("truncate type-label font-normal text-muted-foreground", className)}
+      className={cn(
+        "truncate type-label font-normal text-muted-foreground glass:max-sm:text-[0.9375rem]/5",
+        className,
+      )}
       {...props}
     />
   );

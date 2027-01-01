@@ -43,10 +43,8 @@ import { CashFlow } from "./cash-flow.tsx";
 import { CategoryTrend } from "./category-trend.tsx";
 import { Largest } from "./largest.tsx";
 import { MonthChanges } from "./month-changes.tsx";
-import { MoreScreens } from "./more-screens.tsx";
 import { NetCard } from "./net-card.tsx";
 import { ChartTabs, GroupingTabs } from "./view-tabs.tsx";
-import { WorthCard } from "./worth-card.tsx";
 
 const route = getRouteApi("/(app)/analytics/");
 
@@ -348,8 +346,6 @@ export function BreakdownContent({ ledger, base }: { ledger: Ledger; base: Instr
     <>
       {net && <NetCard {...net} ledger={ledger} />}
       <PageBlocks page="analytics" blocks={blocks} />
-      {phone && <WorthCard ledger={ledger} base={base} />}
-      {phone && <MoreScreens />}
     </>
   );
 }

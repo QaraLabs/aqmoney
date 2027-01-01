@@ -1,4 +1,4 @@
-import { themeScript } from "#/lib/theme-paint.ts";
+import { paint, themeScript } from "#/lib/theme-paint.ts";
 import {
   ClientOnly,
   HeadContent,
@@ -51,9 +51,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
-      // The browser's bar follows the page's background (--background in styles.css), light or dark.
-      { name: "theme-color", content: "#f4f4f2", media: "(prefers-color-scheme: light)" },
-      { name: "theme-color", content: "#0b0b0c", media: "(prefers-color-scheme: dark)" },
       {
         title: m.app_name(),
       },
@@ -97,6 +94,8 @@ function RootComponent() {
   const outlet = <Outlet key={locale} />;
 
   useEffect(() => {
+    // the landing page has a look of its own
+    paint();
     if (!landing) {
       watchServiceWorker();
     }
@@ -128,8 +127,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     // The shell is prerendered once, in the base locale, and RootComponent sets the reader's
     // locale after hydration; the landing page is rendered in it. The theme and boot scripts set
-    // the `dark` class and `data-boot` before first paint, so <html> differs from the rendered
-    // markup on purpose.
+    // the `dark` class, `data-glass` and `data-boot` before first paint, so <html> differs from the
+    // rendered markup on purpose.
     <html lang={getLocale()} suppressHydrationWarning>
       <head>
         <HeadContent />

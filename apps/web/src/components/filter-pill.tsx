@@ -26,7 +26,7 @@ function FilterPill({
       data-slot="filter-pill"
       data-active={active || undefined}
       className={cn(
-        "group/filter-pill inline-flex h-8 max-w-full min-w-0 items-center rounded-4xl border border-input type-label text-muted-foreground transition-colors data-active:border-transparent data-active:bg-selected data-active:text-foreground",
+        "group/filter-pill inline-flex h-8 max-w-full min-w-0 items-center rounded-4xl border border-input type-label text-muted-foreground transition-colors data-active:border-transparent data-active:bg-selected data-active:text-foreground glass:h-8.5 glass:border-transparent glass:bg-surface-raised glass:text-[0.9375rem]/5 glass:text-foreground glass:data-active:bg-primary glass:data-active:text-primary-foreground",
         className,
       )}
       {...props}
@@ -45,7 +45,7 @@ function FilterPillTrigger({
     <button
       type="button"
       className={cn(
-        "inline-flex h-full min-w-0 items-center gap-1.5 rounded-4xl px-3 whitespace-nowrap outline-none hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground group-data-active/filter-pill:pr-1.5 group-data-active/filter-pill:pl-2.5",
+        "inline-flex h-full min-w-0 items-center gap-1.5 rounded-4xl px-3 whitespace-nowrap outline-none not-group-data-active/filter-pill:hover:text-foreground hover:bg-accent data-popup-open:bg-accent not-group-data-active/filter-pill:data-popup-open:text-foreground group-data-active/filter-pill:pr-1.5 group-data-active/filter-pill:pl-2.5",
         menu && "pr-2",
         className,
       )}
@@ -86,7 +86,7 @@ function FilterPillRemove({
       data-slot="filter-pill-remove"
       aria-label={ariaLabel ?? m.filter_remove()}
       className={cn(
-        "flex h-full w-8 shrink-0 items-center justify-center rounded-4xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground",
+        "flex h-full w-8 shrink-0 items-center justify-center rounded-4xl text-muted-foreground outline-none hover:bg-accent hover:text-foreground glass:text-inherit glass:hover:text-inherit",
         className,
       )}
       {...props}

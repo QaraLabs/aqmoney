@@ -35,7 +35,7 @@ export function LabPage({
   return (
     <Page>
       <PageHeader>
-        <PageBack render={<Link to="/analytics" />} />
+        <PageBack render={<Link to="/insights" />} />
         <PageHeaderTitle>{title}</PageHeaderTitle>
         <PageHeaderControls>
           <Badge variant="secondary">{m.projection_experimental()}</Badge>

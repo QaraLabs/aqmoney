@@ -108,53 +108,55 @@ function Events({ transactions, ledger, base, today }: LabData) {
           </CardAction>
           <CardDescription>{m.event_about()}</CardDescription>
         </CardHeader>
-        <CardContent className="list-bleed">
-          {summaries.map((summary) => {
-            const { event, rows } = summary;
-            const expanded = event.id === open;
-            const Chevron = expanded ? IoChevronDown : IoChevronForward;
-            return (
-              <div key={event.id}>
-                <Row
-                  selected={expanded}
-                  render={
-                    <Link
-                      to="/events"
-                      aria-expanded={expanded}
-                      search={(prev) => ({ ...prev, open: expanded ? undefined : event.id })}
+        <CardContent className={summaries.length === 0 ? "hidden" : undefined}>
+          <div className="list-bleed">
+            {summaries.map((summary) => {
+              const { event, rows } = summary;
+              const expanded = event.id === open;
+              const Chevron = expanded ? IoChevronDown : IoChevronForward;
+              return (
+                <div key={event.id}>
+                  <Row
+                    selected={expanded}
+                    render={
+                      <Link
+                        to="/events"
+                        aria-expanded={expanded}
+                        search={(prev) => ({ ...prev, open: expanded ? undefined : event.id })}
+                      />
+                    }
+                  >
+                    <Chevron className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                    <RowContent>
+                      <RowTitle>{event.name}</RowTitle>
+                      <RowDescription>
+                        {[
+                          ...(event.days ? [daysText(event.days)] : []),
+                          m.event_count({ count: rows.length }),
+                          ...event.participants,
+                        ].join(" · ")}
+                      </RowDescription>
+                    </RowContent>
+                    <RowTrailing>
+                      <ValuedAmount value={summary.total} rates={summary.rates} currency={base} />
+                    </RowTrailing>
+                  </Row>
+                  {expanded && (
+                    <EventDetails
+                      summary={summary}
+                      ledger={ledger}
+                      onEdit={() => setDialog("edit")}
+                      onPick={() => setDialog("pick")}
+                      onRemove={() => {
+                        lifeEvents.set(events.filter((e) => e.id !== event.id));
+                        void navigate({ search: (prev) => ({ ...prev, open: undefined }) });
+                      }}
                     />
-                  }
-                >
-                  <Chevron className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <RowContent>
-                    <RowTitle>{event.name}</RowTitle>
-                    <RowDescription>
-                      {[
-                        ...(event.days ? [daysText(event.days)] : []),
-                        m.event_count({ count: rows.length }),
-                        ...event.participants,
-                      ].join(" · ")}
-                    </RowDescription>
-                  </RowContent>
-                  <RowTrailing>
-                    <ValuedAmount value={summary.total} rates={summary.rates} currency={base} />
-                  </RowTrailing>
-                </Row>
-                {expanded && (
-                  <EventDetails
-                    summary={summary}
-                    ledger={ledger}
-                    onEdit={() => setDialog("edit")}
-                    onPick={() => setDialog("pick")}
-                    onRemove={() => {
-                      lifeEvents.set(events.filter((e) => e.id !== event.id));
-                      void navigate({ search: (prev) => ({ ...prev, open: undefined }) });
-                    }}
-                  />
-                )}
-              </div>
-            );
-          })}
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </CardContent>
         {events.length > 0 && (
           <div>
@@ -177,36 +179,38 @@ function Events({ transactions, ledger, base, today }: LabData) {
             <CardTitle>{m.event_suggested()}</CardTitle>
             <CardDescription>{m.event_suggested_about()}</CardDescription>
           </CardHeader>
-          <CardContent className="list-bleed">
-            {suggested.map(({ event, summary }) => (
-              <div key={event.transactions[0]} className="flex items-center gap-2 pr-3">
-                <Row className="min-w-0 flex-1">
-                  <RowContent>
-                    <RowTitle>{event.name}</RowTitle>
-                    <RowDescription>
-                      {[
-                        daysText({
-                          from: summary.rows.at(-1)?.date ?? today,
-                          to: summary.rows[0]?.date ?? today,
-                        }),
-                        m.event_count({ count: summary.rows.length }),
-                      ].join(" · ")}
-                    </RowDescription>
-                  </RowContent>
-                  <RowTrailing>
-                    <ValuedAmount value={summary.total} rates={summary.rates} currency={base} />
-                  </RowTrailing>
-                </Row>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  aria-label={`${m.sub_add()}: ${event.name}`}
-                  onClick={() => save({ ...event, id: crypto.randomUUID() })}
-                >
-                  {m.sub_add()}
-                </Button>
-              </div>
-            ))}
+          <CardContent>
+            <div className="list-bleed">
+              {suggested.map(({ event, summary }) => (
+                <div key={event.transactions[0]} className="flex items-center gap-2 pr-3">
+                  <Row className="min-w-0 flex-1">
+                    <RowContent>
+                      <RowTitle>{event.name}</RowTitle>
+                      <RowDescription>
+                        {[
+                          daysText({
+                            from: summary.rows.at(-1)?.date ?? today,
+                            to: summary.rows[0]?.date ?? today,
+                          }),
+                          m.event_count({ count: summary.rows.length }),
+                        ].join(" · ")}
+                      </RowDescription>
+                    </RowContent>
+                    <RowTrailing>
+                      <ValuedAmount value={summary.total} rates={summary.rates} currency={base} />
+                    </RowTrailing>
+                  </Row>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    aria-label={`${m.sub_add()}: ${event.name}`}
+                    onClick={() => save({ ...event, id: crypto.randomUUID() })}
+                  >
+                    {m.sub_add()}
+                  </Button>
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}

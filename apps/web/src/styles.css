@@ -63,6 +63,11 @@
    descendants. Colours change through the tokens below; components never write `dark:` colours. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The glass look (DESIGN.md, Glass), the iPhone app's own: always on a phone, and on a wide screen once it is
+   turned on in Settings, Labs. Most of it is the tokens below; a component says only what its shape
+   or material adds. */
+@custom-variant glass (&:where([data-glass], [data-glass] *));
+
 /* The design system page pins hover, focus and pressed states with `data-preview`, so a reviewer
    sees every state side by side. Nothing in the app sets the attribute. */
 @custom-variant hover {
@@ -83,12 +88,6 @@
 @custom-variant active (&:active, &[data-preview~="active"]);
 
 @theme inline {
-  /* Inter draws Latin, Cyrillic (Kazakh letters included) and the tenge sign. Key caps and
-     identifiers use the system monospace face. */
-  --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --font-heading: var(--font-sans);
-
   /* DESIGN.md colour roles. `text-faint` is on-surface-faint; the money colours take opacity
      modifiers for their 12 to 16% tints (`bg-income/12`). */
   --color-background: var(--background);
@@ -132,18 +131,6 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-
-  /* Radius (DESIGN.md, Shape). The page's panel is 14px. The maia components name
-     their control radius `rounded-4xl` (buttons, fields, chips, badges, tabs); stock maia makes
-     that a pill, here it is 8px. Floating layers (menus, popovers, dialogs) are 10px. */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 10px;
-  --radius-4xl: 8px;
-  --radius-panel: 14px;
 
   /* Fixed sizes from DESIGN.md: list rows, icon chips, the rail, the panel, the detail pane and
      the editor sheet. */
@@ -229,23 +216,27 @@
   /* 28px on a phone, 40px from a laptop up */
   font-size: clamp(28px, 2.4vw + 14px, 40px);
   line-height: 1.1;
-  font-weight: var(--tw-font-weight, 500);
-  letter-spacing: -0.03em;
+  font-weight: var(--tw-font-weight, var(--heading-weight));
+  letter-spacing: calc(var(--tight) * -0.03em);
 }
 @utility type-hero {
   /* The one figure a phone's screen opens with. `--chars` is how long it is written, so a long one
      gets smaller instead of running out of the screen. */
-  font-size: min(42px, calc(92cqw / (var(--chars, 12) * 0.6)));
-  line-height: 1.15;
-  font-weight: var(--tw-font-weight, 650);
-  letter-spacing: -0.03em;
+  font-size: min(44px, calc(92cqw / (var(--chars, 12) * 0.6)));
+  line-height: 52px;
+  font-weight: var(--tw-font-weight, 700);
+}
+@utility type-typed {
+  /* an amount as it is typed on a phone, a line tall whatever its size */
+  font-size: clamp(24px, calc(86vw / (var(--chars, 1) * 0.62)), 52px);
+  line-height: 64px;
+  font-weight: var(--tw-font-weight, 600);
 }
 @utility type-figure {
   /* One of two figures side by side (`FigureTabs`), in half of their row less its paddings. */
   font-size: min(24px, calc((50cqw - 28px) / (var(--chars, 12) * 0.6)));
   line-height: 30px;
   font-weight: var(--tw-font-weight, 600);
-  letter-spacing: -0.02em;
 }
 @utility type-poster {
   /* Year Wrapped only: the sentence of a full-screen card */
@@ -259,25 +250,25 @@
      parent sets `--headline-fit` to what its width leaves (stat cards four to a row). */
   font-size: min(clamp(20px, 1.6vw + 14px, 26px), var(--headline-fit, 26px));
   line-height: 1.24;
-  font-weight: var(--tw-font-weight, 500);
-  letter-spacing: -0.035em;
+  font-weight: var(--tw-font-weight, var(--heading-weight));
+  letter-spacing: calc(var(--tight) * -0.035em);
 }
 @utility type-page {
   /* a screen's title: 32px, 24px on a phone */
   font-size: clamp(24px, 1.6vw + 14px, 32px);
   line-height: 1.25;
-  font-weight: var(--tw-font-weight, 500);
-  letter-spacing: -0.035em;
+  font-weight: var(--tw-font-weight, var(--heading-weight));
+  letter-spacing: calc(var(--tight) * -0.035em);
 }
 @utility type-title {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: var(--tw-font-weight, 500);
-  letter-spacing: -0.015em;
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: var(--tw-font-weight, var(--heading-weight));
+  letter-spacing: calc(var(--tight) * -0.015em);
 }
 @utility type-body {
-  font-size: 15px;
-  line-height: 22px;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
   font-weight: var(--tw-font-weight, 400);
 }
 /* The inset of a page's content (page.tsx). Registered, so it resolves once, on the page, against
@@ -296,6 +287,10 @@
 @utility page-bleed {
   margin-inline: calc(var(--page-gutter) * -1);
   padding-inline: calc(var(--page-gutter) - 12px);
+  /* there its rows are in cards, which end on the column's edges themselves */
+  @variant glass {
+    padding-inline: var(--page-gutter);
+  }
 }
 @utility type-label {
   font-size: 13px;
@@ -315,6 +310,10 @@
   --selected: #e4e4e0;
   /* The chosen segment of a track, which stands out of `surface-raised`. */
   --segment: #ffffff;
+  /* The amount's own keypad: its ground, a digit's key, and every other key. */
+  --keyboard: #d1d3d9;
+  --key: #ffffff;
+  --key-dark: #abb0ba;
   --outline: #e6e6e3;
   --outline-strong: #cfcfcb;
   --on-surface: #111113;
@@ -335,6 +334,10 @@
      checkboxes. */
   --brand: #e9b949;
   --on-brand: #0b0b0c;
+
+  /* Inter is set tighter the larger it is (the `type-*` utilities). */
+  --tight: 1;
+  --heading-weight: 500;
 
   /* The landing page's colours, fixed in both themes: from lime through green and teal to indigo. The
      first three are light enough for `on-brand` words. */
@@ -390,6 +393,9 @@
   --chart-3: color-mix(in oklab, var(--on-surface) 35%, transparent);
   --chart-4: color-mix(in oklab, var(--on-surface) 20%, transparent);
   --chart-5: var(--on-surface-faint);
+  /* A chart's ticks, and the bars of a strip that are not chosen. */
+  --axis: var(--on-surface-faint);
+  --strip: var(--chart-4);
 
   @variant dark {
     color-scheme: dark;
@@ -400,6 +406,9 @@
     --surface-high: #232327;
     --selected: #2b2b30;
     --segment: #2b2b30;
+    --keyboard: #1b1b1e;
+    --key: #4a4a4c;
+    --key-dark: #2c2c2e;
     --outline: #26262a;
     --outline-strong: #3a3a40;
     --on-surface: #ededeb;
@@ -429,16 +438,149 @@
   }
 }
 
+/* The glass look's values: the greys iOS paints its own screens with and the system's font, as the
+   iPhone app has them (apps/mobile/src/lib/theme.ts). A colour that means something stays as it is
+   above. `surface-raised` is see-through, so it holds over the page and a card alike. */
+:root {
+  @variant glass {
+    --background: #f2f2f7;
+    --surface-raised: rgb(118 118 128 / 0.12);
+    --selected: #d1d1d6;
+    --outline: rgb(60 60 67 / 0.2);
+    --outline-strong: #c6c6c8;
+    --on-surface: #000000;
+    --on-surface-variant: #6c6c70;
+    --on-surface-faint: #aeaeb2;
+    --axis: var(--on-surface-variant);
+    --strip: var(--surface-raised);
+    /* A sheet's ground and the cards on it, a step lighter in the dark than on a page (`sheet-ground`). */
+    --sheet: #f2f2f7;
+    --sheet-cell: #ffffff;
+    /* Liquid Glass (`material`): its fill, the light along its rim, the shadow under it. */
+    --glass: rgb(250 250 255 / 0.74);
+    --glass-thick: rgb(246 246 250 / 0.86);
+    --glass-rim:
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.7), inset 1px 1px 1px -0.5px #ffffff,
+      inset -1px -1px 1px -0.5px #ffffff;
+    --glass-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.05), 0 8px 32px rgb(0 0 0 / 0.11);
+
+    --font-sans: system-ui, "Inter Variable", "Inter Fallback", sans-serif;
+    /* the system's font spaces its large sizes itself */
+    --tight: 0.3;
+    --heading-weight: 600;
+    --radius-lg: 12px;
+    --radius-xl: 14px;
+    --radius-2xl: 20px;
+    --radius-3xl: 26px;
+    --radius-4xl: 25px;
+    --radius-panel: 24px;
+
+    @variant dark {
+      --background: #000000;
+      --surface: #1c1c1e;
+      --surface-raised: rgb(118 118 128 / 0.24);
+      --surface-high: #2c2c2e;
+      --selected: #3a3a3c;
+      --segment: #636366;
+      --keyboard: #1c1c1e;
+      --outline: rgb(84 84 88 / 0.6);
+      --outline-strong: #48484a;
+      --on-surface: #ffffff;
+      --on-surface-variant: #98989f;
+      --on-surface-faint: #636366;
+      --primary: #ffffff;
+      --on-primary: #000000;
+      --wash: rgb(255 255 255 / 0.08);
+      --sheet: #1c1c1e;
+      --sheet-cell: #2c2c2e;
+      --glass: rgb(28 28 30 / 0.72);
+      --glass-thick: rgb(28 28 30 / 0.86);
+      --glass-rim:
+        inset 0 0 0 0.5px rgb(255 255 255 / 0.14), inset 1px 1px 1px -0.5px rgb(255 255 255 / 0.3),
+        inset -1px -1px 1px -0.5px rgb(255 255 255 / 0.2);
+      --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.5);
+    }
+  }
+}
+
+/* Liquid Glass: what passes under it shows through blurred and in stronger colour, and its rim
+   catches the light. For what floats over the page, never for the page or a card. */
+@utility material {
+  background-color: var(--glass);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(1.8);
+  backdrop-filter: blur(var(--glass-blur, 20px)) saturate(1.8);
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: var(--surface-high);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Denser, for what is read on it at length: a dialog, a sheet, the sidebar. */
+@utility material-thick {
+  --glass: var(--glass-thick);
+  --glass-blur: 40px;
+}
+/* Lines of a form or a list in one card, a hairline between them from where their text starts. */
+@utility card-lines {
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background-color: var(--card);
+  > * {
+    position: relative;
+  }
+  > * + *::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    left: var(--line-from, 16px);
+    height: 1px;
+    scale: 1 0.5;
+    background-color: var(--outline-strong);
+  }
+}
+/* On a sheet or a dialog: what reads `surface` inside is a card on its ground. */
+@utility sheet-ground {
+  --background: var(--sheet);
+  --surface: var(--sheet-cell);
+  --card: var(--sheet-cell);
+}
+
 /* Floating layers (menus, popovers, dialogs, toasts) take one shadow; surfaces take none. In dark
    the shadow barely shows, so a floating layer also steps up to `surface-high`. */
 /* List rows and controls (DESIGN.md, Shape and size): rows 48px and 40px, controls 40px and 36px
    small, all one step tighter on a phone (below). Set here rather than inline so the phone step
-   can change them. `--control-text` is the label size of buttons, toggles and select triggers. */
+   and the glass look can change them. `--control-text` is the label size of buttons, toggles and
+   select triggers. */
 @theme {
+  /* Inter draws Latin, Cyrillic (Kazakh letters included) and the tenge sign. Key caps and
+     identifiers use the system monospace face. */
+  --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-heading: var(--font-sans);
+
+  /* Radius (DESIGN.md, Shape). The page's panel is 14px. The maia components name
+     their control radius `rounded-4xl` (buttons, fields, chips, badges, tabs); stock maia makes
+     that a pill, here it is 8px. Floating layers (menus, popovers, dialogs) are 10px. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 10px;
+  --radius-4xl: 8px;
+  --radius-panel: 14px;
+
   --spacing-row: 60px;
   --spacing-row-compact: 40px;
   --spacing-control: 40px;
   --spacing-control-sm: 36px;
+  /* A phone's bar floats over the page: how far it stands from the bottom, partly in the strip the home
+     indicator leaves empty, and what a page leaves free at its end to scroll clear of it. */
+  --spacing-dock: max(env(safe-area-inset-bottom) - 12px, 12px);
+  --spacing-dock-end: calc(var(--spacing-dock) + 62px + 24px);
 }
 :root {
   --control-text: 15px;
@@ -455,6 +597,16 @@
     --spacing-control-sm: 32px;
     --control-text: 14px;
     --control-leading: 20px;
+
+    /* the iPhone app's text: 17px to read, 15px under it and on controls */
+    @variant glass {
+      --spacing-control-sm: 34px;
+      --control-text: 15px;
+      --text-sm: 17px;
+      --text-sm--line-height: 22px;
+      --text-base: 17px;
+      --text-base--line-height: 22px;
+    }
   }
 }
 

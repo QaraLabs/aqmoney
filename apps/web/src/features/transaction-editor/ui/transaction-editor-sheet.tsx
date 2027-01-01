@@ -5,15 +5,15 @@ import { usePhone } from "#/hooks/use-phone.ts";
 
 // The editor as a sheet: 520px from the right, wider than the pane, as it covers the screen
 // rather than sharing it and the category list beside its subcategories needs the room; or from
-// the bottom on a phone (DESIGN.md, Layout), where a transaction takes the whole screen. Always open while mounted; the caller
-// unmounts it to close, so Esc and a click outside call `onClose`.
+// the bottom on a phone (DESIGN.md, Layout), where a transaction leaves only a strip of the page over it. Always open
+// while mounted; the caller unmounts it to close, so Esc and a click outside call `onClose`.
 export function TransactionEditorSheet({
   onClose,
   fullScreen = false,
   children,
 }: {
   onClose: () => void;
-  /** On a phone, the whole screen rather than a sheet that ends short of its top. */
+  /** On a phone, as tall as a sheet gets, whatever is in it. */
   fullScreen?: boolean;
   children: React.ReactNode;
 }) {
@@ -25,9 +25,8 @@ export function TransactionEditorSheet({
         showCloseButton={false}
         className={cn(
           "gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-(--spacing-sheet)",
-          fullScreen
-            ? "data-[side=bottom]:h-dvh data-[side=bottom]:border-0 data-[side=bottom]:bg-card data-[side=bottom]:pt-[env(safe-area-inset-top)]"
-            : "data-[side=bottom]:max-h-[94dvh] data-[side=bottom]:rounded-t-4xl",
+          "data-[side=bottom]:max-h-[calc(100dvh-env(safe-area-inset-top)-var(--spacing)*3)]",
+          fullScreen && "data-[side=bottom]:h-full",
         )}
       >
         {children}
