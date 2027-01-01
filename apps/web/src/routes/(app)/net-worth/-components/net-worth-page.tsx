@@ -38,6 +38,7 @@ import {
 import { Sheet, SheetContent } from "#/components/ui/sheet.tsx";
 import { Skeleton } from "#/components/ui/skeleton.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
@@ -86,7 +87,7 @@ export function NetWorthPage() {
   return (
     <Page>
       <PageHeader>
-        <PageBack render={<Link to="/analytics" />} />
+        <PageBack render={<Link to="/insights" />} />
         <PageHeaderTitle>{m.nav_networth()}</PageHeaderTitle>
         <PageHeaderActions>
           <NewTransactionButton />
@@ -137,6 +138,20 @@ function NetWorth({ ledger }: { ledger: Ledger }) {
     [navigate],
   );
 
+  // the page's title where there is room for both, and under its name on a phone
+  const phone = usePhone();
+  const periods = (
+    <PeriodPicker
+      title={!phone}
+      period={period}
+      resolve={(of) => resolvePeriod(of, { today, first })}
+      first={first}
+      today={today}
+      presets={RANGE_PRESETS}
+      hotkeys
+      onPeriodChange={(next) => set(periodToSearch(next, NET_WORTH_DEFAULT_PERIOD))}
+    />
+  );
   const currencyMenu = currencyIds.length > 1 && (
     <DropdownMenu>
       <FilterPill>
@@ -167,25 +182,19 @@ function NetWorth({ ledger }: { ledger: Ledger }) {
   return (
     <Page>
       <PageHeader>
-        <PageBack render={<Link to="/analytics" />} />
+        <PageBack render={<Link to="/insights" />} />
         <PageHeaderTitle>
           <span className="truncate sm:sr-only">{m.nav_networth()}</span>
-          <PeriodPicker
-            title
-            period={period}
-            resolve={(of) => resolvePeriod(of, { today, first })}
-            first={first}
-            today={today}
-            presets={RANGE_PRESETS}
-            hotkeys
-            onPeriodChange={(next) => set(periodToSearch(next, NET_WORTH_DEFAULT_PERIOD))}
-          />
+          {!phone && periods}
         </PageHeaderTitle>
         <PageHeaderActions>
           <NewTransactionButton />
         </PageHeaderActions>
       </PageHeader>
-      {currencyMenu && <PageToolbar>{currencyMenu}</PageToolbar>}
+      <PageToolbar>
+        {phone && periods}
+        {currencyMenu}
+      </PageToolbar>
       {base ? (
         <NetWorthBody
           ledger={ledger}

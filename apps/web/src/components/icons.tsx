@@ -43,6 +43,38 @@ export function HandCoinsIcon(props: IconBaseProps) {
   );
 }
 
+/** At the end of a line that is set to one of a few, as iOS marks it. Our own. */
+export function ChevronExpandIcon(props: IconBaseProps) {
+  return (
+    <Glyph
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={24}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M84 100 128 56l44 44M84 156l44 44 44-44" />
+    </Glyph>
+  );
+}
+
+/** Hangs a line on the one over it, as a subcategory on its category. Our own. */
+export function BranchIcon(props: IconBaseProps) {
+  return (
+    <Glyph
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={20}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M40 72v48a32 32 0 0 0 32 32h136M168 112l40 40-40 40" />
+    </Glyph>
+  );
+}
+
 /** Folds and unfolds the sidebar. */
 export function SidebarIcon(props: IconBaseProps) {
   return (

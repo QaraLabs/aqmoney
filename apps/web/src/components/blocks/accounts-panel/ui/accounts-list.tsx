@@ -1,25 +1,17 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
-import { IoAdd, IoChevronDown } from "react-icons/io5";
+import { IoWallet } from "react-icons/io5";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
+import { IconChip } from "#/components/icon-chip.tsx";
 import { LayoutMenu } from "#/components/layout-menu.tsx";
 import { usePanelParts, useShown } from "#/components/layout-parts.ts";
 import { Amount } from "#/components/money/amount.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
-import { Card, CardContent } from "#/components/ui/card.tsx";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "#/components/ui/collapsible.tsx";
+import { CardLines } from "#/components/ui/card.tsx";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
-import {
-  archivedShown,
-  collapsedGroups,
-  hiddenGroups,
-} from "@aqmoney/core/lib/device-preferences.ts";
+import { archivedShown, hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
 import { otherHolder } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
@@ -34,60 +26,72 @@ import {
 } from "@aqmoney/core/accounts-panel/panel.ts";
 import type { Debts, PanelGroup } from "@aqmoney/core/accounts-panel/panel.ts";
 import { AccountMenu } from "./account-menu.tsx";
-import { useNewAccount } from "./account-new-dialog.tsx";
 import { DebtAmount, GroupEye, groupTitle, NotInBalanceMark } from "./accounts-panel.tsx";
 import type { useAccountsPanel } from "@aqmoney/core/accounts-panel/use-accounts-panel.ts";
 
-// The accounts as a phone's sheet of them has them (DESIGN.md, Phones): the everyday ones listed, the
-// other groups folded to a name and a total. A row opens the account's page, where its balance and
+// The accounts as a phone's sheet of them has them (DESIGN.md, Phones), which is the iPhone app's: the whole balance,
+// then a card for each group with its total over it. A row opens the account's page, where its balance and
 // its settings are changed, so nothing on the list itself is a small target.
+
+/** A line of a card: to its edges, and its hairline from where the text starts. */
+const line = "min-h-13.5 rounded-none px-4";
+const lines = "[--line-from:--spacing(18)]";
 
 const toggled = (list: ReadonlyArray<string>, group: string) =>
   list.includes(group) ? list.filter((g) => g !== group) : [...list, group];
 
 export function AccountsList({
   ledger,
-  panel: { groups, debts },
+  panel: { balance, groups, debts },
 }: {
   ledger: Ledger;
   panel: ReturnType<typeof useAccountsPanel>;
 }) {
   const layout = usePanelParts();
   const isShown = useShown("panel");
-  const newAccount = useNewAccount();
-  const shown = groups.filter(({ group }) => isShown(group));
-  const everyday = shown.find(({ group }) => group === "accounts");
-  const rest = shown.filter((group) => group !== everyday);
+  const hidden = useSelector(hiddenGroups.atom);
+  const { accounts } = useSearch({ strict: false });
+  const people = (debts?.owedToMePeople.length ?? 0) + (debts?.iOwePeople.length ?? 0);
   return (
     <LayoutMenu title={m.layout_panel()} layout={layout} className="flex flex-col gap-6">
-      {everyday && (
-        // the sheet's own title names them
-        <Accounts group={everyday} ledger={ledger} />
-      )}
-      <Card>
-        <CardContent className="-my-3 flex flex-col divide-y divide-outline">
-          {rest.map((group) => (
-            <Group key={group.group} group={group} ledger={ledger} debts={debts} />
-          ))}
-          <div className="list-bleed">
-            <Row
-              density="compact"
-              className="min-h-15"
-              render={<button type="button" onClick={newAccount} />}
-            >
-              <IoAdd aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-              <RowContent>
-                <RowTitle>{m.account_new()}</RowTitle>
-              </RowContent>
-            </Row>
-          </div>
-        </CardContent>
-      </Card>
+      {/* from one account back to all of them */}
+      <CardLines>
+        <Row
+          className={line}
+          selected={!accounts?.length}
+          render={<Link to="/transactions" search={{}} />}
+        >
+          <IconChip tone="quiet">
+            <IoWallet />
+          </IconChip>
+          <RowContent>
+            <RowTitle>{m.accounts_balance()}</RowTitle>
+          </RowContent>
+          <RowTrailing>
+            <Amount
+              value={balance.money}
+              currency={ledger.currencyOf(balance.money.instrument)}
+              className="font-semibold"
+              hidden={hidden.includes("accounts")}
+            />
+          </RowTrailing>
+        </Row>
+      </CardLines>
+      {groups
+        // nothing in it: nothing to show, but a hidden one stays, as only it can show its figures again
+        .filter(
+          ({ group, accounts: open, archived }) =>
+            isShown(group) &&
+            (hidden.includes(group) ||
+              (group === "debts" ? people > 0 : open.length + archived.length > 0)),
+        )
+        .map((group) => (
+          <Group key={group.group} group={group} ledger={ledger} debts={debts} />
+        ))}
     </LayoutMenu>
   );
 }
 
-/** A group folded to its name and total until it is opened; it stays as it was left. */
 function Group({
   group,
   ledger,
@@ -97,86 +101,88 @@ function Group({
   ledger: Ledger;
   debts: Debts | null;
 }) {
-  const collapsed = useSelector(collapsedGroups.atom);
   const hidden = useSelector(hiddenGroups.atom).includes(group.group);
   const main = ledger.currencyOf(ledger.currency);
-  const open = !collapsed.includes(group.group);
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={() => collapsedGroups.set(toggled(collapsed, group.group))}
-    >
-      <div className="group/header flex min-h-15 items-center gap-1">
-        <CollapsibleTrigger className="group/fold flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-lg text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <span className="type-title text-lg font-semibold">{groupTitle[group.group]()}</span>
-          <IoChevronDown
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-aria-expanded/fold:rotate-180 motion-reduce:transition-none"
-          />
-        </CollapsibleTrigger>
-        {(open || hidden) && <GroupEye group={group.group} hidden={hidden} size="icon" />}
-        {group.group === "debts" && debts ? (
-          <span className="flex items-baseline gap-1.5 text-muted-foreground">
-            <Amount value={debts.owedToMe} currency={main} size="title" hidden={hidden} />
-            /
-            <Amount value={debts.iOwe} currency={main} tone="muted" size="title" hidden={hidden} />
-          </span>
-        ) : (
-          <Amount
-            value={group.total.money}
-            currency={main}
-            size="title"
-            tone={group.total.money.units < 0 && !hidden ? "negative" : "plain"}
-            hidden={hidden}
-          />
-        )}
+    <section className="flex flex-col gap-1">
+      <div className="group/header flex min-h-7 items-center gap-1 px-4 type-label font-normal text-muted-foreground">
+        <h3>{groupTitle[group.group]()}</h3>
+        <GroupEye group={group.group} hidden={hidden} />
+        <span className="ml-auto flex items-baseline gap-1.5">
+          {group.group === "debts" && debts ? (
+            <>
+              <Amount
+                value={debts.owedToMe}
+                currency={main}
+                tone="muted"
+                size="inherit"
+                hidden={hidden}
+              />
+              /
+              <Amount
+                value={debts.iOwe}
+                currency={main}
+                tone="muted"
+                size="inherit"
+                hidden={hidden}
+              />
+            </>
+          ) : (
+            <Amount
+              value={group.total.money}
+              currency={main}
+              tone={group.total.money.units < 0 && !hidden ? "negative" : "muted"}
+              size="inherit"
+              hidden={hidden}
+            />
+          )}
+        </span>
       </div>
-      <CollapsibleContent className="pb-3">
-        {group.group === "debts" ? (
-          <People ledger={ledger} debts={debts} hidden={hidden} />
-        ) : (
-          <Accounts group={group} ledger={ledger} />
-        )}
-      </CollapsibleContent>
-    </Collapsible>
+      {group.group === "debts" ? (
+        <PeopleLines ledger={ledger} debts={debts} hidden={hidden} />
+      ) : (
+        <AccountLines group={group} ledger={ledger} hidden={hidden} />
+      )}
+    </section>
   );
 }
 
-function Accounts({ group, ledger }: { group: PanelGroup; ledger: Ledger }) {
-  const archived = useSelector(archivedShown.atom);
-  const hidden = useSelector(hiddenGroups.atom).includes(group.group);
-  const rows = (accounts: ReadonlyArray<Account>) =>
-    shownAccounts(accounts, ledger.joined).map((account) => (
-      <AccountLink
-        key={account.id}
-        account={account}
-        ledger={ledger}
-        savings={group.group === "savings"}
-        hidden={hidden}
-      />
-    ));
+/** The accounts of one group, a line each. */
+export function AccountLines({
+  group,
+  ledger,
+  hidden,
+}: {
+  group: PanelGroup;
+  ledger: Ledger;
+  hidden: boolean;
+}) {
+  const shown = useSelector(archivedShown.atom);
+  const archived = shown.includes(group.group);
   return (
-    <div className="list-bleed flex flex-col">
-      {rows(group.accounts)}
+    <CardLines className={lines}>
+      {shownAccounts(
+        archived ? [...group.accounts, ...group.archived] : group.accounts,
+        ledger.joined,
+      ).map((account) => (
+        <AccountLink
+          key={account.id}
+          account={account}
+          ledger={ledger}
+          savings={group.group === "savings"}
+          hidden={hidden}
+        />
+      ))}
       {group.archived.length > 0 && (
-        <Collapsible
-          open={archived.includes(group.group)}
-          onOpenChange={() => archivedShown.set(toggled(archived, group.group))}
+        <Row
+          className={cn(line, "min-h-11 pl-18 text-muted-foreground")}
+          render={<button type="button" aria-expanded={archived} />}
+          onClick={() => archivedShown.set(toggled(shown, group.group))}
         >
-          <CollapsibleContent>{rows(group.archived)}</CollapsibleContent>
-          <CollapsibleTrigger render={<Row density="compact" render={<button type="button" />} />}>
-            <span className="flex size-chip shrink-0 items-center justify-center text-muted-foreground">
-              <IoChevronDown className="transition-transform duration-150 group-aria-expanded/row:rotate-180 motion-reduce:transition-none" />
-            </span>
-            <RowDescription>
-              {archived.includes(group.group)
-                ? m.accounts_archived_less()
-                : m.accounts_archived_more()}
-            </RowDescription>
-          </CollapsibleTrigger>
-        </Collapsible>
+          {archived ? m.accounts_archived_less() : m.accounts_archived_more()}
+        </Row>
       )}
-    </div>
+    </CardLines>
   );
 }
 
@@ -192,7 +198,9 @@ function AccountLink({
   savings: boolean;
   hidden: boolean;
 }) {
+  const { accounts } = useSearch({ strict: false });
   const whole = ledger.joined.get(account.id);
+  const ids = whole ? whole.accounts.map((a) => a.id) : [account.id];
   const balance = whole ? joinedBalance(whole, ledger.instruments).money : balanceOf(account);
   const holder = otherHolder(account, ledger.users, ledger.user.id);
   const holderName = ledger.users.find((user) => user.id === holder);
@@ -203,13 +211,10 @@ function AccountLink({
   return (
     <AccountMenu account={account} ledger={ledger}>
       <Row
+        className={line}
         dimmed={account.archive}
-        render={
-          <Link
-            to="/transactions"
-            search={{ accounts: whole ? whole.accounts.map((a) => a.id) : [account.id] }}
-          />
-        }
+        selected={ids.some((id) => accounts?.includes(id))}
+        render={<Link to="/transactions" search={{ accounts: ids }} />}
       >
         <AccountGlyph account={account} savings={savings} />
         <RowContent>
@@ -235,7 +240,7 @@ function AccountLink({
 }
 
 /** Who owes, and whom the reader owes: a person opens what is behind the number. */
-function People({
+export function PeopleLines({
   ledger,
   debts,
   hidden,
@@ -244,18 +249,13 @@ function People({
   debts: Debts | null;
   hidden: boolean;
 }) {
-  if (!debts) {
-    return null;
-  }
-  const people = [...debts.owedToMePeople, ...debts.iOwePeople];
-  if (people.length === 0) {
-    return <p className="text-muted-foreground">{m.accounts_no_debts()}</p>;
-  }
+  const people = [...(debts?.owedToMePeople ?? []), ...(debts?.iOwePeople ?? [])];
   return (
-    <div className="list-bleed flex flex-col">
+    <CardLines className={lines}>
       {people.map((debt) => (
         <Row
           key={debt.direction + debt.key}
+          className={line}
           render={<Link to="/transactions" search={debtFilters(debt)} />}
         >
           <AccountGlyph type="debt" />
@@ -272,6 +272,6 @@ function People({
           </RowTrailing>
         </Row>
       ))}
-    </div>
+    </CardLines>
   );
 }

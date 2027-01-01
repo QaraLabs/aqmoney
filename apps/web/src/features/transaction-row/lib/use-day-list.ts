@@ -1,13 +1,20 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { DayGroup } from "@aqmoney/core/lib/day-groups.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
 export type DayListItem =
   | { readonly kind: "day"; readonly key: string; readonly group: DayGroup }
-  | { readonly kind: "row"; readonly key: string; readonly transaction: Transaction };
+  | {
+      readonly kind: "row";
+      readonly key: string;
+      readonly transaction: Transaction;
+      /** Its place among its day's rows (`DayRow`). */
+      readonly first: boolean;
+      readonly last: boolean;
+    };
 
 /** About a day's heading (DayHeader); each is measured once it renders. */
 const DAY_HEIGHT = 44;
@@ -18,6 +25,7 @@ const DAY_HEIGHT = 44;
 // (the open transaction), else the last one moved to, else the first. The arrow keys inside the
 // scroller move it, scrolling the next row into view and focusing it once it renders; the caller
 // renders each row with `data-id` set to its transaction id, and its `onFocus` calls `setCursor`.
+// What scrolls over the list in the same scroller takes `measureHead` as its ref, and is `before` tall.
 export function useDayList({
   groups,
   days = true,
@@ -26,7 +34,6 @@ export function useDayList({
   preferred,
   initialOffset,
   overscan,
-  before = 0,
   onMove,
 }: {
   groups: ReadonlyArray<DayGroup>;
@@ -39,8 +46,6 @@ export function useDayList({
   /** Where the scroller starts, as the router restores it. */
   initialOffset?: number;
   overscan: number;
-  /** The height of what scrolls over the list in the same scroller. */
-  before?: number;
   /** After a move, with the row moved to. */
   onMove?: (id: string) => void;
 }) {
@@ -48,7 +53,13 @@ export function useDayList({
     () =>
       groups.flatMap((group): Array<DayListItem> => [
         ...(days ? [{ kind: "day", key: `day-${group.date}`, group } as const] : []),
-        ...group.transactions.map((t): DayListItem => ({ kind: "row", key: t.id, transaction: t })),
+        ...group.transactions.map((t, index, all): DayListItem => ({
+          kind: "row",
+          key: t.id,
+          transaction: t,
+          first: index === 0,
+          last: index === all.length - 1,
+        })),
       ]),
     [groups, days],
   );
@@ -62,6 +73,16 @@ export function useDayList({
   const current =
     (preferred && shown.has(preferred) ? preferred : undefined) ??
     (cursor && shown.has(cursor) ? cursor : rowIds[0]);
+
+  const [before, setBefore] = useState(0);
+  const measureHead = useCallback((element: HTMLDivElement) => {
+    const observer = new ResizeObserver(() => setBefore(element.offsetHeight));
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      setBefore(0);
+    };
+  }, []);
 
   // oxlint-disable-next-line react/incompatible-library -- its functions read the scroll position, so the compiler rightly skips this component
   const virtualizer = useVirtualizer({
@@ -95,5 +116,14 @@ export function useDayList({
   useHotkey("ArrowDown", () => move(1), { target: scrollRef });
   useHotkey("ArrowUp", () => move(-1), { target: scrollRef });
 
-  return { items, rowCount: rowIds.length, current, setCursor, move, virtualizer };
+  return {
+    items,
+    rowCount: rowIds.length,
+    current,
+    setCursor,
+    move,
+    virtualizer,
+    before,
+    measureHead,
+  };
 }

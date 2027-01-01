@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { useId } from "react";
 
 import { PageBack } from "#/components/page-back.tsx";
-import { phoneHeader } from "#/components/page.tsx";
+import { stayingHeader } from "#/components/page.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/components/ui/tooltip.tsx";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
@@ -33,37 +33,37 @@ export function SettingsSection({
     >
       <header
         className={cn(
-          "-mb-4 flex min-h-control flex-wrap items-center gap-x-4 gap-y-2 sm:@max-2xl:pt-10",
-          phoneHeader,
+          "-mb-4 flex min-h-control flex-wrap items-center gap-x-1 gap-y-2 sm:@max-2xl:pt-10",
+          stayingHeader,
+          // beside the list it is the page's header that stays
+          "glass:@2xl:static glass:@2xl:mx-0 glass:@2xl:p-0 glass:@2xl:before:hidden",
         )}
       >
-        <div className="mr-auto flex min-w-0 items-center gap-1">
-          <PageBack render={<Link to="/settings" search={{ accounts }} />} />
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  variant="quiet"
-                  size="icon"
-                  className="max-sm:hidden @2xl:hidden"
-                  aria-label={m.settings_back()}
-                  nativeButton={false}
-                  render={<Link to="/settings" search={{ accounts }} />}
-                />
-              }
-            >
-              <IoChevronBack />
-            </TooltipTrigger>
-            <TooltipContent>{m.settings_back()}</TooltipContent>
-          </Tooltip>
-          <h2
-            id={titleId}
-            className="truncate sm:@max-2xl:type-page max-sm:text-xl max-sm:font-semibold @2xl:type-headline @2xl:[--headline-fit:20px]"
+        <PageBack render={<Link to="/settings" search={{ accounts }} />} />
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="quiet"
+                size="icon"
+                className="max-sm:hidden @2xl:hidden"
+                aria-label={m.settings_back()}
+                nativeButton={false}
+                render={<Link to="/settings" search={{ accounts }} />}
+              />
+            }
           >
-            {sectionTitle[id]()}
-          </h2>
-        </div>
-        {actions}
+            <IoChevronBack />
+          </TooltipTrigger>
+          <TooltipContent>{m.settings_back()}</TooltipContent>
+        </Tooltip>
+        <h2
+          id={titleId}
+          className="mr-auto min-w-0 truncate max-sm:col-start-2 max-sm:mr-0 max-sm:type-title sm:@max-2xl:type-page @2xl:type-headline @2xl:[--headline-fit:20px]"
+        >
+          {sectionTitle[id]()}
+        </h2>
+        {actions && <div className="max-sm:col-start-3 max-sm:justify-self-end">{actions}</div>}
       </header>
       {children}
     </section>

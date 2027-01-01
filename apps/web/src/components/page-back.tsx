@@ -1,5 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import { IoArrowBack } from "react-icons/io5";
+import { IoChevronBack } from "react-icons/io5";
 
 import { Button } from "#/components/ui/button.tsx";
 import { readEntry, stepsOut } from "#/lib/navigation.ts";
@@ -14,9 +14,9 @@ export function PageBack({ render }: { render: React.ReactElement }) {
   const { history } = useRouter();
   return (
     <Button
-      variant="ghost"
+      variant="glass"
       size="icon-header"
-      className="-ml-3 sm:hidden"
+      className="sm:hidden"
       aria-label={m.nav_back()}
       role="link"
       nativeButton={false}
@@ -32,7 +32,7 @@ export function PageBack({ render }: { render: React.ReactElement }) {
         }
       }}
     >
-      <IoArrowBack />
+      <IoChevronBack />
     </Button>
   );
 }

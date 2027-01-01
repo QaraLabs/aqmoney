@@ -163,7 +163,7 @@ export const homePage = persistedAtom("home-page", z.enum(HOME_PAGES), HOME_PAGE
 /** The screens' order in the rail and the digit shortcuts; empty for the default. */
 export const screenOrder = persistedAtom("screen-order", z.array(z.string()), []);
 
-/** The experimental screens turned on (Settings, Labs); all are off at first. */
+/** What is turned on in Settings, Labs; all of it is off at first. */
 export const labs = persistedAtom("labs", z.array(z.string()), []);
 
 export function setLab(lab: Lab, on: boolean) {

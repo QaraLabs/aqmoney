@@ -7,11 +7,7 @@ import { useSaveBudget, useSaveBudgetChanges } from "@aqmoney/core/shared/api/ze
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { budgetRow, finishBudgetChanges } from "@aqmoney/core/budget/budget.ts";
-import type {
-  BudgetLine,
-  FinishBudgetPlan,
-  coverOverspending,
-} from "@aqmoney/core/budget/budget.ts";
+import type { BudgetLine, FinishBudgetPlan } from "@aqmoney/core/budget/budget.ts";
 
 const saveFailed = () =>
   toast.add({
@@ -28,12 +24,15 @@ export function CoverButton({
   user,
   ...props
 }: {
-  raised: ReturnType<typeof coverOverspending>;
+  raised: ReadonlyArray<{ line: Pick<BudgetLine, "tag" | "row">; amount: Money }>;
   month: Month;
   user: number;
-} & Pick<React.ComponentProps<typeof Button>, "size" | "className" | "aria-label" | "children">) {
+} & Pick<
+  React.ComponentProps<typeof Button>,
+  "variant" | "size" | "className" | "aria-label" | "children"
+>) {
   const save = useSaveBudget();
-  const rowOf = (line: BudgetLine, amount: Money | null) =>
+  const rowOf = (line: Pick<BudgetLine, "tag" | "row">, amount: Money | null) =>
     budgetRow(
       { month, tag: line.tag.id, kind: "expense", amount: amount?.units ?? null },
       line.row,
@@ -72,7 +71,10 @@ export function FinishButton({
   month: Month;
   kind: BreakdownKind;
   user: number;
-} & Pick<React.ComponentProps<typeof Button>, "size" | "className" | "aria-label" | "children">) {
+} & Pick<
+  React.ComponentProps<typeof Button>,
+  "variant" | "size" | "className" | "aria-label" | "children"
+>) {
   const save = useSaveBudgetChanges();
   const finish = () => {
     const { apply, undo } = finishBudgetChanges(plan, { month, kind, user });

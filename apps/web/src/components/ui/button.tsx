@@ -10,7 +10,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
         outline:
-          "border-input bg-transparent hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
+          "border-input bg-transparent hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground glass:border-transparent glass:bg-surface-raised",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -19,13 +19,19 @@ const buttonVariants = cva(
         // buttons beside content (the rail, a group's chevron, a field's clear button).
         quiet:
           "text-muted-foreground hover:bg-accent hover:text-foreground aria-pressed:text-foreground",
+        // the way out of a dialog or a sheet: round and grey in the glass look
+        close:
+          "text-muted-foreground hover:bg-accent hover:text-foreground glass:rounded-full glass:bg-surface-raised",
+        // on a piece of glass of its own, over what scrolls: the way back and New transaction on a phone
+        glass: "material rounded-full active:scale-105 motion-reduce:active:scale-100",
         // a muted name that acts, with no fill of its own: a group's name in the accounts panel
         label: "text-muted-foreground hover:text-foreground",
-        // a row of a phone's full-width form: no fill of its own, the form draws the lines between
-        row: "justify-start rounded-none font-normal hover:bg-accent aria-expanded:bg-accent",
-        // a key of the amount keypad, edge to edge with the next: a digit, or its arithmetic
-        key: "rounded-none bg-muted font-normal active:bg-selected",
-        operator: "rounded-none bg-selected font-normal active:bg-muted",
+        // a line of a phone's form: no fill of its own, the card it is in draws the hairlines
+        row: "justify-start rounded-none border-0 font-normal hover:bg-accent aria-expanded:bg-accent",
+        // a key of the amount keypad: a digit, or any other, each in the other's colour while it is held
+        key: "rounded-xl bg-(--key) font-normal shadow-[0_1px_0_rgb(0_0_0/0.3)] transition-none active:bg-(--key-dark)",
+        operator:
+          "rounded-xl bg-(--key-dark) font-normal shadow-[0_1px_0_rgb(0_0_0/0.3)] transition-none active:bg-(--key)",
         destructive: "bg-destructive/12 text-destructive hover:bg-destructive/20",
         link: "text-primary underline-offset-4 hover:underline",
       },
@@ -41,12 +47,12 @@ const buttonVariants = cva(
         "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-control-sm",
         // a key of the amount keypad: shorter on a short screen, so the form above it keeps its room
-        key: "h-[clamp(2.25rem,6.4dvh,3.5rem)] w-full text-2xl tabular-nums [&_svg:not([class*='size-'])]:size-6",
-        row: "h-row w-full min-w-0 gap-4 px-4 type-title [&_svg:not([class*='size-'])]:size-5",
+        key: "h-[clamp(2.25rem,5.6dvh,3rem)] w-full text-2xl tabular-nums [&_svg:not([class*='size-'])]:size-6",
+        row: "h-11 w-full min-w-0 gap-2 px-4 type-body [&_svg:not([class*='size-'])]:size-5",
         // an item of a phone's bottom bar: the icon over its name, in full ink on its screens
-        bar: "h-16 min-w-0 flex-col gap-1 rounded-2xl px-0.5 text-[0.6875rem] tracking-tight aria-[current]:text-foreground [&_svg:not([class*='size-'])]:size-6",
-        // the round New transaction at its end
-        "bar-action": "size-12 rounded-full [&_svg:not([class*='size-'])]:size-7",
+        bar: "h-full min-w-0 flex-col gap-0.5 rounded-full px-1 text-[0.625rem]/3 font-semibold hover:bg-transparent aria-[current]:text-foreground [&_svg:not([class*='size-'])]:size-[23px]",
+        // the round New transaction beside it
+        "bar-action": "size-15.5 [&_svg:not([class*='size-'])]:size-7",
         // an icon in the header of a phone's screen
         "icon-header": "size-11 [&_svg:not([class*='size-'])]:size-6",
         // a screen's period as its title: the title's own text, its hover fill hanging outside it

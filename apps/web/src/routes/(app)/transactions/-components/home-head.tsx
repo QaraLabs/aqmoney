@@ -12,22 +12,18 @@ import {
 } from "#/components/blocks/accounts-panel/index.ts";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { Amount } from "#/components/money/amount.tsx";
+import { HeroAmount } from "#/components/money/hero-amount.tsx";
 import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { useOverlay } from "#/lib/navigation.ts";
 import { balanceOf, joinedBalance } from "@aqmoney/core/accounts-panel/panel.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
-import {
-  accountOrder,
-  currencyFormat,
-  hiddenGroups,
-} from "@aqmoney/core/lib/device-preferences.ts";
+import { accountOrder, hiddenGroups } from "@aqmoney/core/lib/device-preferences.ts";
 import { capitalize } from "@aqmoney/core/lib/format-date.ts";
 import { dateFormat } from "@aqmoney/core/lib/intl.ts";
 import { shownAmount } from "@aqmoney/core/lib/ledger.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
-import { formatMoney } from "@aqmoney/core/lib/money.ts";
 import type { Money } from "@aqmoney/core/lib/money.ts";
 import { dateOf } from "@aqmoney/core/lib/month.ts";
 import { selectAccount } from "@aqmoney/core/lib/transaction-filters.ts";
@@ -72,21 +68,6 @@ export function HomeHead({ account, ledger }: { account: Account | undefined; le
   );
 }
 
-function Figure({ value, ledger, hidden }: { value: Money; ledger: Ledger; hidden: boolean }) {
-  const locale = useSelector(localeAtom);
-  const format = useSelector(currencyFormat.atom);
-  const currency = ledger.currencyOf(value.instrument);
-  // read by `type-hero`
-  const style: React.CSSProperties & Record<"--chars", number> = {
-    "--chars": formatMoney(value, currency, locale, { format }).length,
-  };
-  return (
-    <span style={style}>
-      <Amount value={value} currency={currency} size="hero" hidden={hidden} />
-    </span>
-  );
-}
-
 const headline = "flex max-w-full flex-col items-center gap-0.5 self-center text-center";
 
 function Balance({ balance, ledger }: { balance: Money; ledger: Ledger }) {
@@ -103,7 +84,7 @@ function Balance({ balance, ledger }: { balance: Money; ledger: Ledger }) {
         {m.accounts_balance()}
         <IoChevronDown aria-hidden className="size-3.5 text-muted-foreground" />
       </span>
-      <Figure value={balance} ledger={ledger} hidden={hidden} />
+      <HeroAmount value={balance} ledger={ledger} hidden={hidden} />
     </button>
   );
 }
@@ -118,7 +99,7 @@ function AccountHeadline({ account, ledger }: { account: Account; ledger: Ledger
   // as in the panel: dots stay private, a closed account is closed, another member's is theirs
   const settable = mine && !hidden && !account.archive;
   const total = whole ? joinedBalance(whole, ledger.instruments).money : balanceOf(account);
-  const figure = <Figure value={total} ledger={ledger} hidden={hidden} />;
+  const figure = <HeroAmount value={total} ledger={ledger} hidden={hidden} />;
   return (
     <div className={headline}>
       {mine ? (
@@ -201,13 +182,13 @@ function Circle({
         aria-current={on ? "true" : undefined}
         // the row is a way around the page, not a picture to drag
         draggable={false}
-        className="group/circle flex w-19 shrink-0 flex-col items-center gap-1.5 rounded-2xl py-1 text-center data-dimmed:text-muted-foreground active:opacity-60"
+        className="group/circle flex w-18.5 shrink-0 flex-col items-center gap-1.5 rounded-2xl py-1.5 text-center data-dimmed:text-muted-foreground active:opacity-60"
         data-dimmed={(open && !on) || undefined}
       >
-        <span className="flex size-14.5 items-center justify-center rounded-full bg-secondary group-aria-[current]/circle:bg-foreground/15">
+        <span className="flex size-14.5 items-center justify-center rounded-full bg-card group-aria-[current]/circle:bg-segment group-data-dimmed/circle:bg-surface-raised">
           <AccountGlyph account={account} />
         </span>
-        <span className="flex w-full flex-col px-1 text-[0.6875rem] leading-3.5">
+        <span className="flex w-full flex-col px-1 text-[0.75rem]/4">
           <span className="truncate group-aria-[current]/circle:font-semibold">
             {account.title}
           </span>
@@ -231,7 +212,7 @@ function DayPage({ date }: { date: string }) {
   const locale = useSelector(localeAtom);
   const day = dateOf(date);
   return (
-    <span className="flex h-10.5 w-chip shrink-0 flex-col items-center justify-center rounded-lg bg-secondary leading-none">
+    <span className="flex h-10.5 w-chip shrink-0 flex-col items-center justify-center rounded-[0.625rem] bg-selected leading-none">
       <span className="text-[0.6875rem] text-muted-foreground">
         {dateFormat(locale, { month: "short" }).format(day).replace(".", "")}
       </span>
@@ -272,8 +253,12 @@ function NextPlanned({ ledger }: { ledger: Ledger }) {
   const amount = next && parts && shownAmount(next, parts.movement);
   const away = next && dayAway(next.date, today, locale);
   return (
-    <div className="rounded-2xl border border-outline">
-      <Row render={<Link to="/schedule" />} aria-description={m.nav_schedule()}>
+    <div className="overflow-hidden rounded-panel bg-card">
+      <Row
+        className="min-h-16 rounded-none px-4"
+        render={<Link to="/schedule" />}
+        aria-description={m.nav_schedule()}
+      >
         {next && parts && amount ? (
           <>
             <DayPage date={next.date} />

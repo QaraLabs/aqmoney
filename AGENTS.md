@@ -227,7 +227,7 @@ This app handles personal finance data. These rules are requirements.
   localStorage for the open account alone, and signing out deletes it there. Only the app's own OAuth tokens may call
   `/v1/setup` and `/v1/preferences`.
 - What the reader tries on Projections (the what-if events),
-  and on the phone the monthly spending typed under Living without income, stays in this browser's
+  and on a phone the monthly spending typed under Living without income, stays in this browser's
   localStorage (`projection` in `packages/core/src/lib/device-preferences.ts`). It is not synced and never
   in the URL, and signing out deletes it.
 - The service worker (`apps/web/src/sw.js`) caches only the app's own static files, never an API

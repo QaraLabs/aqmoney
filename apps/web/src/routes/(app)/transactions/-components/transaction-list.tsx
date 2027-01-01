@@ -1,10 +1,11 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi, Link, useElementScrollRestoration } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 
 import { ChipCheckbox } from "#/components/ui/checkbox.tsx";
 import {
   DayHeader,
+  DayRow,
   RowMenu,
   TransactionRow,
   useDayList,
@@ -75,24 +76,14 @@ export function TransactionList({
 
   // Back and Forward bring the list back to the row it showed: the router keeps each history entry's
   // scroll (router.tsx), and since the rows can arrive after it restores, the list starts there itself.
-  const [headHeight, setHeadHeight] = useState(0);
-  const measureHead = useCallback((element: HTMLDivElement) => {
-    const observer = new ResizeObserver(() => setHeadHeight(element.offsetHeight));
-    observer.observe(element);
-    return () => {
-      observer.disconnect();
-      setHeadHeight(0);
-    };
-  }, []);
   const restored = useElementScrollRestoration({ id: "transaction-list" });
-  const { items, current, setCursor, move, virtualizer } = useDayList({
+  const { items, current, setCursor, move, virtualizer, before, measureHead } = useDayList({
     groups,
     scrollRef,
     rowHeight: ROW_HEIGHT,
     preferred: open,
     initialOffset: restored?.scrollY,
     overscan: 10,
-    before: headHeight,
     // while a transaction is open, moving opens the next one
     onMove: (next) => {
       if (open && open !== "new") {
@@ -121,13 +112,12 @@ export function TransactionList({
     <div
       ref={scrollRef}
       data-scroll-restoration-id="transaction-list"
-      className="page-bleed min-h-0 flex-1 overflow-y-auto pb-16 max-sm:pb-4"
+      // on a phone it starts under the header's glass; on a wide screen in the glass look it fades out under the filters
+      className="page-bleed min-h-0 flex-1 overflow-y-auto pb-16 max-sm:-mt-16 max-sm:pb-dock-end glass:sm:-mt-6 glass:sm:mask-t-from-[calc(100%-24px)]"
     >
-      {head && (
-        <div ref={measureHead} className="px-3">
-          {head}
-        </div>
-      )}
+      <div ref={measureHead} className="max-sm:pt-16 glass:sm:pt-6">
+        {head}
+      </div>
       {items.length === 0 && empty}
       <div
         role="list"
@@ -146,14 +136,17 @@ export function TransactionList({
               data-index={virtual.index}
               ref={virtualizer.measureElement}
               className="absolute top-0 left-0 w-full"
-              style={{ transform: `translateY(${virtual.start - headHeight}px)` }}
+              style={{ transform: `translateY(${virtual.start - before}px)` }}
               role="listitem"
             >
               {item.kind === "day" ? (
                 <DayHeader group={item.group} currency={main} first={virtual.index === 0} />
               ) : (
                 <RowMenu transaction={item.transaction} ledger={ledger}>
-                  <div className="relative [&:has([data-slot=chip-checkbox]:hover)_[data-slot=row]:not([data-selected],[data-ticked])]:bg-accent [&:has([data-slot=chip-checkbox]:is(:hover,:focus-visible))_[data-slot=icon-chip]>*]:opacity-0">
+                  <DayRow
+                    item={item}
+                    className="[&:has([data-slot=chip-checkbox]:hover)_[data-slot=row]:not([data-selected],[data-ticked])]:bg-accent [&:has([data-slot=chip-checkbox]:is(:hover,:focus-visible))_[data-slot=icon-chip]>*]:opacity-0"
+                  >
                     {(() => {
                       const qr = item.transaction.deleted
                         ? undefined
@@ -195,7 +188,7 @@ export function TransactionList({
                     })()}
                     {/* A sibling of the link, not inside it, in the place of the icon. */}
                     <ChipCheckbox
-                      className="absolute top-1/2 left-3 -translate-y-1/2"
+                      className="absolute top-1/2 left-3 -translate-y-1/2 glass:left-4"
                       checked={selection.has(item.key)}
                       onCheckedChange={(_, { event }) =>
                         onToggle(item.key, "shiftKey" in event && event.shiftKey === true)
@@ -204,7 +197,7 @@ export function TransactionList({
                       tabIndex={current === item.key ? 0 : -1}
                       onFocus={() => setCursor(item.key)}
                     />
-                  </div>
+                  </DayRow>
                 </RowMenu>
               )}
             </div>

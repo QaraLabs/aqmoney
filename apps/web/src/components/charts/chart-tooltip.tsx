@@ -24,7 +24,7 @@ function ChartTooltip({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="chart-tooltip"
       className={cn(
-        "grid max-w-[min(22rem,calc(100vw-2rem))] min-w-52 grid-cols-[auto_1fr_auto] items-center gap-y-1.5 rounded-xl border border-border bg-surface-raised p-3 type-label text-foreground shadow-2xl",
+        "grid max-w-[min(22rem,calc(100vw-2rem))] min-w-52 grid-cols-[auto_1fr_auto] items-center gap-y-1.5 rounded-xl border border-border bg-surface-raised p-3 type-label text-foreground shadow-2xl glass:material glass:border-transparent",
         className,
       )}
       {...props}

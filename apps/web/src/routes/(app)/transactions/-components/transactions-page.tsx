@@ -10,7 +10,6 @@ import {
   IoTrash,
   IoWarning,
 } from "react-icons/io5";
-import { cn } from "cn";
 import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -166,7 +165,9 @@ function Header() {
     <PageHeader>
       <PhoneMark />
       <PageHeaderTitle className="max-sm:sr-only">{m.nav_transactions()}</PageHeaderTitle>
-      <SettingsLink />
+      <PageHeaderActions>
+        <SettingsLink />
+      </PageHeaderActions>
     </PageHeader>
   );
 }
@@ -387,7 +388,7 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
       <PageHeader>
         {selection.size > 0 ? (
           // the selection's own row stands in for the search's while rows are ticked
-          <div className="flex min-h-control w-full items-center gap-2">
+          <div className="col-span-full flex min-h-control w-full items-center gap-2">
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -465,21 +466,33 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
               </>
             )}
           </div>
+        ) : inSearch ? (
+          <div className="col-span-full flex items-center gap-3">
+            <h1 className="sr-only">{m.nav_transactions()}</h1>
+            {searchField}
+            <Button
+              variant="glass"
+              size="icon-header"
+              aria-label={m.close()}
+              onClick={() => {
+                setSearching(false);
+                void navigate({ search: (prev) => ({ ...prev, q: undefined }), replace: true });
+              }}
+            >
+              <IoClose />
+            </Button>
+          </div>
         ) : (
           <>
-            {inSearch ? (
-              <h1 className="sr-only">{m.nav_transactions()}</h1>
-            ) : account ? (
+            {account ? (
               <PageBack render={<Link to="/transactions" search={{}} />} />
             ) : (
               <PhoneMark />
             )}
             {phone ? (
-              !inSearch && (
-                <PageHeaderTitle className="sr-only">
-                  {account?.title ?? m.nav_transactions()}
-                </PageHeaderTitle>
-              )
+              <PageHeaderTitle className="sr-only">
+                {account?.title ?? m.nav_transactions()}
+              </PageHeaderTitle>
             ) : (
               <PageHeaderTitle>
                 <span className="sr-only">{m.nav_transactions()}</span>
@@ -487,37 +500,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
               </PageHeaderTitle>
             )}
             {/* The search gives way first, so New stays on the title's row. */}
-            <PageHeaderActions
-              className={cn(
-                "sm:shrink sm:grow sm:basis-44 sm:justify-end",
-                inSearch ? "w-full" : "max-sm:gap-0",
-              )}
-            >
-              {(!phone || inSearch) && searchField}
-              {!phone ? (
-                // the advanced view has the form open beside it
-                advanced ? (
-                  <ColumnsMenu />
-                ) : (
-                  <NewTransactionButton />
-                )
-              ) : inSearch ? (
-                <Button
-                  variant="ghost"
-                  size="icon-header"
-                  className="-mr-2.5"
-                  aria-label={m.close()}
-                  onClick={() => {
-                    setSearching(false);
-                    void navigate({
-                      search: (prev) => ({ ...prev, q: undefined }),
-                      replace: true,
-                    });
-                  }}
-                >
-                  <IoClose />
-                </Button>
-              ) : (
+            <PageHeaderActions className="sm:shrink sm:grow sm:basis-44 sm:justify-end">
+              {phone ? (
                 <>
                   <Button
                     variant="ghost"
@@ -531,6 +515,12 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
                     <IoSearch />
                   </Button>
                   <SettingsLink />
+                </>
+              ) : (
+                <>
+                  {searchField}
+                  {/* the advanced view has the form open beside it */}
+                  {advanced ? <ColumnsMenu /> : <NewTransactionButton />}
                 </>
               )}
             </PageHeaderActions>
@@ -555,7 +545,8 @@ function Ledgered({ ledger }: { ledger: Ledger }) {
             // on a phone all of it scrolls away with the list
             head={
               phone && (
-                <div className="flex flex-col gap-4 pb-6">
+                // less what the toolbar takes back from the page's own space
+                <div className="flex flex-col gap-4 pb-4">
                   {!inSearch && <HomeHead account={account} ledger={ledger} />}
                   {filterBar}
                   {figures}

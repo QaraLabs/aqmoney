@@ -12,11 +12,12 @@ import { ShortcutKeys } from "#/components/shortcut-keys.tsx";
 import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Card } from "#/components/ui/card.tsx";
+import { Card, CardContent } from "#/components/ui/card.tsx";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "#/components/ui/empty.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "#/components/ui/input-group.tsx";
 import { syncErrorMessage } from "#/features/sync-status/index.ts";
 import { useFilterCounts } from "#/hooks/use-filter-counts.ts";
+import { usePhone } from "#/hooks/use-phone.ts";
 import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useMerchantUsage } from "@aqmoney/core/hooks/use-merchant-usage.ts";
@@ -42,8 +43,11 @@ const ROW_HEIGHT = 60;
 export function PayeesPage() {
   const state = useLedger();
   const syncNow = useSyncNow();
+  const phone = usePhone();
   return (
-    <SettingsSection id="payees" actions={<PayeeSearch />}>
+    // a phone's header has no room for the field beside the title
+    <SettingsSection id="payees" actions={!phone && <PayeeSearch />}>
+      {phone && <PayeeSearch />}
       <Card>
         {state.status === "ready" ? (
           <PayeeList ledger={state.ledger} />
@@ -141,7 +145,9 @@ function PayeeList({ ledger }: { ledger: Ledger }) {
   return (
     <>
       <UsageHeading />
-      <VirtualList entries={entries} open={open} counts={counts} />
+      <CardContent>
+        <VirtualList entries={entries} open={open} counts={counts} />
+      </CardContent>
     </>
   );
 }

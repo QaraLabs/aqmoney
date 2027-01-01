@@ -22,8 +22,9 @@ import { Segmented } from "#/components/segmented.tsx";
 import { AppText } from "#/components/text.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
 import { Worth, WorthGroups } from "#/components/worth.tsx";
-import { useInsights } from "#/lib/data.ts";
-import type { Period, Range, ScreenProps } from "#/lib/data.ts";
+import { useInsights } from "@aqmoney/core/insights/use-insights.ts";
+import type { Period, Range } from "@aqmoney/core/insights/use-insights.ts";
+import type { ScreenProps } from "#/lib/data.ts";
 import { cssColor, useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 

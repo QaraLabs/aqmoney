@@ -184,7 +184,7 @@ export function TransactionTable({
     <div
       ref={scrollRef}
       data-scroll-restoration-id="transaction-table"
-      className="mx-[calc(var(--page-gutter)*-1)] min-h-0 flex-1 overflow-auto px-[calc(var(--page-gutter)-24px)] pb-16"
+      className="mx-[calc(var(--page-gutter)*-1)] min-h-0 flex-1 overflow-auto px-[calc(var(--page-gutter)-24px)] pb-16 glass:mx-0 glass:mb-2 glass:rounded-panel glass:bg-card glass:px-3 glass:pb-3"
       role="table"
       aria-label={m.nav_transactions()}
       aria-rowcount={rowCount}

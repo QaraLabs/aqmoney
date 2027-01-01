@@ -133,61 +133,65 @@ function Subscriptions({ transactions, ledger, base, today }: LabData) {
               <CardHeader>
                 <CardTitle>{group.title}</CardTitle>
               </CardHeader>
-              <CardContent className="list-bleed">
-                {group.items.map((item) => {
-                  const expanded = open === item.id || item.history.some((t) => t.id === open);
-                  const Chevron = expanded ? IoChevronDown : IoChevronForward;
-                  const date = formatDate(item.nextDate, getLocale());
-                  return (
-                    <div key={item.key}>
-                      <Row
-                        selected={expanded}
-                        render={
-                          <Link
-                            to="/subscriptions"
-                            aria-expanded={expanded}
-                            search={(prev) => ({ ...prev, open: expanded ? undefined : item.id })}
-                          />
-                        }
-                      >
-                        <Chevron className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                        <RowContent>
-                          <RowTitle>{item.payee}</RowTitle>
-                          <RowDescription>
-                            {item.status === "active" || item.status === "suggested"
-                              ? [
-                                  item.yearly ? m.plan_repeat_year() : m.plan_repeat_month(),
-                                  item.marker
-                                    ? m.sub_scheduled({ date })
-                                    : m.sub_predicted({ date }),
-                                ].join(" · ")
-                              : item.status === "cancelled" && item.choice
-                                ? m.sub_since({ date: formatDate(item.choice.date, getLocale()) })
-                                : m.sub_ignored()}
-                          </RowDescription>
-                        </RowContent>
-                        <RowTrailing>
-                          <Amount
-                            value={item.price}
-                            currency={ledger.currencyOf(item.price.instrument)}
-                          />
-                          {item.unexpected && (
-                            <span className="type-label text-caution">{m.sub_charged_again()}</span>
-                          )}
-                          {(item.status === "active" || item.status === "suggested") &&
-                            !item.marker && (
-                              <span className="type-label text-muted-foreground">
-                                {m.sub_missing()}
+              <CardContent>
+                <div className="list-bleed">
+                  {group.items.map((item) => {
+                    const expanded = open === item.id || item.history.some((t) => t.id === open);
+                    const Chevron = expanded ? IoChevronDown : IoChevronForward;
+                    const date = formatDate(item.nextDate, getLocale());
+                    return (
+                      <div key={item.key}>
+                        <Row
+                          selected={expanded}
+                          render={
+                            <Link
+                              to="/subscriptions"
+                              aria-expanded={expanded}
+                              search={(prev) => ({ ...prev, open: expanded ? undefined : item.id })}
+                            />
+                          }
+                        >
+                          <Chevron className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                          <RowContent>
+                            <RowTitle>{item.payee}</RowTitle>
+                            <RowDescription>
+                              {item.status === "active" || item.status === "suggested"
+                                ? [
+                                    item.yearly ? m.plan_repeat_year() : m.plan_repeat_month(),
+                                    item.marker
+                                      ? m.sub_scheduled({ date })
+                                      : m.sub_predicted({ date }),
+                                  ].join(" · ")
+                                : item.status === "cancelled" && item.choice
+                                  ? m.sub_since({ date: formatDate(item.choice.date, getLocale()) })
+                                  : m.sub_ignored()}
+                            </RowDescription>
+                          </RowContent>
+                          <RowTrailing>
+                            <Amount
+                              value={item.price}
+                              currency={ledger.currencyOf(item.price.instrument)}
+                            />
+                            {item.unexpected && (
+                              <span className="type-label text-caution">
+                                {m.sub_charged_again()}
                               </span>
                             )}
-                        </RowTrailing>
-                      </Row>
-                      {expanded && (
-                        <SubscriptionDetails item={item} ledger={ledger} today={today} />
-                      )}
-                    </div>
-                  );
-                })}
+                            {(item.status === "active" || item.status === "suggested") &&
+                              !item.marker && (
+                                <span className="type-label text-muted-foreground">
+                                  {m.sub_missing()}
+                                </span>
+                              )}
+                          </RowTrailing>
+                        </Row>
+                        {expanded && (
+                          <SubscriptionDetails item={item} ledger={ledger} today={today} />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </CardContent>
             </Card>
           ),

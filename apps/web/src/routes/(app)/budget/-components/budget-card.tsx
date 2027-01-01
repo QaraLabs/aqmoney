@@ -1,4 +1,4 @@
-import { IoCard, IoChevronDown, IoGrid } from "react-icons/io5";
+import { IoCard, IoChevronDown, IoGrid, IoReceipt } from "react-icons/io5";
 import { Link } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { cn } from "cn";
@@ -43,7 +43,7 @@ import {
   usedShare,
 } from "@aqmoney/core/budget/budget.ts";
 import type { BudgetGroup, BudgetLine, FinishBudgetPlan } from "@aqmoney/core/budget/budget.ts";
-import { BudgetFace, BudgetFold } from "./budget-fold.tsx";
+import { CategoryLines, LineFace, PlanLine } from "./budget-lines.tsx";
 import { CoverButton, FinishButton } from "./cover-button.tsx";
 import { LimitBar } from "./limit-bar.tsx";
 import { PlanField } from "./plan-field.tsx";
@@ -71,7 +71,7 @@ export interface Context {
   canFinish: boolean;
   /** How much width the trailing action column reserves: none, one button, or two side by side. */
   actions: "none" | "one" | "both";
-  /** A phone's rows: a line each with its bar, which opens to the limits (`BudgetFold`). */
+  /** A phone's rows are the iPhone app's (`budget-lines.tsx`). */
   phone: boolean;
 }
 
@@ -89,7 +89,7 @@ export function BudgetCard({
   month: Month;
   kind: BreakdownKind;
   filters: TransactionFilters | undefined;
-  /** Rows before the categories. */
+  /** Rows before the categories. With them on a phone, the side is named over the list, and its total there too. */
   lead?: React.ReactNode;
   /** The categories without a limit alone: the screen a phone's Unplanned row opens. */
   only?: "unplanned";
@@ -205,8 +205,10 @@ export function BudgetCard({
   ).split(SLOT);
 
   const unplanned = { tag: null, plan: none(outside), actual: outside };
-  const unplannedIcon = (
-    <IconChip size={phone ? undefined : "sm"}>
+  const unplannedIcon = phone ? (
+    <IoGrid aria-hidden />
+  ) : (
+    <IconChip size="sm">
       <IoGrid aria-hidden />
     </IconChip>
   );
@@ -219,6 +221,7 @@ export function BudgetCard({
         <BudgetRow
           line={{ tag: null, plan: none(view.uncategorised), actual: view.uncategorised }}
           name={m.tx_filter_menu_uncategorised()}
+          icon={phone ? <IoReceipt aria-hidden /> : undefined}
           {...context}
         />
       )}
@@ -232,16 +235,50 @@ export function BudgetCard({
       </div>
     );
 
+  const all = (covering || finishing) && (
+    <div
+      className={
+        phone
+          ? "flex gap-2 pb-2"
+          : "-mt-2 -mr-2.5 flex flex-wrap items-center justify-end gap-1 pb-1"
+      }
+    >
+      {covering && (
+        <CoverButton
+          raised={raised}
+          month={month}
+          user={ledger.user.id}
+          variant={phone ? "secondary" : "quiet"}
+          size={phone ? "sm" : "xs"}
+        >
+          {m.budget_cover()}
+        </CoverButton>
+      )}
+      {finishing && (
+        <FinishButton
+          plan={finishPlan}
+          month={month}
+          kind={kind}
+          user={ledger.user.id}
+          variant={phone ? "secondary" : "quiet"}
+          size={phone ? "sm" : "xs"}
+        >
+          {m.budget_finish()}
+        </FinishButton>
+      )}
+    </div>
+  );
+
   if (only) {
     return (
-      <Card>
+      <Card plain={phone}>
         <CardHeader>
           <CardTitle>{heading}</CardTitle>
           <CardAction>
             <Amount value={outside} currency={currency} tone="muted" />
           </CardAction>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2 @3xl/page:gap-0">
+        <CardContent className="flex flex-col gap-2 max-sm:gap-0 @3xl/page:gap-0">
           {rest}
           {archivedToggle(unlimited)}
         </CardContent>
@@ -250,8 +287,8 @@ export function BudgetCard({
   }
 
   return (
-    <Card>
-      <CardHeader>
+    <Card plain={phone} className={phone && lead ? "-mt-6" : undefined}>
+      <CardHeader className={phone && lead ? "sr-only" : undefined}>
         <CardTitle>{heading}</CardTitle>
         {view.plan.units > 0 && (
           <CardAction className="text-right type-body text-muted-foreground tabular-nums">
@@ -270,32 +307,8 @@ export function BudgetCard({
           </CardAction>
         )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-2 @3xl/page:gap-0">
-        {(covering || finishing) && (
-          <div className="-mt-2 -mr-2.5 flex flex-wrap items-center justify-end gap-1 pb-1 max-sm:-my-1 max-sm:-mr-3 max-sm:pb-0">
-            {covering && (
-              <CoverButton
-                raised={raised}
-                month={month}
-                user={ledger.user.id}
-                size={phone ? "sm" : "xs"}
-              >
-                {m.budget_cover()}
-              </CoverButton>
-            )}
-            {finishing && (
-              <FinishButton
-                plan={finishPlan}
-                month={month}
-                kind={kind}
-                user={ledger.user.id}
-                size={phone ? "sm" : "xs"}
-              >
-                {m.budget_finish()}
-              </FinishButton>
-            )}
-          </div>
-        )}
+      <CardContent className="flex flex-col gap-2 max-sm:gap-0 @3xl/page:gap-0">
+        {!phone && all}
         <div
           className={cn(
             columnsOf(actions),
@@ -326,15 +339,20 @@ export function BudgetCard({
             </>
           )}
         </div>
+        {phone && all}
         {lead}
         {view.repayments && (
           <BudgetRow
             line={{ ...view.repayments, tag: null }}
             name={m.overview_credit_payments()}
             icon={
-              <IconChip size="sm">
+              phone ? (
                 <IoCard aria-hidden />
-              </IconChip>
+              ) : (
+                <IconChip size="sm">
+                  <IoCard aria-hidden />
+                </IconChip>
+              )
             }
             measured={!filtered}
             finishPlan={
@@ -356,17 +374,14 @@ export function BudgetCard({
               <Link
                 to="/budget/unplanned"
                 search={{ month: month === now ? undefined : month, kind: sideParam(kind) }}
-                className="flex rounded-lg py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 active:opacity-60"
               >
-                <BudgetFace
+                <LineFace
                   line={{ ...unplanned, inPlan: unplanned.plan }}
                   name={m.budget_unplanned()}
                   icon={unplannedIcon}
-                  kind={kind}
-                  share={null}
-                  pace={pace}
-                  ledger={ledger}
-                  opens="page"
+                  opens
+                  {...context}
                 />
               </Link>
             ) : (
@@ -451,7 +466,7 @@ function BudgetGroupRows({ group, ...context }: Context & { group: BudgetGroup }
     return null;
   }
   if (context.phone) {
-    return <BudgetFold group={group} shape={shape} lines={lines} {...context} />;
+    return <CategoryLines group={group} shape={shape} lines={lines} {...context} />;
   }
   const groupTyped = shape.typed && !filtered;
   return (
@@ -511,7 +526,9 @@ function BudgetRow({
   actions,
   phone,
 }: Context & {
-  line: BudgetLine | (Pick<BudgetLine, "plan" | "actual"> & { inPlan?: Money; tag: null });
+  line:
+    | BudgetLine
+    | (Pick<BudgetLine, "plan" | "actual"> & { inPlan?: Money; ahead?: Money; tag: null });
   name: string;
   /** In place of the category's own. */
   icon?: React.ReactNode;
@@ -536,30 +553,17 @@ function BudgetRow({
   const both = coverable && finishable;
   if (phone) {
     return (
-      <div className="flex flex-col py-2">
-        <BudgetFace
-          line={{ plan, actual, inPlan }}
-          name={name}
-          icon={icon}
-          kind={kind}
-          share={share}
-          pace={pace}
-          ledger={ledger}
-        />
-        {finishable && (
-          <FinishButton
-            plan={finishPlan}
-            month={month}
-            kind={kind}
-            user={ledger.user.id}
-            size="xs"
-            className="-mr-2.5 self-end"
-            aria-label={m.plan_budget_finish_category({ name })}
-          >
-            {m.budget_finish_one()}
-          </FinishButton>
-        )}
-      </div>
+      <PlanLine
+        line={{ ...line, inPlan }}
+        name={name}
+        icon={icon}
+        finishPlan={finishPlan}
+        ledger={ledger}
+        month={month}
+        kind={kind}
+        filtered={filtered}
+        pace={pace}
+      />
     );
   }
 

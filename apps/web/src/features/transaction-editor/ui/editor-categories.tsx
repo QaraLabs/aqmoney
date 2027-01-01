@@ -1,10 +1,17 @@
-import { IoAdd, IoCheckmark, IoChevronDown, IoChevronUp, IoClose, IoSearch } from "react-icons/io5";
+import {
+  IoAdd,
+  IoCheckmark,
+  IoChevronDown,
+  IoChevronUp,
+  IoClose,
+  IoGrid,
+  IoSearch,
+} from "react-icons/io5";
 import { cn } from "cn";
-import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useId, useMemo, useRef, useState } from "react";
 
 import { CategoryGlyph } from "#/components/category-glyph.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
-import { ScrollRow } from "#/components/scroll-row.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Input } from "#/components/ui/input.tsx";
@@ -32,8 +39,8 @@ type OptionsById = ReadonlyMap<string, CategoryOption>;
 
 /** How many categories sit beside All; a transaction with more than that shows all of its own. */
 const OFFERED = 3;
-/** The same for a phone, whose row scrolls sideways. */
-const OFFERED_PHONE = 8;
+/** The same for a phone: round buttons, which with All fill its width. */
+const OFFERED_PHONE = 4;
 /** Grid columns in the full visual category picker. */
 const GRID_COLS = 4;
 
@@ -48,8 +55,7 @@ export interface RefundSwitchProps {
 // (ZenMoney keeps several on a transaction; the first is the category reports count it under).
 // A pill is a toggle: a press picks its category, another drops it. While the pointer or the focus
 // is on the row its order holds, so a pill never moves from under a press. On a phone they are
-// one line of up to eight that scrolls sideways, so the rows under it never move, with All held at
-// its end. All unfolds a visual 4-column icon grid (`CategoryBrowser`) with inline subcategory
+// four round buttons over their names, and All the fifth. All unfolds a visual 4-column icon grid (`CategoryBrowser`) with inline subcategory
 // trays, quick category creation, and search.
 export function EditorCategories({
   ledger,
@@ -71,7 +77,7 @@ export function EditorCategories({
   side: "expense" | "income";
   /** Optional Expense / Refund (or Income / Refund) switch inside the category picker. */
   refundSwitch?: RefundSwitchProps;
-  /** One line of larger pills that scrolls, All held at its end. */
+  /** Round buttons over their names, in place of pills. */
   phone?: boolean;
   /** All was opened: the grid needs the room. */
   onBrowse?: () => void;
@@ -80,7 +86,6 @@ export function EditorCategories({
   const byId = useMemo<OptionsById>(() => new Map(options.map((o) => [o.value, o])), [options]);
   const [browsing, setBrowsing] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
-  const row = useRef<HTMLDivElement>(null);
   const browserId = useId();
   const ranked = [
     ...new Set([...suggested, ...options.filter((o) => o.parent === null).map((o) => o.value)]),
@@ -102,18 +107,35 @@ export function EditorCategories({
     }
   };
 
-  // a chosen pill further along the phone's row is brought into view, as is one picked in All
-  useEffect(() => {
-    if (phone && !browsing) {
-      row.current
-        ?.querySelector("[aria-pressed=true]")
-        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    }
-  }, [phone, browsing]);
-
-  const size = phone ? "default" : "xs";
   const offered = pills.map((id) => {
     const tag = ledger.tagsById.get(id);
+    if (phone) {
+      const on = value.includes(id);
+      return (
+        <Toggle
+          key={id}
+          type="button"
+          variant="circle"
+          size="circle"
+          pressed={on}
+          aria-label={byId.get(id)?.label}
+          onPressedChange={() => toggle(id)}
+        >
+          {tag && (
+            // in its colour only once it is chosen, and beside it the others step back
+            <IconChip
+              size="lg"
+              tone="quiet"
+              planned={!on && value.length > 0}
+              color={on ? categoryColor(tag, ledger.tagsById) : undefined}
+            >
+              <CategoryGlyph tag={tag} tagsById={ledger.tagsById} label={tag.title} />
+            </IconChip>
+          )}
+          <span className="max-w-full truncate">{byId.get(id)?.title}</span>
+        </Toggle>
+      );
+    }
     // in its colour only once it is chosen
     const paint: React.CSSProperties & { "--chip"?: string } = tag
       ? { "--chip": categoryColor(tag, ledger.tagsById) }
@@ -123,7 +145,7 @@ export function EditorCategories({
         key={id}
         type="button"
         variant="chip"
-        size={size}
+        size="xs"
         pressed={value.includes(id)}
         aria-label={byId.get(id)?.label}
         className="max-w-full min-w-0"
@@ -147,10 +169,9 @@ export function EditorCategories({
   return (
     <div className="flex flex-col gap-2">
       <div
-        ref={row}
         role="group"
         aria-label={m.editor_category()}
-        className={phone ? "flex items-center gap-2" : "flex flex-wrap gap-1.5"}
+        className={phone ? "-mx-2 flex" : "flex flex-wrap gap-1.5"}
         onPointerEnter={hold}
         onPointerLeave={(event) =>
           !event.currentTarget.contains(document.activeElement) && setHeld(null)
@@ -158,25 +179,24 @@ export function EditorCategories({
         onFocus={hold}
         onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setHeld(null)}
       >
-        {phone ? (
-          <ScrollRow wrap={false} className="flex-1">
-            {offered}
-          </ScrollRow>
-        ) : (
-          offered
-        )}
+        {offered}
         <Toggle
           ref={more}
           type="button"
-          variant="chip"
-          size={size}
+          variant={phone ? "circle" : "chip"}
+          size={phone ? "circle" : "xs"}
           pressed={browsing}
           aria-label={m.editor_category_all()}
           aria-expanded={browsing}
           aria-controls={browsing ? browserId : undefined}
-          className="shrink-0"
+          className={phone ? undefined : "shrink-0"}
           onPressedChange={browse}
         >
+          {phone && (
+            <IconChip size="lg" tone={browsing ? "neutral" : "quiet"}>
+              <IoGrid />
+            </IconChip>
+          )}
           {m.editor_category_more()}
         </Toggle>
       </div>
@@ -328,7 +348,10 @@ function CategoryBrowser({
       : (["expense", "refund"] as const));
 
   return (
-    <div id={id} className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-2">
+    <div
+      id={id}
+      className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-2 glass:rounded-panel glass:border-transparent"
+    >
       {refundSwitch && refundSegments && (
         <SegmentedControl
           aria-label={m.editor_refund()}

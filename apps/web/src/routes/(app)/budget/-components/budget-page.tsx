@@ -60,7 +60,9 @@ export function BudgetPage() {
       <PageHeader>
         <PhoneMark />
         <PageHeaderTitle className="max-sm:sr-only">{m.nav_budget()}</PageHeaderTitle>
-        <SettingsLink />
+        <PageHeaderActions>
+          <SettingsLink />
+        </PageHeaderActions>
       </PageHeader>
       {state.status === "error" ? (
         <LedgerError code={state.error.code} />
@@ -115,9 +117,9 @@ function Budget({ ledger }: { ledger: Ledger }) {
         </PageHeaderTitle>
         <PageHeaderActions>
           <NewTransactionButton />
+          {filterBar.toggle}
+          <SettingsLink />
         </PageHeaderActions>
-        {filterBar.toggle}
-        <SettingsLink />
       </PageHeader>
       {filterBar.shown && (
         <PageToolbar>

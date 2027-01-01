@@ -2,6 +2,8 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
 import { IoCheckmark, IoChevronDown, IoChevronUp } from "react-icons/io5";
 
+import { ChevronExpandIcon } from "#/components/icons.tsx";
+
 const Select = SelectPrimitive.Root;
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
@@ -44,14 +46,20 @@ function SelectTrigger({
       data-size={size}
       data-variant={variant}
       className={cn(
-        "flex w-fit items-center justify-between gap-2 rounded-4xl border border-input bg-transparent px-4 py-2 hover:bg-accent type-control whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm data-[variant=quiet]:border-transparent data-[variant=quiet]:px-3 data-[variant=quiet]:text-muted-foreground data-[variant=quiet]:hover:text-foreground data-[variant=quiet]:data-popup-open:bg-accent data-[variant=quiet]:data-popup-open:text-foreground data-[variant=filled]:border-transparent data-[variant=filled]:bg-muted data-[variant=filled]:hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)] data-[variant=filled]:focus-visible:border-ring data-[variant=filled]:aria-invalid:border-destructive max-sm:px-3 data-[variant=row]:h-row data-[variant=row]:rounded-none data-[variant=row]:border-0 data-[variant=row]:px-4 data-[variant=row]:type-title data-[variant=row]:font-normal data-[variant=row]:*:data-[slot=select-value]:gap-4 data-[variant=row]:[&_svg]:size-5! *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit items-center justify-between gap-2 rounded-4xl border border-input bg-transparent px-4 py-2 hover:bg-accent glass:data-[variant=default]:border-transparent glass:data-[variant=default]:bg-surface-raised type-control whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm data-[variant=quiet]:border-transparent data-[variant=quiet]:px-3 data-[variant=quiet]:text-muted-foreground data-[variant=quiet]:hover:text-foreground data-[variant=quiet]:data-popup-open:bg-accent data-[variant=quiet]:data-popup-open:text-foreground data-[variant=filled]:border-transparent data-[variant=filled]:bg-muted data-[variant=filled]:hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)] data-[variant=filled]:focus-visible:border-ring data-[variant=filled]:aria-invalid:border-destructive max-sm:px-3 data-[variant=row]:h-11 data-[variant=row]:rounded-none data-[variant=row]:border-0 data-[variant=row]:px-4 data-[variant=row]:type-body data-[variant=row]:*:data-[slot=select-value]:ml-auto data-[variant=row]:*:data-[slot=select-value]:flex-none data-[variant=row]:*:data-[slot=select-value]:text-muted-foreground *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
     >
       {children}
       <SelectPrimitive.Icon
-        render={<IoChevronDown className="pointer-events-none size-4 text-muted-foreground" />}
+        render={
+          variant === "row" ? (
+            <ChevronExpandIcon className="pointer-events-none size-4 text-faint" />
+          ) : (
+            <IoChevronDown className="pointer-events-none size-4 text-muted-foreground" />
+          )
+        }
       />
     </SelectPrimitive.Trigger>
   );
@@ -85,7 +93,7 @@ function SelectContent({
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
           className={cn(
-            "relative isolate z-50 max-h-(--available-height) w-max min-w-[max(var(--anchor-width),--spacing(36))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl bg-popover text-popover-foreground shadow-2xl ring-1 ring-foreground/5 p-1 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "relative isolate z-50 max-h-(--available-height) w-max min-w-[max(var(--anchor-width),--spacing(36))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl bg-popover text-popover-foreground shadow-2xl ring-1 ring-foreground/5 p-1 duration-100 glass:material data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className,
           )}
           {...props}

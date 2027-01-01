@@ -17,12 +17,17 @@ const inputGroupVariants = cva(
   {
     variants: {
       variant: {
-        outline: "border-input bg-transparent not-in-data-[slot=combobox-content]:hover:bg-accent",
+        outline:
+          "border-input bg-transparent not-in-data-[slot=combobox-content]:hover:bg-accent glass:border-transparent glass:bg-surface-raised",
+        // a search in a screen's header: on glass there, over what scrolls
+        header:
+          "border-input bg-transparent hover:bg-accent glass:border-transparent glass:material glass:has-[[data-slot=input-group-control]:focus-visible]:border-transparent glass:has-[[data-slot=input-group-control]:focus-visible]:ring-0 max-sm:h-11",
         // a comment row starts one line tall, as tall as the rows beside it, and grows as it is typed
         filled:
           "border-transparent bg-muted hover:bg-[color-mix(in_oklch,var(--muted),var(--foreground)_5%)] [&>textarea]:min-h-control",
-        // a row of a phone's full-width form, as Button's `row`: the caret shows the focus
-        row: "h-row rounded-none border-0 has-[[data-slot=input-group-control]:focus-visible]:ring-0 has-[textarea]:rounded-none [&_[data-slot=input-group-control]]:type-title [&_[data-slot=input-group-control]]:font-normal [&>[data-align=inline-start]]:pr-2.5 [&>[data-align=inline-end]]:mr-0 [&>[data-align=inline-start]_svg]:size-5! [&>textarea]:min-h-row [&>textarea]:py-3.5",
+        // a line of a phone's form, as Button's `row`: its name on the left, what is typed on the right, where the
+        // caret shows the focus; a comment, which has no name beside it, from the left
+        row: "h-11 rounded-none border-0 has-[[data-slot=input-group-control]:focus-visible]:ring-0 has-[textarea]:rounded-none [&_[data-slot=input-group-control]]:type-body [&>[data-align=inline-end]]:mr-0 [&>[data-align=inline-start]]:font-normal [&>[data-align=inline-start]]:text-foreground [&>input]:text-right [&>input]:text-muted-foreground [&>textarea]:min-h-11 [&>textarea]:px-4! [&>textarea]:py-2.75",
       },
     },
     defaultVariants: { variant: "outline" },
@@ -146,7 +151,7 @@ function InputGroupInput({ className, ...props }: React.ComponentProps<"input">)
     <Input
       data-slot="input-group-control"
       className={cn(
-        "flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 autofill:[transition:background-color_0s_600000s] hover:bg-transparent focus-visible:ring-0 aria-invalid:ring-0",
+        "flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 glass:bg-transparent autofill:[transition:background-color_0s_600000s] hover:bg-transparent focus-visible:ring-0 aria-invalid:ring-0",
         className,
       )}
       {...props}
@@ -159,7 +164,7 @@ function InputGroupTextarea({ className, ...props }: React.ComponentProps<"texta
     <Textarea
       data-slot="input-group-control"
       className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 hover:bg-transparent focus-visible:ring-0 aria-invalid:ring-0",
+        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 glass:bg-transparent hover:bg-transparent focus-visible:ring-0 aria-invalid:ring-0",
         className,
       )}
       {...props}

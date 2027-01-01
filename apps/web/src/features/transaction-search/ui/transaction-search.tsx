@@ -48,7 +48,7 @@ export function TransactionSearch({
 
   return (
     <search className={cn("@container min-w-0", className)}>
-      <InputGroup>
+      <InputGroup variant="header">
         <InputGroupAddon>
           <IoSearch />
         </InputGroupAddon>

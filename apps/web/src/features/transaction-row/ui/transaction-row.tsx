@@ -107,7 +107,7 @@ export function TransactionRow({
         />
         {counter && (
           <span className="type-label font-normal text-muted-foreground">
-            →{" "}
+            <span className="max-sm:hidden">→ </span>
             <Amount
               value={counter}
               currency={ledger.currencyOf(counter.instrument)}

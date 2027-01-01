@@ -2,7 +2,8 @@
 
 `apps/mobile` is `packages/core` with screens of its own, written with Expo and React Native. It
 shares no component with the web app: what both must agree on belongs in core
-([Core](./core.md)).
+([Core](./core.md)). The web on a phone is the same design ([`DESIGN.md`](../../DESIGN.md), Glass and Phones), so a change
+to how a screen looks or what it shows goes into both.
 
 ## Running it
 
@@ -126,7 +127,7 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   its settings, as in a list of accounts (`app/account/[id].tsx`). What they change is
   worked out in core (`accounts-panel/edit-account.ts`), as for the web's dialog; an icon, other currencies and turning a
   deposit into a bank account are on the web only.
-- A comparison names the days it is with (`daysBefore` in `src/lib/data.ts`), never "the period before".
+- A comparison names the days it is with (`daysBefore` in `packages/core/src/insights/use-insights.ts`), never "the period before".
 - A control stands in one place. Budget's months are chosen on the bars alone, which scroll through every month there is
   and a year ahead, with an arrow on either side for the next one; a bar is grey until it is chosen, plans included; tapping the tab again comes back to this one.
 - Home's list is narrowed by an account in the row of circles, and by type, category and period under it

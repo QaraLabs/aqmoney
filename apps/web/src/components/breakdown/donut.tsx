@@ -17,7 +17,7 @@ import type {
 // that has subcategories, split into them in stepped tints of its colour inside its angle. A
 // category with nothing to split has no outer arc. Hovering a category lights it and its
 // subcategories, hovering a subcategory lights it and its category; the rest dims. The readout
-// is beside the ring, drawn by the block. Lines that net to zero or below (a month of refunds) have
+// is beside the ring, or on a phone in it, drawn by the block. Lines that net to zero or below (a month of refunds) have
 // no angle to draw and are left out of the ring; they stay in the list.
 
 const dimUnlit = [
@@ -33,11 +33,14 @@ const dimUnlit = [
 export function Donut({
   items,
   label,
+  single = false,
   onActiveChange,
   onLink,
 }: {
   items: ReadonlyArray<BreakdownItem>;
   label: string;
+  /** The categories alone as one thin ring, with room for the readout in it. */
+  single?: boolean;
   onActiveChange: (key: string | null) => void;
   onLink: (focus: FocusLink) => void;
 }) {
@@ -49,7 +52,7 @@ export function Donut({
     );
     // A subcategory that nets to zero or below has no angle; its parent's span then still holds
     // the rest, since a pie spreads what is positive over the whole span.
-    const outer = inner.flatMap((slice) =>
+    const outer = (single ? [] : inner).flatMap((slice) =>
       pie(
         slice.children.filter((c) => c.total.units > 0).map((c) => ({ ...c, amount: amount(c) })),
         { value: "amount", startAngle: slice.startAngle, endAngle: slice.endAngle },
@@ -63,8 +66,8 @@ export function Donut({
             radialArc(inner, {
               id: "groups",
               key: "key",
-              innerRadius: ({ radius }) => radius * 0.66,
-              outerRadius: ({ radius }) => radius * 0.88,
+              innerRadius: ({ radius }) => radius * (single ? 0.82 : 0.66),
+              outerRadius: ({ radius }) => radius * (single ? 1 : 0.88),
               padAngle: () => 0.012,
               cornerRadius: 3,
               fill: (s) => s.color,
@@ -88,7 +91,7 @@ export function Donut({
       margin: 0,
       focusRing: false,
     });
-  }, [items]);
+  }, [items, single]);
 
   return (
     <ChartFrame>

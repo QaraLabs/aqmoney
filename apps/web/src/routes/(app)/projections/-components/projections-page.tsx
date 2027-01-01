@@ -87,7 +87,7 @@ export function ProjectionsPage() {
   return (
     <Page>
       <PageHeader>
-        <PageBack render={<Link to="/analytics" />} />
+        <PageBack render={<Link to="/insights" />} />
         <PageHeaderTitle>{m.nav_projections()}</PageHeaderTitle>
         <PageHeaderControls>
           <Badge variant="secondary">{m.projection_experimental()}</Badge>

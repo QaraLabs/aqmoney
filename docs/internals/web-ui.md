@@ -32,6 +32,13 @@ Style with Tailwind classes in the component that renders the element.
 - No `style={{ ... }}` for static values a class covers. Values computed at runtime are fine.
 - Colours change by theme through tokens (`@variant dark` in `styles.css`). Do not write `dark:`
   colour overrides in components.
+- The glass look ([`DESIGN.md`](../../DESIGN.md), Glass) is `data-glass` on `<html>`, set before the first paint by
+  [`theme-paint.ts`](../../apps/web/src/lib/theme-paint.ts): on a phone always, on a wide screen with the
+  `glass` lab. Nearly all of it is token values under `@variant glass` in `styles.css`. A component adds `glass:`
+  classes only for a shape or a material tokens cannot express, and no code asks which look is on. What a phone
+  _does_ differently goes by `usePhone`, as before.
+- `material` has a `backdrop-filter`, which makes its element the containing block of anything `fixed` inside it. Keep
+  popups in their portals.
 
 ## Composition
 
@@ -54,8 +61,7 @@ Style with Tailwind classes in the component that renders the element.
 ## Icons and artwork
 
 - Icons come from `react-icons/io5` (Ionicons), the filled drawing (`IoCard`, not `IoCardOutline`).
-  The outlined drawing is for a phone's bar, where the open screen's is filled, and for the filter and
-  Settings buttons of its headers.
+  The outlined drawing is for the filter and Settings buttons of a phone's headers.
   The few it has no filled drawing of are in
   [`components/icons.tsx`](../../apps/web/src/components/icons.tsx). The shadcn CLI does not know
   this set: a primitive it adds comes with Phosphor imports, to be swapped by hand.

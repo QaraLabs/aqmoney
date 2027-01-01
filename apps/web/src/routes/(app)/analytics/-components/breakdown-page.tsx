@@ -2,12 +2,12 @@ import { useSelector } from "@tanstack/react-store";
 import { labs, lifeEvents } from "@aqmoney/core/lib/device-preferences.ts";
 import { IoWarning } from "react-icons/io5";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 
 import { CompareOptions } from "#/components/compare-picker.tsx";
 import { KindSwitch } from "#/components/kind-switch.tsx";
 import { MonthPicker, YearPicker } from "#/components/month-picker.tsx";
-import { PhoneMark, SettingsLink } from "#/components/phone-header.tsx";
+import { PageBack } from "#/components/page-back.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { useFirstMonth } from "@aqmoney/core/hooks/use-first-month.ts";
 import { BlocksMenu } from "#/components/page-blocks.tsx";
@@ -83,10 +83,12 @@ export function BreakdownPage() {
   return (
     <Page>
       <PageHeader>
-        <PhoneMark />
+        <PageBack render={<Link to="/insights" />} />
         <BreakdownControls />
-        {state.ledger && filterBar.toggle}
-        <SettingsLink />
+        <PageHeaderActions>
+          <NewTransactionButton />
+          {state.ledger && filterBar.toggle}
+        </PageHeaderActions>
       </PageHeader>
       {phone && <PageToolbar>{kindSwitch}</PageToolbar>}
       {state.ledger ? (
@@ -218,9 +220,6 @@ function BreakdownControls() {
           />
         )}
       </PageHeaderTitle>
-      <PageHeaderActions>
-        <NewTransactionButton />
-      </PageHeaderActions>
     </>
   );
 }

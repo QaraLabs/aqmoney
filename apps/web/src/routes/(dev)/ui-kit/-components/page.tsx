@@ -1,3 +1,7 @@
+import { useSelector } from "@tanstack/react-store";
+
+import { labs, setLab } from "@aqmoney/core/lib/device-preferences.ts";
+import { Toggle } from "#/components/ui/toggle.tsx";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { ThemeSwitcher } from "#/features/theme-switcher/index.ts";
 
@@ -29,6 +33,7 @@ const sections = [
 ] as const;
 
 export function UiKitPage() {
+  const glass = useSelector(labs.atom, (on) => on.includes("glass"));
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 pt-10 pb-24">
       <header className="flex flex-col gap-6">
@@ -47,6 +52,14 @@ export function UiKitPage() {
           <div className="w-auto">
             <LanguageSwitcher />
           </div>
+          <Toggle
+            variant="chip"
+            pressed={glass}
+            onPressedChange={(on) => setLab("glass", on)}
+            aria-label="Glass look"
+          >
+            Glass
+          </Toggle>
           {/* The connect screen footer's presentation of the same two switches. */}
           <div className="flex items-center gap-2">
             <LanguageSwitcher variant="menu" />

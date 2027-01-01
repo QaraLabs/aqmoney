@@ -10,7 +10,7 @@ import { Row, RowContent, RowDescription, RowTitle } from "#/components/row.tsx"
 import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import { Card } from "#/components/ui/card.tsx";
+import { Card, CardContent } from "#/components/ui/card.tsx";
 import {
   Empty,
   EmptyContent,
@@ -125,21 +125,23 @@ function CategoryList({ ledger }: { ledger: Ledger }) {
   return (
     <>
       <UsageHeading />
-      <ul aria-label={m.categories_title()} className="list-bleed flex flex-col">
-        {tree.map((node) => (
-          <li key={node.tag.id}>
-            {row(node.tag)}
-            {node.children.length > 0 && (
-              // subcategories one step in, under their parent's chip
-              <ul className="flex flex-col pl-8 max-sm:pl-6">
-                {node.children.map((child) => (
-                  <li key={child.id}>{row(child)}</li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
+      <CardContent>
+        <ul aria-label={m.categories_title()} className="list-bleed flex flex-col">
+          {tree.map((node) => (
+            <li key={node.tag.id}>
+              {row(node.tag)}
+              {node.children.length > 0 && (
+                // subcategories one step in, under their parent's chip
+                <ul className="flex flex-col pl-8 max-sm:pl-6">
+                  {node.children.map((child) => (
+                    <li key={child.id}>{row(child)}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      </CardContent>
       {ledger.tags.some((tag) => tag.archive) && (
         <div className="py-2">
           <ArchivedToggle open={showArchived} onChange={setShowArchived} />

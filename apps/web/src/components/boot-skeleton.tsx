@@ -15,7 +15,7 @@ const ACCOUNTS = ["w-28", "w-20", "w-32", "w-24", "w-28"];
 // The sidebar's links, and its accounts, which it has at 1024px unless it was left folded.
 function SidebarSkeleton() {
   return (
-    <div className="flex w-rail shrink-0 flex-col gap-4 p-3 max-sm:hidden max-lg:items-center lg:not-in-data-boot-folded:w-sidebar lg:in-data-boot-folded:items-center">
+    <div className="flex w-rail shrink-0 flex-col gap-4 p-3 max-sm:hidden max-lg:items-center lg:not-in-data-boot-folded:w-sidebar lg:in-data-boot-folded:items-center glass:my-2 glass:ml-2 glass:rounded-panel glass:material glass:material-thick glass:lg:not-in-data-boot-folded:w-[calc(var(--spacing-sidebar)-var(--spacing)*2)]">
       {/* The rail's mark (RailMark) in its place, without the rail's code: the prerendered page
           and the connect screen never need that. */}
       <div className="flex h-10 shrink-0 items-center gap-6 px-3">
@@ -49,16 +49,16 @@ function SidebarSkeleton() {
 
 function PhoneBarSkeleton() {
   return (
-    <div className="order-last flex shrink-0 items-center border-t border-outline bg-surface-raised px-1 pb-[env(safe-area-inset-bottom)] sm:hidden">
-      {[0, 1, 2].map((item) => (
-        <div key={item} className="flex h-16 flex-1 flex-col items-center justify-center gap-2">
-          <Skeleton className="size-5" />
-          <Skeleton className="h-2.5 w-10" />
-        </div>
-      ))}
-      <span className="flex flex-1 justify-center">
-        <Skeleton className="size-12 rounded-full" />
-      </span>
+    <div className="absolute inset-x-4 bottom-dock z-30 flex gap-3 sm:hidden">
+      <div className="material grid h-15.5 flex-1 grid-cols-3 rounded-full">
+        {[0, 1, 2].map((item) => (
+          <div key={item} className="flex flex-col items-center justify-center gap-2">
+            <Skeleton className="size-5" />
+            <Skeleton className="h-2 w-10" />
+          </div>
+        ))}
+      </div>
+      <div className="size-15.5 rounded-full material" />
     </div>
   );
 }
@@ -97,7 +97,7 @@ export function ShellSkeleton({ className, ...props }: React.ComponentProps<"div
   return (
     <div
       data-slot="app-shell"
-      className={cn("flex h-dvh overflow-hidden bg-background max-sm:flex-col", className)}
+      className={cn("relative flex h-dvh overflow-hidden bg-background max-sm:flex-col", className)}
       aria-busy
       aria-label={m.status_loading()}
       // prerendered in English; in another language the label differs until the app replaces it
@@ -106,7 +106,7 @@ export function ShellSkeleton({ className, ...props }: React.ComponentProps<"div
     >
       <SidebarSkeleton />
       <PhoneBarSkeleton />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:bg-surface max-sm:pt-[env(safe-area-inset-top)] sm:py-2 sm:pr-2">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col max-sm:pt-[env(safe-area-inset-top)] sm:py-2 sm:pr-2 glass:sm:py-0 glass:sm:pr-0">
         <Page>
           <PageHeader>
             <div className="flex min-h-control items-center">

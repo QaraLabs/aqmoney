@@ -6,8 +6,8 @@ import type { ChartTheme } from "@tanstack/charts";
 // its money colour at the call site.
 
 export const chartTheme: Partial<ChartTheme> = {
-  foreground: "var(--on-surface-faint)",
-  muted: "var(--on-surface-faint)",
+  foreground: "var(--axis)",
+  muted: "var(--axis)",
   grid: "var(--outline)",
   background: "transparent",
   palette: ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)"],
@@ -49,6 +49,47 @@ export const plotMargin = { top: 8, right: 12, bottom: 24, left: AXIS_GUTTER } a
 
 /** Axis tick labels: 12px in the faint ink. */
 export const tickLabels = { fontSize: 12, opacity: 1 } as const;
+
+/**
+ * The chart a phone's page opens with runs from edge to edge: no gutter, each figure of the scale standing inside on
+ * its own rule, and the days over the plot.
+ */
+export const openPlotMargin = { top: 36, right: 6, bottom: 4, left: 0 } as const;
+export const insideLabels = {
+  fontSize: 11,
+  opacity: 1,
+  anchor: "start",
+  dx: 8,
+  dy: -9,
+} as const;
+export const dayLabels = { fontSize: 11, opacity: 1, thin: false, dy: -14 } as const;
+/**
+ * The scale of such a chart: a figure a line runs through is left out. `heights` are the line's, evenly apart from edge
+ * to edge, in a plot as tall as `height` leaves it.
+ */
+export function clearOf(heights: ReadonlyArray<number>, height: number) {
+  const [low, high] = [Math.min(...heights), Math.max(...heights)];
+  // a figure takes about a tenth of the width and stands this high over its rule
+  const start = heights.slice(0, Math.ceil(heights.length / 10) + 1);
+  const room = ((high - low) / (height - openPlotMargin.top - openPlotMargin.bottom)) * 18;
+  return (value: number) =>
+    !start.some((each, i) => {
+      const next = start[i + 1] ?? each;
+      return Math.min(each, next) < value + room && Math.max(each, next) > value;
+    });
+}
+/** Its line's colour fades down under it to the foot. */
+export const fadingFill = (id: string, color: string) => ({
+  id,
+  x1: 0,
+  y1: 0,
+  x2: 0,
+  y2: 1,
+  stops: [
+    { offset: 0, color, opacity: AREA_OPACITY },
+    { offset: 1, color, opacity: 0 },
+  ],
+});
 
 /** The vertical crosshair, in `on-surface-variant`. */
 export const crosshairRule = {

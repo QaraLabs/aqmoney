@@ -12,6 +12,8 @@ import {
 } from "@aqmoney/core/budget/budget.ts";
 import type { BudgetGroup, BudgetLine } from "@aqmoney/core/budget/budget.ts";
 import { useCurrentMonth } from "@aqmoney/core/hooks/use-today.ts";
+import { daysBefore } from "@aqmoney/core/insights/use-insights.ts";
+import type { Period } from "@aqmoney/core/insights/use-insights.ts";
 import type { BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
 import { categoryColor } from "@aqmoney/core/lib/category.ts";
 import { formatDayRange, formatMonth } from "@aqmoney/core/lib/format-date.ts";
@@ -41,16 +43,8 @@ import { Subheading } from "#/components/section.tsx";
 import { AppText } from "#/components/text.tsx";
 import { DatedContent, TransactionRow } from "#/components/transaction-row.tsx";
 import { WithLedger } from "#/components/with-ledger.tsx";
-import {
-  daysBefore,
-  isLimited,
-  useAgenda,
-  useBudget,
-  useFeed,
-  usePace,
-  useSpending,
-} from "#/lib/data.ts";
-import type { Period, ScreenProps } from "#/lib/data.ts";
+import { isLimited, useAgenda, useBudget, useFeed, usePace, useSpending } from "#/lib/data.ts";
+import type { ScreenProps } from "#/lib/data.ts";
 import { tap } from "#/lib/haptics.ts";
 import { cssColor, useTheme } from "#/lib/theme.ts";
 import { useCoverBudget, useFinishBudget } from "#/lib/use-budget-actions.ts";

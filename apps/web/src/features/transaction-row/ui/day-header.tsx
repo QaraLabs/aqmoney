@@ -11,7 +11,8 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // The heading over a group of transactions in a list: a muted title and, at its end, the group's
 // figures (children). It stands clear of the group before it, close to its own; the first one in a
-// list (`first`) has no group to clear. On a phone it is the size of a section's title.
+// list (`first`) has no group to clear. In the glass look it stands over its rows' card, in line with their
+// text, and on a phone in ink.
 export function GroupHeader({
   title,
   first = false,
@@ -23,13 +24,13 @@ export function GroupHeader({
     <div
       data-slot="group-header"
       className={cn(
-        "flex items-end justify-between gap-3 px-3 pb-1.5",
-        first ? "h-7 max-sm:h-13" : "h-13 max-sm:h-15",
+        "flex items-end justify-between gap-3 px-3 pb-1.5 glass:px-4 glass:pb-2.5",
+        first ? "h-7 max-sm:h-15" : "h-13 max-sm:h-15",
         className,
       )}
       {...props}
     >
-      <h3 className="truncate type-label text-muted-foreground max-sm:type-title max-sm:text-lg max-sm:font-semibold max-sm:text-foreground">
+      <h3 className="truncate type-label text-muted-foreground max-sm:type-title max-sm:text-foreground">
         {title}
       </h3>
       <span className="flex shrink-0 items-center gap-1.5 type-label font-normal text-muted-foreground">
@@ -41,7 +42,8 @@ export function GroupHeader({
 
 // A day's heading: the day ("Today", "Saturday, 31 January") and what it spent and earned in the
 // main currency; transfers are in neither. Both figures stay muted, income set apart by its +
-// alone: a heading in colour pulls the eye from the rows it heads.
+// alone: a heading in colour pulls the eye from the rows it heads. A phone, as the iPhone app, has the day alone, and
+// how far off it is where the figures are.
 export function DayHeader({
   group,
   currency,
@@ -66,25 +68,22 @@ export function DayHeader({
         ) : (
           <>
             {formatDay(group.date, locale)}
-            {note && (
-              // under the day on a phone, where one line has no room for both
-              <span className="max-sm:block max-sm:type-label max-sm:font-normal max-sm:text-muted-foreground">
-                <span className="max-sm:hidden"> · </span>
-                {note}
-              </span>
-            )}
+            {note && <span className="max-sm:hidden"> · {note}</span>}
           </>
         )
       }
       {...props}
     >
-      {spent && (
-        <Amount value={group.expenses.money} currency={currency} tone="muted" size="label" />
-      )}
-      {spent && earned && " · "}
-      {earned && (
-        <Amount value={group.income.money} currency={currency} tone="muted" size="label" signed />
-      )}
+      {note && <span className="sm:hidden">{note}</span>}
+      <span className="flex items-center gap-1.5 max-sm:hidden">
+        {spent && (
+          <Amount value={group.expenses.money} currency={currency} tone="muted" size="label" />
+        )}
+        {spent && earned && " · "}
+        {earned && (
+          <Amount value={group.income.money} currency={currency} tone="muted" size="label" signed />
+        )}
+      </span>
     </GroupHeader>
   );
 }

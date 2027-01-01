@@ -2,6 +2,7 @@ import { IoCheckmark, IoClose } from "react-icons/io5";
 import { Fragment, useState } from "react";
 
 import { AccountGlyph } from "#/components/account-glyph.tsx";
+import { ChevronExpandIcon } from "#/components/icons.tsx";
 import { Row, RowContent, RowTitle, RowTrailing } from "#/components/row.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Field, FieldError, FieldLabel } from "#/components/ui/field.tsx";
@@ -48,7 +49,7 @@ export function EditorAccount({
   value: string;
   onValueChange: (value: string) => void;
   error: string | undefined;
-  /** At the row's end, before the caret: the balance after the edit. */
+  /** At the row's end, before the caret: the balance after the edit. A phone's row has no room for it. */
   children?: React.ReactNode;
 }) {
   const phone = usePhone();
@@ -66,20 +67,17 @@ export function EditorAccount({
             aria-invalid={error ? true : undefined}
             aria-label={selected ? `${label}: ${selected.label}` : label}
           >
-            <span className="-ml-1.5 flex min-w-0 items-center gap-2.5">
-              {selected && <AccountMark option={selected} />}
+            {label}
+            <span className="ml-auto flex min-w-0 items-center gap-2 text-muted-foreground">
+              {selected && <AccountMark option={selected} className="[&_img]:size-6" />}
               <span className="truncate">{selected?.label ?? m.editor_account_placeholder()}</span>
             </span>
-            {children}
+            <ChevronExpandIcon className="size-4! text-faint" />
           </SheetTrigger>
-          <SheetContent
-            side="bottom"
-            showCloseButton={false}
-            className="max-h-[80dvh] gap-0 rounded-t-4xl"
-          >
+          <SheetContent side="bottom" showCloseButton={false} className="max-h-[80dvh] gap-0">
             <div className="flex items-center justify-between px-4 py-3">
               <SheetTitle>{label}</SheetTitle>
-              <SheetClose render={<Button variant="quiet" size="icon-sm" aria-label={m.close()} />}>
+              <SheetClose render={<Button variant="close" size="icon-sm" aria-label={m.close()} />}>
                 <IoClose />
               </SheetClose>
             </div>

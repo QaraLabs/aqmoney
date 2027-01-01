@@ -2,6 +2,7 @@ import {
   IoAdd,
   IoArrowForward,
   IoChevronDown,
+  IoClose,
   IoCopy,
   IoEllipsisHorizontal,
   IoFileTray,
@@ -10,7 +11,6 @@ import {
   IoOpen,
   IoPencil,
   IoPieChart,
-  IoPieChartOutline,
   IoSearch,
   IoTrash,
   IoWallet,
@@ -20,6 +20,7 @@ import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 
 import { DatePicker } from "#/components/date-picker.tsx";
+import { IconChip } from "#/components/icon-chip.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
 import { RowsSkeleton } from "#/components/skeletons.tsx";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
@@ -37,7 +38,14 @@ import {
 import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import { Calendar } from "#/components/ui/calendar.tsx";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardLines,
+  CardTitle,
+} from "#/components/ui/card.tsx";
 import { Checkbox } from "#/components/ui/checkbox.tsx";
 import {
   Collapsible,
@@ -231,22 +239,33 @@ export function Primitives() {
           </Example>
           <Example
             title="On a phone"
-            caption="bar, bar-action and icon-header: its bar and its headers"
+            caption="bar on a piece of glass, bar-action and icon-header on their own, close on a sheet, a category as a circle"
           >
-            <Button variant="quiet" size="bar" className="w-20" aria-current="page">
-              <IoWallet />
-              Accounts
-            </Button>
-            <Button size="bar-action" aria-label="New transaction">
+            <div className="flex h-15.5 rounded-full p-1 material">
+              <Button variant="quiet" size="bar" className="w-20" aria-current="page">
+                <IoWallet />
+                Budget
+              </Button>
+              <Button variant="quiet" size="bar" className="w-20">
+                <IoPieChart />
+                Insights
+              </Button>
+            </div>
+            <Button variant="glass" size="bar-action" aria-label="New transaction">
               <IoAdd />
             </Button>
-            <Button variant="quiet" size="bar" className="w-20">
-              <IoPieChartOutline />
-              Breakdown
-            </Button>
-            <Button variant="quiet" size="icon-header" aria-label="Filters">
+            <Button variant="glass" size="icon-header" aria-label="Filters">
               <IoFilter />
             </Button>
+            <Button variant="close" size="icon-sm" aria-label="Close">
+              <IoClose />
+            </Button>
+            <Toggle variant="circle" size="circle" defaultPressed className="max-w-20">
+              <IconChip size="lg" color="var(--category-1)">
+                <IoWallet />
+              </IconChip>
+              Salary
+            </Toggle>
           </Example>
           <Example
             title="Toggle and toggle group"
@@ -547,6 +566,22 @@ export function Primitives() {
                 A card’s content starts on its title’s edge.
               </CardContent>
             </Card>
+          </Example>
+          <Example
+            title="Card lines"
+            caption="A form’s or a list’s lines in one card, a hairline between."
+            stage="page"
+          >
+            <CardLines className="w-full">
+              <Button variant="row" size="row">
+                Account
+                <span className="ml-auto text-muted-foreground">Kaspi Gold</span>
+              </Button>
+              <Button variant="row" size="row">
+                Date
+                <span className="ml-auto text-muted-foreground">Today</span>
+              </Button>
+            </CardLines>
           </Example>
           <Example title="Tabs" caption="A pill list; the chosen tab is a floating chip.">
             <Tabs defaultValue="expense">
