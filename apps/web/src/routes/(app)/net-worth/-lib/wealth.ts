@@ -1,3 +1,4 @@
+import { isInterest } from "@aqmoney/core/lib/interest.ts";
 import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
 import { balanceHistory, flowOf } from "@aqmoney/core/lib/ledger.ts";
 import { ratio, sumMoney, transactionLegs } from "@aqmoney/core/lib/money.ts";
@@ -9,7 +10,7 @@ import type { RateNote } from "@aqmoney/core/lib/rates.ts";
 import type { Account, AccountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 
-import { isInterest, writeOffs } from "./savings.ts";
+import { writeOffs } from "./savings.ts";
 import type { Period } from "./savings.ts";
 
 // Net worth by day, with what moved it (DESIGN.md, Net worth): the numbers behind the block's charts. One

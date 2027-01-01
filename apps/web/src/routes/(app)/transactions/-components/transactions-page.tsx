@@ -64,7 +64,7 @@ import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions
 import { useMonthStartDay } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { useEventExclusion } from "../../-lib/use-event-exclusion.ts";
+import { useEventExclusion } from "@aqmoney/core/events/use-events.ts";
 import { EditorPane } from "./editor-pane.tsx";
 import { tickRows } from "../-lib/selection.ts";
 import {

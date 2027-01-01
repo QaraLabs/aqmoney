@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { SubscriptionChoice } from "@aqmoney/core/lib/device-preferences.ts";
-import { money } from "@aqmoney/core/lib/money.ts";
-import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
-import { demoDiff, demoIds } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
-import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
-import { eventSummary, suggestedEvents } from "../events/-lib/events.ts";
-import { subscriptions } from "../subscriptions/-lib/subscriptions.ts";
+import type { SubscriptionChoice } from "#/lib/device-preferences.ts";
+import { money } from "#/lib/money.ts";
+import { buildRateTable } from "#/lib/rates.ts";
+import { demoDiff, demoIds } from "#/shared/api/zenmoney/fixture.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
+import { eventSummary, inEvent, suggestedEvents } from "./events.ts";
+import { withPurchases } from "./use-events.ts";
+import { subscriptions } from "#/subscriptions/subscriptions.ts";
 
 const today = "2027-02-10";
 const demo = demoDiff(new Date(2027, 1, 10));
@@ -202,6 +203,19 @@ it("takes in what is bought on an event's days, but for scheduled payments and w
   expect(found.map((t) => t.id)).toEqual(["b", "a", "ticket"]);
 });
 
+it("holds just the purchases picked by hand, writing down only what its days do not say", () => {
+  const trip = { id: "e", name: "Trip", participants: [], budget: null, transactions: ["gone"] };
+  const event = { ...trip, days: { from: "2027-01-30", to: "2027-01-31" } };
+  const rows = [
+    purchase("on"),
+    purchase("left out"),
+    purchase("before", { date: "2027-01-02" }),
+    purchase("other", { date: "2027-01-03" }),
+  ];
+  const picked = withPurchases(event, ["on", "before"], rows);
+  expect(picked).toMatchObject({ transactions: ["before"], excluded: ["left out"] });
+  expect(rows.map(inEvent(picked))).toEqual([true, false, true, false]);
+});
 it("suggests big purchases of one category close together, until they are in an event", () => {
   const usual = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"].map((month) =>
     purchase(month, {

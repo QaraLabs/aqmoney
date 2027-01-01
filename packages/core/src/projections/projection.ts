@@ -1,17 +1,16 @@
-import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
-import { balanceHistory, flowOf } from "@aqmoney/core/lib/ledger.ts";
-import { medianMoney, sumMoney, transactionLegs } from "@aqmoney/core/lib/money.ts";
-import type { Money, Units } from "@aqmoney/core/lib/money.ts";
-import { monthOf, monthsBetween, shiftMonth } from "@aqmoney/core/lib/month.ts";
-import type { Month } from "@aqmoney/core/lib/month.ts";
-import { convertAt, eachDay, noteOf, shiftDate } from "@aqmoney/core/lib/rates.ts";
-import type { RateNote } from "@aqmoney/core/lib/rates.ts";
-import { addMonths } from "@aqmoney/core/lib/schedule.ts";
-import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
-import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
-import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
-
-import { isInterest } from "../../net-worth/-lib/savings.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
+import { isInterest } from "#/lib/interest.ts";
+import { balanceHistory, flowOf } from "#/lib/ledger.ts";
+import { medianMoney, sumMoney, transactionLegs } from "#/lib/money.ts";
+import type { Money, Units } from "#/lib/money.ts";
+import { monthOf, monthsBetween, shiftMonth } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
+import { convertAt, eachDay, noteOf, shiftDate } from "#/lib/rates.ts";
+import type { RateNote } from "#/lib/rates.ts";
+import { addMonths } from "#/lib/schedule.ts";
+import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 // Where the money goes from here (DESIGN.md, Projections). One measure: what is on the accounts and in the
 // savings, which is what can be lived on. The past year gives what is left each month and how much that

@@ -19,6 +19,8 @@ import {
   useSavePlan,
 } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
 import type { Reminder, ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
+import { useTransaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import {
   crossCurrency,
@@ -80,13 +82,21 @@ export default function PlanScreen() {
 }
 
 function Open({ ledger }: { ledger: Ledger }) {
-  const { id, occurrence } = useLocalSearchParams<{ id: string; occurrence?: string }>();
+  const { id, occurrence, ...params } = useLocalSearchParams<{
+    id: string;
+    occurrence?: string;
+    /** A new one is for what this transaction was: a subscription's next charge, on `day`. */
+    copy?: string;
+    day?: string;
+    yearly?: string;
+  }>();
+  const source = useTransaction(params.copy);
   const reminders = useReminders().data;
   const markers = useReminderMarkers().data;
   const defaults = useDefaultAccounts(ledger);
   // kept as it was opened: skipping or deleting takes it away while the form is still closing
   const [kept, setKept] = useState<{ original?: Reminder; marker?: ReminderMarker }>();
-  if (!reminders || !markers || !defaults) {
+  if (!reminders || !markers || !defaults || (params.copy && source.isPending)) {
     return null;
   }
   if (!kept) {
@@ -101,6 +111,12 @@ function Open({ ledger }: { ledger: Ledger }) {
   return (
     <PlanForm
       ledger={ledger}
+      copy={
+        source.data && !source.data.deleted && params.day
+          ? { ...source.data, date: params.day }
+          : undefined
+      }
+      yearly={params.yearly === "true"}
       original={kept.original}
       occurrence={kept.marker}
       markers={markers}
@@ -113,12 +129,17 @@ type Picking = "account" | "from" | "to" | "category" | "payee" | null;
 
 function PlanForm({
   ledger,
+  copy,
+  yearly,
   original,
   occurrence,
   markers,
   defaults,
 }: {
   ledger: Ledger;
+  copy: Transaction | undefined;
+  /** The copy repeats every year, not every month. */
+  yearly: boolean;
   original: Reminder | undefined;
   occurrence: ReminderMarker | undefined;
   markers: ReadonlyArray<ReminderMarker>;
@@ -145,6 +166,18 @@ function PlanForm({
       return {
         ...valuesOf(planTransaction(original, markers), ledger, locale),
         repeat: repeatOf(original),
+      };
+    }
+    if (copy) {
+      const values = valuesOf(copy, ledger, locale);
+      // what the account was charged, as the next one will be
+      return {
+        ...values,
+        amount: values.charged || values.amount,
+        currency: "",
+        charged: "",
+        qrCode: "",
+        repeat: yearly ? "year" : "month",
       };
     }
     return { ...newValues(ledger, undefined, undefined, defaults), repeat: "month" };

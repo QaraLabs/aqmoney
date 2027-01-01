@@ -11,6 +11,7 @@ import {
   leftOfPlan,
 } from "@aqmoney/core/budget/budget.ts";
 import type { BudgetGroup, BudgetLine } from "@aqmoney/core/budget/budget.ts";
+import { useEventExclusion } from "@aqmoney/core/events/use-events.ts";
 import { useCurrentMonth } from "@aqmoney/core/hooks/use-today.ts";
 import { daysBefore } from "@aqmoney/core/insights/use-insights.ts";
 import type { Period } from "@aqmoney/core/insights/use-insights.ts";
@@ -63,6 +64,8 @@ export default function SpendingSheet() {
     from?: string;
     to?: string;
     before?: string;
+    /** Opened from a report that leaves the events out. */
+    withoutEvents?: string;
   }>();
   const { category, payee, from, to, before } = params;
   const month = monthSchema.safeParse(params.month).data;
@@ -73,7 +76,15 @@ export default function SpendingSheet() {
         const tag = category ? props.ledger.tagsById.get(category) : undefined;
         const days = from && to ? { from, to, before: before || undefined } : undefined;
         return (month || days) && (tag || !category) ? (
-          <Spending {...props} tag={tag} payee={payee} month={month} days={days} kind={kind} />
+          <Spending
+            {...props}
+            tag={tag}
+            payee={payee}
+            month={month}
+            days={days}
+            kind={kind}
+            withoutEvents={params.withoutEvents === "true"}
+          />
         ) : (
           <Gone />
         );
@@ -88,6 +99,7 @@ interface SpendingProps extends ScreenProps {
   month: Month | undefined;
   days: Period | undefined;
   kind: BreakdownKind;
+  withoutEvents: boolean;
 }
 
 /** A row of the list: a transaction, with its day unless the row over it is of the same one. */
@@ -107,8 +119,9 @@ const rowsOf = (transactions: ReadonlyArray<Transaction>, ahead: boolean, headin
     heading: index === 0 ? heading : undefined,
   }));
 
-function Spending({ tag, payee, month, days, kind, ...props }: SpendingProps) {
+function Spending({ tag, payee, month, days, kind, withoutEvents, ...props }: SpendingProps) {
   const { ledger } = props;
+  const excluded = useEventExclusion(ledger, withoutEvents);
   const router = useRouter();
   const locale = useLocale();
   const insets = useSafeAreaInsets();
@@ -132,9 +145,9 @@ function Spending({ tag, payee, month, days, kind, ...props }: SpendingProps) {
     }),
     [tag, payee, kind],
   );
-  const feed = useFeed(ledger, { q: "", filters, days: period });
+  const feed = useFeed(ledger, { q: "", filters, days: period }, excluded);
   const agenda = useAgenda(ledger, filters);
-  const spending = useSpending(props, filters, period, kind);
+  const spending = useSpending(props, filters, period, kind, excluded);
   const ahead = agenda
     ? [...agenda.missed.toReversed(), ...agenda.days.flatMap((day) => day.transactions)].filter(
         (t) => t.date >= period.from && t.date <= period.to,
@@ -525,12 +538,12 @@ function Limit({
         >
           {onCover && (
             <Button small variant="secondary" onPress={onCover}>
-              {m.budget_cover_one()}
+              {m.budget_cover_line()}
             </Button>
           )}
           {onFinish && (
             <Button small variant="secondary" onPress={onFinish}>
-              {m.budget_finish_one()}
+              {m.budget_finish_line()}
             </Button>
           )}
         </View>

@@ -118,6 +118,9 @@ export function bySide(view: BudgetView) {
 /** How many months back a usual one is read from. */
 const YEAR = 12;
 
+/** Purchases a report leaves out (`useEventExclusion`), so what it opens does too. */
+type Excluded = (t: Transaction) => boolean;
+
 /** A median of fewer months than this says nothing of a usual one. */
 const MEDIAN_MONTHS = 3;
 
@@ -131,6 +134,7 @@ export function useSpending(
   filters: TransactionFilters,
   period: Period,
   kind: BreakdownKind,
+  excluded?: Excluded,
 ) {
   const today = useToday();
   const startDay = ledger.user.monthStartDay;
@@ -144,7 +148,9 @@ export function useSpending(
     if (!all) {
       return undefined;
     }
-    const found = all.filter((t) => t.date <= today && matchesFilters(t, filters, ledger));
+    const found = all.filter(
+      (t) => t.date <= today && !excluded?.(t) && matchesFilters(t, filters, ledger),
+    );
     const totals = monthTotals(found, kind, ctx);
     const sumOf = (of: (t: Transaction) => boolean) =>
       sumMoney(base.id, monthTotals(found.filter(of), kind, ctx).values());
@@ -180,7 +186,22 @@ export function useSpending(
           .filter((part) => part.total.units !== 0)
           .sort((a, b) => b.total.units - a.total.units),
     };
-  }, [all, ctx, ledger, base, filters, period, kind, first, last, opening, closing, now, today]);
+  }, [
+    all,
+    ctx,
+    ledger,
+    base,
+    filters,
+    period,
+    kind,
+    excluded,
+    first,
+    last,
+    opening,
+    closing,
+    now,
+    today,
+  ]);
 }
 
 /** What is planned: the missed ones and the days to come. */
@@ -204,14 +225,18 @@ export function useAgenda(ledger: Ledger, filters: TransactionFilters) {
 }
 
 /** Recorded transactions by day, latest first, narrowed by the list's view. Opening balances have no day. */
-export function useFeed(ledger: Ledger, { q, filters, days }: ListView) {
+export function useFeed(ledger: Ledger, { q, filters, days }: ListView, excluded?: Excluded) {
   const all = useTransactions(days ? { from: days.from, to: shiftDate(days.to, 1) } : {}).data;
   return useMemo(
     () =>
       all &&
       groupByDay(
         all.filter(
-          (t) => !isUndated(t) && matchesFilters(t, filters, ledger) && matchesSearch(t, q, ledger),
+          (t) =>
+            !isUndated(t) &&
+            !excluded?.(t) &&
+            matchesFilters(t, filters, ledger) &&
+            matchesSearch(t, q, ledger),
         ),
         {
           currency: ledger.currency,
@@ -219,7 +244,7 @@ export function useFeed(ledger: Ledger, { q, filters, days }: ListView) {
           accountsById: ledger.accountsById,
         },
       ),
-    [all, filters, q, ledger],
+    [all, filters, q, ledger, excluded],
   );
 }
 

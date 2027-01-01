@@ -46,7 +46,11 @@ import { Tiles } from "./tiles.tsx";
 // From `sm` the list keeps room for eight lines, the most it shows folded, so a month or a chart type
 // of fewer lines changes no height; an opened category makes it longer.
 
-type TransactionsSearch = TransactionFilters & { from: string; to: string };
+type TransactionsSearch = TransactionFilters & {
+  from: string;
+  to: string;
+  withoutEvents?: boolean | undefined;
+};
 
 export type BreakdownChart = "donut" | "tiles" | "bubbles";
 

@@ -1357,7 +1357,8 @@ from the evening before its first day.
 
 `/projections` looks ahead 1, 3, 5 or 10 years (`years` in the URL) from what is on accounts and in
 savings, which is what can be lived on. It is marked Experimental, and off until the reader turns it on in
-Settings, Labs: then it joins the menu after Net worth. Everything is computed in the browser.
+Settings, Labs: then it joins the menu after Net worth, and the end of Insights on a phone. Everything is computed on the
+reader's device, by the same code in a browser and in the iPhone app (`packages/core/src/projections`).
 
 It follows the reader's plan once next month has spending limits and income ahead: each planned month's
 Budget totals, its planned transfers, and every loan until nothing is owed on it. After the last planned
@@ -1385,8 +1386,11 @@ months of transactions, it says so and draws nothing.
 - **If your income stopped** counts out how long the money lasts: a dot a day, or a week or a month
   when there are many, filled for today's money, in outline for what the expected money adds, pale for what
   it would take away.
-- What the reader tries stays in this browser, out of the URL and out of settings sync, and signing
+- What the reader tries stays on this device, out of the URL and out of settings sync, and signing
   out deletes it. A hidden group's figures are dots.
+- **In the iPhone app** the expected amount is the page's one figure, and a finger along the chart reads any day gone by or month
+  ahead in its place. An event is typed on the form's own sheet. How long the money lasts is two lengths in words; the dots and the
+  lines of round lengths are on the web alone.
 
 ### Subscriptions
 
@@ -1397,7 +1401,8 @@ Use the original charge currency for price changes and today's rates for a year 
 price. The past twelve months use the actual debits at their dated rates. A scheduled renewal
 sets the next date. A missing plan opens a draft, monthly or yearly. Marking a cancellation watches for
 later charges without changing the service or its schedule. These choices sync with the settings (the
-Labs group). The demo keeps its own choices in memory.
+Labs group). The demo keeps its own choices in memory. In the iPhone app the year's estimate is the page's one figure, and a
+subscription opens in a drawer with what can be done with it and every price it had.
 
 ### Events
 
@@ -1406,8 +1411,9 @@ optional participants, a budget and, for a trip, its days: what is bought on the
 scheduled payments and what the reader left out. Big purchases of one category close together are suggested
 as an event, named after the largest. Opening the row shows the remaining budget, amounts by
 category and links to the underlying transactions. Only the event is removed on deletion.
-Excluding events on Breakdown applies the same filter to comparisons and linked transaction lists.
-Events sync with the settings (the Labs group). The demo keeps them in memory.
+Exclude events, on Breakdown and on a phone's Insights, applies the same filter to comparisons, to what a category opens and to
+linked transaction lists. Events sync with the settings (the Labs group). The demo keeps them in memory. In the iPhone app an event
+is a page of its own, with its changes in the menu of its bar.
 
 ### Schedule
 
@@ -1521,7 +1527,7 @@ the list is the page, a card for each group, and a section opens over it, its na
 regular weight, so none reads as the section's name. About, last, has the version and the source. Keyboard is left out in the phone layout and on a
 touch-first device. Labs lists what is still being tried (`LABS` in `lib/layout.ts`), each a switch with one
 line on what it does, off at first: Glass interface, which a phone does not list as it always has it, and the experimental
-screens; a link to one that is off opens Labs.
+screens, which the iPhone app has too; a link to one that is off opens Labs.
 
 ### Currency and month
 
@@ -1674,7 +1680,8 @@ Scrolling puts the keypad away. Save stays at the bottom.
 plans ahead dotted, with the months as bars right under it. The day under the finger is said over the chart.
 Income and Expenses under them, each against the month before, are the switch: the one that is on stands on a
 fill, the chart brings it forward and the list has it by category. In the month that is running a
-quiet line under them says what is safe to spend. Kept, with its share of the income, is the first row of the
+quiet line under them says what is safe to spend, and Cover all and Finish month stand there while there is something to cover or to
+finish; a limit's own are in its drawer and behind a long press. Kept, with its share of the income, is the first row of the
 list, in the style of its categories; what no limit covers is its last, Unplanned, which opens on a screen of its own
 (with no limit at all the list has it all in place). Subcategories always stand under their category, each with its own limit. Amounts
 have no cents here.
@@ -1684,7 +1691,8 @@ still to be paid and the month's transactions. Plus there starts a transaction i
 offers what was spent as the amount.
 
 **Insights** is the web's (Insights, above): net worth, how long the money lasts, what changed and every category, over one
-period. What is behind a figure opens in a drawer over the page.
+period. What is behind a figure opens in a drawer over the page. At its end are the experimental screens that are on: Projections,
+Subscriptions and Events, each off until its switch in Settings, Labs is turned on.
 
 ### Landing
 

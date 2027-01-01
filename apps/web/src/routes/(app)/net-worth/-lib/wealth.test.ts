@@ -9,7 +9,7 @@ import { buildRateTable } from "@aqmoney/core/lib/rates.ts";
 import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
 import { demoDiff } from "@aqmoney/core/shared/api/zenmoney/fixture.ts";
 
-import { interestTagIds } from "./savings";
+import { interestTagIds } from "@aqmoney/core/lib/interest.ts";
 import { changeBetween, keptOf, lanesOf, spansOf, spanUnit, wealthDays } from "./wealth";
 
 const KZT = 10_543;

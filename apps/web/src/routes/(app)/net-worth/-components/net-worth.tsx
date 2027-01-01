@@ -22,7 +22,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { balanceHistoryRows } from "../-lib/trends.ts";
 import { loanProgress } from "../-lib/loans.ts";
-import { interestTagIds } from "../-lib/savings.ts";
+import { interestTagIds } from "@aqmoney/core/lib/interest.ts";
 import { wealthDays } from "../-lib/wealth.ts";
 import { BalanceHistory } from "./balance-history.tsx";
 import { LoansCard } from "./loans-card.tsx";

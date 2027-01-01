@@ -5,8 +5,8 @@ its own platform.
 
 ## What belongs there
 
-- Anything two clients must agree on: the replica and sync, sign-in, the ledger, budget, schedule and
-  savings totals, the drafts behind the forms and how they are written, filters, settings and their
+- Anything two clients must agree on: the replica and sync, sign-in, the ledger, budget, schedule, savings, insights and
+  projection totals, the drafts behind the forms and how they are written, filters, settings and their
   sync, and every message.
 - React hooks that read the replica are fine. Components, CSS, icons and routes are not: a hook that
   reads the URL stays with the app that has one.

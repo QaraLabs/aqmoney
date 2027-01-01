@@ -2,6 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { useEventExclusion, useHasEvents } from "@aqmoney/core/events/use-events.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { lineOf } from "@aqmoney/core/lib/breakdown-items.ts";
 import { CREDIT_PAYMENTS_KEY, foldGroups } from "@aqmoney/core/lib/breakdown.ts";
@@ -13,8 +14,10 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { Amount, whole } from "#/components/amount.tsx";
 import { CategoryIcon, ICON, ICON_GAP } from "#/components/category-icon.tsx";
 import { Donut } from "#/components/chart.tsx";
+import { Button } from "#/components/button.tsx";
 import { Findings } from "#/components/findings.tsx";
 import { Icon } from "#/components/icon.tsx";
+import { LabScreens } from "#/components/labs.tsx";
 import { GUTTER, PressRow } from "#/components/row.tsx";
 import { TabFigures, TabPage } from "#/components/screen.tsx";
 import { Heading } from "#/components/section.tsx";
@@ -50,7 +53,10 @@ function Insights(props: ScreenProps) {
   // long enough for a habit to show, and short enough that a change in one is news
   const [range, setRange] = useState<Range>("quarter");
   const [kind, setKind] = useState<BreakdownKind>("expense");
-  const insights = useInsights(props, range);
+  const [withoutEvents, setWithoutEvents] = useState(false);
+  const hasEvents = useHasEvents();
+  const excluded = useEventExclusion(ledger, withoutEvents);
+  const insights = useInsights(props, range, excluded);
   return (
     <Worth {...props} range={range} onRange={setRange}>
       {(days) => (
@@ -70,9 +76,28 @@ function Insights(props: ScreenProps) {
                 onChange={setKind}
                 style={{ marginBottom: 12, marginHorizontal: GUTTER }}
               />
-              <Side key={kind} shown={insights[kind]} days={insights.days} ledger={ledger} />
+              {hasEvents && (
+                <View style={{ flexDirection: "row", paddingHorizontal: GUTTER }}>
+                  <Button
+                    small
+                    variant="secondary"
+                    accessibilityState={{ selected: withoutEvents }}
+                    onPress={() => setWithoutEvents(!withoutEvents)}
+                  >
+                    {withoutEvents ? m.event_show() : m.event_hide()}
+                  </Button>
+                </View>
+              )}
+              <Side
+                key={kind}
+                shown={insights[kind]}
+                days={insights.days}
+                withoutEvents={excluded !== undefined}
+                ledger={ledger}
+              />
             </>
           )}
+          <LabScreens />
         </>
       )}
     </Worth>
@@ -84,7 +109,17 @@ const SHOWN = 8;
 const REST = "rest";
 
 /** One side by category as a ring and its list, the largest on top. A tap on a slice finds its row. */
-function Side({ shown, days, ledger }: { shown: MonthBreakdown; days: Period; ledger: Ledger }) {
+function Side({
+  shown,
+  days,
+  withoutEvents,
+  ledger,
+}: {
+  shown: MonthBreakdown;
+  days: Period;
+  withoutEvents: boolean;
+  ledger: Ledger;
+}) {
   const [all, setAll] = useState(false);
   const [wanted, setPicked] = useState<string | null>(null);
   const theme = useTheme();
@@ -140,6 +175,7 @@ function Side({ shown, days, ledger }: { shown: MonthBreakdown; days: Period; le
           part={(groups[0] && ratio(group.total, groups[0].total)) ?? 0}
           kind={shown.kind}
           days={days}
+          withoutEvents={withoutEvents}
           ledger={ledger}
         />
       ))}
@@ -161,6 +197,7 @@ function Line({
   part,
   kind,
   days,
+  withoutEvents,
   ledger,
 }: {
   group: BreakdownGroup;
@@ -171,6 +208,7 @@ function Line({
   part: number;
   kind: BreakdownKind;
   days: Period;
+  withoutEvents: boolean;
   ledger: Ledger;
 }) {
   const locale = useLocale();
@@ -184,7 +222,12 @@ function Line({
       onPress={() =>
         router.push({
           pathname: "/spending",
-          params: { ...(tag && { category: tag.id }), kind, ...days },
+          params: {
+            ...(tag && { category: tag.id }),
+            kind,
+            ...days,
+            ...(withoutEvents && { withoutEvents: "true" }),
+          },
         })
       }
       // the icon stands by the name, not by the middle of a row with a bar under it

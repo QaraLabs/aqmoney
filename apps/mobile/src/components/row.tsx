@@ -45,12 +45,15 @@ export function PressRow({
 export function RowText({
   title,
   detail,
+  lines = 1,
   after,
   below,
   dimmed = false,
 }: {
   title: string;
   detail?: string | null;
+  /** How many the detail may take. */
+  lines?: number;
   after?: React.ReactNode;
   below?: React.ReactNode;
   dimmed?: boolean;
@@ -64,7 +67,7 @@ export function RowText({
         {after}
       </View>
       {detail ? (
-        <AppText size="sub" tone="muted" numberOfLines={1}>
+        <AppText size="sub" tone="muted" numberOfLines={lines}>
           {detail}
         </AppText>
       ) : null}

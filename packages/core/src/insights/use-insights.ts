@@ -172,11 +172,19 @@ const insightsOf = shared(
   },
 );
 
+const without = shared((all: ReadonlyArray<Transaction>, excluded: (t: Transaction) => boolean) =>
+  all.filter((t) => !excluded(t)),
+);
+
 /**
  * Where the money of the last days went and came from, against as many days before them; and what of it is worth
- * noticing (`insights.ts`).
+ * noticing (`insights.ts`). `excluded` are purchases it leaves out (`useEventExclusion`).
  */
-export function useInsights({ ledger, base }: Subject, range: Range) {
+export function useInsights(
+  { ledger, base }: Subject,
+  range: Range,
+  excluded?: (t: Transaction) => boolean,
+) {
   const { from, first, today } = useStart(ledger, range);
   const startDay = ledger.user.monthStartDay;
   const back = RANGES[range];
@@ -191,7 +199,8 @@ export function useInsights({ ledger, base }: Subject, range: Range) {
     today,
   );
   const withRepayments = useSelector(includeCreditPayments.atom);
-  return all && insightsOf(all, ctx, range, from, before, today, withRepayments);
+  const rows = all && excluded ? without(all, excluded) : all;
+  return rows && insightsOf(rows, ctx, range, from, before, today, withRepayments);
 }
 
 /** What accounts and savings hold today, and what a usual month costs. */

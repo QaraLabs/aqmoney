@@ -134,6 +134,11 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   (`src/components/filter-bar.tsx`). What a long press on a row narrows to, as a payee, joins them while it is on.
 - A tap on a planned operation offers all that can be done with it. Linking it to a recorded one
   (`src/schedule/link-sheet.tsx`) starts from the likeliest (`linkCandidates` in `packages/core/src/schedule/match.ts`).
+- The experimental screens (`app/projections.tsx`, `app/subscriptions.tsx`, `app/events.tsx`) are core's hooks with the phone's
+  own drawing, turned on in Settings, Labs and opened from the end of Insights (`src/components/labs.tsx`). A new one goes into
+  `LAB_SCREENS` in `packages/core/src/lib/layout.ts`, and the types then ask for it on both platforms.
+- What a report leaves out, what it opens leaves out too: a category opened from Insights without events is given
+  `withoutEvents`.
 - Plans are changed all at once in `app/limits.tsx`, or one at a time on the category's drawer. The schedule has a calendar
   over its list (`src/components/plan-calendar.tsx`) and is never narrowed by Home's filters.
 - Insights is in parts, each under its name: net worth, how long the money lasts (a bar for each month of it), the

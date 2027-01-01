@@ -31,6 +31,7 @@ import {
   UnplannedRows,
 } from "#/components/budget-rows.tsx";
 import type { BudgetSide } from "#/components/budget-rows.tsx";
+import { Button } from "#/components/button.tsx";
 import { CHART_HEIGHT, LineChart, MonthBars } from "#/components/chart.tsx";
 import { GUTTER } from "#/components/row.tsx";
 import { tabActions, TabFigures, TabPage } from "#/components/screen.tsx";
@@ -56,18 +57,9 @@ export default function BudgetScreen() {
 }
 
 /** What the bar has here besides Settings: every way to change the month's plans. */
-function Header({
-  ledger,
-  kind,
-  view,
-}: Pick<ScreenProps, "ledger"> & { kind: BreakdownKind; view: BudgetView | undefined }) {
+function Header({ ledger }: Pick<ScreenProps, "ledger">) {
   const router = useRouter();
-  const { month, now } = useMonth(ledger);
-  const cover = useCoverBudget();
-  const finish = useFinishBudget();
-  const raised = view && kind === "expense" ? coverOverspending(view.groups) : [];
-  const finishPlan = view && month <= now ? finishBudget(view, kind) : undefined;
-  const canFinish = finishPlan !== undefined && hasFinishWork(finishPlan);
+  const { month } = useMonth(ledger);
   const limits = (side: BreakdownKind) => () =>
     router.push({ pathname: "/limits", params: { month, kind: side } });
   return (
@@ -99,26 +91,6 @@ function Header({
                   icon: { type: "sfSymbol", name: "calendar.badge.plus" },
                   onPress: () => router.push({ pathname: "/plan/[id]", params: { id: "new" } }),
                 },
-                ...(raised.length > 0
-                  ? [
-                      {
-                        type: "action" as const,
-                        label: m.budget_cover(),
-                        icon: { type: "sfSymbol" as const, name: "arrow.up.to.line" as const },
-                        onPress: () => cover(raised, month, ledger.user.id),
-                      },
-                    ]
-                  : []),
-                ...(canFinish
-                  ? [
-                      {
-                        type: "action" as const,
-                        label: m.budget_finish(),
-                        icon: { type: "sfSymbol" as const, name: "checkmark.circle" as const },
-                        onPress: () => finish(finishPlan, { month, kind, user: ledger.user.id }),
-                      },
-                    ]
-                  : []),
               ],
             },
           }),
@@ -142,7 +114,7 @@ function Budget(props: ScreenProps) {
   useTapAgain(() => show(now));
   return (
     <>
-      <Header ledger={ledger} kind={kind} view={view} />
+      <Header ledger={ledger} />
       <TabPage>
         {series && (
           <>
@@ -151,6 +123,7 @@ function Budget(props: ScreenProps) {
             <Sides {...props} series={series} month={month} kind={kind} onKind={setKind} />
             {/* another month has nothing left to spend, or nothing yet */}
             {month === now && <Safe value={series.figures.safe} ledger={ledger} />}
+            <WholeMonth kind={kind} view={view} ledger={ledger} />
             <Kept series={series} ledger={ledger} />
             <Side kind={kind} view={view} ledger={ledger} />
           </>
@@ -237,6 +210,40 @@ function Safe({ value, ledger }: Pick<ScreenProps, "ledger"> & { value: Money })
         />
       </View>
     </View>
+  );
+}
+
+/** What can be done with every limit at once, while there is something to do; a limit's own is in its drawer. */
+function WholeMonth({
+  kind,
+  view,
+  ledger,
+}: Pick<ScreenProps, "ledger"> & { kind: BreakdownKind; view: BudgetView | undefined }) {
+  const { month, now } = useMonth(ledger);
+  const cover = useCoverBudget();
+  const finish = useFinishBudget();
+  const raised = view && kind === "expense" ? coverOverspending(view.groups) : [];
+  const finishPlan = view && month <= now ? finishBudget(view, kind) : undefined;
+  const canFinish = finishPlan !== undefined && hasFinishWork(finishPlan);
+  return (
+    (raised.length > 0 || canFinish) && (
+      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: GUTTER, paddingVertical: 4 }}>
+        {raised.length > 0 && (
+          <Button small variant="secondary" onPress={() => cover(raised, month, ledger.user.id)}>
+            {m.budget_cover()}
+          </Button>
+        )}
+        {canFinish && (
+          <Button
+            small
+            variant="secondary"
+            onPress={() => finish(finishPlan, { month, kind, user: ledger.user.id })}
+          >
+            {m.budget_finish()}
+          </Button>
+        )}
+      </View>
+    )
   );
 }
 

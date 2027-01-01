@@ -1,20 +1,20 @@
-import { budgetView } from "@aqmoney/core/budget/budget.ts";
-import type { AnalyticsContext, BreakdownKind } from "@aqmoney/core/lib/breakdown.ts";
-import { categoryOf, flowOf } from "@aqmoney/core/lib/ledger.ts";
-import { money, transactionLegs } from "@aqmoney/core/lib/money.ts";
-import type { InstrumentId, Money, Rate, Units } from "@aqmoney/core/lib/money.ts";
-import { monthOf, monthRange, shiftMonth } from "@aqmoney/core/lib/month.ts";
-import type { Month } from "@aqmoney/core/lib/month.ts";
-import { convertAt, dayNumber, eachDay, shiftDate } from "@aqmoney/core/lib/rates.ts";
-import { addMonths } from "@aqmoney/core/lib/schedule.ts";
-import { plannedByDay } from "@aqmoney/core/overview/spending.ts";
-import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
-import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
-import { GLOBAL_BUDGET_TAG } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
-import type { Budget } from "@aqmoney/core/shared/api/zenmoney/budgets.ts";
-import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
-import type { Tag } from "@aqmoney/core/shared/api/zenmoney/tags.ts";
-import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import { budgetView } from "#/budget/budget.ts";
+import type { AnalyticsContext, BreakdownKind } from "#/lib/breakdown.ts";
+import { categoryOf, flowOf } from "#/lib/ledger.ts";
+import { money, transactionLegs } from "#/lib/money.ts";
+import type { InstrumentId, Money, Rate, Units } from "#/lib/money.ts";
+import { monthOf, monthRange, shiftMonth } from "#/lib/month.ts";
+import type { Month } from "#/lib/month.ts";
+import { convertAt, dayNumber, eachDay, shiftDate } from "#/lib/rates.ts";
+import { addMonths } from "#/lib/schedule.ts";
+import { plannedByDay } from "#/overview/spending.ts";
+import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import { GLOBAL_BUDGET_TAG } from "#/shared/api/zenmoney/budgets.ts";
+import type { Budget } from "#/shared/api/zenmoney/budgets.ts";
+import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
+import type { Tag } from "#/shared/api/zenmoney/tags.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
 import type { LoanEnd, ProjectedMonth } from "./projection.ts";
 

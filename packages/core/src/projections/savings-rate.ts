@@ -1,15 +1,15 @@
-import type { AnalyticsContext } from "@aqmoney/core/lib/breakdown.ts";
-import { balanceHistory } from "@aqmoney/core/lib/ledger.ts";
-import { money, transactionLegs } from "@aqmoney/core/lib/money.ts";
-import type { Units } from "@aqmoney/core/lib/money.ts";
-import { convertAt, dayNumber, eachDay, shiftDate } from "@aqmoney/core/lib/rates.ts";
-import { addMonths } from "@aqmoney/core/lib/schedule.ts";
-import { accountGroup } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
-import type { Account } from "@aqmoney/core/shared/api/zenmoney/accounts.ts";
-import type { ReminderMarker } from "@aqmoney/core/shared/api/zenmoney/reminders.ts";
-import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
+import type { AnalyticsContext } from "#/lib/breakdown.ts";
+import { isInterest } from "#/lib/interest.ts";
+import { balanceHistory } from "#/lib/ledger.ts";
+import { money, transactionLegs } from "#/lib/money.ts";
+import type { Units } from "#/lib/money.ts";
+import { convertAt, dayNumber, eachDay, shiftDate } from "#/lib/rates.ts";
+import { addMonths } from "#/lib/schedule.ts";
+import { accountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import type { Account } from "#/shared/api/zenmoney/accounts.ts";
+import type { ReminderMarker } from "#/shared/api/zenmoney/reminders.ts";
+import type { Transaction } from "#/shared/api/zenmoney/transactions.ts";
 
-import { isInterest } from "../../net-worth/-lib/savings.ts";
 import { upcoming } from "./plan.ts";
 
 // What the savings earn (DESIGN.md, Projections), each account by the best that is known of it: the interest the

@@ -12,8 +12,8 @@ import type { CurrencyInfo, Money } from "@aqmoney/core/lib/money.ts";
 import { shiftDate } from "@aqmoney/core/lib/rates.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { runway } from "../-lib/projection.ts";
-import type { DotUnit, ProjectedMonth } from "../-lib/projection.ts";
+import { runway } from "@aqmoney/core/projections/projection.ts";
+import type { DotUnit, ProjectedMonth } from "@aqmoney/core/projections/projection.ts";
 import { daysOfLiving, lengthOfDays } from "@aqmoney/core/lib/runway.ts";
 
 // How long the money lasts with nothing coming in (DESIGN.md, Projections), counted out: a dot for each

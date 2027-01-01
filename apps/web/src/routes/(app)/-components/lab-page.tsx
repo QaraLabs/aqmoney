@@ -9,14 +9,11 @@ import { useLedger } from "@aqmoney/core/hooks/use-ledger.ts";
 import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { useToday } from "@aqmoney/core/hooks/use-today.ts";
 import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
-import { useTransactions } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
-import type { Transaction } from "@aqmoney/core/shared/api/zenmoney/transactions.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 export interface LabData {
   ledger: Ledger;
   base: Instrument;
-  transactions: ReadonlyArray<Transaction>;
   today: string;
 }
 
@@ -30,7 +27,6 @@ export function LabPage({
 }) {
   const state = useLedger();
   const base = state.ledger?.instruments.get(state.ledger.currency);
-  const { data } = useTransactions();
   const today = useToday();
   return (
     <Page>
@@ -43,8 +39,8 @@ export function LabPage({
       </PageHeader>
       {state.status === "error" ? (
         <LedgerError code={state.error.code} />
-      ) : state.ledger && base && data ? (
-        <Content ledger={state.ledger} base={base} transactions={data} today={today} />
+      ) : state.ledger && base ? (
+        <Content ledger={state.ledger} base={base} today={today} />
       ) : (
         <Card aria-busy aria-label={m.status_loading()}>
           <CardContent>

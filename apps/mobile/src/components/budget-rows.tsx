@@ -227,10 +227,10 @@ function ActionRow({
   const finishable = finishPlan !== undefined && hasFinishWork(finishPlan);
   const actions: Array<MenuAction> = [
     ...(raised.length > 0
-      ? [{ id: "cover", title: m.budget_cover_one(), image: "arrow.up.to.line" }]
+      ? [{ id: "cover", title: m.budget_cover_line(), image: "arrow.up.to.line" }]
       : []),
     ...(finishable
-      ? [{ id: "finish", title: m.budget_finish_one(), image: "checkmark.circle" }]
+      ? [{ id: "finish", title: m.budget_finish_line(), image: "checkmark.circle" }]
       : []),
   ];
   if (actions.length === 0) {
