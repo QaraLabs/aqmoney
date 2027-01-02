@@ -46,8 +46,8 @@ There are no ads and no analytics. Signed in with ZenMoney, your finances are on
 ZenMoney, not with us. With an account on our server they are in its database: whoever runs the server
 can read them, and there is no button to delete the account yet.
 
-[PRIVACY.md](PRIVACY.md) says what is kept, who sees it, and how to opt out or erase it. It is also in
-[Russian](PRIVACY.ru.md) and [Kazakh](PRIVACY.kk.md).
+[PRIVACY.md](PRIVACY.md) says what is kept, who sees it, and how to opt out or erase it, in English,
+[Russian](PRIVACY.md#русский) and [Kazakh](PRIVACY.md#қазақша).
 
 ## Contributing
 
