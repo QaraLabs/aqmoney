@@ -13,13 +13,18 @@ const generated = [
 
 export default defineConfig({
   fmt: {
-    // The server's recordings of ZenMoney stay byte for byte as they were recorded.
-    ignorePatterns: [...generated, "apps/server/testdata/**"],
+    // The recordings of ZenMoney stay byte for byte as they were recorded.
+    ignorePatterns: [...generated, "apps/server/testdata/**", "packages/engine/testdata/**"],
   },
   lint: {
     extends: [cloudflare],
     env: cloudflare.env,
-    ignorePatterns: [...cloudflare.ignorePatterns, ...generated, "apps/server/testdata/**"],
+    ignorePatterns: [
+      ...cloudflare.ignorePatterns,
+      ...generated,
+      "apps/server/testdata/**",
+      "packages/engine/testdata/**",
+    ],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
@@ -29,7 +34,7 @@ export default defineConfig({
     overrides: [
       {
         // Effect's modules, and ours in its style, are read as namespaces (apps/server/AGENTS.md).
-        files: ["apps/server/**", "apps/web/alchemy.run.ts"],
+        files: ["apps/server/**", "packages/engine/**", "apps/web/alchemy.run.ts"],
         rules: { "import/no-namespace": "off" },
       },
       {

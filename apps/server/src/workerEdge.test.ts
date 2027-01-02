@@ -97,6 +97,11 @@ describe("workerEdge", () => {
     );
     assert.strictEqual(wrongMethodPrefs?.status, 405);
 
+    for (const path of ["account", "vault", "records/settings"]) {
+      const request = new Request(`https://api.aqmoney.app/v1/${path}`);
+      assert.strictEqual(handleEdge(request, config)?.status, 401, path);
+    }
+
     const noAuthMcp = handleEdge(
       new Request("https://api.aqmoney.app/mcp", { method: "POST" }),
       config,
@@ -123,6 +128,15 @@ describe("workerEdge", () => {
         headers: { authorization: "Bearer tok" },
       }),
       new Request("https://api.aqmoney.app/parse_qr_code/", { method: "POST" }),
+      // Public data, and routes whose body says who asks.
+      new Request("https://api.aqmoney.app/v1/dictionary"),
+      new Request("https://api.aqmoney.app/v1/rates/840"),
+      new Request("https://api.aqmoney.app/v1/accounts", { method: "POST" }),
+      new Request("https://api.aqmoney.app/v1/move", { method: "DELETE" }),
+      new Request("https://api.aqmoney.app/v1/records/settings", {
+        method: "PUT",
+        headers: { authorization: "Bearer id.secret" },
+      }),
     ];
     for (const request of forwarded) {
       assert.isUndefined(handleEdge(request, config), `${request.method} ${request.url}`);

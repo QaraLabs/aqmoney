@@ -1,0 +1,37 @@
+{
+ "name": "budget-deletion-tag-id",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796511289,
+   "serverTimestamp": 1796511289,
+   "deletion": [
+    {
+     "id": "5e0bc8bb-7264-451b-b6e0-5a4b52d8d2da",
+     "object": "budget",
+     "stamp": 1796511289,
+     "user": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 22:54:55 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "30",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "0",
+   "ETag": "W/\"1e-E71tczQXvoB/4uWDci7LXkF7jzc\""
+  },
+  "body": {
+   "serverTimestamp": 1796511295
+  }
+ }
+}

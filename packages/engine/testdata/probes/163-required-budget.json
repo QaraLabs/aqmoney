@@ -1,0 +1,39 @@
+{
+ "name": "required-budget",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496287,
+   "serverTimestamp": 1796496262,
+   "budget": [
+    {
+     "changed": 1796496262,
+     "user": 1000001,
+     "tag": "eebff7e3-2a64-45c4-a0a5-aea6cb00c4ea",
+     "date": "2026-12-01"
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:44:53 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "156",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"9c-oh8qq+FcGga4IvTY4bGRoNjWXOU\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"income\" in object Budget eebff7e3-2a64-45c4-a0a5-aea6cb00c4ea#2026-12-01 provided."
+   }
+  }
+ }
+}

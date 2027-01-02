@@ -1,0 +1,38 @@
+{
+ "name": "required-tag",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796495822,
+   "serverTimestamp": 1796495809,
+   "tag": [
+    {
+     "id": "dd105624-645b-4aa9-9481-652aa0d4415f",
+     "changed": 1796495809,
+     "user": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:37:08 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "141",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"8d-Tup94taIQUgaVjNfwgtnYL61Hqc\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"title\" in object Tag dd105624-645b-4aa9-9481-652aa0d4415f provided."
+   }
+  }
+ }
+}

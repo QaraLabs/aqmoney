@@ -1,0 +1,104 @@
+{
+ "name": "sem-delete-tag-cascade",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796735259,
+   "serverTimestamp": 1796735259,
+   "deletion": [
+    {
+     "id": "22222222-2222-4222-8222-000000000014",
+     "object": "tag",
+     "stamp": 1796735259,
+     "user": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:08:06 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "1186",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "1",
+   "ETag": "W/\"4a2-TyLXDNJ1HaZUvMvmCJQrLWnIBNo\""
+  },
+  "body": {
+   "serverTimestamp": 1796735266,
+   "transaction": [
+    {
+     "id": "22222222-2222-4222-8222-000000000008",
+     "user": 1000001,
+     "date": "2026-12-08",
+     "income": 0,
+     "outcome": 50,
+     "changed": 1796735259,
+     "incomeInstrument": 1,
+     "outcomeInstrument": 1,
+     "created": 1796735101,
+     "originalPayee": "aqprobe shop",
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "comment": null,
+     "payee": null,
+     "opIncome": null,
+     "opOutcome": null,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    }
+   ],
+   "deletion": [
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "22222222-2222-4222-8222-000000000009",
+     "stamp": 1796735253
+    },
+    {
+     "object": "tag",
+     "user": 1000001,
+     "id": "22222222-2222-4222-8222-000000000014",
+     "stamp": 1796735259
+    },
+    {
+     "object": "tag",
+     "user": 1000001,
+     "id": "22222222-2222-4222-8222-000000000003",
+     "stamp": 1796735259
+    },
+    {
+     "object": "tag",
+     "user": 1000001,
+     "id": "22222222-2222-4222-8222-000000000002",
+     "stamp": 1796735259
+    },
+    {
+     "object": "merchant",
+     "user": 1000001,
+     "id": "22222222-2222-4222-8222-000000000004",
+     "stamp": 1796735253
+    }
+   ]
+  }
+ }
+}

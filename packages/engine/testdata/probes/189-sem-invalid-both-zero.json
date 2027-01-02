@@ -1,0 +1,65 @@
+{
+ "name": "sem-invalid-both-zero",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496542,
+   "serverTimestamp": 1796496541,
+   "transaction": [
+    {
+     "id": "5fe28017-5b1d-49ac-b1c3-896397e603e4",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 0,
+     "outcome": 0,
+     "changed": 1796496542,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496502,
+     "originalPayee": null,
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "comment": "aqprobe bad",
+     "payee": "Magnum",
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:49:09 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "176",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"b0-DN8NvbAAVCxhKRrzTQP0sBWePKA\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "Invalid object Transaction 5fe28017-5b1d-49ac-b1c3-896397e603e4. Both \"income\" and \"outcome\" fields cannot be equal to zero"
+   }
+  }
+ }
+}

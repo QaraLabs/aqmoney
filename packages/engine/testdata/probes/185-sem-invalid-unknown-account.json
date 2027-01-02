@@ -1,0 +1,71 @@
+{
+ "name": "sem-invalid-unknown-account",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496515,
+   "serverTimestamp": 1796496515,
+   "transaction": [
+    {
+     "id": "1c533701-b7bd-46b3-8e30-3358793f8f34",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 0,
+     "outcome": 7,
+     "changed": 1796496515,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496502,
+     "originalPayee": null,
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "61328597-4571-4120-8bd1-9b5d87a65ddb",
+     "outcomeAccount": "61328597-4571-4120-8bd1-9b5d87a65ddb",
+     "comment": "aqprobe bad",
+     "payee": "Magnum",
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:48:42 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "360",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"168-54Ojd/NI5ZZLh+m/mPpXkAZ+qoI\""
+  },
+  "body": {
+   "error": {
+    "details": {
+     "object": "transaction",
+     "objectID": "1c533701-b7bd-46b3-8e30-3358793f8f34",
+     "relation": "account",
+     "relationID": "61328597-4571-4120-8bd1-9b5d87a65ddb"
+    },
+    "code": "validationError",
+    "message": "Invalid relation \"incomeAccount\" in object Transaction 1c533701-b7bd-46b3-8e30-3358793f8f34. Account 61328597-4571-4120-8bd1-9b5d87a65ddb doesn't exist"
+   }
+  }
+ }
+}

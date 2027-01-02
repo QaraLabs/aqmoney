@@ -8,4 +8,6 @@
 !apps/server/package.json
 !apps/server/drizzle
 !apps/server/src
+!packages/engine/package.json
+!packages/engine/src
 **/*.test.ts

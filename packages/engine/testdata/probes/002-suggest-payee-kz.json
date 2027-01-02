@@ -1,0 +1,33 @@
+{
+ "name": "suggest-payee-kz",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "payee": "Magnum"
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:04 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "123",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"7b-q7l7zRYvTi4fru2uY16XnGncZ7o\""
+  },
+  "body": {
+   "payee": "Magnum",
+   "comment": null,
+   "merchant": null,
+   "merchantVenue": "15803279",
+   "tag": [
+    "33a04840-250b-4e33-8fb2-baee753b6634"
+   ]
+  }
+ }
+}

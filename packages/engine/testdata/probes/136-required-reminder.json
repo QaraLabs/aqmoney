@@ -1,0 +1,47 @@
+{
+ "name": "required-reminder",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496118,
+   "serverTimestamp": 1796496044,
+   "reminder": [
+    {
+     "id": "bb1bc7e3-34cd-4fc9-aaa3-945042b231cc",
+     "user": 1000001,
+     "changed": 1796496045,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "incomeInstrument": 2,
+     "income": 0,
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeInstrument": 2,
+     "outcome": 10,
+     "tag": null,
+     "merchant": null,
+     "payee": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:42:04 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "148",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"94-hhiCznJ9NItC/wHO8IvEOWwqhcE\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"comment\" in object Reminder bb1bc7e3-34cd-4fc9-aaa3-945042b231cc provided."
+   }
+  }
+ }
+}

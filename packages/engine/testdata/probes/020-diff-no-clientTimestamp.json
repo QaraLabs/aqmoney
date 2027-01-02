@@ -1,0 +1,30 @@
+{
+ "name": "diff-no-clientTimestamp",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "serverTimestamp": 1796495376
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:38 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "105",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"69-6MVjlwi+/9kLCR2DCphWsv14Yfc\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No current client time (currentClientTimestamp) provided"
+   }
+  }
+ }
+}

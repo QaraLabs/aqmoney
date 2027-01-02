@@ -1,0 +1,97 @@
+{
+ "name": "sem-batch-good-plus-bad",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496594,
+   "serverTimestamp": 1796496593,
+   "transaction": [
+    {
+     "id": "4099a1af-1b2d-4a2f-96d2-06257eb653de",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 0,
+     "outcome": 7,
+     "changed": 1796496594,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496502,
+     "originalPayee": null,
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "comment": "aqprobe atomic good",
+     "payee": "Magnum",
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    },
+    {
+     "id": "68b3643a-b9f5-4e02-834e-b478a87b5554",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 0,
+     "outcome": "abc",
+     "changed": 1796496594,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496502,
+     "originalPayee": null,
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "comment": "aqprobe bad",
+     "payee": "Magnum",
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:50:00 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "164",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"a4-a5NdD9d1VXNdbROAEjfsz5aWM/A\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "Invalid property \"outcome\" in object Transaction 68b3643a-b9f5-4e02-834e-b478a87b5554. Wrong type. Must be Number"
+   }
+  }
+ }
+}

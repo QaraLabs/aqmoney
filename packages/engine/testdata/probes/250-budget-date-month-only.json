@@ -1,0 +1,43 @@
+{
+ "name": "budget-date-month-only",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796511245,
+   "serverTimestamp": 1796511245,
+   "budget": [
+    {
+     "changed": 1796511245,
+     "user": 1000001,
+     "tag": "5e0bc8bb-7264-451b-b6e0-5a4b52d8d2da",
+     "date": "2027-08",
+     "income": 0,
+     "incomeLock": false,
+     "outcome": 3,
+     "outcomeLock": true
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 500,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 22:54:11 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "154",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"9a-NG51ibGkBAhJF/XMZOUEPvEzWfA\""
+  },
+  "body": {
+   "error": {
+    "message": "Server inner error. Try again after some time. If error occurs again please connect Zenmoney support service.",
+    "code": "serverError"
+   }
+  }
+ }
+}

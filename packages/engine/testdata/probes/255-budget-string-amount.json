@@ -1,0 +1,43 @@
+{
+ "name": "budget-string-amount",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796511276,
+   "serverTimestamp": 1796511270,
+   "budget": [
+    {
+     "changed": 1796511276,
+     "user": 1000001,
+     "tag": "5e0bc8bb-7264-451b-b6e0-5a4b52d8d2da",
+     "date": "2028-01-01",
+     "income": 0,
+     "incomeLock": false,
+     "outcome": "15",
+     "outcomeLock": true
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 22:54:43 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "170",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"aa-wLje2Nmw6ZxDhVW7ZdDSTb5kPf4\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "Invalid property \"outcome\" in object Budget 5e0bc8bb-7264-451b-b6e0-5a4b52d8d2da#2028-01-01. Wrong type. Must be Number"
+   }
+  }
+ }
+}

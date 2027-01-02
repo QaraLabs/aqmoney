@@ -1,0 +1,524 @@
+{
+ "name": "sem-setup-fixtures",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796735101,
+   "serverTimestamp": 1796734985,
+   "deletion": [
+    {
+     "id": "11111111-1111-4111-8111-000000000011",
+     "object": "transaction",
+     "stamp": 1796735101,
+     "user": 1000001
+    },
+    {
+     "id": "11111111-1111-4111-8111-000000000002",
+     "object": "reminder",
+     "stamp": 1796735101,
+     "user": 1000001
+    },
+    {
+     "id": "11111111-1111-4111-8111-000000000015",
+     "object": "reminder",
+     "stamp": 1796735101,
+     "user": 1000001
+    }
+   ],
+   "account": [
+    {
+     "id": "22222222-2222-4222-8222-000000000001",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796735101,
+     "instrument": 1,
+     "title": "aqprobe usd wallet",
+     "startBalance": 500,
+     "balance": 500,
+     "type": "cash",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": true,
+     "creditLimit": 0,
+     "savings": false,
+     "balanceCorrectionType": "request",
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null
+    }
+   ],
+   "tag": [
+    {
+     "id": "22222222-2222-4222-8222-000000000002",
+     "changed": 1796735101,
+     "user": 1000001,
+     "title": "aqprobe parent",
+     "parent": null,
+     "showIncome": false,
+     "showOutcome": true,
+     "icon": null,
+     "picture": null,
+     "color": null,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "archive": false,
+     "staticId": null
+    },
+    {
+     "id": "22222222-2222-4222-8222-000000000003",
+     "changed": 1796735101,
+     "user": 1000001,
+     "title": "aqprobe child",
+     "parent": "22222222-2222-4222-8222-000000000002",
+     "showIncome": false,
+     "showOutcome": true,
+     "icon": null,
+     "picture": null,
+     "color": null,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "archive": false,
+     "staticId": null
+    }
+   ],
+   "merchant": [
+    {
+     "id": "22222222-2222-4222-8222-000000000004",
+     "changed": 1796735101,
+     "user": 1000001,
+     "title": "aqprobe shop"
+    }
+   ],
+   "reminder": [
+    {
+     "id": "22222222-2222-4222-8222-000000000005",
+     "user": 1000001,
+     "changed": 1796735101,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "incomeInstrument": 2,
+     "income": 0,
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeInstrument": 2,
+     "outcome": 50,
+     "tag": [
+      "22222222-2222-4222-8222-000000000002"
+     ],
+     "merchant": "22222222-2222-4222-8222-000000000004",
+     "payee": "aqprobe shop",
+     "comment": null,
+     "step": 1,
+     "interval": "week",
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "notify": false,
+     "points": [
+      0,
+      2,
+      4
+     ]
+    },
+    {
+     "id": "22222222-2222-4222-8222-000000000006",
+     "user": 1000001,
+     "changed": 1796735101,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "incomeInstrument": 2,
+     "income": 0,
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeInstrument": 2,
+     "outcome": 50,
+     "tag": null,
+     "merchant": null,
+     "payee": "aqprobe rem",
+     "comment": null,
+     "step": 1,
+     "interval": "month",
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "notify": false,
+     "points": [
+      0,
+      14
+     ]
+    }
+   ],
+   "reminderMarker": [
+    {
+     "id": "22222222-2222-4222-8222-000000000007",
+     "user": 1000001,
+     "changed": 1796735101,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "incomeInstrument": 2,
+     "income": 0,
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeInstrument": 2,
+     "outcome": 50,
+     "tag": [
+      "22222222-2222-4222-8222-000000000002"
+     ],
+     "merchant": "22222222-2222-4222-8222-000000000004",
+     "payee": "aqprobe shop",
+     "comment": null,
+     "date": "2026-12-08",
+     "reminder": "22222222-2222-4222-8222-000000000005",
+     "state": "planned",
+     "notify": false,
+     "isForecast": false
+    }
+   ],
+   "transaction": [
+    {
+     "id": "22222222-2222-4222-8222-000000000008",
+     "user": 1000001,
+     "created": 1796735101,
+     "changed": 1796735101,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "incomeInstrument": 2,
+     "income": 0,
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeInstrument": 2,
+     "outcome": 50,
+     "tag": [
+      "22222222-2222-4222-8222-000000000002"
+     ],
+     "merchant": "22222222-2222-4222-8222-000000000004",
+     "payee": "aqprobe shop",
+     "comment": null,
+     "date": "2026-12-08",
+     "reminderMarker": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "opIncome": null,
+     "opOutcome": null,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "deleted": false,
+     "originalPayee": null,
+     "hold": null,
+     "viewed": true,
+     "qrCode": null,
+     "source": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:05:13 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "5365",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "11",
+   "ETag": "W/\"14f5-P11xFNUn/45uaRuhjME5zKcvKPw\""
+  },
+  "body": {
+   "serverTimestamp": 1796735108,
+   "account": [
+    {
+     "id": "11111111-1111-4111-8111-000000000001",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796735106,
+     "instrument": 2,
+     "title": "aqprobe val wallet",
+     "startBalance": 1000,
+     "balance": 950,
+     "type": "cash",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": true,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": false,
+     "balanceCorrectionType": "request"
+    },
+    {
+     "id": "22222222-2222-4222-8222-000000000001",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796735102,
+     "instrument": 1,
+     "title": "aqprobe usd wallet",
+     "startBalance": 500,
+     "balance": 500,
+     "type": "cash",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": true,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": false,
+     "balanceCorrectionType": "request"
+    },
+    {
+     "id": "a36d2ffc-0eab-48c3-a43f-583d86384cc6",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796735106,
+     "instrument": 2,
+     "title": "Долги",
+     "startBalance": 0,
+     "balance": -700,
+     "type": "debt",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": false,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": null,
+     "balanceCorrectionType": "request"
+    }
+   ],
+   "tag": [
+    {
+     "id": "22222222-2222-4222-8222-000000000003",
+     "user": 1000001,
+     "changed": 1796735102,
+     "title": "aqprobe child",
+     "parent": "22222222-2222-4222-8222-000000000002",
+     "showIncome": false,
+     "showOutcome": true,
+     "archive": false,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "icon": null,
+     "color": null,
+     "picture": null,
+     "staticId": null
+    },
+    {
+     "id": "22222222-2222-4222-8222-000000000002",
+     "user": 1000001,
+     "changed": 1796735102,
+     "title": "aqprobe parent",
+     "parent": null,
+     "showIncome": false,
+     "showOutcome": true,
+     "archive": false,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "icon": null,
+     "color": null,
+     "picture": null,
+     "staticId": null
+    }
+   ],
+   "merchant": [
+    {
+     "id": "22222222-2222-4222-8222-000000000004",
+     "user": 1000001,
+     "title": "aqprobe shop",
+     "changed": 1796735102,
+     "mcc": null
+    }
+   ],
+   "reminder": [
+    {
+     "id": "22222222-2222-4222-8222-000000000005",
+     "user": 1000001,
+     "changed": 1796735103,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": [
+      "22222222-2222-4222-8222-000000000002"
+     ],
+     "merchant": "22222222-2222-4222-8222-000000000004",
+     "payee": "aqprobe shop",
+     "comment": null,
+     "notify": false,
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "interval": "week",
+     "step": 1,
+     "points": [
+      0
+     ]
+    },
+    {
+     "id": "22222222-2222-4222-8222-000000000006",
+     "user": 1000001,
+     "changed": 1796735103,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": null,
+     "merchant": null,
+     "payee": "aqprobe rem",
+     "comment": null,
+     "notify": false,
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "interval": "month",
+     "step": 1,
+     "points": [
+      0
+     ]
+    }
+   ],
+   "reminderMarker": [
+    {
+     "id": "22222222-2222-4222-8222-000000000007",
+     "user": 1000001,
+     "changed": 1796735104,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": [
+      "22222222-2222-4222-8222-000000000002"
+     ],
+     "merchant": "22222222-2222-4222-8222-000000000004",
+     "payee": "aqprobe shop",
+     "comment": null,
+     "notify": false,
+     "reminder": "22222222-2222-4222-8222-000000000005",
+     "date": "2026-12-08",
+     "state": "planned",
+     "isForecast": false
+    }
+   ],
+   "transaction": [
+    {
+     "id": "11111111-1111-4111-8111-000000000011",
+     "user": 1000001,
+     "date": "2026-12-08",
+     "income": 10,
+     "outcome": 10,
+     "changed": 1796735105,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796734879,
+     "originalPayee": "   ",
+     "deleted": true,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeAccount": "a36d2ffc-0eab-48c3-a43f-583d86384cc6",
+     "comment": null,
+     "payee": "   ",
+     "opIncome": null,
+     "opOutcome": null,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    },
+    {
+     "id": "22222222-2222-4222-8222-000000000008",
+     "user": 1000001,
+     "date": "2026-12-08",
+     "income": 0,
+     "outcome": 50,
+     "changed": 1796735105,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796735101,
+     "originalPayee": "aqprobe shop",
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "comment": null,
+     "payee": "aqprobe shop",
+     "opIncome": null,
+     "opOutcome": null,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": "22222222-2222-4222-8222-000000000004",
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": [
+      "22222222-2222-4222-8222-000000000002"
+     ]
+    }
+   ],
+   "deletion": [
+    {
+     "object": "reminder",
+     "user": 1000001,
+     "id": "11111111-1111-4111-8111-000000000002",
+     "stamp": 1796735106
+    },
+    {
+     "object": "reminder",
+     "user": 1000001,
+     "id": "11111111-1111-4111-8111-000000000015",
+     "stamp": 1796735106
+    }
+   ]
+  }
+ }
+}

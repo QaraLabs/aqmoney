@@ -1,0 +1,29 @@
+{
+ "name": "c",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496707,
+   "serverTimestamp": 1796496707
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:51:53 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "30",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "0",
+   "ETag": "W/\"1e-4GGlGbFPcq0F3rE7Ghunm76XUS0\""
+  },
+  "body": {
+   "serverTimestamp": 1796496713
+  }
+ }
+}

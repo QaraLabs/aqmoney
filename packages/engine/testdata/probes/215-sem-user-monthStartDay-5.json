@@ -1,0 +1,81 @@
+{
+ "name": "sem-user-monthStartDay-5",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496858,
+   "serverTimestamp": 1796496851,
+   "user": [
+    {
+     "id": 1000001,
+     "country": null,
+     "login": null,
+     "parent": null,
+     "countryCode": "RU",
+     "email": "user@example.invalid",
+     "changed": 1796496858,
+     "currency": 2,
+     "paidTill": 0,
+     "monthStartDay": 5,
+     "isForecastEnabled": true,
+     "planBalanceMode": "balance",
+     "planSettings": "[]",
+     "subscription": null,
+     "subscriptionRenewalDate": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:54:24 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "549",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "2",
+   "ETag": "W/\"225-VIXqvG5+bwmvppUaVnNLD9vVGDU\""
+  },
+  "body": {
+   "serverTimestamp": 1796496864,
+   "user": [
+    {
+     "id": 1000001,
+     "country": null,
+     "login": null,
+     "parent": null,
+     "countryCode": "RU",
+     "email": "user@example.invalid",
+     "changed": 1796496858,
+     "currency": 2,
+     "paidTill": 0,
+     "monthStartDay": 5,
+     "isForecastEnabled": true,
+     "planBalanceMode": "balance",
+     "planSettings": "[]",
+     "subscription": null,
+     "subscriptionRenewalDate": null
+    }
+   ],
+   "budget": [
+    {
+     "user": 1000001,
+     "changed": 1796496845,
+     "date": "2027-03-01",
+     "tag": null,
+     "income": 0,
+     "outcome": 3,
+     "incomeLock": false,
+     "outcomeLock": true,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    }
+   ]
+  }
+ }
+}

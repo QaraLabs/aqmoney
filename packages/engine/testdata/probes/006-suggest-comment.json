@@ -1,0 +1,31 @@
+{
+ "name": "suggest-comment",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "comment": "такси до дома"
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:07 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "99",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"63-jEsgV44oqZDM09/PjlJgmrYyOSU\""
+  },
+  "body": {
+   "comment": "такси до дома",
+   "payee": null,
+   "merchant": null,
+   "merchantVenue": null,
+   "tag": null
+  }
+ }
+}

@@ -56,7 +56,30 @@ const diff = (token: string | undefined) =>
     HttpClient.execute,
   );
 
+/** A request for the public data, as a browser sends it from the app's page. */
+const dictionary = (method: "GET" | "OPTIONS" | "PUT", headers: Record<string, string>) =>
+  HttpClient.execute(
+    HttpClientRequest.make(method)("/v1/dictionary").pipe(
+      HttpClientRequest.setHeaders({ origin: "https://app.test", ...headers }),
+    ),
+  );
+
 it.layer(layerServer)("server", (it) => {
+  it.effect("gives the public data to a browser that asks whether it changed", () =>
+    Effect.gen(function* () {
+      // `If-None-Match` makes the browser ask first.
+      const preflight = yield* dictionary("OPTIONS", {
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "if-none-match",
+      });
+      assert.strictEqual(preflight.status, 204);
+      assert.strictEqual(preflight.headers["access-control-allow-origin"], "https://app.test");
+      const etag = (yield* dictionary("GET", {})).headers["etag"] ?? assert.fail("no ETag");
+      assert.strictEqual((yield* dictionary("GET", { "if-none-match": etag })).status, 304);
+      assert.strictEqual((yield* dictionary("PUT", {})).status, 405);
+    }),
+  );
+
   it.effect("answers the health check once the database is migrated", () =>
     Effect.gen(function* () {
       const response = yield* HttpClient.get("/health");

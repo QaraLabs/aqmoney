@@ -1,0 +1,58 @@
+{
+ "name": "val-rem-debt-no-payee",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796734896,
+   "serverTimestamp": 1796734886,
+   "reminder": [
+    {
+     "id": "11111111-1111-4111-8111-000000000013",
+     "user": 1000001,
+     "changed": 1796734896,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "incomeInstrument": 2,
+     "income": 0,
+     "outcomeAccount": "a36d2ffc-0eab-48c3-a43f-583d86384cc6",
+     "outcomeInstrument": 2,
+     "outcome": 50,
+     "tag": null,
+     "merchant": null,
+     "payee": null,
+     "comment": null,
+     "step": 1,
+     "interval": "month",
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "notify": false,
+     "points": [
+      0
+     ],
+     "inc": 10,
+     "out": 10
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:01:43 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "114",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"72-ioeKzsMGCTLQXOvokRkdI5JTqJg\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "Debt reminder 11111111-1111-4111-8111-000000000013 requires payee"
+   }
+  }
+ }
+}

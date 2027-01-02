@@ -1,0 +1,96 @@
+{
+ "name": "required-reminderMarker",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496256,
+   "serverTimestamp": 1796496155,
+   "reminderMarker": [
+    {
+     "id": "a13f5c2d-7fc3-4586-9cfe-a0e345de26c6",
+     "user": 1000001,
+     "changed": 1796496162,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "incomeInstrument": 2,
+     "income": 0,
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeInstrument": 2,
+     "outcome": 10,
+     "tag": null,
+     "merchant": null,
+     "payee": null,
+     "comment": "aqprobe",
+     "date": "2026-12-10",
+     "reminder": "bb1bc7e3-34cd-4fc9-aaa3-945042b231cc",
+     "state": "planned"
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:44:22 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "920",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "2",
+   "ETag": "W/\"398-kyHnYA1nloJKogIMCj1VhZITddo\""
+  },
+  "body": {
+   "serverTimestamp": 1796496262,
+   "reminder": [
+    {
+     "id": "bb1bc7e3-34cd-4fc9-aaa3-945042b231cc",
+     "user": 1000001,
+     "changed": 1796496149,
+     "income": 0,
+     "outcome": 10,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": null,
+     "merchant": null,
+     "payee": null,
+     "comment": "aqprobe",
+     "notify": false,
+     "startDate": "2026-12-10",
+     "endDate": null,
+     "interval": "month",
+     "step": 1,
+     "points": [
+      0
+     ]
+    }
+   ],
+   "reminderMarker": [
+    {
+     "id": "a13f5c2d-7fc3-4586-9cfe-a0e345de26c6",
+     "user": 1000001,
+     "changed": 1796496256,
+     "income": 0,
+     "outcome": 10,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": null,
+     "merchant": null,
+     "payee": null,
+     "comment": "aqprobe",
+     "notify": false,
+     "reminder": "bb1bc7e3-34cd-4fc9-aaa3-945042b231cc",
+     "date": "2026-12-10",
+     "state": "planned",
+     "isForecast": false
+    }
+   ]
+  }
+ }
+}

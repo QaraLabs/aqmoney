@@ -1,0 +1,112 @@
+{
+ "name": "sem-user-currency-restore",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796735183,
+   "serverTimestamp": 1796735181,
+   "user": [
+    {
+     "id": 1000001,
+     "changed": 1796735183,
+     "currency": 2,
+     "monthStartDay": 1,
+     "isForecastEnabled": true,
+     "planBalanceMode": "balance",
+     "planSettings": "[]",
+     "countryCode": "RU",
+     "country": null,
+     "login": null,
+     "paidTill": 0,
+     "parent": null,
+     "subscription": null,
+     "subscriptionRenewalDate": null,
+     "email": "user@example.invalid"
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:06:30 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "1107",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "3",
+   "ETag": "W/\"453-62To95ANYjSvVvl+zglYSjqVOvY\""
+  },
+  "body": {
+   "serverTimestamp": 1796735190,
+   "user": [
+    {
+     "id": 1000001,
+     "country": null,
+     "login": null,
+     "parent": null,
+     "countryCode": "RU",
+     "email": "user@example.invalid",
+     "changed": 1796735183,
+     "currency": 2,
+     "paidTill": 0,
+     "monthStartDay": 1,
+     "isForecastEnabled": true,
+     "planBalanceMode": "balance",
+     "planSettings": "[]",
+     "subscription": null,
+     "subscriptionRenewalDate": null
+    }
+   ],
+   "account": [
+    {
+     "id": "a36d2ffc-0eab-48c3-a43f-583d86384cc6",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796735184,
+     "instrument": 2,
+     "title": "Долги",
+     "startBalance": 0,
+     "balance": -1532.5,
+     "type": "debt",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": false,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": null,
+     "balanceCorrectionType": "request"
+    }
+   ],
+   "budget": [
+    {
+     "user": 1000001,
+     "changed": 1796735183,
+     "date": "2026-11-01",
+     "tag": "a89e6b4a-e6aa-4a63-ac7b-4a29b31ae680",
+     "income": 0,
+     "outcome": 167,
+     "incomeLock": false,
+     "outcomeLock": false,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    }
+   ]
+  }
+ }
+}

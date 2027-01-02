@@ -1,0 +1,61 @@
+{
+ "name": "sem-invalid-account-bad-type",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496633,
+   "serverTimestamp": 1796496620,
+   "account": [
+    {
+     "id": "16432398-0947-44cf-b8cc-190e20c4273f",
+     "changed": 1796496633,
+     "user": 1000001,
+     "role": null,
+     "instrument": 2,
+     "company": null,
+     "type": "spaceship",
+     "title": "aqprobe type",
+     "syncID": null,
+     "balance": 1000,
+     "startBalance": 1000,
+     "creditLimit": 0,
+     "inBalance": true,
+     "savings": false,
+     "enableCorrection": false,
+     "enableSMS": false,
+     "archive": false,
+     "private": false,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "balanceCorrectionType": "request"
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:50:40 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "142",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"8e-0HDiVkmBqE8Q+OxhZNjRvGUYR/0\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "Invalid property \"type\" in object Account 16432398-0947-44cf-b8cc-190e20c4273f. Wrong value"
+   }
+  }
+ }
+}

@@ -15,14 +15,14 @@ export class RateLimiter extends Context.Service<
   RateLimiter,
   {
     /** Takes one token for the user; false when the bucket is empty. */
-    readonly allow: (user: number) => Effect.Effect<boolean>;
+    readonly allow: (user: number | string) => Effect.Effect<boolean>;
   }
 >()("aqmoney/server/auth/RateLimiter") {}
 
 const make = Effect.gen(function* () {
   const { rateBurst, rateEvery } = yield* ServerConfig.ServerConfig;
   const every = Duration.toMillis(rateEvery);
-  const buckets = new Map<number, { tokens: number; last: number }>();
+  const buckets = new Map<number | string, { tokens: number; last: number }>();
   /** The time an empty bucket takes to fill: after it, an untouched bucket says nothing. */
   const full = rateBurst * every;
   let swept = 0;

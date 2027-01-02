@@ -1,0 +1,36 @@
+{
+ "name": "required-transaction",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796495887,
+   "serverTimestamp": 1796495886,
+   "transaction": [
+    {
+     "id": "6adc59b7-1443-4848-bb4f-d17dbb8937af"
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:38:13 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "148",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"94-60lp70HAnN7+TrCHL64ZufGQ6Cs\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"user\" in object Transaction 6adc59b7-1443-4848-bb4f-d17dbb8937af provided."
+   }
+  }
+ }
+}

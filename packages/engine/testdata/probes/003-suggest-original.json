@@ -1,0 +1,34 @@
+{
+ "name": "suggest-original",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "originalPayee": "MAGNUM CASH&CARRY ALMATY KZ"
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:05 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "184",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"b8-AH9/ct2jgCah3trZq8eGLi0zJFg\""
+  },
+  "body": {
+   "originalPayee": "MAGNUM CASH&CARRY ALMATY KZ",
+   "comment": null,
+   "payee": "MAGNUM CASH&CARRY ALMATY KZ",
+   "merchant": null,
+   "merchantVenue": null,
+   "tag": [
+    "b1e7546b-40fd-41dc-8775-8884a0cd0461"
+   ]
+  }
+ }
+}

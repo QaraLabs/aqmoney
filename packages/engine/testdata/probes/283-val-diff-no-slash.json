@@ -1,0 +1,54 @@
+{
+ "name": "val-diff-no-slash",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796734978,
+   "serverTimestamp": 1796734917
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:03:05 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "461",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "1",
+   "ETag": "W/\"1cd-HdaimEUWugEczoiRf6l48Ebd5ls\""
+  },
+  "body": {
+   "serverTimestamp": 1796734985,
+   "reminder": [
+    {
+     "id": "11111111-1111-4111-8111-000000000015",
+     "user": 1000001,
+     "changed": 1796734911,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "11111111-1111-4111-8111-000000000001",
+     "outcomeAccount": "11111111-1111-4111-8111-000000000001",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": null,
+     "merchant": null,
+     "payee": "aqprobe rem",
+     "comment": null,
+     "notify": false,
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "interval": "day",
+     "step": 2,
+     "points": [
+      0
+     ]
+    }
+   ]
+  }
+ }
+}

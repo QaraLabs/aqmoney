@@ -94,6 +94,18 @@ const openApiJson = () => (cachedOpenApi ??= JSON.stringify(OpenApi.fromApi(Api)
 /** Allowed methods for each of our own authenticated `/v1/*` routes. */
 const v1AllowedMethods = (pathname: string): ReadonlySet<string> | undefined => {
   switch (pathname) {
+    case "/v1/accounts":
+    case "/v1/logins":
+    case "/v1/receipts":
+      return new Set(["POST"]);
+    case "/v1/account":
+      return new Set(["GET", "PUT", "DELETE"]);
+    case "/v1/vault":
+      return new Set(["GET", "POST"]);
+    case "/v1/dictionary":
+      return new Set(["GET"]);
+    case "/v1/move":
+      return new Set(["POST", "DELETE"]);
     case "/v1/setup":
       return new Set(["GET", "PUT", "DELETE"]);
     case "/v1/preferences":
@@ -107,6 +119,12 @@ const v1AllowedMethods = (pathname: string): ReadonlySet<string> | undefined => 
     case "/v1/members":
       return new Set(["GET", "POST"]);
     default:
+      if (/^\/v1\/records\/[^/]+$/.test(pathname)) {
+        return new Set(["GET", "PUT", "DELETE"]);
+      }
+      if (/^\/v1\/rates\/[^/]+$/.test(pathname)) {
+        return new Set(["GET"]);
+      }
       if (/^\/v1\/members\/[^/]+$/.test(pathname)) {
         return new Set(["DELETE"]);
       }
@@ -116,6 +134,11 @@ const v1AllowedMethods = (pathname: string): ReadonlySet<string> | undefined => 
       return undefined;
   }
 };
+
+/** Routes of ours that take no bearer token: public data, and those whose body says who asks. */
+const openToAll = (pathname: string): boolean =>
+  ["/v1/accounts", "/v1/dictionary", "/v1/move"].includes(pathname) ||
+  pathname.startsWith("/v1/rates/");
 
 /**
  * Answers stateless requests at the Worker edge without touching the Durable Object.
@@ -191,7 +214,7 @@ export function handleEdge(request: Request, config: EdgeConfig): Response | und
     if (!v1Methods.has(method)) {
       return Response.json({ error: "method_not_allowed" }, { status: 405, headers: cors });
     }
-    if (!request.headers.get("authorization")) {
+    if (!openToAll(pathname) && !request.headers.get("authorization")) {
       return Response.json({ error: "unauthorized" }, { status: 401, headers: cors });
     }
     return undefined;

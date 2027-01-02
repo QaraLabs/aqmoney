@@ -1,0 +1,90 @@
+{
+ "name": "required-tag",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796495855,
+   "serverTimestamp": 1796495809,
+   "tag": [
+    {
+     "id": "dd105624-645b-4aa9-9481-652aa0d4415f",
+     "changed": 1796495809,
+     "user": 1000001,
+     "title": "aqprobe req tag",
+     "parent": null,
+     "showIncome": false,
+     "icon": null,
+     "showOutcome": true
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:37:41 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "851",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "2",
+   "ETag": "W/\"353-c4q9aY7jBpjjv9ZuRStxlICz30o\""
+  },
+  "body": {
+   "serverTimestamp": 1796495861,
+   "account": [
+    {
+     "id": "0a39e9f7-5328-4f9a-aa95-1ddd031b27b4",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796495803,
+     "instrument": 2,
+     "title": "aqprobe req",
+     "startBalance": 1000,
+     "balance": 1000,
+     "type": "cash",
+     "company": null,
+     "enableCorrection": false,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": true,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": null,
+     "balanceCorrectionType": "request"
+    }
+   ],
+   "tag": [
+    {
+     "id": "dd105624-645b-4aa9-9481-652aa0d4415f",
+     "user": 1000001,
+     "changed": 1796495855,
+     "title": "aqprobe req tag",
+     "parent": null,
+     "showIncome": false,
+     "showOutcome": true,
+     "archive": false,
+     "budgetIncome": false,
+     "budgetOutcome": false,
+     "required": null,
+     "icon": null,
+     "color": null,
+     "picture": null,
+     "staticId": null
+    }
+   ]
+  }
+ }
+}

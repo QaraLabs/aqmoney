@@ -1,0 +1,36 @@
+{
+ "name": "val-user-minimal",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796734985,
+   "serverTimestamp": 1796734985,
+   "user": [
+    {
+     "id": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:03:12 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "115",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"73-s5oHBUdU3/1rf8cZQjkzNWugBE0\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"changed\" in object User 1000001 provided."
+   }
+  }
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "name": "suggest-learned",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "payee": "zorblat"
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:30:42 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "82",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"52-v0SfbHVU8FKGl2SZeG18jU51Ozw\""
+  },
+  "body": {
+   "payee": "zorblat",
+   "comment": null,
+   "merchant": null,
+   "merchantVenue": null,
+   "tag": null
+  }
+ }
+}
