@@ -62,7 +62,7 @@ const accountMissing = (object: Json.Members, accounts: ReadonlySet<string>): bo
 
 /**
  * Two-way sync between an account here and the ZenMoney account it was imported from. None of it
- * is ZenMoney's behaviour: the choices are listed in docs/protocol/unknowns.md.
+ * is ZenMoney's behaviour: the choices are listed in docs/zenmoney.md.
  */
 export class Synchronizer extends Context.Service<
   Synchronizer,

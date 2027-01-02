@@ -9,7 +9,6 @@ import * as TestClock from "effect/testing/TestClock";
 
 import * as Dictionary from "../dictionary/Dictionary.ts";
 import * as NodeDatabase from "../persistence/NodeDatabase.ts";
-import * as Documents from "../sync/Documents.ts";
 import { layerConfig } from "../testing.ts";
 import * as Rates from "./Rates.ts";
 import { parseBankOfRussia, parseCurrencyApi } from "./sources.ts";
@@ -61,9 +60,8 @@ interface Sources {
 const layerRates = (sources: Sources) =>
   Rates.layer.pipe(
     Layer.provideMerge(Dictionary.layer),
-    Layer.provideMerge(Documents.layer),
     Layer.provide(NodeDatabase.layer),
-    Layer.provide(layerConfig("http://localhost")),
+    Layer.provide(layerConfig),
     Layer.provide(NodeServices.layer),
     Layer.provide(
       Layer.succeed(
@@ -81,21 +79,24 @@ const layerRates = (sources: Sources) =>
     ),
   );
 
-const Stored = Schema.Struct({
-  id: Schema.Number,
-  shortTitle: Schema.String,
-  rate: Schema.Number,
-  changed: Schema.Number,
+const Published = Schema.Struct({
+  instrument: Schema.Array(
+    Schema.Struct({
+      id: Schema.Number,
+      shortTitle: Schema.String,
+      rate: Schema.Number,
+      changed: Schema.Number,
+    }),
+  ),
 });
 
-const decodeStored = Schema.decodeEffect(Schema.fromJsonString(Stored));
+const decodePublished = Schema.decodeEffect(Schema.fromJsonString(Published));
 
-/** The stored instruments of these currency codes, in the order asked. */
+/** The published instruments of these currency codes, in the order asked. */
 const instruments = Effect.fnUntraced(function* (codes: ReadonlyArray<string>) {
-  const documents = yield* Documents.Documents;
-  const stored = yield* documents.byField(Documents.shared, "instrument", "shortTitle", codes);
-  const decoded = yield* Effect.forEach(stored, (text) => decodeStored(text));
-  return codes.flatMap((code) => decoded.filter((instrument) => instrument.shortTitle === code));
+  const dictionary = yield* Dictionary.Dictionary;
+  const { instrument } = yield* decodePublished((yield* dictionary.document).text);
+  return codes.flatMap((code) => instrument.filter(({ shortTitle }) => shortTitle === code));
 });
 
 const day = Date.UTC(2026, 11, 7, 9) / 1000;
@@ -121,7 +122,7 @@ it.effect("creates an instrument per currency with a rate and moves only the cha
     ]);
     assert.strictEqual(yield* dictionary.instrumentId("KZT"), 398);
 
-    // Later the same day the dollar has moved: a client's diff carries the dollar alone.
+    // Later the same day the dollar has moved, and it alone.
     sources.bankOfRussia = bankOfRussia("81,0000");
     yield* TestClock.adjust("1 hour");
     yield* rates.refresh;

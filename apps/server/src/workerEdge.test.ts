@@ -2,148 +2,67 @@ import { assert, describe, it } from "vite-plus/test";
 
 import { handleEdge } from "./workerEdge.ts";
 
-const config = {
-  publicUrl: "https://api.aqmoney.app",
-  webOrigins: ["https://aqmoney.app"],
-};
+const app = "https://aqmoney.app";
+const ask = (path: string, init?: RequestInit) =>
+  handleEdge(new Request(`https://api.aqmoney.app${path}`, init), { webOrigins: [app] });
+const signed = { authorization: "Bearer id.secret" };
 
-describe("workerEdge", () => {
-  it("answers CORS preflights at the edge with 24h max-age without waking the DO", async () => {
-    const diff = handleEdge(
-      new Request("https://api.aqmoney.app/v8/diff/", {
-        method: "OPTIONS",
-        headers: {
-          origin: "https://aqmoney.app",
-          "access-control-request-headers": "authorization, content-type",
-        },
-      }),
-      config,
-    );
-    assert.isDefined(diff);
-    assert.strictEqual(diff?.status, 204);
-    assert.strictEqual(diff?.headers.get("access-control-allow-origin"), "*");
-    assert.strictEqual(diff?.headers.get("access-control-max-age"), "86400");
-    assert.strictEqual(
-      diff?.headers.get("access-control-allow-headers"),
-      "authorization, content-type",
-    );
-
-    const prefs = handleEdge(
-      new Request("https://api.aqmoney.app/v1/preferences", {
-        method: "OPTIONS",
-        headers: { origin: "https://aqmoney.app" },
-      }),
-      config,
-    );
-    assert.isDefined(prefs);
-    assert.strictEqual(prefs?.status, 204);
-    assert.strictEqual(prefs?.headers.get("access-control-allow-origin"), "https://aqmoney.app");
-    assert.strictEqual(prefs?.headers.get("access-control-max-age"), "86400");
-    assert.include(prefs?.headers.get("access-control-allow-headers") ?? "", "if-none-match");
-    assert.strictEqual(prefs?.headers.get("access-control-expose-headers"), "etag");
-  });
-
-  it("answers discovery docs, OpenAPI, root redirect, and unknown/bot 404s without waking the DO", async () => {
-    const wellKnown = handleEdge(
-      new Request("https://api.aqmoney.app/.well-known/oauth-authorization-server"),
-      config,
-    );
-    assert.strictEqual(wellKnown?.status, 200);
-    assert.strictEqual(wellKnown?.headers.get("cache-control"), "public, max-age=300");
-    assert.include(await wellKnown?.text(), "https://api.aqmoney.app/oauth2/token/");
-
-    const mcpDiscovery = handleEdge(
-      new Request("https://api.aqmoney.app/.well-known/oauth-protected-resource/mcp"),
-      config,
-    );
-    assert.strictEqual(mcpDiscovery?.status, 200);
-    assert.include(await mcpDiscovery?.text(), "https://api.aqmoney.app/mcp");
-
-    const root = handleEdge(new Request("https://api.aqmoney.app/"), config);
-    assert.strictEqual(root?.status, 302);
-    assert.strictEqual(root?.headers.get("location"), "/docs");
-
-    const openapi = handleEdge(new Request("https://api.aqmoney.app/openapi.json"), config);
-    assert.strictEqual(openapi?.status, 200);
-    assert.include(await openapi?.text(), '"openapi"');
-
-    for (const path of ["/wp-login.php", "/.env", "/robots.txt", "/favicon.ico", "/v1/nope"]) {
-      const bot = handleEdge(new Request(`https://api.aqmoney.app${path}`), config);
-      assert.strictEqual(bot?.status, 404, path);
-      assert.include(await bot?.text(), "nginx", path);
+describe("the Worker's edge", () => {
+  it("answers a browser's preflight for the app alone", () => {
+    for (const path of ["/v1/vault", "/v1/records/settings", "/v1/passkeys/id", "/v1/dictionary"]) {
+      const answer = ask(path, { method: "OPTIONS", headers: { origin: app } });
+      assert.strictEqual(answer?.status, 204, path);
+      assert.strictEqual(answer?.headers.get("access-control-allow-origin"), app);
+      assert.include(answer?.headers.get("access-control-allow-methods"), "DELETE");
+      assert.include(answer?.headers.get("access-control-allow-headers"), "if-none-match");
+      assert.strictEqual(answer?.headers.get("access-control-max-age"), "86400");
     }
-
-    const internalRates = handleEdge(
-      new Request("https://api.aqmoney.app/__internal/rates", { method: "POST" }),
-      config,
-    );
-    assert.strictEqual(internalRates?.status, 404);
+    const other = ask("/v1/vault", { method: "OPTIONS", headers: { origin: "https://a.test" } });
+    assert.isFalse(other?.headers.has("access-control-allow-origin"));
   });
 
-  it("rejects wrong methods and missing Authorization on /v1/* and /mcp without waking the DO", async () => {
-    const getDiff = handleEdge(new Request("https://api.aqmoney.app/v8/diff/"), config);
-    assert.strictEqual(getDiff?.status, 404);
-
-    const noAuthPrefs = handleEdge(new Request("https://api.aqmoney.app/v1/preferences"), config);
-    assert.strictEqual(noAuthPrefs?.status, 401);
-    assert.strictEqual(
-      noAuthPrefs?.headers.get("access-control-allow-origin"),
-      "https://aqmoney.app",
-    );
-
-    const wrongMethodPrefs = handleEdge(
-      new Request("https://api.aqmoney.app/v1/preferences", { method: "DELETE" }),
-      config,
-    );
-    assert.strictEqual(wrongMethodPrefs?.status, 405);
-
-    for (const path of ["account", "vault", "records/settings", "passkeys", "passkey"]) {
-      const request = new Request(`https://api.aqmoney.app/v1/${path}`);
-      assert.strictEqual(handleEdge(request, config)?.status, 401, path);
+  it("answers the documentation, and tells the reader of an old app to update it", async () => {
+    assert.strictEqual(ask("/")?.headers.get("location"), "/docs");
+    assert.isUndefined(ask("/docs"));
+    assert.include(await ask("/openapi.json")?.text(), '"openapi"');
+    for (const path of ["/oauth2/authorize?client_id=x", "/oauth2/authorize/?client_id=x"]) {
+      const page = ask(path);
+      assert.strictEqual(page?.status, 410, path);
+      assert.include(await page?.text(), app);
     }
-
-    const noAuthMcp = handleEdge(
-      new Request("https://api.aqmoney.app/mcp", { method: "POST" }),
-      config,
-    );
-    assert.strictEqual(noAuthMcp?.status, 401);
-    assert.include(
-      noAuthMcp?.headers.get("www-authenticate") ?? "",
-      'resource_metadata="https://api.aqmoney.app/.well-known/oauth-protected-resource/mcp"',
-    );
   });
 
-  it("forwards stateful requests to the Durable Object", () => {
-    const forwarded = [
-      new Request("https://api.aqmoney.app/v8/diff/", { method: "POST" }),
-      new Request("https://api.aqmoney.app/health"),
-      new Request("https://api.aqmoney.app/docs"),
-      new Request("https://api.aqmoney.app/oauth2/authorize/?client_id=x"),
-      new Request("https://api.aqmoney.app/oauth2/token/", { method: "POST" }),
-      new Request("https://api.aqmoney.app/v1/preferences", {
-        headers: { authorization: "Bearer tok" },
-      }),
-      new Request("https://api.aqmoney.app/mcp", {
-        method: "POST",
-        headers: { authorization: "Bearer tok" },
-      }),
-      new Request("https://api.aqmoney.app/parse_qr_code/", { method: "POST" }),
-      // Public data, and routes whose body says who asks.
-      new Request("https://api.aqmoney.app/v1/dictionary"),
-      new Request("https://api.aqmoney.app/v1/rates/840"),
-      new Request("https://api.aqmoney.app/v1/accounts", { method: "POST" }),
-      new Request("https://api.aqmoney.app/v1/move", { method: "DELETE" }),
-      new Request("https://api.aqmoney.app/v1/records/settings", {
-        method: "PUT",
-        headers: { authorization: "Bearer id.secret" },
-      }),
-      new Request("https://api.aqmoney.app/v1/passkeys/id", {
-        method: "DELETE",
-        headers: { authorization: "Bearer id.secret" },
-      }),
-    ];
-    for (const request of forwarded) {
-      assert.isUndefined(handleEdge(request, config), `${request.method} ${request.url}`);
+  it("refuses strangers, bots and what is no route", () => {
+    for (const path of ["/wp-login.php", "/.env", "/v1/nope", "/v1/records/a/b", "/v8/diff/"]) {
+      assert.strictEqual(ask(path)?.status, 404, path);
+    }
+    // The cron's own route is not for anyone outside.
+    assert.strictEqual(ask("/__internal/rates", { method: "POST" })?.status, 404);
+    for (const path of ["/v1/account", "/v1/vault", "/v1/records/settings", "/v1/passkey"]) {
+      const answer = ask(path, { headers: { origin: app } });
+      assert.strictEqual(answer?.status, 401, path);
+      assert.strictEqual(answer?.headers.get("access-control-allow-origin"), app);
+    }
+    assert.strictEqual(ask("/v1/vault", { method: "PUT", headers: signed })?.status, 405);
+  });
+
+  it("wakes the Durable Object for the rest", () => {
+    const passed: ReadonlyArray<readonly [method: string, path: string, headers?: typeof signed]> =
+      [
+        ["GET", "/health"],
+        // Public data, and routes whose body says who asks.
+        ["GET", "/v1/dictionary"],
+        ["GET", "/v1/rates/840"],
+        ["POST", "/v1/accounts"],
+        ["POST", "/v1/move"],
+        ["DELETE", "/v1/move"],
+        ["GET", "/v1/vault?after=3", signed],
+        ["PUT", "/v1/records/settings", signed],
+        ["GET", "/v1/passkey", signed],
+        ["DELETE", "/v1/passkeys/id", signed],
+      ];
+    for (const [method, path, headers = {}] of passed) {
+      assert.isUndefined(ask(path, { method, headers }), `${method} ${path}`);
     }
   });
 });

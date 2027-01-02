@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { and, asc, desc, eq, gt, lte, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -8,56 +8,60 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 import * as Database from "../persistence/Database.ts";
-import { rates } from "../persistence/schema/rates.ts";
-import * as Documents from "../sync/Documents.ts";
-import { Country, Instrument } from "../sync/entities.ts";
-import * as Json from "../json/Json.ts";
+import { dictionary, rates } from "../persistence/schema/dictionary.ts";
 import { countries, currencies, domain, numericCode } from "./iso.ts";
 
+const { failed } = Database;
+
+/** ZenMoney's shape, which the app reads. */
+const Instrument = Schema.Struct({
+  id: Schema.Number,
+  title: Schema.String,
+  shortTitle: Schema.String,
+  symbol: Schema.String,
+  /** The price of one unit in RUB. */
+  rate: Schema.Number,
+  /** When the rate last moved, in Unix seconds. */
+  changed: Schema.Number,
+});
+type Instrument = typeof Instrument.Type;
+interface Country {
+  readonly id: number;
+  readonly title: string;
+  readonly currency: number;
+  readonly domain: string | null;
+}
+// The server wrote these itself.
+const decodeInstrument = Schema.decodeUnknownSync(Schema.fromJsonString(Instrument));
+
 /**
- * The shared dictionaries every user's diff carries: instruments (currencies) and countries.
- * Companies stay empty. The rows are ours, from ISO data, under ISO numeric ids; ZenMoney's own
- * dictionary and ids are not copied.
+ * The currencies and countries every account is read with. The rows are ours, from ISO data, under ISO numeric ids. A
+ * bank (`company`) is there only where somebody put one in: an account may name it.
  */
 export class Dictionary extends Context.Service<
   Dictionary,
   {
-    /**
-     * Writes the instruments and countries into a database that has no dictionary row yet, so an
-     * imported dictionary is never mixed with ours. True when it seeded.
-     */
+    /** Writes the currencies and countries into a database that has none. True when it did. */
     readonly seedIfEmpty: Effect.Effect<boolean, Database.DatabaseError>;
-    /** The id of the stored instrument of a currency code; undefined while there is none. */
+    /** The id of a currency by its code; undefined while it has no rate. */
     readonly instrumentId: (
       code: string,
     ) => Effect.Effect<number | undefined, Database.DatabaseError>;
-    /** The ids of the stored instruments by currency code. */
-    readonly instrumentIds: Effect.Effect<ReadonlyMap<string, number>, Database.DatabaseError>;
-    /**
-     * The price of one unit of an instrument in RUB on a date (YYYY-MM-DD): the last stored rate
-     * on or before it, or, where the history starts later, the first one after. Undefined without
-     * a stored rate.
-     */
-    readonly rateOn: (
-      instrument: number,
-      date: string,
-    ) => Effect.Effect<number | undefined, Database.DatabaseError>;
-    /** Every stored rate of an instrument by date (YYYY-MM-DD), oldest first: one unit in RUB. */
+    /** Every stored rate of a currency by date (YYYY-MM-DD), oldest first: one unit in RUB. */
     readonly history: (
       instrument: number,
     ) => Effect.Effect<
       ReadonlyArray<readonly [date: string, rate: number]>,
       Database.DatabaseError
     >;
-    /** The instruments, countries and companies as JSON text, by entity name, and its ETag. */
+    /** All of it as JSON text, by kind, and its ETag. */
     readonly document: Effect.Effect<
       { readonly text: string; readonly etag: string },
       Database.DatabaseError
     >;
     /**
-     * Stores the rates of one day (YYYY-MM-DD; RUB per unit as decimal text, by currency code)
-     * and brings the instruments in line with the rate history. Codes that are not ISO 4217
-     * currencies are left out. Answers how many currencies' rates were stored.
+     * Stores the rates of one day (YYYY-MM-DD; RUB per unit as decimal text, by currency code) and brings the currencies
+     * in line with them. Codes that are not ISO 4217 currencies are left out. Answers how many were stored.
      */
     readonly storeRates: (
       date: string,
@@ -66,20 +70,16 @@ export class Dictionary extends Context.Service<
   }
 >()("aqmoney/server/dictionary/Dictionary") {}
 
-const decodeInstrument = Schema.decodeUnknownEffect(Instrument);
-const encodeInstrument = Schema.encodeEffect(Instrument);
-const encodeCountry = Schema.encodeEffect(Country);
-
 /** The decimal forms a rate source stores; NaN for anything else. */
 const parseRate = (text: string): number =>
   /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(text) ? Number(text) : Number.NaN;
 
 const currencyCodes = new Set(currencies.map((currency) => currency.code));
+const kinds = ["instrument", "country", "company"] as const;
 
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
   const dataVersion = yield* Database.DataVersion;
-  const documents = yield* Documents.Documents;
   /** What `document` answers, until a rate moves here or in another process. */
   let published:
     | { readonly version: number; readonly text: string; readonly etag: string }
@@ -87,9 +87,41 @@ const make = Effect.gen(function* () {
   /** What `history` answers, by currency, for as long. */
   let histories = { version: 0, of: new Map<number, ReadonlyArray<readonly [string, number]>>() };
 
+  /** All of it happens, or none. */
+  const transaction = <A>(
+    operation: string,
+    work: Effect.Effect<A, Database.DatabaseError>,
+  ): Effect.Effect<A, Database.DatabaseError> =>
+    db
+      .transaction(() => work)
+      .pipe(
+        Effect.catchTag("SqlError", (cause) =>
+          Effect.fail(new Database.DatabaseError({ operation, cause })),
+        ),
+      );
+
+  const put = (kind: (typeof kinds)[number], id: number, value: Instrument | Country) =>
+    db
+      .insert(dictionary)
+      .values({ kind, id: String(id), data: JSON.stringify(value) })
+      .onConflictDoUpdate({
+        target: [dictionary.kind, dictionary.id],
+        set: { data: sql`excluded.data` },
+      })
+      .pipe(failed("write the dictionary"));
+
+  const isEmpty = db
+    .select({ id: dictionary.id })
+    .from(dictionary)
+    .limit(1)
+    .pipe(
+      Effect.map((rows) => rows.length === 0),
+      failed("look the dictionary up"),
+    );
+
   /**
-   * The last stored rate of every instrument that has one, via a loose index skip scan over the
-   * `(instrument, date)` primary key: reads O(currencies) rows regardless of history length.
+   * The last stored rate of every currency that has one, by skipping along the `(instrument, date)` primary key: it
+   * reads as many rows as there are currencies, however long the history.
    */
   const latestRates = db
     .all<{ readonly instrument: number; readonly rate: string }>(sql`
@@ -108,126 +140,81 @@ const make = Effect.gen(function* () {
       Effect.map(
         (rows) => new Map(rows.map((row) => [Number(row.instrument), parseRate(row.rate)])),
       ),
-      Database.failed("read exchange rates"),
+      failed("read exchange rates"),
     );
 
-  /** The stored instruments by currency code. */
-  const storedInstruments = Effect.gen(function* () {
-    const stored = yield* documents.ofKinds(Documents.shared, ["instrument"]);
-    const instruments = yield* Effect.forEach(stored, (row) =>
-      Effect.suspend(() => decodeInstrument(Json.parse(row.data))).pipe(Effect.orDie),
+  /** The stored currencies by their code. */
+  const storedInstruments = db
+    .select({ data: dictionary.data })
+    .from(dictionary)
+    .where(eq(dictionary.kind, "instrument"))
+    .pipe(
+      failed("read the currencies"),
+      Effect.map(
+        (rows) =>
+          new Map(
+            rows
+              .map(({ data }) => decodeInstrument(data))
+              .filter(({ shortTitle }) => currencyCodes.has(shortTitle))
+              .map((instrument) => [instrument.shortTitle, instrument]),
+          ),
+      ),
     );
-    return new Map(
-      instruments
-        .filter((instrument) => currencyCodes.has(instrument.shortTitle))
-        .map((instrument) => [instrument.shortTitle, instrument]),
-    );
-  });
 
   /**
-   * Brings the instruments in line with the rate history. `rate` is the price of one unit in
-   * RUB. RUB is always present; another instrument is written only once a positive rate is
-   * stored, because clients reject an instrument without one and their whole sync would fail. A
-   * stored instrument keeps its id, title and symbol; `changed` moves only with the rate, so a
-   * diff carries only the instruments whose rate moved.
+   * Brings the currencies in line with their rates. RUB is always there; another one is written once it has a positive
+   * rate, for an app refuses a currency without. A stored one keeps its id, title and symbol, and `changed` moves only
+   * with the rate.
    */
-  const refreshInstruments = Effect.fnUntraced(function* (now: number) {
+  const refreshInstruments = Effect.gen(function* () {
+    const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
     const stored = yield* storedInstruments;
     const known = yield* latestRates;
-    for (const currency of currencies) {
-      const existing = stored.get(currency.code);
-      const id = existing?.id ?? currency.num;
-      const rate = currency.code === "RUB" ? 1 : known.get(id);
+    for (const { code, name, num, symbol } of currencies) {
+      const existing = stored.get(code);
+      const id = existing?.id ?? num;
+      const rate = code === "RUB" ? 1 : known.get(id);
       if (rate === undefined || !(rate > 0) || existing?.rate === rate) {
         continue;
       }
-      const instrument = yield* encodeInstrument({
+      const instrument: Instrument = {
         id,
-        title: existing?.title ?? currency.name,
-        shortTitle: currency.code,
-        symbol: existing?.symbol ?? currency.symbol,
+        title: existing?.title ?? name,
+        shortTitle: code,
+        symbol: existing?.symbol ?? symbol,
         rate,
         changed: now,
-      }).pipe(Effect.orDie);
-      yield* documents.put(
-        Documents.shared,
-        "instrument",
-        String(id),
-        now,
-        Json.stringify(instrument),
-      );
+      };
+      yield* put("instrument", id, instrument);
     }
     published = undefined;
     histories.of.clear();
   });
 
-  // Read inside the transaction, like a diff's clock: no cursor can pass this time before the
-  // rows are visible.
-  const seconds = Effect.map(Clock.currentTimeMillis, (millis) => Math.floor(millis / 1000));
-
   const seed = Effect.gen(function* () {
-    const now = yield* seconds;
-    yield* refreshInstruments(now);
+    if (!(yield* isEmpty)) {
+      return false;
+    }
+    yield* refreshInstruments;
     for (const country of countries) {
-      const encoded = yield* encodeCountry({
+      yield* put("country", country.num, {
         id: country.num,
         title: country.name,
-        // The currency's id whether or not the instrument is stored yet; 0 for no currency.
+        // The currency's id whether or not it is stored yet; 0 for no currency.
         currency: numericCode(country.currency) ?? 0,
         domain: domain(country),
-      }).pipe(Effect.orDie);
-      yield* documents.put(
-        Documents.shared,
-        "country",
-        String(country.num),
-        now,
-        Json.stringify(encoded),
-      );
+      });
     }
+    return true;
   });
 
   return Dictionary.of({
-    seedIfEmpty: Effect.gen(function* () {
-      // Check outside a write transaction with LIMIT 1 so a Durable Object cold start reads 1 row.
-      if (yield* documents.existsAny(Documents.shared, ["instrument", "country", "company"])) {
-        return false;
-      }
-      return yield* documents.transaction(
-        Effect.gen(function* () {
-          if (yield* documents.existsAny(Documents.shared, ["instrument", "country", "company"])) {
-            return false;
-          }
-          yield* seed;
-          return true;
-        }),
-      );
-    }),
+    // Looked up outside a transaction first, so that a server that starts reads one row.
+    seedIfEmpty: Effect.flatMap(isEmpty, (empty) =>
+      empty ? transaction("fill the dictionary", seed) : Effect.succeed(false),
+    ),
     instrumentId: Effect.fn("Dictionary.instrumentId")(function* (code: string) {
       return (yield* storedInstruments).get(code)?.id;
-    }),
-    instrumentIds: Effect.map(
-      storedInstruments,
-      (stored) => new Map([...stored].map(([code, instrument]) => [code, instrument.id])),
-    ),
-    rateOn: Effect.fn("Dictionary.rateOn")(function* (instrument: number, date: string) {
-      const nearest = (after: boolean) =>
-        db
-          .select({ rate: rates.rate })
-          .from(rates)
-          .where(
-            and(
-              eq(rates.instrument, instrument),
-              after ? gt(rates.date, date) : lte(rates.date, date),
-            ),
-          )
-          .orderBy(after ? asc(rates.date) : desc(rates.date))
-          .limit(1)
-          .pipe(
-            Effect.map((rows) => rows[0]?.rate),
-            Database.failed("read an exchange rate"),
-          );
-      const rate = (yield* nearest(false)) ?? (yield* nearest(true));
-      return rate === undefined ? undefined : parseRate(rate);
     }),
     history: Effect.fn("Dictionary.history")(function* (instrument: number) {
       const version = yield* dataVersion.current;
@@ -243,7 +230,7 @@ const make = Effect.gen(function* () {
         .from(rates)
         .where(eq(rates.instrument, instrument))
         .orderBy(asc(rates.date))
-        .pipe(Database.failed("read a rate's history"));
+        .pipe(failed("read a rate's history"));
       const history = rows.map(({ date, rate }) => [date, parseRate(rate)] as const);
       // Only what there is: an id made up by a caller must not stay in memory.
       if (history.length > 0) {
@@ -256,8 +243,11 @@ const make = Effect.gen(function* () {
       if (published?.version === version) {
         return published;
       }
-      const kinds = ["instrument", "country", "company"];
-      const rows = yield* documents.ofKinds(Documents.shared, kinds);
+      const rows = yield* db
+        .select()
+        .from(dictionary)
+        .orderBy(asc(dictionary.kind), asc(dictionary.id))
+        .pipe(failed("read the dictionary"));
       // The stored documents are JSON already.
       const text = `{${kinds
         .map((kind) => {
@@ -269,18 +259,18 @@ const make = Effect.gen(function* () {
       published = { version, text, etag };
       return published;
     }),
-    storeRates: Effect.fn("Dictionary.storeRates")(function* (date, published) {
-      return yield* documents.transaction(
+    storeRates: Effect.fn("Dictionary.storeRates")(function* (date, given) {
+      return yield* transaction(
+        "store exchange rates",
         Effect.gen(function* () {
           const stored = yield* storedInstruments;
-          const rows = currencies.flatMap((currency) => {
-            const rate = published.get(currency.code);
-            return rate === undefined || currency.code === "RUB"
+          const rows = currencies.flatMap(({ code, num }) => {
+            const rate = given.get(code);
+            return rate === undefined || code === "RUB"
               ? []
-              : [{ instrument: stored.get(currency.code)?.id ?? currency.num, date, rate }];
+              : [{ instrument: stored.get(code)?.id ?? num, date, rate }];
           });
-          // Durable Objects allow 100 bound parameters per statement. Skip unchanged rows so
-          // repeated daily fetches consume zero SQLite row writes.
+          // A Durable Object takes 100 bound parameters a statement. A rate that did not move is not written again.
           for (let offset = 0; offset < rows.length; offset += 33) {
             yield* db
               .insert(rates)
@@ -290,9 +280,9 @@ const make = Effect.gen(function* () {
                 set: { rate: sql`excluded.rate` },
                 setWhere: sql`${rates.rate} IS NOT excluded.rate`,
               })
-              .pipe(Database.failed("store exchange rates"));
+              .pipe(failed("store exchange rates"));
           }
-          yield* refreshInstruments(yield* seconds);
+          yield* refreshInstruments;
           return rows.length;
         }),
       );
@@ -302,7 +292,7 @@ const make = Effect.gen(function* () {
 
 export const layer = Layer.effect(Dictionary, make);
 
-/** Seeds an empty dictionary when the server starts. */
+/** Fills an empty dictionary when the server starts. */
 export const layerSeed = Layer.effectDiscard(
   Effect.gen(function* () {
     const dictionary = yield* Dictionary;

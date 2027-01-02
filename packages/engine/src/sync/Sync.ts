@@ -1,6 +1,6 @@
 // ZenMoney's synchronisation protocol: one request pushes the client's changes and pulls
 // everyone's since a cursor. Behaviour marked "probe" is recorded in testdata/probes; "inferred"
-// and "not recorded" are ours (docs/protocol/unknowns.md).
+// and "not recorded" are ours (docs/zenmoney.md).
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";

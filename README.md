@@ -1,7 +1,7 @@
 # AqMoney
 
-Open-source personal finance app for the web and iPhone, and a [ZenMoney](https://zenmoney.ru)-compatible
-server. No ads and no analytics — connect ZenMoney, use an AqMoney server, or try the demo.
+Open-source personal finance app for the web and iPhone. It works with [ZenMoney](https://zenmoney.ru), or keeps
+your money end-to-end encrypted on an AqMoney server, ours or your own. No ads and no analytics.
 
 [Web app](https://aqmoney.app) · [iPhone app](docs/internals/mobile.md#running-it) ·
 [Server](docs/operations/server.md) · [Self-hosting](docs/operations/deployment.md) ·

@@ -15,7 +15,7 @@ reading a single source file does not show. Most code changes do not need a doc 
 - [iPhone app](./internals/mobile.md) — what runs where, storage, forms, and how to build it
 - [Web UI](./internals/web-ui.md) — UI primitives, styling, compound slots, focus, and `/ui-kit`
 - [Installable app and offline](./internals/pwa.md) — the service worker, what it caches, the update flow
-- [Backup file](./internals/backup.md) — the account export both the app and the server write, and how it restores
+- [Backup file](./internals/backup.md) — one file with a whole account, and how it restores
 - [Shared access](./internals/shared-access.md) — several users on one account: who sees and changes what, and how that matches ZenMoney
 
 ## Operations
@@ -23,4 +23,4 @@ reading a single source file does not show. Most code changes do not need a doc 
 - [Assistants](./operations/assistants.md) — connecting Claude Code, Claude Desktop and Codex to an encrypted account over local stdio MCP
 - [Deployment](./operations/deployment.md) — self-hosting on Cloudflare Workers and CI previews
 - [Server](./operations/server.md) — running the AqMoney server: configuration, the container,
-  users and tokens, backups, upgrades
+  its database, backups, upgrades

@@ -109,7 +109,7 @@ export interface Call {
   readonly now: number;
   /**
    * The UTC date of `now`. ZenMoney presumably uses the user's time zone, which is not stored
-   * (docs/protocol/unknowns.md).
+   * (docs/tools.md).
    */
   readonly today: string;
   /** The caller's own user object. */

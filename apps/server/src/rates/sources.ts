@@ -1,6 +1,6 @@
 // What the two exchange-rate sources publish, read into one shape: the price of one unit of a
 // currency in RUB, as exact decimal text, by upper-case ISO 4217 code.
-import * as Json from "../json/Json.ts";
+import * as Json from "@aqmoney/engine/json/Json.ts";
 
 /** The Bank of Russia's daily rates in English, for a UTC day (YYYY-MM-DD). */
 export const bankOfRussiaUrl = (date: string): string => {

@@ -45,8 +45,7 @@ export class Ledger {
     // shortcut: the whole database in one body and in memory, page by table past about 30 MB.
     if (request.method === "PUT") {
       const copy = decode(await request.json());
-      const used = run('SELECT 1 FROM "user" LIMIT 1').length > 0;
-      if (used && url.searchParams.get("replace") !== "true") {
+      if (Copy.hasAccounts(run) && url.searchParams.get("replace") !== "true") {
         return new Response(null, { status: 409 });
       }
       storage.transactionSync(() => Copy.write(run, copy));

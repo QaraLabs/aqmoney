@@ -1,9 +1,6 @@
 # Backup file
 
-One JSON file holds a whole account. The web app writes it from its replica (Settings, Export) and
-the server writes it for `GET /v1/export`; the server reads it for `POST /v1/import/backup`. Because
-the layout is shared, a file made by either restores through the server, and a file made from a
-ZenMoney session can restore into a new account on either backend.
+One JSON file holds a whole account. The apps write it from their copy of the data (Settings, Export and backup) and read it back on the device: into a new AqMoney account by the engine (`packages/engine/src/backup`), into a ZenMoney one by ZenMoney's own diff. So a file made from one restores into the other.
 
 ```json
 {
@@ -29,10 +26,9 @@ ZenMoney session can restore into a new account on either backend.
 - ZenMoney's two public dictionaries, `country` and `company`, are left out; every account has the
   same ones. `instrument` stays, because a row names its currency by an instrument id that means
   something only with it.
-- Restoring matches currencies by code, never by id, so the file moves between servers whose
-  instrument ids differ. A code the target does not have refuses the whole file.
+- Restoring matches currencies by code, never by id, for ZenMoney's ids are not ours. A code the target does not have refuses the whole file.
 - `version` changes when this layout does. A reader refuses a version it does not know.
-- On an AqMoney server, restore needs a new account and a refusal rolls back the whole file.
+- An AqMoney account has to be new, and a refusal leaves it as it was.
 - For a direct ZenMoney session, the browser writes through `/v8/diff/` in a new individual
   account. Existing categories, unused cash accounts, and the debt account are kept. The restore
   uses the target user for imported rows and does not create family logins. ZenMoney can accept

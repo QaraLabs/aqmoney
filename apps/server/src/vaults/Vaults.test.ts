@@ -19,14 +19,14 @@ import * as HttpServer from "effect/http/HttpServer";
 import * as Database from "../persistence/Database.ts";
 import { entries, logins, passkeys, records, vaults } from "../persistence/schema/vaults.ts";
 import { layerApp } from "../server.ts";
-import { layerConfig } from "../testing.ts";
+import { fetchThroughEdge, layerConfig } from "../testing.ts";
 import * as NodeDatabase from "../persistence/NodeDatabase.ts";
 import * as Vaults from "./Vaults.ts";
 
 const layerServer = Layer.mergeAll(layerApp, Vaults.layer).pipe(
   Layer.provideMerge(NodeDatabase.layer),
   Layer.provideMerge(NodeHttpServer.layerTest),
-  Layer.provide(layerConfig("http://localhost")),
+  Layer.provide(layerConfig),
   Layer.provide(NodeServices.layer),
 );
 
@@ -45,7 +45,7 @@ const read = (value: unknown) => value;
 
 const makeAccount = Effect.fnUntraced(function* () {
   const key = newAccountKey();
-  const api = new Api(yield* serverUrl, key);
+  const api = new Api(yield* serverUrl, key, { fetch: fetchThroughEdge });
   const keyring: Keyring = { vault: crypto.randomUUID(), epoch: 1, key: randomBytes(32) };
   yield* promise(() => api.create(1, keyring));
   return { api, key, keyring };
@@ -63,7 +63,7 @@ const invite = (owner: Api, member: number, head: number) =>
 
 /** A device signed in with an account key. */
 const device = Effect.fnUntraced(function* (key: Bytes) {
-  const api = new Api(yield* serverUrl, key);
+  const api = new Api(yield* serverUrl, key, { fetch: fetchThroughEdge });
   const account = yield* promise(() => api.open());
   const vault = new Vault(account.keyring.vault, account.keyring, api.store, async () => {
     const { keyring } = await api.open();

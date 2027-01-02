@@ -15,12 +15,9 @@
   },
   "dependencies": {
     "@aqmoney/engine": "workspace:*",
-    "@better-auth/cimd": "catalog:",
-    "@better-auth/oauth-provider": "catalog:",
     "@effect/platform-node": "catalog:",
     "@effect/sql-sqlite-do": "catalog:",
     "@effect/sql-sqlite-node": "catalog:",
-    "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },

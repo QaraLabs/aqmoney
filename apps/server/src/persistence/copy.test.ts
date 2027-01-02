@@ -34,6 +34,16 @@ it("copies every row exactly, whatever order its references come in", () => {
   assert.deepStrictEqual(to.run("PRAGMA foreign_key_check"), []);
 });
 
+it("sees an account of either kind, so that no copy takes its place unasked", () => {
+  const { file, run } = database();
+  file.exec('CREATE TABLE "user" (id TEXT); CREATE TABLE vaults (id TEXT)');
+  assert.isFalse(Copy.hasAccounts(run));
+  file.exec("INSERT INTO vaults VALUES ('sealed')");
+  assert.isTrue(Copy.hasAccounts(run));
+  file.exec("DELETE FROM vaults; INSERT INTO \"user\" VALUES ('old')");
+  assert.isTrue(Copy.hasAccounts(run));
+});
+
 it("refuses a copy of other tables or columns", () => {
   const copy = Copy.read(database().run);
   const other = { columns: ["id"], rows: [] };

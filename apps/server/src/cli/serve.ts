@@ -7,7 +7,7 @@ import { Command, Flag } from "effect/cli";
 
 import * as ServerConfig from "../config.ts";
 import { runServer } from "../server.ts";
-import { authSecret, dbFlag, publicUrl } from "./config.ts";
+import { dbFlag, oldSecret } from "./config.ts";
 
 const flags = {
   host: Flag.String("host").pipe(
@@ -20,10 +20,6 @@ const flags = {
     Flag.withFallbackConfig(Config.Port("AQMONEY_PORT")),
     Flag.withDefault(8080),
   ),
-  publicUrl: Flag.String("public-url").pipe(
-    Flag.withDescription("Where clients reach this server (AQMONEY_PUBLIC_URL)."),
-    Flag.withFallbackConfig(publicUrl),
-  ),
   db: dbFlag,
   webOrigins: Flag.String("web-origins").pipe(
     Flag.withDescription("Origins of the web app, comma-separated (AQMONEY_WEB_ORIGINS)."),
@@ -31,7 +27,7 @@ const flags = {
     Flag.withDefault("http://localhost:3000"),
   ),
   signUp: Flag.Boolean("sign-up").pipe(
-    Flag.withDescription("Let anyone create an account (AQMONEY_SIGN_UP)."),
+    Flag.withDescription("Let anyone make an account (AQMONEY_SIGN_UP)."),
     Flag.withFallbackConfig(Config.Boolean("AQMONEY_SIGN_UP")),
     Flag.withDefault(false),
   ),
@@ -43,14 +39,14 @@ const flags = {
     Flag.optional,
   ),
   rateBurst: Flag.Int("rate-burst").pipe(
-    Flag.withDescription("Per-user request limit: requests in a burst (AQMONEY_RATE_BURST)."),
+    Flag.withDescription("Request limit of one login: requests in a burst (AQMONEY_RATE_BURST)."),
     Flag.withFallbackConfig(Config.Int("AQMONEY_RATE_BURST")),
     Flag.withDefault(120),
   ),
   rateEvery: Flag.String("rate-every").pipe(
     Flag.withSchema(Schema.DurationFromString),
     Flag.withDescription(
-      'Per-user request limit: time for one request to come back, such as "500 millis" (AQMONEY_RATE_EVERY).',
+      'Request limit of one login: time for one request to come back, such as "500 millis" (AQMONEY_RATE_EVERY).',
     ),
     Flag.withFallbackConfig(Config.Duration("AQMONEY_RATE_EVERY")),
     Flag.withDefault(Duration.millis(500)),
@@ -72,7 +68,6 @@ export const serveCommand = Command.make(
   Effect.fnUntraced(function* ({
     host,
     port,
-    publicUrl,
     db,
     webOrigins,
     signUp,
@@ -85,9 +80,8 @@ export const serveCommand = Command.make(
       Effect.provideService(ServerConfig.ServerConfig, {
         host,
         port,
-        publicUrl: publicUrl.replace(/\/+$/, ""),
         dbPath: db,
-        authSecret: yield* authSecret,
+        oldSecret: yield* oldSecret,
         webOrigins: webOrigins.split(",").map((origin) => origin.trim()),
         signUp,
         ipHeader: Option.map(ipHeader, (name) => name.toLowerCase()),

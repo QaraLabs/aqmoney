@@ -14,11 +14,10 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
-import * as AddressLimiter from "../auth/AddressLimiter.ts";
-import * as RateLimiter from "../auth/RateLimiter.ts";
 import * as ServerConfig from "../config.ts";
-import * as ZenMoney from "../http/zenmoney.ts";
-import * as Json from "../json/Json.ts";
+import * as Body from "../http/body.ts";
+import * as AddressLimiter from "../limits/AddressLimiter.ts";
+import * as RateLimiter from "../limits/RateLimiter.ts";
 import type * as Database from "../persistence/Database.ts";
 import * as Receipts from "../receipts/Receipts.ts";
 import * as Vaults from "./Vaults.ts";
@@ -144,7 +143,7 @@ interface Call {
   /** The one frame a body of sealed bytes is. */
   readonly frame: Effect.Effect<
     { readonly header: unknown; readonly data: Uint8Array },
-    ZenMoney.BodyTooLarge | ZenMoney.InvalidBody
+    Body.BodyTooLarge | Body.InvalidBody
   >;
 }
 
@@ -157,8 +156,8 @@ type Services =
   | HttpRouter.RouteContext;
 
 type Failure =
-  | ZenMoney.BodyTooLarge
-  | ZenMoney.InvalidBody
+  | Body.BodyTooLarge
+  | Body.InvalidBody
   | Schema.SchemaError
   | Database.DatabaseError
   | Unauthorized
@@ -194,11 +193,11 @@ const route = (path: HttpRouter.PathInput, handlers: { readonly [method: string]
         }
         return yield* handler({
           request,
-          frame: Effect.flatMap(ZenMoney.readBytes(request, maxFrame), (bytes) => {
+          frame: Effect.flatMap(Body.readBytes(request, maxFrame), (bytes) => {
             const frames = fromFrames(bytes);
             const [frame] = frames ?? [];
             return frame === undefined || frames?.length !== 1
-              ? Effect.fail(new ZenMoney.InvalidBody())
+              ? Effect.fail(new Body.InvalidBody())
               : Effect.succeed(frame);
           }),
         });
@@ -251,7 +250,7 @@ export const layerRoutes = Layer.mergeAll(
       if (!(yield* addresses.allow(request, "signUp"))) {
         return yield* new TooManyRequests();
       }
-      const { keyring, login, member, vault } = yield* ZenMoney.readAs(request, NewAccount);
+      const { keyring, login, member, vault } = yield* Body.readAs(request, NewAccount);
       const vaults = yield* Vaults.Vaults;
       yield* vaults.create(vault, member, { ...login, keyring });
       return HttpServerResponse.empty({ status: 201 });
@@ -284,7 +283,7 @@ export const layerRoutes = Layer.mergeAll(
         replaces,
       } = yield* decodeRekey(header);
       if (entry !== undefined && (!entry.copy || data.length === 0)) {
-        return yield* new ZenMoney.InvalidBody();
+        return yield* new Body.InvalidBody();
       }
       const vaults = yield* Vaults.Vaults;
       yield* vaults.rekey(login, {
@@ -314,7 +313,7 @@ export const layerRoutes = Layer.mergeAll(
   route("/v1/logins", {
     POST: Effect.fnUntraced(function* ({ request }) {
       const login = yield* authenticate(request);
-      const invitation = yield* ZenMoney.readAs(request, Invitation);
+      const invitation = yield* Body.readAs(request, Invitation);
       const { keyring, login: theirs, member, owner } = invitation;
       const vaults = yield* Vaults.Vaults;
       yield* vaults.invite(login, member, { ...theirs, keyring }, owner);
@@ -344,7 +343,7 @@ export const layerRoutes = Layer.mergeAll(
       const { data, header } = yield* frame;
       const entry = yield* decodeEntry(header);
       if (data.length === 0) {
-        return yield* new ZenMoney.InvalidBody();
+        return yield* new Body.InvalidBody();
       }
       const vaults = yield* Vaults.Vaults;
       yield* vaults.append(login, { ...entry, data });
@@ -355,12 +354,9 @@ export const layerRoutes = Layer.mergeAll(
   route("/v1/receipts", {
     POST: Effect.fnUntraced(function* ({ request }) {
       yield* authenticate(request);
-      const { code } = yield* ZenMoney.readAs(request, ReceiptCode);
+      const { code } = yield* Body.readAs(request, ReceiptCode);
       const receipts = yield* Receipts.Receipts;
-      return HttpServerResponse.text(Json.stringify(yield* receipts.byCode(code)), {
-        contentType: "application/json; charset=utf-8",
-        headers: noStore,
-      });
+      return json(yield* receipts.byCode(code));
     }),
   }),
   // Signed by the passkey, for a device that does not have the account key yet.
@@ -382,7 +378,7 @@ export const layerRoutes = Layer.mergeAll(
     }),
     POST: Effect.fnUntraced(function* ({ request }) {
       const login = yield* authenticate(request);
-      const passkey = yield* ZenMoney.readAs(request, Passkey);
+      const passkey = yield* Body.readAs(request, Passkey);
       const vaults = yield* Vaults.Vaults;
       yield* vaults.addPasskey(login, passkey);
       return HttpServerResponse.empty({ status: 201 });
@@ -408,7 +404,7 @@ export const layerRoutes = Layer.mergeAll(
     }),
     PUT: Effect.fnUntraced(function* ({ request }) {
       const { login, name } = yield* named(request);
-      const { data, version } = yield* ZenMoney.readAs(request, Record);
+      const { data, version } = yield* Body.readAs(request, Record);
       const vaults = yield* Vaults.Vaults;
       return json({ version: yield* vaults.saveRecord(login, name, version, data) });
     }),

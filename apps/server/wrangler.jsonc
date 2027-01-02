@@ -13,9 +13,7 @@
   "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
   "triggers": { "crons": ["15 */6 * * *"] },
-  "secrets": { "required": ["AQMONEY_AUTH_SECRET"] },
   "vars": {
-    "AQMONEY_PUBLIC_URL": "https://api.aqmoney.app",
     "AQMONEY_WEB_ORIGINS": "https://aqmoney.app",
     "AQMONEY_SIGN_UP": "true",
   },

@@ -167,6 +167,8 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
   sealed entries they are kept as ([`docs/internals/encryption.md`](docs/internals/encryption.md)). It is Effect, in
   the style of [`apps/server/AGENTS.md`](apps/server/AGENTS.md), and runs in a browser, in Hermes and on Node, so it
   uses nothing only one of them has.
+- `packages/mcp` (`@aqmoney/mcp`) is the program a reader runs beside an AI assistant: tools over their account, on
+  their own computer ([`docs/operations/assistants.md`](docs/operations/assistants.md)).
 - `packages/*` holds shared libraries. Create one only when a second consumer exists or the code
   must be testable without the app.
 - `design/` holds the pen.dev source files. `DESIGN.md` is the written design system; the two must
