@@ -34,10 +34,10 @@ anything else, because core reads the locale and storage as it loads.
 - **Storage.** Every account record (tokens, replica, outbox, private notes) is sealed by
   `DeviceLock` under a random device key and stored as a BLOB in the SQLCipher-encrypted SQLite file
   (`src/platform/storage.ts`, `database.ts`); only `lock` and `owner` stay plain JSON so the app
-  knows it is locked. The device key is kept only sealed in `lock`: by the reader's device password
-  (PBKDF2-HMAC-SHA256, 1,000,000 rounds in `native/DeviceLockModule.swift`) and, when enabled, by a
-  random 32-byte Keychain item bound to the current Face ID / Touch ID enrolment
-  (`src/platform/biometrics.ts`). Because the `records` table lives in the app container, a
+  knows it is locked. The device key is kept only sealed in `lock`: by a random 32-byte Keychain
+  item that Face ID, Touch ID or the phone's passcode opens (`src/platform/biometrics.ts`), by the
+  reader's device password (PBKDF2-HMAC-SHA256, 1,000,000 rounds in `native/DeviceLockModule.swift`),
+  or by both. Because the `records` table lives in the app container, a
   reinstalled app starts signed out even if Keychain items outlived deletion. Legacy Keychain slots
   (`sign-in`, `mirror`, `sync`) from earlier versions are read once so `DeviceLock.protect` takes
   them over, then deleted (and on `destroy`).
@@ -46,11 +46,12 @@ anything else, because core reads the locale and storage as it loads.
   via `expo-crypto`, and raw DEFLATE/inflate (with an output size cap) plus PBKDF2-HMAC-SHA256 off
   the main thread in `native/DeviceLockModule.swift`.
 - **Signing in to a server** takes an account key (`src/connect/account-sign-in.tsx`): the reader
-  enters, pastes or scans the key (via `native/QrScannerModule.swift`, an `AVCaptureSession`
-  sheet), creates a new account and saves its key (`src/connect/keep-key.tsx`,
-  `start-account.tsx`), joins a shared account from an invitation (`join-account.tsx`), or moves
-  an earlier email/password account (`move-account.tsx`). All encryption and account rules run on
-  the phone through `@aqmoney/engine`; the server sees only sealed bytes.
+  scans its QR code (via `native/QrScannerModule.swift`, an `AVCaptureSession` sheet) or enters or
+  pastes it, which also joins a shared account when the key is an invitation, creates a new account
+  (`start-account.tsx`), or moves an earlier email/password account (`move-account.tsx`). When the
+  account has a new key, the open app offers to save it as a PNG picture
+  (`src/connect/spare-key.tsx`, `key-view.tsx`). All encryption and account rules run on the phone
+  through `@aqmoney/engine`; the server sees only sealed bytes.
 
 ## Payments from Shortcuts
 

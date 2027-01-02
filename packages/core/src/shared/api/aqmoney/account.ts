@@ -154,8 +154,8 @@ export function setupApi(api: () => Promise<Api>) {
     /** What opens the account key on a device that does not have it. */
     passkeys: () =>
       refusals(async () => (await api()).passkeys((value) => passkeySchema.safeParse(value).data)),
-    addPasskey: (accountKey: Bytes, secret: Bytes, about: PasskeyNote): Promise<void> =>
-      refusals(async () => (await api()).addPasskey(accountKey, secret, about)),
+    addPasskey: (secret: Bytes, about: PasskeyNote): Promise<void> =>
+      refusals(async () => (await api()).addPasskey(secret, about)),
     removePasskey: (id: string): Promise<void> =>
       refusals(async () => (await api()).removePasskey(id)),
     /** Deletes all of it, and the account with it atomically when nothing else was ever in there. */

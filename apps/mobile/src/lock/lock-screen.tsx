@@ -55,7 +55,9 @@ export function LockScreen({
   const [error, setError] = useState<string>();
   const askedBio = useRef(false);
 
-  const canBio = Boolean(biometrics.data?.available && biometrics.data?.on);
+  const { available = false, on = false, alone = false } = biometrics.data ?? {};
+  const canBio = available && on;
+  const showBio = alone || canBio;
   const busy = !ready || unlock.isPending || signOut.isPending;
   const unlockingPassword = unlock.isPending && unlock.variables !== undefined;
   const unlockingBio = unlock.isPending && unlock.variables === undefined;
@@ -140,6 +142,11 @@ export function LockScreen({
     );
   };
 
+  // known in a moment; avoid flashing a password field when biometrics alone opens the app
+  if (biometrics.isPending) {
+    return <View style={{ flex: 1, backgroundColor: theme.background }} />;
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView
@@ -166,29 +173,38 @@ export function LockScreen({
             {m.lock_title()}
           </AppText>
         </View>
-        <SecretField
-          label={m.lock_password()}
-          show={m.lock_password_show()}
-          hide={m.lock_password_hide()}
-          value={password}
-          onChangeText={(next) => {
-            setPassword(next);
-            if (error) {
-              setError(undefined);
-            }
-          }}
-          editable={!busy}
-          error={error}
-          returnKeyType="go"
-          onSubmitEditing={submitPassword}
-        />
+        {!alone && (
+          <SecretField
+            label={m.lock_password()}
+            show={m.lock_password_show()}
+            hide={m.lock_password_hide()}
+            value={password}
+            onChangeText={(next) => {
+              setPassword(next);
+              if (error) {
+                setError(undefined);
+              }
+            }}
+            editable={!busy}
+            error={error}
+            returnKeyType="go"
+            onSubmitEditing={submitPassword}
+          />
+        )}
+        {alone && error && (
+          <AppText size="label" tone="negative" center>
+            {error}
+          </AppText>
+        )}
         <View style={{ gap: 10 }}>
-          <Button busy={unlockingPassword} disabled={busy} onPress={submitPassword}>
-            {unlockingPassword ? m.lock_unlocking() : m.lock_unlock()}
-          </Button>
-          {canBio && (
+          {!alone && (
+            <Button busy={unlockingPassword} disabled={busy} onPress={submitPassword}>
+              {unlockingPassword ? m.lock_unlocking() : m.lock_unlock()}
+            </Button>
+          )}
+          {showBio && (
             <Button
-              variant="secondary"
+              variant={alone ? "primary" : "secondary"}
               icon={biometryIcon()}
               busy={unlockingBio}
               disabled={busy}

@@ -24,7 +24,9 @@ export function ConfirmReader({ note, children }: { note?: string; children: Rea
   const [error, setError] = useState<string>();
   const askedBio = useRef(false);
 
-  const canBio = Boolean(biometrics.data?.available && biometrics.data?.on);
+  const { available = false, on = false, alone = false } = biometrics.data ?? {};
+  const canBio = available && on;
+  const showBio = alone || canBio;
   const busy = confirm.isPending;
   const checkingPassword = confirm.isPending && confirm.variables !== undefined;
   const checkingBio = confirm.isPending && confirm.variables === undefined;
@@ -76,6 +78,11 @@ export function ConfirmReader({ note, children }: { note?: string; children: Rea
     return children;
   }
 
+  // known in a moment; avoid flashing a password field when biometrics alone opens the app
+  if (biometrics.isPending) {
+    return null;
+  }
+
   const submitPassword = () => {
     if (busy) {
       return;
@@ -106,31 +113,40 @@ export function ConfirmReader({ note, children }: { note?: string; children: Rea
   return (
     <View style={{ gap: 16 }}>
       {note && <AppText tone="muted">{note}</AppText>}
-      <SecretField
-        label={m.lock_password()}
-        show={m.lock_password_show()}
-        hide={m.lock_password_hide()}
-        value={password}
-        onChangeText={(next) => {
-          setPassword(next);
-          if (error) {
-            setError(undefined);
-          }
-        }}
-        editable={!busy}
-        error={error}
-        autoFocus={!canBio}
-        returnKeyType="go"
-        onSubmitEditing={submitPassword}
-      />
+      {!alone && (
+        <SecretField
+          label={m.lock_password()}
+          show={m.lock_password_show()}
+          hide={m.lock_password_hide()}
+          value={password}
+          onChangeText={(next) => {
+            setPassword(next);
+            if (error) {
+              setError(undefined);
+            }
+          }}
+          editable={!busy}
+          error={error}
+          autoFocus={!canBio}
+          returnKeyType="go"
+          onSubmitEditing={submitPassword}
+        />
+      )}
+      {alone && error && (
+        <AppText size="label" tone="negative" center>
+          {error}
+        </AppText>
+      )}
       {confirm.error && <Notice>{sessionErrorMessage(confirm.error)}</Notice>}
       <View style={{ gap: 10 }}>
-        <Button busy={checkingPassword} disabled={busy} onPress={submitPassword}>
-          {checkingPassword ? m.lock_unlocking() : m.lock_new_submit()}
-        </Button>
-        {canBio && (
+        {!alone && (
+          <Button busy={checkingPassword} disabled={busy} onPress={submitPassword}>
+            {checkingPassword ? m.lock_unlocking() : m.lock_new_submit()}
+          </Button>
+        )}
+        {showBio && (
           <Button
-            variant="secondary"
+            variant={alone ? "primary" : "secondary"}
             icon={biometryIcon()}
             busy={checkingBio}
             disabled={busy}

@@ -12,7 +12,7 @@ export function StepPage({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string | undefined;
   onBack: () => void;
   children: React.ReactNode;
 }) {
@@ -22,7 +22,7 @@ export function StepPage({
         <h1 ref={focus} tabIndex={-1} className="type-headline outline-none">
           {title}
         </h1>
-        <p className="text-muted-foreground">{description}</p>
+        {description && <p className="text-muted-foreground">{description}</p>}
       </div>
       {children}
       <Button variant="quiet" className="self-center" onClick={onBack}>

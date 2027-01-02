@@ -3,8 +3,7 @@ import { useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { makeKey } from "@aqmoney/core/connect/account-key.ts";
-import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
+import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { formatDate } from "@aqmoney/core/lib/format-date.ts";
 import { zenmoneyKeys } from "@aqmoney/core/shared/api/zenmoney/keys.ts";
 import {
@@ -12,7 +11,6 @@ import {
   usePasskeys,
   useRemovePasskey,
   useReplaceAccountKey,
-  useSyncServer,
 } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
@@ -23,8 +21,8 @@ import { GUTTER } from "#/components/row.tsx";
 import { StackScreen } from "#/components/screen.tsx";
 import { AppText } from "#/components/text.tsx";
 import { showToast } from "#/components/toast.tsx";
-import { KeepKey } from "#/connect/keep-key.tsx";
 import { KeyView } from "#/connect/key-view.tsx";
+import { offerSpareKey } from "#/connect/spare-key.tsx";
 import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 import { ConfirmReader } from "#/lock/confirm-reader.tsx";
@@ -34,11 +32,9 @@ import { ConfirmReader } from "#/lock/confirm-reader.tsx";
 export default function AccountKeyScreen() {
   useLocale();
   const insets = useSafeAreaInsets();
-  const server = useSyncServer();
-  // Above what asks who is there: the reader leaves the app to save it, and comes back to the same one.
-  const [made, setMade] = useState<NewKey>();
+  const [replacing, setReplacing] = useState(false);
   return (
-    <StackScreen title={made ? m.key_replace() : m.account_key()}>
+    <StackScreen title={replacing ? m.key_replace() : m.account_key()}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
@@ -51,13 +47,13 @@ export default function AccountKeyScreen() {
         }}
       >
         <AppText tone="muted">
-          {made ? m.key_replace_description() : m.account_key_warning()}
+          {replacing ? m.key_replace_description() : m.account_key_warning()}
         </AppText>
         <ConfirmReader>
-          {made ? (
-            <ReplaceKeyView made={made} onDone={() => setMade(undefined)} />
+          {replacing ? (
+            <ReplaceKeyView onDone={() => setReplacing(false)} />
           ) : (
-            <RevealedKey onReplace={() => setMade(makeKey(server ?? undefined))} />
+            <RevealedKey onReplace={() => setReplacing(true)} />
           )}
         </ConfirmReader>
       </ScrollView>
@@ -152,33 +148,36 @@ function Passkeys() {
   );
 }
 
-function ReplaceKeyView({ made, onDone }: { made: NewKey; onDone: () => void }) {
+function ReplaceKeyView({ onDone }: { onDone: () => void }) {
   const queryClient = useQueryClient();
   const replace = useReplaceAccountKey();
 
   return (
     <View style={{ gap: 12 }}>
-      <KeepKey
-        text={made.text}
-        submit={m.key_replace()}
-        pending={replace.isPending}
-        failure={
-          replace.error ? { title: m.key_replace_failed(), error: replace.error } : undefined
-        }
-        onSubmit={() => {
-          void replace.mutateAsync(made.signIn).then(
+      {replace.error && (
+        <Notice title={m.key_replace_failed()}>{aqmoneyErrorMessage(replace.error)}</Notice>
+      )}
+      <Button
+        busy={replace.isPending}
+        disabled={replace.isPending}
+        onPress={() => {
+          void replace.mutateAsync().then(
             () => {
               void queryClient.invalidateQueries({ queryKey: zenmoneyKeys.accountKey() });
               onDone();
-              showToast({ title: m.key_replaced(), tone: "success" });
+              offerSpareKey();
             },
             () => {},
           );
         }}
-      />
-      <Button small variant="quiet" disabled={replace.isPending} onPress={onDone}>
-        {m.cancel()}
+      >
+        {m.key_replace()}
       </Button>
+      <View style={{ alignItems: "center" }}>
+        <Button small variant="quiet" disabled={replace.isPending} onPress={onDone}>
+          {m.cancel()}
+        </Button>
+      </View>
     </View>
   );
 }

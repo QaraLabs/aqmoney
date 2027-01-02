@@ -2,7 +2,7 @@ import { qrCode } from "@aqmoney/core/lib/qr.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** Black on white in the dark too: a camera reads it only so. */
-export default function KeyCode({ text }: { text: string }) {
+export function KeyCode({ text }: { text: string }) {
   const { path, size } = qrCode(text);
   return (
     <svg

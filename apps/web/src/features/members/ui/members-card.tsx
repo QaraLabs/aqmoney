@@ -139,9 +139,11 @@ function KeyFor({ name, text, onClose }: { name: string; text: string; onClose: 
         <DialogTitle>{m.members_key_title({ name })}</DialogTitle>
         <DialogDescription>{m.members_key_description()}</DialogDescription>
       </DialogHeader>
-      <KeyView text={text} />
+      <KeyView text={text} given />
       <DialogFooter>
-        <Button onClick={onClose}>{m.close()}</Button>
+        <Button variant="outline" onClick={onClose}>
+          {m.close()}
+        </Button>
       </DialogFooter>
     </>
   );

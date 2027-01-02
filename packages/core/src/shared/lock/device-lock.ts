@@ -1,7 +1,7 @@
 // The lock of the app on this device. Everything the app keeps here is sealed with a random key, and that key is kept
-// only sealed: by the password the reader chose for this device and, if they like, by its Face ID, Touch ID or Windows
-// Hello. Neither the password nor the key leaves the device, so nobody can reset it: whoever forgot the password erases
-// the copy on this device and signs in again. While the app is locked the key is not in memory either.
+// only sealed: by what the reader opens the app with, which is this device's Face ID, Touch ID or Windows Hello, a password
+// they chose for it, or both. Neither the password nor the key leaves the device, so nobody can reset it: whoever can open
+// it no more erases the copy on this device and signs in again. While the app is locked the key is not in memory either.
 import {
   fromBase64,
   primitives,
@@ -28,11 +28,17 @@ import {
 import type { DataStorage, EarlierAccount, Guard } from "#/shared/api/zenmoney/storage.ts";
 import type { Notes } from "./private-storage.ts";
 
+/** A secret that a face or a finger gives back. `kept` is what to ask for it with: it is stored, and is no secret itself. */
+export interface Enrolled {
+  readonly kept: unknown;
+  readonly secret: Bytes;
+}
+
 /** A secret of the device that only its owner's face or finger gives back. */
 export interface Biometrics {
   available(): Promise<boolean>;
-  /** Makes the secret. `kept` is what to ask for it with; it goes into storage and is no secret itself. */
-  enrol(): Promise<{ readonly kept: unknown; readonly secret: Bytes }>;
+  /** Makes the secret. */
+  enrol(): Promise<Enrolled>;
   /** Shows the system's own prompt. Undefined when the reader turned it away, or the device no longer has the secret. */
   ask(kept: unknown): Promise<Bytes | undefined>;
   forget(kept: unknown): Promise<void>;
@@ -40,8 +46,8 @@ export interface Biometrics {
 
 /**
  * - `none`: the app keeps nothing here.
- * - `unprotected`: an earlier version kept data here without a password.
- * - `locked`: what is here opens with the password.
+ * - `unprotected`: an earlier version kept data here without a lock.
+ * - `locked`: what is here opens with a face, a finger or the password.
  * - `open`: this run of the app has the key.
  */
 export type LockState = "none" | "unprotected" | "locked" | "open";
@@ -70,7 +76,8 @@ const lockSchema = z.object({
   id: z.string(),
   /** Monotonic revision for compare-and-swap updates to password/biometrics. */
   rev: z.optional(z.int().check(z.nonnegative())),
-  password: z.object({ salt: z.string(), key: z.string() }),
+  /** One of the two at least. */
+  password: z.optional(z.object({ salt: z.string(), key: z.string() })),
   biometrics: z.optional(z.object({ kept: z.unknown(), key: z.string() })),
 });
 type LockRecord = z.infer<typeof lockSchema>;
@@ -84,7 +91,7 @@ async function byPassword(
   key: Bytes,
   id: string,
   password: string,
-): Promise<LockRecord["password"]> {
+): Promise<NonNullable<LockRecord["password"]>> {
   const salt = randomBytes(16);
   const sealed = await seal(await stretched(password, salt), key, keyBy("password", id));
   return { salt: toBase64(salt), key: toBase64(sealed) };
@@ -95,7 +102,7 @@ const biometricKey = (secret: Bytes) => derive(secret, "biometrics");
 async function byBiometrics(
   key: Bytes,
   id: string,
-  { kept, secret }: Awaited<ReturnType<Biometrics["enrol"]>>,
+  { kept, secret }: Enrolled,
 ): Promise<NonNullable<LockRecord["biometrics"]>> {
   const sealed = await seal(biometricKey(secret), key, keyBy("biometrics", id));
   return { kept, key: toBase64(sealed) };
@@ -218,20 +225,25 @@ export class DeviceLock {
   }
 
   /**
-   * Makes this device's key, sealed by `password` and (`withBiometrics`) by a face or a finger, and seals with it the
-   * sign-in, the signed-in user record and the unsent saves an earlier version kept open. The rest of that version's
-   * copy goes: the next sync brings it back. False when only the face or finger was not taken.
+   * Makes this device's key, sealed by `password`, by a face or a finger (true asks for it; or what one just gave), or by
+   * both, and seals with it the sign-in, the signed-in user record and the unsent saves an earlier version kept open. The
+   * rest of that version's copy goes: the next sync brings it back. False when the face or finger was not taken: then the
+   * password alone opens the app, and without a password nothing was done.
    */
   async protect(
-    password: string,
-    withBiometrics = false,
+    password: string | undefined,
+    biometrics: boolean | Enrolled = false,
     { migrating = false, notes }: { readonly migrating?: boolean; readonly notes?: Notes } = {},
   ): Promise<boolean> {
     const epoch = this.lockEpoch;
     // before anything else: a browser shows its prompt only in the moment of a click
-    const enrolled = withBiometrics
-      ? await this.biometrics?.enrol().catch(() => undefined)
-      : undefined;
+    const enrolled =
+      biometrics === true
+        ? await this.biometrics?.enrol().catch(() => undefined)
+        : biometrics || undefined;
+    if (password === undefined && !enrolled) {
+      return false;
+    }
     const forgetEnrolled = async () => {
       if (enrolled) {
         await this.biometrics?.forget(enrolled.kept).catch(() => {});
@@ -241,7 +253,7 @@ export class DeviceLock {
     const lock: LockRecord = {
       id,
       rev: 0,
-      password: await byPassword(key, id, password),
+      ...(password !== undefined && { password: await byPassword(key, id, password) }),
       ...(enrolled && { biometrics: await byBiometrics(key, id, enrolled) }),
     };
     const earlier = await this.raw.readAll();
@@ -312,7 +324,7 @@ export class DeviceLock {
     if (this.lockEpoch === epoch) {
       this.unlocked = { id, key };
     }
-    return !withBiometrics || enrolled !== undefined;
+    return !biometrics || enrolled !== undefined;
   }
 
   /** What a sign-in from before accounts had keys left here: readable while open, or when there was never a lock. */
@@ -356,10 +368,13 @@ export class DeviceLock {
     if (this.lockEpoch !== epoch || this.unlocked?.id !== id || lock?.id !== id) {
       throw new LockedError();
     }
+    if (!lock.password) {
+      return false;
+    }
     const by = await stretched(password, fromBase64(lock.password.salt));
     const key = await opened(by, lock.password.key, keyBy("password", lock.id));
     // another tab may have given the app another password while this one was tried
-    const now = key && (await this.read())?.password.key;
+    const now = key && (await this.read())?.password?.key;
     if (this.lockEpoch !== epoch || this.unlocked?.id !== id) {
       throw new LockedError();
     }
@@ -370,7 +385,7 @@ export class DeviceLock {
   async unlock(password: string): Promise<boolean> {
     const epoch = this.lockEpoch;
     const lock = await this.read();
-    if (!lock) {
+    if (!lock?.password) {
       return false;
     }
     const by = await stretched(password, fromBase64(lock.password.salt));
@@ -419,30 +434,40 @@ export class DeviceLock {
     return key !== undefined;
   }
 
-  /** Whether the device can ask for a face or a finger, and whether it does. */
-  async biometricsState(): Promise<{ readonly available: boolean; readonly on: boolean }> {
+  /** Whether the device can ask for a face or a finger, whether it does, and whether nothing else opens the app. */
+  async biometricsState(): Promise<{
+    readonly available: boolean;
+    readonly on: boolean;
+    readonly alone: boolean;
+  }> {
     const lock = await this.read();
     return {
       available: (await this.biometrics?.available()) ?? false,
       on: this.biometrics !== null && lock?.biometrics !== undefined,
+      alone: lock !== undefined && !lock.password,
     };
   }
 
-  /** False when `current` is not the password. Never restores an unlocked state if locked while verifying. */
-  async changePassword(current: string, next: string): Promise<boolean> {
+  /**
+   * Gives the app another password, or its first one: ask who is there before that (`confirm`). False when `current` is not
+   * the one it has. Never restores an unlocked state if locked while verifying.
+   */
+  async changePassword(current: string | undefined, next: string): Promise<boolean> {
     const epoch = this.lockEpoch;
     const { id, key } = this.open();
     const lock = await this.read();
     if (this.lockEpoch !== epoch || this.unlocked?.id !== id || lock?.id !== id) {
       throw new LockedError();
     }
-    const by = await stretched(current, fromBase64(lock.password.salt));
-    const verified = await opened(by, lock.password.key, keyBy("password", lock.id));
-    if (this.lockEpoch !== epoch || this.unlocked?.id !== id) {
-      throw new LockedError();
-    }
-    if (!verified) {
-      return false;
+    if (lock.password) {
+      const by = await stretched(current ?? "", fromBase64(lock.password.salt));
+      const verified = await opened(by, lock.password.key, keyBy("password", lock.id));
+      if (this.lockEpoch !== epoch || this.unlocked?.id !== id) {
+        throw new LockedError();
+      }
+      if (!verified) {
+        return false;
+      }
     }
     const password = await byPassword(key, id, next);
     if (this.lockEpoch !== epoch || this.unlocked?.id !== id) {
@@ -473,7 +498,12 @@ export class DeviceLock {
         throw error;
       }
     } else {
-      await this.write(({ biometrics: _, ...lock }) => lock);
+      await this.write(({ biometrics: _, ...lock }) => {
+        if (!lock.password) {
+          throw new Error("Nothing else opens the app");
+        }
+        return lock;
+      });
     }
     if (before) {
       await this.biometrics.forget(before.kept);

@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { AuthLayout } from "#/components/auth-layout.tsx";
 import {
   AlertDialog,
@@ -20,10 +22,18 @@ import { useBiometrics, useUnlock, useUnsent } from "@aqmoney/core/shared/lock/u
 
 import { UnlockForm } from "./unlock-form.tsx";
 
-// What the app opens on for a reader with data here (DESIGN.md, Lock): what unlocks it, and a way out for whoever forgot
-// the password.
+/** Once for each time the page is opened: an app that was left open and locked itself waits for a press. */
+let asked = false;
+const askAtOnce = () => {
+  const first = !asked;
+  asked = true;
+  return first;
+};
+
+// What the app opens on for a reader with data here (DESIGN.md, Lock): what unlocks it, and a way out for whoever cannot.
 export function LockScreen() {
   const unlock = useUnlock();
+  const [auto] = useState(askAtOnce);
   // the form waits for this, and the rest of the screen with it
   if (useBiometrics().isPending) {
     return <AuthLayout>{null}</AuthLayout>;
@@ -32,14 +42,14 @@ export function LockScreen() {
     <AuthLayout>
       <h1 className="type-headline">{m.lock_title()}</h1>
       <FieldGroup>
-        <UnlockForm unlock={unlock} submit={m.lock_unlock()} />
+        <UnlockForm unlock={unlock} submit={m.lock_unlock()} auto={auto} />
         <Forgotten />
       </FieldGroup>
     </AuthLayout>
   );
 }
 
-/** The password cannot be reset, so the way out is to erase what it opens and sign in again. */
+/** Nobody can open it for the reader, so the way out is to erase what is here and sign in again. */
 function Forgotten() {
   const erase = useSignOut();
   const unsent = useUnsent().data ?? 0;

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { readSignIn } from "@aqmoney/core/connect/account-key.ts";
-import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
 import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { ownServer } from "@aqmoney/core/lib/device-preferences.ts";
 import {
@@ -13,11 +12,7 @@ import {
   reachServer,
   UnreachableServerError,
 } from "@aqmoney/core/shared/api/aqmoney/server-address.ts";
-import {
-  useMakeAccount,
-  useOpenAccount,
-  useReopenSession,
-} from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useOpenAccount, useReopenSession } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import type { SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
@@ -26,17 +21,18 @@ import { Field } from "#/components/field.tsx";
 import { Notice } from "#/components/notice.tsx";
 import { AppText } from "#/components/text.tsx";
 import { showToast } from "#/components/toast.tsx";
-import { refused } from "#/lib/haptics.ts";
+import { refused, succeeded } from "#/lib/haptics.ts";
+import { canScanQr, scanQr } from "#/platform/qr-scanner.ts";
 
 import { AccountKeyField } from "./account-key-field.tsx";
+import { offerSpareKey } from "./spare-key.tsx";
 
 export type AccountStep =
-  | { kind: "keep"; made: NewKey }
-  | { kind: "start" | "join"; signIn: Required<SignIn> }
+  | { kind: "start"; server: string; signIn?: Required<SignIn> }
   | { kind: "choose"; signIn: Required<SignIn>; zenmoneyToken: string }
   | { kind: "move"; server: string };
 
-type Action = "sign-in" | "create" | "move";
+type Action = "sign-in" | "start" | "move";
 
 export function serverErrorMessage(error: unknown): string {
   if (error instanceof UnreachableServerError) {
@@ -45,9 +41,11 @@ export function serverErrorMessage(error: unknown): string {
   return aqmoneyErrorMessage(error);
 }
 
+const hasServerInKey = (raw: string) => raw.includes("@") || raw.includes("%40");
+
 /**
- * The sign-in to an AqMoney account, on our server or (`own`) on one the reader names: its key, which is all there is
- * to it. Or a new account, or one from before accounts had keys.
+ * The sign-in to an AqMoney account, on our server or (`own`) on one the reader names: scanning the key's QR code, or
+ * typing it where there is no scanner or the reader wants that. Or a new account, or one from before accounts had keys.
  */
 export function AccountSignIn({
   own,
@@ -66,8 +64,9 @@ export function AccountSignIn({
 }) {
   const saved = useSelector(ownServer.atom);
   const open = useOpenAccount();
-  const make = useMakeAccount();
   const reopen = useReopenSession();
+  const scannerAvailable = canScanQr();
+  const [keyWanted, setKeyWanted] = useState(false);
   const [serverText, setServerText] = useState(own ? (known ?? saved) : AQMONEY_SERVER);
   const [key, setKey] = useState("");
   const [askedServer, setAskedServer] = useState(false);
@@ -83,15 +82,9 @@ export function AccountSignIn({
       rawKey: string;
       server: string;
     }) => {
-      if (action === "move") {
+      if (action === "start" || action === "move") {
         await reachServer(server);
-        onStep({ kind: "move", server });
-        return;
-      }
-      if (action === "create") {
-        await reachServer(server);
-        const made = await make.mutateAsync(server);
-        onStep({ kind: "keep", made });
+        onStep({ kind: action, server });
         return;
       }
       const signIn = readSignIn(rawKey, server);
@@ -112,9 +105,12 @@ export function AccountSignIn({
         onStep({ kind: "choose", signIn, zenmoneyToken: opened.zenmoneyToken });
         return;
       }
-      if (opened.next !== "nothing") {
-        onStep({ kind: opened.next, signIn });
+      if (opened.next === "start") {
+        onStep({ kind: "start", server: signIn.server, signIn });
         return;
+      }
+      if (opened.invited) {
+        offerSpareKey();
       }
       if (opened.mirrorOff) {
         showToast({ title: m.setup_mirror_failed(), tone: "error" });
@@ -123,15 +119,18 @@ export function AccountSignIn({
     },
   });
 
+  const byKey = keyWanted || !scannerAvailable;
   const parsedServer = own ? parseServerAddress(serverText) : AQMONEY_SERVER;
-  const keyHasAddress = key.includes("@");
+  const keyHasAddress = hasServerInKey(key);
   const serverInvalid = askedServer && own && !parsedServer;
   const keyInvalid = askedKey && !readSignIn(key, parsedServer ?? AQMONEY_SERVER);
 
   const submitSignIn = (overrideKey?: string) => {
     const rawKey = overrideKey ?? key;
-    setAskedKey(true);
-    if (own && !rawKey.includes("@")) {
+    if (overrideKey === undefined) {
+      setAskedKey(true);
+    }
+    if (own && !hasServerInKey(rawKey)) {
       setAskedServer(true);
       if (!parsedServer) {
         refused();
@@ -148,7 +147,30 @@ export function AccountSignIn({
     }
   };
 
-  const start = (action: "create" | "move") => {
+  const scan = () => {
+    if (go.isPending) {
+      return;
+    }
+    void scanQr(m.account_key_scan_qr(), m.account_key_scan_description()).then((result) => {
+      if (result.status === "cancelled") {
+        return;
+      }
+      if (result.status !== "scanned") {
+        refused();
+        showToast({ title: m.receipt_camera_denied(), tone: "error" });
+        return;
+      }
+      if (!readSignIn(result.code, parsedServer ?? AQMONEY_SERVER)) {
+        refused();
+        showToast({ title: m.account_key_scan_wrong(), tone: "error" });
+        return;
+      }
+      succeeded();
+      submitSignIn(result.code);
+    });
+  };
+
+  const start = (action: "start" | "move") => {
     setAskedServer(true);
     if (!parsedServer) {
       refused();
@@ -180,55 +202,71 @@ export function AccountSignIn({
           editable={!go.isPending}
           error={serverInvalid && !keyHasAddress ? m.connect_server_invalid() : undefined}
           returnKeyType="next"
-        >
-          <AppText size="label" tone="muted">
-            {m.connect_server_help()}
-          </AppText>
-        </Field>
+        />
       )}
-      <AccountKeyField
-        value={key}
-        onChange={(next) => {
-          setKey(next);
-          if (go.error) {
-            go.reset();
-          }
-        }}
-        disabled={go.isPending}
-        error={keyInvalid ? m.account_key_invalid() : undefined}
-        autoFocus={!own}
-        onSubmit={() => submitSignIn()}
-        onScanned={(scanned) => submitSignIn(scanned)}
-      />
-      {go.error && (
-        <Notice title={go.variables?.action === "create" ? m.create_failed() : m.connect_failed()}>
-          {serverErrorMessage(go.error)}
-        </Notice>
+      {byKey && (
+        <AccountKeyField
+          value={key}
+          onChange={(next) => {
+            setKey(next);
+            if (go.error) {
+              go.reset();
+            }
+          }}
+          disabled={go.isPending}
+          error={keyInvalid ? m.account_key_invalid() : undefined}
+          autoFocus={keyWanted || !own}
+          onSubmit={() => submitSignIn()}
+          onScanned={(scanned) => submitSignIn(scanned)}
+        />
       )}
+      {go.error && <Notice title={m.connect_failed()}>{serverErrorMessage(go.error)}</Notice>}
       <View style={{ gap: 10 }}>
-        <Button busy={busy("sign-in")} disabled={go.isPending} onPress={() => submitSignIn()}>
-          {busy("sign-in") ? m.connect_submitting() : m.connect_submit()}
-        </Button>
+        {byKey ? (
+          <Button busy={busy("sign-in")} disabled={go.isPending} onPress={() => submitSignIn()}>
+            {busy("sign-in") ? m.connect_submitting() : m.connect_submit()}
+          </Button>
+        ) : (
+          <Button icon="qr-scan" busy={busy("sign-in")} disabled={go.isPending} onPress={scan}>
+            {busy("sign-in") ? m.connect_submitting() : m.account_key_scan_qr()}
+          </Button>
+        )}
         {!again && (
-          <>
-            <Button
-              variant="secondary"
-              busy={busy("create")}
-              disabled={go.isPending}
-              onPress={() => start("create")}
-            >
-              {m.connect_create_account()}
-            </Button>
-            <Button
-              small
-              variant="quiet"
-              busy={busy("move")}
-              disabled={go.isPending}
-              onPress={() => start("move")}
-            >
-              {m.move_link()}
-            </Button>
-          </>
+          <Button
+            variant="secondary"
+            busy={busy("start")}
+            disabled={go.isPending}
+            onPress={() => start("start")}
+          >
+            {m.connect_create_account()}
+          </Button>
+        )}
+      </View>
+      <View style={{ alignItems: "center", gap: 4 }}>
+        {scannerAvailable && (
+          <Button
+            small
+            variant="quiet"
+            disabled={go.isPending}
+            onPress={() => {
+              go.reset();
+              setAskedKey(false);
+              setKeyWanted((was) => !was);
+            }}
+          >
+            {keyWanted ? m.account_key_scan_qr() : m.connect_enter_key()}
+          </Button>
+        )}
+        {!again && (
+          <Button
+            small
+            variant="quiet"
+            busy={busy("move")}
+            disabled={go.isPending}
+            onPress={() => start("move")}
+          >
+            {m.move_link()}
+          </Button>
         )}
       </View>
     </>

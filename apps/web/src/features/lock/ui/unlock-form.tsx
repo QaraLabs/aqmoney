@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import { useEffect, useEffectEvent, useState } from "react";
 import { IoFingerPrint, IoWarning } from "react-icons/io5";
 
 import { PasswordInput } from "#/components/secret-input.tsx";
@@ -18,100 +19,133 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { useBiometrics, useConfirmReader } from "@aqmoney/core/shared/lock/use-lock.ts";
 import type { useUnlock } from "@aqmoney/core/shared/lock/use-lock.ts";
 
-/** What opens the app on this device: a face or a finger where it was turned on, and the password. */
+type Unlock = ReturnType<typeof useUnlock>;
+
+/** What opens the app on this device: a face or a finger, its password, or either of them. */
 export function UnlockForm({
   unlock,
   submit,
+  auto = false,
 }: {
-  unlock: ReturnType<typeof useUnlock>;
+  unlock: Unlock;
   submit: string;
+  /** Asks for the face or the finger at once. */
+  auto?: boolean;
 }) {
   const biometrics = useBiometrics();
-  const form = useForm({
-    defaultValues: { password: "" },
-    onSubmit: ({ value }) => unlock.mutateAsync(value.password).catch(() => {}),
-  });
   // known in a moment; until then the form must not choose what has the focus
   if (biometrics.isPending) {
     return null;
   }
-  const byFace = biometrics.data?.on ?? false;
-  const refused = unlock.data === false && !unlock.isPending;
-  const error = !refused
-    ? undefined
-    : unlock.variables === undefined
-      ? m.lock_with_failed()
-      : m.lock_wrong();
-  const typed = unlock.isPending && unlock.variables !== undefined;
-
+  const { alone = false, on = false } = biometrics.data ?? {};
   return (
     <FieldGroup>
-      {byFace && (
-        <>
-          <Button
-            size="lg"
-            autoFocus
-            disabled={unlock.isPending}
-            onClick={() => unlock.mutate(undefined)}
-          >
-            <IoFingerPrint data-icon="inline-start" />
-            {unlockLabel()}
-          </Button>
-          <FieldSeparator>{m.connect_or()}</FieldSeparator>
-        </>
+      {on && <ByFace unlock={unlock} auto={auto} />}
+      {on && !alone && <FieldSeparator>{m.connect_or()}</FieldSeparator>}
+      {!alone && <ByPassword unlock={unlock} submit={submit} second={on} />}
+      {unlock.error && (
+        <Alert variant="destructive" role="alert">
+          <IoWarning />
+          <AlertDescription>{sessionErrorMessage(unlock.error)}</AlertDescription>
+        </Alert>
       )}
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
+    </FieldGroup>
+  );
+}
+
+function ByFace({ unlock, auto }: { unlock: Unlock; auto: boolean }) {
+  const [pressed, setPressed] = useState(false);
+  // a browser that wants a press first refuses this one, which is no failure to tell of
+  const ask = useEffectEvent(() => unlock.mutate(undefined));
+  useEffect(() => {
+    if (auto && document.hasFocus()) {
+      ask();
+    }
+  }, [auto]);
+  const refused =
+    pressed && !unlock.isPending && unlock.data === false && unlock.variables === undefined;
+  return (
+    <div className="flex flex-col gap-3">
+      <Button
+        size="lg"
+        autoFocus
+        disabled={unlock.isPending}
+        onClick={() => {
+          setPressed(true);
+          unlock.mutate(undefined);
         }}
       >
-        <FieldGroup>
-          <form.Field name="password">
-            {(field) => (
-              <Field data-invalid={error ? true : undefined}>
-                <FieldLabel htmlFor={field.name}>{m.lock_password()}</FieldLabel>
-                <PasswordInput
-                  id={field.name}
-                  name={field.name}
-                  autoComplete="current-password"
-                  autoFocus={!byFace}
-                  value={field.state.value}
-                  onChange={(event) => {
-                    unlock.reset();
-                    field.handleChange(event.target.value);
-                  }}
-                  onBlur={field.handleBlur}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? "lock-error" : undefined}
-                />
-                {error && <FieldError id="lock-error">{error}</FieldError>}
-              </Field>
-            )}
-          </form.Field>
-          {unlock.error && (
-            <Alert variant="destructive" role="alert">
-              <IoWarning />
-              <AlertDescription>{sessionErrorMessage(unlock.error)}</AlertDescription>
-            </Alert>
+        <IoFingerPrint data-icon="inline-start" />
+        {unlockLabel()}
+      </Button>
+      {refused && <FieldError className="text-center">{m.lock_with_failed()}</FieldError>}
+    </div>
+  );
+}
+
+function ByPassword({
+  unlock,
+  submit,
+  second,
+}: {
+  unlock: Unlock;
+  submit: string;
+  /** Under a face or a finger, which comes first. */
+  second: boolean;
+}) {
+  const form = useForm({
+    defaultValues: { password: "" },
+    onSubmit: ({ value }) => unlock.mutateAsync(value.password).catch(() => {}),
+  });
+  const typed = unlock.variables !== undefined;
+  const wrong = typed && unlock.data === false && !unlock.isPending;
+  const trying = typed && unlock.isPending;
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <FieldGroup>
+        <form.Field name="password">
+          {(field) => (
+            <Field data-invalid={wrong ? true : undefined}>
+              <FieldLabel htmlFor={field.name}>{m.lock_password()}</FieldLabel>
+              <PasswordInput
+                id={field.name}
+                name={field.name}
+                autoComplete="current-password"
+                autoFocus={!second}
+                value={field.state.value}
+                onChange={(event) => {
+                  unlock.reset();
+                  field.handleChange(event.target.value);
+                }}
+                onBlur={field.handleBlur}
+                aria-invalid={wrong ? true : undefined}
+                aria-describedby={wrong ? "lock-error" : undefined}
+              />
+              {wrong && <FieldError id="lock-error">{m.lock_wrong()}</FieldError>}
+            </Field>
           )}
-          <form.Subscribe selector={(state) => state.values.password === ""}>
-            {(empty) => (
-              <Button
-                type="submit"
-                size="lg"
-                variant={byFace ? "outline" : "default"}
-                disabled={empty || unlock.isPending}
-              >
-                {typed && <Spinner data-icon="inline-start" />}
-                {typed ? m.lock_unlocking() : submit}
-              </Button>
-            )}
-          </form.Subscribe>
-        </FieldGroup>
-      </form>
-    </FieldGroup>
+        </form.Field>
+        <form.Subscribe selector={(state) => state.values.password === ""}>
+          {(empty) => (
+            <Button
+              type="submit"
+              size="lg"
+              variant={second ? "outline" : "default"}
+              disabled={empty || unlock.isPending}
+            >
+              {trying && <Spinner data-icon="inline-start" />}
+              {trying ? m.lock_unlocking() : submit}
+            </Button>
+          )}
+        </form.Subscribe>
+      </FieldGroup>
+    </form>
   );
 }
 

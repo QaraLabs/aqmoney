@@ -65,8 +65,8 @@ export function SavedZenMoney({
               { ...signIn, anyway: true },
               {
                 onSuccess: ({ next }) => {
-                  if (next === "start" || next === "join") {
-                    onStep({ kind: next, signIn });
+                  if (next === "start") {
+                    onStep({ kind: next, server: signIn.server, signIn });
                   }
                 },
               },

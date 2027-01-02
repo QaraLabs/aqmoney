@@ -482,12 +482,15 @@ const dana = { email: "dana@example.com", password: oldPassword };
 const timur = { email: "timur@example.com", password: oldPassword };
 
 it.layer(layerServer)("an account made with an email", (it) => {
-  it.effect("is taken over whole, though the answer to its deletion is lost", () =>
+  it.effect("is taken over whole, and deleted after that, though the answer to it is lost", () =>
     Effect.gen(function* () {
       yield* addOldAccounts;
       const db = yield* Database.Database;
       const server = yield* serverUrl;
       const key = newAccountKey();
+      const { account, finish } = yield* promise(() => move(new Api(server, key), dana, true));
+      // the one way back for as long as nobody has kept the new key
+      assert.lengthOf(yield* db.select().from(user), 3);
       const real = globalThis.fetch;
       const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
         const answer = await real(input, init);
@@ -496,10 +499,10 @@ it.layer(layerServer)("an account made with an email", (it) => {
         }
         return answer;
       });
-      const { account, oldRemains } = yield* promise(() =>
-        move(new Api(server, key), dana, true),
-      ).pipe(Effect.ensuring(Effect.sync(() => fetching.mockRestore())));
-      assert.isFalse(oldRemains);
+      const gone = yield* promise(finish).pipe(
+        Effect.ensuring(Effect.sync(() => fetching.mockRestore())),
+      );
+      assert.isTrue(gone);
       assert.lengthOf(yield* db.select().from(user), 1);
 
       // Read back by another device, it is what the old account was.
@@ -517,15 +520,14 @@ it.layer(layerServer)("an account made with an email", (it) => {
     }),
   );
 
-  it.effect("is taken over by the same key when the first try was cut short", () =>
+  it.effect("is as it was when a try is cut short, and the next one takes it over", () =>
     Effect.gen(function* () {
       yield* addOldAccounts;
       const server = yield* serverUrl;
       for (const path of ["/v1/accounts", "/v1/vault"]) {
         // The server does it, and its answer is lost; then it cannot be asked either.
-        const key = newAccountKey();
         let lost = false;
-        const api = new Api(server, key, {
+        const api = new Api(server, newAccountKey(), {
           fetch: async (input, init) => {
             if (lost) {
               throw new TypeError("offline");
@@ -536,48 +538,26 @@ it.layer(layerServer)("an account made with an email", (it) => {
           },
         });
         assert.match(yield* refusal(() => move(api, timur)), /offline/);
-        const again = yield* promise(() => OpenAccount.signIn(new Api(server, key)));
-        assert.strictEqual(again.empty, path === "/v1/accounts");
-        if (path === "/v1/vault") {
-          const { account, oldRemains } = yield* promise(() => move(new Api(server, key), timur));
-          assert.isFalse(oldRemains);
-          assert.deepStrictEqual(account.copy(), again.copy());
-        } else {
-          yield* promise(() => again.remove());
-        }
       }
-      assert.match(
-        yield* refusal(() => move(new Api(server, newAccountKey()), timur)),
-        /wrong_credentials/,
-      );
+      const next = () => move(new Api(server, newAccountKey()), timur);
+      const { account, finish } = yield* promise(next);
+      assert.isFalse(account.empty);
+      assert.isTrue(yield* promise(finish));
+      assert.match(yield* refusal(next), /wrong_credentials/);
     }),
   );
 
-  it.effect("stays, as the new one does, when both were written to meanwhile", () =>
+  it.effect("stays, as the new one does, when it was written to meanwhile", () =>
     Effect.gen(function* () {
       yield* addOldAccounts;
       const db = yield* Database.Database;
-      const server = yield* serverUrl;
-      const key = newAccountKey();
-      const real = globalThis.fetch;
-      const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-        if (init?.method === "DELETE" && String(input).endsWith("/v1/move")) {
-          await Effect.runPromise(
-            Effect.forEach(Effect.runSync(db.select().from(zenUsers)), ({ id }) =>
-              db.insert(mcpSchedules).values({ space: id, id: "late" }),
-            ),
-          );
-          const phone = await OpenAccount.signIn(new Api(server, key, { fetch: real }));
-          await phone.invite("Aigul");
-        }
-        return real(input, init);
-      });
-      const { account, oldRemains } = yield* promise(() => move(new Api(server, key), timur)).pipe(
-        Effect.ensuring(Effect.sync(() => fetching.mockRestore())),
-      );
-      assert.isTrue(oldRemains);
+      const api = new Api(yield* serverUrl, newAccountKey());
+      const { account, finish } = yield* promise(() => move(api, timur));
+      for (const { id } of yield* db.select().from(zenUsers)) {
+        yield* db.insert(mcpSchedules).values({ space: id, id: "late" });
+      }
+      assert.isFalse(yield* promise(finish));
       yield* promise(() => account.refresh());
-      assert.lengthOf(yield* promise(() => account.people()), 2);
       assert.lengthOf(yield* db.select().from(user).where(eq(user.email, timur.email)), 1);
     }),
   );

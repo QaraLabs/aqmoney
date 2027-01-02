@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { applyUpdate, useOnline, useUpdateReady } from "#/lib/pwa.ts";
-import { useSession, useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useBackend, useSession, useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // A slim row above the screen while the session is not an ordinary one, or the app is not as usual:
@@ -72,6 +72,7 @@ function DemoBanner() {
 
 function ExpiredBanner() {
   const { href } = useLocation();
+  const backend = useBackend();
   return (
     <Row
       icon={<IoAlertCircle className="text-negative" />}
@@ -81,7 +82,12 @@ function ExpiredBanner() {
       <Button
         variant="ghost"
         size="sm"
-        render={<Link to="/connect" search={{ redirect: href }} />}
+        render={
+          <Link
+            to="/connect"
+            search={{ redirect: href, backend: backend === "zenmoney" ? backend : undefined }}
+          />
+        }
         nativeButton={false}
       >
         <span className="max-sm:hidden">{m.session_expired_sign_in()}</span>

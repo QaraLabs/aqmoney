@@ -8,6 +8,7 @@ import { platform } from "#/platform.ts";
 import { lockKeys } from "#/shared/api/zenmoney/keys.ts";
 import { sessionFor, useSession } from "#/shared/api/zenmoney/session.ts";
 
+import type { Enrolled } from "./device-lock.ts";
 import { watchIdle } from "./idle.ts";
 
 const useAppSession = () => sessionFor(useQueryClient());
@@ -55,14 +56,19 @@ const noTag = () => undefined;
 const unlockTag = (password: string | undefined) =>
   password === undefined ? undefined : "password";
 
-/** Makes a password this device's, and a face or a finger too if asked, and opens the app; see `Session.protect`. */
+/** Gives this device its lock, by a face or a finger, a password, or both, and opens the app; see `Session.protect`. */
 export function useProtect() {
   const session = useAppSession();
   return useSecretMutation(
-    ({ password, biometrics }: { password: string; biometrics: boolean }) =>
+    ({ password, biometrics }: { password?: string; biometrics: boolean | Enrolled }) =>
       session.protect(password, biometrics),
     noTag,
   );
+}
+
+/** Whether what waits for the lock of this device is an AqMoney account: what opens the app can open that elsewhere. */
+export function useProtectsAccount(): boolean {
+  return useAppSession().holdsAccount;
 }
 
 /** Opens the app with its password or, without one, with a face or a finger. Resolves false when it was not right. */
@@ -97,7 +103,7 @@ export function useAutoLock(lock: () => void): void {
   useEffect(() => (open ? watchIdle(minutes, lock, platform) : undefined), [open, minutes, lock]);
 }
 
-/** Whether this device can ask for a face or a finger, and whether it does. */
+/** Whether this device can ask for a face or a finger, whether it does, and whether that alone opens the app. */
 export function useBiometrics() {
   const session = useAppSession();
   return useQuery({
@@ -117,14 +123,15 @@ export function useSetBiometrics() {
   });
 }
 
-/** Resolves false when `current` is not the password. */
+/** Resolves false when `current` is not the password. Without one so far, ask who is there first. */
 export function useChangePassword() {
+  const client = useQueryClient();
   const session = useAppSession();
-  return useSecretMutation(
-    ({ current, next }: { current: string; next: string }) =>
-      session.device.changePassword(current, next),
-    noTag,
-  );
+  return useSecretMutation(async ({ current, next }: { current?: string; next: string }) => {
+    const changed = await session.device.changePassword(current, next);
+    await client.invalidateQueries({ queryKey: lockKeys.biometrics() });
+    return changed;
+  }, noTag);
 }
 
 /** How many saves wait here for the server, as far as can be told while the app is locked. */

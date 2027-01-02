@@ -150,8 +150,8 @@ it.layer(layerServer)("accounts", (it) => {
 
   it.effect("are not open to someone with a copy of the database", () =>
     Effect.gen(function* () {
-      const { api, key } = yield* makeAccount();
-      yield* promise(() => api.addPasskey(key, randomBytes(32), {}));
+      const { api } = yield* makeAccount();
+      yield* promise(() => api.addPasskey(randomBytes(32), {}));
       const db = yield* Database.Database;
       const server = yield* serverUrl;
       const asked = [
@@ -269,10 +269,10 @@ it.layer(layerServer)("accounts", (it) => {
       const owner = yield* device(key);
       yield* owner.write("a", "Food");
       yield* promise(() => owner.api.saveRecord("settings", 0, {}));
-      yield* promise(() => owner.api.addPasskey(key, randomBytes(32), {}));
+      yield* promise(() => owner.api.addPasskey(randomBytes(32), {}));
       const member = yield* device(yield* owner.invite(2));
       yield* promise(() => member.api.saveRecord("settings", 0, {}));
-      yield* promise(() => member.api.addPasskey(key, randomBytes(32), {}));
+      yield* promise(() => member.api.addPasskey(randomBytes(32), {}));
 
       // A member's goes alone.
       yield* promise(() => member.api.remove());
@@ -317,8 +317,8 @@ it.layer(layerServer)("the keys of accounts", (it) => {
       const [mac, phone] = [randomBytes(32), randomBytes(32)];
       const open = (secret: Bytes) => promise(() => keyOfPasskey(server, secret));
       assert.include(yield* refusal(() => keyOfPasskey(server, mac)), "401: unauthorized");
-      yield* promise(() => api.addPasskey(key, mac, { name: "Kitchen Mac" }));
-      yield* promise(() => api.addPasskey(key, phone, { name: "Phone" }));
+      yield* promise(() => api.addPasskey(mac, { name: "Kitchen Mac" }));
+      yield* promise(() => api.addPasskey(phone, { name: "Phone" }));
       assert.deepStrictEqual(yield* open(mac), key);
       assert.deepStrictEqual(yield* open(phone), key);
 
@@ -363,9 +363,9 @@ it.layer(layerServer)("the keys of accounts", (it) => {
 
   it.effect("are given to so many passkeys, and to each once", () =>
     Effect.gen(function* () {
-      const { api, key } = yield* makeAccount();
+      const { api } = yield* makeAccount();
       const secret = randomBytes(32);
-      const add = (by: Bytes) => () => api.addPasskey(key, by, {});
+      const add = (by: Bytes) => () => api.addPasskey(by, {});
       yield* promise(add(secret));
       assert.include(yield* refusal(add(secret)), "409: taken");
       for (let count = 2; count <= 16; count++) {

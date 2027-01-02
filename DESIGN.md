@@ -1582,43 +1582,48 @@ rarely, so they are not in the sidebar: two sections of Settings, `/settings/cat
 ### Sign in
 
 `/connect` is one narrow column under the mark: the title, then where the data is kept, a
-full-width segmented control of ZenMoney, AqMoney and Own server (`backend` in the URL), then that choice's
-sign-in, then the demo as a quiet line.
+full-width segmented control of AqMoney, ZenMoney and Own server (`backend` in the URL), then that choice's
+sign-in, then the demo as a quiet line. A screen asks for one thing and has one primary button. Its words say what the
+reader gets and not how it works: no passkeys, keys or encryption where they are not needed.
 
+- **AqMoney** is a muted line on what it means, then Sign in, primary, for a face or a finger, and Create account, outline.
+  Signing in with the key or its QR code, and moving an account that has an email and a password, are quiet lines under
+  them. The key's field comes, and Sign in is for it, when the reader asks or where the browser has no passkeys: dots until
+  the eye shows it, with a button beside the eye that reads the code from the camera or out of the saved picture. Own
+  server is the same under a field for its address. The iPhone app scans the code in place of the face or finger.
 - **ZenMoney** is the token field, Sign in, and the disabled Sign in with ZenMoney.
-- **AqMoney** is a muted line on what it means and the account key: a field of dots until the eye shows it, with a
-  button beside the eye that reads the key's QR code from the camera. Then Sign in, primary, Sign in with a passkey
-  where the browser can, and Create account, both outline, and a quiet line to move an account that has an email and a
-  password. Own server is the same under a field for
-  its address.
-- **Steps** follow in the same column when there is something to do first. Each has its title, a muted line on why, and
-  Back as a quiet line. They are not in the URL.
-- **Save your account key** is the step of every new key: nine groups of four characters, three a line, in the monospace
-  face on `muted`; Copy, Save as a file and QR code under it; and a checkbox, I have saved the key, without which the
-  button only says why not. The code is black on white in the dark too.
-- **Sign in without the key next time** follows for a new account where the browser can: Add a passkey, primary, and Not
-  now, outline. A prompt that is turned away leaves the step as it is. After an invitation or a move the app is open at
-  once, and a toast offers the same.
-- **What to start with** follows for a new account: From scratch with the main currency, ZenMoney with its token and Also
-  write to ZenMoney, or a backup file, as a segmented control. A refused import says why in an Alert, and the
-  account stays empty for another try.
-- **An invitation** is a key as well. The app makes the reader one of their own, which they save and which takes its place.
-- **Moving an account** asks for the email and the password, then for the new key to be saved, and then moves it. Where
-  others share it, an Alert first says what ends for them, and the button reads Move it all the same. A
-  device that was signed in to such an account starts here.
+- **Steps** follow in the same column when there is something to do first. Each has its title and Back as a quiet line, and
+  a muted line where the title is not enough. They are not in the URL.
+- **New account** is the main currency and Create account. A copy of a ZenMoney account, with its token and Also write to
+  ZenMoney, and a backup file are quiet lines under it, each of which takes its place. A refused import says why in an
+  Alert, and the account stays empty for another try.
+- **A link with a key in it** asks whether to open the account, for anyone may have sent it. An invitation is such a link.
+  The key leaves the address at once.
+- **Moving an account** asks for the email and the password. Where others share it, an Alert first says what ends for
+  them, and the button reads Move it all the same. A device that was signed in to such an account starts here.
 - **A key that only keeps a ZenMoney token** asks whether to open ZenMoney or the account.
+- **What opens the app** on this device is the last step (Lock, below), and there is none after a sign-in with a face or a
+  finger: that opens the app from then on.
 
 ### Account key
 
+An account that was made, moved or joined, or has another key, offers it once in a dialog over the open app: Save your spare
+key, what it is for, the key, and Later as a quiet line.
+
+The key is its QR code, black on white in the dark too, and its text under it: nine groups of four characters, three a
+line, in the monospace face. The code is a link, so any camera opens the account with it. Save the picture is primary: a
+white picture of both, which goes to the phone's own sheet, or is downloaded. Copy the key is outline. A key given to
+someone else has Copy the link in their place, and Share the link in the iPhone app.
+
 On an AqMoney account, Settings → Account starts with the key: a line on what it opens, then Show key and Replace the key.
-Passkeys come next: a line on what they do and whom that trusts, a row for each with the device it was made on, the day and
+Passkeys come next: a line on what they do, a row for each with the device it was made on, the day and
 a bin, then Add a passkey. Members follow, and Sign out and Delete account come last.
 
-- Show key, Replace the key, Add a passkey and Delete account ask who is there first, for the app's password or the device's
-  face or finger.
+- Show key, Replace the key, Add a passkey and Delete account ask who is there first, for what opens the app.
 - The iPhone app lists the passkeys under the key, without the button: it has none of its own.
-- The shown key goes when the tab or the app is left. A new key that is still to be saved stays: it is saved somewhere
-  else.
+- The shown key goes when the tab or the app is left.
+- Sign out says that the key is needed to come back, where no passkey does that. The iPhone app has Show key beside it.
+- Replace the key says what ends with the old one, and then offers the new one to be saved.
 - Delete account says what goes and that nobody can bring it back, and only then has its own red button. For someone
   the account is shared with it is Leave the account.
 
@@ -1627,16 +1632,19 @@ a bin, then Add a passkey. Members follow, and Sign out and Delete account come 
 The app opens on its lock screen: the sign-in's narrow column, "The app is locked", and what opens it. It stands in place
 of the page that was asked for, which opens next with its filters; it has no address of its own. The demo has no lock.
 
-- **Face ID, Touch ID, Windows Hello**, where the reader turned it on, is the first button, primary and focused, then "or",
-  then the password with Unlock, outline. Without it the password has the focus and Unlock is primary. The button names what
-  the device has, or says "a face or a finger" where there is no one name for it.
-- **A wrong password**, or a prompt turned away, is said in red under the field, which keeps what was typed.
-- **Forgot the password?** is a quiet line at the end. Its dialog says that nobody can reset it and how many changes were not
+- **Face ID, Touch ID, Windows Hello** is the primary button, focused, and asks by itself when the page or the app is
+  opened. It names what the device has, or says "a face or a finger" where there is no one name for it. Where the app has a
+  password too, "or" follows, then the password with Unlock, outline. A password alone has the focus, and Unlock is primary.
+- **A wrong password**, or a face that was turned away, is said in red under what was tried. The password's field keeps
+  what was typed.
+- **Cannot open it?** is a quiet line at the end. Its dialog says that we cannot either and how many changes were not
   sent yet, and erases.
-- **The first time**, after a sign-in, the same column asks for a new password: one field, which the eye shows, what it must
-  be under it, and a switch for Face ID and its kind, on where the device has one.
-- **Settings, Security** has Lock when idle (1 min, 5 min, 15 min, 1 h), that switch, Change password and Lock now, which the
-  command menu has too. Nothing turns the lock off.
+- **The first time**, after a sign-in, the same column offers the face or the finger the device has: what it does, one
+  button to turn it on, and Use a password as a quiet line. Where there is neither, or the reader wants it, the password is
+  one field, which the eye shows, with what it must be under it.
+- **Settings, Security** has Lock when idle (1 min, 5 min, 15 min, 1 h), a switch for the face or finger beside a password,
+  Change password, or Add a password where there is none, and Lock now, which the command menu has too. Nothing turns the
+  lock off, nor the only thing that opens it.
 
 ### Token
 

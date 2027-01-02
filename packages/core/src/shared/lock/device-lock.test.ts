@@ -98,9 +98,9 @@ describe("the lock of a device", () => {
     const lock = new DeviceLock(raw, biometrics);
     await lock.protect(password);
     await LocalData.create(lock.storage, { token: "a-token" });
-    expect(await lock.biometricsState()).toEqual({ available: true, on: false });
+    expect(await lock.biometricsState()).toEqual({ available: true, on: false, alone: false });
     await lock.setBiometrics(true);
-    expect(await lock.biometricsState()).toEqual({ available: true, on: true });
+    expect(await lock.biometricsState()).toEqual({ available: true, on: true, alone: false });
     expect(secrets.size).toBe(1);
 
     const again = new DeviceLock(raw, biometrics);
@@ -139,6 +139,56 @@ describe("the lock of a device", () => {
     expect(await refused.protect(password, true)).toBe(false);
     expect(await refused.state()).toBe("open");
     expect(await refused.unlock(password)).toBe(true);
+  });
+
+  it("opens with a finger alone, and takes a password later", async () => {
+    const raw = memoryStorage();
+    const { biometrics, secrets, state } = finger();
+    const lock = new DeviceLock(raw, biometrics);
+    expect(await lock.protect(undefined, true)).toBe(true);
+    await LocalData.create(lock.storage, { token: "a-token" });
+    expect(await lock.biometricsState()).toEqual({ available: true, on: true, alone: true });
+    expect(await lock.confirm()).toBe(true);
+    expect(await lock.confirm("")).toBe(false);
+
+    const again = new DeviceLock(raw, biometrics);
+    expect(await again.state()).toBe("locked");
+    expect(await again.unlock("")).toBe(false);
+    state.there = false;
+    expect(await again.unlockWithBiometrics()).toBe(false);
+    state.there = true;
+    expect(await again.unlockWithBiometrics()).toBe(true);
+    expect((await LocalData.open(again.storage))?.token).toBe("a-token");
+
+    // what is the only way in stays
+    await expect(again.setBiometrics(false)).rejects.toThrow("Nothing else opens the app");
+    expect(secrets.size).toBe(1);
+    expect(await again.changePassword(undefined, password)).toBe(true);
+    expect(await again.changePassword(undefined, "another password")).toBe(false);
+    await again.setBiometrics(false);
+    const last = new DeviceLock(raw, biometrics);
+    expect(await last.unlock(password)).toBe(true);
+  });
+
+  it("takes what a finger has just given, and does nothing when it was not there", async () => {
+    const raw = memoryStorage();
+    raw.records.set("sign-in", { id: "one", token: "a-token" });
+    const { biometrics } = finger();
+    const refused = new DeviceLock(raw, {
+      ...biometrics,
+      enrol: () => Promise.reject(new Error()),
+    });
+    expect(await refused.protect(undefined, true, { migrating: true })).toBe(false);
+    expect(await refused.state()).toBe("unprotected");
+    expect([...raw.records.keys()]).toEqual(["sign-in"]);
+
+    const lock = new DeviceLock(raw, biometrics);
+    const given = await biometrics.enrol();
+    expect(await lock.protect(undefined, given, { migrating: true })).toBe(true);
+    const again = new DeviceLock(raw, biometrics);
+    expect(await again.state()).toBe("locked");
+    expect(await again.unlockWithBiometrics()).toBe(true);
+    expect((await LocalData.open(again.storage))?.token).toBe("a-token");
   });
 
   it("puts what an earlier version kept open behind the password", async () => {

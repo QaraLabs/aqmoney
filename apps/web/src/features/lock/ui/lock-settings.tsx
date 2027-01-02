@@ -12,6 +12,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -43,6 +44,7 @@ import {
 } from "@aqmoney/core/shared/lock/use-lock.ts";
 
 import { newPasswordError, NewPasswordField } from "./new-password-field.tsx";
+import { ConfirmReader } from "./unlock-form.tsx";
 
 // Settings, Security: when the app locks itself, what opens it, and locking it now. It cannot be turned off.
 export function LockSettings() {
@@ -101,7 +103,8 @@ function LockAfter() {
 function ByFace() {
   const biometrics = useBiometrics().data;
   const set = useSetBiometrics();
-  if (!biometrics?.available && !biometrics?.on) {
+  // the only way in cannot be turned off
+  if ((!biometrics?.available && !biometrics?.on) || biometrics.alone) {
     return null;
   }
   return (
@@ -127,29 +130,45 @@ function ByFace() {
   );
 }
 
+/** Another password, or the first one for an app that a face or a finger opens alone so far. */
 function ChangePassword() {
   const [open, setOpen] = useState(false);
+  const first = useBiometrics().data?.alone ?? false;
+  const title = first ? m.lock_add() : m.lock_change();
+  const form = <ChangePasswordForm first={first} title={title} onDone={() => setOpen(false)} />;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="secondary" className="max-sm:w-full" />}>
-        {m.lock_change()}
+        {title}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{m.lock_change()}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
+          {first && <DialogDescription>{m.lock_add_description()}</DialogDescription>}
         </DialogHeader>
-        <ChangePasswordForm onDone={() => setOpen(false)} />
+        {first ? <ConfirmReader>{form}</ConfirmReader> : form}
       </DialogContent>
     </Dialog>
   );
 }
 
-function ChangePasswordForm({ onDone }: { onDone: () => void }) {
+function ChangePasswordForm({
+  first,
+  title,
+  onDone,
+}: {
+  first: boolean;
+  title: string;
+  onDone: () => void;
+}) {
   const change = useChangePassword();
   const form = useForm({
     defaultValues: { current: "", next: "" },
     onSubmit: async ({ value }) => {
-      const changed = await change.mutateAsync(value).catch(() => undefined);
+      const { current, next } = value;
+      const changed = await change
+        .mutateAsync(first ? { next } : { current, next })
+        .catch(() => undefined);
       if (changed) {
         toast.add({ title: m.lock_changed() });
         onDone();
@@ -167,37 +186,39 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
       }}
     >
       <FieldGroup>
-        <form.Field
-          name="current"
-          validators={{
-            onChange: ({ value }) => (value === "" ? m.lock_password_required() : undefined),
-          }}
-        >
-          {(field) => {
-            const error = wrong
-              ? m.lock_wrong()
-              : shownError(field.state.meta, form.state.submissionAttempts);
-            return (
-              <Field data-invalid={error ? true : undefined}>
-                <FieldLabel htmlFor={field.name}>{m.lock_current()}</FieldLabel>
-                <PasswordInput
-                  id={field.name}
-                  name={field.name}
-                  autoComplete="current-password"
-                  value={field.state.value}
-                  onChange={(event) => {
-                    change.reset();
-                    field.handleChange(event.target.value);
-                  }}
-                  onBlur={field.handleBlur}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? `${field.name}-error` : undefined}
-                />
-                {error && <FieldError id={`${field.name}-error`}>{error}</FieldError>}
-              </Field>
-            );
-          }}
-        </form.Field>
+        {!first && (
+          <form.Field
+            name="current"
+            validators={{
+              onChange: ({ value }) => (value === "" ? m.lock_password_required() : undefined),
+            }}
+          >
+            {(field) => {
+              const error = wrong
+                ? m.lock_wrong()
+                : shownError(field.state.meta, form.state.submissionAttempts);
+              return (
+                <Field data-invalid={error ? true : undefined}>
+                  <FieldLabel htmlFor={field.name}>{m.lock_current()}</FieldLabel>
+                  <PasswordInput
+                    id={field.name}
+                    name={field.name}
+                    autoComplete="current-password"
+                    value={field.state.value}
+                    onChange={(event) => {
+                      change.reset();
+                      field.handleChange(event.target.value);
+                    }}
+                    onBlur={field.handleBlur}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `${field.name}-error` : undefined}
+                  />
+                  {error && <FieldError id={`${field.name}-error`}>{error}</FieldError>}
+                </Field>
+              );
+            }}
+          </form.Field>
+        )}
         <form.Field name="next" validators={{ onChange: newPasswordError }}>
           {(field) => (
             <NewPasswordField
@@ -220,7 +241,7 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
         <DialogClose render={<Button variant="ghost" />}>{m.cancel()}</DialogClose>
         <Button type="submit" disabled={change.isPending}>
           {change.isPending && <Spinner data-icon="inline-start" />}
-          {m.lock_change()}
+          {title}
         </Button>
       </DialogFooter>
     </form>

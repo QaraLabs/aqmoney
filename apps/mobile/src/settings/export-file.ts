@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from "expo-file-system";
+import type { FileWriteOptions } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
 
 const folder = new Directory(Paths.cache, "exports");
@@ -11,14 +12,22 @@ export function sweepExports() {
 }
 
 /** Offers a file to save or send. It holds finance data, so no copy of it stays behind. */
-export async function exportFile(name: string, text: string, mimeType: string) {
+export async function exportFile(
+  name: string,
+  content: string | Uint8Array,
+  mimeType: string,
+  options?: FileWriteOptions,
+) {
   sweepExports();
   folder.create();
   const file = new File(folder, name);
   file.create({ overwrite: true });
   try {
-    file.write(text);
-    await shareAsync(file.uri, { mimeType });
+    file.write(content, options);
+    await shareAsync(file.uri, {
+      mimeType,
+      UTI: mimeType === "image/png" ? "public.png" : undefined,
+    });
   } finally {
     file.delete();
   }

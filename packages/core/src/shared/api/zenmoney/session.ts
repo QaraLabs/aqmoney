@@ -39,7 +39,7 @@ import type { Bytes } from "@aqmoney/engine/vault/primitives.ts";
 
 import { keyText, makeKey } from "#/connect/account-key.ts";
 import type { NewKey } from "#/connect/account-key.ts";
-import { refusalOf, refusals, setupApi } from "#/shared/api/aqmoney/account.ts";
+import { refusals, setupApi } from "#/shared/api/aqmoney/account.ts";
 import type {
   Disposal,
   ImportSummary,
@@ -59,6 +59,7 @@ import {
 } from "#/lib/device-preferences.ts";
 import { platform } from "#/platform.ts";
 import { DeviceLock } from "#/shared/lock/device-lock.ts";
+import type { Enrolled } from "#/shared/lock/device-lock.ts";
 import {
   clearEarlierNotes,
   openPrivateStorage,
@@ -114,10 +115,11 @@ export class InvalidTokenError extends Error {
 
 /** What became of an account key: its account is open now, or what comes first. */
 export type Opened =
-  /** `mirrorOff`: "Also write to ZenMoney" was on for this account, and could not be turned on here. */
-  | { readonly next: "nothing"; readonly mirrorOff: boolean }
-  /** An invitation, which whoever made it knows: `join` puts a key of the reader's own in its place. */
-  | { readonly next: "join" }
+  /**
+   * `mirrorOff`: "Also write to ZenMoney" was on for this account, and could not be turned on here. `invited`: the key was
+   * an invitation, and the reader has one of their own now.
+   */
+  | { readonly next: "nothing"; readonly mirrorOff: boolean; readonly invited: boolean }
   /** Nothing is in it yet: `startAccount` fills it. */
   | { readonly next: "start" }
   /** It keeps the token of a reader of ZenMoney for their devices: `connect` takes that one. */
@@ -224,6 +226,8 @@ interface Sources {
 interface Held {
   readonly keep: () => Promise<void>;
   readonly drop: () => void;
+  /** Of an AqMoney account; else of ZenMoney. */
+  readonly account: boolean;
 }
 
 /** Whose account this device kept (see LocalData.readAccount). */
@@ -318,13 +322,15 @@ export class Session {
 
   /**
    * Validates the sign-in with a first full sync, then stores it with the replica. Nothing is stored before this device
-   * has a password: the state is `unprotected` until `protect` chose one, and this resolves after that.
+   * has a lock: the state is `unprotected` until `protect` made one, and this resolves after that. `lock` is what makes
+   * it at once: the face or the finger that the reader signed in with.
    */
   async connect(
     signIn: SignIn,
     link: ServerLink | null = null,
     /** The account, for one that was just made or moved here. */
     opened?: Parameters<SessionDeps["accountSource"]>[1] & object,
+    lock?: Enrolled,
   ): Promise<void> {
     const generation = this.close();
     const beforeOwner = (await this.deps.lock.storage.read(OWNER, z.string())) ?? null;
@@ -387,16 +393,19 @@ export class Session {
       // another account: its server's settings win over what was last agreed with another
       this.deps.settings?.reset();
       this.activate("ready", replica, source, mirror, stored, link, signIn);
+      // before anything else is added to the login of an invitation; once the app is open again it is tried again
+      await this.takeOwnKey().catch(() => {});
       void this.syncSettings();
       // the error lands in the sync status
       if (outbox.length > 0) {
         replica.sync().catch(() => {});
       }
     };
-    await this.whenOpen(keep, () => {
+    const drop = () => {
       replica.dispose();
       source.close?.();
-    });
+    };
+    await this.whenOpen({ keep, drop, account: signIn.server !== undefined }, lock);
   }
 
   /** The id of the sign-in this device keeps. */
@@ -407,12 +416,16 @@ export class Session {
   /** For what takes its time to come by an account: opens it, unless the reader signed in or out since this was called. */
   private entry() {
     const { generation } = this;
-    return async (signIn: Required<SignIn>, account: OpenAccount): Promise<void> => {
+    return async (
+      signIn: Required<SignIn>,
+      account: OpenAccount,
+      lock?: Enrolled,
+    ): Promise<void> => {
       if (generation !== this.generation) {
         await account.close();
         throw new SessionChangedError();
       }
-      await this.connect(signIn, null, { opened: account });
+      await this.connect(signIn, null, { opened: account }, lock);
     };
   }
 
@@ -453,10 +466,13 @@ export class Session {
   }
 
   /**
-   * Opens the account of a key, or says what comes first. `anyway` opens one that keeps a ZenMoney token as well.
-   * "Also write to ZenMoney" goes on here when the reader's other devices have it on.
+   * Opens the account of a key, or says what comes first. `anyway` opens one that keeps a ZenMoney token as well, and
+   * `lock` is for `connect`. "Also write to ZenMoney" goes on here when the reader's other devices have it on.
    */
-  async openAccount(signIn: Required<SignIn>, anyway = false): Promise<Opened> {
+  async openAccount(
+    signIn: Required<SignIn>,
+    { anyway = false, lock }: { anyway?: boolean; lock?: Enrolled | undefined } = {},
+  ): Promise<Opened> {
     const enter = this.entry();
     const { account, saved } = await refusals(async () => {
       const { OpenAccount, api } = await openApi(signIn);
@@ -467,10 +483,8 @@ export class Session {
         .catch(() => null);
       return { account: found, saved: setup };
     });
+    const { invited } = account;
     const first = ((): Opened | undefined => {
-      if (account.invited) {
-        return { next: "join" };
-      }
       if (saved?.backend === "zenmoney" && !anyway) {
         return { next: "choose", zenmoneyToken: saved.zenmoneyToken };
       }
@@ -480,53 +494,35 @@ export class Session {
       await account.close();
       return first;
     }
-    await enter(signIn, account);
+    await enter(signIn, account, lock);
     const mirrorOff =
       saved?.backend === "aqmoney" &&
       (await this.enableMirror(saved.zenmoneyToken).then(
         () => false,
         () => true,
       ));
-    return { next: "nothing", mirrorOff };
+    return { next: "nothing", mirrorOff, invited };
   }
 
   /**
-   * Moves an account that has an email and a password into one of the key of `signIn`, and opens it. Resolves true when
-   * the old one could not be deleted and is still on its server. One that is shared is refused (`has_members`) unless
-   * it is moved `withMembers`: their logins end with it.
+   * Moves an account that has an email and a password into an encrypted one on the same `server`, and opens it. Resolves
+   * true when the old one could not be deleted and is still there. One that is shared is refused (`has_members`) unless it
+   * is moved `withMembers`: their logins end with it.
    */
   async moveAccount(
-    signIn: Required<SignIn>,
+    server: string,
     { withMembers, ...credentials }: { email: string; password: string; withMembers?: boolean },
   ): Promise<boolean> {
     const enter = this.entry();
-    const { account, oldRemains } = await refusals(async () => {
+    // each try has its own: what one that was cut short left behind is not to be taken for another's
+    const { signIn } = makeKey(server);
+    const { account, finish } = await refusals(async () => {
       const { api, move } = await openApi(signIn);
       return move(api, credentials, withMembers);
     });
     await enter(signIn, account);
-    return oldRemains;
-  }
-
-  /** Opens the shared account of an invitation with a key of this reader's own, which takes the invitation's place. */
-  async join(invitation: Required<SignIn>, signIn: Required<SignIn>): Promise<void> {
-    const enter = this.entry();
-    const account = await refusals(async () => {
-      const { OpenAccount, api } = await openApi(invitation);
-      const guest = await OpenAccount.signIn(api).catch((error: unknown) => {
-        if (refusalOf(error)?.code !== "unauthorized") {
-          throw error;
-        }
-        // used up, perhaps by an earlier try of this same key
-      });
-      try {
-        await guest?.replaceKey(fromBase64(signIn.token));
-      } finally {
-        await guest?.close();
-      }
-      return OpenAccount.signIn((await openApi(signIn)).api);
-    });
-    await enter(signIn, account);
+    // only now that this device keeps the new key: the old account was the way back until then
+    return !(await finish());
   }
 
   /** The sign-in to the open AqMoney account, or to the one a ZenMoney session syncs with. Null without either. */
@@ -544,26 +540,52 @@ export class Session {
     return own && keyText(fromBase64(own.token), own.server);
   }
 
-  /** Has a passkey open the account key: the reader's, or (`signIn`) that of an account they have just made. */
-  async addPasskey({ about, secret }: NewPasskey, signIn?: Required<SignIn>): Promise<void> {
-    const own = signIn ?? (await this.ownAccount());
-    if (!own) {
-      throw new NoSessionError();
-    }
-    const { server, token } = own;
-    const setup = this.deps.linkedSetup({ server, key: token });
-    await setup.addPasskey(fromBase64(token), secret, about);
+  /** Has a passkey open the reader's account key on another device. */
+  async addPasskey({ about, secret }: NewPasskey): Promise<void> {
+    await this.savedSetup().addPasskey(secret, about);
   }
 
-  /** Puts another account key in place of the open account's; its other devices are signed out. */
-  async replaceAccountKey(signIn: Required<SignIn>): Promise<void> {
-    const data = this.active?.data;
-    await this.accountOf().replaceKey(fromBase64(signIn.token));
-    // All that this device keeps goes on with the new key, without a network too.
+  /**
+   * Puts another account key in place of the open account's; its other devices are signed out. This device keeps the new
+   * one before the server hears of it, for the old one opens nothing from that moment on.
+   */
+  async replaceAccountKey(): Promise<void> {
+    const account = this.accountOf();
+    const { data, source, sync } = this.active ?? {};
+    const made = makeKey(sync?.server).signIn;
+    const signIn = { ...made, token: (await data?.stageKey(made.token)) ?? made.token };
+    await account.replaceKey(fromBase64(signIn.token));
+    if (data) {
+      // the place in the account that came with it: an invitation is none any more
+      await source?.keep?.(data, { cursor: 0, collections: {}, outbox: undefined });
+    }
+    await this.goOnWith(signIn, data);
+  }
+
+  /** All that this device keeps goes on with the new key, without a network too. */
+  private async goOnWith(signIn: Required<SignIn>, data: Active["data"] = null): Promise<void> {
     await data?.writeKey(signIn);
     this.post({ type: "signed-in-or-out" });
     if (this.active?.data === data) {
       await this.reopen();
+    }
+  }
+
+  /** The key no longer opens the account. Another may have taken its place, with only the answer to that lost. */
+  private async tryStagedKey({ data, sync }: Active): Promise<void> {
+    const key = await data?.stagedKey();
+    if (key !== undefined && sync) {
+      const { server } = sync;
+      // the server may never have got it, and then the one this device has is still the one
+      await this.deps.linkedSetup({ key, server }).check();
+      await this.goOnWith({ token: key, server }, data);
+    }
+  }
+
+  /** Whoever made an invitation knows its key, so the account gets one of this reader's own once it is open here. */
+  private async takeOwnKey(): Promise<void> {
+    if ((await this.active?.source.account?.who())?.invited) {
+      await this.replaceAccountKey();
     }
   }
 
@@ -590,10 +612,15 @@ export class Session {
     return (await this.deps.lock.earlier())?.server ?? null;
   }
 
-  /** Does `keep` now, or once the reader gave this device's password. Rejects when something else took its place. */
-  private async whenOpen(keep: () => Promise<void>, drop = () => {}): Promise<void> {
+  /** Does `keep` now, or once the reader opened this device's lock or made it. Rejects when something else took its place. */
+  private async whenOpen({ account, drop, keep }: Held, lock?: Enrolled): Promise<void> {
     const generation = this.generation;
     const state = await this.deps.lock.state();
+    const made =
+      state !== "open" &&
+      state !== "locked" &&
+      lock !== undefined &&
+      (await this.deps.lock.protect(undefined, lock));
     if (generation !== this.generation) {
       drop();
       throw new SessionChangedError();
@@ -601,9 +628,22 @@ export class Session {
     if (state === "open") {
       return keep();
     }
+    if (made) {
+      return keep().catch(async (error: unknown) => {
+        await this.letGo();
+        throw error;
+      });
+    }
     await new Promise<void>((resolve, reject) => {
       this.held = {
-        keep: () => keep().then(resolve, reject),
+        account,
+        keep: async () => {
+          await keep().catch((error: unknown) => {
+            reject(error);
+            throw error;
+          });
+          resolve();
+        },
         drop: () => {
           drop();
           reject(new SessionChangedError());
@@ -660,19 +700,27 @@ export class Session {
     return userId !== undefined && userId === replica.list("user")[0]?.id ? { outbox, notes } : {};
   }
 
+  /** Whether the sign-in that waits for this device's lock is to an AqMoney account. */
+  get holdsAccount(): boolean {
+    return this.held?.account ?? false;
+  }
+
   /**
-   * Makes `password` this device's, and its owner's face or finger too if asked: what is kept here from now on opens
-   * with them. Keeps the sign-in that waited for it, or what an earlier version kept without one. False when the
-   * password is set and the face or finger is not.
+   * Gives this device its lock: what is kept here from now on opens with `password`, its owner's face or finger, or both.
+   * Keeps the sign-in that waited for it, or what an earlier version kept without one. False when the face or finger was
+   * not taken: the password alone opens the app then, and without one the app still waits for its lock.
    */
-  async protect(password: string, withBiometrics = false): Promise<boolean> {
+  async protect(
+    password: string | undefined,
+    biometrics: boolean | Enrolled = false,
+  ): Promise<boolean> {
     const generation = this.generation;
     const migrating = this.held === null;
     const earlier = migrating ? readEarlierNotes() : new Map<string, string>();
-    const whole = await this.deps.lock.protect(password, withBiometrics, {
-      migrating,
-      notes: earlier,
-    });
+    const whole = await this.deps.lock.protect(password, biometrics, { migrating, notes: earlier });
+    if (!whole && password === undefined) {
+      return false;
+    }
     if (earlier.size > 0) {
       clearEarlierNotes(earlier.keys());
     }
@@ -709,10 +757,23 @@ export class Session {
     return right;
   }
 
+  /** What was to be kept was not. A lock with nothing behind it goes, or the next sign-in would be put behind it. */
+  private async letGo(): Promise<void> {
+    if ((await this.owner()) === undefined) {
+      this.deps.lock.lock();
+    }
+    this.setState(await this.probe());
+  }
+
   private async unlocked(generation: number): Promise<void> {
     const { held } = this;
     this.held = null;
-    await held?.keep();
+    try {
+      await held?.keep();
+    } catch (error) {
+      await this.letGo();
+      throw error;
+    }
     if (generation !== this.generation) {
       return;
     }
@@ -1112,6 +1173,7 @@ export class Session {
     mirror?.attach(() => replica.list("instrument"));
     void replica.restore(account ? account.cached() : data.loadCache());
     this.activate("ready", replica, source, mirror, data, link, signIn);
+    void this.takeOwnKey().catch(() => {});
     // the error lands in the sync status
     this.syncAll({ replica, source, mirror }, false).catch(() => {});
   }
@@ -1250,15 +1312,18 @@ export class Session {
     };
   }
 
-  /** ZenMoney refused the stored token: keep what is open, stop syncing on its own. */
+  /** The server refused the stored sign-in: keep what is open, stop syncing on its own. */
   private expire(): void {
     const active = this.active;
-    if (active?.mode !== "ready") {
+    if (!active) {
       return;
     }
-    active.stop();
-    this.active = { ...active, mode: "expired", stop: () => {}, resetBackoff: undefined };
-    this.setState("expired");
+    if (active.mode === "ready") {
+      active.stop();
+      this.active = { ...active, mode: "expired", stop: () => {}, resetBackoff: undefined };
+      this.setState("expired");
+    }
+    void this.tryStagedKey(active).catch(() => {});
   }
 
   /** A sync went through after all (the token works again): back to syncing on its own. */
@@ -1584,8 +1649,12 @@ export function useManagePeople() {
 export function useOpenAccount() {
   const session = sessionFor(useQueryClient());
   return useMutation({
-    mutationFn: ({ anyway, ...signIn }: Required<SignIn> & { anyway?: boolean }) =>
-      session.openAccount(signIn, anyway),
+    mutationFn: ({
+      anyway = false,
+      lock,
+      ...signIn
+    }: Required<SignIn> & { anyway?: boolean; lock?: Enrolled | undefined }) =>
+      session.openAccount(signIn, { anyway, lock }),
   });
 }
 
@@ -1609,36 +1678,20 @@ export function useMoveAccount() {
   const session = sessionFor(useQueryClient());
   return useMutation({
     mutationFn: ({
-      signIn,
+      server,
       ...credentials
     }: {
-      signIn: Required<SignIn>;
+      server: string;
       email: string;
       password: string;
       withMembers?: boolean;
-    }) => session.moveAccount(signIn, credentials),
-  });
-}
-
-/** Opens a shared account out of an invitation; see `Session.join`. */
-export function useJoinAccount() {
-  const session = sessionFor(useQueryClient());
-  return useMutation({
-    mutationFn: ({
-      invitation,
-      signIn,
-    }: {
-      invitation: Required<SignIn>;
-      signIn: Required<SignIn>;
-    }) => session.join(invitation, signIn),
+    }) => session.moveAccount(server, credentials),
   });
 }
 
 export function useReplaceAccountKey() {
   const session = sessionFor(useQueryClient());
-  return useMutation({
-    mutationFn: (signIn: Required<SignIn>) => session.replaceAccountKey(signIn),
-  });
+  return useMutation({ mutationFn: () => session.replaceAccountKey() });
 }
 
 /** Deletes the open AqMoney account from its server, and everything on this device. */
@@ -1676,8 +1729,8 @@ export function usePasskeys() {
 export function useAddPasskey() {
   const client = useQueryClient();
   const session = sessionFor(client);
-  return async (passkey: NewPasskey, signIn?: Required<SignIn>): Promise<void> => {
-    await session.addPasskey(passkey, signIn);
+  return async (passkey: NewPasskey): Promise<void> => {
+    await session.addPasskey(passkey);
     await client.invalidateQueries({ queryKey: zenmoneyKeys.passkeys() });
   };
 }

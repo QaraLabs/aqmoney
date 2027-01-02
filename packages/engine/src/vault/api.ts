@@ -319,12 +319,14 @@ export class Api {
   readonly options: ApiOptions;
   /** How far the server's clock is ahead of this device's, in milliseconds. */
   ahead = 0;
+  private readonly accountKey: Bytes;
   private readonly login;
   private readonly fetch: typeof fetch;
 
   constructor(server: string, accountKey: Bytes, options: ApiOptions = {}) {
     this.server = server;
     this.options = options;
+    this.accountKey = accountKey;
     this.login = loginOf(accountKey);
     this.fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   }
@@ -534,16 +536,13 @@ export class Api {
     await this.send("DELETE", `/v1/records/${name}`);
   }
 
-  /**
-   * Lets a passkey open `accountKey`, which is this login's: `secret` is what the passkey makes, and `about` what the
-   * reader tells it from their others by.
-   */
-  async addPasskey(accountKey: Bytes, secret: Bytes, about: unknown): Promise<void> {
+  /** Lets a passkey open the account key: `secret` is what it makes, and `about` what the reader tells it by. */
+  async addPasskey(secret: Bytes, about: unknown): Promise<void> {
     const { digest: bearer, id, key } = passkeyOf(secret);
     await this.sendJson("POST", "/v1/passkeys", {
       id,
       secret: bearer,
-      key: toBase64(await seal(key, accountKey, ["passkey", id])),
+      key: toBase64(await seal(key, this.accountKey, ["passkey", id])),
       about: toBase64(await sealJson(this.login.records, about, ["about passkey", id])),
     });
   }

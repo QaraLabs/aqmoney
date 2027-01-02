@@ -17,6 +17,7 @@ import {
 import { MenuOrderDialog } from "#/components/menu-order-dialog.tsx";
 import { PaneSlot } from "#/components/page.tsx";
 import { Sheet, SheetContent, SheetTitle } from "#/components/ui/sheet.tsx";
+import { SpareKey } from "#/features/account-key/index.ts";
 import {
   NewTransactionSheet,
   useNewTransaction,
@@ -174,6 +175,7 @@ export function AppShell() {
       <MenuOrderDialog />
       <NewTransactionSheet />
       <AccountNewDialog />
+      <SpareKey />
     </div>
   );
 }

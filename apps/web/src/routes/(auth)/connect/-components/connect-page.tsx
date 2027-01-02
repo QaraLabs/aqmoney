@@ -1,37 +1,32 @@
-import { getRouteApi, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { FieldDescription, FieldGroup } from "#/components/ui/field.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { KeepKey, usePasskeysWork } from "#/features/account-key/index.ts";
-import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
+import { readSignIn } from "@aqmoney/core/connect/account-key.ts";
 import { useEarlierServer } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import type { SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { AccountSignIn } from "./account-sign-in.tsx";
-import { JoinAccount } from "./join-account.tsx";
 import { MoveAccount } from "./move-account.tsx";
-import { OfferPasskey } from "./offer-passkey.tsx";
+import { OpenLink } from "./open-link.tsx";
 import { SavedZenMoney } from "./saved-zenmoney.tsx";
 import { StartAccount } from "./start-account.tsx";
-import { StepPage } from "./step-page.tsx";
 import { ZenMoneySignIn } from "./zenmoney-sign-in.tsx";
 
 const authRoute = getRouteApi("/(auth)");
 const connectRoute = getRouteApi("/(auth)/connect/");
-const BACKENDS = ["zenmoney", "aqmoney", "server"] as const;
+const BACKENDS = ["aqmoney", "zenmoney", "server"] as const;
 
 /** What the sign-in leads to before the app opens. Not in the URL: a step holds the key or comes after one. */
 export type Step =
   | { kind: "sign-in" }
-  /** A new account was made: the reader keeps its key. */
-  | { kind: "keep"; made: NewKey }
-  /** Its key is kept, and a passkey may open it on the next device. */
-  | { kind: "passkey"; signIn: Required<SignIn> }
-  /** What `Session.openAccount` says comes first. */
-  | { kind: "start" | "join"; signIn: Required<SignIn> }
+  /** The page was opened by a link with a key in it, as its QR code makes one. */
+  | { kind: "link"; signIn: Required<SignIn> }
+  /** What a new account on `server` has in it, or the empty one of `signIn`. */
+  | { kind: "start"; server: string; signIn?: Required<SignIn> }
   | { kind: "choose"; signIn: Required<SignIn>; zenmoneyToken: string }
   /** An account from before accounts had keys. */
   | { kind: "move"; server: string };
@@ -42,33 +37,24 @@ export function ConnectPage() {
   const earlier = useEarlierServer();
   const step = picked ?? (earlier === null ? undefined : { kind: "move", server: earlier });
   const onBack = () => onStep({ kind: "sign-in" });
-  const passkeys = usePasskeysWork();
+  const navigate = connectRoute.useNavigate();
+  const hash = useLocation({ select: (location) => location.hash });
+  const linked = readSignIn(hash);
+  if (linked && !(picked?.kind === "link" && picked.signIn.token === linked.token)) {
+    onStep({ kind: "link", signIn: linked });
+  }
+  // the key stays neither in the address nor in the history
+  useEffect(() => {
+    if (hash !== "") {
+      void navigate({ search: (prev) => prev, hash: "", replace: true });
+    }
+  }, [hash, navigate]);
 
   switch (step?.kind) {
-    case "keep":
-      return (
-        <StepPage title={m.key_title()} description={m.key_description()} onBack={onBack}>
-          <KeepKey
-            text={step.made.text}
-            submit={m.lock_new_submit()}
-            onSubmit={() =>
-              onStep({ kind: passkeys ? "passkey" : "start", signIn: step.made.signIn })
-            }
-          />
-        </StepPage>
-      );
-    case "passkey":
-      return (
-        <OfferPasskey
-          signIn={step.signIn}
-          onBack={onBack}
-          onDone={() => onStep({ kind: "start", signIn: step.signIn })}
-        />
-      );
+    case "link":
+      return <OpenLink signIn={step.signIn} onStep={onStep} onBack={onBack} />;
     case "start":
-      return <StartAccount signIn={step.signIn} onBack={onBack} />;
-    case "join":
-      return <JoinAccount invitation={step.signIn} onBack={onBack} />;
+      return <StartAccount server={step.server} signIn={step.signIn} onBack={onBack} />;
     case "choose":
       return <SavedZenMoney {...step} onStep={onStep} onBack={onBack} />;
     case "move":
@@ -82,7 +68,7 @@ export function ConnectPage() {
 // line. The choice is in the URL, so a reload keeps it.
 function SignInStep({ onStep }: { onStep: (step: Step) => void }) {
   const { redirect: returnTo } = authRoute.useSearch();
-  const { backend = "zenmoney" } = connectRoute.useSearch();
+  const { backend = "aqmoney" } = connectRoute.useSearch();
   const navigate = connectRoute.useNavigate();
 
   return (
@@ -95,17 +81,17 @@ function SignInStep({ onStep }: { onStep: (step: Step) => void }) {
           value={backend}
           onValueChange={(next) =>
             void navigate({
-              search: (prev) => ({ ...prev, backend: next === "zenmoney" ? undefined : next }),
+              search: (prev) => ({ ...prev, backend: next === "aqmoney" ? undefined : next }),
               replace: true,
             })
           }
           className="w-full"
         >
-          <ToggleGroupItem value="zenmoney" className="min-w-0 flex-1">
-            {m.connect_backend_zenmoney()}
-          </ToggleGroupItem>
           <ToggleGroupItem value="aqmoney" className="min-w-0 flex-1">
             {m.connect_backend_aqmoney()}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="zenmoney" className="min-w-0 flex-1">
+            {m.connect_backend_zenmoney()}
           </ToggleGroupItem>
           <ToggleGroupItem value="server" className="min-w-0 flex-1">
             {m.connect_backend_server()}

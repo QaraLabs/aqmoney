@@ -16,6 +16,7 @@ import { demoSource } from "#/shared/api/zenmoney/source.ts";
 import { memoryStorage } from "#/shared/api/zenmoney/storage.ts";
 import type { SignIn } from "#/shared/api/zenmoney/storage.ts";
 import { DeviceLock } from "#/shared/lock/device-lock.ts";
+import type { Biometrics } from "#/shared/lock/device-lock.ts";
 
 import { linkedSetup, accountSource } from "./source.ts";
 
@@ -54,7 +55,7 @@ function device(
       protect: async () => true,
       unlock: async () => true,
       unlockWithBiometrics: async () => true,
-      biometricsState: async () => ({ available: false, on: false }),
+      biometricsState: async () => ({ available: false, on: false, alone: false }),
       setBiometrics: async () => {},
       changePassword: async () => true,
       unsent: async () => 0,
@@ -86,6 +87,14 @@ const signInOf = (server: ReturnType<typeof memoryServer>): Required<SignIn> =>
   makeKey(server.url).signIn;
 
 const wrongKey = { name: "AqMoneyError", code: "unauthorized" };
+
+/** The sign-in that a device has now. */
+const ownOf = async (on: ReturnType<typeof device>) =>
+  readSignIn((await on.session.accountKey()) ?? "");
+
+/** Asks the server to put another key in the place of a login's. */
+const isRekey = (input: RequestInfo | URL, init?: RequestInit) =>
+  init?.method === "PUT" && String(input).endsWith("/v1/account");
 
 const newPasskey = () => ({
   secret: randomBytes(32),
@@ -264,12 +273,20 @@ describe("an AqMoney account", () => {
       throw new Error("an invitation is a key");
     }
     const guest = device(server);
-    expect(await guest.session.openAccount(given)).toEqual({ next: "join" });
-    expect(guest.storage.records.size).toBe(0);
-    const own = signInOf(server);
-    await guest.session.join(given, own);
-    expect(spent(guest)).toEqual([30]);
-    expect(readSignIn((await guest.session.accountKey()) ?? "")).toEqual(own);
+    expect(await guest.session.openAccount(given)).toMatchObject({
+      next: "nothing",
+      invited: true,
+    });
+    await vi.waitFor(() => expect(spent(guest)).toEqual([30]));
+    await vi.waitFor(() => expect(guest.rows("user")).toHaveLength(2));
+    const own = await ownOf(guest);
+    expect(own).not.toEqual(given);
+    // once, and not each time the app opens
+    const later = device(server, guest.storage);
+    await later.open();
+    await vi.waitFor(() => expect(spent(later)).toEqual([30]));
+    await later.session.replica().sync();
+    expect(await ownOf(later)).toEqual(own);
     await expect(device(server).session.openAccount(given)).rejects.toMatchObject(wrongKey);
     expect((await guest.session.people().list()).people.map(({ name }) => name)).toEqual([
       null,
@@ -291,11 +308,14 @@ describe("an AqMoney account", () => {
     projection.set({ living: { units: 100, instrument: ruble }, plans: [] });
     const phone = device(server);
     await phone.session.openAccount(signIn);
-    const next = signInOf(server);
-    await mac.session.replaceAccountKey(next);
+    await mac.session.replaceAccountKey();
     expect(mac.state()).toBe("ready");
     await vi.waitFor(() => expect(spent(mac)).toEqual([30]));
-    expect(readSignIn((await mac.session.accountKey()) ?? "")).toEqual(next);
+    const next = await ownOf(mac);
+    if (!next) {
+      throw new Error("the account has a key");
+    }
+    expect(next).not.toEqual(signIn);
     await vi.waitFor(() => expect(projection.atom.get().living?.units).toBe(100));
     await phone.session
       .replica()
@@ -311,10 +331,9 @@ describe("an AqMoney account", () => {
     const [first, second] = [newPasskey(), newPasskey()];
     await expect(mac.session.addPasskey(first)).rejects.toThrow(NoSessionError);
 
-    // for an account that was just made, and is not open yet
     const { signIn } = await mac.session.makeAccount(server.url);
-    await mac.session.addPasskey(first, signIn);
     await mac.session.startAccount(signIn, { currency: ruble, language: "en" });
+    await mac.session.addPasskey(first);
     await mac.session.addPasskey(second);
     await spend(mac, 30);
     expect(await passkeySignIn(second.secret, server.url)).toEqual(signIn);
@@ -326,8 +345,41 @@ describe("an AqMoney account", () => {
     expect(listed.map(({ about }) => about)).toEqual([first.about, second.about]);
     await phone.session.savedSetup().removePasskey(listed[0]?.id ?? "");
     await expect(passkeySignIn(first.secret, server.url)).rejects.toMatchObject(unknown);
-    await mac.session.replaceAccountKey(signInOf(server));
+    await mac.session.replaceAccountKey();
     await expect(passkeySignIn(second.secret, server.url)).rejects.toMatchObject(unknown);
+  });
+
+  it("is opened by what the reader signed in with, and asks for a lock when there is none", async () => {
+    const { server, signIn } = await newAccount();
+    const secret = randomBytes(32);
+    let there = true;
+    const biometrics: Biometrics = {
+      available: async () => true,
+      enrol: async () => (there ? { kept: "a", secret } : Promise.reject(new Error())),
+      ask: async () => secret,
+      forget: async () => {},
+    };
+    const storage = memoryStorage();
+    const locked = device(server, storage, new DeviceLock(storage, biometrics));
+    await locked.session.openAccount(signIn, { lock: { kept: "a", secret } });
+    expect(locked.state()).toBe("ready");
+    await locked.session.lock();
+    expect(locked.state()).toBe("locked");
+    expect(await locked.session.unlock()).toBe(true);
+    expect(locked.state()).toBe("ready");
+
+    // a sign-in by the key alone waits for one, for as long as the finger is turned away
+    const other = device(server, memoryStorage(), new DeviceLock(memoryStorage(), biometrics));
+    const opening = other.session.openAccount(signIn);
+    await vi.waitFor(() => expect(other.state()).toBe("unprotected"));
+    expect(other.session.holdsAccount).toBe(true);
+    there = false;
+    expect(await other.session.protect(undefined, true)).toBe(false);
+    expect(other.state()).toBe("unprotected");
+    there = true;
+    expect(await other.session.protect(undefined, true)).toBe(true);
+    expect(await opening).toMatchObject({ next: "nothing" });
+    expect(other.state()).toBe("ready");
   });
 
   it("goes on without a network when the one that replaced the key was the last request", async () => {
@@ -342,8 +394,7 @@ describe("an AqMoney account", () => {
     });
     await mac.session.openAccount(signIn);
     await spend(mac, 30);
-    const next = signInOf(server);
-    await mac.session.replaceAccountKey(next);
+    await mac.session.replaceAccountKey();
     expect(server.state.offline).toBe(true);
     await vi.waitFor(() => expect(spent(mac)).toEqual([30]));
     await spend(mac, 5);
@@ -352,34 +403,166 @@ describe("an AqMoney account", () => {
     await vi.waitFor(() => expect(spent(again)).toEqual([5, 30]));
     server.state.offline = false;
     await again.session.replica().sync();
+    const next = await ownOf(again);
+    if (!next) {
+      throw new Error("the account has a key");
+    }
     const phone = device(server);
     await phone.session.openAccount(next);
     expect(spent(phone)).toEqual([5, 30]);
   });
 
-  it("is joined by a second try when the first one got as far as the key", async () => {
-    const { mac, server } = await newAccount();
-    const given = readSignIn(await mac.session.people().invite("Aigul"));
-    if (!given) {
-      throw new Error("an invitation is a key");
-    }
-    const guest = device({
+  it.each([
+    { kept: "goes on", anew: false, more: 0 },
+    { kept: "goes on at the second try", anew: false, more: 1 },
+    { kept: "is opened anew", anew: true, more: 0 },
+  ])("is not lost when the answer to a new key is, and the app $kept", async ({ anew, more }) => {
+    const { server, signIn } = await newAccount();
+    let losses = 0;
+    const losing: typeof server = {
       ...server,
       fetch: async (input, init) => {
         const answer = await server.fetch(input, init);
-        if (init?.method === "PUT" && String(input).endsWith("/v1/account")) {
+        if (isRekey(input, init)) {
+          losses = more;
           server.state.offline = true;
+          throw new TypeError("Failed to fetch");
+        }
+        if (losses > 0 && answer.ok) {
+          losses -= 1;
           throw new TypeError("Failed to fetch");
         }
         return answer;
       },
-    });
-    const own = signInOf(server);
-    await expect(guest.session.join(given, own)).rejects.toThrow("Failed to fetch");
+    };
+    const mac = device(losing);
+    await mac.session.openAccount(signIn);
+    await spend(mac, 30);
+    await expect(mac.session.replaceAccountKey()).rejects.toThrow("Failed to fetch");
     server.state.offline = false;
-    await guest.session.join(given, own);
-    expect(guest.state()).toBe("ready");
-    await expect(guest.session.join(given, signInOf(server))).rejects.toMatchObject(wrongKey);
+    await expect(device(losing).session.openAccount(signIn)).rejects.toMatchObject(wrongKey);
+
+    const on = anew ? device(server, mac.storage) : mac;
+    if (anew) {
+      await on.open();
+    }
+    for (let tries = anew ? 1 : 0; tries <= more; tries++) {
+      await on.session
+        .replica()
+        .sync()
+        .catch(() => {});
+      await vi.waitFor(() => expect(losses).toBe(0));
+    }
+    await vi.waitFor(async () => expect(await ownOf(on)).not.toEqual(signIn));
+    await vi.waitFor(() => expect(spent(on)).toEqual([30]));
+    expect(on.state()).toBe("ready");
+  });
+
+  it("keeps the key that works when the server never heard of the next one", async () => {
+    const { server, signIn } = await newAccount();
+    let broken = false;
+    const mac = device({
+      ...server,
+      fetch: async (input, init) => {
+        if (isRekey(input, init)) {
+          throw new TypeError("Failed to fetch");
+        }
+        return broken
+          ? Response.json({ error: "unauthorized" }, { status: 401 })
+          : server.fetch(input, init);
+      },
+    });
+    await mac.session.openAccount(signIn);
+    await expect(mac.session.replaceAccountKey()).rejects.toThrow("Failed to fetch");
+    const sync = () =>
+      mac.session
+        .replica()
+        .sync()
+        .catch(() => {});
+
+    broken = true;
+    await sync();
+    expect(mac.state()).toBe("expired");
+    broken = false;
+    await sync();
+    await vi.waitFor(() => expect(mac.state()).toBe("ready"));
+    expect(await ownOf(mac)).toEqual(signIn);
+  });
+
+  it("gives a guest a key of their own, though the app was closed or opened twice before that", async () => {
+    const { mac, server } = await newAccount();
+    await spend(mac, 30);
+    const given = readSignIn(await mac.session.people().invite("Aigul"));
+    if (!given) {
+      throw new Error("an invitation is a key");
+    }
+    let refused = true;
+    const unwilling: typeof server = {
+      ...server,
+      fetch: async (input, init) => {
+        if (refused && isRekey(input, init)) {
+          throw new TypeError("Failed to fetch");
+        }
+        return server.fetch(input, init);
+      },
+    };
+    const first = device(unwilling);
+    expect(await first.session.openAccount(given)).toMatchObject({ next: "nothing" });
+    expect(await ownOf(first)).toEqual(given);
+
+    // opened anew in two tabs, which both ask for another key; the answer to the first is lost
+    const answers: Array<string> = [];
+    refused = false;
+    const losing: typeof server = {
+      ...server,
+      fetch: async (input, init) => {
+        const answer = await server.fetch(input, init);
+        if (isRekey(input, init)) {
+          answers.push(String(answer.status));
+          if (answers.length === 1) {
+            throw new TypeError("Failed to fetch");
+          }
+        }
+        return answer;
+      },
+    };
+    const tabs = [device(losing, first.storage), device(losing, first.storage)];
+    await Promise.all(tabs.map((tab) => tab.open()));
+    for (const tab of tabs) {
+      await vi.waitFor(async () => expect(await ownOf(tab)).not.toEqual(given));
+      await vi.waitFor(() => expect(spent(tab)).toEqual([30]));
+      await tab.session.replica().sync();
+      expect(tab.state()).toBe("ready");
+    }
+    expect(answers.filter((status) => status === "200" || status === "204")).toHaveLength(1);
+    const own = await ownOf(tabs[0] ?? first);
+    expect(await ownOf(tabs[1] ?? first)).toEqual(own);
+  });
+
+  it("does not open behind a lock whose sign-in could not be kept", async () => {
+    const { server, signIn } = await newAccount();
+    const storage = memoryStorage();
+    const { commit } = storage;
+    storage.commit = async (records, options) => {
+      if (records.has("sign-in")) {
+        throw new DOMException("Full", "QuotaExceededError");
+      }
+      return commit(records, options);
+    };
+    const phone = device(server, storage, new DeviceLock(storage));
+    const opening = phone.session.openAccount(signIn);
+    opening.catch(() => {});
+    await vi.waitFor(() => expect(phone.state()).toBe("unprotected"));
+    await expect(phone.session.protect("a long password")).rejects.toThrow("Full");
+    await expect(opening).rejects.toThrow("Full");
+    expect(phone.state()).toBe("empty");
+
+    storage.commit = commit;
+    const again = phone.session.openAccount(signIn);
+    await vi.waitFor(() => expect(phone.state()).toBe("unprotected"));
+    await phone.session.protect("another password");
+    await again;
+    expect(phone.state()).toBe("ready");
   });
 
   it("does not take the place of another that was signed in to meanwhile", async () => {
@@ -465,24 +648,33 @@ describe("an AqMoney account", () => {
       left.delete("owner");
       await storage.commit(left);
     }
-    const fetching: typeof fetch = async (input, init) =>
-      String(input).endsWith("/v1/move")
-        ? init?.method === "DELETE"
-          ? new Response(null, { status: 204 })
-          : Response.json(moved)
-        : server.fetch(input, init);
+    let keptFirst = false;
+    const fetching: typeof fetch = async (input, init) => {
+      if (!String(input).endsWith("/v1/move")) {
+        return server.fetch(input, init);
+      }
+      if (init?.method !== "DELETE") {
+        return Response.json(moved);
+      }
+      keptFirst = mac.state() === "ready" && (await ownOf(mac)) !== undefined;
+      return new Response(null, { status: 204 });
+    };
     const mac = device({ ...server, fetch: fetching }, storage, lock);
     expect(await mac.session.earlierServer()).toBe(server.url);
-    const signIn = signInOf(server);
-    const moving = mac.session.moveAccount(signIn, { email: "dana@example.com", password });
+    const moving = mac.session.moveAccount(server.url, { email: "dana@example.com", password });
     if (!sealed) {
       await vi.waitFor(() => expect(mac.state()).toBe("unprotected"));
       await mac.session.protect(password);
     }
     expect(await moving).toBe(false);
+    expect(keptFirst).toBe(true);
     await vi.waitFor(() => expect(mac.session.replica().status().queued).toBe(0));
     expect(mac.rows("account").find((account) => account.id === id)?.title).toBe("Entered offline");
     expect(projection.atom.get().living?.units).toBe(100);
+    const signIn = await ownOf(mac);
+    if (!signIn) {
+      throw new Error("the account has a key");
+    }
     const phone = device(server);
     await phone.session.openAccount(signIn);
     expect(phone.rows("account")[0]?.title).toBe("Entered offline");
@@ -535,7 +727,7 @@ describe("an AqMoney account", () => {
       next: "choose",
       zenmoneyToken: "secret",
     });
-    expect(await mac.session.openAccount(signIn, true)).toEqual({ next: "start" });
+    expect(await mac.session.openAccount(signIn, { anyway: true })).toEqual({ next: "start" });
     await setup.clear();
     expect(server.logins.size).toBe(0);
     // an account with something in it stays
