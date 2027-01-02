@@ -185,6 +185,18 @@ describe("local data", () => {
     );
   });
 
+  it("keeps the first of two account keys that are to come, for the server may have it", async () => {
+    const storage = memoryStorage();
+    const server = "https://aq.example";
+    const one = await LocalData.create(storage, { token: "old", server });
+    const other = (await LocalData.open(storage))?.data;
+    expect(await one.stageKey("first")).toBe("first");
+    expect(await other?.stageKey("second")).toBe("first");
+    await one.writeKey({ token: "first", server });
+    expect(await other?.stagedKey()).toBeUndefined();
+    expect(await other?.stageKey("second")).toBe("second");
+  });
+
   it("opens nothing with a sign-in from before accounts had keys, and says whose it was", async () => {
     const storage = memoryStorage();
     storage.records.set("sign-in", {

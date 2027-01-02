@@ -11,10 +11,12 @@ const COPIED_MS = 2000;
 /** Copies `text`, and says so in its own place. `failed` is the toast for a browser that refuses. */
 export function CopyButton({
   text,
+  label = m.token_copy(),
   failed,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, "children" | "onClick"> & {
   text: string;
+  label?: string;
   failed: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -35,7 +37,7 @@ export function CopyButton({
     <>
       <Button type="button" onClick={copy} {...props}>
         {copied ? <IoCheckmark data-icon="inline-start" /> : <IoCopy data-icon="inline-start" />}
-        {copied ? m.token_copied() : m.token_copy()}
+        {copied ? m.token_copied() : label}
       </Button>
       <span aria-live="polite" className="sr-only">
         {copied ? m.token_copied() : ""}

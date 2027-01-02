@@ -287,19 +287,26 @@ function AccountSection({ demo }: { demo: boolean }) {
         tone: "error",
       }),
     );
+  const aqmoney = !demo && backend === "aqmoney";
+  const token = !demo && backend === "zenmoney";
+  const showKey = () => router.push("/settings/account-key");
   const ask = () =>
     Alert.alert(
       m.sign_out_title(),
-      [m.sign_out_description(), queued > 0 && m.sign_out_unsent({ count: queued })]
+      [
+        m.sign_out_description(),
+        // no passkey brings anybody back into this app
+        aqmoney && m.sign_out_key(),
+        queued > 0 && m.sign_out_unsent({ count: queued }),
+      ]
         .filter(Boolean)
         .join("\n\n"),
       [
         { text: m.cancel(), style: "cancel" },
+        ...(aqmoney ? [{ text: m.account_key_show(), onPress: showKey }] : []),
         { text: m.sign_out(), style: "destructive", onPress: leave },
       ],
     );
-  const aqmoney = !demo && backend === "aqmoney";
-  const token = !demo && backend === "zenmoney";
   const showMembers = aqmoney || (token && (users?.length ?? 0) >= 2);
 
   return (
@@ -315,13 +322,7 @@ function AccountSection({ demo }: { demo: boolean }) {
           onPress={() => router.push("/settings/security")}
         />
       )}
-      {aqmoney && (
-        <SettingRow
-          icon="key"
-          label={m.account_key()}
-          onPress={() => router.push("/settings/account-key")}
-        />
-      )}
+      {aqmoney && <SettingRow icon="key" label={m.account_key()} onPress={showKey} />}
       {showMembers && (
         <SettingRow
           icon="people"

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
 
-import { makeKey } from "@aqmoney/core/connect/account-key.ts";
 import { aqmoneyErrorMessage, isShared } from "@aqmoney/core/connect/error-message.ts";
 import { useMoveAccount } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
@@ -13,28 +12,16 @@ import { AppText } from "#/components/text.tsx";
 import { showToast } from "#/components/toast.tsx";
 import { refused } from "#/lib/haptics.ts";
 
-import { KeepKey } from "./keep-key.tsx";
+import { offerSpareKey } from "./spare-key.tsx";
 
 /**
- * An account with an email and a password becomes one that opens with a key: first the two, then the key to keep. One that
- * others share is moved only once the reader has read what that means for them.
+ * An account with an email and a password becomes an encrypted one. One that others share is moved only once the
+ * reader has read what that means for them.
  */
-export function MoveAccount({
-  server,
-  keeping,
-  onKeeping,
-  onOpened,
-}: {
-  server: string;
-  keeping: boolean;
-  onKeeping: (keeping: boolean) => void;
-  onOpened: () => void;
-}) {
-  const [made] = useState(() => makeKey(server));
+export function MoveAccount({ server, onOpened }: { server: string; onOpened: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [asked, setAsked] = useState(false);
-  const [withMembers, setWithMembers] = useState(false);
   const move = useMoveAccount();
   const shared = isShared(move.error);
   /** What was refused was the other text. */
@@ -43,50 +30,25 @@ export function MoveAccount({
     set(text);
   };
 
-  const submitCredentials = () => {
+  const submit = () => {
     setAsked(true);
-    if (email.trim() === "" || password === "") {
-      refused();
+    if (email.trim() === "" || password === "" || move.isPending) {
+      if (!move.isPending) {
+        refused();
+      }
       return;
     }
-    setWithMembers(shared);
-    onKeeping(true);
-  };
-
-  if (keeping) {
-    return (
-      <>
-        <View style={{ gap: 6 }}>
-          <AppText
-            size="screen"
-            accessibilityRole="header"
-            style={{ fontSize: 28, lineHeight: 34 }}
-          >
-            {m.key_title()}
-          </AppText>
-          <AppText tone="muted">{m.key_description()}</AppText>
-        </View>
-        <KeepKey
-          text={made.text}
-          submit={m.move_submit()}
-          submitting={m.move_submitting()}
-          pending={move.isPending}
-          onSubmit={() => {
-            void move
-              .mutateAsync({ signIn: made.signIn, email: email.trim(), password, withMembers })
-              .then((oldRemains) => {
-                if (oldRemains) {
-                  showToast({ title: m.move_old_remains(), tone: "error" });
-                }
-                onOpened();
-              })
-              // said above the email and the password, which are what may be wrong
-              .catch(() => onKeeping(false));
-          }}
-        />
-      </>
+    void move.mutateAsync({ server, email: email.trim(), password, withMembers: shared }).then(
+      (oldRemains) => {
+        if (oldRemains) {
+          showToast({ title: m.move_old_remains(), tone: "error" });
+        }
+        offerSpareKey();
+        onOpened();
+      },
+      () => {}, // said above the button
     );
-  }
+  };
 
   return (
     <>
@@ -103,6 +65,7 @@ export function MoveAccount({
         autoComplete="username"
         value={email}
         onChangeText={edit(setEmail)}
+        editable={!move.isPending}
         error={asked && email.trim() === "" ? m.members_required() : undefined}
         autoFocus
         returnKeyType="next"
@@ -113,17 +76,18 @@ export function MoveAccount({
         hide={m.lock_password_hide()}
         value={password}
         onChangeText={edit(setPassword)}
+        editable={!move.isPending}
         error={asked && password === "" ? m.members_required() : undefined}
         returnKeyType="go"
-        onSubmitEditing={submitCredentials}
+        onSubmitEditing={submit}
       />
       {move.error && (
         <Notice title={shared ? undefined : m.move_failed()} tone={shared ? "caution" : "negative"}>
           {aqmoneyErrorMessage(move.error)}
         </Notice>
       )}
-      <Button onPress={submitCredentials}>
-        {shared ? m.move_shared_confirm() : m.lock_new_submit()}
+      <Button busy={move.isPending} disabled={move.isPending} onPress={submit}>
+        {move.isPending ? m.move_submitting() : shared ? m.move_shared_confirm() : m.move_submit()}
       </Button>
     </>
   );

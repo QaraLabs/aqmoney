@@ -200,9 +200,9 @@ true today: no history, and nothing that is only planned.
   copy of the data (for AqMoney, the sealed entries and place; for ZenMoney, the replica), with any
   saves made offline that are not yet sent, are kept in this browser's IndexedDB (`qaramoney-data`,
   `apps/web/src/shared/api/zenmoney/indexed-db.ts`), sealed by the app's lock
-  (`packages/core/src/shared/lock`): only the reader's password for this device, or its Face ID,
-  Touch ID or Windows Hello, opens them, and neither leaves the device. Nothing is stored before there
-  is a password, and the lock cannot be turned off. Whatever else is the reader's own goes through the
+  (`packages/core/src/shared/lock`): only the device's Face ID, Touch ID or Windows Hello, or a password
+  the reader chose for it, opens them, and neither leaves the device. Nothing is stored before there
+  is a lock, and it cannot be turned off. Whatever else is the reader's own goes through the
   same storage (`LocalData`, or `privateStorage` for a small value), never straight into IndexedDB or
   localStorage. Signing out deletes everything on this device. Your finances leave the device only
   sealed with your account key for the AqMoney server you chose (or directly to ZenMoney when using
@@ -219,14 +219,16 @@ true today: no history, and nothing that is only planned.
   device with a key derived from the account key before being kept as a sealed record on the AqMoney
   server the reader chose, and signing in on another device reads it back. Do not store the ZenMoney
   token any other way.
-- A passkey the reader adds (`packages/core/src/connect/passkey.ts`, `apps/web/src/lib/passkey.ts`) signs in without the
-  account key: the server keeps that key sealed by a secret only the passkey makes. The secret is never stored, sent or
-  logged, and adding a passkey asks who is there first.
+- A passkey (`packages/core/src/connect/passkey.ts`, `apps/web/src/lib/passkey.ts`) signs in without the account key: the
+  server keeps that key sealed by a secret only the passkey makes. The same secret may open the app's lock on the device.
+  It is never stored, sent or logged.
+- The QR code of an account key is a link with the key after the `#`, which a browser sends to no server. The app takes the
+  key out of the address at once, and never writes one into it.
 - The iPhone app keeps the same data on the phone (`apps/mobile/src/platform`): the sign-in, the
   ZenMoney token of Also write to ZenMoney, the link to a server, and the copy of the data with
   unsent saves are all sealed by the app's lock (`packages/core/src/shared/lock`) inside one SQLite
-  file encrypted with a SQLCipher key in the Keychain. An optional Face ID / Touch ID biometric
-  secret also lives in the Keychain (requiring authentication and bound to the current enrolled set).
+  file encrypted with a SQLCipher key in the Keychain. The secret behind Face ID or Touch ID also
+  lives in the Keychain, and a face, a finger or the phone's passcode opens it.
   On upgrade from an earlier version, the old Keychain sign-in/mirror/sync items are read once so the
   lock can seal them, then deleted. Signing out deletes the sealed data, lock record, biometric
   secret, and any legacy Keychain items; the settings stay, as in a browser. Where a rule here says

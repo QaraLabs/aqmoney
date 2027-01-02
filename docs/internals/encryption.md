@@ -22,17 +22,19 @@ passkey secret 256 bits that a passkey of the reader makes, if they added one
 
 Every arrow is an HKDF with the purpose in its `info`, so no key seals two kinds of thing. A request carries `Bearer <id>.<secret>`. The account key itself is never sent but sealed by a passkey. The `<secret>` is the same at every server, for an account may move to another address: whoever runs a server that a reader gives the key of an account elsewhere could delete that account, and still open nothing of it.
 
-There is nothing to guess: the account key is random, so a copy of the database gives an attacker nothing to try passwords against. Even a quantum computer would need 2^80 steps, one after another, to try every account key. There is also nothing to reset. Someone who loses the account key and every signed-in device loses the account.
+There is nothing to guess: the account key is random, so a copy of the database gives an attacker nothing to try passwords against. Even a quantum computer would need 2^80 steps, one after another, to try every account key. There is also nothing to reset. Someone who loses the account key, every passkey and every signed-in device loses the account.
+
+The reader rarely meets the key. A passkey signs them in, and the key is the spare way: a picture the app offers to save, whose QR code is a link to the web app with the key after the `#`. A browser sends that part to no server, and the app takes it out of the address at once.
 
 ## Passkeys
 
-A passkey is another way to the account key, for a browser that does not have it. Out of one salt its PRF extension makes the same 32 bytes each time, where the passkey is kept and once the reader is verified there, and no server hears of them. The server keeps the account key sealed by them, and gives it to whoever signs with what else is derived from them, which opens nothing but this.
+A passkey is another way to the account key, for a browser that does not have it. Out of one salt its PRF extension makes the same 32 bytes each time, where the passkey is kept and once the reader is verified there, and our server never hears of them. It keeps the account key sealed by them, and gives it to whoever signs with what else is derived from them, which opens nothing but this.
 
 - **No server checks the passkey's signature.** The secret is what signs in, so the public-key part of WebAuthn proves nothing here and breaking it gains nothing.
-- **The salt is the same everywhere** (`connect/passkey.ts` in core). Another one would end every passkey there is. The passkey that unlocks a device (below) is made with a random salt that stays there, so it opens no account.
+- **The salt is the same everywhere** (`connect/passkey.ts` in core). Another one would end every passkey there is.
+- **The same passkey opens the app** on the device where it was made or signed in (below), so the reader is asked once. Taking it from the account leaves that as it is, and the browser is not told that it is gone: a device might have no other way in. Only when the account is deleted is it told.
 - **A new account key ends every passkey** of the login, in the same transaction: whoever had the old key may have added one of their own.
-- **Adding one asks who is there**, as showing the key does.
-- **It trusts more than the key does**: the reader's password manager, every place that syncs to, and the browser's own way of speaking to a phone or a security key, which uses public-key cryptography. So the account key comes first and is to be saved all the same.
+- **It trusts more than the key does**: the reader's password manager, which may use the passkey in its maker's cloud, every place that syncs to, and the browser's own way of speaking to a phone or a security key, which uses public-key cryptography.
 - **The phone app cannot use one.** Apple gives passkeys of a website only to an app whose developer pays for that, and ours is built by its readers. It scans the key's QR code, and lists and removes the passkeys.
 
 ## Sealing
@@ -66,7 +68,7 @@ The newer of two edits to a document wins, so the devices need one clock. The se
 
 ## Sharing
 
-The owner makes a login for someone out of a fresh account key and gives them that key, outside the server. Their app puts a key of its own in its place at once, so the owner does not keep it. Both remember one secret derived from the first key, the link. To take someone's access away the owner starts a new epoch: a full copy under a new vault key, sealed by the link of each person who stays. The others lose their logins in the same request.
+The owner makes a login for someone out of a fresh account key and gives them that key, outside the server. Their app opens the account with it and puts a key of its own in its place at once, so the owner does not keep it; a try that failed is made again each time the app opens. Both remember one secret derived from the first key, the link. To take someone's access away the owner starts a new epoch: a full copy under a new vault key, sealed by the link of each person who stays. The others lose their logins in the same request.
 
 Who has a login, whose link the owner keeps and who is in the documents must agree, whichever of a person's devices acts. So each of these is one request that the server takes whole or answers with `behind`, and then the device starts over from what it reads:
 
@@ -79,24 +81,30 @@ A login may only keep a key of the account's current epoch. Without this rule, a
 
 An account can hide one person's personal accounts from the others. That is a rule of the engine, not a key: everyone who shares the account could read all of it.
 
+## Changing keys
+
+Once the server has taken a new account key the old one opens nothing, and a page can close at any moment. So a key is on the device before anything depends on it:
+
+- **Replacing the key** first stores the new one beside the old one, then asks the server. If only the answer was lost, the old key is refused at the next sync, and the app goes on with the stored one. It asks the server first whether that one opens the account, for the request may have been lost as well.
+- **Moving an account** from before it was encrypted makes a new account, compares it with the old one on a second opening, and stores its key. Only then is the old account deleted. A move that stops halfway leaves the old account as it was, and the next one starts anew with another key.
+
 ## On a device
 
 What an app keeps on a device is sealed by the app's lock (`packages/core/src/shared/lock`), whatever the reader signed in to.
 
 ```
-device key     256 random bits, made together with the password
+device key     256 random bits
   "device"        seals every record the app keeps
-  sealed by       the reader's password for this device, stretched with scrypt (64 MB a guess; PBKDF2 on the phone)
-  and by          "biometrics" of a secret gated by device verification: a passkey's PRF output in a browser
-                  (verified by biometrics or device PIN; passkey sync depends on the browser/OS), or a Keychain
-                  item bound to the current enrolled biometrics on the phone
+  sealed by       "biometrics" of a secret that a face, a finger or the device's PIN gives back: the PRF output of a
+                  passkey in a browser, the account's or one for this device alone, or a Keychain item on the phone
+  or by           a password for this device, stretched with scrypt (64 MB a guess; PBKDF2 on the phone), or by both
 ```
 
 - **Two records stay readable**: `lock`, the sealed key, and `owner`, the sign-in's random id, which a write checks in its own transaction.
-- **Nothing is stored before there is a password.** A new sign-in waits in memory until the reader has chosen one (`unprotected`).
+- **Nothing is stored before there is a lock.** A new sign-in waits in memory until the reader has chosen what opens the app (`unprotected`).
 - **Tabs never share the key.** They tell each other that the app is in use, and that the reader locked it.
 - **Locking closes the session**, and in a browser loads the page anew, so that nothing of the data stays in its memory. So an update never reloads a page with the data open.
-- **The password is not the account's.** Changing it seals the same device key again. Forgetting it costs this device's copy and what was not sent, never the account.
+- **What opens the app is not the account's.** Changing it seals the same device key again. Losing it costs this device's copy and what was not sent, never the account.
 
 ## On the server
 

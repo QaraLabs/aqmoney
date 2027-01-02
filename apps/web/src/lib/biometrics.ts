@@ -7,14 +7,16 @@ import type { Biometrics } from "@aqmoney/core/shared/lock/device-lock.ts";
 
 import { askPasskey, forgetPasskey, makePasskey, passkeysWork } from "./passkey.ts";
 
-// Unlocking this device with a passkey of its own (Touch ID, Face ID, Windows Hello, or the device's PIN). Whether the
-// browser keeps it on the reader's other devices too is up to their password manager: without what this one keeps, it opens
-// nothing.
+// Unlocking this device with a passkey (Touch ID, Face ID, Windows Hello, or the device's PIN): the one that opens the
+// account, or one of its own. Whether the browser keeps that on the reader's other devices too is up to their password
+// manager: without what this device keeps, it opens nothing.
 
 const keptSchema = z.object({
   /** The passkey's id and the salt, which are no secrets. IndexedDB keeps bytes as they are. */
   id: z.custom<Bytes>((value) => ArrayBuffer.isView(value)),
   salt: z.custom<Bytes>((value) => ArrayBuffer.isView(value)),
+  /** It opens the account as well, so it stays when this device no longer uses it. */
+  account: z.optional(z.boolean()),
 });
 
 /** The system names of it. Elsewhere there is no one name, and the messages say "a face or a finger". */
@@ -35,9 +37,14 @@ export function unlockLabel(): string {
   return name ? m.lock_with({ name }) : m.lock_with_device();
 }
 
-export function alsoUnlockLabel(): string {
+export function protectTitle(): string {
   const name = systemName();
-  return name ? m.lock_also({ name }) : m.lock_also_device();
+  return name ? m.protect_title({ name }) : m.protect_title_device();
+}
+
+export function protectLabel(): string {
+  const name = systemName();
+  return name ? m.protect_turn_on({ name }) : m.protect_turn_on_device();
 }
 
 export const biometrics: Biometrics = {
@@ -57,8 +64,13 @@ export const biometrics: Biometrics = {
   // turned away, timed out or gone: the password is there for all of them
   ask: async (kept) => {
     const { id, salt } = keptSchema.parse(kept);
-    return askPasskey(salt, { id, here: true }).catch(() => undefined);
+    return (await askPasskey(salt, { id, here: true }).catch(() => undefined))?.secret;
   },
 
-  forget: async (kept) => forgetPasskey(keptSchema.parse(kept).id),
+  forget: async (kept) => {
+    const { account, id } = keptSchema.parse(kept);
+    if (!account) {
+      await forgetPasskey(id);
+    }
+  },
 };

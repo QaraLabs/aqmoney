@@ -1,11 +1,12 @@
+import type { Start } from "@aqmoney/engine/account/OpenAccount.ts";
 import { useForm } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 import { IoWarning } from "react-icons/io5";
 
 import { CurrencyCombobox } from "#/components/currency-combobox.tsx";
 import { ZenMoneyTokenInput } from "#/components/secret-input.tsx";
-import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -17,7 +18,7 @@ import {
 } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
+import { offerSpareKey } from "#/features/account-key/index.ts";
 import { RestoreBackup } from "#/features/restore-backup/index.ts";
 import { MirrorCheckbox } from "#/features/zenmoney-link/index.ts";
 import { shownError } from "#/lib/field-error.ts";
@@ -25,28 +26,62 @@ import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { firstCurrency, useDictionary } from "@aqmoney/core/connect/dictionary.ts";
 import type { Dictionary } from "@aqmoney/core/connect/dictionary.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
-import { useEnableMirror, useStartAccount } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import {
+  useEnableMirror,
+  useMakeAccount,
+  useStartAccount,
+} from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import type { SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { mirrorErrorMessage } from "@aqmoney/core/zenmoney-link/error-message.ts";
 
 import { StepPage } from "./step-page.tsx";
 
-const SOURCES = ["nothing", "zenmoney", "backup"] as const;
+type Source = "nothing" | "zenmoney" | "backup";
+const SOURCES = [
+  ["nothing", m.create_from_nothing],
+  ["zenmoney", m.create_from_zenmoney],
+  ["backup", m.create_from_backup],
+] as const;
 
-interface FormProps {
-  signIn: Required<SignIn>;
+interface Account {
+  /** Of the account; a new one is made there. */
+  server: string;
+  /** Of one that was made already and has nothing in it. */
+  signIn?: Required<SignIn> | undefined;
+}
+interface FormProps extends Account {
   /** The main currency: a copy brings its own, and until then the account has the likeliest. */
   currency: number;
 }
 
+/** Makes the account, unless an earlier try or this reader did, then fills it and opens it. */
+function useNewAccount({ server, signIn }: Account) {
+  const [made, setMade] = useState(signIn);
+  const make = useMakeAccount();
+  const start = useStartAccount();
+  const language = useSelector(localeAtom);
+  return useMutation({
+    mutationFn: async (source: Omit<Start, "language">) => {
+      const account = made ?? (await make.mutateAsync(server)).signIn;
+      setMade(account);
+      await start.mutateAsync({ signIn: account, language, ...source });
+      offerSpareKey();
+    },
+  });
+}
+
 // What a new account starts with: the usual categories, a copy of a ZenMoney account, or a backup. All of it happens on
 // this device, and the account opens when it is done.
-export function StartAccount({ signIn, onBack }: { signIn: Required<SignIn>; onBack: () => void }) {
-  const [source, setSource] = useState<(typeof SOURCES)[number]>("nothing");
-  const dictionary = useDictionary(signIn);
+export function StartAccount({ server, signIn, onBack }: Account & { onBack: () => void }) {
+  const [source, setSource] = useState<Source>("nothing");
+  const dictionary = useDictionary(server);
   return (
-    <StepPage title={m.create_title()} description={m.create_description()} onBack={onBack}>
+    <StepPage
+      title={m.create_title()}
+      description={source === "nothing" ? m.create_description() : undefined}
+      onBack={onBack}
+    >
       {dictionary.error && (
         <Alert variant="destructive" role="alert">
           <IoWarning />
@@ -54,53 +89,42 @@ export function StartAccount({ signIn, onBack }: { signIn: Required<SignIn>; onB
         </Alert>
       )}
       {dictionary.data && (
-        <FieldGroup>
-          <SegmentedControl
-            aria-label={m.create_title()}
-            values={SOURCES}
-            value={source}
-            onValueChange={setSource}
-            className="w-full"
-          >
-            <ToggleGroupItem value="nothing" className="min-w-0 flex-1">
-              {m.create_from_nothing()}
-            </ToggleGroupItem>
-            <ToggleGroupItem value="zenmoney" className="min-w-0 flex-1">
-              {m.connect_backend_zenmoney()}
-            </ToggleGroupItem>
-            <ToggleGroupItem value="backup" className="min-w-0 flex-1">
-              {m.create_from_backup()}
-            </ToggleGroupItem>
-          </SegmentedControl>
-          <Source source={source} signIn={signIn} dictionary={dictionary.data} />
-        </FieldGroup>
+        <>
+          <From source={source} server={server} signIn={signIn} dictionary={dictionary.data} />
+          <div className="flex flex-col items-center gap-1">
+            {SOURCES.map(
+              ([other, label]) =>
+                other !== source && (
+                  <Button key={other} variant="quiet" onClick={() => setSource(other)}>
+                    {label()}
+                  </Button>
+                ),
+            )}
+          </div>
+        </>
       )}
     </StepPage>
   );
 }
 
-function Source({
+function From({
   source,
-  signIn,
   dictionary,
-}: {
-  source: (typeof SOURCES)[number];
-  signIn: Required<SignIn>;
-  dictionary: Dictionary;
-}) {
+  ...account
+}: Account & { source: Source; dictionary: Dictionary }) {
   const locale = useSelector(localeAtom);
   const [currency, setCurrency] = useState(() =>
     firstCurrency(dictionary, locale, navigator.languages),
   );
   switch (source) {
     case "zenmoney":
-      return <FromZenMoney signIn={signIn} currency={currency} />;
+      return <FromZenMoney {...account} currency={currency} />;
     case "backup":
-      return <FromBackup signIn={signIn} currency={currency} />;
+      return <FromBackup {...account} currency={currency} />;
     default:
       return (
         <FromNothing
-          signIn={signIn}
+          {...account}
           currency={currency}
           instruments={dictionary.instruments}
           onCurrency={setCurrency}
@@ -110,13 +134,12 @@ function Source({
 }
 
 function FromNothing({
-  signIn,
   currency,
   instruments,
   onCurrency,
+  ...account
 }: FormProps & Pick<Dictionary, "instruments"> & { onCurrency: (currency: number) => void }) {
-  const start = useStartAccount();
-  const language = useSelector(localeAtom);
+  const start = useNewAccount(account);
   return (
     <FieldGroup>
       <Field>
@@ -129,11 +152,7 @@ function FromNothing({
         />
       </Field>
       {start.error && <Failed title={m.create_failed()} error={start.error} />}
-      <Button
-        size="lg"
-        disabled={start.isPending}
-        onClick={() => start.mutate({ signIn, currency, language })}
-      >
+      <Button size="lg" disabled={start.isPending} onClick={() => start.mutate({ currency })}>
         {start.isPending && <Spinner data-icon="inline-start" />}
         {start.isPending ? m.create_submitting() : m.connect_create_account()}
       </Button>
@@ -143,15 +162,14 @@ function FromNothing({
 
 // The token goes from this device to ZenMoney alone, and is kept here only when the reader ticks Also write to ZenMoney,
 // which is offered where the token is at hand.
-function FromZenMoney({ signIn, currency }: FormProps) {
-  const start = useStartAccount();
+function FromZenMoney({ currency, ...account }: FormProps) {
+  const start = useNewAccount(account);
   const enableMirror = useEnableMirror();
-  const language = useSelector(localeAtom);
   const form = useForm({
     defaultValues: { token: "", mirror: false },
     onSubmit: async ({ value }) => {
       const zenmoneyToken = value.token.trim();
-      const opened = await start.mutateAsync({ signIn, currency, language, zenmoneyToken }).then(
+      const opened = await start.mutateAsync({ currency, zenmoneyToken }).then(
         () => true,
         () => false,
       );
@@ -222,14 +240,9 @@ function FromZenMoney({ signIn, currency }: FormProps) {
   );
 }
 
-function FromBackup({ signIn, currency }: FormProps) {
-  const start = useStartAccount();
-  const language = useSelector(localeAtom);
-  return (
-    <RestoreBackup
-      restore={(backup) => start.mutateAsync({ signIn, currency, language, backup })}
-    />
-  );
+function FromBackup({ currency, ...account }: FormProps) {
+  const start = useNewAccount(account);
+  return <RestoreBackup restore={(backup) => start.mutateAsync({ currency, backup })} />;
 }
 
 function Failed({ title, error }: { title: string; error: unknown }) {

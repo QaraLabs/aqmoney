@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LOCK_AFTER, lockAfter } from "@aqmoney/core/lib/device-preferences.ts";
@@ -25,9 +25,10 @@ import { AppText } from "#/components/text.tsx";
 import { clearToast, showToast } from "#/components/toast.tsx";
 import { refused, succeeded } from "#/lib/haptics.ts";
 import { useLocale } from "#/lib/use-locale.ts";
+import { ConfirmReader } from "#/lock/confirm-reader.tsx";
 import { biometryIcon } from "#/lock/lock-screen.tsx";
 import { passwordError } from "#/lock/protect-screen.tsx";
-import { biometricAlsoLabel } from "#/platform/biometrics.ts";
+import { biometricUnlockLabel } from "#/platform/biometrics.ts";
 
 const idleLabel = (minutes: (typeof LOCK_AFTER)[number]) =>
   minutes === 60 ? m.lock_hour() : m.lock_minutes({ count: minutes });
@@ -39,10 +40,14 @@ export default function Security() {
   const biometrics = useBiometrics();
   const setBiometrics = useSetBiometrics();
   const lockNow = useLockNow();
-  const [changing, setChanging] = useState(false);
+  const [changing, setChanging] = useState<"add" | "change">();
 
-  const showBiometrics = Boolean(biometrics.data?.available || biometrics.data?.on);
+  const alone = biometrics.data?.alone ?? false;
+  // the only way in cannot be turned off
+  const showBiometrics = !alone && Boolean(biometrics.data?.available || biometrics.data?.on);
   const bioIcon = biometryIcon();
+  const passwordTitle = alone ? m.lock_add() : m.lock_change();
+  const sheetTitle = changing === "add" ? m.lock_add() : m.lock_change();
 
   return (
     <StackScreen title={m.settings_security()}>
@@ -72,7 +77,7 @@ export default function Security() {
           <Group note={m.lock_also_description()} inset={bioIcon ? SETTING_INSET : undefined}>
             <SwitchRow
               icon={bioIcon}
-              label={biometricAlsoLabel()}
+              label={biometricUnlockLabel()}
               value={biometrics.data?.on ?? false}
               disabled={setBiometrics.isPending}
               onChange={(on) =>
@@ -86,7 +91,11 @@ export default function Security() {
         )}
 
         <Group inset={SETTING_INSET}>
-          <SettingRow icon="key" label={m.lock_change()} onPress={() => setChanging(true)} />
+          <SettingRow
+            icon="key"
+            label={passwordTitle}
+            onPress={() => setChanging(alone ? "add" : "change")}
+          />
           <SettingRow
             icon="lock-closed"
             label={m.lock_now()}
@@ -100,14 +109,39 @@ export default function Security() {
         </Group>
       </ScrollView>
 
-      <PickerSheet open={changing} title={m.lock_change()} onClose={() => setChanging(false)}>
-        {changing && <ChangePasswordForm onDone={() => setChanging(false)} />}
+      <PickerSheet
+        open={changing !== undefined}
+        title={sheetTitle}
+        onClose={() => setChanging(undefined)}
+      >
+        {changing && (
+          <ScrollView
+            contentInsetAdjustmentBehavior="automatic"
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
+            contentContainerStyle={{
+              gap: 16,
+              paddingHorizontal: GUTTER,
+              paddingTop: 4,
+              paddingBottom: 40,
+            }}
+          >
+            {changing === "add" && <AppText tone="muted">{m.lock_add_description()}</AppText>}
+            {changing === "add" ? (
+              <ConfirmReader>
+                <ChangePasswordForm first onDone={() => setChanging(undefined)} />
+              </ConfirmReader>
+            ) : (
+              <ChangePasswordForm first={false} onDone={() => setChanging(undefined)} />
+            )}
+          </ScrollView>
+        )}
       </PickerSheet>
     </StackScreen>
   );
 }
 
-function ChangePasswordForm({ onDone }: { onDone: () => void }) {
+function ChangePasswordForm({ first, onDone }: { first: boolean; onDone: () => void }) {
   const change = useChangePassword();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -124,14 +158,14 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
   const submit = () => {
     setAsked(true);
     setWrongCurrent(false);
-    if (current === "" || passwordProblem(next) !== undefined || change.isPending) {
+    if ((!first && current === "") || passwordProblem(next) !== undefined || change.isPending) {
       if (!change.isPending) {
         refused();
       }
       return;
     }
     void change
-      .mutateAsync({ current, next })
+      .mutateAsync(first ? { next } : { current, next })
       .then((changed) => {
         if (changed) {
           succeeded();
@@ -148,33 +182,25 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets
-      contentContainerStyle={{
-        gap: 16,
-        paddingHorizontal: GUTTER,
-        paddingTop: 4,
-        paddingBottom: 40,
-      }}
-    >
-      <SecretField
-        label={m.lock_current()}
-        show={m.lock_password_show()}
-        hide={m.lock_password_hide()}
-        value={current}
-        onChangeText={(value) => {
-          setCurrent(value);
-          if (wrongCurrent) {
-            setWrongCurrent(false);
-          }
-        }}
-        editable={!change.isPending}
-        error={currentError}
-        autoFocus
-        returnKeyType="next"
-      />
+    <View style={{ gap: 16 }}>
+      {!first && (
+        <SecretField
+          label={m.lock_current()}
+          show={m.lock_password_show()}
+          hide={m.lock_password_hide()}
+          value={current}
+          onChangeText={(value) => {
+            setCurrent(value);
+            if (wrongCurrent) {
+              setWrongCurrent(false);
+            }
+          }}
+          editable={!change.isPending}
+          error={currentError}
+          autoFocus
+          returnKeyType="next"
+        />
+      )}
       <SecretField
         label={m.lock_new_password()}
         show={m.lock_password_show()}
@@ -183,6 +209,7 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
         onChangeText={setNext}
         editable={!change.isPending}
         error={nextError}
+        autoFocus={first}
         returnKeyType="go"
         onSubmitEditing={submit}
       >
@@ -192,8 +219,8 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
       </SecretField>
       {change.isError && <Notice title={m.lock_new_failed()}>{m.auth_error_storage()}</Notice>}
       <Button busy={change.isPending} onPress={submit}>
-        {m.lock_change()}
+        {first ? m.lock_add() : m.lock_change()}
       </Button>
-    </ScrollView>
+    </View>
   );
 }

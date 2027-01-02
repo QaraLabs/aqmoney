@@ -16,7 +16,7 @@ import * as Suggest from "../suggest/Suggest.ts";
 import type * as Access from "../sync/access.ts";
 import * as Documents from "../sync/Documents.ts";
 import * as Sync from "../sync/Sync.ts";
-import { Api, ApiError, invitationLink, isBehind, untilFirst } from "../vault/api.ts";
+import { Api, invitationLink, isBehind, untilFirst } from "../vault/api.ts";
 import type { Account, KeptRecord, Keyring, Moved } from "../vault/api.ts";
 import { randomBytes } from "../vault/primitives.ts";
 import type { Bytes } from "../vault/primitives.ts";
@@ -89,13 +89,6 @@ const RECORDS = ["settings", "setup"] as const;
 
 /** New rates come every six hours. */
 const SHARED_FOR = 60 * 60_000;
-
-/** For what may have been done by an earlier try, whose answer was lost. */
-const unless = (code: string) => (error: unknown) => {
-  if (!(error instanceof ApiError && error.code === code)) {
-    throw error;
-  }
-};
 
 const layerSync = (vault: Vault): Layer.Layer<Documents.Documents | Sync.Sync> =>
   Sync.layer.pipe(
@@ -217,38 +210,28 @@ export class OpenAccount {
   }
 
   /**
-   * Makes an account out of one the server could read. It is compared with what came out of the old one, as another
-   * device reads it, before the caller may delete that. A try that was cut short is taken up where it was left.
+   * Makes an account out of one the server could read, for a key that was never used. It is compared with what came out
+   * of the old one, as another device reads it. When that fails nothing of it stays.
    */
   static async moveIn(api: Api, { change, member, settings, setup }: Moved): Promise<OpenAccount> {
     const whole = new Documents.Book();
     whole.apply(change, true);
-    const expected = JSON.stringify(whole.copy());
-    const isWhole = (account: OpenAccount) =>
-      whole.copy().put.length === change.put.length && JSON.stringify(account.copy()) === expected;
-
-    const made = await OpenAccount.create(api, member).catch(unless("taken"));
-    const account = made ?? (await OpenAccount.signIn(api));
-    if (!account.empty && !isWhole(account)) {
-      // someone else's work, so it stays
-      await account.close();
-      throw new Refused("move_differs");
-    }
+    const account = await OpenAccount.create(api, member);
     try {
-      if (account.empty) {
-        await account.run(account.vault.fill(change));
-      }
+      await account.run(account.vault.fill(change));
       const again = await OpenAccount.signIn(api);
-      const same = isWhole(again);
+      const same =
+        whole.copy().put.length === change.put.length &&
+        JSON.stringify(again.copy()) === JSON.stringify(whole.copy());
       await again.close();
       if (!same) {
         throw new Refused("move_differs");
       }
       if (Object.keys(settings).length > 0) {
-        await api.saveRecord("settings", 0, settings).catch(unless("behind"));
+        await api.saveRecord("settings", 0, settings);
       }
       if (setup !== null) {
-        await api.saveRecord("setup", 0, setup).catch(unless("behind"));
+        await api.saveRecord("setup", 0, setup);
       }
       return account;
     } catch (error) {
@@ -424,16 +407,24 @@ export class OpenAccount {
       await (this.owner
         ? this.rotate(Effect.void, { key })
         : untilFirst(async () => {
-            const { keyring, sealed: replaces } = await this.api.open();
-            const { invited: _, ...own } = keyring;
+            const mine = await this.api.open();
+            const { invited: _, ...keyring } = mine.keyring;
             const login = { key, records: await this.records() };
-            await this.api.rekey(this.member, { keyring: own, replaces, login });
+            const sealed = await this.api.rekey(this.member, {
+              keyring,
+              replaces: mine.sealed,
+              login,
+            });
+            this.known = { ...mine, keyring, sealed };
           }));
     } catch (error) {
       // the answer may be all that was lost
-      await next.open().catch(() => {
+      const place = await next.open().catch(() => {
         throw error;
       });
+      if (!this.owner) {
+        this.known = place;
+      }
     }
     return next;
   }

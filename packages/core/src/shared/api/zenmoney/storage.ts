@@ -6,7 +6,8 @@
 // Records: 'owner' (an id that changes with every sign-in), 'sign-in' (ZenMoney's token, or an AqMoney server's address
 // and the account key, and that id), 'mirror' (only while "Also write to ZenMoney"
 // is on: the ZenMoney token and what is needed to map rows to it, see mirror.ts), 'sync' (only for a ZenMoney sign-in
-// that syncs settings: the AqMoney server and the account key there), one 'outbox:<when>' per save not yet pushed (made
+// that syncs settings: the AqMoney server and the account key there), 'next-key' (only while an account key is replaced:
+// the new one, before the server hears of it), one 'outbox:<when>' per save not yet pushed (made
 // while the server could not be reached), as the payload it will be pushed as, and one 'note:<key>' per value of
 // shared/lock/private-storage.ts. Then the data. Of ZenMoney's: 'cursor' (the server timestamp the rows are current to)
 // and one 'collection:<name>' per synced collection, each holding the collection's rows whole (a large collection in
@@ -75,6 +76,8 @@ export const OWNER = "owner";
 export const SIGN_IN = "sign-in";
 const MIRROR = "mirror";
 const LINK = "sync";
+/** An account key that is to take the place of the sign-in's. */
+const NEXT_KEY = "next-key";
 /** What signs the requests. */
 export const SIGN_INS: ReadonlyArray<string> = [SIGN_IN, MIRROR, LINK];
 const CURSOR = "cursor";
@@ -316,11 +319,35 @@ export class LocalData {
     return { server, member, outbox, notes: new Map(notes) };
   }
 
+  /**
+   * Keeps an account key that the server is about to be given in the place of this one, and returns it; or the one that
+   * another tab or an earlier try kept, for the server may have that already.
+   */
+  stageKey(token: string): Promise<string> {
+    return this.serial(async () => {
+      const none: Guard = { key: NEXT_KEY, accept: (value) => value === undefined };
+      const records = new Map([[NEXT_KEY, token]]);
+      if (await this.storage.commit(records, { guard: [this.guard(), none] })) {
+        return token;
+      }
+      const staged = await this.storage.read(NEXT_KEY, z.string());
+      const owner = await this.storage.read(OWNER, z.string());
+      if (staged === undefined || owner !== this.id) {
+        throw new SignedOutError();
+      }
+      return staged;
+    });
+  }
+
+  stagedKey(): Promise<string | undefined> {
+    return this.serial(() => this.storage.read(NEXT_KEY, z.string()));
+  }
+
   /** Puts another account key in the place of this sign-in's: what is kept here is still its account's. */
   writeKey(signIn: Required<SignIn>): Promise<void> {
     return this.serial(async () => {
       const records = new Map([[SIGN_IN, signInRecord(this.id, signIn)]]);
-      if (!(await this.storage.commit(records, { guard: this.guard() }))) {
+      if (!(await this.storage.commit(records, { remove: [NEXT_KEY], guard: this.guard() }))) {
         throw new SignedOutError();
       }
     });

@@ -3,7 +3,6 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
 import { sessionErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { AQMONEY_SERVER } from "@aqmoney/core/shared/api/aqmoney/server-address.ts";
 import {
@@ -27,8 +26,6 @@ import { resetView } from "#/lib/view.ts";
 
 import { AccountSignIn } from "./account-sign-in.tsx";
 import type { AccountStep } from "./account-sign-in.tsx";
-import { JoinAccount } from "./join-account.tsx";
-import { KeepKey } from "./keep-key.tsx";
 import { MoveAccount } from "./move-account.tsx";
 import { SavedZenMoney } from "./saved-zenmoney.tsx";
 import { StartAccount } from "./start-account.tsx";
@@ -41,8 +38,7 @@ type Kept = "zenmoney" | "aqmoney" | "server";
 type Step =
   | { kind: "ways" }
   | { kind: "sign-in"; kept: Kept }
-  | { kind: "keep"; made: NewKey; from: "aqmoney" | "server" }
-  | { kind: "start" | "join"; signIn: Required<SignIn>; from: "aqmoney" | "server" }
+  | { kind: "start"; server: string; signIn?: Required<SignIn>; from: "aqmoney" | "server" }
   | {
       kind: "choose";
       signIn: Required<SignIn>;
@@ -80,7 +76,6 @@ export function ConnectScreen({ onClose }: { onClose?: () => void }) {
   const [picked, setPicked] = useState<Step | undefined>(() =>
     initialKept ? { kind: "sign-in", kept: initialKept } : undefined,
   );
-  const [moveKeeping, setMoveKeeping] = useState(false);
   const [demo, setDemo] = useState(false);
 
   // whoever was signed in to an email/password account on this device starts with moving it
@@ -94,16 +89,11 @@ export function ConnectScreen({ onClose }: { onClose?: () => void }) {
 
   const pickKept = (kept: Kept) => {
     connect.reset();
-    setMoveKeeping(false);
     setPicked({ kind: "sign-in", kept });
   };
 
   const goBack = () => {
     connect.reset();
-    if (step.kind === "move" && moveKeeping) {
-      setMoveKeeping(false);
-      return;
-    }
     if (step.kind === "sign-in") {
       setPicked({ kind: "ways" });
       return;
@@ -118,7 +108,6 @@ export function ConnectScreen({ onClose }: { onClose?: () => void }) {
   };
 
   const onAccountStep = (from: "aqmoney" | "server") => (next: AccountStep) => {
-    setMoveKeeping(false);
     setPicked({ ...next, from });
   };
 
@@ -140,28 +129,8 @@ export function ConnectScreen({ onClose }: { onClose?: () => void }) {
 
   const body = () => {
     switch (step.kind) {
-      case "keep":
-        return (
-          <>
-            <View style={{ gap: 6 }}>
-              <AppText size="screen" accessibilityRole="header" style={HEADLINE}>
-                {m.key_title()}
-              </AppText>
-              <AppText tone="muted">{m.key_description()}</AppText>
-            </View>
-            <KeepKey
-              text={step.made.text}
-              submit={m.lock_new_submit()}
-              onSubmit={() =>
-                setPicked({ kind: "start", signIn: step.made.signIn, from: step.from })
-              }
-            />
-          </>
-        );
       case "start":
-        return <StartAccount signIn={step.signIn} onOpened={finish} />;
-      case "join":
-        return <JoinAccount invitation={step.signIn} onOpened={finish} />;
+        return <StartAccount server={step.server} signIn={step.signIn} onOpened={finish} />;
       case "choose":
         return (
           <SavedZenMoney
@@ -173,14 +142,7 @@ export function ConnectScreen({ onClose }: { onClose?: () => void }) {
           />
         );
       case "move":
-        return (
-          <MoveAccount
-            server={step.server}
-            keeping={moveKeeping}
-            onKeeping={setMoveKeeping}
-            onOpened={finish}
-          />
-        );
+        return <MoveAccount server={step.server} onOpened={finish} />;
       case "sign-in":
         return step.kept === "zenmoney" ? (
           <ZenMoneySignIn connect={connect} />
@@ -278,11 +240,11 @@ function Ways({
         </AppText>
       </View>
       <View style={{ gap: 10 }}>
-        <Button disabled={demo} onPress={() => onPick("zenmoney")}>
-          {m.connect_zenmoney()}
-        </Button>
-        <Button variant="secondary" disabled={demo} onPress={() => onPick("aqmoney")}>
+        <Button disabled={demo} onPress={() => onPick("aqmoney")}>
           {m.connect_with_aqmoney()}
+        </Button>
+        <Button variant="secondary" disabled={demo} onPress={() => onPick("zenmoney")}>
+          {m.connect_zenmoney()}
         </Button>
       </View>
       <View style={{ flexDirection: "row", justifyContent: "center", gap: 8, paddingTop: 14 }}>

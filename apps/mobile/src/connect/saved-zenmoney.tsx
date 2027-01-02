@@ -65,8 +65,8 @@ export function SavedZenMoney({
             void aqmoney
               .mutateAsync({ ...signIn, anyway: true })
               .then((opened) => {
-                if (opened.next === "start" || opened.next === "join") {
-                  onStep({ kind: opened.next, signIn });
+                if (opened.next === "start") {
+                  onStep({ kind: "start", server: signIn.server, signIn });
                   return;
                 }
                 if (opened.next === "nothing") {

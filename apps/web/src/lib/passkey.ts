@@ -2,11 +2,13 @@ import { randomBytes, toBase64 } from "@aqmoney/engine/vault/primitives.ts";
 import type { Bytes } from "@aqmoney/engine/vault/primitives.ts";
 
 import { PASSKEY_SALT, passkeySignIn } from "@aqmoney/core/connect/passkey.ts";
+import { isoDate } from "@aqmoney/core/lib/month.ts";
 import { AqMoneyError } from "@aqmoney/core/shared/api/aqmoney/account.ts";
 import { reachServer } from "@aqmoney/core/shared/api/aqmoney/server-address.ts";
-import type { SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import type { NewPasskey, SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { getLocale } from "@aqmoney/core/shared/i18n/runtime.js";
+import type { Enrolled } from "@aqmoney/core/shared/lock/device-lock.ts";
 
 // Passkeys, for the secret that their PRF extension makes: the same 32 bytes out of the same salt, each time the device or
 // the password manager has verified the reader. No server checks an answer, so the challenges here mean nothing.
@@ -39,6 +41,12 @@ function noPasskey(error: unknown): null {
   );
 }
 
+const placeOf = (passkey: PublicKeyCredential) => ({
+  id: new Uint8Array(passkey.rawId),
+  // one that does not say may be in a phone, and this device would ask for it in vain
+  here: passkey.authenticatorAttachment === "platform",
+});
+
 /** What the passkey makes of the salt; undefined where the browser or the password manager has no PRF. */
 function secretOf(passkey: PublicKeyCredential): Bytes | undefined {
   const first = passkey.getClientExtensionResults().prf?.results?.first;
@@ -69,7 +77,7 @@ export async function passkeysWork(): Promise<boolean> {
 export async function askPasskey(
   salt: Bytes,
   one?: Pick<Passkey, "id" | "here">,
-): Promise<Bytes | undefined> {
+): Promise<Passkey | undefined> {
   const passkey = await navigator.credentials
     .get({
       publicKey: {
@@ -92,7 +100,7 @@ export async function askPasskey(
   if (!secret) {
     throw new AqMoneyError("unsupported_passkey");
   }
-  return secret;
+  return { ...placeOf(passkey), secret };
 }
 
 /**
@@ -137,14 +145,11 @@ export async function makePasskey({
   if (!isPasskey(made)) {
     return undefined;
   }
-  const one = {
-    id: new Uint8Array(made.rawId),
-    here: made.authenticatorAttachment !== "cross-platform",
-  };
+  const one = placeOf(made);
   let secret: Bytes | undefined;
   try {
     // some browsers give the secret only when the passkey is used
-    secret = secretOf(made) ?? (await askPasskey(salt, one));
+    secret = secretOf(made) ?? (await askPasskey(salt, one))?.secret;
   } finally {
     if (!secret) {
       await forgetPasskey(one.id);
@@ -162,13 +167,52 @@ export async function forgetPasskey(id: Bytes): Promise<void> {
   }
 }
 
-/** The sign-in to the account that a passkey opens on `server`. Undefined when the reader picked none. */
-export async function byPasskey(server: string): Promise<Required<SignIn> | undefined> {
+/** What the reader calls this device; empty when the browser does not say. */
+function deviceName(): string {
+  const { maxTouchPoints, userAgent } = navigator;
+  const name = ["iPhone", "iPad", "Android", "Macintosh", "Windows", "Linux"].find((system) =>
+    userAgent.includes(system),
+  );
+  // an iPad says it is a Mac, which has no touch screen
+  return name === "Macintosh" ? (maxTouchPoints > 0 ? "iPad" : "Mac") : (name ?? "");
+}
+
+/** What opens the app on this device with the passkey that opens the account; see lib/biometrics.ts. */
+const lockOf = ({ id, secret }: Passkey): Enrolled => ({
+  kept: { id, salt: PASSKEY_SALT, account: true },
+  secret,
+});
+
+/**
+ * Makes a passkey that opens the account key on another device, once the account has it (`useAddPasskey`), and the app on
+ * this one (`lock`). Undefined when the reader turned it away.
+ */
+export async function makeAccountPasskey(
+  options: Pick<Parameters<typeof makePasskey>[0], "platform" | "besides"> = {},
+): Promise<(NewPasskey & { id: Bytes; lock: Enrolled }) | undefined> {
+  const made = await makePasskey({ ...options, name: m.passkey_name_account, salt: PASSKEY_SALT });
+  if (!made) {
+    return undefined;
+  }
+  const { here, id, secret } = made;
+  const device = here ? deviceName() : "";
+  const about = { credential: toBase64(id), device, made: isoDate(new Date()) };
+  return { id, secret, about, lock: lockOf(made) };
+}
+
+/**
+ * The sign-in to the account that a passkey opens on `server`, and what opens the app with it from then on where the
+ * passkey is in this device. Undefined when the reader picked none.
+ */
+export async function byPasskey(
+  server: string,
+): Promise<{ signIn: Required<SignIn>; lock?: Enrolled } | undefined> {
   // first: a browser may ask for one only right after the press
-  const secret = await askPasskey(PASSKEY_SALT);
-  if (!secret) {
+  const passkey = await askPasskey(PASSKEY_SALT);
+  if (!passkey) {
     return undefined;
   }
   await reachServer(server);
-  return passkeySignIn(secret, server);
+  const signIn = await passkeySignIn(passkey.secret, server);
+  return { signIn, ...(passkey.here && { lock: lockOf(passkey) }) };
 }

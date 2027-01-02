@@ -2,7 +2,7 @@ import { expect, it } from "vite-plus/test";
 
 import { AQMONEY_SERVER } from "#/shared/api/aqmoney/server-address.ts";
 
-import { makeKey, readSignIn } from "./account-key.ts";
+import { keyLink, makeKey, readSignIn } from "./account-key.ts";
 
 it("reads a key back, with the server it is for", () => {
   const ours = makeKey();
@@ -23,6 +23,17 @@ it("reads a key back, with the server it is for", () => {
   expect(readSignIn(ours.text, "https://money.example.com")?.server).toBe(
     "https://money.example.com",
   );
+});
+
+it("reads a key out of its link, which names the server after the key", () => {
+  for (const { signIn, text } of [makeKey(), makeKey("http://127.0.0.1:8787")]) {
+    expect(readSignIn(keyLink(text))).toEqual(signIn);
+    // a scanner may write the @ its own way
+    expect(readSignIn(`${keyLink(text, "https://own.example").replace("@", "%40")}\n`)).toEqual(
+      signIn,
+    );
+  }
+  expect(readSignIn("https://aqmoney.app/connect")).toBeUndefined();
 });
 
 it("takes nothing else for a key", () => {

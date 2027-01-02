@@ -2,7 +2,6 @@ import { IoWarning } from "react-icons/io5";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
-import { useState } from "react";
 
 import { AccountKeyInput } from "#/components/secret-input.tsx";
 import {
@@ -35,21 +34,13 @@ import {
   FieldLabel,
   FieldTitle,
 } from "#/components/ui/field.tsx";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "#/components/ui/dialog.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { KeepKey, ShowKey, usePasskeysWork } from "#/features/account-key/index.ts";
+import { offerSpareKey, ShowKey, usePasskeysWork } from "#/features/account-key/index.ts";
 import { shownError } from "#/lib/field-error.ts";
 import { byPasskey } from "#/lib/passkey.ts";
 import { readSignIn } from "@aqmoney/core/connect/account-key.ts";
-import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
 import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { ownServer, syncGroupsOff } from "@aqmoney/core/lib/device-preferences.ts";
 import {
@@ -221,7 +212,6 @@ function Connect() {
   const connect = useConnectServer();
   const make = useMakeAccount();
   const passkeys = usePasskeysWork();
-  const [made, setMade] = useState<NewKey>();
   const form = useForm({
     defaultValues: { server: saved, key: "" },
     // a failure shows below the form
@@ -231,7 +221,8 @@ function Connect() {
     /** Without a key a passkey opens it. */
     mutationFn: async ({ key, server }: { key?: string; server: string }) => {
       const address = parseServerAddress(server) ?? AQMONEY_SERVER;
-      const signIn = key === undefined ? await byPasskey(address) : readSignIn(key, address);
+      const signIn =
+        key === undefined ? (await byPasskey(address))?.signIn : readSignIn(key, address);
       if (signIn) {
         await reachServer(signIn.server);
         await connect.mutateAsync({ server: signIn.server, key: signIn.token });
@@ -242,7 +233,9 @@ function Connect() {
     mutationFn: async (server: string) => {
       const address = parseServerAddress(server) ?? AQMONEY_SERVER;
       await reachServer(address);
-      setMade(await make.mutateAsync(address));
+      const { signIn } = await make.mutateAsync(address);
+      await connect.mutateAsync({ server: signIn.server, key: signIn.token });
+      offerSpareKey();
     },
   });
   const busy = use.isPending || create.isPending;
@@ -358,27 +351,6 @@ function Connect() {
           </Button>
         </div>
       </FieldGroup>
-      <Dialog open={made !== undefined} onOpenChange={(open) => !open && setMade(undefined)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{m.key_title()}</DialogTitle>
-            <DialogDescription>{m.key_description()}</DialogDescription>
-          </DialogHeader>
-          {made && (
-            <KeepKey
-              text={made.text}
-              submit={m.lock_new_submit()}
-              pending={connect.isPending}
-              failure={
-                connect.error ? { title: m.connect_failed(), error: connect.error } : undefined
-              }
-              onSubmit={() =>
-                connect.mutate({ server: made.signIn.server, key: made.signIn.token })
-              }
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </form>
   );
 }

@@ -1,3 +1,5 @@
+import type { Start } from "@aqmoney/engine/account/OpenAccount.ts";
+import { useMutation } from "@tanstack/react-query";
 import { getLocales } from "expo-localization";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, View } from "react-native";
@@ -7,12 +9,14 @@ import { firstCurrency, useDictionary } from "@aqmoney/core/connect/dictionary.t
 import type { Dictionary } from "@aqmoney/core/connect/dictionary.ts";
 import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { currencyName } from "@aqmoney/core/lib/currency-name.ts";
-import { changeLocale } from "@aqmoney/core/lib/locale.ts";
 import { foldPayee } from "@aqmoney/core/lib/merchant-usage.ts";
-import { useEnableMirror, useStartAccount } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import {
+  useEnableMirror,
+  useMakeAccount,
+  useStartAccount,
+} from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import type { SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
-import { locales } from "@aqmoney/core/shared/i18n/runtime.js";
 import { mirrorErrorMessage } from "@aqmoney/core/zenmoney-link/error-message.ts";
 
 import { Button } from "#/components/button.tsx";
@@ -21,8 +25,7 @@ import { Icon } from "#/components/icon.tsx";
 import { Notice } from "#/components/notice.tsx";
 import { GUTTER, PressRow, RowText } from "#/components/row.tsx";
 import { SearchField } from "#/components/search-field.tsx";
-import { Segmented } from "#/components/segmented.tsx";
-import { MenuRow, SETTING_INSET, SettingRow, SwitchRow } from "#/components/setting-row.tsx";
+import { SETTING_INSET, SettingRow, SwitchRow } from "#/components/setting-row.tsx";
 import { PickerSheet } from "#/components/sheet.tsx";
 import { AppText } from "#/components/text.tsx";
 import { showToast } from "#/components/toast.tsx";
@@ -31,24 +34,62 @@ import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
 
 import { RestoreBackup } from "./restore-backup.tsx";
+import { offerSpareKey } from "./spare-key.tsx";
 import { TokenField } from "./token-field.tsx";
 
 type SourceKind = "nothing" | "zenmoney" | "backup";
+const SOURCES = [
+  ["nothing", m.create_from_nothing],
+  ["zenmoney", m.create_from_zenmoney],
+  ["backup", m.create_from_backup],
+] as const;
+
+interface Account {
+  /** Of the account; a new one is made there. */
+  server: string;
+  /** Of one that was made already and has nothing in it. */
+  made: Required<SignIn> | undefined;
+  onMade: (signIn: Required<SignIn>) => void;
+  onOpened: () => void;
+}
+
+interface FormProps extends Account {
+  /** The main currency: a copy brings its own, and until then the account has the likeliest. */
+  currency: number;
+}
+
+/** Makes the account, unless an earlier try or this reader did, then fills it and opens it. */
+function useNewAccount({ server, made, onMade }: Pick<Account, "server" | "made" | "onMade">) {
+  const make = useMakeAccount();
+  const start = useStartAccount();
+  const language = useLocale();
+  return useMutation({
+    mutationFn: async (source: Omit<Start, "language">) => {
+      const account = made ?? (await make.mutateAsync(server)).signIn;
+      onMade(account);
+      await start.mutateAsync({ signIn: account, language, ...source });
+      offerSpareKey();
+    },
+  });
+}
 
 /**
  * What a new account starts with: the usual categories, a copy of a ZenMoney account, or a backup. All of it happens
  * on this device, and the account opens when it is done.
  */
 export function StartAccount({
+  server,
   signIn,
   onOpened,
 }: {
-  signIn: Required<SignIn>;
+  server: string;
+  signIn?: Required<SignIn> | undefined;
   onOpened: () => void;
 }) {
   const theme = useTheme();
   const [source, setSource] = useState<SourceKind>("nothing");
-  const dictionary = useDictionary(signIn);
+  const [made, setMade] = useState(signIn);
+  const dictionary = useDictionary(server);
 
   return (
     <>
@@ -56,7 +97,7 @@ export function StartAccount({
         <AppText size="screen" accessibilityRole="header" style={{ fontSize: 28, lineHeight: 34 }}>
           {m.create_title()}
         </AppText>
-        <AppText tone="muted">{m.create_description()}</AppText>
+        {source === "nothing" && <AppText tone="muted">{m.create_description()}</AppText>}
       </View>
       {dictionary.isPending && (
         <View style={{ paddingVertical: 24, alignItems: "center" }}>
@@ -77,22 +118,24 @@ export function StartAccount({
       )}
       {dictionary.data && (
         <>
-          <Segmented
-            label={m.create_title()}
-            value={source}
-            onChange={setSource}
-            options={[
-              { value: "nothing", label: m.create_from_nothing() },
-              { value: "zenmoney", label: m.connect_backend_zenmoney() },
-              { value: "backup", label: m.create_from_backup() },
-            ]}
-          />
           <Source
             source={source}
-            signIn={signIn}
+            server={server}
+            made={made}
+            onMade={setMade}
             dictionary={dictionary.data}
             onOpened={onOpened}
           />
+          <View style={{ alignItems: "center", gap: 4 }}>
+            {SOURCES.map(
+              ([other, label]) =>
+                other !== source && (
+                  <Button key={other} small variant="quiet" onPress={() => setSource(other)}>
+                    {label()}
+                  </Button>
+                ),
+            )}
+          </View>
         </>
       )}
     </>
@@ -101,14 +144,11 @@ export function StartAccount({
 
 function Source({
   source,
-  signIn,
   dictionary,
-  onOpened,
-}: {
+  ...account
+}: Account & {
   source: SourceKind;
-  signIn: Required<SignIn>;
   dictionary: Dictionary;
-  onOpened: () => void;
 }) {
   const locale = useLocale();
   const [currency, setCurrency] = useState(() =>
@@ -120,37 +160,32 @@ function Source({
   );
   switch (source) {
     case "zenmoney":
-      return <FromZenMoney signIn={signIn} currency={currency} onOpened={onOpened} />;
+      return <FromZenMoney {...account} currency={currency} />;
     case "backup":
-      return <FromBackup signIn={signIn} currency={currency} onOpened={onOpened} />;
+      return <FromBackup {...account} currency={currency} />;
     default:
       return (
         <FromNothing
-          signIn={signIn}
+          {...account}
           currency={currency}
           instruments={dictionary.instruments}
           onCurrency={setCurrency}
-          onOpened={onOpened}
         />
       );
   }
 }
 
 function FromNothing({
-  signIn,
   currency,
   instruments,
   onCurrency,
   onOpened,
-}: {
-  signIn: Required<SignIn>;
-  currency: number;
+  ...account
+}: FormProps & {
   instruments: Dictionary["instruments"];
   onCurrency: (currency: number) => void;
-  onOpened: () => void;
 }) {
-  const locale = useLocale();
-  const start = useStartAccount();
+  const start = useNewAccount(account);
   const [picking, setPicking] = useState(false);
   const selected = instruments.get(currency);
 
@@ -166,25 +201,13 @@ function FromNothing({
             disabled={start.isPending}
             onPress={() => setPicking(true)}
           />
-          <MenuRow
-            icon="language"
-            label={m.language_label()}
-            value={locale}
-            options={locales.map((each) => ({
-              value: each,
-              label: m.language_name({}, { locale: each }),
-            }))}
-            onChange={changeLocale}
-          />
         </Group>
       </View>
       {start.error && <Notice title={m.create_failed()}>{aqmoneyErrorMessage(start.error)}</Notice>}
       <Button
         busy={start.isPending}
         disabled={start.isPending}
-        onPress={() =>
-          void start.mutateAsync({ signIn, currency, language: locale }).then(onOpened, () => {})
-        }
+        onPress={() => void start.mutateAsync({ currency }).then(onOpened, () => {})}
       >
         {start.isPending ? m.create_submitting() : m.connect_create_account()}
       </Button>
@@ -199,17 +222,8 @@ function FromNothing({
   );
 }
 
-function FromZenMoney({
-  signIn,
-  currency,
-  onOpened,
-}: {
-  signIn: Required<SignIn>;
-  currency: number;
-  onOpened: () => void;
-}) {
-  const locale = useLocale();
-  const start = useStartAccount();
+function FromZenMoney({ currency, onOpened, ...account }: FormProps) {
+  const start = useNewAccount(account);
   const enableMirror = useEnableMirror();
   const [token, setToken] = useState("");
   const [asked, setAsked] = useState(false);
@@ -224,12 +238,10 @@ function FromZenMoney({
       }
       return;
     }
-    const opened = await start
-      .mutateAsync({ signIn, currency, language: locale, zenmoneyToken })
-      .then(
-        () => true,
-        () => false,
-      );
+    const opened = await start.mutateAsync({ currency, zenmoneyToken }).then(
+      () => true,
+      () => false,
+    );
     if (!opened) {
       return;
     }
@@ -273,22 +285,11 @@ function FromZenMoney({
   );
 }
 
-function FromBackup({
-  signIn,
-  currency,
-  onOpened,
-}: {
-  signIn: Required<SignIn>;
-  currency: number;
-  onOpened: () => void;
-}) {
-  const locale = useLocale();
-  const start = useStartAccount();
+function FromBackup({ currency, onOpened, ...account }: FormProps) {
+  const start = useNewAccount(account);
   return (
     <RestoreBackup
-      restore={async (backup) => {
-        await start.mutateAsync({ signIn, currency, language: locale, backup });
-      }}
+      restore={(backup) => start.mutateAsync({ currency, backup })}
       onRestored={onOpened}
     />
   );

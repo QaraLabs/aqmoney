@@ -6,8 +6,9 @@ import { refusals } from "#/shared/api/aqmoney/account.ts";
 import { openApi } from "#/shared/api/aqmoney/source.ts";
 import { countrySchema, instrumentSchema } from "#/shared/api/zenmoney/schema.ts";
 import type { Country, Instrument } from "#/shared/api/zenmoney/schema.ts";
-import type { SignIn } from "#/shared/api/zenmoney/storage.ts";
 import type { Locale } from "#/shared/i18n/runtime.js";
+
+import { makeKey } from "./account-key.ts";
 
 export interface Dictionary {
   readonly instruments: ReadonlyMap<number, Instrument>;
@@ -18,12 +19,13 @@ const answerSchema = z.object({
   rows: z.object({ instrument: z.array(instrumentSchema), country: z.array(countrySchema) }),
 });
 
-export function useDictionary(signIn: Required<SignIn>) {
+/** Anyone may read it, so there need be no account yet. */
+export function useDictionary(server: string) {
   return useQuery({
-    queryKey: ["aqmoney", "dictionary", signIn.server],
+    queryKey: ["aqmoney", "dictionary", server],
     queryFn: (): Promise<Dictionary> =>
       refusals(async () => {
-        const { api } = await openApi(signIn);
+        const { api } = await openApi(makeKey(server).signIn);
         const { rows } = answerSchema.parse(await api.dictionary(undefined));
         return {
           instruments: new Map(rows.instrument.map((row) => [row.id, row])),

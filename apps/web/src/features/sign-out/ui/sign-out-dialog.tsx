@@ -14,12 +14,12 @@ import {
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { useBackend, useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useBackend, usePasskeys, useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { useSyncStatus } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 // Signs out: deletes the sign-in and the copy of the data from this browser, behind a confirmation. The account itself
-// stays as it is, and an AqMoney one opens again with its key alone.
+// stays as it is, and an AqMoney one opens again with a passkey or, without one, with its key alone.
 export function SignOutDialog({
   className,
   onSignedOut,
@@ -29,7 +29,8 @@ export function SignOutDialog({
 }) {
   const signOut = useSignOut();
   const { queued } = useSyncStatus();
-  const keyed = useBackend() === "aqmoney";
+  const passkeys = usePasskeys().data ?? [];
+  const keyed = useBackend() === "aqmoney" && passkeys.length === 0;
   return (
     <AlertDialog>
       <AlertDialogTrigger render={<Button variant="destructive" className={className} />}>

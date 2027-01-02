@@ -5,7 +5,6 @@ import { ActivityIndicator, Alert, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { readSignIn } from "@aqmoney/core/connect/account-key.ts";
-import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
 import { ownServer, syncGroupsOff } from "@aqmoney/core/lib/device-preferences.ts";
 import {
   AQMONEY_SERVER,
@@ -39,8 +38,8 @@ import { AppText } from "#/components/text.tsx";
 import { showToast } from "#/components/toast.tsx";
 import { AccountKeyField } from "#/connect/account-key-field.tsx";
 import { serverErrorMessage } from "#/connect/account-sign-in.tsx";
-import { KeepKey } from "#/connect/keep-key.tsx";
 import { KeyView } from "#/connect/key-view.tsx";
+import { offerSpareKey } from "#/connect/spare-key.tsx";
 import { refused } from "#/lib/haptics.ts";
 import { useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
@@ -218,7 +217,6 @@ function ConnectServer() {
   const [serverText, setServerText] = useState(saved);
   const [key, setKey] = useState("");
   const [askedKey, setAskedKey] = useState(false);
-  const [made, setMade] = useState<NewKey>();
   const connectServer = useConnectServer();
   const make = useMakeAccount();
 
@@ -240,7 +238,9 @@ function ConnectServer() {
   const createNew = useMutation({
     mutationFn: async (server: string) => {
       await reachServer(server);
-      setMade(await make.mutateAsync(server));
+      const { signIn } = await make.mutateAsync(server);
+      await connectServer.mutateAsync({ server: signIn.server, key: signIn.token });
+      offerSpareKey();
     },
   });
 
@@ -310,44 +310,6 @@ function ConnectServer() {
           {m.setup_connect_new()}
         </Button>
       </View>
-      <PickerSheet
-        open={made !== undefined}
-        title={m.key_title()}
-        onClose={() => setMade(undefined)}
-      >
-        {made && (
-          <ScrollView
-            contentInsetAdjustmentBehavior="automatic"
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{
-              gap: 16,
-              paddingHorizontal: GUTTER,
-              paddingTop: 4,
-              paddingBottom: 40,
-            }}
-          >
-            <AppText tone="muted">{m.key_description()}</AppText>
-            <KeepKey
-              text={made.text}
-              submit={m.lock_new_submit()}
-              pending={connectServer.isPending}
-              failure={
-                connectServer.error
-                  ? { title: m.connect_failed(), error: connectServer.error }
-                  : undefined
-              }
-              onSubmit={() => {
-                void connectServer
-                  .mutateAsync({ server: made.signIn.server, key: made.signIn.token })
-                  .then(
-                    () => setMade(undefined),
-                    () => {},
-                  );
-              }}
-            />
-          </ScrollView>
-        )}
-      </PickerSheet>
     </View>
   );
 }

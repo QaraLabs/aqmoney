@@ -44,7 +44,7 @@ export function AccountKeyField({
   };
 
   const scan = () => {
-    void scanQr(m.account_key_scan(), m.account_key_scan_description()).then((result) => {
+    void scanQr(m.account_key_scan_qr(), m.account_key_scan_description()).then((result) => {
       if (result.status === "cancelled") {
         return;
       }
@@ -92,7 +92,7 @@ export function AccountKeyField({
           {scannerAvailable && (
             <IconButton
               name="qr-scan"
-              label={m.account_key_scan()}
+              label={m.account_key_scan_qr()}
               size={20}
               disabled={disabled}
               onPress={scan}

@@ -27,6 +27,56 @@ private final class KeyDerivationFailedException: GenericException<Int32>, @unch
   }
 }
 
+private final class KeychainException: GenericException<OSStatus>, @unchecked Sendable {
+  override var reason: String {
+    "The Keychain answered \(param)"
+  }
+}
+
+/// The secret behind Face ID or Touch ID. The phone's passcode opens it too: a face that is added later, or a camera that
+/// breaks, must not shut the reader out of an app without a password.
+private enum LockSecret {
+  private static func item(_ id: String) -> [String: Any] {
+    [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: "app.aqmoney.lock",
+      kSecAttrAccount as String: id,
+    ]
+  }
+
+  static func keep(_ secret: Data, as id: String) throws {
+    guard let access = SecAccessControlCreateWithFlags(
+      nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, .userPresence, nil
+    ) else {
+      throw KeychainException(errSecParam)
+    }
+    var query = item(id)
+    query[kSecAttrAccessControl as String] = access
+    query[kSecValueData as String] = secret
+    let status = SecItemAdd(query as CFDictionary, nil)
+    guard status == errSecSuccess else {
+      throw KeychainException(status)
+    }
+  }
+
+  /// Nil when it was not the reader. Asks by itself and hands the answer on: the Simulator's Keychain asks nobody.
+  static func read(_ id: String, reason: String) async -> Data? {
+    let context = LAContext()
+    guard (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)) == true else {
+      return nil
+    }
+    var query = item(id)
+    query[kSecReturnData as String] = true
+    query[kSecUseAuthenticationContext as String] = context
+    var found: CFTypeRef?
+    return SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess ? found as? Data : nil
+  }
+
+  static func forget(_ id: String) {
+    SecItemDelete(item(id) as CFDictionary)
+  }
+}
+
 /// Raw DEFLATE (RFC 1951, no zlib header or trailer) through Apple's Compression framework.
 private func rawDeflate(_ data: Data) throws -> Data {
   let zero: UInt8 = 0
@@ -332,15 +382,16 @@ final class DeviceLockModule: Module {
       }
     }
 
-    // The iOS Simulator Keychain ignores `.biometryCurrentSet` on SecItemCopyMatching, so evaluate
-    // LocalAuthentication explicitly on Simulator; real devices prompt once via SecureStore itself.
-    AsyncFunction("verifyBiometricsOnSimulator") { (reason: String) async -> Bool in
-      #if targetEnvironment(simulator)
-      let context = LAContext()
-      return (try? await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason)) ?? false
-      #else
-      return true
-      #endif
+    AsyncFunction("keepSecret") { (id: String, secret: Data) throws in
+      try LockSecret.keep(secret, as: id)
+    }
+
+    AsyncFunction("readSecret") { (id: String, reason: String) async -> Data? in
+      await LockSecret.read(id, reason: reason)
+    }
+
+    AsyncFunction("forgetSecret") { (id: String) in
+      LockSecret.forget(id)
     }
   }
 }

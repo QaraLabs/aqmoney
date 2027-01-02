@@ -21,13 +21,17 @@ export interface NativeCryptoModule {
   inflate(data: Uint8Array, limit: number): Promise<Uint8Array>;
   stretch(password: Uint8Array, salt: Uint8Array): Promise<Uint8Array>;
   biometryType(): BiometryType;
-  verifyBiometricsOnSimulator(reason: string): Promise<boolean>;
+  /** The secret behind Face ID or Touch ID, which the phone's passcode opens too. */
+  keepSecret(id: string, secret: Uint8Array): Promise<void>;
+  /** Asks who is there. Null when it was not the reader. */
+  readSecret(id: string, reason: string): Promise<Uint8Array | null>;
+  forgetSecret(id: string): Promise<void>;
   addListener(event: "activity", listener: () => void): { remove(): void };
 }
 
 export const nativeCrypto = () => requireOptionalNativeModule<NativeCryptoModule>("AqMoneyCrypto");
 
-const requireCrypto = (): NativeCryptoModule => {
+export const requireCrypto = (): NativeCryptoModule => {
   const mod = nativeCrypto();
   if (!mod) {
     throw new Error("AqMoneyCrypto native module is unavailable");

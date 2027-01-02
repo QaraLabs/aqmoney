@@ -14,6 +14,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { PaymentInbox } from "#/automation/inbox.tsx";
 import { navigationBar } from "#/components/screen.tsx";
 import { Toaster } from "#/components/toast.tsx";
+import { SpareKey } from "#/connect/spare-key.tsx";
 import { queryClient } from "#/lib/query-client.ts";
 import { useApplyTheme, useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
@@ -129,6 +130,7 @@ function App() {
           <Stack.Screen name="connect" options={{ animation: "fade" }} />
         </Stack.Protected>
       </Stack>
+      <SpareKey />
       <LockOverlay keptOpen={keptOpen} />
     </ThemeProvider>
   );

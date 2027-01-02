@@ -208,8 +208,10 @@ function KeyForSheet({ name, text, onClose }: { name: string; text: string; onCl
         {m.members_key_title({ name })}
       </AppText>
       <AppText tone="muted">{m.members_key_description()}</AppText>
-      <KeyView text={text} />
-      <Button onPress={onClose}>{m.close()}</Button>
+      <KeyView text={text} given />
+      <Button variant="secondary" onPress={onClose}>
+        {m.close()}
+      </Button>
     </ScrollView>
   );
 }

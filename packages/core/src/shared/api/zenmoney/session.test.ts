@@ -128,7 +128,7 @@ const openLock = (storage: DataStorage): SessionDeps["lock"] => ({
   protect: async () => true,
   unlock: async () => true,
   unlockWithBiometrics: async () => true,
-  biometricsState: async () => ({ available: false, on: false }),
+  biometricsState: async () => ({ available: false, on: false, alone: false }),
   setBiometrics: async () => {},
   changePassword: async () => true,
   unsent: async () => 0,
