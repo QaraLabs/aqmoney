@@ -79,7 +79,7 @@ Keep `AQMONEY_AUTH_SECRET` in the environment of such a server until every accou
 
 Each becomes a new account, so keep `AQMONEY_SIGN_UP=true` while they move.
 
-A moved account is overwritten in the database file, but not in copies of it. When the last one has moved, delete those in `backups/` and your own: they hold the accounts in the clear.
+A moved account is overwritten in the database file. Some of its words stay in the journal beside it (`aqmoney.db-wal`) until the server is stopped, and all of it in copies of the file. When the last one has moved, restart the server and delete the copies, those in `backups/` and your own.
 
 ## Run it locally
 
