@@ -186,6 +186,9 @@ const loginOf = (key: Bytes) => ({
   records: derive(key, "records"),
 });
 
+/** What a server knows the login of an account key by. */
+export const loginId = (key: Bytes): string => signer(key, "account").id;
+
 /** What the secret of a passkey makes: access to one sealed account key, and what opens that. */
 const passkeyOf = (secret: Bytes) => ({
   ...signer(secret, "passkey"),

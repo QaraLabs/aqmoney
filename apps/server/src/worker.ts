@@ -1,3 +1,4 @@
+import { loginId } from "@aqmoney/engine/vault/api.ts";
 import type { DurableObjectState } from "@cloudflare/workers-types";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -13,12 +14,17 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { layerApi, layerRoutes } from "./api.ts";
 import * as ServerConfig from "./config.ts";
 import * as Dictionary from "./dictionary/Dictionary.ts";
+import * as McpHttp from "./mcp/http.ts";
 import * as DurableDatabase from "./persistence/DurableDatabase.ts";
 import * as Rates from "./rates/Rates.ts";
 import { handleEdge } from "./workerEdge.ts";
 
+interface Objects {
+  getByName(name: string): { fetch(request: Request): Promise<Response> };
+}
 interface Env {
-  LEDGER: { getByName(name: string): { fetch(request: Request): Promise<Response> } };
+  LEDGER: Objects;
+  ASSISTANTS: Objects;
   AQMONEY_AUTH_SECRET?: string;
   AQMONEY_WEB_ORIGINS: string;
   AQMONEY_SIGN_UP: string;
@@ -91,8 +97,35 @@ export class Ledger {
   }
 }
 
+/**
+ * One login's AI assistants (mcp/http.ts). It alone is ever given an account key, and reaches the accounts as an app does:
+ * the object above, with everyone's, never sees one.
+ */
+export class Assistants {
+  private readonly app;
+  constructor(_state: DurableObjectState, env: Env) {
+    const ledger = env.LEDGER.getByName("primary");
+    this.app = HttpRouter.toWebHandler(
+      McpHttp.layerRoutes({
+        server: "https://accounts.internal",
+        fetch: (input, init) => ledger.fetch(new Request(input, init)),
+      }).pipe(Layer.provide(HttpServer.layerServices)),
+      { disableLogger: true },
+    );
+  }
+  async fetch(request: Request) {
+    return this.app.handler(request);
+  }
+}
+
 export default {
   fetch(request: Request, env: Env) {
+    if (new URL(request.url).pathname === McpHttp.path) {
+      const key = McpHttp.keyOf(request.headers.get("authorization") ?? "");
+      return key === undefined
+        ? new Response(null, McpHttp.unauthorized)
+        : env.ASSISTANTS.getByName(loginId(key)).fetch(request);
+    }
     return (
       handleEdge(request, { webOrigins: env.AQMONEY_WEB_ORIGINS.split(",") }) ??
       env.LEDGER.getByName("primary").fetch(request)

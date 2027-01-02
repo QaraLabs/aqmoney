@@ -5,7 +5,12 @@ import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { FieldGroup } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { AccountKeyCard, DeleteAccount, PasskeysCard } from "#/features/account-key/index.ts";
+import {
+  AccountKeyCard,
+  AssistantsCard,
+  DeleteAccount,
+  PasskeysCard,
+} from "#/features/account-key/index.ts";
 import { DeviceSyncCard } from "#/features/device-sync/index.ts";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { LockSettings } from "#/features/lock/index.ts";
@@ -112,6 +117,7 @@ export function SettingsPage() {
           {aqmoney && <AccountKeyCard />}
           {withKey && <PasskeysCard />}
           {aqmoney && <MembersCard />}
+          {aqmoney && <AssistantsCard />}
 
           {backend === "zenmoney" && (
             <Card>

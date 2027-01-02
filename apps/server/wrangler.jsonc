@@ -10,8 +10,16 @@
   "observability": { "enabled": false },
   "minify": true,
   "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
-  "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "LEDGER", "class_name": "Ledger" },
+      { "name": "ASSISTANTS", "class_name": "Assistants" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Ledger"] },
+    { "tag": "v2", "new_sqlite_classes": ["Assistants"] },
+  ],
   "triggers": { "crons": ["15 */6 * * *"] },
   "vars": {
     "AQMONEY_WEB_ORIGINS": "https://aqmoney.app",

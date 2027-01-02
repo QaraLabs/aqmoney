@@ -41,9 +41,8 @@ your money end-to-end encrypted on an AqMoney server, ours or your own. No ads a
   cannot read it ([how it works](docs/internals/encryption.md)).
 - **One touch** — Face ID, Touch ID or Windows Hello signs you in on the web and opens the app, which is locked and
   keeps your data there encrypted. There is no password to make up.
-- **Shared accounts & local AI assistant** — accounts
-  [shared by several people](docs/internals/shared-access.md) via invitation keys, and a local
-  [MCP server](docs/operations/assistants.md) (`aqmoney-mcp`) for AI assistants.
+- **Shared accounts and AI assistants** — invite someone to [your account](docs/internals/shared-access.md) with a link,
+  and [connect Claude or another assistant](docs/operations/assistants.md) with your account key.
 
 ## Privacy
 

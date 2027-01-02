@@ -8,8 +8,7 @@ import * as Schema from "effect/Schema";
 
 import { describeKeepError } from "./errors.ts";
 import * as Ledger from "./Ledger.ts";
-import { published, runs } from "./tools.ts";
-import type { Published } from "./tools.ts";
+import { runs } from "./tools.ts";
 
 /** No tool has this name. */
 export class UnknownTool extends Schema.TaggedError<UnknownTool>()("UnknownTool", {
@@ -34,8 +33,6 @@ export interface Result {
 export class Mcp extends Context.Service<
   Mcp,
   {
-    /** The tools, in the order clients list them. */
-    readonly tools: ReadonlyArray<Published>;
     /**
      * Runs one tool for a user of a space, who sees and changes what shared access lets them
      * (sync/access.ts). A call is atomic: one that is refused, or fails, wrote nothing.
@@ -71,7 +68,6 @@ const make = Effect.gen(function* () {
   const ledger = yield* Ledger.Ledger;
 
   return Mcp.of({
-    tools: published,
     call: Effect.fn("Mcp.call")(function* (
       caller: Caller,
       name: string,

@@ -7,7 +7,8 @@ costs it context, so both are kept short. No tool was ever called on ZenMoney's 
 tool does and returns is our own. Financial context keeps separate tools for reading records, saving
 them, and calculating goal progress, so each call has one intended effect and its own tool
 annotations. How to connect an assistant is in
-[`docs/operations/assistants.md`](../../../docs/operations/assistants.md).
+[`docs/operations/assistants.md`](../../../docs/operations/assistants.md), and the route that runs these tools in
+`apps/server/src/mcp`.
 
 ## Calls
 
