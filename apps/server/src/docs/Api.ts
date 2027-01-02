@@ -485,6 +485,40 @@ const AccountGroup = HttpApiGroup.make("account")
       success: HttpApiSchema.NoContent,
       error: ourErrors,
     }).annotate(OpenApi.Summary, "Delete what is kept under a name"),
+    HttpApiEndpoint.get("passkeys", "/v1/passkeys", {
+      success: Schema.Struct({
+        passkeys: Schema.Array(Schema.Struct({ id: Schema.String, about: Sealed })),
+      }),
+      error: ourErrors,
+    }).annotate(OpenApi.Summary, "List the passkeys that open the login's account key"),
+    HttpApiEndpoint.post("addPasskey", "/v1/passkeys", {
+      payload: Schema.Struct({
+        id: Schema.String,
+        secret: Schema.String.annotate({
+          description: "SHA-256 of the passkey's bearer secret, base64url.",
+        }),
+        key: Sealed.annotate({ description: "The account key, sealed by the passkey's secret." }),
+        about: Sealed,
+      }),
+      success: HttpApiSchema.Empty(201),
+      error: [...ourErrors, refusal(409, "taken"), refusal(413, "account_too_large")],
+    })
+      .annotate(OpenApi.Summary, "Let a passkey open the login's account key")
+      .annotate(OpenApi.Description, "A new account key ends every passkey of the login."),
+    HttpApiEndpoint.delete("removePasskey", "/v1/passkeys/:id", {
+      params: Schema.Struct({ id: Schema.String }),
+      success: HttpApiSchema.NoContent,
+      error: ourErrors,
+    }).annotate(OpenApi.Summary, "Take a passkey's access away"),
+    HttpApiEndpoint.get("passkey", "/v1/passkey", {
+      success: Schema.Struct({ key: Sealed }),
+      error: ourErrors,
+    })
+      .annotate(OpenApi.Summary, "Read the sealed account key a passkey opens")
+      .annotate(
+        OpenApi.Description,
+        "The token is the passkey's own `<id>.<secret>`, both derived on the device from the secret its PRF extension makes. It is good for nothing else.",
+      ),
     HttpApiEndpoint.post("accountReceipt", "/v1/receipts", {
       payload: Schema.Struct({
         code: Schema.String.annotate({ description: "The text of the receipt's QR code." }),

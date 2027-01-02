@@ -54,6 +54,12 @@ export function aqmoneyErrorMessage(error: unknown): string {
         return m.account_error_closed();
       case "account_too_large":
         return m.account_error_full();
+      case "unknown_passkey":
+        return m.passkey_unknown();
+      case "unsupported_passkey":
+        return m.passkey_unsupported();
+      case "passkey_exists":
+        return m.passkey_exists();
       case "main_user_only":
         return m.members_error_main_only();
       case "account_not_empty":

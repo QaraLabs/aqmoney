@@ -2,4 +2,4 @@
 export { fromEntry, fromPlace, toKept } from "@aqmoney/engine/account/kept.ts";
 export { move } from "@aqmoney/engine/account/move.ts";
 export { OpenAccount } from "@aqmoney/engine/account/OpenAccount.ts";
-export { Api } from "@aqmoney/engine/vault/api.ts";
+export { Api, keyOfPasskey } from "@aqmoney/engine/vault/api.ts";

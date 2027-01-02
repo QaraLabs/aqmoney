@@ -5,7 +5,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { FieldGroup } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { AccountKeyCard, DeleteAccount } from "#/features/account-key/index.ts";
+import { AccountKeyCard, DeleteAccount, PasskeysCard } from "#/features/account-key/index.ts";
 import { DeviceSyncCard } from "#/features/device-sync/index.ts";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { LockSettings } from "#/features/lock/index.ts";
@@ -22,6 +22,7 @@ import {
   useIsOwner,
   useSession,
   useSignOut,
+  useSyncServer,
 } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { useUser } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
@@ -48,6 +49,8 @@ export function SettingsPage() {
   const backend = useBackend();
   const aqmoney = backend === "aqmoney";
   const owner = useIsOwner();
+  // the account key of a ZenMoney reader's sync opens with a passkey as well
+  const withKey = useSyncServer() !== null;
   const toConnect = () => void navigate({ to: "/connect", replace: true });
   const user = useUser().data;
 
@@ -107,6 +110,7 @@ export function SettingsPage() {
       {section === "account" && (
         <>
           {aqmoney && <AccountKeyCard />}
+          {withKey && <PasskeysCard />}
           {aqmoney && <MembersCard />}
 
           {backend === "zenmoney" && (

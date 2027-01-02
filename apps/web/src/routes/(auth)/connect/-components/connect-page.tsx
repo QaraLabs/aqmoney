@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { FieldDescription, FieldGroup } from "#/components/ui/field.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { KeepKey } from "#/features/account-key/index.ts";
+import { KeepKey, usePasskeysWork } from "#/features/account-key/index.ts";
 import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
 import { useEarlierServer } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import type { SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
@@ -13,6 +13,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { AccountSignIn } from "./account-sign-in.tsx";
 import { JoinAccount } from "./join-account.tsx";
 import { MoveAccount } from "./move-account.tsx";
+import { OfferPasskey } from "./offer-passkey.tsx";
 import { SavedZenMoney } from "./saved-zenmoney.tsx";
 import { StartAccount } from "./start-account.tsx";
 import { StepPage } from "./step-page.tsx";
@@ -27,6 +28,8 @@ export type Step =
   | { kind: "sign-in" }
   /** A new account was made: the reader keeps its key. */
   | { kind: "keep"; made: NewKey }
+  /** Its key is kept, and a passkey may open it on the next device. */
+  | { kind: "passkey"; signIn: Required<SignIn> }
   /** What `Session.openAccount` says comes first. */
   | { kind: "start" | "join"; signIn: Required<SignIn> }
   | { kind: "choose"; signIn: Required<SignIn>; zenmoneyToken: string }
@@ -39,6 +42,7 @@ export function ConnectPage() {
   const earlier = useEarlierServer();
   const step = picked ?? (earlier === null ? undefined : { kind: "move", server: earlier });
   const onBack = () => onStep({ kind: "sign-in" });
+  const passkeys = usePasskeysWork();
 
   switch (step?.kind) {
     case "keep":
@@ -47,9 +51,19 @@ export function ConnectPage() {
           <KeepKey
             text={step.made.text}
             submit={m.lock_new_submit()}
-            onSubmit={() => onStep({ kind: "start", signIn: step.made.signIn })}
+            onSubmit={() =>
+              onStep({ kind: passkeys ? "passkey" : "start", signIn: step.made.signIn })
+            }
           />
         </StepPage>
+      );
+    case "passkey":
+      return (
+        <OfferPasskey
+          signIn={step.signIn}
+          onBack={onBack}
+          onDone={() => onStep({ kind: "start", signIn: step.signIn })}
+        />
       );
     case "start":
       return <StartAccount signIn={step.signIn} onBack={onBack} />;

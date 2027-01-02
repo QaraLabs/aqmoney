@@ -3,12 +3,14 @@ import { OpenAccount } from "@aqmoney/engine/account/OpenAccount.ts";
 import { memoryServer } from "@aqmoney/engine/testing.ts";
 import { newAccountKey } from "@aqmoney/engine/vault/accountKey.ts";
 import { Api } from "@aqmoney/engine/vault/api.ts";
+import { randomBytes } from "@aqmoney/engine/vault/primitives.ts";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { makeKey, readSignIn } from "#/connect/account-key.ts";
+import { passkeySignIn } from "#/connect/passkey.ts";
 import { projection } from "#/lib/device-preferences.ts";
-import { SessionChangedError, sessionFor } from "#/shared/api/zenmoney/session.ts";
+import { NoSessionError, SessionChangedError, sessionFor } from "#/shared/api/zenmoney/session.ts";
 import type { Session, SessionDeps } from "#/shared/api/zenmoney/session.ts";
 import { demoSource } from "#/shared/api/zenmoney/source.ts";
 import { memoryStorage } from "#/shared/api/zenmoney/storage.ts";
@@ -84,6 +86,11 @@ const signInOf = (server: ReturnType<typeof memoryServer>): Required<SignIn> =>
   makeKey(server.url).signIn;
 
 const wrongKey = { name: "AqMoneyError", code: "unauthorized" };
+
+const newPasskey = () => ({
+  secret: randomBytes(32),
+  about: { credential: "id", device: "Mac", made: "2027-01-02" },
+});
 
 async function newAccount(server = memoryServer()) {
   const mac = device(server);
@@ -295,6 +302,32 @@ describe("an AqMoney account", () => {
       .sync()
       .catch(() => {});
     expect(phone.state()).toBe("expired");
+  });
+
+  it("opens with a passkey on a device that does not have the key, until that one is taken away", async () => {
+    const server = memoryServer();
+    const mac = device(server);
+    const unknown = { name: "AqMoneyError", code: "unknown_passkey" };
+    const [first, second] = [newPasskey(), newPasskey()];
+    await expect(mac.session.addPasskey(first)).rejects.toThrow(NoSessionError);
+
+    // for an account that was just made, and is not open yet
+    const { signIn } = await mac.session.makeAccount(server.url);
+    await mac.session.addPasskey(first, signIn);
+    await mac.session.startAccount(signIn, { currency: ruble, language: "en" });
+    await mac.session.addPasskey(second);
+    await spend(mac, 30);
+    expect(await passkeySignIn(second.secret, server.url)).toEqual(signIn);
+    const phone = device(server);
+    await phone.session.openAccount(await passkeySignIn(first.secret, server.url));
+    expect(spent(phone)).toEqual([30]);
+
+    const listed = await phone.session.savedSetup().passkeys();
+    expect(listed.map(({ about }) => about)).toEqual([first.about, second.about]);
+    await phone.session.savedSetup().removePasskey(listed[0]?.id ?? "");
+    await expect(passkeySignIn(first.secret, server.url)).rejects.toMatchObject(unknown);
+    await mac.session.replaceAccountKey(signInOf(server));
+    await expect(passkeySignIn(second.secret, server.url)).rejects.toMatchObject(unknown);
   });
 
   it("goes on without a network when the one that replaced the key was the last request", async () => {

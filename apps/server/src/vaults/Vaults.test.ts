@@ -3,10 +3,10 @@ import { createHash, randomBytes as nodeRandomBytes } from "node:crypto";
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { newAccountKey } from "@aqmoney/engine/vault/accountKey.ts";
-import { Api, invitationLink } from "@aqmoney/engine/vault/api.ts";
+import { newAccountKey, showAccountKey } from "@aqmoney/engine/vault/accountKey.ts";
+import { Api, invitationLink, keyOfPasskey } from "@aqmoney/engine/vault/api.ts";
 import type { KeptRecord, Keyring, Rekey } from "@aqmoney/engine/vault/api.ts";
-import { randomBytes } from "@aqmoney/engine/vault/primitives.ts";
+import { randomBytes, toBase64 } from "@aqmoney/engine/vault/primitives.ts";
 import type { Bytes } from "@aqmoney/engine/vault/primitives.ts";
 import { Vault } from "@aqmoney/engine/vault/Vault.ts";
 import * as EngineDocuments from "@aqmoney/engine/sync/Documents.ts";
@@ -17,7 +17,7 @@ import * as Layer from "effect/Layer";
 import * as HttpServer from "effect/http/HttpServer";
 
 import * as Database from "../persistence/Database.ts";
-import { entries, logins, records, vaults } from "../persistence/schema/vaults.ts";
+import { entries, logins, passkeys, records, vaults } from "../persistence/schema/vaults.ts";
 import { layerApp } from "../server.ts";
 import { layerConfig } from "../testing.ts";
 import * as NodeDatabase from "../persistence/NodeDatabase.ts";
@@ -148,6 +148,31 @@ it.layer(layerServer)("accounts", (it) => {
     }),
   );
 
+  it.effect("are not open to someone with a copy of the database", () =>
+    Effect.gen(function* () {
+      const { api, key } = yield* makeAccount();
+      yield* promise(() => api.addPasskey(key, randomBytes(32), {}));
+      const db = yield* Database.Database;
+      const server = yield* serverUrl;
+      const asked = [
+        ...(yield* db.select().from(logins)).map((row) => ({ ...row, path: "/v1/account" })),
+        ...(yield* db.select().from(passkeys)).map((row) => ({ ...row, path: "/v1/passkey" })),
+      ];
+      assert.sameMembers(
+        [...new Set(asked.map(({ path }) => path))],
+        ["/v1/account", "/v1/passkey"],
+      );
+      for (const { id, path, secret } of asked) {
+        // It has the ids, and the hashes of the secrets in their place.
+        for (const given of [toBase64(secret), secret.toString("hex"), "a"]) {
+          const headers = { Authorization: `Bearer ${id}.${given}` };
+          const answer = yield* promise(() => fetch(server + path, { headers }));
+          assert.strictEqual(answer.status, 401, path);
+        }
+      }
+    }),
+  );
+
   it.effect("keep what a person's devices share, without undoing each other", () =>
     Effect.gen(function* () {
       const { api } = yield* makeAccount();
@@ -190,6 +215,9 @@ it.layer(layerServer)("accounts", (it) => {
         service.append(signed, entry),
         service.saveRecord(signed, "settings", 0, keyring),
         service.removeRecord(signed, "settings"),
+        service.addPasskey(signed, { ...thief, key: keyring, about: keyring }),
+        service.passkeys(signed),
+        service.removePasskey(signed, id),
         service.account(signed),
         service.read(signed, 0),
         service.remove(signed),
@@ -233,6 +261,7 @@ it.layer(layerServer)("accounts", (it) => {
           (yield* db.select().from(logins)).length,
           (yield* db.select({ seq: entries.seq }).from(entries)).length,
           (yield* db.select().from(records)).length,
+          (yield* db.select().from(passkeys)).length,
         ];
       });
       const before = yield* count;
@@ -240,8 +269,10 @@ it.layer(layerServer)("accounts", (it) => {
       const owner = yield* device(key);
       yield* owner.write("a", "Food");
       yield* promise(() => owner.api.saveRecord("settings", 0, {}));
+      yield* promise(() => owner.api.addPasskey(key, randomBytes(32), {}));
       const member = yield* device(yield* owner.invite(2));
       yield* promise(() => member.api.saveRecord("settings", 0, {}));
+      yield* promise(() => member.api.addPasskey(key, randomBytes(32), {}));
 
       // A member's goes alone.
       yield* promise(() => member.api.remove());
@@ -275,6 +306,72 @@ it.layer(layerServer)("the keys of accounts", (it) => {
       assert.deepStrictEqual(yield* phone.titles, { a: "Food" });
       const settings = yield* promise(() => phone.api.record("settings", (value) => value));
       assert.deepStrictEqual(settings.value, { theme: '"dark"' });
+    }),
+  );
+
+  it.effect("are opened by a passkey, and not by the server that keeps them for it", () =>
+    Effect.gen(function* () {
+      const server = yield* serverUrl;
+      const { api, key } = yield* makeAccount();
+      const other = yield* makeAccount();
+      const [mac, phone] = [randomBytes(32), randomBytes(32)];
+      const open = (secret: Bytes) => promise(() => keyOfPasskey(server, secret));
+      assert.include(yield* refusal(() => keyOfPasskey(server, mac)), "401: unauthorized");
+      yield* promise(() => api.addPasskey(key, mac, { name: "Kitchen Mac" }));
+      yield* promise(() => api.addPasskey(key, phone, { name: "Phone" }));
+      assert.deepStrictEqual(yield* open(mac), key);
+      assert.deepStrictEqual(yield* open(phone), key);
+
+      const db = yield* Database.Database;
+      const rows = yield* db.select().from(passkeys);
+      const kept = rows.flatMap((row) => [row.id, row.secret, row.key, row.about]).join("\n");
+      const text = Buffer.concat(rows.flatMap((row) => [row.key, row.about])).toString("latin1");
+      for (const secret of [key, mac]) {
+        assert.notInclude(kept, toBase64(secret));
+        assert.notInclude(text, Buffer.from(secret).toString("latin1"));
+      }
+      for (const word of ["Kitchen", showAccountKey(key).slice(0, 9)]) {
+        assert.notInclude(kept + text, word);
+      }
+
+      // The list is the login's own, and so is what it may take away.
+      const list = (from: Api) => promise(() => from.passkeys(read));
+      const mine = yield* list(api);
+      assert.sameDeepMembers(
+        mine.map(({ about }) => about),
+        [{ name: "Kitchen Mac" }, { name: "Phone" }],
+      );
+      assert.deepStrictEqual(yield* list(other.api), []);
+      for (const { id } of mine) {
+        yield* promise(() => other.api.removePasskey(id));
+      }
+      assert.deepStrictEqual(yield* open(mac), key);
+      for (const { about, id } of mine) {
+        if (JSON.stringify(about).includes("Mac")) {
+          yield* promise(() => api.removePasskey(id));
+        }
+      }
+      assert.include(yield* refusal(() => keyOfPasskey(server, mac)), "401: unauthorized");
+
+      // A new account key ends the one that is left: whoever had the old key may have added it.
+      const owner = yield* device(key);
+      yield* owner.rotate({ key: newAccountKey(), records: new Map() });
+      assert.include(yield* refusal(() => keyOfPasskey(server, phone)), "401: unauthorized");
+      assert.deepStrictEqual(yield* db.select().from(passkeys), []);
+    }),
+  );
+
+  it.effect("are given to so many passkeys, and to each once", () =>
+    Effect.gen(function* () {
+      const { api, key } = yield* makeAccount();
+      const secret = randomBytes(32);
+      const add = (by: Bytes) => () => api.addPasskey(key, by, {});
+      yield* promise(add(secret));
+      assert.include(yield* refusal(add(secret)), "409: taken");
+      for (let count = 2; count <= 16; count++) {
+        yield* promise(add(randomBytes(32)));
+      }
+      assert.include(yield* refusal(add(randomBytes(32))), "413: account_too_large");
     }),
   );
 

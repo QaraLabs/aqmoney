@@ -217,6 +217,9 @@ true today: no history, and nothing that is only planned.
   device with a key derived from the account key before being kept as a sealed record on the AqMoney
   server the reader chose, and signing in on another device reads it back. Do not store the ZenMoney
   token any other way.
+- A passkey the reader adds (`packages/core/src/connect/passkey.ts`, `apps/web/src/lib/passkey.ts`) signs in without the
+  account key: the server keeps that key sealed by a secret only the passkey makes. The secret is never stored, sent or
+  logged, and adding a passkey asks who is there first.
 - The iPhone app keeps the same data on the phone (`apps/mobile/src/platform`): the sign-in, the
   ZenMoney token of Also write to ZenMoney, the link to a server, and the copy of the data with
   unsent saves are all sealed by the app's lock (`packages/core/src/shared/lock`) inside one SQLite

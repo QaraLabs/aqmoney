@@ -45,8 +45,9 @@ import {
 import { Input } from "#/components/ui/input.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { KeepKey, ShowKey } from "#/features/account-key/index.ts";
+import { KeepKey, ShowKey, usePasskeysWork } from "#/features/account-key/index.ts";
 import { shownError } from "#/lib/field-error.ts";
+import { byPasskey } from "#/lib/passkey.ts";
 import { readSignIn } from "@aqmoney/core/connect/account-key.ts";
 import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
 import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
@@ -219,6 +220,7 @@ function Connect() {
   const saved = useSelector(ownServer.atom);
   const connect = useConnectServer();
   const make = useMakeAccount();
+  const passkeys = usePasskeysWork();
   const [made, setMade] = useState<NewKey>();
   const form = useForm({
     defaultValues: { server: saved, key: "" },
@@ -226,8 +228,10 @@ function Connect() {
     onSubmit: ({ value }) => use.mutateAsync(value).catch(() => {}),
   });
   const use = useMutation({
-    mutationFn: async ({ key, server }: { key: string; server: string }) => {
-      const signIn = readSignIn(key, parseServerAddress(server));
+    /** Without a key a passkey opens it. */
+    mutationFn: async ({ key, server }: { key?: string; server: string }) => {
+      const address = parseServerAddress(server) ?? AQMONEY_SERVER;
+      const signIn = key === undefined ? await byPasskey(address) : readSignIn(key, address);
       if (signIn) {
         await reachServer(signIn.server);
         await connect.mutateAsync({ server: signIn.server, key: signIn.token });
@@ -242,6 +246,16 @@ function Connect() {
     },
   });
   const busy = use.isPending || create.isPending;
+  const byKey = use.isPending && use.variables.key !== undefined;
+  /** What needs the server alone, and no key. */
+  const withServer = (go: (server: string) => void) => {
+    use.reset();
+    create.reset();
+    const server = form.getFieldValue("server");
+    if (serverError({ value: server }) === undefined) {
+      go(server);
+    }
+  };
   const error = use.error ?? create.error;
   return (
     <form
@@ -321,19 +335,23 @@ function Connect() {
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy}>
-            {use.isPending && <Spinner data-icon="inline-start" />}
+            {byKey && <Spinner data-icon="inline-start" />}
             {m.setup_connect()}
           </Button>
+          {passkeys && (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => withServer((server) => use.mutate({ server }))}
+            >
+              {use.isPending && !byKey && <Spinner data-icon="inline-start" />}
+              {m.setup_connect_passkey()}
+            </Button>
+          )}
           <Button
             variant="secondary"
             disabled={busy}
-            onClick={() => {
-              use.reset();
-              const server = form.getFieldValue("server");
-              if (serverError({ value: server }) === undefined) {
-                create.mutate(server);
-              }
-            }}
+            onClick={() => withServer((server) => create.mutate(server))}
           >
             {create.isPending && <Spinner data-icon="inline-start" />}
             {m.setup_connect_new()}

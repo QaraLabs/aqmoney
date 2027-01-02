@@ -35,6 +35,7 @@ import { z } from "zod/mini";
 
 import type { OpenAccount, Start } from "@aqmoney/engine/account/OpenAccount.ts";
 import { fromBase64 } from "@aqmoney/engine/vault/primitives.ts";
+import type { Bytes } from "@aqmoney/engine/vault/primitives.ts";
 
 import { keyText, makeKey } from "#/connect/account-key.ts";
 import type { NewKey } from "#/connect/account-key.ts";
@@ -42,6 +43,7 @@ import { refusalOf, refusals, setupApi } from "#/shared/api/aqmoney/account.ts";
 import type {
   Disposal,
   ImportSummary,
+  PasskeyNote,
   PeopleApi,
   SetupApi,
   ZenMoneySyncReport,
@@ -120,6 +122,12 @@ export type Opened =
   | { readonly next: "start" }
   /** It keeps the token of a reader of ZenMoney for their devices: `connect` takes that one. */
   | { readonly next: "choose"; readonly zenmoneyToken: string };
+
+/** A passkey that was just made: the secret it makes (connect/passkey.ts), and what tells it from the others. */
+export interface NewPasskey {
+  readonly secret: Bytes;
+  readonly about: PasskeyNote;
+}
 
 /** Data was read or written while no session is open. */
 export class NoSessionError extends Error {
@@ -521,16 +529,30 @@ export class Session {
     await enter(signIn, account);
   }
 
-  /**
-   * The account key as the reader keeps it: of the open account, or of the one a ZenMoney session syncs with. Null
-   * without either.
-   */
-  async accountKey(): Promise<string | null> {
+  /** The sign-in to the open AqMoney account, or to the one a ZenMoney session syncs with. Null without either. */
+  private async ownAccount(): Promise<Required<SignIn> | null> {
     const stored = await LocalData.open(this.deps.lock.storage);
     if (stored?.server !== undefined) {
-      return keyText(fromBase64(stored.token), stored.server);
+      return { token: stored.token, server: stored.server };
     }
-    return stored?.link ? keyText(fromBase64(stored.link.key), stored.link.server) : null;
+    return stored?.link ? { token: stored.link.key, server: stored.link.server } : null;
+  }
+
+  /** The account key as the reader keeps it. Null for a session without an account. */
+  async accountKey(): Promise<string | null> {
+    const own = await this.ownAccount();
+    return own && keyText(fromBase64(own.token), own.server);
+  }
+
+  /** Has a passkey open the account key: the reader's, or (`signIn`) that of an account they have just made. */
+  async addPasskey({ about, secret }: NewPasskey, signIn?: Required<SignIn>): Promise<void> {
+    const own = signIn ?? (await this.ownAccount());
+    if (!own) {
+      throw new NoSessionError();
+    }
+    const { server, token } = own;
+    const setup = this.deps.linkedSetup({ server, key: token });
+    await setup.addPasskey(fromBase64(token), secret, about);
   }
 
   /** Puts another account key in place of the open account's; its other devices are signed out. */
@@ -1634,6 +1656,38 @@ export function useAccountKey() {
     networkMode: "always",
     staleTime: 0,
     gcTime: 0,
+  });
+}
+
+/** The passkeys that open the reader's account key on another device. */
+export function usePasskeys() {
+  const session = sessionFor(useQueryClient());
+  const server = useSyncServer();
+  return useQuery({
+    queryKey: zenmoneyKeys.passkeys(),
+    queryFn: () => session.savedSetup().passkeys(),
+    enabled: server !== null,
+    // another device changes this
+    staleTime: 0,
+  });
+}
+
+/** See `Session.addPasskey`. Not a mutation: the secret is held only by what made the passkey. */
+export function useAddPasskey() {
+  const client = useQueryClient();
+  const session = sessionFor(client);
+  return async (passkey: NewPasskey, signIn?: Required<SignIn>): Promise<void> => {
+    await session.addPasskey(passkey, signIn);
+    await client.invalidateQueries({ queryKey: zenmoneyKeys.passkeys() });
+  };
+}
+
+export function useRemovePasskey() {
+  const client = useQueryClient();
+  const session = sessionFor(client);
+  return useMutation({
+    mutationFn: (id: string) => session.savedSetup().removePasskey(id),
+    onSettled: () => client.invalidateQueries({ queryKey: zenmoneyKeys.passkeys() }),
   });
 }
 

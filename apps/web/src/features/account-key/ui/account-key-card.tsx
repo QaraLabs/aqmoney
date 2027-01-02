@@ -23,6 +23,7 @@ import { useOnHidden } from "#/lib/use-on-hidden.ts";
 import { makeKey } from "@aqmoney/core/connect/account-key.ts";
 import {
   useAccountKey,
+  usePasskeys,
   useReplaceAccountKey,
   useSyncServer,
 } from "@aqmoney/core/shared/api/zenmoney/session.ts";
@@ -30,6 +31,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { KeepKey } from "./keep-key.tsx";
 import { KeyView } from "./key-view.tsx";
+import { forgetPasskeys } from "./passkeys.tsx";
 
 // Settings, Account (DESIGN.md, Account key): the key, to enter on another device, and another one in its place. Both
 // ask for the app's password first.
@@ -102,6 +104,7 @@ function NewKey({ onDone }: { onDone: () => void }) {
   const server = useSyncServer();
   const [made] = useState(() => makeKey(server ?? undefined));
   const replace = useReplaceAccountKey();
+  const { data: passkeys } = usePasskeys();
   return (
     <KeepKey
       text={made.text}
@@ -113,6 +116,7 @@ function NewKey({ onDone }: { onDone: () => void }) {
         void replace.mutateAsync(made.signIn).then(
           () => {
             toast.add({ title: m.key_replaced(), type: "success" });
+            void forgetPasskeys(passkeys);
             onDone();
           },
           () => {},

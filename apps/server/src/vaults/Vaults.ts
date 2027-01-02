@@ -7,7 +7,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
 import * as Database from "../persistence/Database.ts";
-import { entries, logins, records, vaults } from "../persistence/schema/vaults.ts";
+import { entries, logins, passkeys, records, vaults } from "../persistence/schema/vaults.ts";
 
 /** Another login or vault has this id. The ids are random, so it is a request sent twice. */
 export class Taken extends Schema.TaggedError<Taken>()("Taken", {}) {
@@ -70,6 +70,14 @@ export interface Credentials {
   readonly secret: Uint8Array;
 }
 
+/** Another way to a login's account key, for a device that has the person's passkey and not the key. */
+export interface Passkey extends Credentials {
+  /** The account key, sealed by the passkey's secret. */
+  readonly key: Uint8Array;
+  /** What the person tells it from their others by, sealed by the account key. */
+  readonly about: Uint8Array;
+}
+
 /** The vault's key, sealed for a login, in the place of what the login had. */
 export interface Resealed {
   readonly keyring: Uint8Array;
@@ -87,7 +95,8 @@ export interface Rekey extends Resealed {
   /**
    * A new account key: every other device of the login holds the old one and is signed out. What
    * the login keeps was sealed by the old one too, and comes sealed again, all of it, with the
-   * versions it was read at: a record that changed or went since would otherwise come back.
+   * versions it was read at: a record that changed or went since would otherwise come back. Its
+   * passkeys go: they open the old one, and whoever had that may have added one of their own.
    */
   readonly credentials?: {
     readonly login: Credentials;
@@ -174,6 +183,11 @@ export class Vaults extends Context.Service<
       data: Uint8Array,
     ) => Asked<number, Behind>;
     readonly removeRecord: (login: Login, name: string) => Asked<void>;
+    readonly addPasskey: (login: Login, passkey: Passkey) => Asked<void, Taken | VaultFull>;
+    readonly passkeys: (login: Login) => Asked<ReadonlyArray<Pick<Passkey, "id" | "about">>>;
+    readonly removePasskey: (login: Login, id: string) => Asked<void>;
+    /** What the passkey with this id opens, and the SHA-256 of its secret. */
+    readonly passkey: (id: string) => Db<Pick<Passkey, "secret" | "key"> | undefined>;
   }
 >()("aqmoney/server/vaults/Vaults") {}
 
@@ -183,6 +197,8 @@ const partSize = 1 << 20;
 const maxVault = 32 << 20;
 /** People who share an account, its owner included. */
 const maxMembers = 16;
+/** One for each place a person keeps passkeys in. */
+const maxPasskeys = 16;
 
 const { failed } = Database;
 
@@ -309,6 +325,13 @@ const make = Effect.gen(function* () {
         Effect.map((rows) => rows.map(({ member }) => member)),
         failed("list an account's members"),
       );
+
+  const passkeysOf = (login: Login) =>
+    db
+      .select({ id: passkeys.id, about: passkeys.about })
+      .from(passkeys)
+      .where(eq(passkeys.login, login.id))
+      .pipe(failed("list passkeys"));
 
   const addLogin = Effect.fnUntraced(function* (
     vault: string,
@@ -441,6 +464,10 @@ const make = Effect.gen(function* () {
           if (yield* exists(next.id)) {
             return yield* new Taken();
           }
+          yield* db
+            .delete(passkeys)
+            .where(eq(passkeys.login, login.id))
+            .pipe(failed("drop passkeys"));
           const before = yield* db
             .delete(records)
             .where(eq(records.login, login.id))
@@ -564,6 +591,56 @@ const make = Effect.gen(function* () {
           failed("delete a record"),
         ),
       );
+    }),
+
+    addPasskey: Effect.fn("Vaults.addPasskey")(function* (login, { about, id, key, secret }) {
+      yield* asked(
+        login,
+        "add a passkey",
+        Effect.gen(function* () {
+          if ((yield* passkeysOf(login)).length >= maxPasskeys) {
+            return yield* new VaultFull();
+          }
+          const added = yield* db
+            .insert(passkeys)
+            .values({
+              id,
+              login: login.id,
+              secret: Buffer.from(secret),
+              key: Buffer.from(key),
+              about: Buffer.from(about),
+            })
+            .onConflictDoNothing()
+            .returning({ id: passkeys.id })
+            .pipe(failed("add a passkey"));
+          if (added.length === 0) {
+            return yield* new Taken();
+          }
+        }),
+      );
+    }),
+
+    passkeys: Effect.fn("Vaults.passkeys")(function* (login) {
+      return yield* asked(login, "list passkeys", passkeysOf(login));
+    }),
+
+    removePasskey: Effect.fn("Vaults.removePasskey")(function* (login, id) {
+      yield* asked(
+        login,
+        "delete a passkey",
+        Effect.asVoid(
+          db.delete(passkeys).where(and(eq(passkeys.login, login.id), eq(passkeys.id, id))),
+        ).pipe(failed("delete a passkey")),
+      );
+    }),
+
+    passkey: Effect.fn("Vaults.passkey")(function* (id) {
+      const [row] = yield* db
+        .select({ secret: passkeys.secret, key: passkeys.key })
+        .from(passkeys)
+        .where(eq(passkeys.id, id))
+        .pipe(failed("look a passkey up"));
+      return row;
     }),
   });
 });

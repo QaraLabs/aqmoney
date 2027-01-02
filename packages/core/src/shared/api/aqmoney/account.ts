@@ -3,6 +3,7 @@
 // the engine on this device; the server sees sealed bytes (docs/internals/encryption.md).
 import type { Disposal, Person } from "@aqmoney/engine/account/People.ts";
 import type { Api } from "@aqmoney/engine/vault/api.ts";
+import type { Bytes } from "@aqmoney/engine/vault/primitives.ts";
 import { z } from "zod/mini";
 
 /** The account's rules, its server or ZenMoney refused. `code` is for the app to word. */
@@ -100,6 +101,17 @@ const setupSchema = z.object({
 export type SavedSetup = z.infer<typeof setupSchema>;
 const preferencesSchema = z.record(z.string(), z.string());
 
+const passkeySchema = z.object({
+  /** The credential's id, base64url: a browser that has it makes no second one. */
+  credential: z.string(),
+  /** What it was made on, such as "Mac"; empty when that is not known. */
+  device: z.string(),
+  /** The day, as an ISO date. */
+  made: z.iso.date(),
+});
+/** What the reader tells their passkeys apart by. */
+export type PasskeyNote = z.infer<typeof passkeySchema>;
+
 /** Another device may write a record first this many times in a row. */
 const MAX_TRIES = 5;
 
@@ -139,6 +151,13 @@ export function setupApi(api: () => Promise<Api>) {
     read: async (): Promise<SavedSetup | null> => (await read("setup", setupSchema)).value ?? null,
     save: (setup: SavedSetup): Promise<void> => write("setup", setupSchema, () => setup),
     forget: (): Promise<void> => refusals(async () => (await api()).removeRecord("setup")),
+    /** What opens the account key on a device that does not have it. */
+    passkeys: () =>
+      refusals(async () => (await api()).passkeys((value) => passkeySchema.safeParse(value).data)),
+    addPasskey: (accountKey: Bytes, secret: Bytes, about: PasskeyNote): Promise<void> =>
+      refusals(async () => (await api()).addPasskey(accountKey, secret, about)),
+    removePasskey: (id: string): Promise<void> =>
+      refusals(async () => (await api()).removePasskey(id)),
     /** Deletes all of it, and the account with it atomically when nothing else was ever in there. */
     clear: (): Promise<void> =>
       refusals(async () => {
