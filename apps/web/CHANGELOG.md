@@ -1,5 +1,18 @@
 # @aqmoney/web
 
+## 1.16.0
+
+### Minor Changes
+
+- c551836: The app is locked, and your data on the device is encrypted. Face ID, Touch ID or Windows Hello opens it, or a password you choose for that device, and it locks itself when you leave it alone. Settings, Security has the rest.
+- 6168c7b: Claude and other AI assistants open an account with its key: Settings, Account, Connect an assistant has the address, the key and a command ready to copy. They no longer sign in with an email and a password, so connect each of them again. While the server answers an assistant it has the key and the account in its memory, and it keeps neither.
+- 84b1ca9: Sign in with one touch. A new account needs your currency and your face or finger, and the next device nothing but that: there is no password to make up. The account key is the spare way in. The app offers to save it as a picture, and any camera pointed at it opens the account. An invitation to a shared account is a link. Build the iPhone app again from this version: an earlier one cannot open an AqMoney account any more.
+- ca7be5c: AqMoney accounts are end-to-end encrypted, so the server cannot read your finances, synced settings or saved ZenMoney token. An account that has an email and a password is moved in the app, with those two and for the last time. You can delete your account yourself in Settings.
+
+### Patch Changes
+
+- b27a661: The page runs the app's own scripts and no others: a script someone slips into it is refused.
+
 ## 1.15.0
 
 ### Minor Changes

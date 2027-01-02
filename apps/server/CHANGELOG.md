@@ -1,5 +1,14 @@
 # @aqmoney/server
 
+## 1.16.0
+
+### Minor Changes
+
+- 6168c7b: Claude and other AI assistants open an account with its key: Settings, Account, Connect an assistant has the address, the key and a command ready to copy. They no longer sign in with an email and a password, so connect each of them again. While the server answers an assistant it has the key and the account in its memory, and it keeps neither.
+- 0c0f8f9: The server keeps nothing but accounts it cannot read. The ZenMoney-compatible API, the sign-in with an email and a password and the OAuth for other apps are gone, and so are the commands and settings for them (`user`, `token`, `client`, `--public-url`). An account from before is moved in the app, which needs `AQMONEY_AUTH_SECRET` on the server only until then.
+- 84b1ca9: Sign in with one touch. A new account needs your currency and your face or finger, and the next device nothing but that: there is no password to make up. The account key is the spare way in. The app offers to save it as a picture, and any camera pointed at it opens the account. An invitation to a shared account is a link. Build the iPhone app again from this version: an earlier one cannot open an AqMoney account any more.
+- ca7be5c: AqMoney accounts are end-to-end encrypted, so the server cannot read your finances, synced settings or saved ZenMoney token. An account that has an email and a password is moved in the app, with those two and for the last time. You can delete your account yourself in Settings.
+
 ## 1.15.0
 
 ### Minor Changes
