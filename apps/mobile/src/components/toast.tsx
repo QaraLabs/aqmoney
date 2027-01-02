@@ -26,6 +26,10 @@ interface Toast {
 const toastAtom = createAtom<(Toast & { readonly id: number }) | null>(null);
 let count = 0;
 
+export function clearToast() {
+  toastAtom.set(null);
+}
+
 export function showToast(toast: Toast) {
   count += 1;
   toastAtom.set({ ...toast, id: count });

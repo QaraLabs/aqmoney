@@ -5,18 +5,19 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { hide as hideSplash, preventAutoHideAsync } from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { setBackgroundColorAsync } from "expo-system-ui";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useSession } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { PaymentInbox } from "#/automation/inbox.tsx";
-import { Toaster } from "#/components/toast.tsx";
 import { navigationBar } from "#/components/screen.tsx";
+import { Toaster } from "#/components/toast.tsx";
 import { queryClient } from "#/lib/query-client.ts";
 import { useApplyTheme, useTheme } from "#/lib/theme.ts";
 import { useLocale } from "#/lib/use-locale.ts";
+import { LockOverlay } from "#/lock/lock-overlay.tsx";
 import { sweepExports } from "#/settings/export-file.ts";
 
 void preventAutoHideAsync();
@@ -40,6 +41,15 @@ function App() {
   const theme = useTheme();
   const session = useSession();
   const ready = session !== "loading";
+  const isOpen = session === "ready" || session === "expired" || session === "demo";
+  // Once the app has been opened in this run, locking keeps the navigation stack mounted underneath
+  // `LockOverlay` so sheets and modals stay in place when the reader unlocks.
+  const [keptOpen, setKeptOpen] = useState(false);
+  if (isOpen && !keptOpen) {
+    setKeptOpen(true);
+  } else if ((session === "empty" || session === "unprotected") && keptOpen) {
+    setKeptOpen(false);
+  }
   useEffect(() => {
     if (ready) {
       hideSplash();
@@ -51,7 +61,7 @@ function App() {
   if (!ready) {
     return null;
   }
-  const open = session !== "empty";
+  const open = isOpen || (keptOpen && session === "locked");
   const sheet = {
     presentation: "formSheet",
     sheetGrabberVisible: true,
@@ -109,10 +119,17 @@ function App() {
             options={{ ...sheet, sheetAllowedDetents: "fitToContents" }}
           />
         </Stack.Protected>
-        <Stack.Protected guard={!open}>
+        <Stack.Protected guard={!open && session === "locked"}>
+          <Stack.Screen name="lock" options={{ animation: "fade" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!open && session === "unprotected"}>
+          <Stack.Screen name="protect" options={{ animation: "fade" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!open && session === "empty"}>
           <Stack.Screen name="connect" options={{ animation: "fade" }} />
         </Stack.Protected>
       </Stack>
+      <LockOverlay keptOpen={keptOpen} />
     </ThemeProvider>
   );
 }

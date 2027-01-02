@@ -16,6 +16,12 @@ export const sessionKeys = {
   state: () => ["session", "state"] as const,
 };
 
+/** The app's lock on this device (shared/lock). */
+export const lockKeys = {
+  biometrics: () => ["lock", "biometrics"] as const,
+  unsent: () => ["lock", "unsent"] as const,
+};
+
 export const syncStatusQuery = () =>
   queryOptions<SyncStatus>({
     queryKey: zenmoneyKeys.syncStatus(),

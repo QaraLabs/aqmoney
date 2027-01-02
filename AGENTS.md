@@ -195,9 +195,14 @@ settings of the hosting, changes that page, in all three of its languages, in th
 true today: no history, and nothing that is only planned.
 
 - The sign-in (a ZenMoney token, or an AqMoney server's address and OAuth tokens) and the cached
-  copy of the data, with any saves made offline that are not yet sent, are stored unencrypted in
+  copy of the data, with any saves made offline that are not yet sent, are kept in
   this browser's IndexedDB (`qaramoney-data`,
-  `apps/web/src/shared/api/zenmoney/indexed-db.ts`); signing out deletes them and revokes
+  `apps/web/src/shared/api/zenmoney/indexed-db.ts`), sealed by the app's lock
+  (`packages/core/src/shared/lock`): only the reader's password for this device, or its Face ID,
+  Touch ID or Windows Hello, opens them, and neither leaves the device. Nothing is stored before there
+  is a password, and the lock cannot be turned off. Whatever else is the reader's own goes through the
+  same storage (`LocalData`, or `privateStorage` for a small value), never straight into IndexedDB or
+  localStorage. Signing out deletes them and revokes
   the OAuth tokens. They leave the browser
   only for the server the reader chose (ZenMoney, or an AqMoney server, ours or self-hosted) and the
   receipt call below. Importing a ZenMoney account into a new AqMoney account sends the ZenMoney
@@ -212,17 +217,20 @@ true today: no history, and nothing that is only planned.
   devices, ZenMoney token): the ZenMoney token is sent to the AqMoney server the reader chose and
   kept there, encrypted (`apps/server/src/setup`), and signing in on another device reads it back.
   Do not store the ZenMoney token any other way.
-- The iPhone app keeps the same data on the phone (`apps/mobile/src/platform`): everything that signs
-  requests (the sign-in, the ZenMoney token of Also write to ZenMoney, the link to a server) in the
-  Keychain, readable only on that phone, and the copy of the data with unsent saves and settings in
-  one SQLite file encrypted with a key that is also only in the Keychain. Signing out deletes
-  the sign-ins and that copy; the settings stay, as in a browser. Where a rule here says browser
-  storage, on the phone it is these two. An export or a picked backup is a file only until it is
-  shared or read, then it is deleted. The phone calls ZenMoney's receipt address itself, so nothing
-  passes through our worker. Payments that Shortcuts hands over (Settings, Automation; off until the
-  reader enables it) wait in the same encrypted file, without the notification's text, along with
-  remembered card-to-account links; Shortcuts sees only the names of the reader's own accounts while
-  enabled. Signing out deletes all of them.
+- The iPhone app keeps the same data on the phone (`apps/mobile/src/platform`): the sign-in, the
+  ZenMoney token of Also write to ZenMoney, the link to a server, and the copy of the data with
+  unsent saves are all sealed by the app's lock (`packages/core/src/shared/lock`) inside one SQLite
+  file encrypted with a SQLCipher key in the Keychain. An optional Face ID / Touch ID biometric
+  secret also lives in the Keychain (requiring authentication and bound to the current enrolled set).
+  On upgrade from an earlier version, the old Keychain sign-in/mirror/sync items are read once so the
+  lock can seal them, then deleted. Signing out deletes the sealed data, lock record, biometric
+  secret, and any legacy Keychain items; the settings stay, as in a browser. Where a rule here says
+  browser storage, on the phone it is this database. An export or a picked backup is a file only
+  until it is shared or read, then it is deleted. The phone calls ZenMoney's receipt address itself,
+  so nothing passes through our worker. Payments that Shortcuts hands over (Settings, Automation;
+  off until the reader enables it) wait in the same SQLCipher file, without the notification's text,
+  along with remembered card-to-account links; Shortcuts sees only the names of the reader's own
+  accounts while enabled. Signing out deletes all of them.
 - An AqMoney server looks a receipt up at its fiscal operator (`apps/server/src/receipts`), sending the
   till's registration, the receipt's number and its date from the QR code and nothing about the
   reader.
@@ -230,12 +238,13 @@ true today: no history, and nothing that is only planned.
   (`/v1/preferences`): automatically for an AqMoney account, and for ZenMoney only once the reader
   connects a server, whose address and OAuth tokens are then kept in the IndexedDB record `sync`.
   The reader picks which groups each device syncs. One of them is what they mark on Events and
-  Subscriptions: names, days, payees and the ids of transactions, never the transactions. It is kept in
-  localStorage for the open account alone, and signing out deletes it there. Only the app's own OAuth tokens may call
-  `/v1/setup` and `/v1/preferences`.
+  Subscriptions: names, days, payees and the ids of transactions, never the transactions. It is kept sealed
+  with the open account's data, and signing out deletes it there. Only the app's own OAuth tokens may call
+  `/v1/setup` and `/v1/preferences`. The settings of how the app looks stay in localStorage unsealed: they may hold
+  ids of accounts, never a name, a payee or an amount.
 - What the reader tries on Projections (the what-if events),
-  and on a phone the monthly spending typed under Living without income, stays in this browser's
-  localStorage (`projection` in `packages/core/src/lib/device-preferences.ts`), for the open account alone. It is not
+  and on a phone the monthly spending typed under Living without income, stays on this device, sealed with the
+  open account's data (`projection` in `packages/core/src/lib/device-preferences.ts`). It is not
   synced and never in the URL, and signing out deletes it.
 - The demo neither shows nor changes what is kept for the reader's own account: what is tried and marked there, and which
   of its accounts are chosen, stays in memory.

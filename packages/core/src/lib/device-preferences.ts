@@ -7,6 +7,7 @@ import type { BlockPage, Lab } from "#/lib/layout.ts";
 import { CURRENCY_FORMATS } from "#/lib/money.ts";
 import { monthSchema } from "#/lib/month.ts";
 import type { AccountGroup } from "#/shared/api/zenmoney/accounts.ts";
+import { privateStorage } from "#/shared/lock/private-storage.ts";
 
 // Choices that belong to the app, not to the ZenMoney account: kept in localStorage, read once at start, published as
 // atoms React subscribes to, and, for a reader who connects an AqMoney server, synced between devices. Storage can be blocked (private modes, site settings); the choice then
@@ -218,6 +219,10 @@ export const currencyFormat = persistedAtom("currency-format", z.enum(CURRENCY_F
 /** The reader's own AqMoney server, as last used to sign in, so it is typed once; "" for none. */
 export const ownServer = persistedAtom("own-server", z.string(), "");
 
+/** Minutes without a touch after which the app locks (shared/lock). Each device's own: it is not synced. */
+export const LOCK_AFTER = [1, 5, 15, 60] as const;
+export const lockAfter = persistedAtom("lock-after", z.literal(LOCK_AFTER), 5);
+
 /** The groups of settings this device does not sync (shared/settings-sync). */
 export const syncGroupsOff = persistedAtom("sync-groups-off", z.array(z.string()), []);
 
@@ -269,7 +274,7 @@ export function openChoices(demo: boolean) {
   }
 }
 
-// What the reader tries and marks on the experimental screens, for one account. References to the ledger are IDs, never
+// What the reader tries and marks on the experimental screens, for one account, sealed with its data. References to the ledger are IDs, never
 // copies of rows. A demo can run next to a signed-in tab: never load the reader's data into the demo or save demo edits
 // over them. A different account may also connect without a prior sign-out.
 function accountAtom<T>(key: string, items: z.ZodMiniType<T>, empty: T) {
@@ -279,7 +284,7 @@ function accountAtom<T>(key: string, items: z.ZodMiniType<T>, empty: T) {
   /** What is kept here for the open account; undefined when nothing ever was. An emptied list is kept as empty. */
   function kept(): T | undefined {
     try {
-      const raw: unknown = JSON.parse(localStorage.getItem(PREFIX + key) ?? "null");
+      const raw: unknown = JSON.parse(privateStorage.getItem(PREFIX + key) ?? "null");
       const value = schema.safeParse(raw);
       if (value.success) {
         return value.data.owner === owner ? value.data.items : undefined;
@@ -288,7 +293,6 @@ function accountAtom<T>(key: string, items: z.ZodMiniType<T>, empty: T) {
       const unowned = items.safeParse(raw);
       return unowned.success ? unowned.data : undefined;
     } catch {
-      // Storage may be blocked.
       return undefined;
     }
   }
@@ -305,11 +309,7 @@ function accountAtom<T>(key: string, items: z.ZodMiniType<T>, empty: T) {
   }
   function set(next: T) {
     if (owner !== undefined) {
-      try {
-        localStorage.setItem(PREFIX + key, JSON.stringify({ owner, items: next }));
-      } catch {
-        // As with the other device preferences the change lasts for this visit.
-      }
+      privateStorage.setItem(PREFIX + key, JSON.stringify({ owner, items: next }));
     }
     atom.set(next);
   }
@@ -317,13 +317,8 @@ function accountAtom<T>(key: string, items: z.ZodMiniType<T>, empty: T) {
     // closed first, so the settings sync does not take this for the reader emptying it
     open(undefined);
     // leaving the demo leaves the reader's own alone
-    if (demo) {
-      return;
-    }
-    try {
-      localStorage.removeItem(PREFIX + key);
-    } catch {
-      // blocked storage kept nothing
+    if (!demo) {
+      privateStorage.removeItem(PREFIX + key);
     }
   }
   const stored = () => {

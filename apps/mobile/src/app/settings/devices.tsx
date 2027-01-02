@@ -5,7 +5,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
-import { connectForSync, linkOf } from "@aqmoney/core/connect/server-link.ts";
+import { linkOf } from "@aqmoney/core/connect/server-link.ts";
 import { ownServer, syncGroupsOff } from "@aqmoney/core/lib/device-preferences.ts";
 import {
   parseServerAddress,
@@ -13,9 +13,9 @@ import {
 } from "@aqmoney/core/shared/api/aqmoney/server-address.ts";
 import {
   useBackend,
+  useConnectServer,
   useKeepToken,
   useMirror,
-  useReopenSession,
   useSavedSetup,
   useStopSync,
   useSyncServer,
@@ -126,7 +126,7 @@ function Choices() {
 function ConnectServer() {
   const saved = useSelector(ownServer.atom);
   const [text, setText] = useState(saved);
-  const reopen = useReopenSession();
+  const connectServer = useConnectServer();
   const server = parseServerAddress(text);
   const invalid = text.trim() !== "" && !server;
   const go = useMutation({
@@ -139,9 +139,7 @@ function ConnectServer() {
       }
       const answer = await signInOnServer({ page, server });
       if (answer) {
-        await connectForSync(linkOf(answer.signIn));
-        // the same ZenMoney sign-in, now with the server beside it
-        await reopen();
+        await connectServer.mutateAsync(linkOf(answer.signIn));
       }
     },
   });

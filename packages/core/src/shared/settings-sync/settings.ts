@@ -30,6 +30,7 @@ import type { PersistedAtom } from "#/lib/device-preferences.ts";
 import { changeLocale, localeAtom } from "#/lib/locale.ts";
 import { changeTheme, storedTheme, themeAtom, themePreferences } from "#/lib/theme.ts";
 import { platform } from "#/platform.ts";
+import { privateStorage } from "#/shared/lock/private-storage.ts";
 import { isLocale } from "#/shared/i18n/runtime.js";
 
 import { syncItems } from "./sync.ts";
@@ -123,7 +124,7 @@ const SETTLE_MS = 1000;
 
 function readBase(): Base {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(BASE_KEY) ?? "{}");
+    const value: unknown = JSON.parse(privateStorage.getItem(BASE_KEY) ?? "{}");
     return Object.fromEntries(
       Object.entries(value ?? {}).filter((entry): entry is [string, string] => {
         return typeof entry[1] === "string";
@@ -135,7 +136,8 @@ function readBase(): Base {
 }
 
 export interface SettingsSync {
-  run(api: PreferencesApi): Promise<void>;
+  /** Runs one round while `current()` stays true; returns true when it completed for that session. */
+  run(api: PreferencesApi, current?: () => boolean): Promise<boolean>;
   /** Calls `changed`, once things settle, after a setting or the choice of groups changes. */
   watch(changed: () => void): () => void;
   /** Forgets what was agreed, so the next round takes the server's values: another account. */
@@ -146,10 +148,17 @@ export function deviceSettingsSync(): SettingsSync {
   // one round at a time: two would each push over what the other just adopted
   let tail: Promise<unknown> = Promise.resolve();
   return {
-    run: (api) => {
+    run: (api, current = () => true) => {
       const round = tail.then(async () => {
-        const next = await syncItems(api, chosen(), readBase());
-        localStorage.setItem(BASE_KEY, JSON.stringify(next));
+        if (!current()) {
+          return false;
+        }
+        const next = await syncItems(api, chosen(), readBase(), current);
+        if (next === null || !current()) {
+          return false;
+        }
+        privateStorage.setItem(BASE_KEY, JSON.stringify(next));
+        return true;
       });
       tail = round.catch(() => {});
       return round;
@@ -171,12 +180,6 @@ export function deviceSettingsSync(): SettingsSync {
         }
       };
     },
-    reset: () => {
-      try {
-        localStorage.removeItem(BASE_KEY);
-      } catch {
-        // blocked storage keeps no base either
-      }
-    },
+    reset: () => privateStorage.removeItem(BASE_KEY),
   };
 }

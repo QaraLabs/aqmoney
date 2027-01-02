@@ -2,17 +2,19 @@ import { createFileRoute, Outlet, redirect, useNavigate } from "@tanstack/react-
 import { useEffect } from "react";
 import { z } from "zod/mini";
 
+import { AuthLayout } from "#/components/auth-layout.tsx";
 import { AuthSkeleton } from "#/components/boot-skeleton.tsx";
 import { rememberBootScreen } from "#/lib/boot.ts";
 import { homePage } from "@aqmoney/core/lib/device-preferences.ts";
 import { sessionKeys } from "@aqmoney/core/shared/api/zenmoney/keys.ts";
 import { ensureSessionState, useSession } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useAutoLock, useLockHere } from "@aqmoney/core/shared/lock/use-lock.ts";
 
-import { AuthLayout } from "./-components/auth-layout.tsx";
 import { returnToSchema } from "./-lib/return-to.ts";
 
 // Connect: the screen for a reader without an open session, or with a token ZenMoney no longer
-// accepts. The session lives in IndexedDB, so it renders in the browser only.
+// accepts. The session lives in IndexedDB, so it renders in the browser only. A locked app, and a sign-in
+// that waits for this device's password, are the app's own screens ((app)/route.tsx).
 export const Route = createFileRoute("/(auth)")({
   ssr: false,
   validateSearch: z.object({ redirect: returnToSchema }),
@@ -25,7 +27,7 @@ export const Route = createFileRoute("/(auth)")({
       return;
     }
     const state = await ensureSessionState(context.queryClient).catch(() => "empty" as const);
-    if (state === "ready" || state === "demo") {
+    if (state !== "empty" && state !== "expired") {
       redirect({ href: search.redirect ?? homePage.atom.get(), replace: true, throw: true });
     }
     rememberBootScreen("connect");
@@ -40,10 +42,11 @@ function AuthRoute() {
   const state = useSession();
   const { redirect: returnTo } = Route.useSearch();
   const navigate = useNavigate();
+  useAutoLock(useLockHere());
 
   // Connecting or starting the demo opens the session: go where the reader was headed.
   useEffect(() => {
-    if (state === "ready" || state === "demo") {
+    if (state !== "loading" && state !== "empty" && state !== "expired") {
       void navigate({ href: returnTo ?? homePage.atom.get(), replace: true });
     }
   }, [state, returnTo, navigate]);

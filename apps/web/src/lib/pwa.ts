@@ -84,8 +84,21 @@ function currentBuildId(): string | null {
   return document.querySelector('meta[name="app-build"]')?.getAttribute("content") || null;
 }
 
-/** True when reloading would not interrupt an open dialog/sheet or an active text input. */
+/** The reader has the data open: a reload would lock it (shared/lock). */
+let held = false;
+export const holdReload = (on: boolean): void => {
+  held = on;
+};
+
+/** Whether a reload brings the page back: without a network only the service worker can. */
+export const canReload = (): boolean =>
+  navigator.onLine || Boolean(navigator.serviceWorker?.controller);
+
+/** True when reloading would not lock the app, nor interrupt an open dialog/sheet or an active text input. */
 export function canAutoReload(): boolean {
+  if (held) {
+    return false;
+  }
   if (typeof document === "undefined") {
     return true;
   }

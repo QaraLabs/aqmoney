@@ -1130,6 +1130,14 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
       }
     },
     load(snapshot) {
+      // Outbox-only restore (after a lock upgrade or dropped cache): queue saves for flush without publishing empty
+      // collections before the full sync arrives.
+      if (snapshot.cursor === 0 && Object.keys(snapshot.collections).length === 0) {
+        cursor = 0;
+        outbox = [...(snapshot.outbox ?? [])];
+        setStatus({});
+        return;
+      }
       for (const name of ENTITY_NAMES) {
         tables[name].clear();
       }

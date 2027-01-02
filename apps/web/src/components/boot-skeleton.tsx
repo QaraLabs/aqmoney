@@ -123,7 +123,7 @@ export function ShellSkeleton({ className, ...props }: React.ComponentProps<"div
   );
 }
 
-/** The connect screen's mark, alone in the middle of the page. */
+/** The mark of the connect and the lock screen, alone in the middle of the page. */
 export function AuthSkeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -146,7 +146,7 @@ export function BootSkeleton() {
   return (
     <>
       <ShellSkeleton className="hidden in-data-[boot=app]:flex" />
-      <AuthSkeleton className="hidden in-data-[boot=connect]:flex" />
+      <AuthSkeleton className="hidden in-data-[boot=connect]:flex in-data-[boot=lock]:flex" />
     </>
   );
 }

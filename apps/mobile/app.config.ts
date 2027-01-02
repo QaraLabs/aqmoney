@@ -44,7 +44,7 @@ const config: ExpoConfig = {
     "expo-localization",
     // SQLCipher encrypts the copy of the data; its key is in the Keychain (src/platform/storage.ts).
     ["expo-sqlite", { useSQLCipher: true }],
-    ["expo-secure-store", { faceIDPermission: false }],
+    ["expo-secure-store", { faceIDPermission: "Unlock AqMoney with Face ID." }],
     [
       "expo-splash-screen",
       {
@@ -58,7 +58,7 @@ const config: ExpoConfig = {
   experiments: {
     typedRoutes: false,
     reactCompiler: false,
-    inlineModules: { watchedDirectories: ["shortcuts"] },
+    inlineModules: { watchedDirectories: ["shortcuts", "native"] },
   },
 };
 

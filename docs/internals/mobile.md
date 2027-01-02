@@ -31,10 +31,20 @@ anything else, because core reads the locale and storage as it loads.
   `Intl` option in core needs a check on the phone, not only in Node.
 - **`fetch` is wrapped** (`fetch.ts`) so it fails as a browser's does. Core tells "no network" from "the
   server said no" by the error's type.
-- **Storage.** Secrets go to the Keychain, everything else to the encrypted SQLite file. iOS keeps
-  Keychain items when an app is deleted, so a secret counts only when a row in the file names it: a
-  reinstalled app is signed out. Each secret has two Keychain slots, and the row moves to the new one
-  in the same transaction as the data, so a crash leaves the old sign-in or the new one, never half.
+- **Storage.** Every account record (tokens, replica, outbox, private notes) is sealed by
+  `DeviceLock` under a random device key and stored as a BLOB in the SQLCipher-encrypted SQLite file
+  (`src/platform/storage.ts`, `database.ts`); only `lock` and `owner` stay plain JSON so the app
+  knows it is locked. The device key is kept only sealed in `lock`: by the reader's device password
+  (PBKDF2-HMAC-SHA256, 1,000,000 rounds in `native/DeviceLockModule.swift`) and, when enabled, by a
+  random 32-byte Keychain item bound to the current Face ID / Touch ID enrolment
+  (`src/platform/biometrics.ts`). Because the `records` table lives in the app container, a
+  reinstalled app starts signed out even if Keychain items outlived deletion. Legacy Keychain slots
+  (`sign-in`, `mirror`, `sync`) from earlier versions are read once so `DeviceLock.protect` takes
+  them over, then deleted (and on `destroy`).
+- **Primitives.** Hermes lacks WebCrypto AES-GCM and `CompressionStream`, so
+  `src/platform/primitives.ts` wires `setPrimitives` before storage opens: AES-256-GCM and SHA-256
+  via `expo-crypto`, and raw DEFLATE/inflate (with an output size cap) plus PBKDF2-HMAC-SHA256 off
+  the main thread in `native/DeviceLockModule.swift`.
 - **Signing in to a server** opens the server's page in a system browser sheet that keeps nothing,
   and comes back to `app.aqmoney:/connect/callback`. That address is in the client metadata the web
   app serves at `/api/oauth-client`, so a server accepts the phone only once the web app that lists it
@@ -52,9 +62,9 @@ an AqMoney action, and it becomes a transaction (Settings, Automation).
   `PaymentsModule.installShortcut` hands the file to Shortcuts; the reader only adds it (and picks
   their bank apps for notifications) and turns its switch on.
 - **The action only queues.** `shortcuts/PaymentsModule.swift` runs without JavaScript, often with the
-  app closed. It opens the encrypted file itself and adds a row to `shortcut_payments`; it never touches
-  the replica or a token. The app records the queue through the sync engine when it is next open
-  (`src/automation/inbox.tsx`).
+  app closed or locked. It opens the SQLCipher file with its Keychain key (the documented exception
+  to the app lock) and adds a row to `shortcut_payments`; it never touches the replica or a token.
+  Nothing is shown or recorded before the app is unlocked (`src/automation/inbox.tsx`).
 - **Automatic card matching.** `src/automation/match.ts` matches each payment to an active own payment
   account without guessing: remembered card links (`shortcut_cards`), last four digits (`account.syncID`),
   normalised card name, then unique title/bank token match, plus funded currency sides of joined

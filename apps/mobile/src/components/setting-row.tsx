@@ -22,13 +22,7 @@ interface RowProps {
 }
 
 /** What stands at the start of a setting's row. */
-export function SettingLabel({
-  icon,
-  label,
-  detail,
-  tone = "text",
-  valued = false,
-}: RowProps & { valued?: boolean }) {
+export function SettingLabel({ icon, label, detail, tone = "text" }: RowProps) {
   const theme = useTheme();
   return (
     <>
@@ -37,7 +31,7 @@ export function SettingLabel({
           <Icon name={icon} size={21} color={theme[tone]} />
         </View>
       )}
-      <View style={[{ gap: 2 }, valued ? { maxWidth: "65%" } : { flex: 1 }]}>
+      <View style={{ flex: 1, gap: 2 }}>
         <AppText tone={tone}>{label}</AppText>
         {detail && (
           <AppText size="label" tone="muted">
@@ -72,9 +66,9 @@ export function SettingRow({
         .filter(Boolean)
         .join(", ")}
     >
-      <SettingLabel {...labels} detail={stacked ? value : labels.detail} valued={beside} />
+      <SettingLabel {...labels} detail={stacked ? value : labels.detail} />
       {beside && (
-        <AppText tone="muted" numberOfLines={1} style={{ flex: 1, textAlign: "right" }}>
+        <AppText tone="muted" numberOfLines={1} style={{ maxWidth: "45%", textAlign: "right" }}>
           {value}
         </AppText>
       )}

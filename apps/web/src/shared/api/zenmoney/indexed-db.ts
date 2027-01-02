@@ -1,5 +1,6 @@
 // The browser's `DataStorage`: one IndexedDB database (`qaramoney-data`), unencrypted. Anyone who can open this
 // browser profile can read it, as with any site's storage.
+import { guardsOf } from "@aqmoney/core/shared/api/zenmoney/storage.ts";
 import type { DataStorage } from "@aqmoney/core/shared/api/zenmoney/storage.ts";
 
 // The name predates the rename to AqMoney. Renaming it would sign everyone out and drop the cache.
@@ -107,6 +108,7 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
         () => new Map(),
       ),
     async commit(records, options = {}) {
+      const guards = guardsOf(options.guard);
       let refused = false;
       try {
         await transact(
@@ -123,27 +125,35 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
                 store.put(value, key);
               }
             };
-            const { guard } = options;
-            if (guard) {
-              const req = store.get(guard.key);
-              req.onsuccess = () => {
-                if (guard.accept(req.result)) {
-                  write();
-                } else {
-                  refused = true;
-                  tx.abort();
-                }
-              };
+            if (guards.length > 0) {
+              let remaining = guards.length;
+              for (const guard of guards) {
+                const req = store.get(guard.key);
+                req.onsuccess = () => {
+                  if (refused) {
+                    return;
+                  }
+                  if (!guard.accept(req.result)) {
+                    refused = true;
+                    tx.abort();
+                    return;
+                  }
+                  remaining -= 1;
+                  if (remaining === 0) {
+                    write();
+                  }
+                };
+              }
             } else {
               write();
             }
             return () => undefined;
           },
-          // a guarded write needs a record that is there, so it never creates the database
+          // Create the database only when every guard accepts absence (e.g. first lock/sign-in), never after sign-out.
           () => {
             refused = true;
           },
-          !options.guard,
+          guards.every((guard) => guard.accept(undefined)),
         );
         if (refused) {
           return false;

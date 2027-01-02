@@ -5,6 +5,7 @@ import {
   IoEyeOff,
   IoKey,
   IoLanguage,
+  IoLockClosed,
   IoLogOut,
   IoMoon,
   IoPricetag,
@@ -41,6 +42,7 @@ import type { Shortcut } from "#/lib/shortcuts.ts";
 import { changeTheme } from "@aqmoney/core/lib/theme.ts";
 import { useSession, useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { useSyncNow } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { useLockNow } from "@aqmoney/core/shared/lock/use-lock.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { locales } from "@aqmoney/core/shared/i18n/runtime.js";
 
@@ -72,6 +74,7 @@ export function PaletteCommands({
   const screens = useScreens();
   const session = useSession();
   const signOut = useSignOut();
+  const lock = useLockNow();
   const syncNow = useSyncNow();
   const hiddenAll = useSelector(hiddenGroups.atom);
   const caps = useShortcutCaps();
@@ -189,7 +192,14 @@ export function PaletteCommands({
                 onSelect: () => signOut.mutate(),
               },
             ]
-          : []),
+          : [
+              {
+                id: "lock",
+                label: m.lock_now(),
+                icon: IoLockClosed,
+                onSelect: () => lock.mutate(),
+              },
+            ]),
       ],
     },
     {

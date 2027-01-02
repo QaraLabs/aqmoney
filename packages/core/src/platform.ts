@@ -3,10 +3,16 @@
 // nothing reports a change and the network counts as up.
 import type { AutoSyncEnv } from "#/shared/api/zenmoney/replica.ts";
 import type { DataStorage } from "#/shared/api/zenmoney/storage.ts";
+import type { Biometrics } from "#/shared/lock/device-lock.ts";
 
 export interface Platform {
-  /** Where the sign-in and the replica are kept. Null: nowhere, so there is no session to reopen. */
+  /**
+   * Where the sign-in and the replica are kept, sealed by the app's lock. Null: nowhere, so there is no session to
+   * reopen.
+   */
   storage: (() => DataStorage) | null;
+  /** Face ID and its kind, as a way to unlock beside the password. Null where there is none. */
+  biometrics: Biometrics | null;
   /** The app as an OAuth client of an AqMoney server (shared/api/aqmoney/oauth.ts). */
   oauthClient: () => { clientId: string; redirectUri: string };
   /** Where a ZenMoney receipt is asked for. */
@@ -20,6 +26,8 @@ export interface Platform {
   online: () => boolean;
   /** Calls `shown` when the app comes back to the front. Returns the unsubscribe. */
   onShown: (shown: () => void) => () => void;
+  /** Calls `seen` whenever the reader touches the app, in any of its tabs. Returns the unsubscribe. */
+  onActivity: (seen: () => void) => () => void;
   /** Whether the reader has picked a language here, rather than following the device's. */
   localePicked: () => boolean;
   /** Deletes what the app itself cached, when the reader signs out. */
@@ -30,6 +38,7 @@ let demo = false;
 
 export const platform: Platform = {
   storage: null,
+  biometrics: null,
   oauthClient: () => {
     throw new Error("No OAuth client on this platform");
   },
@@ -44,6 +53,7 @@ export const platform: Platform = {
   },
   online: () => true,
   onShown: () => () => {},
+  onActivity: () => () => {},
   localePicked: () => false,
   clearCaches: async () => {},
 };

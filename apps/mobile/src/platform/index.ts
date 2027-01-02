@@ -4,11 +4,15 @@ import { AppState } from "react-native";
 import { setPlatform } from "@aqmoney/core/platform.ts";
 import { NATIVE_REDIRECT_URI } from "@aqmoney/core/shared/api/aqmoney/oauth.ts";
 
+import { phoneBiometrics } from "./biometrics.ts";
 import { keychain, rows } from "./device.ts";
 import { localePicked } from "./locale.ts";
+import { installPrimitives, nativeCrypto } from "./primitives.ts";
 import { deviceStorage } from "./storage.ts";
 
 // The phone under the shared code (packages/core/src/platform.ts).
+// Sealing primitives go in first, before anything can open storage.
+installPrimitives();
 
 // iOS says a moment late whether there is a network; until it does, there is one
 let online = true;
@@ -35,8 +39,14 @@ const onShown = (shown: () => void) => {
   return () => subscription.remove();
 };
 
+const onActivity = (seen: () => void) => {
+  const subscription = nativeCrypto()?.addListener("activity", seen);
+  return () => subscription?.remove();
+};
+
 setPlatform({
   storage: () => deviceStorage(rows, keychain),
+  biometrics: phoneBiometrics,
   oauthClient: () => ({
     // the document the web app serves lists this app's redirect address too (clientMetadata)
     clientId: "https://aqmoney.app/api/oauth-client",
@@ -64,5 +74,6 @@ setPlatform({
   },
   online: () => online,
   onShown,
+  onActivity,
   localePicked,
 });

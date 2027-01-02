@@ -4,7 +4,7 @@ import { IoWarning } from "react-icons/io5";
 
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 
-import { ZenMoneyTokenInput } from "#/components/zenmoney-token-input.tsx";
+import { ZenMoneyTokenInput } from "#/components/secret-input.tsx";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Badge } from "#/components/ui/badge.tsx";
 import { Button } from "#/components/ui/button.tsx";

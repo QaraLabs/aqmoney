@@ -2,7 +2,7 @@ import { IoWarning } from "react-icons/io5";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 
-import { ZenMoneyTokenInput } from "#/components/zenmoney-token-input.tsx";
+import { ZenMoneyTokenInput } from "#/components/secret-input.tsx";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {

@@ -3,6 +3,8 @@ import type { AutoSyncEnv } from "@aqmoney/core/shared/api/zenmoney/replica.ts";
 import { cookieName } from "@aqmoney/core/shared/i18n/runtime.js";
 import { setPlatform } from "@aqmoney/core/platform.ts";
 
+import { onActivity } from "#/lib/activity.ts";
+import { biometrics } from "#/lib/biometrics.ts";
 import { DEMO_FLAG_KEY } from "#/lib/boot.ts";
 import { clearCaches } from "#/lib/pwa.ts";
 import { paintTheme } from "#/lib/theme-paint.ts";
@@ -40,6 +42,7 @@ if (typeof window !== "undefined") {
   paintTheme();
   setPlatform({
     storage: indexedDbStorage,
+    biometrics,
     oauthClient: () => oauthClient(location.origin),
     channel: typeof BroadcastChannel === "undefined" ? null : () => new BroadcastChannel("aqmoney"),
     autoSync,
@@ -67,8 +70,14 @@ if (typeof window !== "undefined") {
     online: () => navigator.onLine,
     onShown: (shown) => {
       document.addEventListener("visibilitychange", shown);
-      return () => document.removeEventListener("visibilitychange", shown);
+      // a page brought back by the browser's Back button
+      window.addEventListener("pageshow", shown);
+      return () => {
+        document.removeEventListener("visibilitychange", shown);
+        window.removeEventListener("pageshow", shown);
+      };
     },
+    onActivity,
     localePicked: () => document.cookie.includes(`${cookieName}=`),
     clearCaches,
   });

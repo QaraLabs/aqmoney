@@ -5,6 +5,7 @@ import {
   __test,
   applyUpdate,
   canAutoReload,
+  holdReload,
   isChunkLoadError,
   recoverChunkLoadError,
 } from "./pwa.ts";
@@ -122,6 +123,15 @@ describe("pwa release updates", () => {
     input.focus();
     expect(canAutoReload()).toBe(false);
     input.blur();
+    expect(canAutoReload()).toBe(true);
+  });
+
+  it("waits while the reader has the data open, which a reload would lock", async () => {
+    holdReload(true);
+    await __test.handleWorkerUpdate(fakeWorker("build-v2"), false);
+    expect(reloads).toBe(0);
+    expect(__test.updateReady.get()).toBe(true);
+    holdReload(false);
     expect(canAutoReload()).toBe(true);
   });
 

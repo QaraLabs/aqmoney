@@ -57,6 +57,25 @@ A login may only keep a key of the account's current epoch. Without this rule, a
 
 An account can hide one person's personal accounts from the others. That is a rule of the engine, not a key: everyone who shares the account could read all of it.
 
+## On a device
+
+What an app keeps on a device is sealed by the app's lock (`packages/core/src/shared/lock`), whatever the reader signed in to.
+
+```
+device key     256 random bits, made together with the password
+  "device"        seals every record the app keeps
+  sealed by       the reader's password for this device, stretched with scrypt (64 MB a guess; PBKDF2 on the phone)
+  and by          "biometrics" of a secret gated by device verification: a passkey's PRF output in a browser
+                  (verified by biometrics or device PIN; passkey sync depends on the browser/OS), or a Keychain
+                  item bound to the current enrolled biometrics on the phone
+```
+
+- **Two records stay readable**: `lock`, the sealed key, and `owner`, the sign-in's random id, which a write checks in its own transaction.
+- **Nothing is stored before there is a password.** A new sign-in waits in memory until the reader has chosen one (`unprotected`).
+- **Tabs never share the key.** They tell each other that the app is in use, and that the reader locked it.
+- **Locking closes the session**, and in a browser loads the page anew, so that nothing of the data stays in its memory. So an update never reloads a page with the data open.
+- **The password is not the account's.** Changing it seals the same device key again. Forgetting it costs this device's copy and what was not sent, never the account.
+
 ## On the server
 
 `apps/server/src/vaults` keeps the entries in rows of at most 1 MiB, and everything one request changes is one database transaction. Entries travel as binary frames (`vault/frames.ts`), for Base64 in JSON takes several times the memory. Deleting the owner's login deletes the whole account by cascade; a new table about an account must cascade too.

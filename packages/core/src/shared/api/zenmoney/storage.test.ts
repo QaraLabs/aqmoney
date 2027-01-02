@@ -15,6 +15,10 @@ const never = (): never => {
   throw new Error("fixture row");
 };
 
+/** The transactions, whatever order their parts came in. */
+const byId = (cache: Pick<Snapshot, "collections"> | undefined) =>
+  new Map(cache?.collections.transaction?.map((row) => [row.id, row]));
+
 const comments = async (data: LocalData) =>
   (await data.loadCache())?.outbox?.map((payload) => payload.transaction?.[0]?.comment);
 
@@ -22,57 +26,75 @@ describe("local data", () => {
   it("stores the token and opens it again", async () => {
     const storage = memoryStorage();
     expect(await LocalData.open(storage)).toBeUndefined();
-    await LocalData.create(storage, "synthetic-token");
+    await LocalData.create(storage, { token: "synthetic-token" });
     expect((await LocalData.open(storage))?.token).toBe("synthetic-token");
   });
 
   it("writes the changed collections with the cursor in one transaction", async () => {
     const storage = memoryStorage();
-    const data = await LocalData.create(storage, "t");
+    const data = await LocalData.create(storage, { token: "t" });
     const commit = vi.spyOn(storage, "commit");
     await data.writeCache(snapshot);
     expect(commit).toHaveBeenCalledOnce();
-    expect([...(commit.mock.calls[0]?.[0].keys() ?? [])].sort()).toEqual([
+    const names = [...(commit.mock.calls[0]?.[0].keys() ?? [])];
+    expect(names.filter((name) => !name.startsWith("collection:transaction:")).sort()).toEqual([
       "collection:merchant",
       "collection:tag",
-      "collection:transaction",
       "cursor",
     ]);
     const firstTags = storage.records.get("collection:tag");
     await data.writeCache({ cursor: d.serverTimestamp + 5, collections: { merchant: [] } });
     expect(storage.records.get("collection:tag")).toEqual(firstTags);
-    expect(await data.loadCache()).toEqual({
-      cursor: d.serverTimestamp + 5,
-      collections: { ...snapshot.collections, merchant: [] },
-      outbox: [],
-    });
+    const cache = await data.loadCache();
+    expect(cache).toMatchObject({ cursor: d.serverTimestamp + 5, outbox: [] });
+    expect(cache?.collections.tag).toEqual(snapshot.collections.tag);
+    expect(cache?.collections.merchant).toEqual([]);
+    expect(byId(cache)).toEqual(byId(snapshot));
+  });
+
+  it("writes only the part of a large collection that a save changed", async () => {
+    const storage = memoryStorage();
+    await (await LocalData.create(storage, { token: "t" })).writeCache(snapshot);
+    const data = (await LocalData.open(storage))?.data ?? never();
+    const rows = (await data.loadCache())?.collections.transaction ?? never();
+    const commit = vi.spyOn(storage, "commit");
+    const [first = never(), ...rest] = rows;
+    const edited = { ...first, comment: "edited" };
+    await data.writeCache({ cursor: 7, collections: { transaction: [edited, ...rest] } });
+    expect([...(commit.mock.calls[0]?.[0].keys() ?? [])]).toHaveLength(2);
+    const added = { ...first, id: "00000000-0000-4000-8000-0000000000zz" };
+    await data.writeCache({ cursor: 8, collections: { transaction: [edited, ...rest, added] } });
+    await data.writeCache({ cursor: 9, collections: { transaction: rest } });
+    expect(byId(await data.loadCache())).toEqual(byId({ collections: { transaction: rest } }));
   });
 
   it("drops the whole cache when any part no longer parses, or there is no cursor", async () => {
     const storage = memoryStorage();
-    const data = await LocalData.create(storage, "t");
+    const data = await LocalData.create(storage, { token: "t" });
     expect(await data.loadCache()).toBeUndefined();
     // a row that no longer matches the schema, as a cache from an older version could hold
     await data.writeCache({
       cursor: 5,
-      collections: { tag: [Object.assign({}, d.tag?.[0] ?? never(), { title: 5 })] },
+      collections: {
+        tag: [Object.assign({}, d.tag?.[0] ?? never(), { title: 5 })],
+        transaction: [Object.assign({}, d.transaction?.[0] ?? never(), { date: 5 })],
+      },
     });
     expect(await data.loadCache()).toBeUndefined();
+    // the next full sync takes the place of all of it, where nothing is left to write too
+    await data.writeCache({ cursor: 6, collections: { tag: [], transaction: [] } });
+    expect(await data.loadCache()).toMatchObject({ cursor: 6, collections: { tag: [] } });
   });
 
-  it("reads a large collection whole and in order, and drops it for one bad row late in it", async () => {
+  it("reads a large collection whole, and drops it for one bad row late in it", async () => {
     const storage = memoryStorage();
-    const data = await LocalData.create(storage, "t");
+    const data = await LocalData.create(storage, { token: "t" });
     const rows = Array.from({ length: 4500 }, (_, i) => ({
       ...(d.transaction?.[i % (d.transaction?.length ?? 1)] ?? never()),
       id: `row-${i}`,
     }));
     await data.writeCache({ cursor: 5, collections: { transaction: rows } });
-    expect(await data.loadCache()).toEqual({
-      cursor: 5,
-      collections: { transaction: rows },
-      outbox: [],
-    });
+    expect(byId(await data.loadCache())).toEqual(byId({ collections: { transaction: rows } }));
 
     await data.writeCache({
       cursor: 6,
@@ -83,8 +105,8 @@ describe("local data", () => {
 
   it("refuses to write once signed in again or signed out elsewhere", async () => {
     const storage = memoryStorage();
-    const stale = await LocalData.create(storage, "t");
-    const current = await LocalData.create(storage, "t2");
+    const stale = await LocalData.create(storage, { token: "t" });
+    const current = await LocalData.create(storage, { token: "t2" });
     await expect(stale.writeCache(snapshot)).rejects.toBeInstanceOf(SignedOutError);
     expect(storage.records.has("cursor")).toBe(false);
     expect(await stale.loadCache()).toBeUndefined();
@@ -97,7 +119,7 @@ describe("local data", () => {
 
   it("keeps what a replica saved while offline, and gives it back", async () => {
     const storage = memoryStorage();
-    const data = await LocalData.create(storage, "t");
+    const data = await LocalData.create(storage, { token: "t" });
     const base = fixtureSource(d);
     const replica = createReplica(
       {
@@ -120,7 +142,7 @@ describe("local data", () => {
 
   it("keeps the saves waiting in another tab, oldest first, until the tab that has them sends them", async () => {
     const storage = memoryStorage();
-    const a = await LocalData.create(storage, "t");
+    const a = await LocalData.create(storage, { token: "t" });
     const b = (await LocalData.open(storage))?.data ?? never();
     const t = d.transaction?.[0] ?? never();
     const save = (comment: string) => ({ transaction: [{ ...t, comment }] });
@@ -138,7 +160,7 @@ describe("local data", () => {
 
   it("moves an outbox an earlier version stored in one record", async () => {
     const storage = memoryStorage();
-    const data = await LocalData.create(storage, "t");
+    const data = await LocalData.create(storage, { token: "t" });
     storage.records.set("cursor", 5);
     storage.records.set("outbox", [{ transaction: [d.transaction?.[0] ?? never()] }]);
     const outbox = (await data.loadCache())?.outbox;
