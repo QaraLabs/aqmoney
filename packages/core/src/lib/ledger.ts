@@ -230,18 +230,6 @@ export function flowOf(
 
 // ---- balances over time ----
 
-/** What one transaction did to one account's balance, in the account's currency; zero when it does not touch it. */
-export function balanceEffect(t: Transaction, accountId: string): number {
-  if (t.deleted) {
-    return 0;
-  }
-  const legs = transactionLegs(t);
-  return (
-    (t.incomeAccount === accountId ? legs.income.units : 0) -
-    (t.outcomeAccount === accountId ? legs.outcome.units : 0)
-  );
-}
-
 /**
  * The first day anything happened, where "All time" opens and a period calendar starts: the oldest
  * dated live row among those `touches` lets through, or null when there is none. Undated rows are

@@ -4,7 +4,7 @@ import { demoDiff } from "#/shared/api/zenmoney/fixture.ts";
 import { buildTag } from "#/shared/api/zenmoney/tags.ts";
 import type { Tag } from "#/shared/api/zenmoney/tags.ts";
 
-import { categoryPath, categoryTree } from "./tree.ts";
+import { categoryTree } from "./tree.ts";
 
 const tag = (id: string, title: string, parent: string | null = null): Tag =>
   buildTag({ title, parent }, { user: 1, id, now: 0 });
@@ -37,15 +37,5 @@ describe("categoryTree", () => {
     const tree = categoryTree(tags, "en");
     const ids = tree.flatMap((n) => [n.tag.id, ...n.children.map((c) => c.id)]);
     expect(ids.sort()).toEqual(tags.map((t) => t.id).sort());
-  });
-});
-
-describe("categoryPath", () => {
-  it("names a subcategory with its parent", () => {
-    const food = tag("f", "Food");
-    const coffee = tag("c", "Coffee", "f");
-    const byId = new Map([food, coffee].map((t) => [t.id, t]));
-    expect(categoryPath(coffee, byId)).toBe("Food › Coffee");
-    expect(categoryPath(food, byId)).toBe("Food");
   });
 });

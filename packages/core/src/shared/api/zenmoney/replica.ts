@@ -1301,15 +1301,6 @@ export interface AutoSyncHandle {
  * pending outbox) and on an adaptive backoff schedule while visible. `sync` may resolve to `true`
  * when data changed (resetting backoff) or `false`/`void` when idle (stepping backoff up).
  */
-export function startAutoSync(
-  sync: () => Promise<boolean | void>,
-  env: AutoSyncEnv,
-  options: number | AutoSyncOptions = {},
-): () => void {
-  const handle = createAutoSync(sync, env, options);
-  return handle.stop;
-}
-
 export function createAutoSync(
   sync: () => Promise<boolean | void>,
   env: AutoSyncEnv,

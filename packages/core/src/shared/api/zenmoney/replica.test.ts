@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { PartialPushError, ZenMoneyError } from "./client.ts";
 import { demoDiff, demoIds } from "./fixture.ts";
-import { createReplica, NotAcceptedError, startAutoSync } from "./replica.ts";
+import { createAutoSync, createReplica, NotAcceptedError } from "./replica.ts";
 import type { AutoSyncEnv, Replica, Snapshot } from "./replica.ts";
 import type { DiffResponse, Transaction } from "./schema.ts";
 import { ServiceDataWriteError } from "./service.ts";
@@ -983,7 +983,7 @@ describe("auto-sync", () => {
       },
     };
     const sync = vi.fn(async () => {});
-    const stop = startAutoSync(sync, env);
+    const { stop } = createAutoSync(sync, env);
     run.tick();
     // Immediate focus wake within cooldown is suppressed, avoiding visibility+focus double-fires.
     run.wake("focus");
@@ -1022,7 +1022,7 @@ describe("auto-sync", () => {
       },
     };
     const sync = vi.fn(async () => changed);
-    const stop = startAutoSync(sync, env, {
+    const { stop } = createAutoSync(sync, env, {
       stepsMs: [120_000, 300_000, 600_000],
       lastSyncAt: () => sharedLastSync,
     });

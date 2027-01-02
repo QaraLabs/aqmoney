@@ -24,9 +24,3 @@ export function categoryTree(tags: ReadonlyArray<Tag>, locale: string): Array<Ca
       children: tags.filter((t) => t.parent === tag.id && !isTop(t)).sort(byName),
     }));
 }
-
-/** A category's name as a picker lists it: "Food › Coffee" for a subcategory. */
-export function categoryPath(tag: Tag, tagsById: ReadonlyMap<string, Tag>): string {
-  const parent = tag.parent === null ? undefined : tagsById.get(tag.parent);
-  return parent ? `${parent.title} › ${tag.title}` : tag.title;
-}

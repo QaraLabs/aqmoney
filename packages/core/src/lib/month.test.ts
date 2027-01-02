@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { currentMonth, isMonth, monthOf, monthRange, monthSchema, shiftMonth } from "./month.ts";
+import { currentMonth, monthOf, monthRange, monthSchema, shiftMonth } from "./month.ts";
 
 const month = (value: string) => monthSchema.parse(value);
 
@@ -38,9 +38,9 @@ describe("months", () => {
   });
 
   it("accepts only real months", () => {
-    expect(isMonth("2026-12")).toBe(true);
-    expect(isMonth("2026-13")).toBe(false);
-    expect(isMonth("2026-1")).toBe(false);
-    expect(monthSchema.safeParse("2026-00").success).toBe(false);
+    expect(monthSchema.safeParse("2026-12").success).toBe(true);
+    for (const wrong of ["2026-13", "2026-1", "2026-00"]) {
+      expect(monthSchema.safeParse(wrong).success).toBe(false);
+    }
   });
 });
