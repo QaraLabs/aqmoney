@@ -2,7 +2,7 @@
 // operator still get the protocol’s “not found” response.
 import * as Option from "effect/Option";
 
-import * as Money from "../money/Money.ts";
+import * as Money from "@aqmoney/engine/money/Money.ts";
 
 /**
  * Kazakhstan's fiscal data operators, by host suffix. A guess: the list is from public receipt

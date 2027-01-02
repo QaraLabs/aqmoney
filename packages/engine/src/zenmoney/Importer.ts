@@ -46,7 +46,7 @@ export type Imported = { readonly [kind: string]: number };
 
 /**
  * Copies a ZenMoney account into a new account here. None of it is ZenMoney's behaviour: the
- * choices are listed in docs/protocol/unknowns.md.
+ * choices are listed in docs/zenmoney.md.
  */
 export class Importer extends Context.Service<
   Importer,

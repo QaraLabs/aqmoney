@@ -1,4 +1,7 @@
 // An account made with an email and a password leaves this server whole, and then is gone from it.
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { hash as fingerprint } from "@aqmoney/engine/zenmoney/Links.ts";
@@ -6,277 +9,188 @@ import { assert, it } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
-import * as Auth from "../auth/Auth.ts";
+import * as ServerConfig from "../config.ts";
 import * as Database from "../persistence/Database.ts";
-import { user } from "../persistence/schema/auth.ts";
-import { deletions, objects } from "../persistence/schema/documents.ts";
-import { mcpContextItems, mcpSchedules } from "../persistence/schema/mcp.ts";
-import { savedPreferences, savedSetups, zenUsers } from "../persistence/schema/users.ts";
-import { zenmoneyLinks, zenmoneySynced } from "../persistence/schema/zenmoney.ts";
-import { layerAdmin, layerApp } from "../server.ts";
-import * as Setup from "../setup/Setup.ts";
-import { layerConfig } from "../testing.ts";
-import * as Links from "../zenmoney/Links.ts";
-import * as Move from "./Move.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
+import * as old from "../persistence/schema/old.ts";
+import { layerApp } from "../server.ts";
+import { addOldAccounts, layerConfig, oldPassword } from "../testing.ts";
 
-/** As in a Durable Object: nothing else writes to the database, so nothing tells a cache to look again. */
-const layerAlone = Layer.fresh(
-  Move.layer.pipe(
-    Layer.provideMerge(Setup.layer),
-    Layer.provide(
-      Layer.succeed(Database.DataVersion, Database.DataVersion.of({ current: Effect.succeed(0) })),
-    ),
-  ),
-);
-const layerServer = Layer.mergeAll(layerApp, layerAlone).pipe(
-  Layer.provideMerge(layerAdmin),
+const layerServer = layerApp.pipe(
+  Layer.provideMerge(NodeDatabase.layer),
   Layer.provideMerge(NodeHttpServer.layerTest),
-  Layer.provide(layerConfig("http://localhost")),
+  Layer.provideMerge(layerConfig),
   Layer.provide(NodeServices.layer),
 );
 
-const password = "a long test password";
-
-const signUp = Effect.fnUntraced(function* (email: string) {
-  const auth = yield* Auth.Auth;
-  yield* auth.createUser({
-    email,
-    name: "Test",
-    password: Redacted.make(password),
-    currency: "RUB",
-    countryCode: undefined,
-  });
-  return Redacted.value((yield* auth.createToken(email)).token);
-});
-
-const call = (method: "POST" | "DELETE", path: string, body: unknown, token?: string) =>
-  HttpClientRequest.make(method)(path).pipe(
-    token === undefined ? (request) => request : HttpClientRequest.bearerToken(token),
+const call = (method: "POST" | "DELETE", body: unknown) =>
+  HttpClientRequest.make(method)("/v1/move").pipe(
     HttpClientRequest.bodyJsonUnsafe(body),
     HttpClient.execute,
-  );
-
-const Moved = Schema.Struct({
-  member: Schema.Number,
-  members: Schema.Number,
-  change: Schema.Struct({
-    put: Schema.Array(
-      Schema.Tuple([Schema.String, Schema.String, Schema.Record(Schema.String, Schema.Unknown)]),
+    Effect.flatMap((response) =>
+      Effect.map(response.text, (text) => ({ status: response.status, text })),
     ),
-    remove: Schema.Array(Schema.Unknown),
-    tombstones: Schema.Array(Schema.Unknown),
-  }),
-  settings: Schema.Record(Schema.String, Schema.String),
-  setup: Schema.Unknown,
-  state: Schema.String,
-});
-const decodeMoved = Schema.decodeUnknownEffect(Moved);
-const decodeMember = Schema.decodeUnknownEffect(Schema.Struct({ id: Schema.Number }));
+  );
+const read = (email: string, password = oldPassword) => call("POST", { email, password });
 
-const guess = (text: string) =>
-  call("POST", "/v1/move", { email: "sara@example.com", password: text });
+const Moved = Schema.fromJsonString(
+  Schema.Struct({
+    member: Schema.Number,
+    members: Schema.Number,
+    change: Schema.Struct({
+      put: Schema.Array(
+        Schema.Tuple([Schema.String, Schema.String, Schema.Record(Schema.String, Schema.Unknown)]),
+      ),
+      remove: Schema.Array(Schema.Unknown),
+      tombstones: Schema.Array(Schema.Unknown),
+    }),
+    settings: Schema.Record(Schema.String, Schema.String),
+    setup: Schema.Unknown,
+    state: Schema.String,
+  }),
+);
+const decodeMoved = Schema.decodeUnknownEffect(Moved);
 
 it.layer(layerServer)("move", (it) => {
   it.effect("hands everything over, for the password alone, and then deletes it", () =>
     Effect.gen(function* () {
+      yield* addOldAccounts;
       const db = yield* Database.Database;
-      const token = yield* signUp("dana@example.com");
-      const others = yield* signUp("timur@example.com");
-      const empty = { currentClientTimestamp: 0, serverTimestamp: 0 };
-      assert.strictEqual((yield* call("POST", "/v8/diff/", empty, token)).status, 200);
-      assert.strictEqual((yield* call("POST", "/v8/diff/", empty, others)).status, 200);
-      const [own] = yield* db.select().from(zenUsers);
-      assert.isDefined(own);
-      const space = own.id;
-      // One of everything that is kept outside the documents.
-      yield* db.insert(deletions).values({ space, object: "tag", id: "gone", stamp: 7 });
-      yield* db.insert(mcpSchedules).values({ space, id: "plan" });
-      yield* db.insert(mcpContextItems).values({
-        space,
-        id: "goal",
-        type: "goal",
-        data: '{"title":"Flat"}',
-        created: 1,
-        changed: 2,
-      });
-      yield* db.insert(zenmoneyLinks).values({ space, cursor: 5, zenmoneyUser: 6 });
-      const [tag] = yield* db.select().from(objects).where(eq(objects.kind, "tag"));
-      assert.isDefined(tag);
-      yield* db.insert(zenmoneySynced).values([
-        { space, kind: "tag", id: tag.id, hash: Links.hash(tag.data) },
-        { space, kind: "tag", id: "t", hash: "h" },
-      ]);
-      yield* db.insert(savedPreferences).values({ user: space, key: "theme", value: '"dark"' });
+      const email = " Dana@Example.com ";
+      const wrong = { status: 401, text: '{"error":"wrong_credentials"}' };
+      assert.deepStrictEqual(yield* read(email, "wrong"), wrong);
+      assert.deepStrictEqual(yield* read("nobody@example.com"), wrong);
 
-      const credentials = { email: " Dana@Example.com ", password };
-      const wrong = yield* call("POST", "/v1/move", { ...credentials, password: "wrong" });
-      assert.deepStrictEqual(
-        [wrong.status, yield* wrong.json],
-        [401, { error: "wrong_credentials" }],
-      );
-
-      const answer = yield* call("POST", "/v1/move", credentials);
+      const answer = yield* read(email);
       assert.strictEqual(answer.status, 200);
-      const moved = yield* decodeMoved(yield* answer.json);
-      assert.strictEqual(moved.member, space);
+      const moved = yield* decodeMoved(answer.text);
+      const space = moved.member;
+      assert.strictEqual(moved.members, 1);
       assert.deepStrictEqual(moved.settings, { theme: '"dark"' });
-      assert.deepStrictEqual(moved.change.tombstones, [{ object: "tag", id: "gone", stamp: 7 }]);
+      assert.deepStrictEqual(moved.setup, {
+        backend: "aqmoney",
+        zenmoneyToken: "a-made-up-zenmoney-token",
+      });
+      assert.lengthOf(moved.change.tombstones, 1);
       const of = (kind: string) => moved.change.put.filter(([name]) => name === kind);
       assert.lengthOf(of("tag"), 21);
-      assert.lengthOf(of("account"), 1);
-      assert.deepStrictEqual(
-        of("user").map(([, , row]) => row["id"]),
-        [space],
+      assert.lengthOf(of("account"), 2);
+      assert.sameMembers(
+        of("transaction").map(([, , row]) => row["outcome"]),
+        [30, 12.5],
       );
-      assert.deepStrictEqual(of("schedule"), [["schedule", "plan", { id: "plan" }]]);
+      // Aigul has a login; Marat was removed, and the new account marks him so.
+      assert.deepStrictEqual(
+        of("user").map(([, , row]) => [row["email"], row["removed"]]),
+        [
+          ["dana@example.com", undefined],
+          ["aigul@example.com", undefined],
+          ["gone@example.com", true],
+        ],
+      );
+      assert.lengthOf(of("schedule"), 1);
       assert.deepStrictEqual(of("zenmoneyLink"), [
         ["zenmoneyLink", "link", { cursor: 5, zenmoneyUser: 6 }],
       ]);
+      assert.deepInclude(of("contextItem")[0]?.[2], { type: "goal", data: '{"title":"Flat"}' });
       // What was in step with ZenMoney is so by the app's own fingerprint; the rest is not.
-      const fingerprints = of("zenmoneySynced").map(([, , { hash }]) => hash);
-      const inStep = of("tag").find(([, id]) => id === tag.id)?.[2];
-      assert.isDefined(inStep);
-      assert.sameMembers(fingerprints, [fingerprint(inStep), "h"]);
-      assert.deepStrictEqual(of("contextItem"), [
+      const now = new Map(moved.change.put.map(([, id, row]) => [id, fingerprint(row)]));
+      assert.deepStrictEqual(
+        of("zenmoneySynced").map(([, , { hash, id, kind }]) => [
+          kind,
+          hash === now.get(String(id)),
+        ]),
         [
-          "contextItem",
-          "goal",
-          {
-            id: "goal",
-            type: "goal",
-            data: '{"title":"Flat"}',
-            created: 1,
-            changed: 2,
-            deleted: false,
-          },
+          ["tag", true],
+          // stored as 12.50, which the app reads as 12.5
+          ["transaction", true],
+          ["transaction", false],
         ],
-      ]);
-      // Reading it changes nothing.
-      assert.strictEqual((yield* call("POST", "/v1/move", credentials)).status, 200);
+      );
 
-      // Only what was taken out is deleted: another device may have written since.
-      yield* db.insert(mcpSchedules).values({ space, id: "late" });
-      const removal = { ...credentials, state: moved.state };
-      assert.strictEqual((yield* call("DELETE", "/v1/move", credentials)).status, 400);
-      assert.strictEqual((yield* call("DELETE", "/v1/move", removal)).status, 409);
-      const again = yield* decodeMoved(yield* (yield* call("POST", "/v1/move", credentials)).json);
+      // Only what was taken out is deleted.
+      yield* db.insert(old.mcpSchedules).values({ space, id: "late" });
+      const credentials = { email, password: oldPassword };
+      assert.strictEqual((yield* call("DELETE", credentials)).status, 400);
+      const stale = yield* call("DELETE", { ...credentials, state: moved.state });
+      assert.strictEqual(stale.status, 409);
+      const again = yield* decodeMoved((yield* read(email)).text);
       assert.lengthOf(again.change.put, moved.change.put.length + 1);
-      const { state } = again;
-      assert.strictEqual(
-        (yield* call("DELETE", "/v1/move", { ...credentials, state })).status,
-        204,
-      );
-      const left = [
-        yield* db.select().from(zenUsers),
-        yield* db.select({ space: objects.space }).from(objects),
-        yield* db.select({ space: deletions.space }).from(deletions),
-        yield* db.select({ space: mcpContextItems.space }).from(mcpContextItems),
-        yield* db.select({ space: mcpSchedules.space }).from(mcpSchedules),
-        yield* db.select({ space: zenmoneyLinks.space }).from(zenmoneyLinks),
-        yield* db.select({ space: zenmoneySynced.space }).from(zenmoneySynced),
-        yield* db.select({ space: savedPreferences.user }).from(savedPreferences),
-        yield* db.select({ space: savedSetups.user }).from(savedSetups),
+      const gone = yield* call("DELETE", { ...credentials, state: again.state });
+      assert.strictEqual(gone.status, 204);
+      assert.deepStrictEqual(yield* read(email), wrong);
+
+      // Nothing of it is left, in any table: neither hers nor Aigul's.
+      const ids = new Set([space, ...of("user").map(([, id]) => Number(id))]);
+      const [timur] = yield* db.select().from(old.user);
+      const tables = [
+        yield* db.select({ at: old.objects.space }).from(old.objects),
+        yield* db.select({ at: old.deletions.space }).from(old.deletions),
+        yield* db.select({ at: old.mcpContextItems.space }).from(old.mcpContextItems),
+        yield* db.select({ at: old.mcpSchedules.space }).from(old.mcpSchedules),
+        yield* db.select({ at: old.zenmoneyLinks.space }).from(old.zenmoneyLinks),
+        yield* db.select({ at: old.zenmoneySynced.space }).from(old.zenmoneySynced),
+        yield* db.select({ at: old.savedPreferences.user }).from(old.savedPreferences),
+        yield* db.select({ at: old.savedSetups.user }).from(old.savedSetups),
+        yield* db.select({ at: old.zenUsers.id }).from(old.zenUsers),
       ];
-      assert.notInclude(JSON.stringify(left), String(space));
-      assert.notInclude(JSON.stringify(yield* db.select().from(user)), "dana");
-      assert.strictEqual((yield* call("POST", "/v8/diff/", empty, token)).status, 401);
-      assert.strictEqual((yield* call("POST", "/v1/move", credentials)).status, 401);
+      assert.deepStrictEqual(
+        tables.flat().filter(({ at }) => ids.has(at)),
+        [],
+      );
+      assert.strictEqual(timur?.email, "timur@example.com");
+      assert.lengthOf(yield* db.select().from(old.user), 1);
+      assert.lengthOf(yield* db.select().from(old.account), 1);
       // The other account is as it was.
-      assert.strictEqual((yield* call("POST", "/v8/diff/", empty, others)).status, 200);
+      assert.strictEqual((yield* read("timur@example.com")).status, 200);
+      // Nor is anything of it left in the file, in the room that the rows took.
+      const { dbPath } = yield* ServerConfig.ServerConfig;
+      const reader = new DatabaseSync(dbPath);
+      reader.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+      reader.close();
+      const file = readFileSync(dbPath, "latin1");
+      assert.isTrue(file.includes("timur@example.com"));
+      assert.isFalse(file.includes("dana@example.com"));
     }),
   );
 
-  it.effect("takes a shared account whole, for its main user alone", () =>
+  it.effect("is for the one who owns the account", () =>
     Effect.gen(function* () {
-      const db = yield* Database.Database;
-      const empty = { currentClientTimestamp: 0, serverTimestamp: 0 };
-      const token = yield* signUp("main@example.com");
-      assert.strictEqual((yield* call("POST", "/v8/diff/", empty, token)).status, 200);
-      const guest = { email: "guest@example.com", name: "Aigul", password };
-      assert.strictEqual((yield* call("POST", "/v1/members", guest, token)).status, 201);
-      assert.strictEqual(
-        (yield* call("POST", "/v1/move", { email: guest.email, password })).status,
-        409,
-      );
-      const credentials = { email: "main@example.com", password };
-      const moved = yield* decodeMoved(yield* (yield* call("POST", "/v1/move", credentials)).json);
-      const people = moved.change.put.filter(([kind]) => kind === "user");
-      assert.lengthOf(people, 2);
-      assert.strictEqual(moved.members, 1);
-      const { state } = moved;
-      assert.strictEqual(
-        (yield* call("DELETE", "/v1/move", { ...credentials, state })).status,
-        204,
-      );
-      const logins = JSON.stringify(yield* db.select().from(user));
-      assert.notInclude(logins, "guest@example.com");
-      const left = (yield* db.select().from(zenUsers)).map(({ id }) => id);
-      assert.notIncludeMembers(
-        left,
-        people.map(([, , row]) => Number(row["id"])),
-      );
-    }),
-  );
-
-  it.effect("does not bring back someone who was removed", () =>
-    Effect.gen(function* () {
-      const empty = { currentClientTimestamp: 0, serverTimestamp: 0 };
-      const token = yield* signUp("owner@example.com");
-      assert.strictEqual((yield* call("POST", "/v8/diff/", empty, token)).status, 200);
-      const guest = { email: "gone@example.com", name: "Aigul", password };
-      const added = yield* decodeMember(
-        yield* (yield* call("POST", "/v1/members", guest, token)).json,
-      );
-      const path = `/v1/members/${added.id}`;
-      assert.strictEqual((yield* call("DELETE", path, { accounts: "general" }, token)).status, 204);
-      const credentials = { email: "owner@example.com", password };
-      const moved = yield* decodeMoved(yield* (yield* call("POST", "/v1/move", credentials)).json);
-      const people = moved.change.put.filter(([kind]) => kind === "user");
-      assert.sameDeepMembers(
-        people.map(([, , row]) => [row["id"], row["removed"]]),
-        [
-          [moved.member, undefined],
-          [added.id, true],
-        ],
-      );
-      assert.strictEqual(moved.members, 0);
-    }),
-  );
-
-  it.effect("leaves no settings behind for the next one with its number", () =>
-    Effect.gen(function* () {
-      const db = yield* Database.Database;
-      const empty = { currentClientTimestamp: 0, serverTimestamp: 0 };
-      const open = Effect.fnUntraced(function* (email: string) {
-        const token = yield* signUp(email);
-        assert.strictEqual((yield* call("POST", "/v8/diff/", empty, token)).status, 200);
-        const users = yield* db.select().from(zenUsers);
-        return Math.max(...users.map(({ id }) => id));
+      yield* addOldAccounts;
+      assert.deepStrictEqual(yield* read("aigul@example.com"), {
+        status: 409,
+        text: '{"error":"shared_account"}',
       });
-      const setups = yield* Setup.Setup;
-      const move = yield* Move.Move;
-      const number = yield* open("first@example.com");
-      yield* setups.putPreferences(number, [["theme", '"dark"']]);
-      const { state } = yield* move.read("first@example.com", Redacted.make(password));
-      yield* move.remove("first@example.com", Redacted.make(password), state);
-      assert.strictEqual(yield* open("second@example.com"), number);
-      assert.deepStrictEqual(yield* setups.preferences(number), []);
+    }),
+  );
+
+  it.effect("leaves the token out when the server's secret is another one", () =>
+    Effect.gen(function* () {
+      yield* addOldAccounts;
+      const db = yield* Database.Database;
+      const [setup] = yield* db.select().from(old.savedSetups);
+      assert.isDefined(setup);
+      const sealed = Buffer.from(setup.sealed);
+      sealed[20] = (sealed[20] ?? 0) ^ 1;
+      yield* db.update(old.savedSetups).set({ sealed }).where(eq(old.savedSetups.user, setup.user));
+      const moved = yield* decodeMoved((yield* read("dana@example.com")).text);
+      assert.isNull(moved.setup);
+      assert.isNotEmpty(moved.change.put);
     }),
   );
 
   it.effect("does not let passwords be guessed", () =>
     Effect.gen(function* () {
-      yield* signUp("sara@example.com");
+      yield* addOldAccounts;
       for (let n = 0; n < 5; n++) {
-        assert.strictEqual((yield* guess(`guess ${n}`)).status, 401);
+        assert.strictEqual((yield* read("timur@example.com", `guess ${n}`)).status, 401);
       }
-      assert.strictEqual((yield* guess(password)).status, 429);
-      assert.strictEqual((yield* guess("x".repeat(129))).status, 400);
+      assert.strictEqual((yield* read("timur@example.com")).status, 429);
+      assert.strictEqual((yield* read("timur@example.com", "x".repeat(129))).status, 400);
     }),
   );
 });

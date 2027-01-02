@@ -8,8 +8,6 @@ catalog:
   "@alchemy.run/cloudflare": 2.0.0-beta.88
   "@alchemy.run/cloudflare-runtime": 2.0.0-beta.88
   "@base-ui/react": ^1.9.0
-  "@better-auth/cimd": 1.7.29
-  "@better-auth/oauth-provider": 1.7.29
   "@changesets/cli": ^3.1.0
   "@cloudflare/oxlint-config": ^0.2.0
   "@cloudflare/vite-plugin": ^1.70.2
@@ -31,7 +29,6 @@ catalog:
   "@tanstack/react-virtual": ^3.14.31
   "@types/node": ^26.6.5
   alchemy: 2.0.0-beta.88
-  better-auth: 1.7.29
   class-variance-authority: ^0.7.1
   cmdk: ^1.1.1
   cn: ^0.5.2

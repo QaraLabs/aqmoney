@@ -1,114 +1,7 @@
-import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, describe, it } from "@effect/vitest";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import { assert, describe, it } from "vite-plus/test";
 
-import * as Json from "../json/Json.ts";
-import * as NodeDatabase from "../persistence/NodeDatabase.ts";
-import { layerApi, layerHttp, layerZenMoney } from "../server.ts";
-import * as Suggest from "../suggest/Suggest.ts";
-import * as Documents from "../sync/Documents.ts";
-import {
-  layerConfig,
-  layerProbeAuth,
-  loadProbes,
-  probeToken,
-  seedProbeUser,
-  sendProbe,
-} from "../testing.ts";
 import { isReceiptCode } from "./qr.ts";
 import * as Receipts from "./Receipts.ts";
-
-const seed = Effect.gen(function* () {
-  const documents = yield* Documents.Documents;
-  yield* seedProbeUser;
-  yield* documents.put(
-    Documents.shared,
-    "instrument",
-    "398",
-    1,
-    '{"id":398,"title":"Tenge","shortTitle":"KZT","symbol":"₸","rate":1,"changed":1}',
-  );
-});
-
-/** The server with the recorded token as its only session. */
-const layerServer = Layer.effectDiscard(seed).pipe(
-  Layer.provideMerge(layerHttp),
-  Layer.provide(layerZenMoney),
-  Layer.provideMerge(layerApi),
-  Layer.provide(Layer.mergeAll(layerProbeAuth, Suggest.layerTagSuggester)),
-  Layer.provideMerge(NodeDatabase.layer),
-  Layer.provideMerge(NodeHttpServer.layerTest),
-  Layer.provide(layerConfig("https://api.zenmoney.ru")),
-  Layer.provideMerge(NodeServices.layer),
-);
-
-const post = (code: unknown, headers: Record<string, string> = {}) =>
-  HttpClientRequest.post("/parse_qr_code/").pipe(
-    HttpClientRequest.bearerToken(probeToken),
-    HttpClientRequest.setHeaders(headers),
-    HttpClientRequest.bodyJsonUnsafe({ code }),
-    HttpClient.execute,
-    Effect.flatMap((response) =>
-      Effect.map(response.text, (text) => ({
-        status: response.status,
-        text,
-        cors: response.headers["access-control-allow-origin"],
-      })),
-    ),
-  );
-
-// Real processes and real time: no test clock.
-it.layer(layerServer, { excludeTestServices: true })("receipts", (it) => {
-  it.effect("answers a body without a code and a code of no receipt as ZenMoney did", () =>
-    Effect.gen(function* () {
-      const probes = yield* loadProbes((file) => file.includes("-qr-"));
-      assert.lengthOf(probes, 2);
-      for (const probe of probes) {
-        const answer = yield* sendProbe(probe);
-        assert.strictEqual(answer.status, probe.status, probe.file);
-        assert.strictEqual(answer.text, Json.stringify(probe.answer), probe.file);
-        assert.strictEqual(answer.headers["content-type"], probe.headers["Content-Type"]);
-        assert.strictEqual(answer.headers["etag"], probe.headers["ETag"], probe.file);
-        // ZenMoney answers this route without CORS.
-        assert.isUndefined(answer.headers["access-control-allow-origin"]);
-      }
-    }),
-  );
-
-  it.effect("needs a live token", () =>
-    Effect.gen(function* () {
-      for (const token of [undefined, "not-a-real-token"]) {
-        const response = yield* HttpClientRequest.post("/parse_qr_code/").pipe(
-          token === undefined ? (request) => request : HttpClientRequest.bearerToken(token),
-          HttpClientRequest.bodyJsonUnsafe({ code: "https://alpha.example/?i=1" }),
-          HttpClient.execute,
-        );
-        assert.strictEqual(response.status, 401);
-        assert.strictEqual(yield* response.text, "Unauthorized");
-      }
-      const get = yield* HttpClient.get("/parse_qr_code/");
-      assert.strictEqual(get.status, 404);
-    }),
-  );
-
-  it.effect("answers a browser with CORS, and anything else without", () =>
-    Effect.gen(function* () {
-      const origin = { origin: "https://aqmoney.app" };
-      const preflight = yield* HttpClientRequest.options("/parse_qr_code/").pipe(
-        HttpClientRequest.setHeaders(origin),
-        HttpClient.execute,
-      );
-      assert.strictEqual(preflight.status, 204);
-      assert.strictEqual(preflight.headers["access-control-allow-origin"], "*");
-      assert.strictEqual((yield* post("", origin)).cors, "*");
-      assert.isUndefined((yield* post("")).cors);
-    }),
-  );
-});
 
 // Made up, in the layout of real tickets: 48 columns, thousands apart with a no-break space.
 const ticket = (items: string, footer: string, total: string, kind = "Сату/Продажа") =>
@@ -126,10 +19,7 @@ const ticket = (items: string, footer: string, total: string, kind = "Сату/�
 const basket = (items: string, footer: string, total: string, kind?: string) =>
   Receipts.parseTicket(ticket(items, footer, total, kind), 398);
 const itemsOf = (receipt: ReturnType<typeof basket>) =>
-  receipt.items.map((item) => [
-    item.name,
-    ...[item.quantity, item.price, item.sum].map((n) => n.source),
-  ]);
+  receipt.items.map(({ name, price, quantity, sum }) => [name, quantity, price, sum]);
 
 describe("fiscal receipts", () => {
   it("uses only fixed operator endpoints and no other QR parameters", () => {
@@ -169,12 +59,12 @@ NTIN: 0200000000000`,
       "Продажа",
     );
     assert.deepStrictEqual(itemsOf(receipt), [
-      ["Обед большой", "1", "0", "0"],
-      ["Бургер", "2", "1700.5", "3401"],
-      ["Хлеб", "0.5", "200", "100"],
+      ["Обед большой", 1, 0, 0],
+      ["Бургер", 2, 1700.5, 3401],
+      ["Хлеб", 0.5, 200, 100],
     ]);
     assert.strictEqual(
-      Json.stringify({ ...receipt, items: [] }),
+      JSON.stringify({ ...receipt, items: [] }),
       '{"sum":3501,"instrument":398,"date":"2026-11-27","time":"19:29:57.000","operation":"sale",' +
         String.raw`"payee":"ТОО \"Берёзка\"","address":null,"inn":null,"cashSum":null,"cardSum":3501,"items":[]}`,
     );
@@ -203,11 +93,11 @@ GTIN: 00000000000000
       "2~400,00₸",
     );
     assert.deepStrictEqual(itemsOf(receipt), [
-      ["Филе ЦБ Курица Рябая на подложке кг", "0.796", "2540", "2021"],
-      ["Витамины", "1", "415", "415"],
+      ["Филе ЦБ Курица Рябая на подложке кг", 0.796, 2540, 2021],
+      ["Витамины", 1, 415, 415],
     ]);
-    assert.strictEqual(receipt.cashSum?.source, "1000");
-    assert.strictEqual(receipt.cardSum?.source, "1400");
+    assert.strictEqual(receipt.cashSum, 1000);
+    assert.strictEqual(receipt.cardSum, 1400);
   });
 
   it("refuses a ticket with a line it cannot read or a total that does not match", () => {

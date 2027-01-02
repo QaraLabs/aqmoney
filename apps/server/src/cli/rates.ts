@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import { Command } from "effect/cli";
 
 import * as Rates from "../rates/Rates.ts";
-import { dbFlag, withAdmin } from "./config.ts";
+import { dbFlag, withRates } from "./config.ts";
 
 const stored = (currencies: number) =>
   Console.log(`Stored today's exchange rates of ${currencies} currencies.`);
@@ -16,7 +16,7 @@ const fetchCommand = Command.make("fetch", { db: dbFlag }, ({ db }) =>
       // One source failed: the command fails with it, after saying what the other one gave.
       Effect.tapErrorTag("RatesUnavailable", (error) => stored(error.stored)),
     );
-  }).pipe(withAdmin(db)),
+  }).pipe(withRates(db)),
 ).pipe(Command.withDescription("Fetch exchange rates once, now."));
 
 export const ratesCommand = Command.make("rates").pipe(

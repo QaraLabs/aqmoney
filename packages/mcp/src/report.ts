@@ -249,7 +249,7 @@ const report = Effect.fnUntraced(function* (
   }
   const { user } = call;
   // Whether month "2026-03" with monthStartDay 25 starts on 25 March, as here, or on 25
-  // February is not known (docs/protocol/unknowns.md).
+  // February is not known (docs/tools.md).
   const day = Math.max(user.monthStartDay, 1);
   const periods = Array.from({ length: to - from + 1 }, (_, i) => ({
     month: startOf(from + i, 1).slice(0, 7),

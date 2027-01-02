@@ -1,10 +1,7 @@
 // The database in a SQLite file, for the server on Node.
-import { DatabaseSync } from "node:sqlite";
-
 import * as SqliteClient from "@effect/sql-sqlite-node/SqliteClient";
 import * as Drizzle from "drizzle-orm/effect-sqlite-node";
 import { migrate } from "drizzle-orm/effect-sqlite-node/migrator";
-import { drizzle } from "drizzle-orm/node-sqlite";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -12,7 +9,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
 import * as ServerConfig from "../config.ts";
-import { AuthDatabase, Database, DataVersion } from "./Database.ts";
+import { Database, DataVersion } from "./Database.ts";
 
 /** How many copies `backUpBeforeMigrating` keeps. */
 const backupsKept = 5;
@@ -56,6 +53,8 @@ const make = Effect.gen(function* () {
   const db = yield* Drizzle.makeWithDefaults();
   // The client turns on WAL and a busy timeout itself; SQLite leaves foreign keys off.
   yield* db.$client`PRAGMA foreign_keys = ON`;
+  // What is deleted is overwritten, or it would stay in the file until something else needs the room.
+  yield* db.$client`PRAGMA secure_delete = ON`;
   // Written by `db:generate` (drizzle.config.ts) and committed.
   const migrationsFolder = path.join(import.meta.dirname, "../../drizzle");
   yield* backUpBeforeMigrating(migrationsFolder);
@@ -88,19 +87,7 @@ const dataVersion = Layer.effect(
   }),
 );
 
-const auth = Layer.effect(
-  AuthDatabase,
-  Effect.gen(function* () {
-    const { dbPath } = yield* ServerConfig.ServerConfig;
-    const client = yield* Effect.acquireRelease(
-      Effect.sync(() => new DatabaseSync(dbPath)),
-      (client) => Effect.sync(() => client.close()),
-    );
-    client.exec("PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
-    return drizzle({ client });
-  }),
-);
-export const layer = Layer.mergeAll(auth, dataVersion).pipe(
+export const layer = dataVersion.pipe(
   Layer.provideMerge(database),
   Layer.provide(layerSqliteClient),
 );

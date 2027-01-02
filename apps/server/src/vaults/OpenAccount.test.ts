@@ -9,21 +9,21 @@ import { randomBytes } from "@aqmoney/engine/vault/primitives.ts";
 import type { Bytes } from "@aqmoney/engine/vault/primitives.ts";
 import { Vault } from "@aqmoney/engine/vault/Vault.ts";
 import { assert, it, vi } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
-import * as Schema from "effect/Schema";
 import * as HttpServer from "effect/http/HttpServer";
 
-import * as Auth from "../auth/Auth.ts";
-import * as Dictionary from "../dictionary/Dictionary.ts";
-import { layerAdmin, layerApp } from "../server.ts";
-import { layerConfig } from "../testing.ts";
+import * as Database from "../persistence/Database.ts";
+import * as NodeDatabase from "../persistence/NodeDatabase.ts";
+import { mcpSchedules, user, zenUsers } from "../persistence/schema/old.ts";
+import { layerApp } from "../server.ts";
+import { addOldAccounts, fetchThroughEdge, layerConfig, oldPassword } from "../testing.ts";
 
 const layerServer = layerApp.pipe(
-  Layer.provideMerge(layerAdmin),
+  Layer.provideMerge(NodeDatabase.layer),
   Layer.provideMerge(NodeHttpServer.layerTest),
-  Layer.provide(layerConfig("http://localhost")),
+  Layer.provideMerge(layerConfig),
   Layer.provide(NodeServices.layer),
 );
 
@@ -36,7 +36,9 @@ const ruble = 643;
 const create = Effect.fnUntraced(function* () {
   const key = newAccountKey();
   const server = yield* serverUrl;
-  const account = yield* promise(() => OpenAccount.create(new Api(server, key)));
+  const account = yield* promise(() =>
+    OpenAccount.create(new Api(server, key, { fetch: fetchThroughEdge })),
+  );
   yield* promise(() => account.start({ currency: ruble, language: "en" }));
   return { account, key };
 });
@@ -49,7 +51,7 @@ const signIn = (key: Bytes, network: Network = (_request, go) => go()) =>
         new Api(server, key, {
           fetch: async (input, init) => {
             const request = new Request(input, init);
-            return network(request, () => fetch(request));
+            return network(request, () => fetchThroughEdge(request));
           },
         }),
       ),
@@ -122,35 +124,6 @@ const expense = (id: string, outcome: number, changed: number) => ({
   incomeBankID: null,
   outcomeBankID: null,
 });
-
-const Old = Schema.fromJsonString(
-  Schema.Record(
-    Schema.String,
-    Schema.Union([Schema.Number, Schema.Array(Schema.Record(Schema.String, Schema.Unknown))]),
-  ),
-);
-const decodeOld = Schema.decodeUnknownSync(Old);
-
-/** A diff of an account this server can read, as JSON text. */
-const old = Effect.fnUntraced(function* (token: string, body: string) {
-  const server = yield* serverUrl;
-  const answer = yield* promise(async () => {
-    const response = await fetch(`${server}/v8/diff/`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body,
-    });
-    return { status: response.status, text: await response.text() };
-  });
-  assert.strictEqual(answer.status, 200, answer.text);
-  return decodeOld(answer.text);
-});
-
-/** Rows in a stable order, without their `changed`: a diff moves it to the clock of the one who asks. */
-const sorted = (rows: unknown) =>
-  (Array.isArray(rows) ? rows : [])
-    .map((row) => JSON.stringify(row).replace(/"changed":\d+,/, ""))
-    .toSorted((a, b) => a.localeCompare(b));
 
 const balanceOf = (account: OpenAccount) =>
   Effect.map(
@@ -504,92 +477,49 @@ it.layer(layerServer)("an open account", (it) => {
   );
 });
 
-/** An account as the server could read it. */
-const signUp = Effect.fnUntraced(function* (email: string, currency = "RUB") {
-  const auth = yield* Auth.Auth;
-  const password = "a long test password";
-  yield* auth.createUser({
-    email,
-    name: "Dana",
-    password: Redacted.make(password),
-    currency,
-    countryCode: undefined,
-  });
-  const token = Redacted.value((yield* auth.createToken(email)).token);
-  yield* old(token, JSON.stringify({ currentClientTimestamp: 0, serverTimestamp: 0 }));
-  return { credentials: { email, password }, token };
-});
+/** Dana's account was made with an email, and she shares it; Timur has one of his own. */
+const dana = { email: "dana@example.com", password: oldPassword };
+const timur = { email: "timur@example.com", password: oldPassword };
 
 it.layer(layerServer)("an account made with an email", (it) => {
-  it.effect("is taken over whole", () =>
+  it.effect("is taken over whole, though the answer to its deletion is lost", () =>
     Effect.gen(function* () {
-      const dictionary = yield* Dictionary.Dictionary;
-      yield* dictionary.storeRates("2026-12-01", new Map([["USD", "80"]]));
-      const { credentials, token } = yield* signUp("dana@example.com", "USD");
+      yield* addOldAccounts;
+      const db = yield* Database.Database;
       const server = yield* serverUrl;
-      const now = Math.floor(Date.now() / 1000);
-      const empty = { currentClientTimestamp: now, serverTimestamp: 0 };
-      yield* old(token, JSON.stringify(empty));
-      const late = {
-        ...expense("00000000-0000-4000-8000-000000000011", 30, now),
-        user: 1_000_001,
-      };
-      const before = yield* old(
-        token,
-        JSON.stringify({ ...empty, account: [{ ...cash, user: 1_000_001 }] }),
-      );
-
-      // Another device writes to it just before it is deleted, and then the answer to the deletion is lost.
       const key = newAccountKey();
       const real = globalThis.fetch;
-      let deletions = 0;
       const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
-        if (init?.method !== "DELETE" || !String(input).endsWith("/v1/move")) {
-          return real(input, init);
+        const answer = await real(input, init);
+        if (init?.method === "DELETE" && String(input).endsWith("/v1/move")) {
+          throw new TypeError("offline");
         }
-        deletions += 1;
-        if (deletions === 1) {
-          await real(`${server}/v8/diff/`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ ...empty, transaction: [late] }),
-          });
-          return real(input, init);
-        }
-        await real(input, init);
-        throw new TypeError("offline");
+        return answer;
       });
       const { account, oldRemains } = yield* promise(() =>
-        move(new Api(server, key), credentials),
+        move(new Api(server, key), dana, true),
       ).pipe(Effect.ensuring(Effect.sync(() => fetching.mockRestore())));
       assert.isFalse(oldRemains);
-      assert.strictEqual(deletions, 2);
-      assert.strictEqual(account.member, 1_000_001);
+      assert.lengthOf(yield* db.select().from(user), 1);
+
       // Read back by another device, it is what the old account was.
       const again = yield* signIn(key);
       assert.deepStrictEqual(again.copy(), account.copy());
       const after = yield* ask(again, 0);
-      for (const kind of ["user", "tag"] as const) {
-        assert.deepStrictEqual(sorted(after[kind]), sorted(before[kind]), kind);
-      }
-      assert.deepStrictEqual(
-        after.transaction?.map((row) => [row["id"], row["outcome"]]),
-        [[late.id, 30]],
-      );
-      assert.strictEqual(yield* balanceOf(again), 70);
+      assert.lengthOf(after.tag ?? [], 21);
+      assert.sameMembers(after.transaction?.map((row) => row["outcome"]) ?? [], [30, 12.5]);
+      assert.strictEqual(yield* balanceOf(again), 57.5);
       // And it goes on from there.
-      yield* ask(again, 0, {
-        transaction: [
-          { ...expense("00000000-0000-4000-8000-000000000012", 5, now), user: 1_000_001 },
-        ],
-      });
-      assert.strictEqual(yield* balanceOf(again), 65);
+      const now = Math.floor(Date.now() / 1000);
+      const more = expense("00000000-0000-4000-8000-000000000012", 7.5, now);
+      yield* ask(again, 0, { transaction: [{ ...more, user: account.member }] });
+      assert.strictEqual(yield* balanceOf(again), 50);
     }),
   );
 
   it.effect("is taken over by the same key when the first try was cut short", () =>
     Effect.gen(function* () {
-      const { credentials } = yield* signUp("sara@example.com");
+      yield* addOldAccounts;
       const server = yield* serverUrl;
       for (const path of ["/v1/accounts", "/v1/vault"]) {
         // The server does it, and its answer is lost; then it cannot be asked either.
@@ -605,13 +535,11 @@ it.layer(layerServer)("an account made with an email", (it) => {
             return lost ? Promise.reject(new TypeError("offline")) : response;
           },
         });
-        assert.match(yield* refusal(() => move(api, credentials)), /offline/);
+        assert.match(yield* refusal(() => move(api, timur)), /offline/);
         const again = yield* promise(() => OpenAccount.signIn(new Api(server, key)));
         assert.strictEqual(again.empty, path === "/v1/accounts");
         if (path === "/v1/vault") {
-          const { account, oldRemains } = yield* promise(() =>
-            move(new Api(server, key), credentials),
-          );
+          const { account, oldRemains } = yield* promise(() => move(new Api(server, key), timur));
           assert.isFalse(oldRemains);
           assert.deepStrictEqual(account.copy(), again.copy());
         } else {
@@ -619,7 +547,7 @@ it.layer(layerServer)("an account made with an email", (it) => {
         }
       }
       assert.match(
-        yield* refusal(() => move(new Api(server, newAccountKey()), credentials)),
+        yield* refusal(() => move(new Api(server, newAccountKey()), timur)),
         /wrong_credentials/,
       );
     }),
@@ -627,57 +555,46 @@ it.layer(layerServer)("an account made with an email", (it) => {
 
   it.effect("stays, as the new one does, when both were written to meanwhile", () =>
     Effect.gen(function* () {
-      const { credentials, token } = yield* signUp("timur@example.com");
+      yield* addOldAccounts;
+      const db = yield* Database.Database;
       const server = yield* serverUrl;
       const key = newAccountKey();
       const real = globalThis.fetch;
-      const changes = { currentClientTimestamp: 0, serverTimestamp: 0 };
       const fetching = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
         if (init?.method === "DELETE" && String(input).endsWith("/v1/move")) {
-          await real(`${server}/v8/diff/`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ ...changes, account: [{ ...cash, user: 1_000_003 }] }),
-          });
+          await Effect.runPromise(
+            Effect.forEach(Effect.runSync(db.select().from(zenUsers)), ({ id }) =>
+              db.insert(mcpSchedules).values({ space: id, id: "late" }),
+            ),
+          );
           const phone = await OpenAccount.signIn(new Api(server, key, { fetch: real }));
           await phone.invite("Aigul");
         }
         return real(input, init);
       });
-      const { account, oldRemains } = yield* promise(() =>
-        move(new Api(server, key), credentials),
-      ).pipe(Effect.ensuring(Effect.sync(() => fetching.mockRestore())));
+      const { account, oldRemains } = yield* promise(() => move(new Api(server, key), timur)).pipe(
+        Effect.ensuring(Effect.sync(() => fetching.mockRestore())),
+      );
       assert.isTrue(oldRemains);
       yield* promise(() => account.refresh());
       assert.lengthOf(yield* promise(() => account.people()), 2);
-      const left = yield* old(token, JSON.stringify(changes));
-      assert.include(JSON.stringify(left["account"]), cash.id);
+      assert.lengthOf(yield* db.select().from(user).where(eq(user.email, timur.email)), 1);
     }),
   );
 
   it.effect("is moved with the logins of others only when that is meant", () =>
     Effect.gen(function* () {
-      const { credentials, token } = yield* signUp("main@example.com");
-      const server = yield* serverUrl;
-      const guest = { email: "guest@example.com", name: "Aigul", password: credentials.password };
-      const added = yield* promise(() =>
-        fetch(`${server}/v1/members`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify(guest),
-        }),
-      );
-      assert.strictEqual(added.status, 201);
-      const api = new Api(server, newAccountKey());
-      assert.match(yield* refusal(() => move(api, credentials)), /has_members/);
+      yield* addOldAccounts;
+      const api = new Api(yield* serverUrl, newAccountKey());
+      assert.match(yield* refusal(() => move(api, dana)), /has_members/);
       assert.match(yield* refusal(() => api.open()), /401: unauthorized/);
-      const { account } = yield* promise(() => move(api, credentials, true));
+      const { account } = yield* promise(() => move(api, dana, true));
       const people = yield* promise(() => account.people());
       assert.deepStrictEqual(
         people.map(({ name, owner }) => [name, owner]),
         [
-          ["main@example.com", true],
-          ["guest@example.com", false],
+          ["dana@example.com", true],
+          ["aigul@example.com", false],
         ],
       );
     }),

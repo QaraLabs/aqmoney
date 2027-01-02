@@ -54,6 +54,10 @@ const tablesOf = (run: Run) =>
     return { name, columns };
   });
 
+/** Whether anyone's account is in it, which another copy must not take the place of unasked. */
+export const hasAccounts = (run: Run): boolean =>
+  ["user", "vaults"].some((table) => run(`SELECT 1 FROM ${quoted(table)} LIMIT 1`).length > 0);
+
 export const read = (run: Run): Copy =>
   Object.fromEntries(
     tablesOf(run).map(({ name, columns }) => [

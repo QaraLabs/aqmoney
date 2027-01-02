@@ -1,6 +1,5 @@
 import type { SQLiteEffectDatabase } from "drizzle-orm/sqlite-core/effect";
 import type { EffectSQLiteDoQueryEffectHKT } from "drizzle-orm/effect-sqlite-do/session";
-import type { SQLiteAsyncDatabase } from "drizzle-orm/sqlite-core/async";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -29,12 +28,6 @@ export class Database extends Context.Service<
   Database,
   SQLiteEffectDatabase<EffectSQLiteDoQueryEffectHKT, unknown>
 >()("aqmoney/server/persistence/Database") {}
-
-/** better-auth needs a promise-compatible adapter to the same SQLite store. */
-export class AuthDatabase extends Context.Service<
-  AuthDatabase,
-  SQLiteAsyncDatabase<"sync", unknown>
->()("aqmoney/server/AuthDatabase") {}
 
 /**
  * Changes whenever another connection writes to the database. Inside a single-writer Durable

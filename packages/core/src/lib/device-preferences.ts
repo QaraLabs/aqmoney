@@ -325,7 +325,7 @@ function accountAtom<T>(key: string, items: z.ZodMiniType<T>, empty: T) {
     const value = kept();
     return value && JSON.stringify(value);
   };
-  /** An account is open, and what it keeps fits the server, which would refuse every setting along with it. */
+  /** An account is open, and what it keeps fits the record, which the server would refuse with every setting in it. */
   const ready = () => owner !== undefined && (stored()?.length ?? 0) <= SYNCED_VALUE_MAX;
   const adopt = (value: unknown) => {
     const parsed = items.safeParse(value);
@@ -336,7 +336,7 @@ function accountAtom<T>(key: string, items: z.ZodMiniType<T>, empty: T) {
   return { atom, open, set, forget, reload, stored, ready, adopt };
 }
 
-/** The longest value an AqMoney server takes (apps/server/src/setup/http.ts): some 400 transactions picked by hand. */
+/** The longest value that is synced, some 400 transactions picked by hand: all of them share one record of a login. */
 const SYNCED_VALUE_MAX = 16_384;
 
 const amountSchema = z.object({ units: z.int(), instrument: z.int() });

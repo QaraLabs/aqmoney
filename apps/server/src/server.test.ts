@@ -3,58 +3,18 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
-import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
-import * as Auth from "./auth/Auth.ts";
-import { layerAdmin, layerApp } from "./server.ts";
+import { layerApp } from "./server.ts";
 import { layerConfig } from "./testing.ts";
 
 /** The whole server, served in-process, with an HttpClient that reaches it. */
 const layerServer = layerApp.pipe(
-  // The same database, for the accounts the tests make.
-  Layer.provideMerge(layerAdmin),
   Layer.provideMerge(NodeHttpServer.layerTest),
-  // A file, not `:memory:`: better-auth opens its own connection to the same database.
-  Layer.provide(layerConfig("http://localhost")),
+  Layer.provide(layerConfig),
   Layer.provide(NodeServices.layer),
 );
-
-/** A new user's session token. */
-const signUp = Effect.fnUntraced(function* (email: string, currency: string, countryCode?: string) {
-  const auth = yield* Auth.Auth;
-  yield* auth.createUser({
-    email,
-    name: "Test",
-    password: Redacted.make("a long test password"),
-    currency,
-    countryCode,
-  });
-  return Redacted.value((yield* auth.createToken(email)).token);
-});
-
-/** What these tests read of a first sync. */
-const FirstSync = Schema.Struct({
-  instrument: Schema.Array(Schema.Struct({ id: Schema.Number, shortTitle: Schema.String })),
-  country: Schema.Array(Schema.Unknown),
-  user: Schema.Array(
-    Schema.Struct({ id: Schema.Number, email: Schema.String, currency: Schema.Number }),
-  ),
-  account: Schema.Array(
-    Schema.Struct({ type: Schema.String, instrument: Schema.Number, balance: Schema.Number }),
-  ),
-  tag: Schema.Array(Schema.Unknown),
-});
-
-const diff = (token: string | undefined) =>
-  HttpClientRequest.post("/v8/diff/").pipe(
-    token === undefined ? (request) => request : HttpClientRequest.bearerToken(token),
-    HttpClientRequest.bodyJsonUnsafe({ currentClientTimestamp: 0, serverTimestamp: 0 }),
-    HttpClient.execute,
-  );
 
 /** A request for the public data, as a browser sends it from the app's page. */
 const dictionary = (method: "GET" | "OPTIONS" | "PUT", headers: Record<string, string>) =>
@@ -88,51 +48,17 @@ it.layer(layerServer)("server", (it) => {
     }),
   );
 
-  it.effect("syncs a new user with their session token as the bearer token", () =>
+  it.effect("has nothing for an app that knows only the old accounts, and tells its reader", () =>
     Effect.gen(function* () {
-      const token = yield* signUp("dana@example.com", "RUB", "KZ");
-
-      const first = yield* diff(token);
-      assert.strictEqual(first.status, 200);
-      const sync = yield* HttpClientResponse.schemaBodyJson(FirstSync)(first);
-      // The seeded dictionary: the ruble (no rates are stored) and the ISO countries.
-      assert.deepStrictEqual(sync.instrument, [{ id: 643, shortTitle: "RUB" }]);
-      assert.lengthOf(sync.country, 248);
-      // The first ZenMoney user, with the debt account and the starter categories.
-      assert.deepStrictEqual(sync.user, [
-        { id: 1_000_001, email: "dana@example.com", currency: 643 },
-      ]);
-      assert.deepStrictEqual(sync.account, [{ type: "debt", instrument: 643, balance: 0 }]);
-      assert.lengthOf(sync.tag, 21);
-
-      // The same user again, not a second one.
-      const again = yield* HttpClientResponse.schemaBodyJson(FirstSync)(yield* diff(token));
-      assert.deepStrictEqual(again.user, sync.user);
-      assert.lengthOf(again.tag, 21);
-    }),
-  );
-
-  it.effect("refuses a diff without a session token as ZenMoney does", () =>
-    Effect.gen(function* () {
-      const missing = yield* diff(undefined);
-      assert.strictEqual(missing.status, 401);
-      assert.strictEqual(missing.headers["www-authenticate"], 'Bearer realm="http://localhost"');
-      const wrong = yield* diff("not-a-session-token");
-      assert.strictEqual(wrong.status, 401);
-      assert.strictEqual(
-        wrong.headers["www-authenticate"],
-        'Bearer realm="http://localhost", error="invalid_token"',
-      );
-    }),
-  );
-
-  it.effect("refuses a sign-up in a currency it cannot use", () =>
-    Effect.gen(function* () {
-      const unknown = yield* Effect.flip(signUp("timur@example.com", "ZZZ"));
-      assert.strictEqual(unknown._tag, "SignUpRefused");
-      // These tests fetch no rates, so the ruble is the one currency there is.
-      const unavailable = yield* Effect.flip(signUp("sara@example.com", "USD"));
-      assert.deepInclude(unavailable, { _tag: "SignUpRefused", code: "CURRENCY_UNAVAILABLE" });
+      for (const path of ["/oauth2/authorize?client_id=x", "/oauth2/authorize/?client_id=x"]) {
+        const page = yield* HttpClient.get(path);
+        assert.strictEqual(page.status, 410, path);
+        assert.include(yield* page.text, "https://aqmoney.app");
+      }
+      for (const path of ["/v8/diff/", "/mcp", "/oauth2/token/", "/v1/members"]) {
+        const answer = yield* HttpClient.execute(HttpClientRequest.post(path));
+        assert.strictEqual(answer.status, 404, path);
+      }
     }),
   );
 });

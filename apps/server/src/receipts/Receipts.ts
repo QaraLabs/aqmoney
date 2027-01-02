@@ -1,12 +1,12 @@
 // Fetch only the fiscal operator's public endpoint. Never follow a URL from the QR code.
+import * as Money from "@aqmoney/engine/money/Money.ts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+
 import * as Dictionary from "../dictionary/Dictionary.ts";
-import * as Json from "../json/Json.ts";
-import * as Money from "../money/Money.ts";
 import type { DatabaseError } from "../persistence/Database.ts";
 import { isReceiptCode } from "./qr.ts";
 
@@ -93,7 +93,7 @@ function amount(text: string) {
   }
   return parsed.value;
 }
-const number = (value: Money.Money) => new Json.Num(Money.format(value));
+const number = (value: Money.Money) => Number(Money.format(value));
 
 /** Thousands are printed apart with a no-break space, and columns are padded with plain ones. */
 const tidy = (text: string) => text.replaceAll(/\s+/g, " ").trim();
@@ -122,7 +122,7 @@ export function parseTicket(
   if (!date || !total?.[1] || start < 1 || end <= start) {
     throw new ReceiptFailed({ reason: "shape" });
   }
-  const items: Array<{ name: string; quantity: Json.Num; price: Json.Num; sum: Money.Money }> = [];
+  const items: Array<{ name: string; quantity: number; price: number; sum: Money.Money }> = [];
   let name: Array<string> = [];
   let sign = 0n;
   // Discounts and surcharges on the whole receipt.

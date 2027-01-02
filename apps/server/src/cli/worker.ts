@@ -23,7 +23,7 @@ const url = Flag.String("url").pipe(
   Flag.withDescription("The Worker's address, while it runs src/maintenance.ts."),
 );
 const replace = Flag.Boolean("replace").pipe(
-  Flag.withDescription("Replace a database that already has users."),
+  Flag.withDescription("Replace a database that already has accounts."),
   Flag.withDefault(false),
 );
 
@@ -42,7 +42,7 @@ const send = Effect.fnUntraced(function* (address: URL, method: string, body?: s
   });
   if (response.status === 409) {
     return yield* new WorkerCopyFailed({
-      reason: "The Worker's database has users already; pass --replace to overwrite them",
+      reason: "The Worker's database has accounts already; pass --replace to overwrite them",
     });
   }
   if (!response.ok) {
@@ -100,7 +100,7 @@ const dumpCommand = Command.make("dump", { db: dbFlag, url, replace }, ({ db, ur
   Effect.gen(function* () {
     const copy = yield* copyFrom(yield* send(new URL("/copy", url), "GET"));
     const written = yield* withFile(db, (file, run) => {
-      if (!replace && run('SELECT 1 FROM "user" LIMIT 1').length > 0) {
+      if (!replace && Copy.hasAccounts(run)) {
         return undefined;
       }
       file.exec("BEGIN IMMEDIATE");
@@ -110,7 +110,7 @@ const dumpCommand = Command.make("dump", { db: dbFlag, url, replace }, ({ db, ur
     });
     if (written === undefined) {
       return yield* new WorkerCopyFailed({
-        reason: "The file has users already; pass --replace to overwrite them",
+        reason: "The file has accounts already; pass --replace to overwrite them",
       });
     }
     yield* same(copy, written);

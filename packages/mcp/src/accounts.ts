@@ -174,7 +174,7 @@ export const debtId = (currency: string, merchant: string | null, payee: string 
  * inclusive); all of them without `until`. The counterparty is the merchant, else the payee; the
  * currency is the own account's, since a debt amount equals the own side; a positive balance is
  * owed to the user. How ZenMoney keys counterparties and currencies is not known
- * (docs/protocol/unknowns.md).
+ * (docs/tools.md).
  */
 export const debts = Effect.fnUntraced(function* (call: Call, until?: string, inclusive = true) {
   const lines = new Map<string, DebtLine>();

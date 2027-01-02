@@ -8,8 +8,8 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
-import * as AddressLimiter from "../auth/AddressLimiter.ts";
-import * as ZenMoney from "../http/zenmoney.ts";
+import * as Body from "../http/body.ts";
+import * as AddressLimiter from "../limits/AddressLimiter.ts";
 import * as Move from "./Move.ts";
 
 const upTo = (length: number) =>
@@ -40,11 +40,11 @@ export const layerRoutes = HttpRouter.add(
       }
       const move = yield* Move.Move;
       if (request.method === "DELETE") {
-        const { email, password, state } = yield* ZenMoney.readAs(request, Removal);
+        const { email, password, state } = yield* Body.readAs(request, Removal);
         yield* move.remove(email, Redacted.make(password), state);
         return HttpServerResponse.empty({ status: 204 });
       }
-      const { email, password } = yield* ZenMoney.readAs(request, Credentials);
+      const { email, password } = yield* Body.readAs(request, Credentials);
       return HttpServerResponse.jsonUnsafe(yield* move.read(email, Redacted.make(password)), {
         headers: { "Cache-Control": "no-store" },
       });

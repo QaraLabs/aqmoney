@@ -14,7 +14,7 @@ import { Api } from "./Api.ts";
 
 const layerServer = layerApp.pipe(
   Layer.provideMerge(NodeHttpServer.layerTest),
-  Layer.provide(layerConfig("http://localhost")),
+  Layer.provide(layerConfig),
   Layer.provide(NodeServices.layer),
 );
 
@@ -53,8 +53,9 @@ it.layer(layerServer)("docs", (it) => {
           }
           const url = path.replaceAll(/\{[^}]+\}/g, "x");
           const response = yield* HttpClient.execute(HttpClientRequest.make(verb)(url));
-          const nginx = response.status === 404 && (yield* response.text).includes("nginx");
-          assert.isFalse(nginx, `${verb} ${path} has no route`);
+          // A route says why it refuses.
+          const nothing = response.status === 404 && (yield* response.text) === "";
+          assert.isFalse(nothing, `${verb} ${path} has no route`);
         }
       }
     }),
