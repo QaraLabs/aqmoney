@@ -187,8 +187,8 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
 
 This app handles personal finance data. These rules are requirements. [`PRIVACY.md`](PRIVACY.md) tells
 readers what follows from them, and what we cannot avoid. A change to what is kept, sent or erased, here or in the
-settings of the hosting, changes that page and its Russian and Kazakh versions in the same PR. Write there what is
-true today, not what is planned.
+settings of the hosting, changes that page, in all three of its languages, in the same PR. Write there what is
+true today: no history, and nothing that is only planned.
 
 - The sign-in (a ZenMoney token, or an AqMoney server's address and OAuth tokens) and the cached
   copy of the data, with any saves made offline that are not yet sent, are stored unencrypted in

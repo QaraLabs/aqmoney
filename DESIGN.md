@@ -1732,7 +1732,7 @@ rows in the categories' colours. There are no screenshots.
     Balance history draws them, each as tall as its own largest. Pointing at a day gives its figures
     and the net worth.
 - Four short facts about the app itself (where the data is, offline, privacy, export), each with a
-  disc, and the privacy page (`PRIVACY.md`, in the reader's language) linked from its own; an invitation to the demo with the two actions; then a footer of one line, the mark and name
+  disc, and the privacy page (`PRIVACY.md`, at the reader's language) linked from its own; an invitation to the demo with the two actions; then a footer of one line, the mark and name
   on the left and a short note on the right.
 
 Money over time is drawn as the app draws it: a straight line from day to day, never smoothed into a
