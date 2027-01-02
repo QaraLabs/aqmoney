@@ -6,18 +6,9 @@ import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
 
 import { paraglideMiddleware } from "@aqmoney/core/shared/i18n/server.js";
 
+import { SECURITY_HEADERS, buildContentSecurityPolicy, inlineScriptHashes } from "#/lib/csp.ts";
 import { handleWorkerRequest } from "./server-routing.ts";
-
-// The same headers public/_headers gives the static files; Cloudflare does not apply that file to
-// the worker's responses. Keep the two in step.
-const securityHeaders = {
-  "Content-Security-Policy":
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://consumer.oofd.kz https://consumer.wofd.kz https://cabinet.wofd.kz https://consumer.kofd.kz https://cabinet.kofd.kz; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
-  "Referrer-Policy": "no-referrer",
-  "X-Content-Type-Options": "nosniff",
-  "Cross-Origin-Opener-Policy": "same-origin",
-  "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
-};
+import type { ShellCspCache } from "./server-routing.ts";
 
 const LANDING_CACHE_HEADERS = {
   "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
@@ -25,8 +16,13 @@ const LANDING_CACHE_HEADERS = {
 };
 
 // The landing page depends solely on the resolved locale (en, ru, kk) and carries no user data.
-// Caching the rendered HTML per locale avoids repeating React SSR on every visit in production.
-const landingCache = new Map<string, { readonly body: string; readonly contentType: string }>();
+// Caching the rendered HTML and its computed inline-script CSP per locale avoids repeating React
+// SSR or SHA-256 hashing on every visit in production, while staying safe for public caching.
+const landingCache = new Map<
+  string,
+  { readonly body: string; readonly contentType: string; readonly csp: string }
+>();
+const shellCspCache: ShellCspCache = {};
 
 async function renderLanding(
   request: Request,
@@ -46,7 +42,11 @@ async function renderLanding(
   if (hit) {
     return new Response(request.method === "HEAD" ? null : hit.body, {
       status: 200,
-      headers: { "Content-Type": hit.contentType, ...LANDING_CACHE_HEADERS },
+      headers: {
+        "Content-Type": hit.contentType,
+        "Content-Security-Policy": hit.csp,
+        ...LANDING_CACHE_HEADERS,
+      },
     });
   }
   const response = await render(request);
@@ -61,12 +61,17 @@ async function renderLanding(
     });
   }
   const body = await response.text();
+  const csp = buildContentSecurityPolicy(await inlineScriptHashes(body));
   if (body !== "") {
-    landingCache.set(locale, { body, contentType });
+    landingCache.set(locale, { body, contentType, csp });
   }
   return new Response(body, {
     status: 200,
-    headers: { "Content-Type": contentType, ...LANDING_CACHE_HEADERS },
+    headers: {
+      "Content-Type": contentType,
+      "Content-Security-Policy": csp,
+      ...LANDING_CACHE_HEADERS,
+    },
   });
 }
 
@@ -76,7 +81,9 @@ export default createServerEntry({
   fetch: (request, opts) =>
     handleWorkerRequest(request, {
       assets: env.ASSETS,
-      securityHeaders,
+      securityHeaders: SECURITY_HEADERS,
+      allowUnsafeInlineScripts: import.meta.env.DEV,
+      shellCspCache,
       handleApp: (req) =>
         paraglideMiddleware(req, ({ request, locale }) =>
           renderLanding(request, locale, (target) => handler.fetch(target, opts)),

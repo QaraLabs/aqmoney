@@ -17,6 +17,7 @@ import viteReact from "@vitejs/plugin-react";
 import { z } from "zod";
 import tailwindcss from "@tailwindcss/vite";
 
+import { applyShellCspToHeaders, inlineScriptHashes, verifyShellHeaders } from "./src/lib/csp.ts";
 import { worker } from "./worker.config.ts";
 
 const clientOutDir = fileURLToPath(new URL("dist/client/", import.meta.url));
@@ -155,10 +156,18 @@ function serviceWorker(): Plugin {
         .map((file) => `/${file}`);
       const precache = ["/app-shell", ...precachedPublic, ...assets];
       const source = readFileSync(new URL("src/sw.js", import.meta.url), "utf8");
+      // Include `_headers` and the shell preload script in the SW version so a headers-only or
+      // shell-only deploy bumps `/sw.js` and `<meta name="app-build">` together, replacing any
+      // cached `/app-shell` and its headers atomically.
+      const headersTemplate = readFileSync(new URL("public/_headers", import.meta.url), "utf8");
       const hash = createHash("sha256")
         .update(source)
         .update("\n")
         .update(precache.join("\n"))
+        .update("\n")
+        .update(headersTemplate)
+        .update("\n")
+        .update(screenPreloadScript())
         .digest("hex")
         .slice(0, 12);
       buildHash = hash;
@@ -269,11 +278,21 @@ const config = defineConfig(({ isPreview }) => ({
                 (link, file: string) => (entryChunks.has(file) ? link : ""),
               )
               .replace("</head>", `${buildMeta}${screenPreloadScript()}</head>`);
+            const headersTemplate = readFileSync(
+              new URL("public/_headers", import.meta.url),
+              "utf8",
+            );
+            const builtHeaders = applyShellCspToHeaders(
+              headersTemplate,
+              await inlineScriptHashes(shell),
+            );
+            await verifyShellHeaders(shell, builtHeaders);
             await Promise.all([
               writeFile(`${clientOutDir}index.html`, shell),
               // The same shell under a name of its own, for the service worker to cache: Cloudflare
               // redirects /index.html to `/`, which is the landing page, not the shell.
               writeFile(`${clientOutDir}app-shell.html`, shell),
+              writeFile(`${clientOutDir}_headers`, builtHeaders),
               ...staticShellRoutes.map((route) => writeFile(`${clientOutDir}${route}.html`, shell)),
             ]);
           },

@@ -1,16 +1,17 @@
 # Security headers for the static files: the app's shell and its assets. The worker sets the same
-# on its own responses (src/server.ts); keep the two in step.
+# on its own responses (src/server.ts, src/lib/csp.ts); keep the two in step.
 #
 # The Content-Security-Policy guards the token and the cached data in IndexedDB, which any script
-# on the page could read. Scripts load only from this origin; inline ones are allowed because the
-# head scripts (theme, boot) and the router's bootstrap are inline. The page connects to any https server, and to this computer's: the
-# reader may sign in to their own AqMoney server, at an address these static headers cannot know.
-# Images also load
-# from Google's favicon service and the gstatic host it redirects to: payee logos
-# (src/components/merchant-glyph.tsx). Frames load only from the fiscal operators whose receipt pages
-# may be framed (FRAME_HOSTS in src/features/transaction-editor/lib/receipt.ts).
+# on the page could read. Scripts load only from this origin, plus the exact `'sha256-...'` hashes
+# of the prerendered shell's own inline scripts that the build (vite.config.ts) writes into
+# `dist/client/_headers`; never `'unsafe-inline'`. The page connects to any https server, and to
+# this computer's: the reader may sign in to their own AqMoney server, at an address these static
+# headers cannot know. Images also load from Google's favicon service and the gstatic host it
+# redirects to: payee logos (src/components/merchant-glyph.tsx). Frames load only from the fiscal
+# operators whose receipt pages may be framed (FRAME_HOSTS in
+# src/features/transaction-editor/lib/receipt.ts).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://consumer.oofd.kz https://consumer.wofd.kz https://cabinet.wofd.kz https://consumer.kofd.kz https://cabinet.kofd.kz; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.google.com https://*.gstatic.com; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src https://consumer.oofd.kz https://consumer.wofd.kz https://cabinet.wofd.kz https://consumer.kofd.kz https://cabinet.kofd.kz; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Cross-Origin-Opener-Policy: same-origin
