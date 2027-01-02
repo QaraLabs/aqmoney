@@ -1,0 +1,33 @@
+{
+ "name": "suggest-payee",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "payee": "McDonalds"
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:00 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "126",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"7e-lZnVM+PQBRJ/LP0IDEAGB+wQJdc\""
+  },
+  "body": {
+   "payee": "McDonalds",
+   "comment": null,
+   "merchant": null,
+   "merchantVenue": "15784050",
+   "tag": [
+    "f1ec504e-4a51-4095-a945-a2c690b525fc"
+   ]
+  }
+ }
+}

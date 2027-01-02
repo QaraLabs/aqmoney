@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { and, asc, desc, eq, gt, lte, sql } from "drizzle-orm";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -40,6 +42,18 @@ export class Dictionary extends Context.Service<
       instrument: number,
       date: string,
     ) => Effect.Effect<number | undefined, Database.DatabaseError>;
+    /** Every stored rate of an instrument by date (YYYY-MM-DD), oldest first: one unit in RUB. */
+    readonly history: (
+      instrument: number,
+    ) => Effect.Effect<
+      ReadonlyArray<readonly [date: string, rate: number]>,
+      Database.DatabaseError
+    >;
+    /** The instruments, countries and companies as JSON text, by entity name, and its ETag. */
+    readonly document: Effect.Effect<
+      { readonly text: string; readonly etag: string },
+      Database.DatabaseError
+    >;
     /**
      * Stores the rates of one day (YYYY-MM-DD; RUB per unit as decimal text, by currency code)
      * and brings the instruments in line with the rate history. Codes that are not ISO 4217
@@ -64,7 +78,14 @@ const currencyCodes = new Set(currencies.map((currency) => currency.code));
 
 const make = Effect.gen(function* () {
   const db = yield* Database.Database;
+  const dataVersion = yield* Database.DataVersion;
   const documents = yield* Documents.Documents;
+  /** What `document` answers, until a rate moves here or in another process. */
+  let published:
+    | { readonly version: number; readonly text: string; readonly etag: string }
+    | undefined;
+  /** What `history` answers, by currency, for as long. */
+  let histories = { version: 0, of: new Map<number, ReadonlyArray<readonly [string, number]>>() };
 
   /**
    * The last stored rate of every instrument that has one, via a loose index skip scan over the
@@ -136,6 +157,8 @@ const make = Effect.gen(function* () {
         Json.stringify(instrument),
       );
     }
+    published = undefined;
+    histories.of.clear();
   });
 
   // Read inside the transaction, like a diff's clock: no cursor can pass this time before the
@@ -205,6 +228,46 @@ const make = Effect.gen(function* () {
           );
       const rate = (yield* nearest(false)) ?? (yield* nearest(true));
       return rate === undefined ? undefined : parseRate(rate);
+    }),
+    history: Effect.fn("Dictionary.history")(function* (instrument: number) {
+      const version = yield* dataVersion.current;
+      if (histories.version !== version) {
+        histories = { version, of: new Map() };
+      }
+      const known = histories.of.get(instrument);
+      if (known !== undefined) {
+        return known;
+      }
+      const rows = yield* db
+        .select({ date: rates.date, rate: rates.rate })
+        .from(rates)
+        .where(eq(rates.instrument, instrument))
+        .orderBy(asc(rates.date))
+        .pipe(Database.failed("read a rate's history"));
+      const history = rows.map(({ date, rate }) => [date, parseRate(rate)] as const);
+      // Only what there is: an id made up by a caller must not stay in memory.
+      if (history.length > 0) {
+        histories.of.set(instrument, history);
+      }
+      return history;
+    }),
+    document: Effect.gen(function* () {
+      const version = yield* dataVersion.current;
+      if (published?.version === version) {
+        return published;
+      }
+      const kinds = ["instrument", "country", "company"];
+      const rows = yield* documents.ofKinds(Documents.shared, kinds);
+      // The stored documents are JSON already.
+      const text = `{${kinds
+        .map((kind) => {
+          const list = rows.filter((row) => row.kind === kind).map(({ data }) => data);
+          return `"${kind}":[${list.join(",")}]`;
+        })
+        .join(",")}}`;
+      const etag = `"${createHash("sha256").update(text).digest("base64url").slice(0, 22)}"`;
+      published = { version, text, etag };
+      return published;
     }),
     storeRates: Effect.fn("Dictionary.storeRates")(function* (date, published) {
       return yield* documents.transaction(

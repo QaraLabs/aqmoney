@@ -1,0 +1,63 @@
+{
+ "name": "sem-b4-cleanup",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796736500,
+   "serverTimestamp": 1796736473,
+   "deletion": [
+    {
+     "id": "55555555-5555-4555-8555-000000000001",
+     "object": "account",
+     "stamp": 1796736500,
+     "user": 1000001
+    },
+    {
+     "id": "55555555-5555-4555-8555-000000000006",
+     "object": "account",
+     "stamp": 1796736500,
+     "user": 1000001
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:28:29 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "344",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "0",
+   "ETag": "W/\"158-f9zw5N+vAml+hjGVHKzMyYYOyMw\""
+  },
+  "body": {
+   "serverTimestamp": 1796736506,
+   "deletion": [
+    {
+     "object": "account",
+     "user": 1000001,
+     "id": "55555555-5555-4555-8555-000000000001",
+     "stamp": 1796736500
+    },
+    {
+     "object": "account",
+     "user": 1000001,
+     "id": "55555555-5555-4555-8555-000000000006",
+     "stamp": 1796736500
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "55555555-5555-4555-8555-000000000003",
+     "stamp": 1796736500
+    }
+   ]
+  }
+ }
+}

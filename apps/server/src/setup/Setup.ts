@@ -47,6 +47,8 @@ export class Setup extends Context.Service<
       user: number,
       values: ReadonlyArray<readonly [key: string, json: string]>,
     ) => Effect.Effect<void, Database.DatabaseError>;
+    /** Deletes all of it: the next user may get this one's number. */
+    readonly forget: (user: number) => Effect.Effect<void, Database.DatabaseError>;
   }
 >()("aqmoney/server/setup/Setup") {}
 
@@ -155,7 +157,16 @@ const make = Effect.gen(function* () {
     }
   });
 
-  return Setup.of({ get, put, remove, preferences, putPreferences });
+  const forget = Effect.fn("Setup.forget")(function* (user: number) {
+    yield* remove(user);
+    yield* db
+      .delete(savedPreferences)
+      .where(eq(savedPreferences.user, user))
+      .pipe(Database.failed("forget synced settings"));
+    preferencesCache.delete(user);
+  });
+
+  return Setup.of({ get, put, remove, preferences, putPreferences, forget });
 });
 
 export const layer = Layer.effect(Setup, make);

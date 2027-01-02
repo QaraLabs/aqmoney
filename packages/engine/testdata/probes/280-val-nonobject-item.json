@@ -1,0 +1,34 @@
+{
+ "name": "val-nonobject-item",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796734958,
+   "serverTimestamp": 1796734917,
+   "tag": [
+    123
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:02:44 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "75",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"4b-cUFC9pDVQJ/UHhSCXeLyopBWYzw\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "Wrong format of tag object"
+   }
+  }
+ }
+}

@@ -1,0 +1,120 @@
+{
+ "name": "sem-merchant-rename-rem-mk",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796735489,
+   "serverTimestamp": 1796735489,
+   "merchant": [
+    {
+     "id": "33333333-3333-4333-8333-000000000003",
+     "changed": 1796735489,
+     "user": 1000001,
+     "title": "aqprobe m3 renamed"
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:11:36 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "1739",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "4",
+   "ETag": "W/\"6cb-6uNn/KAHjHlTizEoGzlVwVkpdFI\""
+  },
+  "body": {
+   "serverTimestamp": 1796735496,
+   "merchant": [
+    {
+     "id": "33333333-3333-4333-8333-000000000003",
+     "user": 1000001,
+     "title": "aqprobe m3 renamed",
+     "changed": 1796735489,
+     "mcc": null
+    }
+   ],
+   "reminder": [
+    {
+     "id": "33333333-3333-4333-8333-000000000004",
+     "user": 1000001,
+     "changed": 1796735489,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": [
+      "33333333-3333-4333-8333-000000000002"
+     ],
+     "merchant": "33333333-3333-4333-8333-000000000003",
+     "payee": "aqprobe m3 renamed",
+     "comment": null,
+     "notify": false,
+     "startDate": "2026-12-08",
+     "endDate": null,
+     "interval": "week",
+     "step": 1,
+     "points": [
+      0
+     ]
+    }
+   ],
+   "reminderMarker": [
+    {
+     "id": "33333333-3333-4333-8333-000000000005",
+     "user": 1000001,
+     "changed": 1796735489,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": [
+      "33333333-3333-4333-8333-000000000002"
+     ],
+     "merchant": "33333333-3333-4333-8333-000000000003",
+     "payee": "aqprobe m3 renamed",
+     "comment": null,
+     "notify": false,
+     "reminder": "33333333-3333-4333-8333-000000000004",
+     "date": "2026-12-08",
+     "state": "deleted",
+     "isForecast": false
+    },
+    {
+     "id": "33333333-3333-4333-8333-000000000006",
+     "user": 1000001,
+     "changed": 1796735489,
+     "income": 0,
+     "outcome": 50,
+     "incomeAccount": "33333333-3333-4333-8333-000000000001",
+     "outcomeAccount": "33333333-3333-4333-8333-000000000001",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": [
+      "33333333-3333-4333-8333-000000000002"
+     ],
+     "merchant": "33333333-3333-4333-8333-000000000003",
+     "payee": "aqprobe m3 renamed",
+     "comment": null,
+     "notify": false,
+     "reminder": "33333333-3333-4333-8333-000000000004",
+     "date": "2026-12-15",
+     "state": "planned",
+     "isForecast": false
+    }
+   ]
+  }
+ }
+}

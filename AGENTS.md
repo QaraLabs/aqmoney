@@ -163,6 +163,10 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
   it never touches `window`, `document` or a router. What a device provides comes through
   `src/platform.ts`, which an app sets before anything renders
   ([`docs/internals/core.md`](docs/internals/core.md)).
+- `packages/engine` (`@aqmoney/engine`) is what an account is: ZenMoney's rules over its documents in memory, and the
+  sealed entries they are kept as ([`docs/internals/encryption.md`](docs/internals/encryption.md)). It is Effect, in
+  the style of [`apps/server/AGENTS.md`](apps/server/AGENTS.md), and runs in a browser, in Hermes and on Node, so it
+  uses nothing only one of them has.
 - `packages/*` holds shared libraries. Create one only when a second consumer exists or the code
   must be testable without the app.
 - `design/` holds the pen.dev source files. `DESIGN.md` is the written design system; the two must

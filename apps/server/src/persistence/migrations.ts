@@ -11,6 +11,7 @@ import m9 from "../../drizzle/20261214124922_saved_preferences/migration.sql";
 import m10 from "../../drizzle/20261217102129_cool_annihilus/migration.sql";
 import m11 from "../../drizzle/20261230093601_jittery_domino/migration.sql";
 import m12 from "../../drizzle/20261230114039_last_whirlwind/migration.sql";
+import m13 from "../../drizzle/20270102043129_vaults/migration.sql";
 
 export const migrations = {
   "20261207084446_auth": m0,
@@ -26,4 +27,5 @@ export const migrations = {
   "20261217102129_cool_annihilus": m10,
   "20261230093601_jittery_domino": m11,
   "20261230114039_last_whirlwind": m12,
+  "20270102043129_vaults": m13,
 };

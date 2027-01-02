@@ -4,10 +4,13 @@ import * as AddressLimiter from "./auth/AddressLimiter.ts";
 import * as Authentication from "./auth/Authentication.ts";
 import * as RateLimiter from "./auth/RateLimiter.ts";
 import * as Dictionary from "./dictionary/Dictionary.ts";
+import * as DictionaryHttp from "./dictionary/http.ts";
 import * as DocsHttp from "./docs/http.ts";
 import * as Http from "./http.ts";
 import * as McpHttp from "./mcp/http.ts";
 import * as Mcp from "./mcp/Mcp.ts";
+import * as Move from "./move/Move.ts";
+import * as MoveHttp from "./move/http.ts";
 import * as OAuthHttp from "./oauth/http.ts";
 import * as OAuth from "./oauth/OAuth.ts";
 import * as ReceiptsHttp from "./receipts/http.ts";
@@ -27,6 +30,8 @@ import * as Members from "./users/Members.ts";
 import * as MembersHttp from "./users/http.ts";
 import * as Importer from "./zenmoney/Importer.ts";
 import * as Links from "./zenmoney/Links.ts";
+import * as Vaults from "./vaults/Vaults.ts";
+import * as VaultsHttp from "./vaults/http.ts";
 import * as Synchronizer from "./zenmoney/Synchronizer.ts";
 import * as ZenMoneyClient from "./zenmoney/ZenMoneyClient.ts";
 
@@ -38,6 +43,9 @@ export const layerRoutes = Layer.mergeAll(
     BackupHttp.layerRoutes,
     MembersHttp.layerRoutes,
     SetupHttp.layerRoutes,
+    VaultsHttp.layerRoutes,
+    DictionaryHttp.layerRoutes,
+    MoveHttp.layerRoutes,
   ).pipe(Layer.provide(Http.layerCors)),
   // ZenMoney's, with ZenMoney's own CORS and its 404 for everything else.
   SyncHttp.layerRoutes,
@@ -68,7 +76,8 @@ export const layerApi = Layer.mergeAll(
   Mcp.layer,
   Receipts.layer,
   Members.layer,
-  Setup.layer,
+  Vaults.layer,
+  Move.layer.pipe(Layer.provideMerge(Setup.layer)),
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(Users.layer, RateLimiter.layer)),
   Layer.provideMerge(Layer.mergeAll(Sync.layer, Dictionary.layer)),

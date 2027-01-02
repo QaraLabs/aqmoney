@@ -1,0 +1,63 @@
+{
+ "name": "create-tx",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796495437,
+   "serverTimestamp": 1796495436,
+   "transaction": [
+    {
+     "id": "6adc59b7-1443-4848-bb4f-d17dbb8937af",
+     "changed": 1796495436,
+     "created": 1796495436,
+     "user": 1000001,
+     "deleted": false,
+     "hold": null,
+     "incomeInstrument": 2,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "income": 0,
+     "outcomeInstrument": 2,
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcome": 100,
+     "tag": [
+      "eebff7e3-2a64-45c4-a0a5-aea6cb00c4ea"
+     ],
+     "merchant": "65e65e59-d356-42a7-a431-7d138750db0a",
+     "payee": "Aqprobe Zorblat Cafe",
+     "originalPayee": null,
+     "comment": "aqprobe",
+     "date": "2026-12-05",
+     "mcc": null,
+     "reminderMarker": null,
+     "opIncome": null,
+     "opIncomeInstrument": null,
+     "opOutcome": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:30:38 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "156",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"9c-PZCe8LxU32qv9rnl5b6Il7n0rlY\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"incomeBankID\" in object Transaction 6adc59b7-1443-4848-bb4f-d17dbb8937af provided."
+   }
+  }
+ }
+}

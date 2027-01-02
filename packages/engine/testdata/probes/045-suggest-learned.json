@@ -1,0 +1,34 @@
+{
+ "name": "suggest-learned",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "originalPayee": "AQPROBE ZORBLAT CAFE ALMATY"
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:30:41 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "184",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"b8-hh6IH6MFtCL2euN9IU79r5tpiR0\""
+  },
+  "body": {
+   "originalPayee": "AQPROBE ZORBLAT CAFE ALMATY",
+   "comment": null,
+   "payee": "AQPROBE ZORBLAT CAFE ALMATY",
+   "merchant": null,
+   "merchantVenue": null,
+   "tag": [
+    "f1ec504e-4a51-4095-a945-a2c690b525fc"
+   ]
+  }
+ }
+}

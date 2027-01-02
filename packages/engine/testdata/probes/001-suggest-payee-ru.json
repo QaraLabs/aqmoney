@@ -1,0 +1,31 @@
+{
+ "name": "suggest-payee-ru",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "payee": "Яндекс Такси"
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:01 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "103",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"67-W7KiDCb1UbcfZOdxQueFWjmxRfk\""
+  },
+  "body": {
+   "payee": "Яндекс Такси",
+   "comment": null,
+   "merchant": null,
+   "merchantVenue": "8811829",
+   "tag": null
+  }
+ }
+}

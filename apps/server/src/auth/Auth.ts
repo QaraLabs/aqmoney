@@ -103,6 +103,11 @@ export class Auth extends Context.Service<
       email: string,
       password: Redacted.Redacted<string>,
     ) => Effect.Effect<void, UserNotFound | PasswordRefused>;
+    /** The user with this email and password; undefined when there is none. */
+    readonly verify: (
+      email: string,
+      password: Redacted.Redacted<string>,
+    ) => Effect.Effect<AuthUser | undefined>;
     /**
      * Deletes a login with its sessions and OAuth tokens. Its ZenMoney user must be gone first
      * (users/Members.ts): nothing else refers to a login.
@@ -428,6 +433,29 @@ const make = Effect.gen(function* () {
         return yield* new UserNotFound();
       }
     }),
+    verify: (email, password) =>
+      Effect.promise(async () => {
+        const { internalAdapter, password: passwords } = await auth.$context;
+        const found = await internalAdapter.findUserByEmail(email.trim().toLowerCase(), {
+          includeAccounts: true,
+        });
+        const hash = found?.accounts.find(
+          ({ providerId }) => providerId === "credential",
+        )?.password;
+        if (!hash || !(await passwords.verify({ hash, password: Redacted.value(password) }))) {
+          return undefined;
+        }
+        const [user] = await db
+          .select({
+            id: authSchema.user.id,
+            email: authSchema.user.email,
+            currency: authSchema.user.currency,
+            countryCode: authSchema.user.countryCode,
+          })
+          .from(authSchema.user)
+          .where(eq(authSchema.user.email, email.trim().toLowerCase()));
+        return user;
+      }),
     deleteUser: (id) =>
       Effect.promise(async () => {
         const { internalAdapter } = await auth.$context;

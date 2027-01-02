@@ -1,0 +1,132 @@
+{
+ "name": "sem-invalid-tag-depth-3",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496607,
+   "serverTimestamp": 1796496593,
+   "tag": [
+    {
+     "id": "9c637359-a15b-47fb-b994-da66704ffa35",
+     "changed": 1796496607,
+     "user": 1000001,
+     "title": "aqprobe deep",
+     "parent": "7812310f-2d23-474c-89ac-03ebe59ef342",
+     "icon": null,
+     "picture": null,
+     "color": null,
+     "showIncome": false,
+     "showOutcome": true,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "archive": false,
+     "staticId": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:50:14 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "1539",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "3",
+   "ETag": "W/\"603-OKNYd1/WYBYmTWRX92JdVN/D3JM\""
+  },
+  "body": {
+   "serverTimestamp": 1796496613,
+   "account": [
+    {
+     "id": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796496588,
+     "instrument": 2,
+     "title": "aqprobe wallet",
+     "startBalance": 2000,
+     "balance": 1833,
+     "type": "cash",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": true,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": false,
+     "balanceCorrectionType": "request"
+    }
+   ],
+   "tag": [
+    {
+     "id": "9c637359-a15b-47fb-b994-da66704ffa35",
+     "user": 1000001,
+     "changed": 1796496608,
+     "title": "aqprobe deep",
+     "parent": "eebff7e3-2a64-45c4-a0a5-aea6cb00c4ea",
+     "showIncome": false,
+     "showOutcome": true,
+     "archive": false,
+     "budgetIncome": false,
+     "budgetOutcome": true,
+     "required": null,
+     "icon": null,
+     "color": null,
+     "picture": null,
+     "staticId": null
+    }
+   ],
+   "transaction": [
+    {
+     "id": "99ae35c3-53c5-44b8-8eef-2e905c6270d2",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 0,
+     "outcome": 7,
+     "changed": 1796496588,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496502,
+     "originalPayee": "Magnum",
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "comment": "aqprobe bad",
+     "payee": "Magnum",
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": null,
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": null,
+     "tag": null
+    }
+   ]
+  }
+ }
+}

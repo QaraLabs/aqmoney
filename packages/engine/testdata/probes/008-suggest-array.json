@@ -1,0 +1,59 @@
+{
+ "name": "suggest-array",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": [
+   {
+    "payee": "McDonalds"
+   },
+   {
+    "payee": "Netflix"
+   },
+   {
+    "payee": "qqzzxx"
+   }
+  ]
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:09 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "335",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"14f-TrpMXlMhmChdpvPgjNS2D4APJ44\""
+  },
+  "body": [
+   {
+    "payee": "McDonalds",
+    "comment": null,
+    "merchant": null,
+    "merchantVenue": "15784050",
+    "tag": [
+     "f1ec504e-4a51-4095-a945-a2c690b525fc"
+    ]
+   },
+   {
+    "payee": "Netflix",
+    "comment": null,
+    "merchant": null,
+    "merchantVenue": "12324846",
+    "tag": [
+     "a89e6b4a-e6aa-4a63-ac7b-4a29b31ae680"
+    ]
+   },
+   {
+    "payee": "qqzzxx",
+    "comment": null,
+    "merchant": null,
+    "merchantVenue": null,
+    "tag": null
+   }
+  ]
+ }
+}

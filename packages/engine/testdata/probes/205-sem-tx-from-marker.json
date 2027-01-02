@@ -1,0 +1,154 @@
+{
+ "name": "sem-tx-from-marker",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496719,
+   "serverTimestamp": 1796496713,
+   "transaction": [
+    {
+     "id": "2405efe5-29df-40f7-ae39-a56b47b067b8",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 0,
+     "outcome": 10,
+     "changed": 1796496719,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496719,
+     "originalPayee": "Aqprobe Zorblat Cafe",
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "comment": "from marker",
+     "payee": "Aqprobe Zorblat Cafe",
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": "65e65e59-d356-42a7-a431-7d138750db0a",
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": "a13f5c2d-7fc3-4586-9cfe-a0e345de26c6",
+     "tag": [
+      "7812310f-2d23-474c-89ac-03ebe59ef342"
+     ]
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:52:07 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "1806",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "3",
+   "ETag": "W/\"70e-JObxZjDoC9kDOsiUnM8gRsPiv64\""
+  },
+  "body": {
+   "serverTimestamp": 1796496726,
+   "account": [
+    {
+     "id": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "user": 1000001,
+     "role": null,
+     "private": false,
+     "changed": 1796496720,
+     "instrument": 2,
+     "title": "aqprobe wallet",
+     "startBalance": 2000,
+     "balance": 1812,
+     "type": "cash",
+     "company": null,
+     "enableCorrection": true,
+     "enableSMS": false,
+     "syncID": null,
+     "archive": false,
+     "inBalance": true,
+     "creditLimit": 0,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "savings": false,
+     "balanceCorrectionType": "request"
+    }
+   ],
+   "reminderMarker": [
+    {
+     "id": "a13f5c2d-7fc3-4586-9cfe-a0e345de26c6",
+     "user": 1000001,
+     "changed": 1796496719,
+     "income": 0,
+     "outcome": 10,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "tag": null,
+     "merchant": null,
+     "payee": null,
+     "comment": "aqprobe",
+     "notify": false,
+     "reminder": "bb1bc7e3-34cd-4fc9-aaa3-945042b231cc",
+     "date": "2026-12-10",
+     "state": "processed",
+     "isForecast": false
+    }
+   ],
+   "transaction": [
+    {
+     "id": "2405efe5-29df-40f7-ae39-a56b47b067b8",
+     "user": 1000001,
+     "date": "2026-12-05",
+     "income": 0,
+     "outcome": 10,
+     "changed": 1796496719,
+     "incomeInstrument": 2,
+     "outcomeInstrument": 2,
+     "created": 1796496719,
+     "originalPayee": "Aqprobe Zorblat Cafe",
+     "deleted": false,
+     "viewed": true,
+     "hold": null,
+     "qrCode": null,
+     "source": null,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "comment": "from marker",
+     "payee": "Aqprobe Zorblat Cafe",
+     "opIncome": 0,
+     "opOutcome": 0,
+     "opIncomeInstrument": null,
+     "opOutcomeInstrument": null,
+     "latitude": null,
+     "longitude": null,
+     "merchant": "65e65e59-d356-42a7-a431-7d138750db0a",
+     "incomeBankID": null,
+     "outcomeBankID": null,
+     "reminderMarker": "a13f5c2d-7fc3-4586-9cfe-a0e345de26c6",
+     "tag": [
+      "7812310f-2d23-474c-89ac-03ebe59ef342"
+     ]
+    }
+   ]
+  }
+ }
+}

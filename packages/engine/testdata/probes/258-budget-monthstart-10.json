@@ -1,0 +1,67 @@
+{
+ "name": "budget-monthstart-10",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796511295,
+   "serverTimestamp": 1796511295,
+   "user": [
+    {
+     "id": 1000001,
+     "country": null,
+     "login": null,
+     "parent": null,
+     "countryCode": "RU",
+     "email": "user@example.invalid",
+     "changed": 1796511295,
+     "currency": 2,
+     "paidTill": 0,
+     "monthStartDay": 10,
+     "isForecastEnabled": true,
+     "planBalanceMode": "balance",
+     "planSettings": "[]",
+     "subscription": null,
+     "subscriptionRenewalDate": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 22:55:01 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "358",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "1",
+   "ETag": "W/\"166-cwaUZL1FtHTvDj1YiMgnfavHC0E\""
+  },
+  "body": {
+   "serverTimestamp": 1796511301,
+   "user": [
+    {
+     "id": 1000001,
+     "country": null,
+     "login": null,
+     "parent": null,
+     "countryCode": "RU",
+     "email": "user@example.invalid",
+     "changed": 1796511295,
+     "currency": 2,
+     "paidTill": 0,
+     "monthStartDay": 10,
+     "isForecastEnabled": true,
+     "planBalanceMode": "balance",
+     "planSettings": "[]",
+     "subscription": null,
+     "subscriptionRenewalDate": null
+    }
+   ]
+  }
+ }
+}

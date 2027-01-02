@@ -1,0 +1,61 @@
+{
+ "name": "sem-invalid-account-second-debt",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496620,
+   "serverTimestamp": 1796496620,
+   "account": [
+    {
+     "id": "4736af24-f37a-4451-9344-a0fbd1b31b1a",
+     "changed": 1796496620,
+     "user": 1000001,
+     "role": null,
+     "instrument": 2,
+     "company": null,
+     "type": "debt",
+     "title": "aqprobe debt2",
+     "syncID": null,
+     "balance": 1000,
+     "startBalance": 1000,
+     "creditLimit": 0,
+     "inBalance": true,
+     "savings": false,
+     "enableCorrection": false,
+     "enableSMS": false,
+     "archive": false,
+     "private": false,
+     "capitalization": null,
+     "percent": null,
+     "startDate": null,
+     "endDateOffset": null,
+     "endDateOffsetInterval": null,
+     "payoffStep": null,
+     "payoffInterval": null,
+     "balanceCorrectionType": "request"
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:50:27 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "194",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"c2-AYxUtQyF1R6xzUehk5FyxziyEUM\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "Invalid object Account 4736af24-f37a-4451-9344-a0fbd1b31b1a. It is not allowed to create several user debt accounts or change type of existed one"
+   }
+  }
+ }
+}

@@ -1,0 +1,109 @@
+{
+ "name": "val-user-req-0",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796736428,
+   "serverTimestamp": 1796735580,
+   "user": [
+    {
+     "id": 1000001,
+     "changed": 1796736428,
+     "currency": 2,
+     "parent": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Tue, 08 Dec 2026 13:27:15 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "1195",
+   "Connection": "close",
+   "Vary": "Accept-Encoding",
+   "Access-Control-Allow-Origin": "*",
+   "Object-Count": "2",
+   "ETag": "W/\"4ab-SXRH54QjQvXekrgt2ATRLUELOj4\""
+  },
+  "body": {
+   "serverTimestamp": 1796736434,
+   "user": [
+    {
+     "id": 1000001,
+     "country": null,
+     "login": null,
+     "parent": null,
+     "countryCode": "RU",
+     "email": "user@example.invalid",
+     "changed": 1796736429,
+     "currency": 2,
+     "paidTill": 0,
+     "monthStartDay": 1,
+     "isForecastEnabled": true,
+     "planBalanceMode": "balance",
+     "planSettings": "[]",
+     "subscription": null,
+     "subscriptionRenewalDate": null
+    }
+   ],
+   "budget": [
+    {
+     "user": 1000001,
+     "changed": 1796735574,
+     "date": "2026-11-01",
+     "tag": "a89e6b4a-e6aa-4a63-ac7b-4a29b31ae680",
+     "income": 0,
+     "outcome": 200,
+     "incomeLock": false,
+     "outcomeLock": false,
+     "isIncomeForecast": false,
+     "isOutcomeForecast": false
+    }
+   ],
+   "deletion": [
+    {
+     "object": "tag",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000009",
+     "stamp": 1796735575
+    },
+    {
+     "object": "account",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000010",
+     "stamp": 1796735584
+    },
+    {
+     "object": "account",
+     "user": 1000001,
+     "id": "44444444-4444-4444-8444-000000000001",
+     "stamp": 1796735796
+    },
+    {
+     "object": "reminder",
+     "user": 1000001,
+     "id": "44444444-4444-4444-8444-000000000003",
+     "stamp": 1796735796
+    },
+    {
+     "object": "reminder",
+     "user": 1000001,
+     "id": "44444444-4444-4444-8444-000000000002",
+     "stamp": 1796735796
+    },
+    {
+     "object": "transaction",
+     "user": 1000001,
+     "id": "33333333-3333-4333-8333-000000000011",
+     "stamp": 1796735584
+    }
+   ]
+  }
+ }
+}

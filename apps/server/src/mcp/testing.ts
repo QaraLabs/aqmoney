@@ -60,6 +60,7 @@ const layerAuth = Layer.succeed(
   Auth.Auth,
   Auth.Auth.of({
     handle: () => Effect.succeed(new Response(null, { status: 404 })),
+    verify: () => Effect.die("The tools check no password"),
     tokenInfo: (sent) =>
       Effect.succeed(
         sent === token

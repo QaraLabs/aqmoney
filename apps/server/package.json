@@ -14,6 +14,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@aqmoney/engine": "workspace:*",
     "@better-auth/cimd": "catalog:",
     "@better-auth/oauth-provider": "catalog:",
     "@effect/platform-node": "catalog:",

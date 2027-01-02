@@ -134,7 +134,7 @@ export const preflight = (
 };
 
 /** The whole body; fails as soon as it passes `limit` bytes. */
-const readBody = Effect.fn("zenmoney.readBody")(function* (
+export const readBytes = Effect.fn("zenmoney.readBytes")(function* (
   request: HttpServerRequest.HttpServerRequest,
   limit: number,
 ) {
@@ -148,8 +148,21 @@ const readBody = Effect.fn("zenmoney.readBody")(function* (
     chunks.push(chunk);
     return Effect.void;
   }).pipe(Effect.catchTag("HttpServerError", () => Effect.fail(new InvalidBody())));
-  return Buffer.concat(chunks).toString("utf8");
+  return Buffer.concat(chunks);
 });
+
+const readBody = (request: HttpServerRequest.HttpServerRequest, limit: number) =>
+  Effect.map(readBytes(request, limit), (bytes) => bytes.toString("utf8"));
+
+/** A JSON body as `schema` reads it, for our own routes. */
+export const readAs = <T, E>(
+  request: HttpServerRequest.HttpServerRequest,
+  schema: Schema.Codec<T, E>,
+) =>
+  Effect.flatMap(
+    readBody(request, smallBody),
+    Schema.decodeUnknownEffect(Schema.fromJsonString(schema)),
+  );
 
 /**
  * Reads a body the way ZenMoney's JSON parser does: only for a JSON content type, anything else

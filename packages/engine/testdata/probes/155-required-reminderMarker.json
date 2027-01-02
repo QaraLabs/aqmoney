@@ -1,0 +1,48 @@
+{
+ "name": "required-reminderMarker",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796496237,
+   "serverTimestamp": 1796496155,
+   "reminderMarker": [
+    {
+     "id": "a13f5c2d-7fc3-4586-9cfe-a0e345de26c6",
+     "user": 1000001,
+     "changed": 1796496162,
+     "incomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "incomeInstrument": 2,
+     "income": 0,
+     "outcomeAccount": "4de7152c-4807-48d0-bcb3-ec2b01db5504",
+     "outcomeInstrument": 2,
+     "outcome": 10,
+     "tag": null,
+     "merchant": null,
+     "payee": null,
+     "comment": "aqprobe"
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:44:03 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "151",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"97-h8WaSYwGwicI9Wuj9/0anvBH/bk\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"date\" in object ReminderMarker a13f5c2d-7fc3-4586-9cfe-a0e345de26c6 provided."
+   }
+  }
+ }
+}

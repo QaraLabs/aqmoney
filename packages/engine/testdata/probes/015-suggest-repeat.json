@@ -1,0 +1,33 @@
+{
+ "name": "suggest-repeat",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/suggest/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "payee": "qqzzxx-no-such-place"
+  }
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:29:34 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "131",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"83-A9AedBTYFfQuxyzPl4LS/CfBkLI\""
+  },
+  "body": {
+   "payee": "qqzzxx-no-such-place",
+   "comment": null,
+   "merchant": null,
+   "merchantVenue": null,
+   "tag": [
+    "f1ec504e-4a51-4095-a945-a2c690b525fc"
+   ]
+  }
+ }
+}

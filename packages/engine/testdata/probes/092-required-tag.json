@@ -1,0 +1,40 @@
+{
+ "name": "required-tag",
+ "request": {
+  "method": "POST",
+  "url": "https://api.zenmoney.ru/v8/diff/",
+  "auth": "test",
+  "contentType": "application/json",
+  "body": {
+   "currentClientTimestamp": 1796495835,
+   "serverTimestamp": 1796495809,
+   "tag": [
+    {
+     "id": "dd105624-645b-4aa9-9481-652aa0d4415f",
+     "changed": 1796495809,
+     "user": 1000001,
+     "title": "aqprobe req tag",
+     "parent": null
+    }
+   ]
+  }
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "Server": "nginx",
+   "Date": "Sat, 05 Dec 2026 18:37:21 GMT",
+   "Content-Type": "application/json; charset=utf-8",
+   "Content-Length": "146",
+   "Connection": "close",
+   "Access-Control-Allow-Origin": "*",
+   "ETag": "W/\"92-65lL5gdn6yN9dqAToFfNy3jb4os\""
+  },
+  "body": {
+   "error": {
+    "code": "validationError",
+    "message": "No value for property \"showIncome\" in object Tag dd105624-645b-4aa9-9481-652aa0d4415f provided."
+   }
+  }
+ }
+}
