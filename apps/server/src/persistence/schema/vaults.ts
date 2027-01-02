@@ -1,6 +1,14 @@
 // Accounts as this server knows them: sealed entries whose content only their readers' devices can open
 // (docs/internals/encryption.md). Nothing here is an email, a name, a password or an amount.
-import { blob, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  blob,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const vaults = sqliteTable("vaults", {
   /** Made up by the device that made the account. */
@@ -55,6 +63,25 @@ export const entries = sqliteTable(
     data: blob("data", { mode: "buffer" }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.vault, table.seq, table.part] })],
+);
+
+/** The account key of a login, sealed by a secret that a passkey of theirs makes: a way in on a device without the key. */
+export const passkeys = sqliteTable(
+  "passkeys",
+  {
+    /** Derived from the passkey's secret, as a login's is from the account key. */
+    id: text("id").primaryKey(),
+    login: text("login")
+      .notNull()
+      .references(() => logins.id, { onDelete: "cascade" }),
+    /** SHA-256 of the bearer secret. */
+    secret: blob("secret", { mode: "buffer" }).notNull(),
+    /** The account key, sealed. */
+    key: blob("key", { mode: "buffer" }).notNull(),
+    /** What the person tells it from their others by, sealed by the account key. */
+    about: blob("about", { mode: "buffer" }).notNull(),
+  },
+  (table) => [index("passkeys_login_idx").on(table.login)],
 );
 
 /** What a person keeps for their other devices beside the account, sealed: the app's settings, a ZenMoney token. */

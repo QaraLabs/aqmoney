@@ -97,7 +97,7 @@ describe("workerEdge", () => {
     );
     assert.strictEqual(wrongMethodPrefs?.status, 405);
 
-    for (const path of ["account", "vault", "records/settings"]) {
+    for (const path of ["account", "vault", "records/settings", "passkeys", "passkey"]) {
       const request = new Request(`https://api.aqmoney.app/v1/${path}`);
       assert.strictEqual(handleEdge(request, config)?.status, 401, path);
     }
@@ -135,6 +135,10 @@ describe("workerEdge", () => {
       new Request("https://api.aqmoney.app/v1/move", { method: "DELETE" }),
       new Request("https://api.aqmoney.app/v1/records/settings", {
         method: "PUT",
+        headers: { authorization: "Bearer id.secret" },
+      }),
+      new Request("https://api.aqmoney.app/v1/passkeys/id", {
+        method: "DELETE",
         headers: { authorization: "Bearer id.secret" },
       }),
     ];

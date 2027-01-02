@@ -9,6 +9,7 @@ import { fromBase64, toBase64, utf8 } from "./vault/primitives.ts";
 import type { Entry } from "./vault/Vault.ts";
 
 type Records = Map<string, { version: number; data: string }>;
+type Passkeys = Map<string, { secret: string; key: string; about: string }>;
 interface Login {
   readonly vault: string;
   readonly member: number;
@@ -17,6 +18,7 @@ interface Login {
   keyring: string;
   handover: string | null;
   readonly records: Records;
+  readonly passkeys: Passkeys;
 }
 interface Vault {
   epoch: number;
@@ -47,6 +49,12 @@ const Header = Schema.Struct({
   prev: Schema.String,
 });
 const NewRecord = Schema.Struct({ version: Schema.Number, data: Schema.String });
+const NewPasskey = Schema.Struct({
+  id: Schema.String,
+  secret: Schema.String,
+  key: Schema.String,
+  about: Schema.String,
+});
 const Rekey = Schema.Struct({
   epoch: Schema.Number,
   keyring: Schema.String,
@@ -101,7 +109,6 @@ export function memoryServer(url = "https://memory.test") {
       }
       vaults.set(vault, { epoch: 1, entries: [] });
       const { secret } = login;
-      const records: Records = new Map();
       logins.set(login.id, {
         vault,
         member,
@@ -109,16 +116,24 @@ export function memoryServer(url = "https://memory.test") {
         secret,
         keyring,
         handover: null,
-        records,
+        records: new Map(),
+        passkeys: new Map(),
       });
       return new Response(null, { status: 201 });
     }
 
     const [, id = "", given = ""] =
       /^Bearer ([^.]+)\.(.+)$/.exec(request.headers.get("Authorization") ?? "") ?? [];
+    const proof = toBase64(sha256(utf8(given)));
+    if (route === "GET /v1/passkey") {
+      const passkey = [...logins.values()].map(({ passkeys }) => passkeys.get(id)).find(Boolean);
+      return passkey?.secret === proof
+        ? Response.json({ key: passkey.key })
+        : refusal(401, "unauthorized");
+    }
     const login = logins.get(id);
     const vault = login && vaults.get(login.vault);
-    if (!login || !vault || login.secret !== toBase64(sha256(utf8(given)))) {
+    if (!login || !vault || login.secret !== proof) {
       return refusal(401, "unauthorized");
     }
     const others = () => [...logins].filter(([, other]) => other.vault === login.vault);
@@ -174,7 +189,8 @@ export function memoryServer(url = "https://memory.test") {
         login.handover = null;
         if (change.login) {
           logins.delete(id);
-          logins.set(change.login.id, { ...login, secret: change.login.secret, records });
+          const { secret } = change.login;
+          logins.set(change.login.id, { ...login, secret, records, passkeys: new Map() });
         }
         return done();
       }
@@ -201,9 +217,9 @@ export function memoryServer(url = "https://memory.test") {
           return refusal(409, "taken");
         }
         const { secret } = made;
-        const records: Records = new Map();
         const rest = { vault: login.vault, owner: false, handover: null };
-        logins.set(made.id, { ...rest, member, secret, keyring, records });
+        const kept = { records: new Map(), passkeys: new Map() };
+        logins.set(made.id, { ...rest, ...kept, member, secret, keyring });
         login.keyring = owner.keyring;
         return new Response(null, { status: 201 });
       }
@@ -218,6 +234,15 @@ export function memoryServer(url = "https://memory.test") {
           ]),
         );
       }
+      case "GET /v1/passkeys":
+        return Response.json({
+          passkeys: [...login.passkeys].map(([passkey, { about }]) => ({ id: passkey, about })),
+        });
+      case "POST /v1/passkeys": {
+        const { id: passkey, ...rest } = await json(NewPasskey);
+        login.passkeys.set(passkey, rest);
+        return new Response(null, { status: 201 });
+      }
       case "POST /v1/vault": {
         const sent = await frame();
         const header = Option.getOrThrow(Schema.decodeUnknownOption(Header)(sent?.header));
@@ -227,6 +252,11 @@ export function memoryServer(url = "https://memory.test") {
       }
     }
 
+    const passkey = /^\/v1\/passkeys\/([\w-]+)$/.exec(pathname)?.[1];
+    if (passkey !== undefined) {
+      login.passkeys.delete(passkey);
+      return done();
+    }
     const name = /^\/v1\/records\/(\w+)$/.exec(pathname)?.[1];
     const record = name === undefined ? undefined : login.records.get(name);
     if (name === undefined || (request.method === "GET" && !record)) {

@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { z } from "zod/mini";
 
+import { makeKey, readSignIn } from "#/connect/account-key.ts";
 import { projection, savingsSet, subscriptionChoices } from "#/lib/device-preferences.ts";
 import type { BackupPreview } from "#/lib/backup-file.ts";
 import { DeviceLock } from "#/shared/lock/device-lock.ts";
@@ -205,6 +206,9 @@ function setup(shared?: {
       clear: async () => void (linked.saved = null),
       preferences: async () => ({}),
       savePreferences: async () => {},
+      passkeys: async () => [],
+      addPasskey: async () => {},
+      removePasskey: async () => {},
     }),
     settings: null,
     demoSource: () => ({
@@ -408,7 +412,7 @@ describe("session", () => {
 });
 
 describe("a ZenMoney session connected to a server", () => {
-  const link = { server: "https://aq.example", key: "a-key" };
+  const link = { server: "https://aq.example", key: makeKey().signIn.token };
 
   it("saves its token there, stays connected across a reload, and forgets the link on sign-out", async () => {
     freshChannel();
@@ -420,6 +424,8 @@ describe("a ZenMoney session connected to a server", () => {
     const again = setup({ storage: tab.storage, server: tab.server });
     await again.session.probe();
     expect(again.session.syncServerAtom.get()).toBe(link.server);
+    const own = readSignIn((await again.session.accountKey()) ?? "");
+    expect(own).toEqual({ server: link.server, token: link.key });
 
     await again.session.signOut();
     expect(tab.storage.records.size).toBe(0);

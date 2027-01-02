@@ -1587,14 +1587,18 @@ sign-in, then the demo as a quiet line.
 
 - **ZenMoney** is the token field, Sign in, and the disabled Sign in with ZenMoney.
 - **AqMoney** is a muted line on what it means and the account key: a field of dots until the eye shows it, with a
-  button beside the eye that reads the key's QR code from the camera. Then Sign in, primary, Create account, outline,
-  and a quiet line to move an account that has an email and a password. Own server is the same under a field for
+  button beside the eye that reads the key's QR code from the camera. Then Sign in, primary, Sign in with a passkey
+  where the browser can, and Create account, both outline, and a quiet line to move an account that has an email and a
+  password. Own server is the same under a field for
   its address.
 - **Steps** follow in the same column when there is something to do first. Each has its title, a muted line on why, and
   Back as a quiet line. They are not in the URL.
 - **Save your account key** is the step of every new key: nine groups of four characters, three a line, in the monospace
   face on `muted`; Copy, Save as a file and QR code under it; and a checkbox, I have saved the key, without which the
   button only says why not. The code is black on white in the dark too.
+- **Sign in without the key next time** follows for a new account where the browser can: Add a passkey, primary, and Not
+  now, outline. A prompt that is turned away leaves the step as it is. After an invitation or a move the app is open at
+  once, and a toast offers the same.
 - **What to start with** follows for a new account: From scratch with the main currency, ZenMoney with its token and Also
   write to ZenMoney, or a backup file, as a segmented control. A refused import says why in an Alert, and the
   account stays empty for another try.
@@ -1606,10 +1610,13 @@ sign-in, then the demo as a quiet line.
 
 ### Account key
 
-On an AqMoney account, Settings → Account starts with the key: a line on what it opens, then Show key and Replace the key. Members
-follow, and Sign out and Delete account come last.
+On an AqMoney account, Settings → Account starts with the key: a line on what it opens, then Show key and Replace the key.
+Passkeys come next: a line on what they do and whom that trusts, a row for each with the device it was made on, the day and
+a bin, then Add a passkey. Members follow, and Sign out and Delete account come last.
 
-- Show key, Replace the key and Delete account ask who is there first, for the app's password or the device's face or finger.
+- Show key, Replace the key, Add a passkey and Delete account ask who is there first, for the app's password or the device's
+  face or finger.
+- The iPhone app lists the passkeys under the key, without the button: it has none of its own.
 - The shown key goes when the tab or the app is left. A new key that is still to be saved stays: it is saved somewhere
   else.
 - Delete account says what goes and that nobody can bring it back, and only then has its own red button. For someone

@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 import { fromFrames, toFrames } from "./frames.ts";
 import { fromBase64, toBase64, utf8 } from "./primitives.ts";
 import type { Bytes } from "./primitives.ts";
-import { derive, openJson, sealJson } from "./seal.ts";
+import { derive, open, openJson, seal, sealJson } from "./seal.ts";
 import type { Entry, Store, VaultKey } from "./Vault.ts";
 
 /** The server refused. `code` is its word for why ("unknown" when it gave none). */
@@ -101,6 +101,12 @@ const readEntry = reading(
   }),
 );
 const readRecord = reading(Schema.Struct({ version: Schema.Number, data: Schema.String }));
+const readPasskeys = reading(
+  Schema.Struct({
+    passkeys: Schema.Array(Schema.Struct({ id: Schema.String, about: Schema.String })),
+  }),
+);
+const readPasskey = reading(Schema.Struct({ key: Schema.String }));
 
 /** An account made with an email and a password, as the server could read it. */
 const Moved = Schema.Struct({
@@ -161,18 +167,30 @@ export interface ApiOptions {
 
 const digest = (bytes: Bytes) => toBase64(sha256(bytes));
 
-/** The login an account key makes. */
-function loginOf(key: Bytes) {
-  const secret = toBase64(derive(key, "account auth"));
+/** What signs requests to the server, out of the key of an account or the secret of a passkey. */
+function signer(key: Bytes, of: "account" | "passkey") {
+  const id = toBase64(derive(key, `${of} id`, 16));
+  const secret = toBase64(derive(key, `${of} auth`));
   return {
-    id: toBase64(derive(key, "account id", 16)),
-    secret,
+    id,
+    authorization: `Bearer ${id}.${secret}`,
     /** What the server keeps of the secret. */
     digest: toBase64(sha256(utf8(secret))),
-    keyring: derive(key, "keyring"),
-    records: derive(key, "records"),
   };
 }
+
+/** The login an account key makes. */
+const loginOf = (key: Bytes) => ({
+  ...signer(key, "account"),
+  keyring: derive(key, "keyring"),
+  records: derive(key, "records"),
+});
+
+/** What the secret of a passkey makes: access to one sealed account key, and what opens that. */
+const passkeyOf = (secret: Bytes) => ({
+  ...signer(secret, "passkey"),
+  key: derive(secret, "passkey"),
+});
 
 /** A keyring as plain JSON, which an app may keep only sealed. */
 export const fromKeyring = ({ key, link, links, ...rest }: Keyring) => ({
@@ -277,6 +295,22 @@ export async function removeOldAccount(
   await oldAccount(server, "DELETE", { ...credentials, state });
 }
 
+/** The account key that a passkey opens, for a device that does not have it. `secret` is what the passkey makes. */
+export async function keyOfPasskey(server: string, secret: Bytes): Promise<Bytes> {
+  const { authorization, id, key } = passkeyOf(secret);
+  const response = await globalThis
+    .fetch(`${server}/v1/passkey`, {
+      headers: { Authorization: authorization },
+      signal: AbortSignal.timeout(SHORT),
+    })
+    .then(ok);
+  const answer = readPasskey(await response.json());
+  if (answer === undefined) {
+    throw unexpected();
+  }
+  return open(key, fromBase64(answer.key), ["passkey", id]);
+}
+
 /** A difference between two clocks this small is the time the answer took. */
 const SAME_TIME = 5000;
 
@@ -308,7 +342,7 @@ export class Api {
       await this.fetch(`${this.server}${path}`, {
         method,
         headers: {
-          Authorization: `Bearer ${this.login.id}.${this.login.secret}`,
+          Authorization: this.login.authorization,
           ...(body !== undefined && { "Content-Type": type }),
         },
         ...(body !== undefined && { body }),
@@ -498,6 +532,45 @@ export class Api {
 
   async removeRecord(name: string): Promise<void> {
     await this.send("DELETE", `/v1/records/${name}`);
+  }
+
+  /**
+   * Lets a passkey open `accountKey`, which is this login's: `secret` is what the passkey makes, and `about` what the
+   * reader tells it from their others by.
+   */
+  async addPasskey(accountKey: Bytes, secret: Bytes, about: unknown): Promise<void> {
+    const { digest: bearer, id, key } = passkeyOf(secret);
+    await this.sendJson("POST", "/v1/passkeys", {
+      id,
+      secret: bearer,
+      key: toBase64(await seal(key, accountKey, ["passkey", id])),
+      about: toBase64(await sealJson(this.login.records, about, ["about passkey", id])),
+    });
+  }
+
+  /** The passkeys that open this account key. One whose `about` cannot be read is listed without it. */
+  async passkeys<T>(
+    read: (value: unknown) => T | undefined,
+  ): Promise<ReadonlyArray<{ readonly id: string; readonly about: T | undefined }>> {
+    const answer = readPasskeys(await (await this.send("GET", "/v1/passkeys")).json());
+    if (answer === undefined) {
+      throw unexpected();
+    }
+    return Promise.all(
+      answer.passkeys.map(async ({ about, id }) => ({
+        id,
+        about: await openJson(
+          this.login.records,
+          fromBase64(about),
+          ["about passkey", id],
+          read,
+        ).catch(() => undefined),
+      })),
+    );
+  }
+
+  async removePasskey(id: string): Promise<void> {
+    await this.send("DELETE", `/v1/passkeys/${encodeURIComponent(id)}`);
   }
 
   /** The currencies and countries, unless they are still those of `etag`. Asked without the login. */

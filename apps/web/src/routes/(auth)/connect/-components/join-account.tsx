@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { KeepKey } from "#/features/account-key/index.ts";
+import { KeepKey, useOfferPasskey } from "#/features/account-key/index.ts";
 import { makeKey } from "@aqmoney/core/connect/account-key.ts";
 import { useJoinAccount } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import type { SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
@@ -18,6 +18,7 @@ export function JoinAccount({
 }) {
   const [made] = useState(() => makeKey(invitation.server));
   const join = useJoinAccount();
+  const offerPasskey = useOfferPasskey();
   return (
     <StepPage title={m.join_title()} description={m.join_description()} onBack={onBack}>
       <KeepKey
@@ -26,7 +27,10 @@ export function JoinAccount({
         submitting={m.connect_submitting()}
         pending={join.isPending}
         failure={join.error ? { title: m.connect_failed(), error: join.error } : undefined}
-        onSubmit={() => join.mutate({ invitation, signIn: made.signIn })}
+        onSubmit={() =>
+          // the account is open then, and this step is gone; a failure shows above
+          void join.mutateAsync({ invitation, signIn: made.signIn }).then(offerPasskey, () => {})
+        }
       />
     </StepPage>
   );

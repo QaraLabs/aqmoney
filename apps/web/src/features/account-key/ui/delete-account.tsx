@@ -13,8 +13,14 @@ import {
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { ConfirmReader } from "#/features/lock/index.ts";
 import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
-import { useDeleteAccount, useIsOwner } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import {
+  useDeleteAccount,
+  useIsOwner,
+  usePasskeys,
+} from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
+
+import { forgetPasskeys } from "./passkeys.tsx";
 
 // Deletes an AqMoney account for good, from its server and from this device. A member of a shared one leaves it instead:
 // the account is its owner's.
@@ -43,6 +49,7 @@ export function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
 
 function Delete({ label, onDeleted }: { label: string; onDeleted: () => void }) {
   const remove = useDeleteAccount();
+  const { data: passkeys } = usePasskeys();
   return (
     <>
       {remove.error && (
@@ -57,7 +64,15 @@ function Delete({ label, onDeleted }: { label: string; onDeleted: () => void }) 
         size="lg"
         disabled={remove.isPending}
         // the session ends with the account, and this dialog may be gone by then
-        onClick={() => void remove.mutateAsync().then(onDeleted, () => {})}
+        onClick={() =>
+          void remove.mutateAsync().then(
+            () => {
+              void forgetPasskeys(passkeys);
+              onDeleted();
+            },
+            () => {},
+          )
+        }
       >
         {remove.isPending && <Spinner data-icon="inline-start" />}
         {label}

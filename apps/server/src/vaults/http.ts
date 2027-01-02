@@ -87,6 +87,7 @@ const decodeRekey = Schema.decodeUnknownEffect(
     handovers: Schema.optionalKey(Schema.Record(Schema.String, Keyring)),
   }),
 );
+const Passkey = Schema.Struct({ id: Id, secret: bytes(64), key: Keyring, about: Keyring });
 const ReceiptCode = Schema.Struct({ code: Schema.NonEmptyString });
 /** The number of an entry in a query. */
 const decodeSeq = Schema.decodeUnknownEffect(
@@ -110,21 +111,21 @@ const internal = (failure: string, operation?: string) =>
     refusal(500, "internal_error"),
   );
 
-/** The login a request is signed by: `Authorization: Bearer <id>.<secret>`. */
-export const authenticate = Effect.fn("vaults.authenticate")(function* (
+/** What a request is signed by, `Authorization: Bearer <id>.<secret>`, among what `find` finds by its id. */
+const signedBy = Effect.fn("vaults.signedBy")(function* <A extends { readonly secret: Uint8Array }>(
   request: HttpServerRequest.HttpServerRequest,
+  find: (id: string) => Effect.Effect<A | undefined, Database.DatabaseError>,
 ) {
   const match = /^bearer ([\w-]{1,64})\.([\w-]{1,128})$/i.exec(
     request.headers["authorization"] ?? "",
   );
   const [, id = "", secret = ""] = match ?? [];
-  const vaults = yield* Vaults.Vaults;
-  const login = id === "" ? undefined : yield* vaults.login(id);
+  const found = id === "" ? undefined : yield* find(id);
   const given = createHash("sha256").update(secret).digest();
   if (
-    login === undefined ||
-    login.secret.length !== given.length ||
-    !timingSafeEqual(login.secret, given)
+    found === undefined ||
+    found.secret.length !== given.length ||
+    !timingSafeEqual(found.secret, given)
   ) {
     return yield* new Unauthorized();
   }
@@ -132,8 +133,11 @@ export const authenticate = Effect.fn("vaults.authenticate")(function* (
   if (!(yield* limiter.allow(id))) {
     return yield* new TooManyRequests();
   }
-  return login;
+  return found;
 });
+
+const authenticate = (request: HttpServerRequest.HttpServerRequest) =>
+  Effect.flatMap(Vaults.Vaults, ({ login }) => signedBy(request, login));
 
 interface Call {
   readonly request: HttpServerRequest.HttpServerRequest;
@@ -357,6 +361,40 @@ export const layerRoutes = Layer.mergeAll(
         contentType: "application/json; charset=utf-8",
         headers: noStore,
       });
+    }),
+  }),
+  // Signed by the passkey, for a device that does not have the account key yet.
+  route("/v1/passkey", {
+    GET: Effect.fnUntraced(function* ({ request }) {
+      const vaults = yield* Vaults.Vaults;
+      const { key } = yield* signedBy(request, vaults.passkey);
+      return json({ key: toBase64(key) });
+    }),
+  }),
+  route("/v1/passkeys", {
+    GET: Effect.fnUntraced(function* ({ request }) {
+      const login = yield* authenticate(request);
+      const vaults = yield* Vaults.Vaults;
+      const passkeys = yield* vaults.passkeys(login);
+      return json({
+        passkeys: passkeys.map(({ about, id }) => ({ id, about: toBase64(about) })),
+      });
+    }),
+    POST: Effect.fnUntraced(function* ({ request }) {
+      const login = yield* authenticate(request);
+      const passkey = yield* ZenMoney.readAs(request, Passkey);
+      const vaults = yield* Vaults.Vaults;
+      yield* vaults.addPasskey(login, passkey);
+      return HttpServerResponse.empty({ status: 201 });
+    }),
+  }),
+  route("/v1/passkeys/:id", {
+    DELETE: Effect.fnUntraced(function* ({ request }) {
+      const login = yield* authenticate(request);
+      const { id = "" } = yield* HttpRouter.params;
+      const vaults = yield* Vaults.Vaults;
+      yield* vaults.removePasskey(login, id);
+      return done;
     }),
   }),
   route("/v1/records/:name", {

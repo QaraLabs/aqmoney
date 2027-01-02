@@ -2,7 +2,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
-import { IoQrCode, IoWarning } from "react-icons/io5";
+import { IoFingerPrint, IoQrCode, IoWarning } from "react-icons/io5";
 
 import { QrReader } from "#/components/qr-reader.tsx";
 import { AccountKeyInput } from "#/components/secret-input.tsx";
@@ -27,7 +27,9 @@ import { Input } from "#/components/ui/input.tsx";
 import { InputGroupButton } from "#/components/ui/input-group.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
+import { usePasskeysWork } from "#/features/account-key/index.ts";
 import { shownError } from "#/lib/field-error.ts";
+import { byPasskey } from "#/lib/passkey.ts";
 import { readSignIn } from "@aqmoney/core/connect/account-key.ts";
 import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { ownServer } from "@aqmoney/core/lib/device-preferences.ts";
@@ -42,7 +44,7 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import type { Step } from "./connect-page.tsx";
 
-type Action = "sign-in" | "create" | "move";
+type Action = "sign-in" | "passkey" | "create" | "move";
 
 // The sign-in to an AqMoney account, on our server or (`own`) on one the reader names: its key, which is all there is to
 // it. Or a new account, or one from before accounts had keys.
@@ -50,6 +52,7 @@ export function AccountSignIn({ own, onStep }: { own: boolean; onStep: (step: St
   const saved = useSelector(ownServer.atom);
   const open = useOpenAccount();
   const make = useMakeAccount();
+  const passkeys = usePasskeysWork();
   const go = useMutation({
     mutationFn: async ({
       action,
@@ -68,7 +71,7 @@ export function AccountSignIn({ own, onStep }: { own: boolean; onStep: (step: St
         await reachServer(server);
         return onStep({ kind: "keep", made: await make.mutateAsync(server) });
       }
-      const signIn = readSignIn(key, server);
+      const signIn = action === "passkey" ? await byPasskey(server) : readSignIn(key, server);
       if (!signIn) {
         return;
       }
@@ -94,7 +97,7 @@ export function AccountSignIn({ own, onStep }: { own: boolean; onStep: (step: St
     },
   });
   /** What needs the server alone, and no key. */
-  const start = (action: "create" | "move") => {
+  const start = (action: Exclude<Action, "sign-in">) => {
     const server = parseServerAddress(form.getFieldValue("server"));
     if (server) {
       go.mutate({ action, key: "", server });
@@ -208,6 +211,21 @@ export function AccountSignIn({ own, onStep }: { own: boolean; onStep: (step: St
             {busy("sign-in") && <Spinner data-icon="inline-start" />}
             {busy("sign-in") ? m.connect_submitting() : m.connect_submit()}
           </Button>
+          {passkeys && (
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={go.isPending}
+              onClick={() => start("passkey")}
+            >
+              {busy("passkey") ? (
+                <Spinner data-icon="inline-start" />
+              ) : (
+                <IoFingerPrint data-icon="inline-start" />
+              )}
+              {m.passkey_sign_in()}
+            </Button>
+          )}
           <Button
             variant="outline"
             size="lg"

@@ -101,7 +101,10 @@ const v1AllowedMethods = (pathname: string): ReadonlySet<string> | undefined => 
     case "/v1/account":
       return new Set(["GET", "PUT", "DELETE"]);
     case "/v1/vault":
+    case "/v1/passkeys":
       return new Set(["GET", "POST"]);
+    case "/v1/passkey":
+      return new Set(["GET"]);
     case "/v1/dictionary":
       return new Set(["GET"]);
     case "/v1/move":
@@ -121,6 +124,9 @@ const v1AllowedMethods = (pathname: string): ReadonlySet<string> | undefined => 
     default:
       if (/^\/v1\/records\/[^/]+$/.test(pathname)) {
         return new Set(["GET", "PUT", "DELETE"]);
+      }
+      if (/^\/v1\/passkeys\/[^/]+$/.test(pathname)) {
+        return new Set(["DELETE"]);
       }
       if (/^\/v1\/rates\/[^/]+$/.test(pathname)) {
         return new Set(["GET"]);

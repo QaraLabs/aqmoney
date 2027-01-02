@@ -7,7 +7,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { Field, FieldError, FieldGroup, FieldLabel } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { KeepKey } from "#/features/account-key/index.ts";
+import { KeepKey, useOfferPasskey } from "#/features/account-key/index.ts";
 import { shownError } from "#/lib/field-error.ts";
 import { makeKey } from "@aqmoney/core/connect/account-key.ts";
 import { aqmoneyErrorMessage, isShared } from "@aqmoney/core/connect/error-message.ts";
@@ -29,6 +29,7 @@ export function MoveAccount({ server, onBack }: { server: string; onBack: () => 
   const [keeping, setKeeping] = useState(false);
   const [withMembers, setWithMembers] = useState(false);
   const move = useMoveAccount();
+  const offerPasskey = useOfferPasskey();
   const shared = isShared(move.error);
   const form = useForm({
     defaultValues: { email: "", password: "" },
@@ -58,6 +59,7 @@ export function MoveAccount({ server, onBack }: { server: string; onBack: () => 
                 if (oldRemains) {
                   toast.add({ title: m.move_old_remains(), type: "error" });
                 }
+                offerPasskey();
               })
               // said above the email and the password, which are what may be wrong
               .catch(() => setKeeping(false));

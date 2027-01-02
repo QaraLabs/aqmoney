@@ -11,6 +11,7 @@ export const zenmoneyKeys = {
   savedSetup: () => ["zenmoney", "saved-setup"] as const,
   people: () => ["zenmoney", "people"] as const,
   accountKey: () => ["zenmoney", "account-key"] as const,
+  passkeys: () => ["zenmoney", "passkeys"] as const,
 };
 
 export const sessionKeys = {

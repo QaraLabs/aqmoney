@@ -14,11 +14,26 @@ account key    160 random bits, made on the first device. The reader sees nine g
   "records"       seals what the person's devices share beside the account
 vault key      256 random bits, one for each epoch of an account
   "entries"       seals the entries of that epoch
+passkey secret 256 bits that a passkey of the reader makes, if they added one
+  "passkey id"    16 bytes  names the passkey at the server
+  "passkey auth"  32 bytes  its secret there; the server keeps its SHA-256
+  "passkey"       seals the account key
 ```
 
-Every arrow is an HKDF with the purpose in its `info`, so no key seals two kinds of thing. A request carries `Bearer <id>.<secret>`. The account key itself is never sent.
+Every arrow is an HKDF with the purpose in its `info`, so no key seals two kinds of thing. A request carries `Bearer <id>.<secret>`. The account key itself is never sent but sealed by a passkey.
 
 There is nothing to guess: the account key is random, so a copy of the database gives an attacker nothing to try passwords against. Even a quantum computer would need 2^80 steps, one after another, to try every account key. There is also nothing to reset. Someone who loses the account key and every signed-in device loses the account.
+
+## Passkeys
+
+A passkey is another way to the account key, for a browser that does not have it. Out of one salt its PRF extension makes the same 32 bytes each time, where the passkey is kept and once the reader is verified there, and no server hears of them. The server keeps the account key sealed by them, and gives it to whoever signs with what else is derived from them, which opens nothing but this.
+
+- **No server checks the passkey's signature.** The secret is what signs in, so the public-key part of WebAuthn proves nothing here and breaking it gains nothing.
+- **The salt is the same everywhere** (`connect/passkey.ts` in core). Another one would end every passkey there is. The passkey that unlocks a device (below) is made with a random salt that stays there, so it opens no account.
+- **A new account key ends every passkey** of the login, in the same transaction: whoever had the old key may have added one of their own.
+- **Adding one asks who is there**, as showing the key does.
+- **It trusts more than the key does**: the reader's password manager, every place that syncs to, and the browser's own way of speaking to a phone or a security key, which uses public-key cryptography. So the account key comes first and is to be saved all the same.
+- **The phone app cannot use one.** Apple gives passkeys of a website only to an app whose developer pays for that, and ours is built by its readers. It scans the key's QR code, and lists and removes the passkeys.
 
 ## Sealing
 
