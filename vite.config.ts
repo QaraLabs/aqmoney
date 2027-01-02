@@ -34,7 +34,12 @@ export default defineConfig({
     overrides: [
       {
         // Effect's modules, and ours in its style, are read as namespaces (apps/server/AGENTS.md).
-        files: ["apps/server/**", "packages/engine/**", "apps/web/alchemy.run.ts"],
+        files: [
+          "apps/server/**",
+          "packages/engine/**",
+          "packages/mcp/**",
+          "apps/web/alchemy.run.ts",
+        ],
         rules: { "import/no-namespace": "off" },
       },
       {

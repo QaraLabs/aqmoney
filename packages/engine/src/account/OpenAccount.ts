@@ -13,6 +13,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as Backup from "../backup/Backup.ts";
 import * as Json from "../json/Json.ts";
 import * as Suggest from "../suggest/Suggest.ts";
+import type * as Access from "../sync/access.ts";
 import * as Documents from "../sync/Documents.ts";
 import * as Sync from "../sync/Sync.ts";
 import type { Account, Api, Keyring, Moved } from "../vault/api.ts";
@@ -83,11 +84,16 @@ const newPlace = (member: number): Place => ({
   keyring: { vault: crypto.randomUUID(), epoch: 1, key: randomBytes(32) },
 });
 
-const layerRules = (vault: Vault) =>
-  Layer.mergeAll(Backup.layer.pipe(Layer.provideMerge(Importer.layer)), Synchronizer.layer).pipe(
-    Layer.provideMerge(Layer.mergeAll(Links.layer, Sync.layer)),
+const layerSync = (vault: Vault): Layer.Layer<Documents.Documents | Sync.Sync> =>
+  Sync.layer.pipe(
     Layer.provide(Suggest.layerTagSuggester),
     Layer.provideMerge(Documents.layer(vault.book, vault.keeper)),
+  );
+
+const layerRules = (vault: Vault) =>
+  Layer.mergeAll(Backup.layer.pipe(Layer.provideMerge(Importer.layer)), Synchronizer.layer).pipe(
+    Layer.provideMerge(Links.layer),
+    Layer.provideMerge(layerSync(vault)),
     Layer.provide(ZenMoneyClient.layer),
     Layer.provide(FetchHttpClient.layer),
     // ZenMoney's server is asked what it needs and told nothing of how the app works.
@@ -308,6 +314,24 @@ export class OpenAccount {
     );
   }
 
+  /** The signed-in user and the space their documents belong to. */
+  get caller(): Access.Caller {
+    return { user: this.member, space: this.space };
+  }
+
+  /** The account's documents and sync rules, for Effect services that run beside it. */
+  get layer(): Layer.Layer<Documents.Documents | Sync.Sync> {
+    return layerSync(this.vault);
+  }
+
+  /** Runs an effect on this account's server-aligned clock. */
+  withClock<A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> {
+    // Asked each time: a change that runs again on newer entries has just heard the server's time.
+    return Effect.updateService(effect, Clock.Clock, (clock) =>
+      corrected(clock, () => this.api.ahead),
+    );
+  }
+
   /** Lets go of everything in memory. */
   async close(): Promise<void> {
     await this.runtime.dispose();
@@ -322,10 +346,6 @@ export class OpenAccount {
       }
     }
     return this.member;
-  }
-
-  private get caller() {
-    return { user: this.member, space: this.space };
   }
 
   private ownerOnly<A>(effect: Effect.Effect<A, Failure, Services>): Promise<A> {
@@ -354,12 +374,7 @@ export class OpenAccount {
   }
 
   private async run<A>(effect: Effect.Effect<A, Failure, Services>): Promise<A> {
-    const result = await this.runtime.runPromise(
-      Effect.result(effect).pipe(
-        // Asked each time: a change that runs again on newer entries has just heard the server's time.
-        Effect.updateService(Clock.Clock, (clock) => corrected(clock, () => this.api.ahead)),
-      ),
-    );
+    const result = await this.runtime.runPromise(this.withClock(Effect.result(effect)));
     if (Result.isSuccess(result)) {
       return result.success;
     }
