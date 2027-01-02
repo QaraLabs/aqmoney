@@ -10,15 +10,15 @@ An AqMoney account is end-to-end encrypted. The server stores only sealed entrie
 
 An assistant connected to `aqmoney-mcp` can read and change everything in the account. Anything it reads is sent to its model provider as part of the conversation. Connect it only to assistants and providers you trust with your financial history.
 
-## Build
+## Get the program
 
-Requires Node 22.18 or later. From the repository root:
+Download `aqmoney-mcp.mjs` from the [latest release](https://github.com/QaraLabs/aqmoney/releases/latest). It is one file that needs nothing else but Node 22.18 or later. Keep it anywhere on your computer.
+
+Or build it from the repository root, which writes it to `packages/mcp/dist/aqmoney-mcp.mjs`:
 
 ```sh
 vp run @aqmoney/mcp#build
 ```
-
-This writes one self-contained file to `packages/mcp/dist/aqmoney-mcp.mjs`. Copy or move it anywhere on your computer.
 
 ## Configuration
 
@@ -61,7 +61,7 @@ sh -c 'AQMONEY_KEY=$(security find-generic-password -s aqmoney -a default -w) ex
 
 ## Connect an assistant
 
-Replace `/path/to/aqmoney-mcp.mjs` with the path to your built file. Add `AQMONEY_SERVER` if you use your own server.
+Replace `/path/to/aqmoney-mcp.mjs` with the path to the file. Add `AQMONEY_SERVER` if you use your own server.
 
 ### Claude Code
 

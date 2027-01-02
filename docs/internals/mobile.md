@@ -45,12 +45,12 @@ anything else, because core reads the locale and storage as it loads.
   `src/platform/primitives.ts` wires `setPrimitives` before storage opens: AES-256-GCM and SHA-256
   via `expo-crypto`, and raw DEFLATE/inflate (with an output size cap) plus PBKDF2-HMAC-SHA256 off
   the main thread in `native/DeviceLockModule.swift`.
-- **Signing in to a server** uses an account key (`src/connect/account-sign-in.tsx`) rather than
-  OAuth: the reader enters, pastes or scans the key (via `native/QrScannerModule.swift`, an
-  `AVCaptureSession` sheet), creates a new account and saves its key (`src/connect/keep-key.tsx`,
-  `start-account.tsx`), joins a shared account from an invitation (`join-account.tsx`), or moves an
-  earlier email/password account (`move-account.tsx`). All encryption and account rules run on the
-  phone through `@aqmoney/engine`; the server sees only sealed bytes.
+- **Signing in to a server** takes an account key (`src/connect/account-sign-in.tsx`): the reader
+  enters, pastes or scans the key (via `native/QrScannerModule.swift`, an `AVCaptureSession`
+  sheet), creates a new account and saves its key (`src/connect/keep-key.tsx`,
+  `start-account.tsx`), joins a shared account from an invitation (`join-account.tsx`), or moves
+  an earlier email/password account (`move-account.tsx`). All encryption and account rules run on
+  the phone through `@aqmoney/engine`; the server sees only sealed bytes.
 
 ## Payments from Shortcuts
 
