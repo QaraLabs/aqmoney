@@ -16,11 +16,12 @@ import { changeTheme, themeAtom } from "@aqmoney/core/lib/theme.ts";
 import { shownAccounts } from "@aqmoney/core/shared/api/zenmoney/joined-accounts.ts";
 import {
   useBackend,
-  useIsMainUser,
+  useIsOwner,
   useSession,
   useSignOut,
 } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { useSyncNow, useSyncStatus } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
+import { useUsers } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { locales } from "@aqmoney/core/shared/i18n/runtime.js";
 import { useSyncLabel } from "@aqmoney/core/sync-status/use-sync-label.ts";
@@ -236,7 +237,7 @@ const AUTOMATION = Number.parseInt(String(Platform.Version), 10) >= 27;
 function DataSection({ demo }: { demo: boolean }) {
   const router = useRouter();
   const linkable = useBackend() === "aqmoney";
-  const main = useIsMainUser();
+  const owner = useIsOwner();
   return (
     <Group title={m.settings_section_data()} inset={SETTING_INSET}>
       {!demo && (
@@ -253,7 +254,7 @@ function DataSection({ demo }: { demo: boolean }) {
           onPress={() => router.push("/settings/automation")}
         />
       )}
-      {linkable && main && (
+      {linkable && owner && (
         <SettingRow
           icon="link"
           label={m.zsync_card_title()}
@@ -274,6 +275,9 @@ function AccountSection({ demo }: { demo: boolean }) {
   const signOut = useSignOut();
   const { queued } = useSyncStatus();
   const backend = useBackend();
+  const owner = useIsOwner();
+  const { data: users } = useUsers();
+
   const leave = () =>
     // this screen is gone before it is done, and `mutate` drops its callbacks with it
     void signOut.mutateAsync().then(resetView, () =>
@@ -294,7 +298,10 @@ function AccountSection({ demo }: { demo: boolean }) {
         { text: m.sign_out(), style: "destructive", onPress: leave },
       ],
     );
-  const token = backend === "zenmoney";
+  const aqmoney = !demo && backend === "aqmoney";
+  const token = !demo && backend === "zenmoney";
+  const showMembers = aqmoney || (token && (users?.length ?? 0) >= 2);
+
   return (
     <Group
       title={m.settings_account()}
@@ -308,6 +315,20 @@ function AccountSection({ demo }: { demo: boolean }) {
           onPress={() => router.push("/settings/security")}
         />
       )}
+      {aqmoney && (
+        <SettingRow
+          icon="key"
+          label={m.account_key()}
+          onPress={() => router.push("/settings/account-key")}
+        />
+      )}
+      {showMembers && (
+        <SettingRow
+          icon="people"
+          label={m.settings_members()}
+          onPress={() => router.push("/settings/members")}
+        />
+      )}
       {token && <TokenSection />}
       <SettingRow
         icon="log-out"
@@ -317,6 +338,14 @@ function AccountSection({ demo }: { demo: boolean }) {
         end={signOut.isPending && <ActivityIndicator size="small" />}
         onPress={demo ? leave : ask}
       />
+      {aqmoney && (
+        <SettingRow
+          icon="trash"
+          label={owner ? m.account_delete() : m.account_leave()}
+          tone="negative"
+          onPress={() => router.push("/settings/delete-account")}
+        />
+      )}
     </Group>
   );
 }

@@ -1,6 +1,7 @@
-import { IoCheckmark, IoCopy, IoEye, IoEyeOff } from "react-icons/io5";
-import { useEffect, useId, useRef, useState } from "react";
+import { IoEye, IoEyeOff } from "react-icons/io5";
+import { useId, useState } from "react";
 
+import { CopyButton } from "#/components/copy-button.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
   Field,
@@ -11,11 +12,9 @@ import {
 } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
+import { useOnHidden } from "#/lib/use-on-hidden.ts";
 import { useReadToken } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
-
-/** How long Copy reads "Copied" after a copy. */
-const COPIED_MS = 2000;
 
 // The ZenMoney token this browser keeps (DESIGN.md, Token): what it opens, then the token behind a
 // Show button. It lives only in this component's state, read from storage when the reader asks for
@@ -27,27 +26,12 @@ export function TokenField() {
   const readToken = useReadToken();
   const [token, setToken] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // a hidden tab hides the token, so it is not on screen when the reader comes back elsewhere
-  useEffect(() => {
-    const hide = () => {
-      if (document.visibilityState === "hidden") {
-        setToken(null);
-      }
-    };
-    document.addEventListener("visibilitychange", hide);
-    return () => {
-      document.removeEventListener("visibilitychange", hide);
-      clearTimeout(copiedTimer.current);
-    };
-  }, []);
+  useOnHidden(() => setToken(null));
 
   const toggle = () => {
     if (token !== null) {
       setToken(null);
-      setCopied(false);
       return;
     }
     setReading(true);
@@ -58,16 +42,6 @@ export function TokenField() {
       )
       .finally(() => setReading(false));
   };
-
-  const copy = (value: string) =>
-    void navigator.clipboard.writeText(value).then(
-      () => {
-        setCopied(true);
-        clearTimeout(copiedTimer.current);
-        copiedTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
-      },
-      () => toast.add({ title: m.token_copy_failed(), type: "error" }),
-    );
 
   const shown = token !== null;
   return (
@@ -109,20 +83,15 @@ export function TokenField() {
             >
               {token}
             </p>
-            <Button variant="ghost" className="max-sm:w-full" onClick={() => copy(token)}>
-              {copied ? (
-                <IoCheckmark data-icon="inline-start" />
-              ) : (
-                <IoCopy data-icon="inline-start" />
-              )}
-              {copied ? m.token_copied() : m.token_copy()}
-            </Button>
+            <CopyButton
+              variant="ghost"
+              className="max-sm:w-full"
+              text={token}
+              failed={m.token_copy_failed()}
+            />
           </>
         )}
       </div>
-      <p aria-live="polite" className="sr-only">
-        {copied ? m.token_copied() : ""}
-      </p>
     </FieldGroup>
   );
 }

@@ -1,8 +1,21 @@
 import { IoWarning } from "react-icons/io5";
+import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 
+import { AccountKeyInput } from "#/components/secret-input.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "#/components/ui/alert-dialog.tsx";
 import { Alert, AlertDescription } from "#/components/ui/alert.tsx";
 import { Button } from "#/components/ui/button.tsx";
 import {
@@ -22,17 +35,33 @@ import {
   FieldLabel,
   FieldTitle,
 } from "#/components/ui/field.tsx";
-import { Input } from "#/components/ui/input.tsx";
-import { toast } from "#/components/ui/toast.tsx";
-import { ownServer, syncGroupsOff } from "@aqmoney/core/lib/device-preferences.ts";
-import { goToServer } from "#/shared/api/aqmoney/go-to-server.ts";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "#/components/ui/dialog.tsx";
+import { Input } from "#/components/ui/input.tsx";
+import { Spinner } from "#/components/ui/spinner.tsx";
+import { toast } from "#/components/ui/toast.tsx";
+import { KeepKey, ShowKey } from "#/features/account-key/index.ts";
+import { shownError } from "#/lib/field-error.ts";
+import { readSignIn } from "@aqmoney/core/connect/account-key.ts";
+import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
+import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
+import { ownServer, syncGroupsOff } from "@aqmoney/core/lib/device-preferences.ts";
+import {
+  AQMONEY_SERVER,
   parseServerAddress,
-  serverAnswers,
+  reachServer,
+  UnreachableServerError,
 } from "@aqmoney/core/shared/api/aqmoney/server-address.ts";
 import {
   useBackend,
+  useConnectServer,
   useKeepToken,
+  useMakeAccount,
   useMirror,
   useSavedSetup,
   useStopSync,
@@ -42,8 +71,8 @@ import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { SETTING_GROUPS } from "@aqmoney/core/shared/settings-sync/settings.ts";
 import type { SettingGroup } from "@aqmoney/core/shared/settings-sync/settings.ts";
 
-// Settings: what follows the reader to their other devices, and what of it. An AqMoney account syncs with its own
-// server; a ZenMoney session first signs in to one, on the server's own page.
+// Settings: what follows the reader to their other devices, and what of it. An AqMoney account keeps it itself; a ZenMoney
+// session needs an account for it, with a key of its own.
 export function DeviceSyncCard() {
   const server = useSyncServer();
   return (
@@ -112,14 +141,18 @@ function Choices({ server }: { server: string }) {
         }
       />
       {zenmoney && (
-        <Button
-          variant="ghost"
-          className="self-start max-sm:w-full"
-          disabled={stop.isPending}
-          onClick={() => stop.mutate()}
-        >
-          {m.setup_disconnect()}
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <ShowKey />
+          <Button
+            variant="secondary"
+            className="max-sm:w-full"
+            disabled={stop.isPending}
+            onClick={() => stop.mutate(false)}
+          >
+            {m.setup_disconnect()}
+          </Button>
+          <Erase />
+        </div>
       )}
     </FieldGroup>
   );
@@ -149,60 +182,189 @@ function Choice({
   );
 }
 
-function Connect() {
-  const saved = useSelector(ownServer.atom);
-  const [address, setAddress] = useState(saved);
-  const server = parseServerAddress(address);
-  const invalid = address.trim() !== "" && !server;
-  const go = useMutation({
-    mutationFn: async (page: "login" | "create") => {
-      if (server && !(await serverAnswers(server))) {
-        throw new Error("unreachable");
-      }
-      if (server) {
-        ownServer.set(server);
-      }
-      await goToServer({ page, server, purpose: "sync" });
-    },
-  });
-  const disabled = invalid || go.isPending;
+/** Deletes what the server keeps for syncing, and with it the account that was made for that. */
+function Erase() {
+  const stop = useStopSync();
   return (
-    <FieldGroup className="gap-5">
-      <Field data-invalid={invalid || undefined}>
-        <FieldLabel htmlFor="sync-server">{m.setup_server_label()}</FieldLabel>
-        <Input
-          id="sync-server"
-          inputMode="url"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="api.aqmoney.app"
-          value={address}
-          onChange={(event) => setAddress(event.target.value)}
-          aria-invalid={invalid || undefined}
-        />
-        {invalid ? (
-          <FieldError>{m.connect_server_invalid()}</FieldError>
-        ) : (
-          <FieldDescription>{m.setup_server_help()}</FieldDescription>
-        )}
-      </Field>
-      {go.error && (
-        <Alert variant="destructive" role="alert">
-          <IoWarning />
-          <AlertDescription>
-            {m.connect_server_unreachable({ origin: location.origin })}
-          </AlertDescription>
-        </Alert>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={disabled} onClick={() => go.mutate("login")}>
-          {m.setup_connect()}
-        </Button>
-        <Button variant="secondary" disabled={disabled} onClick={() => go.mutate("create")}>
-          {m.setup_connect_new()}
-        </Button>
-      </div>
-    </FieldGroup>
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button variant="destructive" className="max-sm:w-full" />}>
+        {m.setup_erase()}
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{m.setup_erase_title()}</AlertDialogTitle>
+          <AlertDialogDescription>{m.setup_erase_description()}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{m.cancel()}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={stop.isPending}
+            onClick={() =>
+              stop.mutate(true, {
+                onError: () => toast.add({ title: m.setup_failed(), type: "error" }),
+              })
+            }
+          >
+            {stop.isPending && <Spinner data-icon="inline-start" />}
+            {m.setup_erase()}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
+
+function Connect() {
+  const saved = useSelector(ownServer.atom);
+  const connect = useConnectServer();
+  const make = useMakeAccount();
+  const [made, setMade] = useState<NewKey>();
+  const form = useForm({
+    defaultValues: { server: saved, key: "" },
+    // a failure shows below the form
+    onSubmit: ({ value }) => use.mutateAsync(value).catch(() => {}),
+  });
+  const use = useMutation({
+    mutationFn: async ({ key, server }: { key: string; server: string }) => {
+      const signIn = readSignIn(key, parseServerAddress(server));
+      if (signIn) {
+        await reachServer(signIn.server);
+        await connect.mutateAsync({ server: signIn.server, key: signIn.token });
+      }
+    },
+  });
+  const create = useMutation({
+    mutationFn: async (server: string) => {
+      const address = parseServerAddress(server) ?? AQMONEY_SERVER;
+      await reachServer(address);
+      setMade(await make.mutateAsync(address));
+    },
+  });
+  const busy = use.isPending || create.isPending;
+  const error = use.error ?? create.error;
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        create.reset();
+        void form.handleSubmit();
+      }}
+    >
+      <FieldGroup className="gap-5">
+        <form.Field name="server" validators={{ onChange: serverError }}>
+          {(field) => {
+            const wrong = shownError(field.state.meta, form.state.submissionAttempts);
+            return (
+              <Field data-invalid={wrong ? true : undefined}>
+                <FieldLabel htmlFor="sync-server">{m.setup_server_label()}</FieldLabel>
+                <Input
+                  id="sync-server"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="api.aqmoney.app"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  onBlur={field.handleBlur}
+                  aria-invalid={wrong ? true : undefined}
+                  disabled={busy}
+                />
+                {wrong ? (
+                  <FieldError>{wrong}</FieldError>
+                ) : (
+                  <FieldDescription>{m.setup_server_help()}</FieldDescription>
+                )}
+              </Field>
+            );
+          }}
+        </form.Field>
+        <form.Field
+          name="key"
+          validators={{
+            onSubmit: ({ value }) => (readSignIn(value) ? undefined : m.account_key_invalid()),
+          }}
+        >
+          {(field) => {
+            const [wrong] = field.state.meta.errors;
+            return (
+              <Field data-invalid={wrong ? true : undefined}>
+                <FieldLabel htmlFor="sync-key">{m.account_key()}</FieldLabel>
+                <AccountKeyInput
+                  id="sync-key"
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  onBlur={field.handleBlur}
+                  aria-invalid={wrong ? true : undefined}
+                  disabled={busy}
+                />
+                {wrong ? (
+                  <FieldError>{wrong}</FieldError>
+                ) : (
+                  <FieldDescription>{m.setup_key_help()}</FieldDescription>
+                )}
+              </Field>
+            );
+          }}
+        </form.Field>
+        {error && (
+          <Alert variant="destructive" role="alert">
+            <IoWarning />
+            <AlertDescription>
+              {error instanceof UnreachableServerError
+                ? m.connect_server_unreachable({ origin: location.origin })
+                : aqmoneyErrorMessage(error)}
+            </AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={busy}>
+            {use.isPending && <Spinner data-icon="inline-start" />}
+            {m.setup_connect()}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => {
+              use.reset();
+              const server = form.getFieldValue("server");
+              if (serverError({ value: server }) === undefined) {
+                create.mutate(server);
+              }
+            }}
+          >
+            {create.isPending && <Spinner data-icon="inline-start" />}
+            {m.setup_connect_new()}
+          </Button>
+        </div>
+      </FieldGroup>
+      <Dialog open={made !== undefined} onOpenChange={(open) => !open && setMade(undefined)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{m.key_title()}</DialogTitle>
+            <DialogDescription>{m.key_description()}</DialogDescription>
+          </DialogHeader>
+          {made && (
+            <KeepKey
+              text={made.text}
+              submit={m.lock_new_submit()}
+              pending={connect.isPending}
+              failure={
+                connect.error ? { title: m.connect_failed(), error: connect.error } : undefined
+              }
+              onSubmit={() =>
+                connect.mutate({ server: made.signIn.server, key: made.signIn.token })
+              }
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </form>
+  );
+}
+
+/** Empty is ours. */
+const serverError = ({ value }: { value: string }) =>
+  value.trim() === "" || parseServerAddress(value) ? undefined : m.connect_server_invalid();

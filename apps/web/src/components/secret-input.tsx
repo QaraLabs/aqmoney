@@ -17,6 +17,7 @@ function SecretInput({
   icon,
   show,
   hide,
+  children,
   ...props
 }: InputProps & { icon: React.ReactElement; show: string; hide: string }) {
   const [shown, setShown] = useState(false);
@@ -24,7 +25,8 @@ function SecretInput({
     <InputGroup>
       <InputGroupAddon>{icon}</InputGroupAddon>
       <InputGroupInput type={shown ? "text" : "password"} spellCheck={false} {...props} />
-      <InputGroupAddon align="inline-end">
+      <InputGroupAddon align="inline-end" className="gap-0">
+        {children}
         <InputGroupButton
           size="icon-sm"
           variant="quiet"
@@ -48,6 +50,22 @@ export function ZenMoneyTokenInput(props: InputProps) {
       hide={m.connect_token_hide()}
       autoComplete="off"
       placeholder={m.connect_token_placeholder()}
+      {...props}
+    />
+  );
+}
+
+/** The key of an AqMoney account. `children` is another way to enter it, beside the eye. */
+export function AccountKeyInput(props: InputProps) {
+  return (
+    <SecretInput
+      icon={<IoKey />}
+      show={m.account_key_show()}
+      hide={m.account_key_hide()}
+      // beside the app's own password a password manager would save one over the other
+      autoComplete="off"
+      autoCapitalize="characters"
+      placeholder="XXXX-XXXX-XXXX"
       {...props}
     />
   );

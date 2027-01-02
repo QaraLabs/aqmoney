@@ -85,7 +85,7 @@ async function startPreviewServer(): Promise<{ url: string; stop: () => void }> 
 
   for (let i = 0; i < 80; i++) {
     try {
-      const res = await fetch(`${url}/api/oauth-client`);
+      const res = await fetch(`${url}/`);
       if (res.ok) {
         return { url, stop };
       }

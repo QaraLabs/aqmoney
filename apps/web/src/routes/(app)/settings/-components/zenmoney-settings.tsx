@@ -75,7 +75,7 @@ function MainCurrencyField({
       <FieldLabel htmlFor="main-currency">{m.settings_main_currency()}</FieldLabel>
       <CurrencyCombobox
         id="main-currency"
-        ledger={ledger}
+        instruments={ledger.instruments}
         value={ledger.currency}
         onValueChange={onPick}
         // the field sets its controls to auto width beside the label; a currency name needs more

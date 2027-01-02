@@ -49,6 +49,8 @@ const bytes = (length: number) =>
 const Keyring = bytes(8192);
 /** What a login keeps under one name. */
 const Kept = bytes(512 << 10);
+/** A SHA-256. */
+const Digest = bytes(43);
 /** Derived ids are 22 characters; a vault's is a UUID. */
 const Id = base64.pipe(Schema.check(Schema.isMinLength(20), Schema.isMaxLength(64)));
 const Count = Schema.Number.pipe(Schema.check(Schema.isInt(), Schema.isGreaterThanOrEqualTo(0)));
@@ -58,7 +60,12 @@ const Login = Schema.Struct({ id: Id, secret: bytes(64) });
 const recordNames = ["settings", "setup"] as const;
 
 const NewAccount = Schema.Struct({ vault: Id, member: Count, login: Login, keyring: Keyring });
-const Invitation = Schema.Struct({ member: Count, login: Login, keyring: Keyring });
+const Invitation = Schema.Struct({
+  member: Count,
+  login: Login,
+  keyring: Keyring,
+  owner: Schema.Struct({ keyring: Keyring, replaces: Digest, head: Count }),
+});
 const EntryHeader = Schema.Struct({
   seq: Count,
   epoch: Count,
@@ -66,21 +73,23 @@ const EntryHeader = Schema.Struct({
   prev: Schema.String.pipe(Schema.check(Schema.isMaxLength(64))),
 });
 const decodeEntry = Schema.decodeUnknownEffect(EntryHeader);
+const Record = Schema.Struct({ version: Count, data: Kept });
 const decodeRekey = Schema.decodeUnknownEffect(
   Schema.Struct({
     epoch: Count,
     keyring: Keyring,
+    replaces: Digest,
     login: Schema.optionalKey(Login),
     records: Schema.optionalKey(
-      Schema.Struct({ settings: Schema.optionalKey(Kept), setup: Schema.optionalKey(Kept) }),
+      Schema.Struct({ settings: Schema.optionalKey(Record), setup: Schema.optionalKey(Record) }),
     ),
     entry: Schema.optionalKey(EntryHeader),
     handovers: Schema.optionalKey(Schema.Record(Schema.String, Keyring)),
   }),
 );
-const Record = Schema.Struct({ version: Count, data: Kept });
 const ReceiptCode = Schema.Struct({ code: Schema.NonEmptyString });
-const decodeAfter = Schema.decodeUnknownEffect(
+/** The number of an entry in a query. */
+const decodeSeq = Schema.decodeUnknownEffect(
   Schema.NumberFromString.pipe(Schema.check(Schema.isInt())),
 );
 const decodeName = Schema.decodeUnknownEffect(Schema.Literals(recordNames));
@@ -268,6 +277,7 @@ export const layerRoutes = Layer.mergeAll(
         keyring,
         login: next,
         records = {},
+        replaces,
       } = yield* decodeRekey(header);
       if (entry !== undefined && (!entry.copy || data.length === 0)) {
         return yield* new ZenMoney.InvalidBody();
@@ -275,6 +285,7 @@ export const layerRoutes = Layer.mergeAll(
       const vaults = yield* Vaults.Vaults;
       yield* vaults.rekey(login, {
         keyring,
+        replaces,
         opens,
         ...(next && { credentials: { login: next, records: new Map(Object.entries(records)) } }),
         ...(entry && {
@@ -289,17 +300,20 @@ export const layerRoutes = Layer.mergeAll(
       return done;
     }),
     DELETE: Effect.fnUntraced(function* ({ request }) {
+      const login = yield* authenticate(request);
+      const head = new URL(request.url, "http://server").searchParams.get("head");
       const vaults = yield* Vaults.Vaults;
-      yield* vaults.remove(yield* authenticate(request));
+      yield* vaults.remove(login, head === null ? undefined : yield* decodeSeq(head));
       return done;
     }),
   }),
   route("/v1/logins", {
     POST: Effect.fnUntraced(function* ({ request }) {
       const login = yield* authenticate(request);
-      const { keyring, login: theirs, member } = yield* ZenMoney.readAs(request, Invitation);
+      const invitation = yield* ZenMoney.readAs(request, Invitation);
+      const { keyring, login: theirs, member, owner } = invitation;
       const vaults = yield* Vaults.Vaults;
-      yield* vaults.invite(login, member, { ...theirs, keyring });
+      yield* vaults.invite(login, member, { ...theirs, keyring }, owner);
       return HttpServerResponse.empty({ status: 201 });
     }),
   }),
@@ -307,7 +321,7 @@ export const layerRoutes = Layer.mergeAll(
     GET: Effect.fnUntraced(function* ({ request }) {
       const login = yield* authenticate(request);
       const url = new URL(request.url, "http://server");
-      const after = yield* decodeAfter(url.searchParams.get("after") ?? "0");
+      const after = yield* decodeSeq(url.searchParams.get("after") ?? "0");
       const vaults = yield* Vaults.Vaults;
       const { entries, epoch, head } = yield* vaults.read(login, after);
       const now = yield* Clock.currentTimeMillis;

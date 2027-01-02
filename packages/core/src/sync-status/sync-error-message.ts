@@ -19,6 +19,10 @@ export function syncErrorMessage(code: SyncErrorCode): string {
       return m.sync_error_invalid_response();
     case "partial":
       return m.sync_error_partial();
+    case "outdated":
+      return m.sync_error_outdated();
+    case "history":
+      return m.sync_error_history();
     case "unknown":
       return m.sync_error_unknown();
   }

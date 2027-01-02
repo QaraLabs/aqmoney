@@ -9,10 +9,9 @@ import { m } from "#/shared/i18n/messages.js";
  */
 export function zenmoneySyncErrorMessage(error: unknown, storedToken: boolean): string {
   if (error instanceof AqMoneyError) {
-    if (error.status === 401) {
-      return m.import_error_signed_out();
-    }
     switch (error.code) {
+      case "unauthorized":
+        return m.import_error_signed_out();
       case "not_linked":
         return m.zsync_error_not_linked();
       case "zenmoney_token_rejected":
@@ -22,7 +21,6 @@ export function zenmoneySyncErrorMessage(error: unknown, storedToken: boolean): 
       case "invalid_zenmoney_data":
         return m.zsync_error_data();
       case "zenmoney_unavailable":
-      case "zenmoney_unexpected_response":
         return m.zsync_error_unavailable();
       case "zenmoney_account_too_large":
         return m.zsync_error_too_large();

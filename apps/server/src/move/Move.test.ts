@@ -63,6 +63,7 @@ const call = (method: "POST" | "DELETE", path: string, body: unknown, token?: st
 
 const Moved = Schema.Struct({
   member: Schema.Number,
+  members: Schema.Number,
   change: Schema.Struct({
     put: Schema.Array(
       Schema.Tuple([Schema.String, Schema.String, Schema.Record(Schema.String, Schema.Unknown)]),
@@ -75,6 +76,7 @@ const Moved = Schema.Struct({
   state: Schema.String,
 });
 const decodeMoved = Schema.decodeUnknownEffect(Moved);
+const decodeMember = Schema.decodeUnknownEffect(Schema.Struct({ id: Schema.Number }));
 
 const guess = (text: string) =>
   call("POST", "/v1/move", { email: "sara@example.com", password: text });
@@ -186,6 +188,63 @@ it.layer(layerServer)("move", (it) => {
       assert.strictEqual((yield* call("POST", "/v1/move", credentials)).status, 401);
       // The other account is as it was.
       assert.strictEqual((yield* call("POST", "/v8/diff/", empty, others)).status, 200);
+    }),
+  );
+
+  it.effect("takes a shared account whole, for its main user alone", () =>
+    Effect.gen(function* () {
+      const db = yield* Database.Database;
+      const empty = { currentClientTimestamp: 0, serverTimestamp: 0 };
+      const token = yield* signUp("main@example.com");
+      assert.strictEqual((yield* call("POST", "/v8/diff/", empty, token)).status, 200);
+      const guest = { email: "guest@example.com", name: "Aigul", password };
+      assert.strictEqual((yield* call("POST", "/v1/members", guest, token)).status, 201);
+      assert.strictEqual(
+        (yield* call("POST", "/v1/move", { email: guest.email, password })).status,
+        409,
+      );
+      const credentials = { email: "main@example.com", password };
+      const moved = yield* decodeMoved(yield* (yield* call("POST", "/v1/move", credentials)).json);
+      const people = moved.change.put.filter(([kind]) => kind === "user");
+      assert.lengthOf(people, 2);
+      assert.strictEqual(moved.members, 1);
+      const { state } = moved;
+      assert.strictEqual(
+        (yield* call("DELETE", "/v1/move", { ...credentials, state })).status,
+        204,
+      );
+      const logins = JSON.stringify(yield* db.select().from(user));
+      assert.notInclude(logins, "guest@example.com");
+      const left = (yield* db.select().from(zenUsers)).map(({ id }) => id);
+      assert.notIncludeMembers(
+        left,
+        people.map(([, , row]) => Number(row["id"])),
+      );
+    }),
+  );
+
+  it.effect("does not bring back someone who was removed", () =>
+    Effect.gen(function* () {
+      const empty = { currentClientTimestamp: 0, serverTimestamp: 0 };
+      const token = yield* signUp("owner@example.com");
+      assert.strictEqual((yield* call("POST", "/v8/diff/", empty, token)).status, 200);
+      const guest = { email: "gone@example.com", name: "Aigul", password };
+      const added = yield* decodeMember(
+        yield* (yield* call("POST", "/v1/members", guest, token)).json,
+      );
+      const path = `/v1/members/${added.id}`;
+      assert.strictEqual((yield* call("DELETE", path, { accounts: "general" }, token)).status, 204);
+      const credentials = { email: "owner@example.com", password };
+      const moved = yield* decodeMoved(yield* (yield* call("POST", "/v1/move", credentials)).json);
+      const people = moved.change.put.filter(([kind]) => kind === "user");
+      assert.sameDeepMembers(
+        people.map(([, , row]) => [row["id"], row["removed"]]),
+        [
+          [moved.member, undefined],
+          [added.id, true],
+        ],
+      );
+      assert.strictEqual(moved.members, 0);
     }),
   );
 

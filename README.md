@@ -37,14 +37,20 @@ server. No ads and no analytics — connect ZenMoney, use an AqMoney server, or 
 - **Yours to arrange** — reorder the menu and page blocks, and sync settings between devices through
   an AqMoney server. In English, Russian, and Kazakh.
 - **Your data** — CSV export and a full [backup file](docs/internals/backup.md).
-- **Server extras** — accounts [shared by several people](docs/internals/shared-access.md) and an
-  [MCP endpoint](docs/operations/server.md#connect-an-assistant) for AI assistants.
+- **End-to-end encrypted & locked** — AqMoney accounts are encrypted on your device with your
+  account key before syncing ([encryption](docs/internals/encryption.md)), and the app locks
+  locally with a password or Face ID / Touch ID / Windows Hello.
+- **Shared accounts & local AI assistant** — accounts
+  [shared by several people](docs/internals/shared-access.md) via invitation keys, and a local
+  [MCP server](docs/operations/assistants.md) (`aqmoney-mcp`) for AI assistants.
 
 ## Privacy
 
-There are no ads and no analytics. Signed in with ZenMoney, your finances are on your device and in
-ZenMoney, not with us. With an account on our server they are in its database: whoever runs the server
-can read them, and there is no button to delete the account yet.
+There are no ads and no analytics. On your device the app is locked and your data is encrypted.
+Signed in with ZenMoney, your finances are on your device and in ZenMoney, not with us. With an
+account on our server, your finances and synced settings are end-to-end encrypted with your account
+key so whoever runs the server cannot read them, and you can delete your account yourself in
+Settings.
 
 [PRIVACY.md](PRIVACY.md) says what is kept, who sees it, and how to opt out or erase it, in English,
 [Russian](PRIVACY.md#русский) and [Kazakh](PRIVACY.md#қазақша).

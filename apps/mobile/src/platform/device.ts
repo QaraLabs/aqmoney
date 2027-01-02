@@ -20,6 +20,10 @@ export const rows: Rows = {
     db()
       .getAllSync<{ key: string; value: SqlValue }>("SELECT key, value FROM records")
       .map(({ key, value }) => [key, toCell(value)] as const),
+  keys: () =>
+    db()
+      .getAllSync<{ key: string }>("SELECT key FROM records")
+      .map(({ key }) => key),
   set: (key, value) =>
     void db().runSync("INSERT OR REPLACE INTO records (key, value) VALUES (?, ?)", key, value),
   delete: (key) => void db().runSync("DELETE FROM records WHERE key = ?", key),

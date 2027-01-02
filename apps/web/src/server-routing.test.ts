@@ -127,31 +127,6 @@ describe("handleWorkerRequest", () => {
     ]);
   });
 
-  it("serves /api/oauth-client directly with long cache headers and strict CSP without invoking the app handler", async () => {
-    const handleApp = vi.fn(() => Promise.resolve(new Response("app")));
-    const assets = {
-      fetch: vi.fn((_request: Request | string | URL) => Promise.resolve(new Response("shell"))),
-    };
-
-    const res = await handleWorkerRequest(new Request("https://aqmoney.app/api/oauth-client"), {
-      assets,
-      securityHeaders: SECURITY_HEADERS,
-      handleApp,
-    });
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("public, max-age=86400, s-maxage=86400");
-    expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
-    expect(parseScriptSrc(res.headers.get("Content-Security-Policy") ?? "")).toEqual(["'self'"]);
-    expect(await res.json()).toEqual({
-      client_id: "https://aqmoney.app/api/oauth-client",
-      client_name: "AqMoney",
-      redirect_uris: ["https://aqmoney.app/connect/callback", "app.aqmoney:/connect/callback"],
-      token_endpoint_auth_method: "none",
-    });
-    expect(handleApp).not.toHaveBeenCalled();
-    expect(assets.fetch).not.toHaveBeenCalled();
-  });
-
   it("hashes inline scripts for HTML responses from /, /api/*, and /_shell without unsafe-inline", async () => {
     const landingHtml =
       '<!doctype html><html><head><script>redirect()</script></head><body><script src="/assets/app.js"></script></body></html>';

@@ -292,7 +292,7 @@ describe("a new epoch", () => {
       const stranger = device(server);
       yield* phone.vault.refresh;
       yield* stranger.vault.refresh;
-      yield* mac.vault.rotate(secret, take(server));
+      yield* mac.vault.rotate(secret, Effect.void, take(server));
       yield* mac.write("a", "Groceries");
       assert.deepStrictEqual(
         server.entries.map(({ epoch, seq }) => [epoch, seq]),
@@ -333,7 +333,7 @@ describe("a new epoch", () => {
       const writing = yield* Effect.forkChild(failure(mac.write("b", "Never kept")));
       yield* Deferred.await(sent);
       const secret = randomBytes(32);
-      const rotating = yield* Effect.forkChild(mac.vault.rotate(secret, take(server)));
+      const rotating = yield* Effect.forkChild(mac.vault.rotate(secret, Effect.void, take(server)));
       yield* Deferred.succeed(answer, undefined);
       assert.instanceOf(yield* Fiber.join(writing), TypeError);
       yield* Fiber.join(rotating);

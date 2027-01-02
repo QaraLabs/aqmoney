@@ -18,6 +18,8 @@ describe("parseServerAddress", () => {
       "https://example.com/#x",
       "javascript://alert(1)",
       "not a server",
+      // with a key it would not fit a QR code
+      `money.example.com/${"a".repeat(300)}`,
     ]) {
       expect(parseServerAddress(input)).toBeUndefined();
     }

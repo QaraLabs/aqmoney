@@ -29,12 +29,10 @@ import { Route as appWrappedIndexRouteImport } from './routes/(app)/wrapped/inde
 import { Route as authConnectIndexRouteImport } from './routes/(auth)/connect/index'
 import { Route as authDemoIndexRouteImport } from './routes/(auth)/demo/index'
 import { Route as devUiKitIndexRouteImport } from './routes/(dev)/ui-kit/index'
-import { Route as ApiOauthClientIndexRouteImport } from './routes/api/oauth-client/index'
 import { Route as ApiReceiptIndexRouteImport } from './routes/api/receipt/index'
 import { Route as appBudgetUnplannedIndexRouteImport } from './routes/(app)/budget/unplanned/index'
 import { Route as appSettingsCategoriesIndexRouteImport } from './routes/(app)/settings/categories/index'
 import { Route as appSettingsPayeesIndexRouteImport } from './routes/(app)/settings/payees/index'
-import { Route as authConnectCallbackIndexRouteImport } from './routes/(auth)/connect/callback/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -134,11 +132,6 @@ const devUiKitIndexRoute = devUiKitIndexRouteImport.update({
   path: '/ui-kit/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiOauthClientIndexRoute = ApiOauthClientIndexRouteImport.update({
-  id: '/api/oauth-client/',
-  path: '/api/oauth-client/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiReceiptIndexRoute = ApiReceiptIndexRouteImport.update({
   id: '/api/receipt/',
   path: '/api/receipt/',
@@ -160,12 +153,6 @@ const appSettingsPayeesIndexRoute = appSettingsPayeesIndexRouteImport.update({
   path: '/payees/',
   getParentRoute: () => appSettingsRouteRoute,
 } as any)
-const authConnectCallbackIndexRoute =
-  authConnectCallbackIndexRouteImport.update({
-    id: '/connect/callback/',
-    path: '/connect/callback/',
-    getParentRoute: () => authRouteRoute,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -186,12 +173,10 @@ export interface FileRoutesByFullPath {
   '/connect/': typeof authConnectIndexRoute
   '/demo/': typeof authDemoIndexRoute
   '/ui-kit/': typeof devUiKitIndexRoute
-  '/api/oauth-client/': typeof ApiOauthClientIndexRoute
   '/api/receipt/': typeof ApiReceiptIndexRoute
   '/budget/unplanned/': typeof appBudgetUnplannedIndexRoute
   '/settings/categories/': typeof appSettingsCategoriesIndexRoute
   '/settings/payees/': typeof appSettingsPayeesIndexRoute
-  '/connect/callback/': typeof authConnectCallbackIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -211,12 +196,10 @@ export interface FileRoutesByTo {
   '/connect': typeof authConnectIndexRoute
   '/demo': typeof authDemoIndexRoute
   '/ui-kit': typeof devUiKitIndexRoute
-  '/api/oauth-client': typeof ApiOauthClientIndexRoute
   '/api/receipt': typeof ApiReceiptIndexRoute
   '/budget/unplanned': typeof appBudgetUnplannedIndexRoute
   '/settings/categories': typeof appSettingsCategoriesIndexRoute
   '/settings/payees': typeof appSettingsPayeesIndexRoute
-  '/connect/callback': typeof authConnectCallbackIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -240,12 +223,10 @@ export interface FileRoutesById {
   '/(auth)/connect/': typeof authConnectIndexRoute
   '/(auth)/demo/': typeof authDemoIndexRoute
   '/(dev)/ui-kit/': typeof devUiKitIndexRoute
-  '/api/oauth-client/': typeof ApiOauthClientIndexRoute
   '/api/receipt/': typeof ApiReceiptIndexRoute
   '/(app)/budget/unplanned/': typeof appBudgetUnplannedIndexRoute
   '/(app)/settings/categories/': typeof appSettingsCategoriesIndexRoute
   '/(app)/settings/payees/': typeof appSettingsPayeesIndexRoute
-  '/(auth)/connect/callback/': typeof authConnectCallbackIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -268,12 +249,10 @@ export interface FileRouteTypes {
     | '/connect/'
     | '/demo/'
     | '/ui-kit/'
-    | '/api/oauth-client/'
     | '/api/receipt/'
     | '/budget/unplanned/'
     | '/settings/categories/'
     | '/settings/payees/'
-    | '/connect/callback/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -293,12 +272,10 @@ export interface FileRouteTypes {
     | '/connect'
     | '/demo'
     | '/ui-kit'
-    | '/api/oauth-client'
     | '/api/receipt'
     | '/budget/unplanned'
     | '/settings/categories'
     | '/settings/payees'
-    | '/connect/callback'
   id:
     | '__root__'
     | '/'
@@ -321,12 +298,10 @@ export interface FileRouteTypes {
     | '/(auth)/connect/'
     | '/(auth)/demo/'
     | '/(dev)/ui-kit/'
-    | '/api/oauth-client/'
     | '/api/receipt/'
     | '/(app)/budget/unplanned/'
     | '/(app)/settings/categories/'
     | '/(app)/settings/payees/'
-    | '/(auth)/connect/callback/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -334,7 +309,6 @@ export interface RootRouteChildren {
   appRouteRoute: typeof appRouteRouteWithChildren
   authRouteRoute: typeof authRouteRouteWithChildren
   devUiKitIndexRoute: typeof devUiKitIndexRoute
-  ApiOauthClientIndexRoute: typeof ApiOauthClientIndexRoute
   ApiReceiptIndexRoute: typeof ApiReceiptIndexRoute
 }
 
@@ -480,13 +454,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof devUiKitIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/oauth-client/': {
-      id: '/api/oauth-client/'
-      path: '/api/oauth-client'
-      fullPath: '/api/oauth-client/'
-      preLoaderRoute: typeof ApiOauthClientIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/receipt/': {
       id: '/api/receipt/'
       path: '/api/receipt'
@@ -514,13 +481,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/payees/'
       preLoaderRoute: typeof appSettingsPayeesIndexRouteImport
       parentRoute: typeof appSettingsRouteRoute
-    }
-    '/(auth)/connect/callback/': {
-      id: '/(auth)/connect/callback/'
-      path: '/connect/callback'
-      fullPath: '/connect/callback/'
-      preLoaderRoute: typeof authConnectCallbackIndexRouteImport
-      parentRoute: typeof authRouteRoute
     }
   }
 }
@@ -581,13 +541,11 @@ const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
 interface authRouteRouteChildren {
   authConnectIndexRoute: typeof authConnectIndexRoute
   authDemoIndexRoute: typeof authDemoIndexRoute
-  authConnectCallbackIndexRoute: typeof authConnectCallbackIndexRoute
 }
 
 const authRouteRouteChildren: authRouteRouteChildren = {
   authConnectIndexRoute: authConnectIndexRoute,
   authDemoIndexRoute: authDemoIndexRoute,
-  authConnectCallbackIndexRoute: authConnectCallbackIndexRoute,
 }
 
 const authRouteRouteWithChildren = authRouteRoute._addFileChildren(
@@ -599,7 +557,6 @@ const rootRouteChildren: RootRouteChildren = {
   appRouteRoute: appRouteRouteWithChildren,
   authRouteRoute: authRouteRouteWithChildren,
   devUiKitIndexRoute: devUiKitIndexRoute,
-  ApiOauthClientIndexRoute: ApiOauthClientIndexRoute,
   ApiReceiptIndexRoute: ApiReceiptIndexRoute,
 }
 export const routeTree = rootRouteImport

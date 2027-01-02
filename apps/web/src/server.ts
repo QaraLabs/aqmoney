@@ -1,4 +1,4 @@
-// The worker: the receipt and OAuth client routes (/api/*), the landing page (`/`), and fallback
+// The worker: the receipt route (/api/receipt), the landing page (`/`), and fallback
 // handling for requests that match no static asset (404 for missing files, `/app-shell` for app
 // routes). Existing static files are served directly without running the worker (worker.config.ts).
 import { env } from "cloudflare:workers";

@@ -1,13 +1,3 @@
-import { QueryClient } from "@tanstack/react-query";
+import { createQueryClient } from "@aqmoney/core/shared/query-client.ts";
 
-export function getContext() {
-  // A save must reach the replica while offline, where it waits in the outbox. By default TanStack
-  // Query holds a mutation until the browser is online again, and a reload then loses it.
-  const queryClient = new QueryClient({
-    defaultOptions: { mutations: { networkMode: "always" } },
-  });
-
-  return {
-    queryClient,
-  };
-}
+export const getContext = () => ({ queryClient: createQueryClient() });

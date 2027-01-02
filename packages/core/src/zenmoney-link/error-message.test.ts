@@ -7,30 +7,24 @@ import { m } from "#/shared/i18n/messages.js";
 
 import { mirrorErrorMessage, zenmoneySyncErrorMessage } from "./error-message.ts";
 
-const refused = (status: number, body: unknown) => new AqMoneyError(status, body);
+const refused = (code: string) => new AqMoneyError(code);
 
-const say = (status: number, body: unknown) =>
-  zenmoneySyncErrorMessage(refused(status, body), false);
+const say = (code: string) => zenmoneySyncErrorMessage(refused(code), false);
 
 describe("sync with ZenMoney errors", () => {
   it("names every refusal the server gives", () => {
-    expect(say(409, { error: "not_linked" })).toBe(m.zsync_error_not_linked());
-    expect(say(422, { error: "zenmoney_token_rejected" })).toBe(m.auth_error_token());
-    expect(say(422, { error: "zenmoney_rejected", message: "bad tag" })).toBe(
-      m.zsync_error_rejected(),
-    );
-    expect(say(422, { error: "invalid_zenmoney_data", message: "account.id" })).toBe(
-      m.zsync_error_data(),
-    );
-    expect(say(502, { error: "zenmoney_unavailable" })).toBe(m.zsync_error_unavailable());
-    expect(say(413, { error: "zenmoney_account_too_large" })).toBe(m.zsync_error_too_large());
-    // a 401 is the AqMoney sign-in, whatever its body
-    expect(say(401, null)).toBe(m.import_error_signed_out());
-    expect(say(500, "oops")).toBe(m.aqmoney_error_server());
+    expect(say("not_linked")).toBe(m.zsync_error_not_linked());
+    expect(say("zenmoney_token_rejected")).toBe(m.auth_error_token());
+    expect(say("zenmoney_rejected")).toBe(m.zsync_error_rejected());
+    expect(say("invalid_zenmoney_data")).toBe(m.zsync_error_data());
+    expect(say("zenmoney_unavailable")).toBe(m.zsync_error_unavailable());
+    expect(say("zenmoney_account_too_large")).toBe(m.zsync_error_too_large());
+    expect(say("unauthorized")).toBe(m.import_error_signed_out());
+    expect(say("unexpected_answer")).toBe(m.aqmoney_error_server());
   });
 
   it("says where a rejected token came from", () => {
-    const rejected = refused(422, { error: "zenmoney_token_rejected" });
+    const rejected = refused("zenmoney_token_rejected");
     expect(zenmoneySyncErrorMessage(rejected, true)).toBe(m.zsync_error_stored_token());
   });
 

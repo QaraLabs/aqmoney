@@ -270,8 +270,8 @@ A sidebar and a page share the viewport.
   terms; left without a name it takes its bank's.
   Another
   member's personal account shows by name with "Personal account of …" under it, and opens
-  nothing (`docs/internals/shared-access.md`). Settings → Members lists who shares the account, a
-  row each with Main and You badges and, for the main user, reset-password and remove buttons.
+  nothing (`docs/internals/shared-access.md`). Settings → Account lists who shares the account, a
+  row each with Main and You badges and, for the main user, invite-again and remove buttons.
 - **Hiding balances.** Every group header has a compact eye toggle (28px) right after its name, so it stays
   under the pointer when the total turns into dots. It is shown while the header is hovered or holds keyboard focus, always while the group is hidden and always on
   a touch screen; unseen it keeps its place, so nothing moves when it appears. It is remembered on
@@ -1582,25 +1582,38 @@ rarely, so they are not in the sidebar: two sections of Settings, `/settings/cat
 ### Sign in
 
 `/connect` is one narrow column under the mark: the title, then where the data is kept, a
-full-width segmented control, ZenMoney or AqMoney (`backend=aqmoney` in the URL), then that
-choice's sign-in, then the demo as a quiet line.
+full-width segmented control of ZenMoney, AqMoney and Own server (`backend` in the URL), then that choice's
+sign-in, then the demo as a quiet line.
 
 - **ZenMoney** is the token field, Sign in, and the disabled Sign in with ZenMoney.
-- **AqMoney** is a muted line on what it means, then Sign in, primary, and Create account, outline.
-  Both leave for the server's own pages, so the password is never typed into the app.
-- **The server's pages** (`apps/server/src/oauth/pages.ts`) repeat this screen without a script: the
-  mark, the title with a muted line, the fields and one large button in the same column, in the
-  same colours, light or dark by the system, in the language the app was in. Sign in is email and
-  password. Create account is email, password (10 characters at least) and main currency. Each
-  links to the other in a quiet line. A refusal is a tinted red block above the button. Another app
-  that asks for access is named, and after the sign-in Allow access asks with Deny, outline, and
-  Allow, primary; AqMoney itself is not asked about.
-- **Back from the server** (`/connect/callback`) shows a spinner line while the sign-in completes.
-  An account made just now first asks: "Your account is ready", then Import from ZenMoney (a title
-  line, a muted paragraph on what it copies and that the token goes to the server once and is not
-  kept, the token field, Import), "or", and Start from scratch, outline. Either opens the app on a
-  full sync. A refused import says why in an Alert above Import. An account that already existed
-  opens straight away.
+- **AqMoney** is a muted line on what it means and the account key: a field of dots until the eye shows it, with a
+  button beside the eye that reads the key's QR code from the camera. Then Sign in, primary, Create account, outline,
+  and a quiet line to move an account that has an email and a password. Own server is the same under a field for
+  its address.
+- **Steps** follow in the same column when there is something to do first. Each has its title, a muted line on why, and
+  Back as a quiet line. They are not in the URL.
+- **Save your account key** is the step of every new key: nine groups of four characters, three a line, in the monospace
+  face on `muted`; Copy, Save as a file and QR code under it; and a checkbox, I have saved the key, without which the
+  button only says why not. The code is black on white in the dark too.
+- **What to start with** follows for a new account: From scratch with the main currency, ZenMoney with its token and Also
+  write to ZenMoney, or a backup file, as a segmented control. A refused import says why in an Alert, and the
+  account stays empty for another try.
+- **An invitation** is a key as well. The app makes the reader one of their own, which they save and which takes its place.
+- **Moving an account** asks for the email and the password, then for the new key to be saved, and then moves it. Where
+  others share it, an Alert first says what ends for them, and the button reads Move it all the same. A
+  device that was signed in to such an account starts here.
+- **A key that only keeps a ZenMoney token** asks whether to open ZenMoney or the account.
+
+### Account key
+
+On an AqMoney account, Settings → Account starts with the key: a line on what it opens, then Show key and Replace the key. Members
+follow, and Sign out and Delete account come last.
+
+- Show key, Replace the key and Delete account ask who is there first, for the app's password or the device's face or finger.
+- The shown key goes when the tab or the app is left. A new key that is still to be saved stays: it is saved somewhere
+  else.
+- Delete account says what goes and that nobody can bring it back, and only then has its own red button. For someone
+  the account is shared with it is Leave the account.
 
 ### Lock
 

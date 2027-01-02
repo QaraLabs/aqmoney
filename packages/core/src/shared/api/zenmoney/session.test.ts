@@ -19,7 +19,7 @@ import { InvalidTokenError, NoSessionError, sessionFor } from "./session.ts";
 import type { Session, SessionDeps } from "./session.ts";
 import type { DataSource } from "./source.ts";
 import { LocalData, memoryStorage } from "./storage.ts";
-import type { AqMoneySignIn, DataStorage, SignInStore } from "./storage.ts";
+import type { DataStorage } from "./storage.ts";
 
 const d = demoDiff(new Date(2026, 10, 18));
 const T0 = d.serverTimestamp;
@@ -77,7 +77,6 @@ interface ZenMoneyState {
 
 interface LinkedState {
   saved: unknown;
-  revoked: number;
 }
 
 /**
@@ -123,6 +122,8 @@ function tabStorage() {
 const openLock = (storage: DataStorage): SessionDeps["lock"] => ({
   storage,
   state: async () => "open",
+  earlier: () => LocalData.earlier(storage),
+  confirm: async () => true,
   protect: async () => true,
   unlock: async () => true,
   unlockWithBiometrics: async () => true,
@@ -149,10 +150,8 @@ function setup(shared?: {
   /** The backup files the AqMoney server was asked to restore. */
   const restores: Array<unknown> = [];
   /** What a ZenMoney session's server was asked, and what it keeps. */
-  const linked: LinkedState = { saved: null, revoked: 0 };
+  const linked: LinkedState = { saved: null };
   const queryClient = new QueryClient();
-  /** Every AqMoney source the session opened: what it was given, and the store it rotates tokens through. */
-  const aqmoney: Array<{ token: string; aqmoney: AqMoneySignIn; store: SignInStore }> = [];
   const deps: SessionDeps = {
     lock: shared?.lock ?? openLock(storage),
     source: (token) =>
@@ -167,44 +166,45 @@ function setup(shared?: {
             },
             receipt: async (code) => demoReceipt(code),
           },
-    aqmoneySource: (token, signIn, store) => {
-      aqmoney.push({ token, aqmoney: signIn, store });
-      return {
-        ...server.source,
-        restoreBackup: async (file) => {
-          restores.push(file);
-          return {
-            account: 1,
-            tag: 0,
-            merchant: 0,
-            reminder: 0,
-            reminderMarker: 0,
-            transaction: 0,
-            budget: 0,
-          };
-        },
-        syncZenMoney: async (zenmoneyToken, dryRun) => {
-          syncs.push({ token: zenmoneyToken, dryRun });
-          const none = { account: 0, tag: 0, merchant: 0, reminder: 0, reminderMarker: 0 };
-          return {
-            dryRun,
-            pulled: { ...none, transaction: 2, deletion: 0 },
-            pushed: { ...none, transaction: 1, deletion: 1 },
-            skipped: 0,
-          };
-        },
-      };
-    },
-    zenmoney: zenmoney.client,
-    linkedServer: () => ({
-      api: {
-        read: async () => null,
-        save: async (setup) => void (linked.saved = setup),
-        forget: async () => void (linked.saved = null),
-        preferences: async () => ({}),
-        savePreferences: async () => {},
+    // an account without its engine; with it: shared/api/aqmoney/session.test.ts
+    accountSource: () => ({
+      ...server.source,
+      cached: async () => {
+        const answer = await server.source.pull(0);
+        return { cursor: answer.serverTimestamp, collections: answer, outbox: [] };
       },
-      revoke: async () => void linked.revoked++,
+      restoreBackup: async (file) => {
+        restores.push(file);
+        return {
+          account: 1,
+          tag: 0,
+          merchant: 0,
+          reminder: 0,
+          reminderMarker: 0,
+          transaction: 0,
+          budget: 0,
+        };
+      },
+      syncZenMoney: async (zenmoneyToken, dryRun) => {
+        syncs.push({ token: zenmoneyToken, dryRun });
+        const none = { account: 0, tag: 0, merchant: 0, reminder: 0, reminderMarker: 0 };
+        return {
+          dryRun,
+          pulled: { ...none, transaction: 2, deletion: 0 },
+          pushed: { ...none, transaction: 1, deletion: 1 },
+          skipped: 0,
+        };
+      },
+    }),
+    zenmoney: zenmoney.client,
+    linkedSetup: () => ({
+      check: async () => {},
+      read: async () => null,
+      save: async (setup) => void (linked.saved = setup),
+      forget: async () => void (linked.saved = null),
+      clear: async () => void (linked.saved = null),
+      preferences: async () => ({}),
+      savePreferences: async () => {},
     }),
     settings: null,
     demoSource: () => ({
@@ -229,7 +229,6 @@ function setup(shared?: {
     session,
     state,
     collection,
-    aqmoney,
     zenmoney,
     syncs,
     restores,
@@ -356,14 +355,14 @@ describe("session", () => {
     freshChannel();
     const { session, storage, queryClient } = setup();
     await session.connect({ token: "good-token" });
-    // reads from the account's server, as the members list does, so it fails once signed out
+    // reads from the open account, as the list of people does, so it fails once signed out
     const queryFn = vi.fn(async () => {
       if (storage.records.size === 0 || session.backendAtom.get() === null) {
         throw new NoSessionError();
       }
       return "shown";
     });
-    const observer = new QueryObserver(queryClient, { queryKey: zenmoneyKeys.members(), queryFn });
+    const observer = new QueryObserver(queryClient, { queryKey: zenmoneyKeys.people(), queryFn });
     const stop = observer.subscribe(() => {});
     await vi.waitFor(() => expect(observer.getCurrentResult().data).toBe("shown"));
 
@@ -385,46 +384,6 @@ describe("session", () => {
     await session.signOut();
     expect(state()).toBe("empty");
     expect(collection("account")).toBeUndefined();
-  });
-
-  it("an AqMoney sign-in keeps its server and rotated tokens and reopens on AqMoney", async () => {
-    freshChannel();
-    const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
-    const first = setup();
-    await first.session.connect({ token: "access-1", aqmoney: signIn });
-    expect(first.state()).toBe("ready");
-    expect(first.session.backendAtom.get()).toBe("aqmoney");
-    // there is no ZenMoney token to show
-    expect(await first.session.token()).toBeNull();
-    const rotated = { ...signIn, refreshToken: "refresh-2", expiresAt: 2 };
-    await first.aqmoney[0]?.store.write({ token: "access-2", aqmoney: rotated });
-    expect(await first.aqmoney[0]?.store.read()).toEqual({ token: "access-2", aqmoney: rotated });
-
-    // a reload opens the same server with the rotated tokens
-    const reloaded = setup({ storage: first.storage, server: first.server });
-    expect(await reloaded.queryClient.fetchQuery(reloaded.session.stateQuery)).toBe("ready");
-    expect(reloaded.session.backendAtom.get()).toBe("aqmoney");
-    expect(reloaded.aqmoney.at(-1)).toMatchObject({ token: "access-2", aqmoney: rotated });
-
-    await reloaded.session.signOut();
-    expect(reloaded.storage.records.size).toBe(0);
-    expect(reloaded.session.backendAtom.get()).toBeNull();
-  });
-
-  it("tokens rotated during the first sync are the ones stored", async () => {
-    freshChannel();
-    const { session, server, storage, aqmoney } = setup();
-    const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
-    const pull = server.source.pull;
-    server.source.pull = async (ts) => {
-      await aqmoney[0]?.store.write({ token: "access-2", aqmoney: { ...signIn, expiresAt: 2 } });
-      return pull(ts);
-    };
-    await session.connect({ token: "access-1", aqmoney: signIn });
-    expect(storage.records.get("sign-in")).toMatchObject({
-      token: "access-2",
-      aqmoney: { expiresAt: 2 },
-    });
   });
 
   it("a ZenMoney sign-in is on ZenMoney", async () => {
@@ -449,14 +408,9 @@ describe("session", () => {
 });
 
 describe("a ZenMoney session connected to a server", () => {
-  const link = {
-    server: "https://aq.example",
-    accessToken: "access",
-    refreshToken: "refresh",
-    expiresAt: 1,
-  };
+  const link = { server: "https://aq.example", key: "a-key" };
 
-  it("saves its token there, stays connected across a reload, and revokes the link on sign-out", async () => {
+  it("saves its token there, stays connected across a reload, and forgets the link on sign-out", async () => {
     freshChannel();
     const tab = setup();
     await tab.session.connect({ token: "good-token" }, link);
@@ -468,7 +422,6 @@ describe("a ZenMoney session connected to a server", () => {
     expect(again.session.syncServerAtom.get()).toBe(link.server);
 
     await again.session.signOut();
-    expect(again.linked.revoked).toBe(1);
     expect(tab.storage.records.size).toBe(0);
   });
 });
@@ -696,12 +649,12 @@ const pushes = (zenmoney: ReturnType<typeof fakeZenMoney>) =>
   zenmoney.requests.filter(({ request }) => !request.forceFetch);
 
 describe("also write to ZenMoney", () => {
-  const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+  const signIn = { token: "a-key", server: "https://aq.example" };
 
   async function open() {
     freshChannel();
     const tab = setup();
-    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    await tab.session.connect(signIn);
     const t = tab.collection("transaction")?.toArray[0];
     if (!t) {
       throw new Error("shown transactions");
@@ -833,12 +786,12 @@ describe("also write to ZenMoney", () => {
 });
 
 describe("sync with ZenMoney", () => {
-  const signIn = { server: "https://aq.example", refreshToken: "refresh-1", expiresAt: 1 };
+  const signIn = { token: "a-key", server: "https://aq.example" };
 
   it("a dry run writes nothing; the real run then syncs the replica and levels the mirror", async () => {
     freshChannel();
     const tab = setup();
-    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    await tab.session.connect(signIn);
     const t = tab.collection("transaction")?.toArray[0];
     if (!t) {
       throw new Error("shown transactions");
@@ -865,7 +818,7 @@ describe("sync with ZenMoney", () => {
   it("takes the token it is given, and keeps it nowhere", async () => {
     freshChannel();
     const tab = setup();
-    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    await tab.session.connect(signIn);
     await tab.session.syncWithZenMoney(true, "typed-token");
     await tab.session.syncWithZenMoney(false, "typed-token");
     expect(tab.syncs.map((run) => run.token)).toEqual(["typed-token", "typed-token"]);
@@ -882,7 +835,7 @@ describe("sync with ZenMoney", () => {
   it("Sync now with Also write to ZenMoney on brings ZenMoney's changes in, then pulls them", async () => {
     freshChannel();
     const tab = setup();
-    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    await tab.session.connect(signIn);
     await tab.session.syncNow();
     // off: the app's sync alone
     expect(tab.syncs).toEqual([]);
@@ -900,7 +853,7 @@ describe("sync with ZenMoney", () => {
   it("restores a backup into an AqMoney account, then pulls what the server wrote", async () => {
     freshChannel();
     const tab = setup();
-    await tab.session.connect({ token: "access-1", aqmoney: signIn });
+    await tab.session.connect(signIn);
     const pulls = tab.server.pulls();
     const file: BackupPreview["file"] = { format: "aqmoney-backup", version: 1, entities: {} };
     expect((await tab.session.restoreBackup(file)).account).toBe(1);
@@ -1048,18 +1001,13 @@ describe("session behind the lock", () => {
     expect(tab.storage.records.get("owner")).not.toBe(before);
   });
 
-  it("connects a server for syncing once it is unlocked", async () => {
+  it("connects a server for syncing", async () => {
     freshChannel();
     const tab = tabOf();
     await signInFirst(tab);
-    const next = tabOf(tab.storage, tab.server);
-    const link = { server: "https://api.test", accessToken: "a", refreshToken: "r", expiresAt: 1 };
-    const connected = next.session.connectServer(link);
-    await vi.waitFor(() => expect(next.state()).toBe("locked"));
-    await next.session.unlock(password);
-    await connected;
-    expect(next.state()).toBe("ready");
-    expect(next.session.syncServerAtom.get()).toBe("https://api.test");
+    await tab.session.connectServer({ server: "https://api.test", key: "a-key" });
+    expect(tab.state()).toBe("ready");
+    expect(tab.session.syncServerAtom.get()).toBe("https://api.test");
   });
 
   it("opens after a reload with the password alone, an unsent save included", async () => {
@@ -1411,9 +1359,16 @@ describe("session behind the lock", () => {
     await b.unlock(password);
     const started = deferred();
     const end = deferred();
-    a.server.source.revoke = async () => {
-      started.resolve();
-      await end.promise;
+    const realRead = a.storage.read;
+    let held = false;
+    a.storage.read = async (key, schema) => {
+      const value = await realRead(key, schema);
+      if (!held && key === "owner") {
+        held = true;
+        started.resolve();
+        await end.promise;
+      }
+      return value;
     };
     const signingOut = a.session.signOut();
     await started.promise;

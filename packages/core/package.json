@@ -20,6 +20,7 @@
     "@tanstack/react-query": "5.108.4",
     "@tanstack/react-store": "0.11.4",
     "tldts-icann": "catalog:",
+    "toqr": "catalog:",
     "zod": "^4.3.6"
   },
   "devDependencies": {

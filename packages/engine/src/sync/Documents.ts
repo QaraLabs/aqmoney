@@ -361,10 +361,13 @@ const Inside = Context.Reference<Book | undefined>("aqmoney/engine/sync/Document
 /** Another device can come first a few times in a row, not this many. */
 const maxTries = 8;
 
+const nothing: Change = { put: [], remove: [], tombstones: [] };
+
 const includes = (values: ReadonlyArray<string>, value: unknown) =>
   typeof value === "string" && values.includes(value);
 
-export const make = (book: Book, keeper: Keeper): Documents["Service"] => {
+/** With `always` a transaction that wrote nothing is given to the keeper too. */
+export const make = (book: Book, keeper: Keeper, always = false): Documents["Service"] => {
   const find = (space: number, kind: string, wanted: (row: Row) => boolean) =>
     Effect.sync(() => {
       const found: Array<Row> = [];
@@ -414,7 +417,7 @@ export const make = (book: Book, keeper: Keeper): Documents["Service"] => {
     undoOnFailure(
       Effect.gen(function* () {
         const value = yield* Effect.provideService(effect, Inside, book);
-        const change = book.pending();
+        const change = book.pending() ?? (always ? nothing : undefined);
         if (change === undefined) {
           return { value };
         }

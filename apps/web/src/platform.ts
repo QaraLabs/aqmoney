@@ -1,4 +1,3 @@
-import { oauthClient } from "@aqmoney/core/shared/api/aqmoney/oauth.ts";
 import type { AutoSyncEnv } from "@aqmoney/core/shared/api/zenmoney/replica.ts";
 import { cookieName } from "@aqmoney/core/shared/i18n/runtime.js";
 import { setPlatform } from "@aqmoney/core/platform.ts";
@@ -43,7 +42,6 @@ if (typeof window !== "undefined") {
   setPlatform({
     storage: indexedDbStorage,
     biometrics,
-    oauthClient: () => oauthClient(location.origin),
     channel: typeof BroadcastChannel === "undefined" ? null : () => new BroadcastChannel("aqmoney"),
     autoSync,
     demoFlag: {

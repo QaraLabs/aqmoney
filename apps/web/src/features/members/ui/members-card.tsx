@@ -2,7 +2,7 @@ import { IoKey, IoPersonAdd, IoTrash } from "react-icons/io5";
 import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 
-import { Row, RowContent, RowDescription, RowTitle, RowTrailing } from "#/components/row.tsx";
+import { Row, RowContent, RowTitle, RowTrailing } from "#/components/row.tsx";
 import { SegmentedControl } from "#/components/segmented-control.tsx";
 import { Alert, AlertDescription } from "#/components/ui/alert.tsx";
 import { Badge } from "#/components/ui/badge.tsx";
@@ -19,58 +19,58 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { toast } from "#/components/ui/toast.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
 import { shownError } from "#/lib/field-error.ts";
-import type { Member, MemberAccounts } from "@aqmoney/core/shared/api/aqmoney/account.ts";
-import { useManageMembers, useMembers } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { KeyView } from "#/features/account-key/index.ts";
+import { aqmoneyErrorMessage } from "@aqmoney/core/connect/error-message.ts";
+import type { Disposal, Person } from "@aqmoney/core/shared/api/aqmoney/account.ts";
+import { useManagePeople, usePeople } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { useUsers, userName } from "@aqmoney/core/shared/api/zenmoney/user.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { memberErrorMessage } from "../lib/error-message.ts";
+const nameOf = ({ name, owner }: Person) => name ?? (owner ? m.members_owner() : "");
 
-// Settings, for an account kept on an AqMoney server: who shares it. Everyone sees the list; only the main user
-// adds, resets a password or removes (the server refuses anyone else, and the buttons are not offered to them).
+// Settings, for an AqMoney account: who shares it. Everyone sees the list; only the owner invites, gives another key or
+// removes (the account refuses anyone else, and the buttons are not offered to them).
 export function MembersCard() {
-  const members = useMembers();
+  const { data } = usePeople();
   const [adding, setAdding] = useState(false);
-  const [password, setPassword] = useState<Member>();
-  const [removing, setRemoving] = useState<Member>();
-  if (!members.data) {
+  const [again, setAgain] = useState<Person>();
+  const [removing, setRemoving] = useState<Person>();
+  if (!data) {
     return null;
   }
-  const { user, members: list } = members.data;
-  const main = list.find((member) => member.id === user)?.main ?? false;
+  const { people, user } = data;
+  const owner = people.find((person) => person.id === user)?.owner ?? false;
   return (
     <Card>
       <CardHeader>
         <CardTitle>{m.settings_members()}</CardTitle>
       </CardHeader>
       <div className="list-bleed flex flex-col">
-        {list.map((member) => (
-          <Row key={member.id}>
+        {people.map((person) => (
+          <Row key={person.id}>
             <RowContent>
-              <RowTitle>{member.name}</RowTitle>
-              <RowDescription>{member.email}</RowDescription>
+              <RowTitle>{nameOf(person)}</RowTitle>
             </RowContent>
             <RowTrailing className="flex-row items-center gap-1">
-              {member.main && <Badge variant="secondary">{m.members_main()}</Badge>}
-              {member.id === user && <Badge variant="outline">{m.members_you()}</Badge>}
-              {main && !member.main && (
+              {person.owner && <Badge variant="secondary">{m.members_main()}</Badge>}
+              {person.id === user && <Badge variant="outline">{m.members_you()}</Badge>}
+              {owner && !person.owner && (
                 <>
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={m.members_password_title({ name: member.name })}
-                    onClick={() => setPassword(member)}
+                    aria-label={m.members_again({ name: nameOf(person) })}
+                    onClick={() => setAgain(person)}
                   >
                     <IoKey />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={m.members_remove_title({ name: member.name })}
-                    onClick={() => setRemoving(member)}
+                    aria-label={m.members_remove_title({ name: nameOf(person) })}
+                    onClick={() => setRemoving(person)}
                   >
                     <IoTrash />
                   </Button>
@@ -82,9 +82,9 @@ export function MembersCard() {
       </div>
       <CardContent className="flex flex-col gap-3">
         <p className="text-muted-foreground">
-          {main ? m.members_description_main() : m.members_description()}
+          {owner ? m.members_description_main() : m.members_description()}
         </p>
-        {main && (
+        {owner && (
           <Button variant="secondary" className="self-start" onClick={() => setAdding(true)}>
             <IoPersonAdd data-icon="inline-start" />
             {m.members_add()}
@@ -92,8 +92,8 @@ export function MembersCard() {
         )}
       </CardContent>
       {adding && <AddDialog onClose={() => setAdding(false)} />}
-      {password && <PasswordDialog member={password} onClose={() => setPassword(undefined)} />}
-      {removing && <RemoveDialog member={removing} onClose={() => setRemoving(undefined)} />}
+      {again && <AgainDialog person={again} onClose={() => setAgain(undefined)} />}
+      {removing && <RemoveDialog person={removing} onClose={() => setRemoving(undefined)} />}
     </Card>
   );
 }
@@ -131,168 +131,141 @@ export function ZenMoneyMembersCard() {
 const required = ({ value }: { value: string }) =>
   value.trim() === "" ? m.members_required() : undefined;
 
+/** What the owner gives to the person: once this is closed nobody sees the key again, and another has to be made. */
+function KeyFor({ name, text, onClose }: { name: string; text: string; onClose: () => void }) {
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{m.members_key_title({ name })}</DialogTitle>
+        <DialogDescription>{m.members_key_description()}</DialogDescription>
+      </DialogHeader>
+      <KeyView text={text} />
+      <DialogFooter>
+        <Button onClick={onClose}>{m.close()}</Button>
+      </DialogFooter>
+    </>
+  );
+}
+
 function AddDialog({ onClose }: { onClose: () => void }) {
-  const { add } = useManageMembers();
+  const { invite } = useManagePeople();
   const form = useForm({
-    defaultValues: { name: "", email: "", password: "" },
-    onSubmit: ({ value }) =>
-      add.mutate(
-        { name: value.name.trim(), email: value.email.trim(), password: value.password },
-        {
-          onSuccess: () => {
-            toast.add({ title: m.members_added(), type: "success" });
-            onClose();
-          },
-        },
-      ),
+    defaultValues: { name: "" },
+    // a refusal shows above the buttons
+    onSubmit: ({ value }) => invite.mutateAsync(value.name.trim()).catch(() => {}),
   });
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{m.members_add()}</DialogTitle>
-          <DialogDescription>{m.members_add_description()}</DialogDescription>
-        </DialogHeader>
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <FieldGroup>
-            {(["name", "email", "password"] as const).map((name) => (
-              <form.Field key={name} name={name} validators={{ onChange: required }}>
-                {(field) => {
-                  const error = shownError(field.state.meta, form.state.submissionAttempts);
-                  return (
-                    <Field data-invalid={error ? true : undefined}>
-                      <FieldLabel htmlFor={`member-${name}`}>{m[`members_${name}`]()}</FieldLabel>
-                      <Input
-                        id={`member-${name}`}
-                        name={name}
-                        type={
-                          name === "password" ? "password" : name === "email" ? "email" : "text"
-                        }
-                        autoComplete={name === "password" ? "new-password" : "off"}
-                        value={field.state.value}
-                        onChange={(event) => field.handleChange(event.target.value)}
-                        onBlur={field.handleBlur}
-                        aria-invalid={error ? true : undefined}
-                        disabled={add.isPending}
-                      />
-                      {error && <FieldError>{error}</FieldError>}
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            ))}
-            {add.error && (
-              <Alert variant="destructive" role="alert">
-                <AlertDescription>{memberErrorMessage(add.error)}</AlertDescription>
-              </Alert>
-            )}
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={onClose}>
-                {m.cancel()}
-              </Button>
-              <Button type="submit" disabled={add.isPending}>
-                {add.isPending && <Spinner data-icon="inline-start" />}
-                {m.members_add()}
-              </Button>
-            </DialogFooter>
-          </FieldGroup>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function PasswordDialog({ member, onClose }: { member: Member; onClose: () => void }) {
-  const { setPassword } = useManageMembers();
-  const form = useForm({
-    defaultValues: { password: "" },
-    onSubmit: ({ value }) =>
-      setPassword.mutate(
-        { id: member.id, password: value.password },
-        {
-          onSuccess: () => {
-            toast.add({ title: m.members_password_done(), type: "success" });
-            onClose();
-          },
-        },
-      ),
-  });
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{m.members_password_title({ name: member.name })}</DialogTitle>
-          <DialogDescription>
-            {m.members_password_description({ name: member.name })}
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <FieldGroup>
-            <form.Field name="password" validators={{ onChange: required }}>
-              {(field) => {
-                const error = shownError(field.state.meta, form.state.submissionAttempts);
-                return (
-                  <Field data-invalid={error ? true : undefined}>
-                    <FieldLabel htmlFor="member-new-password">{m.members_password()}</FieldLabel>
-                    <Input
-                      id="member-new-password"
-                      type="password"
-                      autoComplete="new-password"
-                      value={field.state.value}
-                      onChange={(event) => field.handleChange(event.target.value)}
-                      onBlur={field.handleBlur}
-                      aria-invalid={error ? true : undefined}
-                      disabled={setPassword.isPending}
-                    />
-                    {error && <FieldError>{error}</FieldError>}
-                  </Field>
-                );
+        {invite.data === undefined ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>{m.members_add()}</DialogTitle>
+              <DialogDescription>{m.members_add_description()}</DialogDescription>
+            </DialogHeader>
+            <form
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                void form.handleSubmit();
               }}
-            </form.Field>
-            {setPassword.error && (
-              <Alert variant="destructive" role="alert">
-                <AlertDescription>{memberErrorMessage(setPassword.error)}</AlertDescription>
-              </Alert>
-            )}
-            <DialogFooter>
-              <Button type="button" variant="ghost" onClick={onClose}>
-                {m.cancel()}
-              </Button>
-              <Button type="submit" disabled={setPassword.isPending}>
-                {setPassword.isPending && <Spinner data-icon="inline-start" />}
-                {m.members_password_submit()}
-              </Button>
-            </DialogFooter>
-          </FieldGroup>
-        </form>
+            >
+              <FieldGroup>
+                <form.Field name="name" validators={{ onChange: required }}>
+                  {(field) => {
+                    const error = shownError(field.state.meta, form.state.submissionAttempts);
+                    return (
+                      <Field data-invalid={error ? true : undefined}>
+                        <FieldLabel htmlFor="member-name">{m.members_name()}</FieldLabel>
+                        <Input
+                          id="member-name"
+                          name={field.name}
+                          autoComplete="off"
+                          value={field.state.value}
+                          onChange={(event) => field.handleChange(event.target.value)}
+                          onBlur={field.handleBlur}
+                          aria-invalid={error ? true : undefined}
+                          disabled={invite.isPending}
+                        />
+                        {error && <FieldError>{error}</FieldError>}
+                      </Field>
+                    );
+                  }}
+                </form.Field>
+                {invite.error && <Failed error={invite.error} />}
+                <DialogFooter>
+                  <Button type="button" variant="ghost" onClick={onClose}>
+                    {m.cancel()}
+                  </Button>
+                  <Button type="submit" disabled={invite.isPending}>
+                    {invite.isPending && <Spinner data-icon="inline-start" />}
+                    {m.members_add()}
+                  </Button>
+                </DialogFooter>
+              </FieldGroup>
+            </form>
+          </>
+        ) : (
+          <KeyFor name={invite.variables ?? ""} text={invite.data} onClose={onClose} />
+        )}
       </DialogContent>
     </Dialog>
   );
 }
 
-const DISPOSALS = ["general", "main", "archive"] as const satisfies ReadonlyArray<MemberAccounts>;
+function AgainDialog({ person, onClose }: { person: Person; onClose: () => void }) {
+  const { inviteAgain } = useManagePeople();
+  const name = nameOf(person);
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        {inviteAgain.data === undefined ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>{m.members_again({ name })}</DialogTitle>
+              <DialogDescription>{m.members_again_description()}</DialogDescription>
+            </DialogHeader>
+            {inviteAgain.error && <Failed error={inviteAgain.error} />}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={onClose}>
+                {m.cancel()}
+              </Button>
+              <Button
+                disabled={inviteAgain.isPending}
+                onClick={() => inviteAgain.mutate(person.id)}
+              >
+                {inviteAgain.isPending && <Spinner data-icon="inline-start" />}
+                {m.members_again_submit()}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <KeyFor name={name} text={inviteAgain.data} onClose={onClose} />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
 
-/** Asks what becomes of the member's personal accounts, which the removal must settle. */
-function RemoveDialog({ member, onClose }: { member: Member; onClose: () => void }) {
-  const { remove } = useManageMembers();
-  const [accounts, setAccounts] = useState<MemberAccounts>("general");
+function Failed({ error }: { error: unknown }) {
+  return (
+    <Alert variant="destructive" role="alert">
+      <AlertDescription>{aqmoneyErrorMessage(error)}</AlertDescription>
+    </Alert>
+  );
+}
+
+const DISPOSALS = ["general", "main", "archive"] as const satisfies ReadonlyArray<Disposal>;
+
+/** Asks what becomes of the person's own accounts, which the removal must settle. */
+function RemoveDialog({ person, onClose }: { person: Person; onClose: () => void }) {
+  const { remove } = useManagePeople();
+  const [accounts, setAccounts] = useState<Disposal>("general");
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{m.members_remove_title({ name: member.name })}</DialogTitle>
+          <DialogTitle>{m.members_remove_title({ name: nameOf(person) })}</DialogTitle>
           <DialogDescription>{m.members_remove_description()}</DialogDescription>
         </DialogHeader>
         <SegmentedControl
@@ -306,11 +279,7 @@ function RemoveDialog({ member, onClose }: { member: Member; onClose: () => void
           <ToggleGroupItem value="main">{m.members_remove_main()}</ToggleGroupItem>
           <ToggleGroupItem value="archive">{m.members_remove_archive()}</ToggleGroupItem>
         </SegmentedControl>
-        {remove.error && (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>{memberErrorMessage(remove.error)}</AlertDescription>
-          </Alert>
-        )}
+        {remove.error && <Failed error={remove.error} />}
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose}>
             {m.cancel()}
@@ -319,7 +288,7 @@ function RemoveDialog({ member, onClose }: { member: Member; onClose: () => void
             variant="destructive"
             disabled={remove.isPending}
             onClick={() =>
-              remove.mutate({ id: member.id, accounts }, { onSuccess: () => onClose() })
+              remove.mutate({ id: person.id, accounts }, { onSuccess: () => onClose() })
             }
           >
             {remove.isPending && <Spinner data-icon="inline-start" />}

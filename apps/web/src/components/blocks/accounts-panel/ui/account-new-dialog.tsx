@@ -251,7 +251,7 @@ function AccountNewForm({ ledger, onClose }: { ledger: Ledger; onClose: () => vo
                 <FieldLabel htmlFor={id + "-currency"}>{m.editor_currency()}</FieldLabel>
                 <CurrencyCombobox
                   id={id + "-currency"}
-                  ledger={ledger}
+                  instruments={ledger.instruments}
                   value={field.state.value}
                   onValueChange={field.handleChange}
                 />

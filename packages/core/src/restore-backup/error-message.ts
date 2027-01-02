@@ -17,10 +17,9 @@ export function restoreErrorMessage(error: unknown): string {
     }
   }
   if (error instanceof AqMoneyError) {
-    if (error.status === 401) {
-      return m.import_error_signed_out();
-    }
     switch (error.code) {
+      case "unauthorized":
+        return m.import_error_signed_out();
       case "account_not_empty":
         return m.restore_error_not_empty();
       case "invalid_backup":

@@ -3,8 +3,6 @@ import type { ExpoConfig } from "expo/config";
 // released with the web app and the server, under one number
 import { version } from "../web/package.json";
 
-// The scheme is the app's own OAuth redirect address: NATIVE_REDIRECT_URI in
-// packages/core/src/shared/api/aqmoney/oauth.ts.
 const config: ExpoConfig = {
   name: "AqMoney",
   slug: "aqmoney",
@@ -21,6 +19,7 @@ const config: ExpoConfig = {
     infoPlist: {
       CFBundleAllowMixedLocalizations: true,
       CFBundleLocalizations: ["en", "ru", "kk"],
+      NSCameraUsageDescription: "Scan an AqMoney account key QR code.",
       // A self-hosted server on the reader's own network may have no certificate.
       NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
       // scripts/scene-delegate.mjs

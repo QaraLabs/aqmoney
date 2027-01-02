@@ -3,13 +3,15 @@
 // browser, SQLite on the phone, a Map in tests), and the app's lock seals every record on the way there
 // (shared/lock/device-lock.ts) but 'owner' and its own.
 //
-// Records: 'owner' (an id that changes with every sign-in), 'sign-in' (the token, that id, and for an AqMoney server
-// its address and refresh token; without them the token is ZenMoney's), 'mirror' (only while "Also write to ZenMoney"
+// Records: 'owner' (an id that changes with every sign-in), 'sign-in' (ZenMoney's token, or an AqMoney server's address
+// and the account key, and that id), 'mirror' (only while "Also write to ZenMoney"
 // is on: the ZenMoney token and what is needed to map rows to it, see mirror.ts), 'sync' (only for a ZenMoney sign-in
-// that syncs settings: the AqMoney server and its tokens), 'cursor' (the server timestamp the rows are
-// current to), one 'outbox:<when>' per save not yet pushed (made while the server could not be reached), as the payload
-// it will be pushed as, one 'collection:<name>' per synced collection, each holding the collection's rows whole (a
-// large collection in parts, see `partsOf`), and one 'note:<key>' per value of shared/lock/private-storage.ts.
+// that syncs settings: the AqMoney server and the account key there), one 'outbox:<when>' per save not yet pushed (made
+// while the server could not be reached), as the payload it will be pushed as, and one 'note:<key>' per value of
+// shared/lock/private-storage.ts. Then the data. Of ZenMoney's: 'cursor' (the server timestamp the rows are current to)
+// and one 'collection:<name>' per synced collection, each holding the collection's rows whole (a large collection in
+// parts, see `partsOf`). Of an AqMoney account: 'place' (what opens it), 'shared' (the currencies and countries) and one
+// 'entry:<number>' per sealed entry (docs/internals/encryption.md).
 //
 // Why not a TanStack DB persistence adapter: its IndexedDB collections persist a collection's own local mutations (an
 // unanswered save would be stored as if confirmed), and its synced persistence keeps a stream position per collection
@@ -41,6 +43,7 @@ export const guardsOf = (guard?: Guard | ReadonlyArray<Guard>): ReadonlyArray<Gu
 export interface DataStorage {
   /** The record under `key`, or undefined when there is none or it does not fit `schema`. */
   read<T>(key: string, schema: z.ZodMiniType<T>): Promise<T | undefined>;
+  keys(): Promise<ReadonlyArray<string>>;
   readAll(): Promise<ReadonlyMap<string, unknown>>;
   /**
    * Writes `records` in one atomic transaction: all of them or none. With `replace`, every other record is deleted
@@ -75,8 +78,16 @@ const LINK = "sync";
 /** What signs the requests. */
 export const SIGN_INS: ReadonlyArray<string> = [SIGN_IN, MIRROR, LINK];
 const CURSOR = "cursor";
-/** Prefix of the outbox's records; on its own, the one record earlier versions kept the whole outbox in. */
-export const OUTBOX = "outbox";
+const PLACE = "place";
+const SHARED = "shared";
+/** An entry's number in its key, so that they sort by it. Entries are sealed by the account's own key already. */
+export const ENTRY = "entry:";
+const entryKey = (seq: number) => ENTRY + String(seq).padStart(12, "0");
+/** Prefix of the outbox's records. */
+export const OUTBOX = "outbox:";
+/** Legacy single-array outbox record from versions before per-save outbox keys. */
+export const LEGACY_OUTBOX = "outbox";
+export const isOutboxKey = (name: string) => name === LEGACY_OUTBOX || name.startsWith(OUTBOX);
 const collectionKey = (name: EntityName) => `collection:${name}`;
 /** Kept across lock upgrade so an expired-token reconnect still knows whose outbox is waiting. */
 export const COLLECTION_USER = collectionKey("user");
@@ -115,19 +126,19 @@ const UNREAD: ReadonlyArray<unknown> = [undefined];
 const sameRows = (a: ReadonlyArray<unknown> | undefined, b: ReadonlyArray<unknown>) =>
   a?.length === b.length && b.every((row, at) => row === a[at]);
 
-const aqmoneySchema = z.object({
-  server: z.string(),
-  refreshToken: z.string(),
-  /** When the access token (`token`) runs out, in epoch milliseconds. */
-  expiresAt: z.number(),
-});
-/** Signed in to an AqMoney server rather than ZenMoney: `token` is its access token. */
-export type AqMoneySignIn = z.infer<typeof aqmoneySchema>;
-const signInSchema = z.object({
+/** What signs the requests: a ZenMoney token, or with a server the key of an account there, as base64url. */
+export interface SignIn {
+  token: string;
+  server?: string;
+}
+/** A sign-in as stored. One of an account with an email and a password (`aqmoney`) opens nothing any more. */
+export const signInSchema = z.object({
   id: z.string(),
   token: z.string().check(z.minLength(1)),
-  aqmoney: z.optional(aqmoneySchema),
+  server: z.optional(z.string()),
+  aqmoney: z.optional(z.undefined()),
 });
+export const earlierSchema = z.object({ aqmoney: z.object({ server: z.string() }) });
 
 const mirrorSchema = z.object({
   /** The ZenMoney token the mirrored pushes are sent with. */
@@ -144,17 +155,30 @@ export type MirrorRecord = z.infer<typeof mirrorSchema>;
 
 const linkSchema = z.object({
   server: z.string(),
-  accessToken: z.string(),
-  refreshToken: z.string(),
-  expiresAt: z.number(),
+  /** The key of an account there, as base64url. */
+  key: z.string(),
 });
 /** A ZenMoney session's AqMoney server, where its settings sync. */
 export type ServerLink = z.infer<typeof linkSchema>;
 
-/** What signs the requests: a ZenMoney token, or an AqMoney server's tokens. */
-export interface SignIn {
-  token: string;
-  aqmoney?: AqMoneySignIn;
+/** An AqMoney account as this device has it. The engine reads and writes all of it (shared/api/aqmoney/source.ts). */
+export interface KeptAccount {
+  readonly place: unknown;
+  readonly shared: unknown;
+  /** Its entries, each a frame of bytes, in order. */
+  readonly entries: ReadonlyArray<Uint8Array>;
+}
+
+/** What changed in it: what is not given stays as it is. */
+export interface AccountChange {
+  readonly place?: unknown;
+  readonly shared?: unknown;
+  readonly entries: ReadonlyArray<{
+    readonly seq: number;
+    /** A full copy, which takes the place of every entry before it. */
+    readonly copy: boolean;
+    readonly bytes: Uint8Array;
+  }>;
 }
 
 /** What a new sign-in of the same account takes over from the one before it. */
@@ -163,14 +187,24 @@ export interface CarriedOver {
   readonly notes?: Notes;
 }
 
-/** The stored sign-in as one tab sees it, for rotating tokens. */
-export interface SignInStore {
-  read(): Promise<SignIn | undefined>;
-  write(signIn: SignIn): Promise<void>;
+/** What a sign-in with an email and a password left on this device. */
+export interface EarlierAccount extends CarriedOver {
+  readonly server: string;
+  /** The number the account knew its person by. */
+  readonly member: number | undefined;
 }
 
-const signInRecord = (id: string, { token, aqmoney }: SignIn) =>
-  aqmoney ? { id, token, aqmoney } : { id, token };
+const userSchema = z.array(z.object({ id: z.int() }));
+/** Whose data the records are, and the saves of theirs that wait. */
+const waitingIn = (records: ReadonlyMap<string, unknown>) => ({
+  // the signed-in user comes first
+  userId: userSchema.safeParse(records.get(COLLECTION_USER)).data?.[0]?.id,
+  outbox: readOutbox(records).map(([payload]) => payload),
+});
+
+const signInRecord = (id: string, { token, server }: SignIn) =>
+  server === undefined ? { id, token } : { id, token, server };
+const bytesSchema = z.custom<Uint8Array>((value) => ArrayBuffer.isView(value));
 const cursorSchema = z.int().check(z.nonnegative());
 
 /** Rows validated between two yields: a few milliseconds of work even on a slow phone. */
@@ -255,7 +289,7 @@ export class LocalData {
     if (!signIn) {
       return undefined;
     }
-    const { id, token, aqmoney } = signIn;
+    const { id, token, server } = signIn;
     const data = new LocalData(storage, id);
     return {
       data,
@@ -263,28 +297,30 @@ export class LocalData {
       mirror: (await storage.read(MIRROR, mirrorSchema)) ?? null,
       notes: await data.readNotes(),
       token,
-      aqmoney,
+      server,
     };
   }
 
-  /** This sign-in as stored now; undefined once it was signed out or replaced. */
-  async readSignIn(): Promise<SignIn | undefined> {
-    const signIn = await this.storage.read(SIGN_IN, signInSchema);
-    if (signIn?.id !== this.id) {
+  /** What is here of a sign-in from before accounts had keys, which opens nothing any more: the account is moved. */
+  static async earlier(storage: DataStorage): Promise<EarlierAccount | undefined> {
+    const server = (await storage.read(SIGN_IN, earlierSchema))?.aqmoney.server;
+    if (server === undefined) {
       return undefined;
     }
-    const { token, aqmoney } = signIn;
-    return aqmoney ? { token, aqmoney } : { token };
+    const records = await storage.readAll();
+    const { outbox, userId: member } = waitingIn(records);
+    const notes = PRIVATE_KEYS.flatMap((key) => {
+      const value = z.string().safeParse(records.get(noteKey(key))).data;
+      return value === undefined ? [] : [[key, value] as const];
+    });
+    return { server, member, outbox, notes: new Map(notes) };
   }
 
-  /** Replaces this sign-in's tokens (a refresh), unless it was signed out or replaced meanwhile. */
-  writeSignIn(signIn: SignIn): Promise<void> {
+  /** Puts another account key in the place of this sign-in's: what is kept here is still its account's. */
+  writeKey(signIn: Required<SignIn>): Promise<void> {
     return this.serial(async () => {
-      if (
-        !(await this.storage.commit(new Map([[SIGN_IN, signInRecord(this.id, signIn)]]), {
-          guard: this.guard(),
-        }))
-      ) {
+      const records = new Map([[SIGN_IN, signInRecord(this.id, signIn)]]);
+      if (!(await this.storage.commit(records, { guard: this.guard() }))) {
         throw new SignedOutError();
       }
     });
@@ -370,7 +406,7 @@ export class LocalData {
       return undefined;
     }
     const outbox = readOutbox(records);
-    this.outbox = new Map(outbox.filter(([, key]) => key !== OUTBOX));
+    this.outbox = new Map(outbox.filter(([, key]) => key !== LEGACY_OUTBOX));
     try {
       const cursor = cursorSchema.parse(records.get(CURSOR));
       const collections: Collections<EntityName> = {};
@@ -406,13 +442,81 @@ export class LocalData {
     if (signInSchema.safeParse(records.get(SIGN_IN)).data?.id !== this.id) {
       return { userId: undefined, outbox: [] };
     }
-    const rawUsers = records.get(COLLECTION_USER);
-    const userId =
-      Array.isArray(rawUsers) && rawUsers.length > 0
-        ? z.object({ id: z.int() }).safeParse(rawUsers[0]).data?.id
-        : undefined;
-    const outbox = readOutbox(records).map(([payload]) => payload);
-    return { userId, outbox };
+    return waitingIn(records);
+  }
+
+  /** An AqMoney account as kept here, with the saves that wait; undefined when the sign-in changed meanwhile. */
+  async readAccount(): Promise<(KeptAccount & Pick<Snapshot, "outbox">) | undefined> {
+    const records = await this.storage.readAll();
+    if (records.get(OWNER) !== this.id) {
+      return undefined;
+    }
+    const outbox = readOutbox(records);
+    this.outbox = new Map(outbox.filter(([, key]) => key !== LEGACY_OUTBOX));
+    const entries = [...records.keys()].filter((key) => key.startsWith(ENTRY)).sort();
+    return {
+      place: records.get(PLACE),
+      shared: records.get(SHARED),
+      entries: entries.flatMap((key) => bytesSchema.safeParse(records.get(key)).data ?? []),
+      outbox: outbox.map(([payload]) => payload),
+    };
+  }
+
+  /**
+   * Writes what changed in an AqMoney account and in this tab's outbox in one transaction, unless the sign-in changed
+   * meanwhile: a save leaves the outbox together with the entry that holds it.
+   */
+  writeAccount(
+    { entries, place, shared }: AccountChange,
+    waiting: Snapshot["outbox"],
+  ): Promise<void> {
+    return this.serial(async () => {
+      const { outbox, records, remove } = this.outboxChange(waiting);
+      if (place !== undefined) {
+        records.set(PLACE, place);
+      }
+      if (shared !== undefined) {
+        records.set(SHARED, shared);
+      }
+      for (const { bytes, seq } of entries) {
+        records.set(entryKey(seq), bytes);
+      }
+      const copy = entries.filter((entry) => entry.copy).at(-1);
+      if (copy) {
+        const before = entryKey(copy.seq);
+        remove.push(
+          ...(await this.storage.keys()).filter((key) => key.startsWith(ENTRY) && key < before),
+        );
+      }
+      if (!(await this.storage.commit(records, { remove, guard: this.guard() }))) {
+        throw new SignedOutError();
+      }
+      this.outbox = outbox;
+    });
+  }
+
+  /** What to write so that the outbox's records are the saves that wait now. Those of another tab stay. */
+  private outboxChange(waiting: Snapshot["outbox"]) {
+    const records = new Map<string, unknown>();
+    const remove: Array<string> = [];
+    if (!waiting) {
+      return { records, remove, outbox: this.outbox };
+    }
+    const outbox = new Map(
+      waiting.map((payload) => [payload, this.outbox.get(payload) ?? this.outboxKey()]),
+    );
+    for (const [payload, key] of outbox) {
+      if (!this.outbox.has(payload)) {
+        records.set(key, payload);
+      }
+    }
+    for (const [payload, key] of this.outbox) {
+      if (!outbox.has(payload)) {
+        remove.push(key);
+      }
+    }
+    remove.push(LEGACY_OUTBOX);
+    return { records, remove, outbox };
   }
 
   /**
@@ -421,27 +525,8 @@ export class LocalData {
    */
   writeCache(changes: Snapshot): Promise<void> {
     return this.serial(async () => {
-      const records = new Map<string, unknown>([[CURSOR, changes.cursor]]);
-      const remove: Array<string> = [];
-      let outbox = this.outbox;
-      if (changes.outbox) {
-        const waiting = changes.outbox;
-        outbox = new Map(
-          waiting.map((payload) => [payload, this.outbox.get(payload) ?? this.outboxKey()]),
-        );
-        for (const [payload, key] of outbox) {
-          if (!this.outbox.has(payload)) {
-            records.set(key, payload);
-          }
-        }
-        for (const [payload, key] of this.outbox) {
-          if (!outbox.has(payload)) {
-            remove.push(key);
-          }
-        }
-        // what it held was read into this outbox, and is under its own keys now
-        remove.push(OUTBOX);
-      }
+      const { outbox, records, remove } = this.outboxChange(changes.outbox);
+      records.set(CURSOR, changes.cursor);
       const parts = new Map<string, ReadonlyArray<unknown>>();
       for (const name of ENTITY_NAMES) {
         const rows = changes.collections[name];
@@ -477,7 +562,7 @@ export class LocalData {
   /** Sorts by when the save was first written, across tabs. */
   private outboxKey(): string {
     const count = String(this.outboxCount++).padStart(6, "0");
-    return `${OUTBOX}:${Date.now()}:${count}:${crypto.randomUUID()}`;
+    return `${OUTBOX}${Date.now()}:${count}:${crypto.randomUUID()}`;
   }
 }
 
@@ -486,11 +571,11 @@ export class LocalData {
  * wrote it) is left out, not the cache.
  */
 function readOutbox(records: ReadonlyMap<string, unknown>): Array<[DiffPayload, string]> {
-  const earlier = records.get(OUTBOX);
+  const earlier = records.get(LEGACY_OUTBOX);
   const saved: Array<[unknown, string]> = Array.isArray(earlier)
-    ? earlier.map((raw: unknown) => [raw, OUTBOX])
+    ? earlier.map((raw: unknown) => [raw, LEGACY_OUTBOX])
     : [];
-  const keys = [...records.keys()].filter((key) => key.startsWith(`${OUTBOX}:`)).sort();
+  const keys = [...records.keys()].filter((key) => key.startsWith(OUTBOX)).sort();
   for (const key of keys) {
     saved.push([records.get(key), key]);
   }
@@ -561,6 +646,7 @@ export function memoryStorage(): DataStorage & { readonly records: Map<string, u
   return {
     records,
     read: async (key, schema) => schema.safeParse(structuredClone(records.get(key))).data,
+    keys: async () => [...records.keys()],
     readAll: async () => new Map([...records].map(([k, v]) => [k, structuredClone(v)])),
     async commit(next, options = {}) {
       for (const guard of guardsOf(options.guard)) {

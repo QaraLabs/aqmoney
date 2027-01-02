@@ -1,8 +1,10 @@
 # Shared access
 
 Several people keep one AqMoney account together, as ZenMoney's family users do (#143). This note
-is the rule set the server enforces and the web app follows. The server owns every rule: a client
-never receives what its user may not see, so a hostile client gains nothing by asking.
+is the rule set the engine (`packages/engine`) enforces and the apps follow. Because AqMoney
+accounts are end-to-end encrypted (`docs/internals/encryption.md`), everyone who shares an account
+holds its vault key: personal accounts are hidden by the engine, not by a separate key, so someone
+sharing the account who inspects the raw data can read all of it.
 
 ## What ZenMoney does
 
@@ -38,16 +40,18 @@ Not confirmed, and chosen by us:
 
 ## The model
 
-- A **member** is a better-auth user whose ZenMoney user (`zen_users`) has `parent` set to the
-  main user's id. Every request carries both ids: `user`, who acts, and `space`, the main user's
-  id, which holds the data. The main user is the one whose `user` equals `space`.
-- A member's `user` document lives in the space, so every client of the account lists every
+- Each **member** has a login on the vault (created by an invitation key from the owner, which
+  their app immediately replaces with their own account key) and a ZenMoney `user` document whose
+  `parent` is the main user's id. Every engine call carries the viewer's member id (`user`) and the
+  main user's id (`space`). The main user is the one whose `user` equals `space`.
+- A member's `user` document lives in the vault, so every client of the account lists every
   user, and a transaction's `user` names who entered it. A removed member's document stays for
-  that reason; their login, sessions and tokens are deleted.
+  that reason; removing them starts a new vault epoch with a fresh vault key sealed only for the
+  remaining members and deletes the removed member's login on the server.
 - For a viewer V, the **hidden** accounts are those personal to another user. Everything below is
   in terms of that set; in a space with one user it is empty, and nothing changes.
 
-## Reading (`/v8/diff/`, export, MCP)
+## Reading (diff, export, local MCP)
 
 - A hidden account is sent as a stub: id, title, type, currency, holder and archive flag, with
   zero balances, no credit limit, bank link or deposit terms, and `inBalance: false`. A transfer
@@ -93,9 +97,9 @@ Not confirmed, and chosen by us:
 
 ## Main user only
 
-Adding, re-passwording and removing members (`/v1/members`), restoring a backup, importing from
-and syncing with ZenMoney, and bank connections. Removing a member asks what becomes of their
-personal accounts: made general, given to the main user, or made general and archived.
+Inviting, re-inviting and removing members, restoring a backup, importing from
+and syncing with ZenMoney, and deleting the whole account. Removing a member asks what becomes of
+their personal accounts: made general, given to the main user, or made general and archived.
 
 ## Compatibility
 

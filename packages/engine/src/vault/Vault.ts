@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect";
 
 import { isMembers } from "../json/Json.ts";
 import type { Members } from "../json/Json.ts";
-import { Book, KeepFailed } from "../sync/Documents.ts";
+import { Book, KeepFailed, make } from "../sync/Documents.ts";
 import type { Change, Keeper } from "../sync/Documents.ts";
 import { concat, fromBase64, primitives, toBase64 } from "./primitives.ts";
 import type { Bytes } from "./primitives.ts";
@@ -115,9 +115,6 @@ const step = <A>(work: () => Promise<A>): Effect.Effect<A, KeepFailed> =>
 const sameBytes = (a: Uint8Array, b: Uint8Array) =>
   a.length === b.length && a.every((byte, at) => byte === b[at]);
 
-/** How often another device may come first while the key is changed. */
-const MAX_TRIES = 8;
-
 /** Makes a new full copy worth its upload: many entries to read one by one, or as much again as the last copy. */
 const MANY_ENTRIES = 200;
 const MUCH_DATA = 256 << 10;
@@ -202,27 +199,26 @@ export class Vault {
   });
 
   /**
-   * Starts the next epoch under `key`: `send` gives the server the account as a full copy under it, together with the
-   * key for everyone who stays. False from `send` when another device came first.
+   * Starts the next epoch under `key` with what `change` writes, as one transaction: `send` gives the server the account
+   * as a full copy under that key, together with the key for everyone who stays. False from `send` when another device
+   * came first.
    */
-  rotate(
+  rotate<E, R>(
     key: Bytes,
+    change: Effect.Effect<void, E, R>,
     send: (next: VaultKey, copy: Entry) => Promise<boolean>,
-  ): Effect.Effect<void, KeepFailed> {
-    return this.book.turn.withPermit(
-      step(async () => {
-        for (let tries = 0; tries < MAX_TRIES; tries++) {
-          await this.catchUp();
-          const next = { epoch: this.key.epoch + 1, key };
-          const copy = await this.sealed(this.book.copy(), true, next);
-          if (await send(next, copy)) {
-            await this.moveTo(copy, next);
-            return;
-          }
-        }
-        throw new Error("Other devices kept coming first");
-      }),
-    );
+  ): Effect.Effect<void, E | KeepFailed, R> {
+    const keep = step(async () => {
+      const next = { epoch: this.key.epoch + 1, key };
+      const copy = await this.sealed(this.book.copy(), true, next);
+      const sent = await send(next, copy);
+      if (sent) {
+        await this.moveTo(copy, next);
+      }
+      return sent;
+    });
+    const { catchUp } = this.keeper;
+    return make(this.book, { keep: () => keep, catchUp }, true).transaction(change);
   }
 
   /** Forgets everything it holds of the account. */

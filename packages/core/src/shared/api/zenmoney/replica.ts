@@ -71,6 +71,10 @@ export type SyncErrorCode =
   | "partial"
   /** The server answered but silently dropped some pushed rows. */
   | "not-accepted"
+  /** A newer version of the app wrote to the AqMoney account. */
+  | "outdated"
+  /** The AqMoney server shows another history of the account than this device has seen. */
+  | "history"
   | "unknown";
 
 /** A sync failure the UI can translate by `code`. `message` is for developers, not for display. */
@@ -110,9 +114,22 @@ export class NotAcceptedError extends Error {
   }
 }
 
+/** What keeps an AqMoney account from being read on, by the engine's names for it (vault/Vault.ts). */
+function historyError(error: unknown): SyncErrorCode | null {
+  const name = error instanceof Error ? error.name : "";
+  if (name === "NewerVersion") {
+    return "outdated";
+  }
+  return name === "HistoryBroken" || name === "Unreadable" ? "history" : null;
+}
+
 export function toSyncError(error: unknown): SyncError {
   const message = error instanceof Error ? error.message : String(error);
   const code = ((): SyncErrorCode => {
+    const history = historyError(error);
+    if (history) {
+      return history;
+    }
     if (error instanceof PartialPushError) {
       return "partial";
     }
@@ -538,7 +555,8 @@ const exclusive = <T>(job: () => Promise<T>): Promise<T> =>
  * plain 500 is not here: ZenMoney answers one to a row it cannot take, which would block the outbox for good.
  */
 const UNJUDGED: ReadonlySet<number> = new Set([401, 403, 429, 502, 503, 504]);
-const isUnjudged = (error: unknown) => error instanceof ZenMoneyError && UNJUDGED.has(error.status);
+const isUnjudged = (error: unknown) =>
+  (error instanceof ZenMoneyError && UNJUDGED.has(error.status)) || historyError(error) !== null;
 
 const SERVICE_SENSITIVE: ReadonlyArray<EntityName> = ["account", "reminder", "reminderMarker"];
 
@@ -711,7 +729,8 @@ export function createReplica(source: SyncSource, options: ReplicaOptions = {}):
   // The tables hold only what the server confirmed, so they can be written at any time: an unanswered save is never
   // in the cache.
   async function persistChanges(): Promise<void> {
-    if (!persist || disposed || (unpersisted.size === 0 && !outboxUnpersisted)) {
+    const waits = unpersisted.size > 0 || outboxUnpersisted || source.unkept?.();
+    if (!persist || disposed || !waits) {
       return;
     }
     const names = [...unpersisted];

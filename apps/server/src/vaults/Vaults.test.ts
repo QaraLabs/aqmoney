@@ -1,11 +1,11 @@
 // The routes as an app uses them: the engine's own client and vault, over HTTP.
-import { randomBytes as nodeRandomBytes } from "node:crypto";
+import { createHash, randomBytes as nodeRandomBytes } from "node:crypto";
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { newAccountKey } from "@aqmoney/engine/vault/accountKey.ts";
 import { Api, invitationLink } from "@aqmoney/engine/vault/api.ts";
-import type { Keyring } from "@aqmoney/engine/vault/api.ts";
+import type { KeptRecord, Keyring, Rekey } from "@aqmoney/engine/vault/api.ts";
 import { randomBytes } from "@aqmoney/engine/vault/primitives.ts";
 import type { Bytes } from "@aqmoney/engine/vault/primitives.ts";
 import { Vault } from "@aqmoney/engine/vault/Vault.ts";
@@ -51,6 +51,16 @@ const makeAccount = Effect.fnUntraced(function* () {
   return { api, key, keyring };
 });
 
+/** Lets someone in, as the owner's app does; their key. `head` is the last entry the owner has seen. */
+const invite = (owner: Api, member: number, head: number) =>
+  promise(async () => {
+    const invitation = newAccountKey();
+    const mine = await owner.open();
+    const links = new Map([...(mine.keyring.links ?? []), [member, invitationLink(invitation)]]);
+    await owner.invite(member, invitation, { ...mine, keyring: { ...mine.keyring, links } }, head);
+    return invitation;
+  });
+
 /** A device signed in with an account key. */
 const device = Effect.fnUntraced(function* (key: Bytes) {
   const api = new Api(yield* serverUrl, key);
@@ -70,6 +80,21 @@ const device = Effect.fnUntraced(function* (key: Bytes) {
     titles: Effect.map(documents.ofKinds(space, ["tag"]), (rows) =>
       Object.fromEntries(rows.map(({ id, row }) => [id, row["title"]])),
     ),
+    invite: (member: number) => Effect.suspend(() => invite(api, member, vault.head)),
+    /** A new epoch: without someone, or with a new account key for the device's own login. */
+    rotate: (login?: Rekey["login"], without = 0) =>
+      vault.rotate(randomBytes(32), Effect.void, async (next, copy) => {
+        const mine = await api.open();
+        const links = new Map(mine.keyring.links);
+        links.delete(without);
+        await api.rekey(mine.member, {
+          keyring: { ...mine.keyring, ...next, links },
+          replaces: mine.sealed,
+          epoch: { copy, links },
+          ...(login && { login }),
+        });
+        return true;
+      }),
   };
 });
 it.layer(layerServer)("accounts", (it) => {
@@ -142,108 +167,17 @@ it.layer(layerServer)("accounts", (it) => {
     }),
   );
 
-  it.effect("get a new key, and the old one opens nothing", () =>
-    Effect.gen(function* () {
-      const { key, keyring } = yield* makeAccount();
-      const mac = yield* device(key);
-      yield* mac.write("a", "Food");
-      yield* promise(() => mac.api.saveRecord("settings", 0, { theme: '"dark"' }));
-      const next = newAccountKey();
-      yield* mac.vault.rotate(randomBytes(32), async (key, copy) => {
-        await mac.api.rekey(1, {
-          keyring: { ...keyring, ...key },
-          login: { key: next, records: new Map([["settings", { theme: '"dark"' }]]) },
-          epoch: { copy, links: new Map() },
-        });
-        return true;
-      });
-      assert.include(yield* refusal(() => mac.api.open()), "401: unauthorized");
-      const phone = yield* device(next);
-      assert.deepStrictEqual(yield* phone.titles, { a: "Food" });
-      const settings = yield* promise(() => phone.api.record("settings", (value) => value));
-      assert.deepStrictEqual(settings.value, { theme: '"dark"' });
-    }),
-  );
-
-  it.effect("are shared by invitation, until the owner takes it back", () =>
-    Effect.gen(function* () {
-      const { key, keyring } = yield* makeAccount();
-      const owner = yield* device(key);
-      yield* owner.write("a", "Food");
-      const invitation = newAccountKey();
-      yield* promise(() => owner.api.invite(2, invitation, keyring));
-
-      // The invited one's app opens it and puts a key of its own in place.
-      const invited = yield* device(invitation);
-      assert.deepInclude(invited.account, { member: 2, owner: false, members: [1, 2] });
-      const own = newAccountKey();
-      yield* promise(() =>
-        invited.api.rekey(2, {
-          keyring: invited.account.keyring,
-          login: { key: own, records: new Map() },
-        }),
-      );
-      assert.include(yield* refusal(() => invited.api.open()), "401: unauthorized");
-      const member = yield* device(own);
-      yield* member.write("b", "Home");
-      yield* owner.vault.refresh;
-      assert.deepStrictEqual(yield* owner.titles, { a: "Food", b: "Home" });
-      // They may not invite, nor start a new epoch.
-      assert.include(
-        yield* refusal(() => member.api.invite(3, newAccountKey(), keyring)),
-        "403: owner_only",
-      );
-
-      // A third person joins; then the owner removes the second. The one who stays gets the new key.
-      const other = newAccountKey();
-      yield* promise(() => owner.api.invite(3, other, keyring));
-      const third = yield* device(other);
-      const links = new Map([[3, invitationLink(other)]]);
-      yield* owner.vault.rotate(randomBytes(32), async (key, copy) => {
-        await owner.api.rekey(1, { keyring: { ...keyring, ...key }, epoch: { copy, links } });
-        return true;
-      });
-      assert.include(yield* refusal(() => member.api.store.read(0)), "401: unauthorized");
-      yield* owner.write("c", "Secret");
-      yield* third.vault.refresh;
-      assert.deepStrictEqual(yield* third.titles, { a: "Food", b: "Home", c: "Secret" });
-    }),
-  );
-
-  it.effect("do not leave a member without the key the owner handed over last", () =>
-    Effect.gen(function* () {
-      const { key, keyring } = yield* makeAccount();
-      const owner = yield* device(key);
-      yield* owner.write("a", "Food");
-      const invitation = newAccountKey();
-      yield* promise(() => owner.api.invite(2, invitation, keyring));
-      const member = yield* device(invitation);
-      const links = new Map([[2, invitationLink(invitation)]]);
-      const rotate = owner.vault.rotate(randomBytes(32), async (next, copy) => {
-        await owner.api.rekey(1, { keyring: { ...keyring, ...next }, epoch: { copy, links } });
-        return true;
-      });
-      yield* rotate;
-      // Away for the first key, the member takes it just as the second one is handed over.
-      const late = { ...member.account.keyring, epoch: 2, key: randomBytes(32) };
-      yield* rotate;
-      assert.include(yield* refusal(() => member.api.rekey(2, { keyring: late })), "409: behind");
-      yield* member.vault.refresh;
-      assert.deepStrictEqual(yield* member.titles, { a: "Food" });
-      assert.strictEqual(member.vault.epoch, 3);
-    }),
-  );
-
   it.effect("do nothing for a login that was replaced while its request was on the way", () =>
     Effect.gen(function* () {
       const service = yield* Vaults.Vaults;
       const [vault, id, next] = [crypto.randomUUID(), crypto.randomUUID(), crypto.randomUUID()];
       const keyring = randomBytes(8);
+      const mine = { keyring, replaces: createHash("sha256").update(keyring).digest() };
       yield* service.create(vault, 1, { id, secret: randomBytes(32), keyring });
       const signed = yield* service.login(id);
       assert.isDefined(signed);
       yield* service.rekey(signed, {
-        keyring,
+        ...mine,
         opens: 1,
         credentials: { login: { id: next, secret: randomBytes(32) }, records: new Map() },
       });
@@ -251,8 +185,8 @@ it.layer(layerServer)("accounts", (it) => {
       const epoch = { copy: { ...entry, epoch: 2 }, handovers: new Map() };
       const thief = { id: crypto.randomUUID(), secret: randomBytes(32), keyring };
       const late = [
-        service.rekey(signed, { keyring, opens: 2, epoch }),
-        service.invite(signed, 2, thief),
+        service.rekey(signed, { ...mine, opens: 2, epoch }),
+        service.invite(signed, 2, thief, { ...mine, head: 0 }),
         service.append(signed, entry),
         service.saveRecord(signed, "settings", 0, keyring),
         service.removeRecord(signed, "settings"),
@@ -272,16 +206,21 @@ it.layer(layerServer)("accounts", (it) => {
 
   it.effect("do not give a login room for anything else", () =>
     Effect.gen(function* () {
-      const { api, keyring } = yield* makeAccount();
+      const { api } = yield* makeAccount();
       assert.include(yield* refusal(() => api.saveRecord("other", 0, {})), "400: invalid_request");
       const long = nodeRandomBytes(400 << 10).toString("base64");
       assert.include(yield* refusal(() => api.saveRecord("settings", 0, { long })), "400");
-      const large = { ...keyring, vault: nodeRandomBytes(8 << 10).toString("hex") };
-      assert.include(yield* refusal(() => api.invite(2, newAccountKey(), large)), "400");
+      const mine = yield* promise(() => api.open());
+      const large = { ...mine.keyring, vault: nodeRandomBytes(8 << 10).toString("hex") };
+      assert.include(
+        yield* refusal(() => api.invite(2, newAccountKey(), { ...mine, keyring: large }, 0)),
+        "400",
+      );
       for (let member = 2; member <= 16; member++) {
-        yield* promise(() => api.invite(member, newAccountKey(), keyring));
+        yield* invite(api, member, 0);
       }
-      assert.include(yield* refusal(() => api.invite(17, newAccountKey(), keyring)), "413");
+      const full = yield* promise(() => api.open());
+      assert.include(yield* refusal(() => api.invite(17, newAccountKey(), full, 0)), "413");
     }),
   );
 
@@ -297,23 +236,156 @@ it.layer(layerServer)("accounts", (it) => {
         ];
       });
       const before = yield* count;
-      const { key, keyring } = yield* makeAccount();
+      const { key } = yield* makeAccount();
       const owner = yield* device(key);
       yield* owner.write("a", "Food");
       yield* promise(() => owner.api.saveRecord("settings", 0, {}));
-      const invitation = newAccountKey();
-      yield* promise(() => owner.api.invite(2, invitation, keyring));
-      const member = yield* device(invitation);
+      const member = yield* device(yield* owner.invite(2));
       yield* promise(() => member.api.saveRecord("settings", 0, {}));
 
       // A member's goes alone.
       yield* promise(() => member.api.remove());
       assert.include(yield* refusal(() => member.api.open()), "401: unauthorized");
       assert.deepStrictEqual(yield* owner.titles, { a: "Food" });
-      yield* promise(() => owner.api.invite(2, newAccountKey(), keyring));
-      yield* promise(() => owner.api.remove());
+      yield* owner.invite(2);
+      // Nor the whole account, once it is another than the one the device saw.
+      assert.include(yield* refusal(() => owner.api.remove(0)), "409: behind");
+      assert.include(yield* refusal(() => owner.api.remove(2)), "409: behind");
+      yield* promise(() => owner.api.remove(1));
       assert.include(yield* refusal(() => owner.api.open()), "401: unauthorized");
       assert.deepStrictEqual(yield* count, before);
+    }),
+  );
+});
+
+// With a server of their own: one address may make only so many accounts.
+it.layer(layerServer)("the keys of accounts", (it) => {
+  it.effect("get a new key, and the old one opens nothing", () =>
+    Effect.gen(function* () {
+      const { key } = yield* makeAccount();
+      const mac = yield* device(key);
+      yield* mac.write("a", "Food");
+      const value = { theme: '"dark"' };
+      yield* promise(() => mac.api.saveRecord("settings", 0, value));
+      const next = newAccountKey();
+      const records = new Map([["settings", { value, version: 1 }]]);
+      yield* mac.rotate({ key: next, records });
+      assert.include(yield* refusal(() => mac.api.open()), "401: unauthorized");
+      const phone = yield* device(next);
+      assert.deepStrictEqual(yield* phone.titles, { a: "Food" });
+      const settings = yield* promise(() => phone.api.record("settings", (value) => value));
+      assert.deepStrictEqual(settings.value, { theme: '"dark"' });
+    }),
+  );
+
+  it.effect("are shared by invitation, until the owner takes it back", () =>
+    Effect.gen(function* () {
+      const { key } = yield* makeAccount();
+      const owner = yield* device(key);
+      yield* owner.write("a", "Food");
+      const invitation = yield* owner.invite(2);
+
+      // The invited one's app opens it and puts a key of its own in place.
+      const invited = yield* device(invitation);
+      assert.deepInclude(invited.account, { member: 2, owner: false, members: [1, 2] });
+      const own = newAccountKey();
+      yield* promise(() =>
+        invited.api.rekey(2, {
+          keyring: invited.account.keyring,
+          replaces: invited.account.sealed,
+          login: { key: own, records: new Map() },
+        }),
+      );
+      assert.include(yield* refusal(() => invited.api.open()), "401: unauthorized");
+      const member = yield* device(own);
+      yield* member.write("b", "Home");
+      yield* owner.vault.refresh;
+      assert.deepStrictEqual(yield* owner.titles, { a: "Food", b: "Home" });
+      // They may not invite, nor start a new epoch.
+      assert.include(
+        yield* refusal(() => member.api.invite(3, newAccountKey(), member.account, 2)),
+        "403: owner_only",
+      );
+
+      // A third person joins; then the owner removes the second. The one who stays gets the new key.
+      const third = yield* device(yield* owner.invite(3));
+      yield* owner.rotate(undefined, 2);
+      assert.include(yield* refusal(() => member.api.store.read(0)), "401: unauthorized");
+      yield* owner.write("c", "Secret");
+      yield* third.vault.refresh;
+      assert.deepStrictEqual(yield* third.titles, { a: "Food", b: "Home", c: "Secret" });
+    }),
+  );
+
+  it.effect("do not leave a member without the key the owner handed over last", () =>
+    Effect.gen(function* () {
+      const { key } = yield* makeAccount();
+      const owner = yield* device(key);
+      yield* owner.write("a", "Food");
+      const member = yield* device(yield* owner.invite(2));
+      yield* owner.rotate();
+      // Away for the first key, the member takes it just as the second one is handed over.
+      const late = { ...member.account.keyring, epoch: 2, key: randomBytes(32) };
+      yield* owner.rotate();
+      const replaces = member.account.sealed;
+      assert.include(
+        yield* refusal(() => member.api.rekey(2, { keyring: late, replaces })),
+        "409: behind",
+      );
+      yield* member.vault.refresh;
+      assert.deepStrictEqual(yield* member.titles, { a: "Food" });
+      assert.strictEqual(member.vault.epoch, 3);
+    }),
+  );
+
+  it.effect("change keys only from what the login has", () =>
+    Effect.gen(function* () {
+      const { key } = yield* makeAccount();
+      const mac = yield* device(key);
+      const phone = yield* device(key);
+      const before = yield* promise(() => phone.api.open());
+      const member = yield* device(yield* mac.invite(2));
+
+      // The phone has not seen the invitation: its key change would shut the member out.
+      const links = before.keyring.links ?? new Map<number, Bytes>();
+      const change = { keyring: before.keyring, replaces: before.sealed };
+      assert.include(yield* refusal(() => phone.api.rekey(1, change)), "409: behind");
+      const copy = { seq: 1, epoch: 2, copy: true, prev: "", data: randomBytes(8) };
+      const next = { ...change, keyring: { ...before.keyring, epoch: 2 }, epoch: { copy, links } };
+      assert.include(yield* refusal(() => phone.api.rekey(1, next)), "409: behind");
+      assert.include(
+        yield* refusal(() => phone.api.invite(3, newAccountKey(), before, 0)),
+        "409: behind",
+      );
+      yield* promise(() => member.api.open());
+
+      // Nor may someone be let in on an older state: they may have been removed since.
+      yield* mac.write("a", "Food");
+      assert.include(
+        yield* Effect.promise(() =>
+          Effect.runPromise(invite(phone.api, 3, 0)).then(() => "", String),
+        ),
+        "409: behind",
+      );
+    }),
+  );
+
+  it.effect("bring back nothing that a login no longer keeps", () =>
+    Effect.gen(function* () {
+      const { api } = yield* makeAccount();
+      const mine = yield* promise(() => api.open());
+      const replace = (kept: ReadonlyArray<readonly [string, KeptRecord]>) => {
+        const login = { key: newAccountKey(), records: new Map(kept) };
+        return refusal(() => api.rekey(1, { keyring: mine.keyring, replaces: mine.sealed, login }));
+      };
+      const token = { value: { zenmoneyToken: "secret" }, version: 1 };
+      // Deleted meanwhile, written anew, or written for the first time.
+      assert.include(yield* replace([["setup", token]]), "409: behind");
+      yield* promise(() => api.saveRecord("setup", 0, token.value));
+      yield* promise(() => api.saveRecord("setup", 1, token.value));
+      assert.include(yield* replace([["setup", token]]), "409: behind");
+      assert.include(yield* replace([]), "409: behind");
+      assert.strictEqual(yield* replace([["setup", { ...token, version: 2 }]]), "no refusal");
     }),
   );
 });

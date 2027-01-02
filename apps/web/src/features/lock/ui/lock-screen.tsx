@@ -1,9 +1,4 @@
-import { useForm } from "@tanstack/react-form";
-import { IoFingerPrint, IoWarning } from "react-icons/io5";
-
 import { AuthLayout } from "#/components/auth-layout.tsx";
-import { PasswordInput } from "#/components/secret-input.tsx";
-import { Alert, AlertDescription } from "#/components/ui/alert.tsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,112 +11,28 @@ import {
   AlertDialogTrigger,
 } from "#/components/ui/alert-dialog.tsx";
 import { Button } from "#/components/ui/button.tsx";
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from "#/components/ui/field.tsx";
+import { FieldGroup } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { unlockLabel } from "#/lib/biometrics.ts";
-import { sessionErrorMessage } from "@aqmoney/core/connect/error-message.ts";
 import { useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import { useBiometrics, useUnlock, useUnsent } from "@aqmoney/core/shared/lock/use-lock.ts";
 
-// What the app opens on for a reader with data here (DESIGN.md, Lock): this device's face or finger where it was turned
-// on, its password, and a way out for whoever forgot that.
+import { UnlockForm } from "./unlock-form.tsx";
+
+// What the app opens on for a reader with data here (DESIGN.md, Lock): what unlocks it, and a way out for whoever forgot
+// the password.
 export function LockScreen() {
   const unlock = useUnlock();
-  const biometrics = useBiometrics();
-  const form = useForm({
-    defaultValues: { password: "" },
-    onSubmit: ({ value }) => unlock.mutateAsync(value.password).catch(() => {}),
-  });
-  // known in a moment; until then the screen must not choose what has the focus
-  if (biometrics.isPending) {
+  // the form waits for this, and the rest of the screen with it
+  if (useBiometrics().isPending) {
     return <AuthLayout>{null}</AuthLayout>;
   }
-  const byFace = biometrics.data?.on ?? false;
-  const refused = unlock.data === false && !unlock.isPending;
-  const error = !refused
-    ? undefined
-    : unlock.variables === undefined
-      ? m.lock_with_failed()
-      : m.lock_wrong();
-  const typed = unlock.isPending && unlock.variables !== undefined;
-
   return (
     <AuthLayout>
       <h1 className="type-headline">{m.lock_title()}</h1>
       <FieldGroup>
-        {byFace && (
-          <>
-            <Button
-              size="lg"
-              autoFocus
-              disabled={unlock.isPending}
-              onClick={() => unlock.mutate(undefined)}
-            >
-              <IoFingerPrint data-icon="inline-start" />
-              {unlockLabel()}
-            </Button>
-            <FieldSeparator>{m.connect_or()}</FieldSeparator>
-          </>
-        )}
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <FieldGroup>
-            <form.Field name="password">
-              {(field) => (
-                <Field data-invalid={error ? true : undefined}>
-                  <FieldLabel htmlFor={field.name}>{m.lock_password()}</FieldLabel>
-                  <PasswordInput
-                    id={field.name}
-                    name={field.name}
-                    autoComplete="current-password"
-                    autoFocus={!byFace}
-                    value={field.state.value}
-                    onChange={(event) => {
-                      unlock.reset();
-                      field.handleChange(event.target.value);
-                    }}
-                    onBlur={field.handleBlur}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? "lock-error" : undefined}
-                  />
-                  {error && <FieldError id="lock-error">{error}</FieldError>}
-                </Field>
-              )}
-            </form.Field>
-            {unlock.error && (
-              <Alert variant="destructive" role="alert">
-                <IoWarning />
-                <AlertDescription>{sessionErrorMessage(unlock.error)}</AlertDescription>
-              </Alert>
-            )}
-            <form.Subscribe selector={(state) => state.values.password === ""}>
-              {(empty) => (
-                <Button
-                  type="submit"
-                  size="lg"
-                  variant={byFace ? "outline" : "default"}
-                  disabled={empty || unlock.isPending}
-                >
-                  {typed && <Spinner data-icon="inline-start" />}
-                  {typed ? m.lock_unlocking() : m.lock_unlock()}
-                </Button>
-              )}
-            </form.Subscribe>
-          </FieldGroup>
-        </form>
+        <UnlockForm unlock={unlock} submit={m.lock_unlock()} />
         <Forgotten />
       </FieldGroup>
     </AuthLayout>

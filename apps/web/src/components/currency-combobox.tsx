@@ -8,31 +8,31 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "#/components/ui/combobox.tsx";
-import type { Ledger } from "@aqmoney/core/hooks/use-ledger.ts";
 import { currencyName } from "@aqmoney/core/lib/currency-name.ts";
 import { localeAtom } from "@aqmoney/core/lib/locale.ts";
+import type { Instrument } from "@aqmoney/core/shared/api/zenmoney/instruments.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 /** One currency out of all ZenMoney knows, by its code and its name in the reader's language. */
 export function CurrencyCombobox({
   id,
-  ledger,
+  instruments,
   value,
   onValueChange,
   className = "w-full",
 }: {
   id: string;
-  ledger: Ledger;
+  instruments: ReadonlyMap<number, Instrument>;
   value: number;
   onValueChange: (instrument: number) => void;
   className?: string;
 }) {
   const locale = useSelector(localeAtom);
-  const ids = [...ledger.instruments.values()]
+  const ids = [...instruments.values()]
     .sort((a, b) => a.shortTitle.localeCompare(b.shortTitle))
     .map((instrument) => instrument.id);
   const label = (instrumentId: number) => {
-    const instrument = ledger.instruments.get(instrumentId);
+    const instrument = instruments.get(instrumentId);
     return instrument ? `${instrument.shortTitle} · ${currencyName(instrument, locale)}` : "";
   };
   return (

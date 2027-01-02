@@ -1,7 +1,7 @@
 // Session lifecycle: nothing stored, locked (the app's password opens it, shared/lock), unprotected (signed in, and the
 // reader has yet to choose that password), ready (a sign-in on this device), expired (a token the server no longer accepts),
-// or the demo. The server is ZenMoney, or an AqMoney server reached with OAuth tokens (shared/api/aqmoney), which
-// speaks the same protocol; the stored sign-in says which. The engine lives outside React, one
+// or the demo. The data is in ZenMoney, or in an AqMoney account (shared/api/aqmoney), whose rules run here and whose
+// server keeps it sealed; the stored sign-in says which. The engine lives outside React, one
 // per QueryClient. The open replica's TanStack DB collections are in `collectionsAtom`; the entity modules read them
 // through `useRows()` (rows.ts), and get nothing while no session is open.
 //
@@ -18,7 +18,7 @@
 //   app. Unlocked, a stored token reopens: the cache shows first, then a background sync.
 // - Expired: a sync answered 401/403. The cached data stays open, auto-sync stops, and the app asks the reader to
 //   connect again, which replaces the token and the data. A later sync that succeeds (a manual one) makes it ready.
-//   On an AqMoney server a 401 first refreshes the tokens (aqmoney/oauth.ts); only a refused refresh expires.
+//   An AqMoney account answers so once its key was replaced or the account is gone.
 // - "Also write to ZenMoney" (mirror.ts) belongs to an AqMoney session: it wraps the session's source, and its token
 //   is kept with the sign-in and deleted with it. While it is on, a sync (auto or "Sync now") is followed by the
 //   mirror's catch-up with ZenMoney, and the replica pulls again when that wrote something.
@@ -33,6 +33,21 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createAtom, useSelector } from "@tanstack/react-store";
 import { z } from "zod/mini";
 
+import type { OpenAccount, Start } from "@aqmoney/engine/account/OpenAccount.ts";
+import { fromBase64 } from "@aqmoney/engine/vault/primitives.ts";
+
+import { keyText, makeKey } from "#/connect/account-key.ts";
+import type { NewKey } from "#/connect/account-key.ts";
+import { refusalOf, refusals, setupApi } from "#/shared/api/aqmoney/account.ts";
+import type {
+  Disposal,
+  ImportSummary,
+  PeopleApi,
+  SetupApi,
+  ZenMoneySyncReport,
+} from "#/shared/api/aqmoney/account.ts";
+import { accountSource, linkedSetup, openApi } from "#/shared/api/aqmoney/source.ts";
+import type { AccountSource } from "#/shared/api/aqmoney/source.ts";
 import type { BackupPreview } from "#/lib/backup-file.ts";
 import {
   forgetLabData,
@@ -51,14 +66,6 @@ import type { Notes } from "#/shared/lock/private-storage.ts";
 import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
 import type { SettingsSync } from "#/shared/settings-sync/settings.ts";
 
-import type {
-  ImportSummary,
-  MemberAccounts,
-  MembersApi,
-  SetupApi,
-  ZenMoneySyncReport,
-} from "#/shared/api/aqmoney/account.ts";
-
 import { createDiffClient, ZenMoneyError } from "./client.ts";
 import type { DiffClient } from "./client.ts";
 import { sessionKeys, syncStatusQuery, zenmoneyKeys } from "./keys.ts";
@@ -71,21 +78,15 @@ import type {
   Collections,
   Replica,
   ReplicaOptions,
+  Snapshot,
 } from "./replica.ts";
 import type { ReceiptDetails } from "./receipts.ts";
 import { diffResponseSchema, ENTITY_NAMES } from "./schema.ts";
 import type { DiffResponse } from "./schema.ts";
-import { aqmoneySource, demoSource, linkedServer, zenmoneySource } from "./source.ts";
-import type { DataSource, LinkedServer } from "./source.ts";
+import { demoSource, zenmoneySource } from "./source.ts";
+import type { DataSource } from "./source.ts";
 import { LocalData, memoryStorage, OWNER } from "./storage.ts";
-import type {
-  AqMoneySignIn,
-  CarriedOver,
-  MirrorRecord,
-  ServerLink,
-  SignIn,
-  SignInStore,
-} from "./storage.ts";
+import type { CarriedOver, EarlierAccount, MirrorRecord, ServerLink, SignIn } from "./storage.ts";
 
 export type { ServerLink, SignIn } from "./storage.ts";
 /** Which server the open session talks to; null while none is open and in the demo. */
@@ -109,6 +110,17 @@ export class InvalidTokenError extends Error {
   }
 }
 
+/** What became of an account key: its account is open now, or what comes first. */
+export type Opened =
+  /** `mirrorOff`: "Also write to ZenMoney" was on for this account, and could not be turned on here. */
+  | { readonly next: "nothing"; readonly mirrorOff: boolean }
+  /** An invitation, which whoever made it knows: `join` puts a key of the reader's own in its place. */
+  | { readonly next: "join" }
+  /** Nothing is in it yet: `startAccount` fills it. */
+  | { readonly next: "start" }
+  /** It keeps the token of a reader of ZenMoney for their devices: `connect` takes that one. */
+  | { readonly next: "choose"; readonly zenmoneyToken: string };
+
 /** Data was read or written while no session is open. */
 export class NoSessionError extends Error {
   constructor() {
@@ -129,11 +141,10 @@ export interface SessionDeps {
   /** What this device keeps, behind the app's password. */
   lock: Pick<DeviceLock, keyof DeviceLock>;
   source: (token: string) => DataSource;
-  /** An AqMoney server; `store` keeps the tokens it rotates. */
-  aqmoneySource: (token: string, aqmoney: AqMoneySignIn, store: SignInStore) => DataSource;
+  accountSource: typeof accountSource;
   demoSource: () => DataSource;
-  /** A ZenMoney session's server for what syncs; `data` keeps the tokens it rotates. */
-  linkedServer: (link: ServerLink, data: LocalData) => LinkedServer;
+  /** What a ZenMoney session keeps on the server it was connected to. */
+  linkedSetup: (link: ServerLink) => SetupApi;
   /** The app's settings across devices. Null: no syncing (tests, server). */
   settings: SettingsSync | null;
   /** A client of ZenMoney's diff API, for the mirror. */
@@ -190,8 +201,15 @@ interface Active {
   readonly stop: () => void;
   readonly resetBackoff?: () => void;
   /** The server this session's settings and saved token are on; null without one (the demo, unconnected ZenMoney). */
-  readonly sync: (LinkedServer & { server: string }) | null;
+  readonly sync: { readonly server: string; readonly api: SetupApi } | null;
   readonly data: LocalData | null;
+}
+
+/** Where the data of a sign-in comes from. An AqMoney account is under its mirror. */
+interface Sources {
+  readonly source: DataSource;
+  readonly mirror: ZenMoneyMirror | null;
+  readonly account: AccountSource | null;
 }
 
 /** What is not kept yet, for this device has no password, or is locked. */
@@ -199,6 +217,15 @@ interface Held {
   readonly keep: () => Promise<void>;
   readonly drop: () => void;
 }
+
+/** Whose account this device kept (see LocalData.readAccount). */
+const placeSchema = z.object({ member: z.int(), keyring: z.object({ vault: z.string() }) });
+
+/** Stores the replica's changes, or in the source's own form what it has of them. */
+const persistIn =
+  (source: DataSource, data: LocalData) =>
+  (changes: Snapshot): Promise<void> =>
+    source.keep ? source.keep(data, changes) : data.writeCache(changes);
 
 /** A write to storage that hangs must not keep the app from locking. */
 const LOCK_WAIT_MS = 2000;
@@ -285,33 +312,34 @@ export class Session {
    * Validates the sign-in with a first full sync, then stores it with the replica. Nothing is stored before this device
    * has a password: the state is `unprotected` until `protect` chose one, and this resolves after that.
    */
-  async connect(signIn: SignIn, link: ServerLink | null = null): Promise<void> {
+  async connect(
+    signIn: SignIn,
+    link: ServerLink | null = null,
+    /** The account, for one that was just made or moved here. */
+    opened?: Parameters<SessionDeps["accountSource"]>[1] & object,
+  ): Promise<void> {
     const generation = this.close();
     const beforeOwner = (await this.deps.lock.storage.read(OWNER, z.string())) ?? null;
+    // read now: choosing a password for this device drops what an earlier version kept here without one
+    const earlier = await this.deps.lock.earlier();
+    const notesOfEarlier = readEarlierNotes();
     if (generation !== this.generation) {
       throw new SessionChangedError();
     }
-    // Tokens rotated before the sign-in is stored are kept here, then stored with it.
     let data: LocalData | null = null;
-    let latest = signIn;
     const { source, mirror } = this.sourceFor(
       signIn,
-      {
-        read: async () => (data ? data.readSignIn() : latest),
-        write: async (next) => {
-          latest = next;
-          await data?.writeSignIn(next);
-        },
-      },
       null,
       async (record) => data?.writeMirror(record),
+      opened,
     );
-    const replica = createReplica(source, this.publishing());
+    const replica = createReplica(source, this.publishing(source));
     mirror?.attach(() => replica.list("instrument"));
     try {
       await replica.sync();
     } catch (error) {
       replica.dispose();
+      source.close?.();
       this.clearData();
       if (error instanceof ZenMoneyError && (error.status === 401 || error.status === 403)) {
         throw new InvalidTokenError(error);
@@ -321,21 +349,31 @@ export class Session {
     this.assertCurrent(generation, replica);
     const keep = async () => {
       this.assertCurrent(generation, replica);
-      const { notes, outbox = [] } = await this.carriedOver(signIn, replica);
+      const { notes, outbox = [] } = await this.carriedOver(
+        signIn,
+        replica,
+        source,
+        earlier && {
+          ...earlier,
+          notes: new Map([...notesOfEarlier, ...(earlier.notes ?? [])]),
+        },
+      );
       this.assertCurrent(generation, replica);
-      const stored = await LocalData.create(this.deps.lock.storage, latest, {
+      const stored = await LocalData.create(this.deps.lock.storage, signIn, {
         notes,
         outbox,
         link,
         expectedOwner: beforeOwner,
       });
+      // sealed in the new data by now, or not this account's
+      clearEarlierNotes();
       data = stored;
       this.post({ type: "signed-in-or-out" });
       this.assertCurrent(generation, replica);
       if (outbox.length > 0) {
         replica.load({ ...replica.snapshot(), outbox });
       }
-      await replica.attachPersistence((changes) => stored.writeCache(changes));
+      await replica.attachPersistence(persistIn(source, stored));
       this.assertCurrent(generation, replica);
       this.openNotes(stored, notes);
       // another account: its server's settings win over what was last agreed with another
@@ -347,7 +385,187 @@ export class Session {
         replica.sync().catch(() => {});
       }
     };
-    await this.whenOpen(keep, () => replica.dispose());
+    await this.whenOpen(keep, () => {
+      replica.dispose();
+      source.close?.();
+    });
+  }
+
+  /** The id of the sign-in this device keeps. */
+  private owner(): Promise<string | undefined> {
+    return this.deps.lock.storage.read(OWNER, z.string()).catch(() => undefined);
+  }
+
+  /** For what takes its time to come by an account: opens it, unless the reader signed in or out since this was called. */
+  private entry() {
+    const { generation } = this;
+    return async (signIn: Required<SignIn>, account: OpenAccount): Promise<void> => {
+      if (generation !== this.generation) {
+        await account.close();
+        throw new SessionChangedError();
+      }
+      await this.connect(signIn, null, { opened: account });
+    };
+  }
+
+  /**
+   * Makes an account for a new key on `server`. Nothing is in it until `startAccount`, so that the reader keeps the key
+   * first, and it works from the moment they see it.
+   */
+  async makeAccount(server?: string): Promise<NewKey> {
+    const made = makeKey(server);
+    await refusals(async () => {
+      const { OpenAccount, api } = await openApi(made.signIn);
+      await (await OpenAccount.create(api)).close();
+    });
+    return made;
+  }
+
+  /**
+   * Fills the account of a new key and opens it: with the usual categories, or a copy of a ZenMoney account or of a
+   * backup. When that fails it is as empty as before, for another try.
+   */
+  async startAccount(signIn: Required<SignIn>, start: Start): Promise<void> {
+    const enter = this.entry();
+    const account = await refusals(async () => {
+      const { OpenAccount, api } = await openApi(signIn);
+      const found = await OpenAccount.signIn(api);
+      try {
+        // else an earlier try did it, and only its answer was lost
+        if (found.empty) {
+          await found.start(start);
+        }
+      } catch (error) {
+        await found.close();
+        throw error;
+      }
+      return found;
+    });
+    await enter(signIn, account);
+  }
+
+  /**
+   * Opens the account of a key, or says what comes first. `anyway` opens one that keeps a ZenMoney token as well.
+   * "Also write to ZenMoney" goes on here when the reader's other devices have it on.
+   */
+  async openAccount(signIn: Required<SignIn>, anyway = false): Promise<Opened> {
+    const enter = this.entry();
+    const { account, saved } = await refusals(async () => {
+      const { OpenAccount, api } = await openApi(signIn);
+      const found = await OpenAccount.signIn(api);
+      // what cannot be read of it is not worth failing for
+      const setup = await setupApi(async () => api)
+        .read()
+        .catch(() => null);
+      return { account: found, saved: setup };
+    });
+    const first = ((): Opened | undefined => {
+      if (account.invited) {
+        return { next: "join" };
+      }
+      if (saved?.backend === "zenmoney" && !anyway) {
+        return { next: "choose", zenmoneyToken: saved.zenmoneyToken };
+      }
+      return account.empty ? { next: "start" } : undefined;
+    })();
+    if (first) {
+      await account.close();
+      return first;
+    }
+    await enter(signIn, account);
+    const mirrorOff =
+      saved?.backend === "aqmoney" &&
+      (await this.enableMirror(saved.zenmoneyToken).then(
+        () => false,
+        () => true,
+      ));
+    return { next: "nothing", mirrorOff };
+  }
+
+  /**
+   * Moves an account that has an email and a password into one of the key of `signIn`, and opens it. Resolves true when
+   * the old one could not be deleted and is still on its server. One that is shared is refused (`has_members`) unless
+   * it is moved `withMembers`: their logins end with it.
+   */
+  async moveAccount(
+    signIn: Required<SignIn>,
+    { withMembers, ...credentials }: { email: string; password: string; withMembers?: boolean },
+  ): Promise<boolean> {
+    const enter = this.entry();
+    const { account, oldRemains } = await refusals(async () => {
+      const { api, move } = await openApi(signIn);
+      return move(api, credentials, withMembers);
+    });
+    await enter(signIn, account);
+    return oldRemains;
+  }
+
+  /** Opens the shared account of an invitation with a key of this reader's own, which takes the invitation's place. */
+  async join(invitation: Required<SignIn>, signIn: Required<SignIn>): Promise<void> {
+    const enter = this.entry();
+    const account = await refusals(async () => {
+      const { OpenAccount, api } = await openApi(invitation);
+      const guest = await OpenAccount.signIn(api).catch((error: unknown) => {
+        if (refusalOf(error)?.code !== "unauthorized") {
+          throw error;
+        }
+        // used up, perhaps by an earlier try of this same key
+      });
+      try {
+        await guest?.replaceKey(fromBase64(signIn.token));
+      } finally {
+        await guest?.close();
+      }
+      return OpenAccount.signIn((await openApi(signIn)).api);
+    });
+    await enter(signIn, account);
+  }
+
+  /**
+   * The account key as the reader keeps it: of the open account, or of the one a ZenMoney session syncs with. Null
+   * without either.
+   */
+  async accountKey(): Promise<string | null> {
+    const stored = await LocalData.open(this.deps.lock.storage);
+    if (stored?.server !== undefined) {
+      return keyText(fromBase64(stored.token), stored.server);
+    }
+    return stored?.link ? keyText(fromBase64(stored.link.key), stored.link.server) : null;
+  }
+
+  /** Puts another account key in place of the open account's; its other devices are signed out. */
+  async replaceAccountKey(signIn: Required<SignIn>): Promise<void> {
+    const data = this.active?.data;
+    await this.accountOf().replaceKey(fromBase64(signIn.token));
+    // All that this device keeps goes on with the new key, without a network too.
+    await data?.writeKey(signIn);
+    this.post({ type: "signed-in-or-out" });
+    if (this.active?.data === data) {
+      await this.reopen();
+    }
+  }
+
+  /** Deletes the open account from its server, a member's place in it alone, and everything on this device. */
+  async deleteAccount(): Promise<void> {
+    const owner = await this.owner();
+    await this.accountOf().remove();
+    // another account that was signed in to meanwhile, here or in another tab, stays
+    if (owner === (await this.owner())) {
+      await this.signOut();
+    }
+  }
+
+  private accountOf(): NonNullable<DataSource["account"]> {
+    const account = this.active?.source.account;
+    if (!account) {
+      throw new NoSessionError();
+    }
+    return account;
+  }
+
+  /** The server of an account with an email and a password this device was signed in to, which has to be moved. */
+  async earlierServer(): Promise<string | null> {
+    return (await this.deps.lock.earlier())?.server ?? null;
   }
 
   /** Does `keep` now, or once the reader gave this device's password. Rejects when something else took its place. */
@@ -373,33 +591,51 @@ export class Session {
     });
   }
 
-  /** Connects the ZenMoney sign-in kept on this device to an AqMoney server, for syncing, and opens it again. */
-  connectServer(link: ServerLink): Promise<void> {
-    return this.whenOpen(async () => {
-      const stored = await LocalData.open(this.deps.lock.storage);
-      if (!stored || stored.aqmoney) {
-        throw new Error("No ZenMoney sign-in on this device");
-      }
-      await stored.data.writeLink(link);
-      await this.reopen();
-      // what the server holds wins over what was last agreed with another
-      this.deps.settings?.reset();
-      void this.syncSettings();
-      this.post({ type: "signed-in-or-out" });
-    });
+  /** Connects the ZenMoney sign-in kept on this device to an account on an AqMoney server, for syncing. */
+  async connectServer(link: ServerLink): Promise<void> {
+    const { generation } = this;
+    await this.deps.linkedSetup(link).check();
+    if (generation !== this.generation) {
+      throw new SessionChangedError();
+    }
+    const stored = await LocalData.open(this.deps.lock.storage);
+    if (!stored || stored.server !== undefined) {
+      throw new Error("No ZenMoney sign-in on this device");
+    }
+    await stored.data.writeLink(link);
+    await this.reopen();
+    // what the server holds wins over what was last agreed with another
+    this.deps.settings?.reset();
+    void this.syncSettings();
+    this.post({ type: "signed-in-or-out" });
   }
 
   /** What the sign-in kept here leaves to a new one of the same account: the saves still waiting, and the notes. */
-  private async carriedOver(signIn: SignIn, replica: Replica): Promise<CarriedOver> {
+  private async carriedOver(
+    signIn: SignIn,
+    replica: Replica,
+    source: DataSource,
+    earlier: EarlierAccount | undefined,
+  ): Promise<CarriedOver> {
     const stored = await LocalData.open(this.deps.lock.storage);
-    if (!stored || stored.aqmoney?.server !== signIn.aqmoney?.server) {
+    if (!stored && earlier && earlier.server === signIn.server) {
+      // moved into this one, which knows its people by the same numbers
+      return earlier.member === (await source.account?.who())?.member ? earlier : {};
+    }
+    if (!stored || stored.server !== signIn.server) {
       return {};
     }
-    const { userId, outbox } = await stored.data.loadCarryOver();
+    const { data, notes } = stored;
+    if (source.account) {
+      // it may be another key of the same account; another person of it is another reader
+      const [who, before] = [await source.account.who(), await data.readAccount()];
+      const kept = placeSchema.safeParse(before?.place).data;
+      const same = kept?.keyring.vault === who.vault && kept.member === who.member;
+      return same ? { outbox: before?.outbox, notes } : {};
+    }
+    const { userId, outbox } = await data.loadCarryOver();
     // the signed-in user comes first
-    return userId !== undefined && userId === replica.list("user")[0]?.id
-      ? { outbox, notes: stored.notes }
-      : {};
+    return userId !== undefined && userId === replica.list("user")[0]?.id ? { outbox, notes } : {};
   }
 
   /**
@@ -529,34 +765,24 @@ export class Session {
       throw new SessionChangedError();
     }
     const source = this.deps.demoSource();
-    const replica = createReplica(source, this.publishing());
+    const replica = createReplica(source, this.publishing(source));
     await replica.sync();
     this.assertCurrent(generation, replica);
     this.activate("demo", replica, source, null, null, null);
   }
 
   /**
-   * Deletes the token and every cached row from this device, ends an AqMoney sign-in on its server and signs out the other tabs. In the demo it only ends
-   * the demo: the demo never stored anything.
+   * Deletes the sign-in and the data from this device and signs out the other tabs. An AqMoney account stays on its
+   * server, and opens with its key. In the demo it only ends the demo: the demo never stored anything.
    */
   async signOut(): Promise<void> {
     const demo = this.active?.mode === "demo";
-    const beforeOwner = demo
-      ? undefined
-      : await this.deps.lock.storage.read(OWNER, z.string()).catch(() => undefined);
-    // a server out of reach or unreadable storage must not keep the reader signed in here
-    await this.active?.source.revoke?.().catch(() => {});
-    if (this.active?.data) {
-      await this.active.sync?.revoke().catch(() => {});
-    }
+    const beforeOwner = demo ? undefined : await this.owner();
     this.close();
     forgetLabData(demo);
     if (!demo) {
-      const currentOwner = await this.deps.lock.storage
-        .read(OWNER, z.string())
-        .catch(() => undefined);
-      // Do not destroy storage if another tab replaced the sign-in while token revocation was pending.
-      if (currentOwner === beforeOwner) {
+      // not what another tab signed in to meanwhile
+      if ((await this.owner()) === beforeOwner) {
         clearEarlierNotes();
         this.deps.settings?.reset();
         if (typeof localStorage !== "undefined") {
@@ -584,7 +810,7 @@ export class Session {
       return null;
     }
     const stored = await LocalData.open(this.deps.lock.storage);
-    return stored && !stored.aqmoney ? stored.token : null;
+    return stored && stored.server === undefined ? stored.token : null;
   }
 
   /**
@@ -639,13 +865,15 @@ export class Session {
     await setup.save({ backend: mirror ? "aqmoney" : "zenmoney", zenmoneyToken });
   }
 
-  /** Disconnects a ZenMoney session from its server. What is saved there stays. */
-  async stopSync(): Promise<void> {
+  /** Disconnects a ZenMoney session from its server. What is saved there stays, or (`erase`) is deleted first. */
+  async stopSync(erase = false): Promise<void> {
     const active = this.active;
     if (!active?.data || !active.sync || active.source.setup) {
       throw new NoSessionError();
     }
-    await active.sync.revoke().catch(() => {});
+    if (erase) {
+      await active.sync.api.clear();
+    }
     await active.data.writeLink(null);
     this.active = { ...active, sync: null };
     this.syncServerAtom.set(null);
@@ -676,8 +904,8 @@ export class Session {
 
   /**
    * Syncs both ways with the ZenMoney account this AqMoney account was copied from. With `dryRun` nothing is written
-   * anywhere and the report says what a real run would do. The ZenMoney token is the one given, else the mirror's;
-   * the AqMoney server uses it for this request only. After a real run the replica pulls what the server wrote.
+   * anywhere and the report says what a real run would do. The ZenMoney token is the one given, else the mirror's.
+   * After a real run the replica takes in what it wrote.
    */
   async syncWithZenMoney(dryRun: boolean, token?: string): Promise<ZenMoneySyncReport> {
     const active = this.active;
@@ -698,21 +926,19 @@ export class Session {
     return report;
   }
 
-  /** The open AqMoney account's members (docs/internals/shared-access.md). Throws without an AqMoney session. */
-  members(): MembersApi {
-    const members = this.active?.source.members;
-    if (!members) {
+  /** The people who share the open AqMoney account (docs/internals/shared-access.md). Throws without one. */
+  people(): PeopleApi {
+    const people = this.active?.source.people;
+    if (!people) {
       throw new NoSessionError();
     }
-    return members;
+    return people;
   }
 
-  /**
-   * Removes a member, then pulls what the server changed: their personal accounts, disposed of as asked.
-   */
-  async removeMember(id: number, accounts: MemberAccounts): Promise<void> {
-    await this.members().remove(id, accounts);
-    // a failure lands in the sync status; the server holds the change either way
+  /** Removes a person, then shows what became of their own accounts. */
+  async removePerson(id: number, accounts: Disposal): Promise<void> {
+    await this.people().remove(id, accounts);
+    // a failure lands in the sync status; the account holds the change either way
     await this.active?.replica.sync().catch(() => {});
   }
 
@@ -749,7 +975,7 @@ export class Session {
     const generation = this.generation;
     if (this.deps.demoFlag.get()) {
       const source = this.deps.demoSource();
-      const replica = createReplica(source, this.publishing());
+      const replica = createReplica(source, this.publishing(source));
       try {
         await replica.sync();
       } catch {
@@ -791,13 +1017,13 @@ export class Session {
 
   /** The source of a sign-in; an AqMoney one comes with its mirror, `record` being what this device kept of it. */
   private sourceFor(
-    signIn: SignIn,
-    store: SignInStore,
+    { server, token }: SignIn,
     record: MirrorRecord | null,
     save: (record: MirrorRecord | null) => Promise<void>,
-  ) {
-    if (!signIn.aqmoney) {
-      return { source: this.deps.source(signIn.token), mirror: null };
+    kept: Parameters<SessionDeps["accountSource"]>[1] = {},
+  ): Sources {
+    if (server === undefined) {
+      return { source: this.deps.source(token), mirror: null, account: null };
     }
     const mirror: ZenMoneyMirror = new ZenMoneyMirror(record, {
       client: this.deps.zenmoney,
@@ -836,8 +1062,8 @@ export class Session {
             }
           : undefined,
     });
-    const source = mirror.wrap(this.deps.aqmoneySource(signIn.token, signIn.aqmoney, store));
-    return { source, mirror };
+    const account = this.deps.accountSource({ server, token }, kept);
+    return { source: mirror.wrap(account), mirror, account };
   }
 
   /**
@@ -851,27 +1077,26 @@ export class Session {
     record: MirrorRecord | null,
     link: ServerLink | null,
   ): void {
-    const { source, mirror } = this.sourceFor(
+    const { account, source, mirror } = this.sourceFor(
       signIn,
-      {
-        read: () => data.readSignIn(),
-        write: (next) => data.writeSignIn(next),
-      },
       record,
       (next) => data.writeMirror(next),
+      { data },
     );
     const replica = createReplica(source, {
-      ...this.publishing(),
-      persist: (changes) => data.writeCache(changes),
+      ...this.publishing(source),
+      persist: persistIn(source, data),
     });
     mirror?.attach(() => replica.list("instrument"));
-    void replica.restore(data.loadCache());
+    void replica.restore(account ? account.cached() : data.loadCache());
     this.activate("ready", replica, source, mirror, data, link, signIn);
     // the error lands in the sync status
     this.syncAll({ replica, source, mirror }, false).catch(() => {});
   }
 
-  private publishing(): Pick<ReplicaOptions, "onStatus" | "onChanged" | "onSynced"> {
+  private publishing(
+    source: DataSource,
+  ): Pick<ReplicaOptions, "onStatus" | "onChanged" | "onSynced"> {
     const client = this.queryClient;
     return {
       onStatus: (status) => {
@@ -897,7 +1122,8 @@ export class Session {
       },
       onChanged: ({ fromCursor, diff }) => {
         if (this.active?.mode === "ready") {
-          if (diffRowCount(diff) <= MAX_BROADCAST_ROWS) {
+          // another tab has an AqMoney account open for itself, and counts what it took in by itself
+          if (!source.account && diffRowCount(diff) <= MAX_BROADCAST_ROWS) {
             this.post({ type: "synced", fromCursor, diff });
           } else {
             this.post({ type: "synced" });
@@ -917,12 +1143,10 @@ export class Session {
     signIn?: SignIn,
   ) {
     const parts = { replica, source, mirror };
-    // an AqMoney session syncs with its own server, a ZenMoney one with the server it was connected to
-    const server = signIn?.aqmoney?.server ?? link?.server;
-    const linked = signIn?.aqmoney
-      ? source.setup && { api: source.setup, revoke: async () => {} }
-      : link && data && this.deps.linkedServer(link, data);
-    const sync = linked && server ? { ...linked, server } : null;
+    // an AqMoney session syncs with its own account, a ZenMoney one with the server it was connected to
+    const server = signIn?.server ?? link?.server;
+    const api = source.setup ?? (link ? this.deps.linkedSetup(link) : undefined);
+    const sync = api && server !== undefined ? { api, server } : null;
     const started = this.start(parts);
     this.active = {
       mode,
@@ -937,14 +1161,13 @@ export class Session {
     // A stored sign-in opens before its cached user list arrives.
     replica.collections.user.onFirstReady(() => {
       if (this.active?.replica === replica) {
-        openLabData(
-          mode === "demo" ? undefined : replica.list("user")[0]?.id,
-          signIn?.aqmoney?.server,
-        );
+        openLabData(mode === "demo" ? undefined : replica.list("user")[0]?.id, signIn?.server);
       }
     });
     this.collectionsAtom.set(replica.collections);
-    this.backendAtom.set(mode === "demo" ? null : signIn?.aqmoney ? "aqmoney" : "zenmoney");
+    this.backendAtom.set(
+      mode === "demo" ? null : signIn?.server === undefined ? "zenmoney" : "aqmoney",
+    );
     this.mirrorAtom.set(mirror?.status ?? MIRROR_OFF);
     if (mode === "demo") {
       this.deps.demoFlag.set(true);
@@ -1061,6 +1284,7 @@ export class Session {
       }
       active.stop();
       active.replica.dispose();
+      active.source.close?.();
       this.clearData();
     }
     return generation;
@@ -1154,11 +1378,10 @@ function deviceDeps(): SessionDeps {
   return {
     lock: new DeviceLock(storage?.() ?? memoryStorage(), biometrics),
     source: (token) => zenmoneySource(token),
-    aqmoneySource: (token, aqmoney, store) => aqmoneySource(token, aqmoney, store),
+    accountSource,
     zenmoney: (token) => createDiffClient({ token }),
     demoSource,
-    linkedServer: (link, data) =>
-      linkedServer(link, { read: () => data.readLink(), write: (next) => data.writeLink(next) }),
+    linkedSetup,
     settings: storage ? deviceSettingsSync() : null,
     channel,
     autoSync,
@@ -1226,9 +1449,10 @@ export function useConnectServer() {
   return useMutation({ mutationFn: (link: ServerLink) => session.connectServer(link) });
 }
 
+/** Stops syncing; `true` deletes what is kept on the server as well. */
 export function useStopSync() {
   const session = sessionFor(useQueryClient());
-  return useMutation({ mutationFn: () => session.stopSync() });
+  return useMutation({ mutationFn: (erase: boolean) => session.stopSync(erase) });
 }
 
 /** The ZenMoney token kept on the session's server, if any. */
@@ -1293,46 +1517,136 @@ export function useRestoreBackup() {
   return useMutation({ mutationFn: (file: BackupPreview["file"]) => session.restoreBackup(file) });
 }
 
-/** The people who share the open AqMoney account, the main user first; nothing for any other session. */
-export function useMembers() {
+/** The people who share the open AqMoney account, its owner first; nothing for any other session. */
+export function usePeople() {
   const session = sessionFor(useQueryClient());
   const aqmoney = useBackend() === "aqmoney";
   return useQuery({
-    queryKey: zenmoneyKeys.members(),
-    queryFn: () => session.members().list(),
+    queryKey: zenmoneyKeys.people(),
+    queryFn: () => session.people().list(),
     enabled: aqmoney,
+    networkMode: "always", // the list is in the account, which is on this device
   });
 }
 
-/** Whether the signed-in user may manage members and what else is the main user's: false for a member. */
-export function useIsMainUser(): boolean {
-  const { data } = useMembers();
-  // until the list is in, and outside AqMoney, nobody is held back: the server refuses a member anyway
-  return data?.members.find((member) => member.id === data.user)?.main ?? true;
+/** Whether the signed-in person owns the account and may do what only an owner does: false for one it is shared with. */
+export function useIsOwner(): boolean {
+  const { data } = usePeople();
+  // until the list is in, and outside AqMoney, nobody is held back: the account refuses the others anyway
+  return data?.people.find((person) => person.id === data.user)?.owner ?? true;
 }
 
-/** Adds, re-passwords and removes members; each refreshes the list. Only the main user's calls go through. */
-export function useManageMembers() {
+/** Invites and removes people; each refreshes the list. Only the owner's calls go through. */
+export function useManagePeople() {
   const queryClient = useQueryClient();
   const session = sessionFor(queryClient);
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: zenmoneyKeys.members() });
+  const onSuccess = () => queryClient.invalidateQueries({ queryKey: zenmoneyKeys.people() });
   return {
-    add: useMutation({
-      mutationFn: (member: { email: string; name: string; password: string }) =>
-        session.members().add(member),
+    invite: useMutation({
+      mutationFn: (name: string) => session.people().invite(name),
       onSuccess,
     }),
-    setPassword: useMutation({
-      mutationFn: (input: { id: number; password: string }) =>
-        session.members().setPassword(input.id, input.password),
+    inviteAgain: useMutation({
+      mutationFn: (id: number) => session.people().inviteAgain(id),
       onSuccess,
     }),
     remove: useMutation({
-      mutationFn: (input: { id: number; accounts: MemberAccounts }) =>
-        session.removeMember(input.id, input.accounts),
+      mutationFn: (input: { id: number; accounts: Disposal }) =>
+        session.removePerson(input.id, input.accounts),
       onSuccess,
     }),
   };
+}
+
+/** Opens the account of a key, or resolves with what comes first; see `Session.openAccount`. */
+export function useOpenAccount() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({
+    mutationFn: ({ anyway, ...signIn }: Required<SignIn> & { anyway?: boolean }) =>
+      session.openAccount(signIn, anyway),
+  });
+}
+
+/** Makes an empty account on a server, ours unless another is named; see `Session.makeAccount`. */
+export function useMakeAccount() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({ mutationFn: (server: string | undefined) => session.makeAccount(server) });
+}
+
+/** Fills a new account and opens it; see `Session.startAccount`. */
+export function useStartAccount() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({
+    mutationFn: ({ signIn, ...start }: Start & { signIn: Required<SignIn> }) =>
+      session.startAccount(signIn, start),
+  });
+}
+
+/** Moves an account with an email and a password; see `Session.moveAccount`. */
+export function useMoveAccount() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({
+    mutationFn: ({
+      signIn,
+      ...credentials
+    }: {
+      signIn: Required<SignIn>;
+      email: string;
+      password: string;
+      withMembers?: boolean;
+    }) => session.moveAccount(signIn, credentials),
+  });
+}
+
+/** Opens a shared account out of an invitation; see `Session.join`. */
+export function useJoinAccount() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({
+    mutationFn: ({
+      invitation,
+      signIn,
+    }: {
+      invitation: Required<SignIn>;
+      signIn: Required<SignIn>;
+    }) => session.join(invitation, signIn),
+  });
+}
+
+export function useReplaceAccountKey() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({
+    mutationFn: (signIn: Required<SignIn>) => session.replaceAccountKey(signIn),
+  });
+}
+
+/** Deletes the open AqMoney account from its server, and everything on this device. */
+export function useDeleteAccount() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({ mutationFn: () => session.deleteAccount() });
+}
+
+/** The account key, or null without one. It is in memory for as long as a component shows it. */
+export function useAccountKey() {
+  const session = sessionFor(useQueryClient());
+  return useQuery({
+    queryKey: zenmoneyKeys.accountKey(),
+    queryFn: () => session.accountKey(),
+    networkMode: "always",
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/** The server of an account with an email and a password this device was signed in to: it has to be moved. */
+export function useEarlierServer(): string | null {
+  const session = sessionFor(useQueryClient());
+  return (
+    useQuery({
+      queryKey: sessionKeys.earlierServer(),
+      queryFn: () => session.earlierServer(),
+      networkMode: "always",
+    }).data ?? null
+  );
 }
 
 /** Signs out, deleting everything this device stored; in the demo, ends the demo. */
