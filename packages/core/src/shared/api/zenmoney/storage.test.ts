@@ -205,12 +205,14 @@ describe("local data", () => {
       aqmoney: { server: "https://aq.example", refreshToken: "r", expiresAt: 1 },
     });
     expect(await LocalData.open(storage)).toBeUndefined();
-    storage.records.set("collection:user", [{ id: 1_000_001 }, { id: 1_000_002 }]);
+    const email = "dana@example.com";
+    storage.records.set("collection:user", [{ id: 1_000_001, email }, { id: 1_000_002 }]);
     storage.records.set("outbox:1", { tag: [] });
     storage.records.set("note:qaramoney-events", "marks");
     expect(await LocalData.earlier(storage)).toEqual({
       server: "https://aq.example",
       member: 1_000_001,
+      email,
       outbox: [{ tag: [] }],
       notes: new Map([["qaramoney-events", "marks"]]),
     });

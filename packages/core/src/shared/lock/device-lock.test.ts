@@ -255,6 +255,42 @@ describe("the lock of a device", () => {
     expect((await LocalData.open(tabA.storage))?.token).toBe("newer-token");
   });
 
+  it("keeps a password that another tab changed while a sign-in was replaced", async () => {
+    const raw = memoryStorage();
+    const lock = new DeviceLock(raw);
+    await lock.protect(password);
+    await LocalData.create(lock.storage, { token: "a-token" });
+    const other = new DeviceLock(raw);
+    await other.unlock(password);
+    const { commit } = raw;
+    raw.commit = async (records, options) => {
+      if (options?.replace) {
+        raw.commit = commit;
+        expect(await other.changePassword(password, "another password")).toBe(true);
+      }
+      return raw.commit(records, options);
+    };
+    await LocalData.create(lock.storage, { token: "another-token" });
+    const again = new DeviceLock(raw);
+    expect(await again.unlock(password)).toBe(false);
+    expect(await again.unlock("another password")).toBe(true);
+    expect((await LocalData.open(again.storage))?.token).toBe("another-token");
+  });
+
+  it("leaves what an earlier version kept until a new sign-in takes its place", async () => {
+    const raw = memoryStorage();
+    raw.records.set("sign-in", { id: "1", aqmoney: { server: "https://self.example" } });
+    raw.records.set("outbox:1", { account: [] });
+    await new DeviceLock(raw).protect(password);
+    // the page was closed there
+    const again = new DeviceLock(raw);
+    expect(await again.state()).toBe("none");
+    expect((await again.earlier())?.outbox).toHaveLength(1);
+    await again.protect(password);
+    await LocalData.create(again.storage, { token: "a-token" });
+    expect([...raw.records.keys()].sort()).toEqual(["lock", "owner", "sign-in"]);
+  });
+
   it("rejects stale biometric unlock after another tab disables biometrics", async () => {
     const raw = memoryStorage();
     const { biometrics } = finger();

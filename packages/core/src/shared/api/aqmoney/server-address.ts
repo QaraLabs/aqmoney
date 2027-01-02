@@ -13,7 +13,7 @@ const MAX_LENGTH = 255;
 /** `input` as the server's public URL, without a trailing slash; undefined when it is not one. */
 export function parseServerAddress(input: string): string | undefined {
   const text = input.trim();
-  if (text === "" || text.length > MAX_LENGTH) {
+  if (text === "") {
     return undefined;
   }
   let url: URL;
@@ -27,7 +27,8 @@ export function parseServerAddress(input: string): string | undefined {
   if (!secure || url.username || url.password || url.search || url.hash) {
     return undefined;
   }
-  return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+  const address = `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+  return address.length > MAX_LENGTH ? undefined : address;
 }
 
 /**

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -563,7 +564,8 @@ const make = Effect.gen(function* () {
 
     saveRecord: Effect.fn("Vaults.saveRecord")(function* (login, name, over, bytes) {
       const data = Buffer.from(bytes);
-      const version = over + 1;
+      // A first one is dated, so that after a deletion it does not pass for the one before it. 0 is for none.
+      const version = over === 0 ? Math.max(1, yield* Clock.currentTimeMillis) : over + 1;
       const written = yield* asked(
         login,
         "write a record",

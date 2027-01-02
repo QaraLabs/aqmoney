@@ -82,6 +82,7 @@ export function memoryServer(url = "https://memory.test") {
   const logins = new Map<string, Login>();
   /** Set to have every request fail as without a network. */
   const state = { offline: false };
+  let dated = 0;
 
   const append = (vault: Vault, header: typeof Header.Type, data: Uint8Array, epoch: number) => {
     const head = vault.entries.at(-1)?.seq ?? 0;
@@ -273,8 +274,10 @@ export function memoryServer(url = "https://memory.test") {
     if ((record?.version ?? 0) !== version) {
       return refusal(409, "behind");
     }
-    login.records.set(name, { version: version + 1, data });
-    return Response.json({ version: version + 1 });
+    // as the server dates a first one
+    const next = version === 0 ? (dated += 1000) : version + 1;
+    login.records.set(name, { version: next, data });
+    return Response.json({ version: next });
   };
 
   const fetch: typeof globalThis.fetch = async (input, init) => {
