@@ -304,6 +304,9 @@ catalogs:
     effect:
       specifier: 4.2.1
       version: 4.2.1
+    esbuild:
+      specifier: 0.28.2
+      version: 0.28.2
     happy-dom:
       specifier: ^21.0.4
       version: 21.0.4
@@ -773,6 +776,34 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.8.0(@types/node@26.6.11)(@vitest/ui@5.1.1)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(yaml@2.9.1)
+
+  packages/mcp:
+    dependencies:
+      '@aqmoney/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@effect/platform-node':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)(redis@6.4.0)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.1(patch_hash=3cad79bce857f3a4d98adba45c5aa40186572916def9d70902b5799f68dc4683)(@types/node@26.6.11)(@vitest/ui@5.1.1(vitest@5.1.1))(effect@4.2.1)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.7.0)(terser@5.51.4)(typescript@7.0.2)(vitest@5.1.1)(yaml@2.9.1)
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.28.2
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
