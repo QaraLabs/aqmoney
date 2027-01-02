@@ -3,11 +3,20 @@ import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import { monthSchema } from "./month.ts";
 
-afterEach(() => localStorage.clear());
+/** What the open data holds of the reader's own (shared/lock/private-storage.ts). */
+const notes = new Map<string, string>();
+afterEach(() => {
+  localStorage.clear();
+  notes.clear();
+});
 
 /** The app as it starts: everything is read from this device anew. */
 async function start() {
   vi.resetModules();
+  const { openPrivateStorage } = await import("#/shared/lock/private-storage.ts");
+  openPrivateStorage(notes, (key, value) =>
+    value === null ? notes.delete(key) : notes.set(key, value),
+  );
   return import("./device-preferences.ts");
 }
 
@@ -60,7 +69,7 @@ it("forgets it at a sign-out that comes before the account is read", async () =>
 });
 
 it("gives what was tried before it had an owner to the account that opens, not to the demo", async () => {
-  localStorage.setItem("qaramoney-projection", JSON.stringify(tried("car")));
+  notes.set("qaramoney-projection", JSON.stringify(tried("car")));
   const app = await start();
   app.openLabData(undefined, undefined);
   expect(app.projection.atom.get()).toEqual(nothing);

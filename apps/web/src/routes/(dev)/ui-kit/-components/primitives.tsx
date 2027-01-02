@@ -117,6 +117,7 @@ import {
   FieldLabel,
 } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
+import { PasswordInput, ZenMoneyTokenInput } from "#/components/secret-input.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "#/components/ui/input-group.tsx";
 import { Kbd, KbdGroup } from "#/components/ui/kbd.tsx";
 import { Label } from "#/components/ui/label.tsx";
@@ -421,16 +422,13 @@ export function Primitives() {
             <FieldGroup className="max-w-sm gap-5">
               <Field>
                 <FieldLabel htmlFor="ds-token">ZenMoney token</FieldLabel>
-                <InputGroup>
-                  <InputGroupAddon>
-                    <IoSearch />
-                  </InputGroupAddon>
-                  <InputGroupInput id="ds-token" placeholder="Search payee, comment, amount" />
-                  <InputGroupAddon align="inline-end">
-                    <Kbd>/</Kbd>
-                  </InputGroupAddon>
-                </InputGroup>
+                <ZenMoneyTokenInput id="ds-token" />
                 <FieldDescription>Get a token at zerro.app/token</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="ds-password">App password</FieldLabel>
+                <PasswordInput id="ds-password" autoComplete="new-password" />
+                <FieldDescription>Dots, until the eye shows it.</FieldDescription>
               </Field>
               <Field data-invalid>
                 <FieldLabel htmlFor="ds-amount">Amount</FieldLabel>

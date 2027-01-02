@@ -5,7 +5,40 @@ import { IOSConfig, withXcodeProject } from "expo/config-plugins.js";
 
 const CATALOG = path.join(import.meta.dirname, "../../../packages/core/messages");
 
-/** Shortcuts shows the actions before the app runs, so their names go from the message catalog into the Xcode project. */
+const FACE_ID_REASON = {
+  en: "Unlock AqMoney with Face ID.",
+  ru: "Открывать AqMoney с помощью Face ID.",
+  kk: "AqMoney қолданбасын Face ID арқылы ашу.",
+};
+
+function writeCatalog(project, projectName, platformProjectRoot, name, strings) {
+  const filepath = `${projectName}/${name}`;
+  writeFileSync(
+    path.join(platformProjectRoot, filepath),
+    JSON.stringify({ sourceLanguage: "en", strings, version: "1.0" }),
+  );
+  if (!project.hasFile(filepath)) {
+    IOSConfig.XcodeUtils.addResourceFileToGroup({
+      filepath,
+      groupName: projectName,
+      project,
+      isBuildFile: true,
+    });
+  }
+  // the `xcode` package does not know string catalogs and would leave the file's type out
+  for (const file of Object.values(project.pbxFileReferenceSection())) {
+    if (file.path === filepath || file.path === `"${filepath}"`) {
+      delete file.explicitFileType;
+      delete file.fileEncoding;
+      file.lastKnownFileType = "text.json.xcstrings";
+    }
+  }
+}
+
+/**
+ * Shortcuts shows the actions before the app runs, and iOS shows the Face ID permission prompt from InfoPlist, so both
+ * go into the Xcode project as string catalogs in all three languages.
+ */
 export default (config) =>
   withXcodeProject(config, (mod) => {
     const { projectName, platformProjectRoot } = mod.modRequest;
@@ -19,27 +52,25 @@ export default (config) =>
         }
       }
     }
-    const filepath = `${projectName}/Localizable.xcstrings`;
-    writeFileSync(
-      path.join(platformProjectRoot, filepath),
-      JSON.stringify({ sourceLanguage: "en", strings, version: "1.0" }),
-    );
+    const infoPlistStrings = {
+      NSFaceIDUsageDescription: {
+        extractionState: "manual",
+        localizations: Object.fromEntries(
+          Object.entries(FACE_ID_REASON).map(([locale, value]) => [
+            locale,
+            { stringUnit: { state: "translated", value } },
+          ]),
+        ),
+      },
+    };
     const project = mod.modResults;
-    if (!project.hasFile(filepath)) {
-      IOSConfig.XcodeUtils.addResourceFileToGroup({
-        filepath,
-        groupName: projectName,
-        project,
-        isBuildFile: true,
-      });
-    }
-    // the `xcode` package does not know string catalogs and would leave the file's type out
-    for (const file of Object.values(project.pbxFileReferenceSection())) {
-      if (file.path === filepath || file.path === `"${filepath}"`) {
-        delete file.explicitFileType;
-        delete file.fileEncoding;
-        file.lastKnownFileType = "text.json.xcstrings";
-      }
-    }
+    writeCatalog(project, projectName, platformProjectRoot, "Localizable.xcstrings", strings);
+    writeCatalog(
+      project,
+      projectName,
+      platformProjectRoot,
+      "InfoPlist.xcstrings",
+      infoPlistStrings,
+    );
     return mod;
   });

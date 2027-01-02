@@ -23,13 +23,34 @@ export interface PreferencesApi {
 
 export type Base = Record<string, string>;
 
-/** One round with the server; returns the new base. Throws, changing no base, when the server does. */
+/**
+ * One round with the server; returns the new base, or null if `current()` became false while waiting on the network.
+ * Throws, changing no base, when the server does.
+ */
+export function syncItems(
+  api: PreferencesApi,
+  items: ReadonlyArray<SyncItem>,
+  base: Base,
+): Promise<Base>;
+export function syncItems(
+  api: PreferencesApi,
+  items: ReadonlyArray<SyncItem>,
+  base: Base,
+  current: () => boolean,
+): Promise<Base | null>;
 export async function syncItems(
   api: PreferencesApi,
   items: ReadonlyArray<SyncItem>,
   base: Base,
-): Promise<Base> {
+  current: () => boolean = () => true,
+): Promise<Base | null> {
+  if (!current()) {
+    return null;
+  }
   const remote = await api.preferences();
+  if (!current()) {
+    return null;
+  }
   const next: Base = {};
   const push: Base = {};
   for (const item of items) {
@@ -54,7 +75,13 @@ export async function syncItems(
     }
   }
   if (Object.keys(push).length > 0) {
+    if (!current()) {
+      return null;
+    }
     await api.savePreferences(push);
+    if (!current()) {
+      return null;
+    }
   }
   return next;
 }

@@ -6,6 +6,7 @@ export const SETTINGS_SECTIONS = [
   "money",
   "sync",
   "files",
+  "security",
   "account",
   "labs",
   "about",

@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@aqmoney/core": "workspace:*",
+    "@aqmoney/engine": "workspace:*",
     "@base-ui/react": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@tailwindcss/vite": "^4.1.18",

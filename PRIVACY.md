@@ -12,13 +12,19 @@ What AqMoney keeps, who can see it, and how to opt out or erase it. This is abou
 - **Signed in with ZenMoney**, your finances are on your device and in ZenMoney. We do not have them.
 - **With an account on our server**, your finances are in our database. They are not end-to-end encrypted, so whoever runs the server can read them.
 - **You cannot delete an account on our server by yourself yet.** See [what you can do](#opt-out-and-erase).
+- **On your device** the app is locked, and your data there is encrypted. Your password or your Face ID opens it.
 
 ### On your device
 
 The app keeps your sign-in, a copy of your data so that it opens without a connection, changes that are not sent yet, and your settings.
 
-- In a browser all of it is unencrypted. Anyone who can open your browser profile can read it.
-- On an iPhone the sign-in is in the Keychain, and the rest is in an encrypted file. Payments that Shortcuts hands over are kept there too, without the text of the notification.
+- All of it but the settings is encrypted. It opens with the password you choose for the app on this device and, if you turn that on, with Face ID, Touch ID or Windows Hello. Neither leaves the device. Nobody can reset the password: if you forget it, you erase the app's data there and sign in again.
+- The app asks for the password each time it opens, and after five minutes without use. You can choose another time, but not turn it off.
+- The settings are how the app looks, which accounts you picked for it, and the address of your own server, if you have one. They are not encrypted, and hold no names and no amounts.
+- The browser's history keeps the addresses of the pages you opened, with the filters and the search in them.
+- On an iPhone everything is in an encrypted file besides. Shortcuts can hand over a payment while the app is locked, so payments on the way, your links between cards and accounts, and the names of your accounts open without the password there. The text of a notification is not kept.
+- To unlock without typing the password, a browser makes a passkey verified by your device (Face ID, Touch ID, Windows Hello, or your device PIN). Your browser or OS password manager may sync that passkey across your own devices; we never see it, and without this browser's sealed data it opens nothing. After you sign out it may stay in your list of passkeys, and opens nothing.
+- While the app is open, an extension that you let into its page, or a virus, can read what you see.
 - What you do in the demo is not kept.
 - A cookie remembers the language if you chose one. The sign-in page of our server sets another, which keeps you signed in there for a week.
 
@@ -90,13 +96,19 @@ Something is missing or wrong? [Open an issue](https://github.com/QaraLabs/aqmon
 - **Если вы вошли через ZenMoney**, ваши финансы лежат на вашем устройстве и в ZenMoney. У нас их нет.
 - **Если у вас аккаунт на нашем сервере**, ваши финансы лежат в нашей базе. Сквозного шифрования нет, поэтому владелец сервера может их прочитать.
 - **Удалить аккаунт на нашем сервере самостоятельно пока нельзя.** Смотрите, [что можно сделать](#как-отказаться-и-как-стереть).
+- **На вашем устройстве** приложение заблокировано, а ваши данные зашифрованы. Их открывает ваш пароль или Face ID.
 
 ### На вашем устройстве
 
 Приложение хранит данные для входа, копию ваших данных, чтобы открываться без сети, ещё не отправленные изменения и настройки.
 
-- В браузере всё это не зашифровано. Прочитать может любой, кто откроет ваш профиль браузера.
-- На iPhone данные для входа лежат в «Связке ключей», остальное в зашифрованном файле. Там же хранятся платежи, которые передали «Команды», но без текста уведомлений.
+- Всё, кроме настроек, зашифровано. Открывает это пароль, который вы придумали для приложения на этом устройстве, а если включите, то и Face ID, Touch ID или Windows Hello. Ни то, ни другое не покидает устройство. Восстановить пароль не может никто: если вы его забыли, сотрите данные приложения на устройстве и войдите заново.
+- Приложение спрашивает пароль при каждом открытии и после пяти минут без использования. Время можно поменять, но выключить блокировку нельзя.
+- Настройки говорят, как выглядит приложение, какие счета вы для него выбрали и какой у вас адрес своего сервера, если он есть. Они не зашифрованы, названий и сумм в них нет.
+- История браузера помнит адреса открытых страниц вместе с фильтрами и поиском в них.
+- На iPhone всё это ещё и лежит в зашифрованном файле. «Команды» могут передать платёж, пока приложение заблокировано, поэтому платежи в пути, привязки карт к счетам и названия ваших счетов открываются там без пароля. Текст уведомлений не сохраняется.
+- Чтобы открывать приложение без ввода пароля, браузер создаёт ключ доступа (passkey), который проверяется вашим устройством (Face ID, Touch ID, Windows Hello или PIN-кодом устройства). Браузер или системный менеджер паролей может синхронизировать этот ключ между вашими устройствами; мы его не видим, а без зашифрованных данных этого браузера он ничего не открывает. После выхода он может остаться в вашем списке ключей, но ничего не откроет.
+- Пока приложение открыто, расширение, которое вы пустили на его страницу, или вирус могут прочитать то, что видите вы.
 - То, что вы делаете в демо, не сохраняется.
 - Если вы выбрали язык, его помнит cookie. Страница входа нашего сервера ставит ещё один: с ним вы неделю не вводите там пароль заново.
 
@@ -168,13 +180,19 @@ AqMoney нені сақтайды, оны кім көреді, қалай бас
 - **ZenMoney арқылы кірсеңіз**, қаржыңыз құрылғыңызда және ZenMoney-де сақталады. Бізде ол жоқ.
 - **Біздің серверде аккаунтыңыз болса**, қаржыңыз біздің дерекқорда сақталады. Ол өтпелі шифрланбайды, сондықтан сервер иесі оны оқи алады.
 - **Біздің сервердегі аккаунтты әзірге өзіңіз жоя алмайсыз.** [Не істеуге болатынын](#қалай-бас-тартуға-және-өшіруге-болады) қараңыз.
+- **Құрылғыңызда** қолданба құлыпталған, ал деректеріңіз шифрланған. Оларды құпиясөзіңіз немесе Face ID ашады.
 
 ### Құрылғыңызда
 
 Қолданба кіру деректерін, желісіз ашылу үшін деректеріңіздің көшірмесін, әлі жіберілмеген өзгерістерді және параметрлерді сақтайды.
 
-- Браузерде мұның бәрі шифрланбаған. Браузер профиліңізді аша алатын кез келген адам оны оқи алады.
-- iPhone-да кіру деректері Keychain ішінде, қалғаны шифрланған файлда сақталады. «Пәрмендер» жіберген төлемдер де сонда, бірақ хабарландыру мәтінінсіз сақталады.
+- Параметрлерден басқасының бәрі шифрланған. Оны қолданбаға осы құрылғыда өзіңіз ойлап тапқан құпиясөз ашады, ал қоссаңыз, Face ID, Touch ID немесе Windows Hello да ашады. Бұлардың ешқайсысы құрылғыдан шықпайды. Құпиясөзді ешкім қалпына келтіре алмайды: ұмытып қалсаңыз, құрылғыдағы қолданба деректерін өшіріп, қайта кіріңіз.
+- Қолданба құпиясөзді әр ашылғанда және бес минут пайдаланылмаса сұрайды. Уақытты өзгертуге болады, бірақ құлыпты өшіруге болмайды.
+- Параметрлер қолданбаның қалай көрінетінін, оған қай шоттарды таңдағаныңызды және өз серверіңіз болса, оның мекенжайын айтады. Олар шифрланбаған, ішінде атаулар мен сомалар жоқ.
+- Браузер тарихы ашқан беттеріңіздің мекенжайларын ішіндегі сүзгілермен және іздеумен бірге сақтайды.
+- iPhone-да мұның бәрі оған қоса шифрланған файлда жатады. «Пәрмендер» төлемді қолданба құлыпталып тұрғанда да бере алады, сондықтан жолдағы төлемдер, карталардың шоттарға байланысы және шоттарыңыздың атаулары ол жерде құпиясөзсіз ашылады. Хабарландыру мәтіні сақталмайды.
+- Құпиясөзді термей ашу үшін браузер құрылғыңыз тексеретін (Face ID, Touch ID, Windows Hello не құрылғының PIN коды арқылы) кіру кілтін (passkey) жасайды. Браузер немесе жүйелік құпиясөз менеджері бұл кілтті өз құрылғыларыңыздың арасында синхрондауы мүмкін; біз оны көрмейміз, ал осы браузердің шифрланған деректерінсіз ол ештеңе ашпайды. Аккаунттан шыққаннан кейін ол кілттер тізіміңізде қалуы мүмкін, бірақ ештеңе ашпайды.
+- Қолданба ашық тұрғанда оның бетіне өзіңіз жіберген кеңейтім немесе вирус сіз көріп отырғанды оқи алады.
 - Демода істегеніңіз сақталмайды.
 - Тіл таңдасаңыз, оны cookie есте сақтайды. Біздің сервердің кіру беті тағы біреуін қояды: сонымен сол жерде бір апта бойы құпиясөзді қайта енгізбейсіз.
 

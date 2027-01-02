@@ -28,8 +28,8 @@ const clientOutDir = fileURLToPath(new URL("dist/client/", import.meta.url));
 // the entry's own static imports. A screen's own code would then load only once that code has run
 // and matched the route, a full round trip later. The client build records, per screen, the chunks
 // its route components need beyond the entry, and the shell gets a head script that preloads those
-// of the screen this reader will get: the URL's for the app, else connect (`data-boot`, set by
-// `bootScript` in src/lib/boot.ts just before).
+// of the screen this reader will get: the URL's for the app, locked or not, else connect (`data-boot`,
+// set by `bootScript` in src/lib/boot.ts just before).
 const screenChunks = new Map<string, Array<string>>();
 const entryChunks = new Set<string>();
 
@@ -98,7 +98,7 @@ function screenPreloadScript(): string {
   return `<script>(function () {
   var screens = ${JSON.stringify(screens)};
   var boot = document.documentElement.dataset.boot;
-  var key = boot === "app" ? location.pathname.replace(/[/]+$/, "") || "/overview" : boot;
+  var key = boot === "connect" ? boot : location.pathname.replace(/[/]+$/, "") || "/overview";
   (screens[key] || []).forEach(function (file) {
     var link = document.createElement("link");
     link.rel = "modulepreload";

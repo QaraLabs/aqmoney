@@ -14,6 +14,7 @@
     "prepare": "paraglide-js compile"
   },
   "dependencies": {
+    "@aqmoney/engine": "workspace:*",
     "@tanstack/hotkeys": "^0.40.2",
     "@tanstack/react-db": "catalog:",
     "@tanstack/react-query": "5.108.4",

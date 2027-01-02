@@ -270,6 +270,7 @@ function DataSection({ demo }: { demo: boolean }) {
 }
 
 function AccountSection({ demo }: { demo: boolean }) {
+  const router = useRouter();
   const signOut = useSignOut();
   const { queued } = useSyncStatus();
   const backend = useBackend();
@@ -300,6 +301,13 @@ function AccountSection({ demo }: { demo: boolean }) {
       note={token ? m.token_warning() : undefined}
       inset={SETTING_INSET}
     >
+      {!demo && (
+        <SettingRow
+          icon="lock-closed"
+          label={m.settings_security()}
+          onPress={() => router.push("/settings/security")}
+        />
+      )}
       {token && <TokenSection />}
       <SettingRow
         icon="log-out"

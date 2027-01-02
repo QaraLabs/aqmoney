@@ -6,7 +6,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { DialogFooter } from "#/components/ui/dialog.tsx";
 import { Field, FieldError, FieldGroup, FieldLabel } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
-import { ZenMoneyTokenInput } from "#/components/zenmoney-token-input.tsx";
+import { ZenMoneyTokenInput } from "#/components/secret-input.tsx";
 import { shownError } from "#/lib/field-error.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 

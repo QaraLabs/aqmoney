@@ -343,8 +343,8 @@ A sidebar and a page share the viewport.
 - **Demo.** The demo shows a slim note above the main zone, on every screen, with a way to leave
   it. The demo data is made up and kept in memory only, with what is tried, marked and chosen about it: the reader's
   own is neither shown there nor changed.
-- **App updates.** If an edit postpones the reload, a note above the main zone offers Reload.
-  While a dialog or sheet is open, the note appears after it closes.
+- **App updates.** A reload locks the app, so an update waits for the next lock, and a note above the main zone
+  offers Reload. While a dialog or sheet is open, the note appears after it closes.
 
 ### The grid
 
@@ -1601,6 +1601,22 @@ choice's sign-in, then the demo as a quiet line.
   kept, the token field, Import), "or", and Start from scratch, outline. Either opens the app on a
   full sync. A refused import says why in an Alert above Import. An account that already existed
   opens straight away.
+
+### Lock
+
+The app opens on its lock screen: the sign-in's narrow column, "The app is locked", and what opens it. It stands in place
+of the page that was asked for, which opens next with its filters; it has no address of its own. The demo has no lock.
+
+- **Face ID, Touch ID, Windows Hello**, where the reader turned it on, is the first button, primary and focused, then "or",
+  then the password with Unlock, outline. Without it the password has the focus and Unlock is primary. The button names what
+  the device has, or says "a face or a finger" where there is no one name for it.
+- **A wrong password**, or a prompt turned away, is said in red under the field, which keeps what was typed.
+- **Forgot the password?** is a quiet line at the end. Its dialog says that nobody can reset it and how many changes were not
+  sent yet, and erases.
+- **The first time**, after a sign-in, the same column asks for a new password: one field, which the eye shows, what it must
+  be under it, and a switch for Face ID and its kind, on where the device has one.
+- **Settings, Security** has Lock when idle (1 min, 5 min, 15 min, 1 h), that switch, Change password and Lock now, which the
+  command menu has too. Nothing turns the lock off.
 
 ### Token
 

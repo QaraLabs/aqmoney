@@ -24,7 +24,8 @@ An app calls `setPlatform` before anything renders. The web app does it in
 
 Storage has one rule every platform keeps: a write states which sign-in it belongs to, and is refused
 if another one took over. That is what stops a sync that was already running from bringing back data
-the reader signed out of.
+the reader signed out of. What a platform is given to keep is sealed already, by the app's lock
+([Encryption](./encryption.md#on-a-device)).
 
 ## Reading the whole ledger
 

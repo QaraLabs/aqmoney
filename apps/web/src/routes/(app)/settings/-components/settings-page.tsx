@@ -7,6 +7,7 @@ import { FieldGroup } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { DeviceSyncCard } from "#/features/device-sync/index.ts";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
+import { LockSettings } from "#/features/lock/index.ts";
 import { MembersCard, ZenMoneyMembersCard } from "#/features/members/index.ts";
 import { SignOutDialog } from "#/features/sign-out/index.ts";
 import { SyncSummary } from "#/features/sync-status/index.ts";
@@ -98,6 +99,8 @@ export function SettingsPage() {
       {section === "keyboard" && <ShortcutSettings />}
 
       {section === "labs" && <LabsSettings />}
+
+      {section === "security" && !demo && <LockSettings />}
 
       {section === "account" && (
         <>

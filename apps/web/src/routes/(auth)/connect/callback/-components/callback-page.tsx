@@ -1,5 +1,5 @@
 import { IoWarning } from "react-icons/io5";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
@@ -11,12 +11,13 @@ import { finishSignIn, oauthClient } from "@aqmoney/core/shared/api/aqmoney/oaut
 import {
   InvalidTokenError,
   useConnect,
+  useConnectServer,
   useEnableMirror,
 } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
 import { aqmoneyErrorMessage, sessionErrorMessage } from "@aqmoney/core/connect/error-message.ts";
-import { connectForSync, linkOf } from "@aqmoney/core/connect/server-link.ts";
+import { linkOf } from "@aqmoney/core/connect/server-link.ts";
 import type { AqMoneySignIn } from "@aqmoney/core/connect/server-link.ts";
 import { ImportChoice } from "./import-choice.tsx";
 
@@ -35,6 +36,8 @@ type Step =
 // the choice, or what went wrong.
 export function CallbackPage() {
   const connect = useConnect();
+  const { mutateAsync: connectServer } = useConnectServer();
+  const navigate = useNavigate();
   const enableMirror = useEnableMirror();
   const [step, setStep] = useState<Step>({ kind: "working" });
   // the code works once; React's development double run must not spend it twice
@@ -56,10 +59,9 @@ export function CallbackPage() {
         aqmoney: { server, refreshToken: tokens.refreshToken, expiresAt: tokens.expiresAt },
       };
       if (purpose) {
-        await connectForSync(linkOf(signIn));
-        // a full load: it reopens the ZenMoney sign-in kept on this device, now connected
-        location.assign("/settings?section=sync");
-        return;
+        // the app is locked after the way to the server and back: this waits for its password
+        await connectServer(linkOf(signIn));
+        return navigate({ to: "/settings", search: { section: "sync" } });
       }
       if (created) {
         return setStep({ kind: "choose", signIn });
@@ -86,7 +88,7 @@ export function CallbackPage() {
         setStep({ kind: "failed", error });
       }
     });
-  }, [connect, enableMirror]);
+  }, [connect, connectServer, enableMirror, navigate]);
 
   if (step.kind === "choose") {
     return <ImportChoice signIn={step.signIn} />;

@@ -1,9 +1,9 @@
 import { HOME_PAGES, SIDEBAR_WIDTH } from "@aqmoney/core/lib/layout.ts";
 
-// Which screen a page prepares for before the app's scripts have loaded: the app for a reader who
-// will be let in (a token stored on this device, or this tab's demo), else the connect screen. In
+// Which screen a page prepares for before the app's scripts have loaded: the lock screen for a reader
+// with a sign-in on this device, the app for this tab's demo, else the connect screen. In
 // the app's shell it picks the skeleton shown first and the screen's code the page starts loading
-// at once (vite.config.ts); on the prerendered landing page it sends that reader on to the app.
+// at once (vite.config.ts); on the prerendered landing page it sends the first two on to the app.
 // The hint is one word in localStorage and says nothing about the data; a wrong guess only shows
 // the other skeleton and loads the other screen's code, or the landing page.
 
@@ -13,6 +13,7 @@ const STORAGE_KEY = "qaramoney-boot";
 /** "The demo is on" in this tab's sessionStorage; the session sets it, and a reload re-enters it. */
 export const DEMO_FLAG_KEY = "qaramoney-demo";
 
+/** What is remembered: whether there is a sign-in on this device. */
 export type BootScreen = "app" | "connect";
 
 // Where the chosen home page is stored, as JSON. `homePage` in `device-preferences.ts` owns the
@@ -21,7 +22,7 @@ const HOME_PAGE_KEY = "qaramoney-home-page";
 
 const pickScreen = `var screen = "connect";
   try {
-    if (localStorage.getItem(${JSON.stringify(STORAGE_KEY)}) === "app") screen = "app";
+    if (localStorage.getItem(${JSON.stringify(STORAGE_KEY)}) === "app") screen = "lock";
     if (sessionStorage.getItem(${JSON.stringify(DEMO_FLAG_KEY)}) === "on") screen = "app";
   } catch (e) {}`;
 
@@ -52,7 +53,7 @@ export const bootScript = `(function () {
  */
 export const landingRedirectScript = `(function () {
   ${pickScreen}
-  if (screen !== "app") return;
+  if (screen === "connect") return;
   var home = ${JSON.stringify(HOME_PAGES[0])};
   try {
     var picked = JSON.parse(localStorage.getItem(${JSON.stringify(HOME_PAGE_KEY)}));
@@ -63,7 +64,7 @@ export const landingRedirectScript = `(function () {
 
 /**
  * Called by the session gates with the screen they let the reader into: "app" only for a stored
- * token, since the demo is remembered by its own flag and only in its tab.
+ * token, locked or not, since the demo is remembered by its own flag and only in its tab.
  */
 export function rememberBootScreen(screen: BootScreen) {
   try {

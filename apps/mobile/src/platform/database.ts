@@ -24,7 +24,7 @@ const open = (key: string): SQLiteDatabase => {
     // fails here when the file was written with another key
     db.execSync(`
     PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS records (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS records (key TEXT PRIMARY KEY NOT NULL, value BLOB NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS shortcut_accounts (id TEXT PRIMARY KEY NOT NULL, label TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS shortcut_cards (

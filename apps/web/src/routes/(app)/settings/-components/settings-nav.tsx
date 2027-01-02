@@ -7,6 +7,7 @@ import {
   IoFlask,
   IoInformationCircle,
   IoKeypad,
+  IoLockClosed,
   IoPerson,
   IoPricetag,
   IoStorefront,
@@ -17,6 +18,7 @@ import { cn } from "cn";
 
 import { Button } from "#/components/ui/button.tsx";
 import { useShortcutsShown } from "#/lib/shortcuts.ts";
+import { useSession } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 import type { IconType } from "react-icons";
 
@@ -35,6 +37,7 @@ export const sectionTitle: Record<SettingsSection, () => string> = {
   payees: m.payees_title,
   sync: m.settings_sync,
   files: m.settings_section_files,
+  security: m.settings_security,
   account: m.settings_account,
   labs: m.settings_labs,
   about: m.settings_about,
@@ -49,6 +52,7 @@ const icons = {
   payees: IoStorefront,
   sync: IoSync,
   files: IoDownload,
+  security: IoLockClosed,
   account: IoPerson,
   labs: IoFlask,
   about: IoInformationCircle,
@@ -67,6 +71,8 @@ export function SettingsNav({
 }) {
   const { accounts } = useSearch({ strict: false });
   const shortcuts = useShortcutsShown();
+  // the demo keeps nothing here, so there is nothing to lock
+  const demo = useSession() === "demo";
   const groups: Array<{ title: string; sections: Array<SettingsSection> }> = [
     {
       title: m.settings_group_app(),
@@ -76,7 +82,10 @@ export function SettingsNav({
       title: m.settings_group_money(),
       sections: ["money", "categories", "payees"],
     },
-    { title: m.settings_section_data(), sections: ["sync", "files", "account", "about"] },
+    {
+      title: m.settings_section_data(),
+      sections: ["sync", "files", ...(demo ? [] : (["security"] as const)), "account", "about"],
+    },
   ];
   return (
     <nav

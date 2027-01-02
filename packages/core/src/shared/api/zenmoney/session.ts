@@ -1,4 +1,5 @@
-// Session lifecycle: nothing stored, ready (a sign-in on this device), expired (a token the server no longer accepts),
+// Session lifecycle: nothing stored, locked (the app's password opens it, shared/lock), unprotected (signed in, and the
+// reader has yet to choose that password), ready (a sign-in on this device), expired (a token the server no longer accepts),
 // or the demo. The server is ZenMoney, or an AqMoney server reached with OAuth tokens (shared/api/aqmoney), which
 // speaks the same protocol; the stored sign-in says which. The engine lives outside React, one
 // per QueryClient. The open replica's TanStack DB collections are in `collectionsAtom`; the entity modules read them
@@ -12,8 +13,9 @@
 //   The token and the data are on the device (see storage.ts), so the session state is only known there; on the
 //   server `useSession()` stays 'loading'.
 // - Gate routes on `useSession()` / `ensureSessionState()`: 'empty' -> connect screen (a token, or "try the demo"
-//   linking to `/demo`, whose route calls `startDemo()`), 'ready', 'expired' or 'demo' -> the app. A stored token reopens on load: the cache
-//   shows first, then a background sync.
+//   linking to `/demo`, whose route calls `startDemo()`), 'locked' -> the lock screen, which calls `unlock()`,
+//   'unprotected' -> the screen that chooses a password, which calls `protect()`, 'ready', 'expired' or 'demo' -> the
+//   app. Unlocked, a stored token reopens: the cache shows first, then a background sync.
 // - Expired: a sync answered 401/403. The cached data stays open, auto-sync stops, and the app asks the reader to
 //   connect again, which replaces the token and the data. A later sync that succeeds (a manual one) makes it ready.
 //   On an AqMoney server a 401 first refreshes the tokens (aqmoney/oauth.ts); only a refused refresh expires.
@@ -39,6 +41,13 @@ import {
   reloadLabData,
 } from "#/lib/device-preferences.ts";
 import { platform } from "#/platform.ts";
+import { DeviceLock } from "#/shared/lock/device-lock.ts";
+import {
+  clearEarlierNotes,
+  openPrivateStorage,
+  readEarlierNotes,
+} from "#/shared/lock/private-storage.ts";
+import type { Notes } from "#/shared/lock/private-storage.ts";
 import { deviceSettingsSync } from "#/shared/settings-sync/settings.ts";
 import type { SettingsSync } from "#/shared/settings-sync/settings.ts";
 
@@ -65,13 +74,13 @@ import type {
 } from "./replica.ts";
 import type { ReceiptDetails } from "./receipts.ts";
 import { diffResponseSchema, ENTITY_NAMES } from "./schema.ts";
-import type { DiffPayload, DiffResponse } from "./schema.ts";
+import type { DiffResponse } from "./schema.ts";
 import { aqmoneySource, demoSource, linkedServer, zenmoneySource } from "./source.ts";
 import type { DataSource, LinkedServer } from "./source.ts";
-import { LocalData, memoryStorage } from "./storage.ts";
+import { LocalData, memoryStorage, OWNER } from "./storage.ts";
 import type {
   AqMoneySignIn,
-  DataStorage,
+  CarriedOver,
   MirrorRecord,
   ServerLink,
   SignIn,
@@ -82,7 +91,14 @@ export type { ServerLink, SignIn } from "./storage.ts";
 /** Which server the open session talks to; null while none is open and in the demo. */
 export type Backend = "zenmoney" | "aqmoney" | null;
 
-export type SessionState = "loading" | "empty" | "ready" | "expired" | "demo";
+export type SessionState =
+  | "loading"
+  | "empty"
+  | "unprotected"
+  | "locked"
+  | "ready"
+  | "expired"
+  | "demo";
 type KnownState = Exclude<SessionState, "loading">;
 
 /** ZenMoney refused the token (HTTP 401/403). Nothing was stored. */
@@ -110,7 +126,8 @@ export class SessionChangedError extends Error {
 }
 
 export interface SessionDeps {
-  storage: DataStorage;
+  /** What this device keeps, behind the app's password. */
+  lock: Pick<DeviceLock, keyof DeviceLock>;
   source: (token: string) => DataSource;
   /** An AqMoney server; `store` keeps the tokens it rotates. */
   aqmoneySource: (token: string, aqmoney: AqMoneySignIn, store: SignInStore) => DataSource;
@@ -154,8 +171,12 @@ const messageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("synced-at"), at: z.number() }),
   /** Another tab synced settings recently: skip duplicate background settings pulls. */
   z.object({ type: z.literal("settings-synced"), at: z.number() }),
+  /** Another tab kept something the reader tried or marked (shared/lock/private-storage.ts). */
+  z.object({ type: z.literal("noted") }),
   /** Another tab signed in or out: what this tab has open may no longer be what is stored. */
   z.object({ type: z.literal("signed-in-or-out") }),
+  /** The reader locked the app in another tab. */
+  z.object({ type: z.literal("locked") }),
 ]);
 type Message = z.infer<typeof messageSchema>;
 
@@ -173,8 +194,18 @@ interface Active {
   readonly data: LocalData | null;
 }
 
+/** What is not kept yet, for this device has no password, or is locked. */
+interface Held {
+  readonly keep: () => Promise<void>;
+  readonly drop: () => void;
+}
+
+/** A write to storage that hangs must not keep the app from locking. */
+const LOCK_WAIT_MS = 2000;
+
 export class Session {
   private active: Active | null = null;
+  private held: Held | null = null;
   /** Bumped on every transition; an operation that started under another generation must not activate. */
   private generation = 0;
   /** Most recent sync across this tab and sibling tabs, used to share one poll schedule. */
@@ -190,11 +221,14 @@ export class Session {
   readonly mirrorAtom = createAtom<MirrorStatus>(MIRROR_OFF);
   readonly syncServerAtom = createAtom<string | null>(null);
   readonly stateQuery;
+  /** The lock itself, for its settings. Opening and closing it is the session's (`unlock`, `lock`). */
+  readonly device: SessionDeps["lock"];
 
   constructor(
     private readonly queryClient: QueryClient,
     private readonly deps: SessionDeps,
   ) {
+    this.device = deps.lock;
     queryClient.setQueryDefaults(zenmoneyKeys.all, {
       staleTime: Infinity,
       gcTime: Infinity,
@@ -223,6 +257,9 @@ export class Session {
     if (active) {
       return active.mode;
     }
+    if (this.held) {
+      return (await this.deps.lock.state()) === "locked" ? "locked" : "unprotected";
+    }
     const resumed = await this.resume();
     // another transition may have opened a session meanwhile; it wins
     return this.active?.mode ?? resumed ?? "empty";
@@ -244,9 +281,16 @@ export class Session {
     return this.active.source.receipt(code);
   }
 
-  /** Validates the sign-in with a first full sync, then stores it with the replica. */
+  /**
+   * Validates the sign-in with a first full sync, then stores it with the replica. Nothing is stored before this device
+   * has a password: the state is `unprotected` until `protect` chose one, and this resolves after that.
+   */
   async connect(signIn: SignIn, link: ServerLink | null = null): Promise<void> {
     const generation = this.close();
+    const beforeOwner = (await this.deps.lock.storage.read(OWNER, z.string())) ?? null;
+    if (generation !== this.generation) {
+      throw new SessionChangedError();
+    }
     // Tokens rotated before the sign-in is stored are kept here, then stored with it.
     let data: LocalData | null = null;
     let latest = signIn;
@@ -275,46 +319,215 @@ export class Session {
       throw error;
     }
     this.assertCurrent(generation, replica);
-    const unsent = await this.unsent(signIn, replica);
-    this.assertCurrent(generation, replica);
-    const stored = await LocalData.create(this.deps.storage, latest.token, latest.aqmoney);
-    data = stored;
-    // before the other tabs hear of the sign-in, so they reopen with it
-    if (link) {
-      await stored.writeLink(link);
-    }
-    this.post({ type: "signed-in-or-out" });
-    this.assertCurrent(generation, replica);
-    if (unsent.length > 0) {
-      replica.load({ ...replica.snapshot(), outbox: unsent });
-    }
-    await replica.attachPersistence((changes) => stored.writeCache(changes));
-    this.assertCurrent(generation, replica);
-    // another account: its server's settings win over what was last agreed with another
-    this.deps.settings?.reset();
-    this.activate("ready", replica, source, mirror, stored, link, signIn);
-    void this.syncSettings();
-    // the error lands in the sync status
-    if (unsent.length > 0) {
-      replica.sync().catch(() => {});
-    }
+    const keep = async () => {
+      this.assertCurrent(generation, replica);
+      const { notes, outbox = [] } = await this.carriedOver(signIn, replica);
+      this.assertCurrent(generation, replica);
+      const stored = await LocalData.create(this.deps.lock.storage, latest, {
+        notes,
+        outbox,
+        link,
+        expectedOwner: beforeOwner,
+      });
+      data = stored;
+      this.post({ type: "signed-in-or-out" });
+      this.assertCurrent(generation, replica);
+      if (outbox.length > 0) {
+        replica.load({ ...replica.snapshot(), outbox });
+      }
+      await replica.attachPersistence((changes) => stored.writeCache(changes));
+      this.assertCurrent(generation, replica);
+      this.openNotes(stored, notes);
+      // another account: its server's settings win over what was last agreed with another
+      this.deps.settings?.reset();
+      this.activate("ready", replica, source, mirror, stored, link, signIn);
+      void this.syncSettings();
+      // the error lands in the sync status
+      if (outbox.length > 0) {
+        replica.sync().catch(() => {});
+      }
+    };
+    await this.whenOpen(keep, () => replica.dispose());
   }
 
-  /** The saves still waiting on this device, when the stored sign-in is of the account `replica` just synced. */
-  private async unsent(signIn: SignIn, replica: Replica): Promise<ReadonlyArray<DiffPayload>> {
-    const stored = await LocalData.open(this.deps.storage);
+  /** Does `keep` now, or once the reader gave this device's password. Rejects when something else took its place. */
+  private async whenOpen(keep: () => Promise<void>, drop = () => {}): Promise<void> {
+    const generation = this.generation;
+    const state = await this.deps.lock.state();
+    if (generation !== this.generation) {
+      drop();
+      throw new SessionChangedError();
+    }
+    if (state === "open") {
+      return keep();
+    }
+    await new Promise<void>((resolve, reject) => {
+      this.held = {
+        keep: () => keep().then(resolve, reject),
+        drop: () => {
+          drop();
+          reject(new SessionChangedError());
+        },
+      };
+      this.setState(state === "locked" ? "locked" : "unprotected");
+    });
+  }
+
+  /** Connects the ZenMoney sign-in kept on this device to an AqMoney server, for syncing, and opens it again. */
+  connectServer(link: ServerLink): Promise<void> {
+    return this.whenOpen(async () => {
+      const stored = await LocalData.open(this.deps.lock.storage);
+      if (!stored || stored.aqmoney) {
+        throw new Error("No ZenMoney sign-in on this device");
+      }
+      await stored.data.writeLink(link);
+      await this.reopen();
+      // what the server holds wins over what was last agreed with another
+      this.deps.settings?.reset();
+      void this.syncSettings();
+      this.post({ type: "signed-in-or-out" });
+    });
+  }
+
+  /** What the sign-in kept here leaves to a new one of the same account: the saves still waiting, and the notes. */
+  private async carriedOver(signIn: SignIn, replica: Replica): Promise<CarriedOver> {
+    const stored = await LocalData.open(this.deps.lock.storage);
     if (!stored || stored.aqmoney?.server !== signIn.aqmoney?.server) {
-      return [];
+      return {};
     }
-    const cache = await stored.data.loadCache();
+    const { userId, outbox } = await stored.data.loadCarryOver();
     // the signed-in user comes first
-    const user = cache?.collections.user?.[0]?.id;
-    return user !== undefined && user === replica.list("user")[0]?.id ? (cache?.outbox ?? []) : [];
+    return userId !== undefined && userId === replica.list("user")[0]?.id
+      ? { outbox, notes: stored.notes }
+      : {};
   }
 
-  /** The synthetic dataset, in memory only; this tab remembers that the demo is on. */
+  /**
+   * Makes `password` this device's, and its owner's face or finger too if asked: what is kept here from now on opens
+   * with them. Keeps the sign-in that waited for it, or what an earlier version kept without one. False when the
+   * password is set and the face or finger is not.
+   */
+  async protect(password: string, withBiometrics = false): Promise<boolean> {
+    const generation = this.generation;
+    const migrating = this.held === null;
+    const earlier = migrating ? readEarlierNotes() : new Map<string, string>();
+    const whole = await this.deps.lock.protect(password, withBiometrics, {
+      migrating,
+      notes: earlier,
+    });
+    if (earlier.size > 0) {
+      clearEarlierNotes(earlier.keys());
+    }
+    if (generation !== this.generation) {
+      throw new SessionChangedError();
+    }
+    await this.unlocked(generation);
+    return whole;
+  }
+
+  /** Seals legacy plaintext notes into `data` and removes them from localStorage only after durable writes succeed. */
+  private async migrateEarlierNotes(data: LocalData): Promise<void> {
+    const earlier = readEarlierNotes();
+    if (earlier.size === 0) {
+      return;
+    }
+    await Promise.all([...earlier].map(([key, value]) => data.writeNote(key, value)));
+    clearEarlierNotes(earlier.keys());
+  }
+
+  /** Opens the app with its password or, without one, with a face or a finger. False when it was not the right one. */
+  async unlock(password?: string): Promise<boolean> {
+    const generation = this.generation;
+    const { lock } = this.deps;
+    const right = await (password === undefined
+      ? lock.unlockWithBiometrics()
+      : lock.unlock(password));
+    if (right) {
+      if (generation !== this.generation) {
+        return false;
+      }
+      await this.unlocked(generation);
+    }
+    return right;
+  }
+
+  private async unlocked(generation: number): Promise<void> {
+    const { held } = this;
+    this.held = null;
+    await held?.keep();
+    if (generation !== this.generation) {
+      return;
+    }
+    const next = await this.probe();
+    if (generation === this.generation) {
+      this.setState(next);
+    }
+  }
+
+  /**
+   * Locks the app: closes what is open (including any in-flight sign-in or reconnect) and lets go of the key, here
+   * and (`everywhere`) in the other tabs. What was being written is written first. There is nothing to lock in the demo.
+   */
+  async lock(everywhere = true): Promise<void> {
+    const active = this.active;
+    if (active?.mode === "demo") {
+      return;
+    }
+    this.close();
+    if (active?.data) {
+      await Promise.race([
+        active.data.settled(),
+        new Promise((resolve) => {
+          setTimeout(resolve, LOCK_WAIT_MS);
+        }),
+      ]);
+    }
+    this.deps.lock.lock();
+    this.clearMutations();
+    if (everywhere) {
+      this.post({ type: "locked" });
+    }
+    this.setState(await this.probe());
+  }
+
+  /** The reader's own notes beside the data, written as they change. */
+  private openNotes(data: LocalData, notes: Notes | undefined): void {
+    openPrivateStorage(notes, (key, value) => {
+      // the value stays for this visit when it cannot be kept
+      data.writeNote(key, value).then(
+        () => this.post({ type: "noted" }),
+        () => {},
+      );
+    });
+  }
+
+  /** Another tab changed them. */
+  private async rereadNotes(): Promise<void> {
+    const data = this.active?.data;
+    const notes = await data?.readNotes();
+    if (data && this.active?.data === data) {
+      this.openNotes(data, notes);
+      reloadLabData();
+    }
+  }
+
+  /** The synthetic dataset, in memory only; this tab remembers that the demo is on. Drops any unlocked device key. */
   async startDemo(): Promise<void> {
+    const previous = this.active?.mode === "demo" ? null : this.active?.data;
     const generation = this.close();
+    if (previous) {
+      await Promise.race([
+        previous.settled(),
+        new Promise((resolve) => {
+          setTimeout(resolve, LOCK_WAIT_MS);
+        }),
+      ]);
+    }
+    this.deps.lock.lock();
+    this.clearMutations();
+    if (generation !== this.generation) {
+      throw new SessionChangedError();
+    }
     const source = this.deps.demoSource();
     const replica = createReplica(source, this.publishing());
     await replica.sync();
@@ -328,6 +541,9 @@ export class Session {
    */
   async signOut(): Promise<void> {
     const demo = this.active?.mode === "demo";
+    const beforeOwner = demo
+      ? undefined
+      : await this.deps.lock.storage.read(OWNER, z.string()).catch(() => undefined);
     // a server out of reach or unreadable storage must not keep the reader signed in here
     await this.active?.source.revoke?.().catch(() => {});
     if (this.active?.data) {
@@ -336,18 +552,26 @@ export class Session {
     this.close();
     forgetLabData(demo);
     if (!demo) {
-      this.deps.settings?.reset();
-      if (typeof localStorage !== "undefined") {
-        try {
-          localStorage.removeItem(MIRROR_CATCHUP_KEY);
-        } catch {
-          // blocked storage
+      const currentOwner = await this.deps.lock.storage
+        .read(OWNER, z.string())
+        .catch(() => undefined);
+      // Do not destroy storage if another tab replaced the sign-in while token revocation was pending.
+      if (currentOwner === beforeOwner) {
+        clearEarlierNotes();
+        this.deps.settings?.reset();
+        if (typeof localStorage !== "undefined") {
+          try {
+            localStorage.removeItem(MIRROR_CATCHUP_KEY);
+          } catch {
+            // blocked storage
+          }
         }
+        await this.deps.lock.storage.destroy();
+        await platform.clearCaches().catch(() => {});
+        this.post({ type: "signed-in-or-out" });
       }
-      await this.deps.storage.destroy();
-      await platform.clearCaches().catch(() => {});
-      this.post({ type: "signed-in-or-out" });
     }
+    this.clearMutations();
     this.setState(await this.probe());
   }
 
@@ -359,7 +583,7 @@ export class Session {
     if (this.active.mode === "demo") {
       return null;
     }
-    const stored = await LocalData.open(this.deps.storage);
+    const stored = await LocalData.open(this.deps.lock.storage);
     return stored && !stored.aqmoney ? stored.token : null;
   }
 
@@ -431,17 +655,23 @@ export class Session {
 
   /** One round of settings between this device and the session's server, if it has one. Never rejects. */
   async syncSettings(): Promise<void> {
-    const sync = this.active?.sync;
-    if (sync) {
-      await this.deps.settings
-        ?.run(sync.api)
-        .then(() => {
+    const active = this.active;
+    const sync = active?.sync;
+    if (!sync) {
+      return;
+    }
+    const generation = this.generation;
+    const current = () => this.generation === generation && this.active === active;
+    await this.deps.settings
+      ?.run(sync.api, current)
+      .then((ran) => {
+        if (ran && current()) {
           const at = Date.now();
           this.lastSettingsSyncAt = at;
           this.post({ type: "settings-synced", at });
-        })
-        .catch(() => {});
-    }
+        }
+      })
+      .catch(() => {});
   }
 
   /**
@@ -514,8 +744,8 @@ export class Session {
     this.channel?.close();
   }
 
-  /** Reopens without asking: this tab's demo, or the token stored on this device. */
-  private async resume(): Promise<"ready" | "demo" | null> {
+  /** Reopens without asking: this tab's demo, or, unlocked, the token stored on this device. */
+  private async resume(): Promise<"ready" | "demo" | "locked" | "unprotected" | null> {
     const generation = this.generation;
     if (this.deps.demoFlag.get()) {
       const source = this.deps.demoSource();
@@ -534,13 +764,27 @@ export class Session {
       this.activate("demo", replica, source, null, null, null);
       return "demo";
     }
-    const stored = await LocalData.open(this.deps.storage);
+    const state = await this.deps.lock.state();
+    if (state !== "open") {
+      return state === "none" ? null : state;
+    }
+    const stored = await LocalData.open(this.deps.lock.storage);
     if (!stored) {
       return null;
     }
     if (generation !== this.generation || this.active) {
       return null;
     }
+    // Recover legacy plaintext notes if an earlier upgrade crashed between sealing storage and clearing localStorage.
+    await this.migrateEarlierNotes(stored.data).catch(() => {});
+    if (generation !== this.generation || this.active) {
+      return null;
+    }
+    const notes = await stored.data.readNotes();
+    if (generation !== this.generation || this.active) {
+      return null;
+    }
+    this.openNotes(stored.data, notes);
     this.openStored(stored.data, stored, stored.mirror, stored.link);
     return "ready";
   }
@@ -801,9 +1045,13 @@ export class Session {
     const generation = ++this.generation;
     this.lastSyncedAt = 0;
     this.lastSettingsSyncAt = 0;
+    this.held?.drop();
+    this.held = null;
     const active = this.active;
     if (active) {
       this.active = null;
+      openPrivateStorage();
+      openLabData(undefined, undefined);
       this.collectionsAtom.set(null);
       this.backendAtom.set(null);
       this.mirrorAtom.set(MIRROR_OFF);
@@ -829,6 +1077,16 @@ export class Session {
     this.queryClient.removeQueries(filter);
   }
 
+  /** Removes settled mutations from the cache on lock/sign-out/demo so sensitive inputs or results are not retained. */
+  private clearMutations(): void {
+    const cache = this.queryClient.getMutationCache();
+    for (const mutation of cache.getAll()) {
+      if (mutation.state.status !== "pending") {
+        cache.remove(mutation);
+      }
+    }
+  }
+
   private setState(state: KnownState): void {
     this.queryClient.setQueryData(this.stateQuery.queryKey, state);
   }
@@ -844,7 +1102,15 @@ export class Session {
     }
     if (message.type === "settings-synced") {
       this.lastSettingsSyncAt = Math.max(this.lastSettingsSyncAt, message.at);
-      reloadLabData();
+      await this.rereadNotes();
+      return;
+    }
+    if (message.type === "noted") {
+      await this.rereadNotes();
+      return;
+    }
+    if (message.type === "locked") {
+      await this.lock(false);
       return;
     }
     if (message.type === "synced") {
@@ -884,9 +1150,9 @@ export class Session {
 }
 
 function deviceDeps(): SessionDeps {
-  const { storage, channel, autoSync, demoFlag } = platform;
+  const { biometrics, storage, channel, autoSync, demoFlag } = platform;
   return {
-    storage: storage?.() ?? memoryStorage(),
+    lock: new DeviceLock(storage?.() ?? memoryStorage(), biometrics),
     source: (token) => zenmoneySource(token),
     aqmoneySource: (token, aqmoney, store) => aqmoneySource(token, aqmoney, store),
     zenmoney: (token) => createDiffClient({ token }),
@@ -952,6 +1218,12 @@ export function useReopenSession(): () => Promise<void> {
 /** The server the open session syncs with; null without one. */
 export function useSyncServer(): string | null {
   return useSelector(sessionFor(useQueryClient()).syncServerAtom);
+}
+
+/** Connects the ZenMoney sign-in kept on this device to an AqMoney server, for syncing. */
+export function useConnectServer() {
+  const session = sessionFor(useQueryClient());
+  return useMutation({ mutationFn: (link: ServerLink) => session.connectServer(link) });
 }
 
 export function useStopSync() {
