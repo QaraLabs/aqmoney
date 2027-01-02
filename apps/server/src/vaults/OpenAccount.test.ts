@@ -13,6 +13,7 @@ import { eq } from "drizzle-orm";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as HttpServer from "effect/http/HttpServer";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as Database from "../persistence/Database.ts";
 import * as NodeDatabase from "../persistence/NodeDatabase.ts";
@@ -473,6 +474,72 @@ it.layer(layerServer)("an open account", (it) => {
         yield* promise(() => account.syncZenMoney("token", true).then(() => "", String)),
         /not_linked/,
       );
+    }),
+  );
+});
+
+// With a server of their own: one address may make only so many accounts.
+it.layer(layerServer)("an account that another device changes meanwhile", (it) => {
+  it.effect("keeps the token that took the place of a deleted one while the key was replaced", () =>
+    Effect.gen(function* () {
+      const { account, key } = yield* create();
+      const later = yield* Effect.context<never>();
+      const wait = () => Effect.runPromiseWith(later)(TestClock.adjust("1 second"));
+      yield* promise(wait);
+      yield* promise(() => account.api.saveRecord("setup", 0, { zenmoneyToken: "first" }));
+      let replaced = false;
+      const mac = yield* signIn(key, async (request, go) => {
+        if (isRekey(request) && !replaced) {
+          replaced = true;
+          await account.api.removeRecord("setup");
+          await wait();
+          await account.api.saveRecord("setup", 0, { zenmoneyToken: "second" });
+        }
+        return go();
+      });
+      const api = yield* promise(() => mac.replaceKey(newAccountKey()));
+      const { value } = yield* promise(() => api.record("setup", (kept) => kept));
+      assert.deepStrictEqual(value, { zenmoneyToken: "second" });
+    }),
+  );
+
+  it.effect("has no new key for someone who left, though their login is still there", () =>
+    Effect.gen(function* () {
+      const { account } = yield* create();
+      const invitation = yield* promise(() => account.invite("Aigul"));
+      const guest = yield* signIn(invitation, (request, go) =>
+        request.method === "DELETE" ? Promise.reject(new TypeError("offline")) : go(),
+      );
+      assert.match(yield* refusal(() => guest.remove()), /offline/);
+      yield* promise(() => account.refresh());
+      assert.lengthOf(yield* promise(() => account.people()), 1);
+      yield* promise(() => guest.api.open());
+      const api = yield* promise(() => account.replaceKey(newAccountKey()));
+      assert.match(yield* refusal(() => guest.api.open()), /unauthorized/);
+      assert.deepStrictEqual((yield* promise(() => api.open())).members, [1]);
+    }),
+  );
+
+  it.effect("lets nobody in again who was removed while they were asked for a key", () =>
+    Effect.gen(function* () {
+      const { account, key } = yield* create();
+      yield* promise(() => account.invite("Aigul"));
+      let [removed, rotated] = [false, false];
+      const late = yield* signIn(key, async (request, go) => {
+        const asks = request.method === "GET" && request.url.endsWith("/v1/account");
+        if (asks && rotated && !removed) {
+          // she was still there when this device looked; another one of the owner's removes her, and this one hears of it
+          removed = true;
+          await account.refresh();
+          await account.removePerson(2, "general");
+          await late.refresh();
+        }
+        rotated ||= isRekey(request);
+        return go();
+      });
+      assert.match(yield* refusal(() => late.inviteAgain(2)), /not_found/);
+      assert.isTrue(removed);
+      assert.deepStrictEqual((yield* promise(() => late.api.open())).members, [1]);
     }),
   );
 });

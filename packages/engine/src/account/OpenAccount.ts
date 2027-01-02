@@ -369,18 +369,15 @@ export class OpenAccount {
     const link = invitationLink(invitation);
     return untilFirst(async () => {
       await this.refresh();
+      // read before the people are: an entry that comes after may take this one's access away
+      const { head } = this.vault;
       if (!(await this.people()).some(({ id }) => id === member)) {
         throw new Refused("not_found");
       }
       const mine = await this.api.open();
       const links = new Map([...(mine.keyring.links ?? []), [member, link]]);
       const keyring = { ...mine.keyring, links };
-      const sealed = await this.api.invite(
-        member,
-        invitation,
-        { ...mine, keyring },
-        this.vault.head,
-      );
+      const sealed = await this.api.invite(member, invitation, { ...mine, keyring }, head);
       // taken on the entry seen last, so no later epoch has begun
       this.known = { ...mine, members: [...mine.members, member], keyring, sealed };
       this.coming = undefined;
@@ -461,10 +458,17 @@ export class OpenAccount {
       this.vault.rotate(randomBytes(32), change, async (next: VaultKey, copy) => {
         // As the server has it: another device may have let someone in since, who is to stay.
         const mine = await this.api.open();
-        const links = new Map(mine.keyring.links);
-        if (without !== undefined) {
-          links.delete(without);
-        }
+        // Nor is the key for someone who left and did not get as far as giving up their login.
+        const people = new Set(
+          [...this.vault.book.kind(this.space, "user").values()].flatMap(({ row }) =>
+            row["removed"] === true ? [] : [row["id"]],
+          ),
+        );
+        const links = new Map(
+          [...(mine.keyring.links ?? [])].filter(
+            ([member]) => member !== without && people.has(member),
+          ),
+        );
         const keyring = { ...mine.keyring, ...next, links };
         const login = key && { key, records: await this.records() };
         const epoch = { copy, links };

@@ -681,8 +681,10 @@ export class Session {
   ): Promise<CarriedOver> {
     const stored = await LocalData.open(this.deps.lock.storage);
     if (!stored && earlier && earlier.server === signIn.server) {
-      // moved into this one, which knows its people by the same numbers
-      return earlier.member === (await source.account?.who())?.member ? earlier : {};
+      // moved into this one, which knows its people by the same numbers and emails
+      const member = (await source.account?.who())?.member;
+      const me = replica.list("user").find(({ id }) => id === member);
+      return me?.id === earlier.member && (me?.email ?? undefined) === earlier.email ? earlier : {};
     }
     if (!stored || stored.server !== signIn.server) {
       return {};

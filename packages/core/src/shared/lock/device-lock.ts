@@ -174,18 +174,32 @@ function sealedStorage(
           ),
         ),
       );
-      if (options.replace) {
-        const currentLock = await raw.read(LOCK, lockSchema);
-        if (currentLock?.id !== id) {
+      const commit = (accept: (lock: LockRecord | undefined) => boolean) =>
+        raw.commit(sealed, {
+          ...options,
+          guard: [
+            { key: LOCK, accept: (value) => accept(lockSchema.safeParse(value).data) },
+            ...guardsOf(options.guard),
+          ],
+        });
+      if (!options.replace) {
+        return commit((lock) => lock?.id === id);
+      }
+      // The lock stays, as it is then: another tab may give the app another password meanwhile.
+      for (;;) {
+        const lock = await raw.read(LOCK, lockSchema);
+        if (lock?.id !== id) {
           throw new LockedError();
         }
-        sealed.set(LOCK, currentLock);
+        sealed.set(LOCK, lock);
+        const same = (now: LockRecord | undefined) => now?.id === id && now.rev === lock.rev;
+        if (await commit(same)) {
+          return true;
+        }
+        if (same(await raw.read(LOCK, lockSchema))) {
+          return false;
+        }
       }
-      const lockGuard: Guard = {
-        key: LOCK,
-        accept: (value: unknown) => lockSchema.safeParse(value).data?.id === id,
-      };
-      return raw.commit(sealed, { ...options, guard: [lockGuard, ...guardsOf(options.guard)] });
     },
     destroy,
   };
@@ -314,8 +328,9 @@ export class DeviceLock {
         });
       }
     } else {
+      // What an earlier version left stays until the new sign-in takes its place, and its unsent saves with it.
       const guard: Guard = { key: OWNER, accept: (value: unknown) => value === undefined };
-      if (!(await this.raw.commit(records, { replace: true, guard }))) {
+      if (!(await this.raw.commit(records, { guard }))) {
         await forgetEnrolled();
         throw new LockedError();
       }

@@ -193,17 +193,22 @@ export interface CarriedOver {
 /** What a sign-in with an email and a password left on this device. */
 export interface EarlierAccount extends CarriedOver {
   readonly server: string;
-  /** The number the account knew its person by. */
+  /** The number the account knew its person by, and their email: another account may have given someone the same number. */
   readonly member: number | undefined;
+  readonly email: string | undefined;
 }
 
-const userSchema = z.array(z.object({ id: z.int() }));
+const userSchema = z.array(z.object({ id: z.int(), email: z.nullish(z.string()) }));
 /** Whose data the records are, and the saves of theirs that wait. */
-const waitingIn = (records: ReadonlyMap<string, unknown>) => ({
+const waitingIn = (records: ReadonlyMap<string, unknown>) => {
   // the signed-in user comes first
-  userId: userSchema.safeParse(records.get(COLLECTION_USER)).data?.[0]?.id,
-  outbox: readOutbox(records).map(([payload]) => payload),
-});
+  const user = userSchema.safeParse(records.get(COLLECTION_USER)).data?.[0];
+  return {
+    userId: user?.id,
+    email: user?.email ?? undefined,
+    outbox: readOutbox(records).map(([payload]) => payload),
+  };
+};
 
 const signInRecord = (id: string, { token, server }: SignIn) =>
   server === undefined ? { id, token } : { id, token, server };
@@ -311,12 +316,12 @@ export class LocalData {
       return undefined;
     }
     const records = await storage.readAll();
-    const { outbox, userId: member } = waitingIn(records);
+    const { email, outbox, userId: member } = waitingIn(records);
     const notes = PRIVATE_KEYS.flatMap((key) => {
       const value = z.string().safeParse(records.get(noteKey(key))).data;
       return value === undefined ? [] : [[key, value] as const];
     });
-    return { server, member, outbox, notes: new Map(notes) };
+    return { server, member, email, outbox, notes: new Map(notes) };
   }
 
   /**
@@ -469,7 +474,8 @@ export class LocalData {
     if (signInSchema.safeParse(records.get(SIGN_IN)).data?.id !== this.id) {
       return { userId: undefined, outbox: [] };
     }
-    return waitingIn(records);
+    const { outbox, userId } = waitingIn(records);
+    return { userId, outbox };
   }
 
   /** An AqMoney account as kept here, with the saves that wait; undefined when the sign-in changed meanwhile. */

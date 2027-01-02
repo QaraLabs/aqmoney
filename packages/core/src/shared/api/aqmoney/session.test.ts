@@ -619,9 +619,10 @@ describe("an AqMoney account", () => {
   });
 
   it.each([
-    { sealed: true, kept: "behind the lock" },
-    { sealed: false, kept: "without one" },
-  ])("is moved with what was not sent yet, kept $kept", async ({ sealed }) => {
+    { what: "with what was not sent yet, kept behind the lock", sealed: true },
+    { what: "with what was not sent yet, kept without one", sealed: false },
+    { what: "without what someone else left here", sealed: true, email: "else@example.com" },
+  ])("is moved $what", async ({ email, sealed }) => {
     const server = memoryServer();
     const old = await OpenAccount.create(
       new Api(server.url, newAccountKey(), { fetch: server.fetch }),
@@ -634,7 +635,7 @@ describe("an AqMoney account", () => {
     const left = new Map<string, unknown>([
       ["owner", "1"],
       ["sign-in", { id: "1", token: "access", aqmoney: { server: server.url } }],
-      ["collection:user", [{ id: 1_000_001 }]],
+      ["collection:user", [{ id: 1_000_001, email }]],
       ["outbox:1", { account: [{ ...row, title: "Entered offline", changed: now() }] }],
       ["note:qaramoney-projection", '{"living":{"units":100,"instrument":643},"plans":[]}'],
     ]);
@@ -669,15 +670,17 @@ describe("an AqMoney account", () => {
     expect(await moving).toBe(false);
     expect(keptFirst).toBe(true);
     await vi.waitFor(() => expect(mac.session.replica().status().queued).toBe(0));
-    expect(mac.rows("account").find((account) => account.id === id)?.title).toBe("Entered offline");
-    expect(projection.atom.get().living?.units).toBe(100);
+    const theirs = email === undefined;
+    const title = theirs ? "Entered offline" : row["title"];
+    expect(mac.rows("account").find((account) => account.id === id)?.title).toBe(title);
+    expect(projection.atom.get().living?.units).toBe(theirs ? 100 : undefined);
     const signIn = await ownOf(mac);
     if (!signIn) {
       throw new Error("the account has a key");
     }
     const phone = device(server);
     await phone.session.openAccount(signIn);
-    expect(phone.rows("account")[0]?.title).toBe("Entered offline");
+    expect(phone.rows("account")[0]?.title).toBe(title);
   });
 
   it("is deleted whole, from its server and from this device", async () => {

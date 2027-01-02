@@ -7,6 +7,8 @@ describe("parseServerAddress", () => {
     expect(parseServerAddress(" money.example.com/ ")).toBe("https://money.example.com");
     expect(parseServerAddress("https://example.com:8443/aq/")).toBe("https://example.com:8443/aq");
     expect(parseServerAddress("http://localhost:8080")).toBe("http://localhost:8080");
+    // as long as what is kept of it
+    expect(parseServerAddress(`example.com/aq${"/".repeat(300)}`)).toBe("https://example.com/aq");
   });
 
   it("refuses what would send a password in the clear or somewhere unexpected", () => {
