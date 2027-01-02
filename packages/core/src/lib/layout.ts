@@ -63,7 +63,6 @@ export function moved<T>(list: ReadonlyArray<T>, id: T, by: -1 | 1): Array<T> {
 
 /** The screens a reader can pick as their home page (Settings), the app's first screen. */
 export const HOME_PAGES = ["/overview", "/transactions"] as const;
-export type HomePage = (typeof HOME_PAGES)[number];
 
 /** The open sidebar's width in px: as it comes, and how far it can be dragged. */
 export const SIDEBAR_WIDTH = { initial: 272, min: 220, max: 480 };

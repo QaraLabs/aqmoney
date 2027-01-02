@@ -32,8 +32,6 @@ export type Month = z.infer<typeof monthSchema>;
  */
 export const compareDates = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-export const isMonth = (value: string): boolean => MONTH.test(value);
-
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** 'YYYY-MM-DD' of a local date. */

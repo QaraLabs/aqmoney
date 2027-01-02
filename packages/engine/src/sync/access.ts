@@ -1,29 +1,12 @@
 // What one user of a shared space may see and change (docs/internals/shared-access.md). Every
 // reader and writer of a space's documents for a user goes through these rules.
-import * as Effect from "effect/Effect";
-import * as Schema from "effect/Schema";
-
 import type { Row } from "./Documents.ts";
 
-/** Something only the main user of a space may do, asked by a member. */
-export class MainUserOnly extends Schema.TaggedError<MainUserOnly>()("MainUserOnly", {}) {
-  override get message(): string {
-    return "Only the main user may do this";
-  }
-}
-
-/** Who acts on a space: `user` is the caller's ZenMoney user, `space` the main user's id. */
+/** Who acts on a space: `user` is the caller's ZenMoney user, `space` the main user's id. The two are the same for them. */
 export interface Caller {
   readonly user: number;
   readonly space: number;
 }
-
-/** The main user is the one whose id is the space. */
-export const isMain = (caller: Caller): boolean => caller.user === caller.space;
-
-/** The space, for what only the main user may do; a member is refused. */
-export const mainSpace = (caller: Caller) =>
-  isMain(caller) ? Effect.succeed(caller.space) : Effect.fail(new MainUserOnly());
 
 /**
  * The accounts personal to someone other than `viewer`: `role` names a current user of the space.

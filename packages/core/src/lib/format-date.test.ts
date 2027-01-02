@@ -7,7 +7,6 @@ import {
   formatComparedMonth,
   formatDayRange,
   formatMonthInText,
-  formatMonthName,
   formatShortDate,
 } from "./format-date.ts";
 import { monthSchema } from "./month.ts";
@@ -23,12 +22,6 @@ describe("dates in the reader's language", () => {
   it("writes a month inside a sentence in the language's own case", () => {
     expect(formatMonthInText(monthSchema.parse("2026-12"), "en")).toBe("December 2026");
     expect(formatMonthInText(monthSchema.parse("2026-12"), "ru")).toMatch(/^декабрь 2026/);
-  });
-
-  it("names a month beside a figure, with the year only outside this one", () => {
-    expect(formatMonthName(monthSchema.parse("2026-11"), "en", now)).toBe("November");
-    expect(formatMonthName(monthSchema.parse("2026-11"), "ru", now)).toBe("ноябрь");
-    expect(formatMonthName(monthSchema.parse("2025-11"), "en", now)).toBe("November 2025");
   });
 
   it("heads days relative to today, day first", () => {
