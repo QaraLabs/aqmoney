@@ -11,6 +11,12 @@ const FACE_ID_REASON = {
   kk: "AqMoney қолданбасын Face ID арқылы ашу.",
 };
 
+const CAMERA_REASON = {
+  en: "Scan an AqMoney account key QR code.",
+  ru: "Сканировать QR-код ключа аккаунта AqMoney.",
+  kk: "AqMoney аккаунт кілтінің QR кодын сканерлеу.",
+};
+
 function writeCatalog(project, projectName, platformProjectRoot, name, strings) {
   const filepath = `${projectName}/${name}`;
   writeFileSync(
@@ -57,6 +63,15 @@ export default (config) =>
         extractionState: "manual",
         localizations: Object.fromEntries(
           Object.entries(FACE_ID_REASON).map(([locale, value]) => [
+            locale,
+            { stringUnit: { state: "translated", value } },
+          ]),
+        ),
+      },
+      NSCameraUsageDescription: {
+        extractionState: "manual",
+        localizations: Object.fromEntries(
+          Object.entries(CAMERA_REASON).map(([locale, value]) => [
             locale,
             { stringUnit: { state: "translated", value } },
           ]),

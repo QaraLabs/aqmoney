@@ -263,6 +263,71 @@ describe("the lock of a device", () => {
     await LocalData.create(other.storage, { token: "another-token" });
     expect(await lock.state()).toBe("locked");
   });
+
+  it("confirms the reader while open without ever unlocking a locked device", async () => {
+    const raw = memoryStorage();
+    const { biometrics, state } = finger();
+    const lock = new DeviceLock(raw, biometrics);
+    await lock.protect(password, true);
+    await LocalData.create(lock.storage, { token: "a-token" });
+
+    expect(await lock.confirm("wrong password")).toBe(false);
+    expect(await lock.confirm(password)).toBe(true);
+    expect(await lock.confirm(undefined)).toBe(true);
+    state.there = false;
+    expect(await lock.confirm(undefined)).toBe(false);
+
+    // Rejects a stale biometric prompt once another tab turned biometrics off.
+    state.there = true;
+    const other = new DeviceLock(raw, biometrics);
+    await other.unlock(password);
+    await other.setBiometrics(false);
+    expect(await lock.confirm(undefined)).toBe(false);
+
+    // Nor a password that another tab changed while it was tried.
+    const before = primitives();
+    setPrimitives({
+      ...before,
+      stretch: async (given, salt) => {
+        setPrimitives(before);
+        await other.changePassword(password, "new password");
+        return before.stretch(given, salt);
+      },
+    });
+    expect(await lock.confirm(password)).toBe(false);
+
+    // Throws when already locked, never unlocking.
+    lock.lock();
+    await expect(lock.confirm(password)).rejects.toBeInstanceOf(LockedError);
+    expect(await lock.state()).toBe("locked");
+  });
+
+  it("reports an earlier OAuth server when open or before any lock exists, never while locked", async () => {
+    // Direct upgrade from a pre-lock version with an email/password AqMoney sign-in.
+    const raw = memoryStorage();
+    raw.records.set("sign-in", {
+      id: "legacy-1",
+      aqmoney: { server: "https://api.aqmoney.app", accessToken: "old" },
+    });
+    const unsealed = new DeviceLock(raw);
+    expect(await unsealed.state()).toBe("none");
+    expect((await unsealed.earlier())?.server).toBe("https://api.aqmoney.app");
+
+    // Locked device with a sealed legacy OAuth sign-in reveals nothing until unlocked.
+    const sealedRaw = memoryStorage();
+    const sealed = new DeviceLock(sealedRaw);
+    await sealed.protect(password);
+    await sealed.storage.commit(
+      new Map<string, unknown>([
+        ["owner", "legacy-2"],
+        ["sign-in", { id: "legacy-2", aqmoney: { server: "https://self.example" } }],
+      ]),
+    );
+    expect((await sealed.earlier())?.server).toBe("https://self.example");
+    sealed.lock();
+    expect(await sealed.state()).toBe("locked");
+    expect(await sealed.earlier()).toBeUndefined();
+  });
 });
 
 it("does not take a password that is quickly guessed", () => {

@@ -15,6 +15,7 @@ export type Cell = string | Uint8Array;
 export interface Rows {
   get(key: string): Cell | undefined;
   all(): ReadonlyArray<readonly [key: string, value: Cell]>;
+  keys(): ReadonlyArray<string>;
   set(key: string, value: Cell): void;
   delete(key: string): void;
   clear(): void;
@@ -74,6 +75,7 @@ export function deviceStorage(rows: Rows, keychain: Keychain): DataStorage {
   };
 
   return {
+    keys: async () => rows.keys(),
     read: async (key, schema) => schema.safeParse(value(key)).data,
     readAll: async () => new Map(rows.all().map(([key, row]) => [key, parsed(key, row)])),
     commit: (records, options = {}) =>

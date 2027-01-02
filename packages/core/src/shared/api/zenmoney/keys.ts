@@ -9,11 +9,13 @@ export const zenmoneyKeys = {
   all: ["zenmoney"] as const,
   syncStatus: () => ["zenmoney", "sync-status"] as const,
   savedSetup: () => ["zenmoney", "saved-setup"] as const,
-  members: () => ["zenmoney", "members"] as const,
+  people: () => ["zenmoney", "people"] as const,
+  accountKey: () => ["zenmoney", "account-key"] as const,
 };
 
 export const sessionKeys = {
   state: () => ["session", "state"] as const,
+  earlierServer: () => ["session", "earlier-server"] as const,
 };
 
 /** The app's lock on this device (shared/lock). */

@@ -27,6 +27,10 @@ export interface Keyring extends VaultKey {
   readonly vault: string;
   /** Shared with the owner alone since the invitation: opens the keys they hand over later. */
   readonly link?: Bytes;
+  /** The owner's side of it: each member's link. Nobody else may have them, a member who was removed least of all. */
+  readonly links?: ReadonlyMap<number, Bytes>;
+  /** The account key is the one the owner made and knows: the invited one's app has yet to put its own in place. */
+  readonly invited?: boolean;
 }
 
 export interface Account {
@@ -36,13 +40,23 @@ export interface Account {
   readonly epoch: number;
   /** Everyone who has a login here. */
   readonly members: ReadonlyArray<number>;
+  /** The digest of the login's sealed keyring: the next one names it, so that two devices do not undo each other. */
+  readonly sealed: string;
+}
+
+/** What a login keeps under a name, and the version it was read at. */
+export interface KeptRecord {
+  readonly version: number;
+  readonly value: unknown;
 }
 
 /** A change of keys; see the server's Vaults.Rekey. */
 export interface Rekey {
   readonly keyring: Keyring;
-  /** The new account key, and what the login keeps, to be sealed by it. */
-  readonly login?: { readonly key: Bytes; readonly records: ReadonlyMap<string, unknown> };
+  /** `Account.sealed` of the keyring this one was made from. */
+  readonly replaces: string;
+  /** The new account key, and all that the login keeps, to be sealed by it. */
+  readonly login?: { readonly key: Bytes; readonly records: ReadonlyMap<string, KeptRecord> };
   /** The account as a full copy under the keyring's key, which is handed over to those who stay. */
   readonly epoch?: { readonly copy: Entry; readonly links: ReadonlyMap<number, Bytes> };
 }
@@ -60,6 +74,8 @@ const readKeyring = reading(
     epoch: Schema.Number,
     key: Schema.String,
     link: Schema.optionalKey(Schema.String),
+    links: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+    invited: Schema.optionalKey(Schema.Boolean),
   }),
 );
 const readHandover = reading(Schema.Struct({ key: Schema.String }));
@@ -89,6 +105,8 @@ const readRecord = reading(Schema.Struct({ version: Schema.Number, data: Schema.
 /** An account made with an email and a password, as the server could read it. */
 const Moved = Schema.Struct({
   member: Schema.Number,
+  /** How many people it is shared with, whose logins end with it. */
+  members: Schema.Number,
   change: Schema.Struct({
     put: Schema.Array(
       Schema.Tuple([Schema.String, Schema.String, Schema.Record(Schema.String, Schema.Unknown)]),
@@ -110,10 +128,26 @@ const readMoved = reading(Moved);
 export const isBehind = (error: unknown): boolean =>
   error instanceof ApiError && error.code === "behind";
 
+/** How often in a row another device may come first. */
+const MAX_TRIES = 8;
+
+/** Does `work` again, from what it reads, while another device comes first. */
+export async function untilFirst<T>(work: () => Promise<T>): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try {
+      return await work();
+    } catch (error) {
+      if (!isBehind(error) || tries === MAX_TRIES) {
+        throw error;
+      }
+    }
+  }
+}
+
 /** An answer of another shape: not our server, or a newer one. */
 const unexpected = () => new ApiError(502, "unexpected_answer");
 
-type JsonValue = string | number | Readonly<Record<string, string>>;
+type JsonValue = string | number | Readonly<Record<string, string | number>>;
 
 const SHORT = 30_000;
 /** An account of any size over a slow line. */
@@ -121,12 +155,11 @@ const LONG = 180_000;
 
 const binary = "application/octet-stream";
 
-/** How often the owner may hand over another key while one is taken. */
-const MAX_TRIES = 4;
-
 export interface ApiOptions {
   readonly fetch?: typeof fetch;
 }
+
+const digest = (bytes: Bytes) => toBase64(sha256(bytes));
 
 /** The login an account key makes. */
 function loginOf(key: Bytes) {
@@ -141,25 +174,43 @@ function loginOf(key: Bytes) {
   };
 }
 
-const sealKeyring = (by: Bytes, member: number, { epoch, key, link, vault }: Keyring) =>
-  sealJson(by, { vault, epoch, key: toBase64(key), ...(link && { link: toBase64(link) }) }, [
-    "keyring",
-    member,
-  ]);
+/** A keyring as plain JSON, which an app may keep only sealed. */
+export const fromKeyring = ({ key, link, links, ...rest }: Keyring) => ({
+  ...rest,
+  key: toBase64(key),
+  ...(link && { link: toBase64(link) }),
+  ...(links && {
+    links: Object.fromEntries([...links].map(([member, theirs]) => [member, toBase64(theirs)])),
+  }),
+});
 
-async function openKeyring(by: Bytes, member: number, sealed: string): Promise<Keyring> {
-  const { link, key, ...rest } = await openJson(
-    by,
-    fromBase64(sealed),
-    ["keyring", member],
-    readKeyring,
-  );
+/** Undefined when it is not one. */
+export function toKeyring(value: unknown): Keyring | undefined {
+  const read = readKeyring(value);
+  if (read === undefined) {
+    return undefined;
+  }
+  const { key, link, links, ...rest } = read;
   return {
     ...rest,
     key: fromBase64(key),
     ...(link !== undefined && { link: fromBase64(link) }),
+    ...(links && {
+      links: new Map(
+        Object.entries(links).map(([member, theirs]) => [Number(member), fromBase64(theirs)]),
+      ),
+    }),
   };
 }
+
+/** A keyring as the server gets it, and the digest that names it. */
+async function sealKeyring(by: Bytes, member: number, keyring: Keyring) {
+  const bytes = await sealJson(by, fromKeyring(keyring), ["keyring", member]);
+  return { keyring: toBase64(bytes), sealed: digest(bytes) };
+}
+
+const openKeyring = (by: Bytes, member: number, sealed: string): Promise<Keyring> =>
+  openJson(by, fromBase64(sealed), ["keyring", member], toKeyring);
 
 const sealHandover = (link: Bytes, vault: string, member: number, { epoch, key }: VaultKey) =>
   sealJson(derive(link, "handover"), { key: toBase64(key) }, ["handover", vault, member, epoch]);
@@ -231,6 +282,7 @@ const SAME_TIME = 5000;
 
 export class Api {
   readonly server: string;
+  readonly options: ApiOptions;
   /** How far the server's clock is ahead of this device's, in milliseconds. */
   ahead = 0;
   private readonly login;
@@ -238,6 +290,7 @@ export class Api {
 
   constructor(server: string, accountKey: Bytes, options: ApiOptions = {}) {
     this.server = server;
+    this.options = options;
     this.login = loginOf(accountKey);
     this.fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   }
@@ -268,28 +321,22 @@ export class Api {
     return this.send(method, path, { body: JSON.stringify(value), type: "application/json" });
   }
 
-  /** Makes the account: an empty vault this login owns. */
-  async create(member: number, keyring: Keyring): Promise<void> {
+  /** Makes the account: an empty vault this login owns. Resolves with its `Account.sealed`, as all that change a keyring. */
+  async create(member: number, mine: Keyring): Promise<string> {
+    const { keyring, sealed } = await sealKeyring(this.login.keyring, member, mine);
     await this.sendJson("POST", "/v1/accounts", {
-      vault: keyring.vault,
+      vault: mine.vault,
       member,
       login: { id: this.login.id, secret: this.login.digest },
-      keyring: toBase64(await sealKeyring(this.login.keyring, member, keyring)),
+      keyring,
     });
+    return sealed;
   }
 
   /** The login's place in the account, and the account's key. Takes a key the owner handed over. */
-  async open(): Promise<Account & { readonly keyring: Keyring }> {
-    for (let tries = 1; ; tries++) {
-      try {
-        return await this.openOnce();
-      } catch (error) {
-        // The owner handed over the next one while this one was taken.
-        if (tries === MAX_TRIES || !isBehind(error)) {
-          throw error;
-        }
-      }
-    }
+  open(): Promise<Account & { readonly keyring: Keyring }> {
+    // The owner may hand over the next one while this one is taken, or another device take it first.
+    return untilFirst(() => this.openOnce());
   }
 
   private async openOnce(): Promise<Account & { readonly keyring: Keyring }> {
@@ -298,38 +345,49 @@ export class Api {
     if (answer === undefined) {
       throw unexpected();
     }
-    const { handover, keyring: sealed, ...account } = answer;
+    const { handover, keyring: theirs, ...account } = answer;
     const { epoch, member } = account;
-    const keyring = await openKeyring(this.login.keyring, member, sealed);
+    const sealed = digest(fromBase64(theirs));
+    const keyring = await openKeyring(this.login.keyring, member, theirs);
     if (keyring.epoch === epoch || keyring.link === undefined || handover === null) {
-      return { ...account, keyring };
+      return { ...account, keyring, sealed };
     }
     const next = {
       ...keyring,
       ...(await openHandover(keyring.link, keyring.vault, member, epoch, handover)),
     };
-    await this.rekey(member, { keyring: next });
-    return { ...account, keyring: next };
+    return {
+      ...account,
+      keyring: next,
+      sealed: await this.rekey(member, { keyring: next, replaces: sealed }),
+    };
   }
 
-  /** Throws `behind` when the keyring is not of the account's epoch, or the copy not its next entry. */
-  async rekey(member: number, { epoch, keyring, login }: Rekey): Promise<void> {
+  /**
+   * Throws `behind` when the keyring is not of the account's epoch, was made from another one than the server has, or
+   * the copy is not the next entry.
+   */
+  async rekey(member: number, { epoch, login, replaces, ...change }: Rekey): Promise<string> {
     const next = login === undefined ? this.login : loginOf(login.key);
     const handovers: Record<string, string> = {};
     for (const [other, link] of epoch?.links ?? []) {
-      handovers[other] = toBase64(await sealHandover(link, keyring.vault, other, keyring));
+      const handover = await sealHandover(link, change.keyring.vault, other, change.keyring);
+      handovers[other] = toBase64(handover);
     }
-    const records: Record<string, string> = {};
-    for (const [name, value] of login?.records ?? []) {
-      records[name] = toBase64(await sealJson(next.records, value, ["record", name]));
+    const records: Record<string, { version: number; data: string }> = {};
+    for (const [name, { value, version }] of login?.records ?? []) {
+      const data = toBase64(await sealJson(next.records, value, ["record", name]));
+      records[name] = { version, data };
     }
+    const { keyring, sealed } = await sealKeyring(next.keyring, member, change.keyring);
     const { data, ...entry } = epoch?.copy ?? { data: new Uint8Array(0) };
     await this.send("PUT", "/v1/account", {
       body: toFrames([
         {
           header: {
-            epoch: keyring.epoch,
-            keyring: toBase64(await sealKeyring(next.keyring, member, keyring)),
+            epoch: change.keyring.epoch,
+            keyring,
+            replaces,
             ...(login && {
               login: { id: next.id, secret: next.digest },
               records,
@@ -341,22 +399,37 @@ export class Api {
       ]),
       timeout: LONG,
     });
+    return sealed;
   }
 
-  /** Makes a login for someone else, out of an account key their app will replace with its own. */
-  async invite(member: number, invitation: Bytes, keyring: Keyring): Promise<void> {
+  /**
+   * Makes a login for someone else, out of an account key their app will replace with its own. `owner` is the signed-in
+   * person's place with the new link in its keyring, and `head` the last entry they have seen: `behind` after a later
+   * one, in which another device may have removed this person.
+   */
+  async invite(
+    member: number,
+    invitation: Bytes,
+    owner: Account & { readonly keyring: Keyring },
+    head: number,
+  ): Promise<string> {
     const theirs = loginOf(invitation);
+    const { epoch, key, vault } = owner.keyring;
     const link = invitationLink(invitation);
+    const invited = { vault, epoch, key, link, invited: true };
+    const mine = await sealKeyring(this.login.keyring, owner.member, owner.keyring);
     await this.sendJson("POST", "/v1/logins", {
       member,
       login: { id: theirs.id, secret: theirs.digest },
-      keyring: toBase64(await sealKeyring(theirs.keyring, member, { ...keyring, link })),
+      keyring: (await sealKeyring(theirs.keyring, member, invited)).keyring,
+      owner: { keyring: mine.keyring, replaces: owner.sealed, head },
     });
+    return mine.sealed;
   }
 
-  /** Deletes the login; an owner's takes the whole account with it. */
-  async remove(): Promise<void> {
-    await this.send("DELETE", "/v1/account");
+  /** Deletes the login; an owner's takes the whole account with it. With `head`, only while that is its last entry. */
+  async remove(head?: number): Promise<void> {
+    await this.send("DELETE", `/v1/account${head === undefined ? "" : `?head=${head}`}`);
   }
 
   readonly store: Store = {

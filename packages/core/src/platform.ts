@@ -13,8 +13,6 @@ export interface Platform {
   storage: (() => DataStorage) | null;
   /** Face ID and its kind, as a way to unlock beside the password. Null where there is none. */
   biometrics: Biometrics | null;
-  /** The app as an OAuth client of an AqMoney server (shared/api/aqmoney/oauth.ts). */
-  oauthClient: () => { clientId: string; redirectUri: string };
   /** Where a ZenMoney receipt is asked for. */
   receiptUrl: string;
   /** Tabs tell each other about syncs and sign-ins. Null: there is only one. */
@@ -39,9 +37,6 @@ let demo = false;
 export const platform: Platform = {
   storage: null,
   biometrics: null,
-  oauthClient: () => {
-    throw new Error("No OAuth client on this platform");
-  },
   receiptUrl: "/api/receipt",
   channel: null,
   autoSync: null,

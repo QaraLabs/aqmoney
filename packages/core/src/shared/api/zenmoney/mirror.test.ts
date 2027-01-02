@@ -163,11 +163,11 @@ describe("catching up with ZenMoney", () => {
   });
 
   it("turns the mirror off when ZenMoney refuses the token, and keeps quiet on other failures", async () => {
-    const failing = setup(new AqMoneyError(502, { error: "zenmoney_unavailable" }));
+    const failing = setup(new AqMoneyError("zenmoney_unavailable"));
     expect(await failing.subject.catchUp(failing.run)).toBe(false);
     expect(failing.subject.status.enabled).toBe(true);
 
-    const refused = setup(new AqMoneyError(422, { error: "zenmoney_token_rejected" }));
+    const refused = setup(new AqMoneyError("zenmoney_token_rejected"));
     expect(await refused.subject.catchUp(refused.run)).toBe(false);
     expect(refused.subject.status).toMatchObject({ enabled: false, refused: true });
     expect(refused.saved).toHaveBeenLastCalledWith(null);

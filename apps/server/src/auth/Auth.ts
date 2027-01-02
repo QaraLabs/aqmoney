@@ -113,6 +113,8 @@ export class Auth extends Context.Service<
      * (users/Members.ts): nothing else refers to a login.
      */
     readonly deleteUser: (id: string) => Effect.Effect<void>;
+    /** Forgets what is remembered of users whose rows were deleted elsewhere. */
+    readonly forgetUsers: (ids: ReadonlyArray<string>) => Effect.Effect<void>;
     /**
      * A new session of the user with this email, for a client that cannot sign in: its token is
      * a bearer token of the ZenMoney-compatible API. It lives as a signed-in session does: until
@@ -464,6 +466,7 @@ const make = Effect.gen(function* () {
         await db.delete(authSchema.user).where(eq(authSchema.user.id, id));
         evictUserTokens(id);
       }),
+    forgetUsers: (ids) => Effect.sync(() => ids.forEach(evictUserTokens)),
     createToken: Effect.fn("Auth.createToken")(function* (email: string) {
       const session = yield* Effect.promise(async () => {
         const { internalAdapter } = await auth.$context;

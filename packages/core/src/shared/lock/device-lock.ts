@@ -15,14 +15,17 @@ import { z } from "zod/mini";
 
 import {
   COLLECTION_USER,
+  ENTRY,
   guardsOf,
+  isOutboxKey,
+  LocalData,
   noteKey,
-  OUTBOX,
   OWNER,
   SIGN_IN,
   SIGN_INS,
+  signInSchema,
 } from "#/shared/api/zenmoney/storage.ts";
-import type { DataStorage, Guard } from "#/shared/api/zenmoney/storage.ts";
+import type { DataStorage, EarlierAccount, Guard } from "#/shared/api/zenmoney/storage.ts";
 import type { Notes } from "./private-storage.ts";
 
 /** A secret of the device that only its owner's face or finger gives back. */
@@ -72,9 +75,6 @@ const lockSchema = z.object({
 });
 type LockRecord = z.infer<typeof lockSchema>;
 
-/** A sign-in kept open by a version that had no lock. */
-const earlierSchema = z.object({ id: z.string() });
-
 const keyBy = (by: "password" | "biometrics", id: string) => ["device key", by, id] as const;
 
 const stretched = (password: string, salt: Bytes) =>
@@ -114,7 +114,8 @@ async function opened(by: Bytes, sealed: string, how: ReturnType<typeof keyBy>) 
 }
 
 const sealedSchema = z.custom<Uint8Array>((value) => ArrayBuffer.isView(value));
-const readable = (name: string) => name === LOCK || name === OWNER;
+/** Needed before the app is unlocked, or sealed already, by an account's own key. */
+const asIs = (name: string) => name === LOCK || name === OWNER || name.startsWith(ENTRY);
 const recordKey = (key: Bytes) => derive(key, "device");
 const place = (name: string) => ["device", name] as const;
 
@@ -131,15 +132,16 @@ async function openRecord(by: Bytes, name: string, value: unknown): Promise<unkn
   );
 }
 
-/** `raw` with every record sealed but the two that are needed before the app is unlocked. */
+/** `raw` with every record sealed (but see `asIs`). */
 function sealedStorage(
   raw: DataStorage,
   open: () => { readonly id: string; readonly key: Bytes },
   destroy: () => Promise<void>,
 ): DataStorage {
   return {
+    keys: () => raw.keys(),
     async read(name, schema) {
-      if (readable(name)) {
+      if (asIs(name)) {
         return raw.read(name, schema);
       }
       const by = recordKey(open().key);
@@ -150,7 +152,7 @@ function sealedStorage(
       const records = await raw.readAll();
       const entries = [...records].map(
         async ([name, value]) =>
-          [name, readable(name) ? value : await openRecord(by, name, value)] as const,
+          [name, asIs(name) ? value : await openRecord(by, name, value)] as const,
       );
       return new Map(await Promise.all(entries));
     },
@@ -161,7 +163,7 @@ function sealedStorage(
         await Promise.all(
           [...records].map(
             async ([name, value]) =>
-              [name, readable(name) ? value : await sealJson(by, value, place(name))] as const,
+              [name, asIs(name) ? value : await sealJson(by, value, place(name))] as const,
           ),
         ),
       );
@@ -212,7 +214,7 @@ export class DeviceLock {
     if (lock && (await this.raw.read(OWNER, z.string())) !== undefined) {
       return "locked";
     }
-    return (await this.raw.read(SIGN_IN, earlierSchema)) ? "unprotected" : "none";
+    return (await this.raw.read(SIGN_IN, signInSchema)) ? "unprotected" : "none";
   }
 
   /**
@@ -243,7 +245,7 @@ export class DeviceLock {
       ...(enrolled && { biometrics: await byBiometrics(key, id, enrolled) }),
     };
     const earlier = await this.raw.readAll();
-    const owner = earlierSchema.safeParse(earlier.get(SIGN_IN)).data?.id;
+    const owner = signInSchema.safeParse(earlier.get(SIGN_IN)).data?.id;
     if (migrating && owner === undefined) {
       await forgetEnrolled();
       throw new LockedError();
@@ -253,7 +255,7 @@ export class DeviceLock {
     if (owner !== undefined) {
       records.set(OWNER, owner);
       for (const [name, value] of earlier) {
-        if (SIGN_INS.includes(name) || name.startsWith(OUTBOX) || name === COLLECTION_USER) {
+        if (SIGN_INS.includes(name) || isOutboxKey(name) || name === COLLECTION_USER) {
           records.set(name, await sealJson(by, value, place(name)));
         }
       }
@@ -275,7 +277,7 @@ export class DeviceLock {
         { key: LOCK, accept: (value: unknown) => value === undefined },
         {
           key: SIGN_IN,
-          accept: (value: unknown) => earlierSchema.safeParse(value).data?.id === owner,
+          accept: (value: unknown) => signInSchema.safeParse(value).data?.id === owner,
         },
         { key: OWNER, accept: (value: unknown) => value === undefined || value === owner },
       ];
@@ -287,7 +289,7 @@ export class DeviceLock {
       const after = await this.raw.readAll();
       const late = new Map<string, unknown>();
       for (const [name, value] of after) {
-        if (name.startsWith(OUTBOX) && !ArrayBuffer.isView(value)) {
+        if (isOutboxKey(name) && !ArrayBuffer.isView(value)) {
           late.set(name, await sealJson(by, value, place(name)));
         }
       }
@@ -311,6 +313,57 @@ export class DeviceLock {
       this.unlocked = { id, key };
     }
     return !withBiometrics || enrolled !== undefined;
+  }
+
+  /** What a sign-in from before accounts had keys left here: readable while open, or when there was never a lock. */
+  async earlier(): Promise<EarlierAccount | undefined> {
+    const state = await this.state();
+    const storage = state === "open" ? this.storage : state === "none" ? this.raw : undefined;
+    return storage && LocalData.earlier(storage);
+  }
+
+  /** Verifies the reader while the app is open, without changing locked state. Throws `LockedError` if locked. */
+  async confirm(password?: string): Promise<boolean> {
+    const epoch = this.lockEpoch;
+    const { id } = this.open();
+    if (password === undefined) {
+      const lock = this.seen;
+      if (!lock?.biometrics || lock.id !== id || !this.biometrics) {
+        return false;
+      }
+      const secret = await this.biometrics.ask(lock.biometrics.kept);
+      if (!secret) {
+        return false;
+      }
+      const current = await this.read();
+      if (this.lockEpoch !== epoch || this.unlocked?.id !== id) {
+        throw new LockedError();
+      }
+      if (current?.id !== lock.id || current.biometrics?.key !== lock.biometrics.key) {
+        return false;
+      }
+      const key = await opened(
+        biometricKey(secret),
+        current.biometrics.key,
+        keyBy("biometrics", current.id),
+      );
+      if (this.lockEpoch !== epoch || this.unlocked?.id !== id) {
+        throw new LockedError();
+      }
+      return key !== undefined;
+    }
+    const lock = await this.read();
+    if (this.lockEpoch !== epoch || this.unlocked?.id !== id || lock?.id !== id) {
+      throw new LockedError();
+    }
+    const by = await stretched(password, fromBase64(lock.password.salt));
+    const key = await opened(by, lock.password.key, keyBy("password", lock.id));
+    // another tab may have given the app another password while this one was tried
+    const now = key && (await this.read())?.password.key;
+    if (this.lockEpoch !== epoch || this.unlocked?.id !== id) {
+      throw new LockedError();
+    }
+    return now === lock.password.key;
   }
 
   /** False for a wrong password. */
@@ -435,8 +488,7 @@ export class DeviceLock {
 
   /** How many saves wait on this device for the server. Their number shows while the app is locked, nothing else. */
   async unsent(): Promise<number> {
-    const names = [...(await this.raw.readAll()).keys()];
-    return names.filter((name) => name.startsWith(OUTBOX)).length;
+    return (await this.raw.keys()).filter(isOutboxKey).length;
   }
 
   /** Deletes everything the app keeps here, locked or not. */

@@ -19,6 +19,7 @@ import {
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 
+import { CopyButton } from "#/components/copy-button.tsx";
 import { DatePicker } from "#/components/date-picker.tsx";
 import { IconChip } from "#/components/icon-chip.tsx";
 import { MonthPicker } from "#/components/month-picker.tsx";
@@ -117,7 +118,7 @@ import {
   FieldLabel,
 } from "#/components/ui/field.tsx";
 import { Input } from "#/components/ui/input.tsx";
-import { PasswordInput, ZenMoneyTokenInput } from "#/components/secret-input.tsx";
+import { AccountKeyInput, PasswordInput, ZenMoneyTokenInput } from "#/components/secret-input.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "#/components/ui/input-group.tsx";
 import { Kbd, KbdGroup } from "#/components/ui/kbd.tsx";
 import { Label } from "#/components/ui/label.tsx";
@@ -233,6 +234,7 @@ export function Primitives() {
             <Button variant="secondary" size="icon-sm" aria-label="Copy">
               <IoCopy />
             </Button>
+            <CopyButton variant="secondary" text="ABCD-EFGH-JKLM" failed="Could not copy" />
             <Button variant="destructive">
               <IoTrash data-icon="inline-start" />
               Delete
@@ -424,6 +426,11 @@ export function Primitives() {
                 <FieldLabel htmlFor="ds-token">ZenMoney token</FieldLabel>
                 <ZenMoneyTokenInput id="ds-token" />
                 <FieldDescription>Get a token at zerro.app/token</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="ds-account-key">Account key</FieldLabel>
+                <AccountKeyInput id="ds-account-key" />
+                <FieldDescription>Nine groups of four characters.</FieldDescription>
               </Field>
               <Field>
                 <FieldLabel htmlFor="ds-password">App password</FieldLabel>

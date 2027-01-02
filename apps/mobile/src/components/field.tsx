@@ -16,11 +16,14 @@ const hint = { paddingHorizontal: GUTTER };
 export function Field({
   label,
   error,
+  end,
   children,
   ...props
 }: Omit<TextInputProps, "style"> & {
   label: string;
   error?: string | undefined;
+  /** Trailing controls inside the field, such as show/hide or QR scan. */
+  end?: React.ReactNode;
   /** The hint. */
   children?: React.ReactNode;
 }) {
@@ -39,6 +42,7 @@ export function Field({
           borderWidth: 1,
           borderColor: error ? theme.negative : "transparent",
           backgroundColor: theme.field,
+          paddingRight: end ? 4 : 0,
         }}
       >
         <TextInput
@@ -54,11 +58,13 @@ export function Field({
           style={{
             flex: 1,
             minHeight: 46,
-            paddingHorizontal: GUTTER,
+            paddingLeft: GUTTER,
+            paddingRight: end ? 4 : GUTTER,
             fontSize: 17,
             color: theme.text,
           }}
         />
+        {end}
       </View>
       {error ? (
         <AppText size="label" tone="negative" style={hint}>
@@ -75,19 +81,27 @@ export function Field({
 export function SecretField({
   show,
   hide,
+  end,
   ...props
 }: Omit<React.ComponentProps<typeof Field>, "secureTextEntry"> & { show: string; hide: string }) {
   const [shown, setShown] = useState(false);
   return (
-    <View>
-      <Field {...props} textContentType="none" autoComplete="off" secureTextEntry={!shown} />
-      <IconButton
-        name={shown ? "eye-off" : "eye"}
-        label={shown ? hide : show}
-        size={20}
-        onPress={() => setShown(!shown)}
-        style={{ position: "absolute", right: 4, top: 26 }}
-      />
-    </View>
+    <Field
+      {...props}
+      textContentType="none"
+      autoComplete="off"
+      secureTextEntry={!shown}
+      end={
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          {end}
+          <IconButton
+            name={shown ? "eye-off" : "eye"}
+            label={shown ? hide : show}
+            size={20}
+            onPress={() => setShown(!shown)}
+          />
+        </View>
+      }
+    />
   );
 }

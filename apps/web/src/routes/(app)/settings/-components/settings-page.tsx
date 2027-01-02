@@ -5,6 +5,7 @@ import { Button } from "#/components/ui/button.tsx";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "#/components/ui/card.tsx";
 import { FieldGroup } from "#/components/ui/field.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
+import { AccountKeyCard, DeleteAccount } from "#/features/account-key/index.ts";
 import { DeviceSyncCard } from "#/features/device-sync/index.ts";
 import { LanguageSwitcher } from "#/features/language-switcher/index.ts";
 import { LockSettings } from "#/features/lock/index.ts";
@@ -18,7 +19,7 @@ import { install, useInstallPrompt } from "#/lib/pwa.ts";
 import { privacyPage, REPOSITORY } from "@aqmoney/core/lib/repository.ts";
 import {
   useBackend,
-  useIsMainUser,
+  useIsOwner,
   useSession,
   useSignOut,
 } from "@aqmoney/core/shared/api/zenmoney/session.ts";
@@ -44,9 +45,10 @@ export function SettingsPage() {
   const signOut = useSignOut();
   const installPrompt = useInstallPrompt();
   const demo = session === "demo";
-  // an AqMoney sign-in keeps no ZenMoney token to show
-  const aqmoney = useBackend() === "aqmoney";
-  const main = useIsMainUser();
+  const backend = useBackend();
+  const aqmoney = backend === "aqmoney";
+  const owner = useIsOwner();
+  const toConnect = () => void navigate({ to: "/connect", replace: true });
   const user = useUser().data;
 
   return (
@@ -83,8 +85,8 @@ export function SettingsPage() {
 
           {!demo && <DeviceSyncCard />}
 
-          {/* a copy of a whole ZenMoney account is the main user's to bring in */}
-          {aqmoney && main && <ZenMoneyLink />}
+          {/* a copy of a whole ZenMoney account is the owner's to bring in */}
+          {aqmoney && owner && <ZenMoneyLink />}
         </>
       )}
 
@@ -92,7 +94,7 @@ export function SettingsPage() {
         <>
           <ExportData />
           {/* and so is a backup */}
-          {!demo && (aqmoney ? main : user?.parent === null) && <RestoreBackupCard />}
+          {!demo && (aqmoney ? owner : user?.parent === null) && <RestoreBackupCard />}
         </>
       )}
 
@@ -104,8 +106,34 @@ export function SettingsPage() {
 
       {section === "account" && (
         <>
+          {aqmoney && <AccountKeyCard />}
+          {aqmoney && <MembersCard />}
+
+          {backend === "zenmoney" && (
+            <Card>
+              <CardContent>
+                <TokenField />
+              </CardContent>
+            </Card>
+          )}
+          {backend === "zenmoney" && <ZenMoneyMembersCard />}
+
+          {installPrompt && (
+            <Card>
+              <CardHeader>
+                <CardTitle>{m.settings_install()}</CardTitle>
+                <CardAction>
+                  <Button variant="secondary" onClick={() => void install(installPrompt)}>
+                    <IoDownload data-icon="inline-start" />
+                    {m.settings_install_action()}
+                  </Button>
+                </CardAction>
+              </CardHeader>
+            </Card>
+          )}
+
           <Card>
-            <CardContent className="flex flex-col items-start gap-6">
+            <CardContent className="flex flex-wrap gap-3">
               {demo ? (
                 <Button
                   variant="secondary"
@@ -122,31 +150,12 @@ export function SettingsPage() {
                 </Button>
               ) : (
                 <>
-                  {!aqmoney && <TokenField />}
-                  <SignOutDialog
-                    className="max-sm:w-full"
-                    onSignedOut={() => void navigate({ to: "/connect", replace: true })}
-                  />
+                  <SignOutDialog className="max-sm:w-full" onSignedOut={toConnect} />
+                  {aqmoney && <DeleteAccount onDeleted={toConnect} />}
                 </>
               )}
             </CardContent>
           </Card>
-
-          {!demo && (aqmoney ? <MembersCard /> : <ZenMoneyMembersCard />)}
-
-          {installPrompt && (
-            <Card>
-              <CardHeader>
-                <CardTitle>{m.settings_install()}</CardTitle>
-                <CardAction>
-                  <Button variant="secondary" onClick={() => void install(installPrompt)}>
-                    <IoDownload data-icon="inline-start" />
-                    {m.settings_install_action()}
-                  </Button>
-                </CardAction>
-              </CardHeader>
-            </Card>
-          )}
         </>
       )}
 

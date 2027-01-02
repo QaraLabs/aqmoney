@@ -2,7 +2,6 @@ import { addNetworkStateListener, getNetworkStateAsync } from "expo-network";
 import { AppState } from "react-native";
 
 import { setPlatform } from "@aqmoney/core/platform.ts";
-import { NATIVE_REDIRECT_URI } from "@aqmoney/core/shared/api/aqmoney/oauth.ts";
 
 import { phoneBiometrics } from "./biometrics.ts";
 import { keychain, rows } from "./device.ts";
@@ -47,11 +46,6 @@ const onActivity = (seen: () => void) => {
 setPlatform({
   storage: () => deviceStorage(rows, keychain),
   biometrics: phoneBiometrics,
-  oauthClient: () => ({
-    // the document the web app serves lists this app's redirect address too (clientMetadata)
-    clientId: "https://aqmoney.app/api/oauth-client",
-    redirectUri: NATIVE_REDIRECT_URI,
-  }),
   // no browser stands between, so the app asks ZenMoney itself
   receiptUrl: "https://api.zenmoney.ru/parse_qr_code/",
   autoSync: {

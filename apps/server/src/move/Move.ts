@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import type { Change, Row } from "@aqmoney/engine/sync/Documents.ts";
 import { hash as fingerprint } from "@aqmoney/engine/zenmoney/Links.ts";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -12,6 +12,7 @@ import * as Schema from "effect/Schema";
 
 import * as Auth from "../auth/Auth.ts";
 import * as Database from "../persistence/Database.ts";
+import { user as authUser } from "../persistence/schema/auth.ts";
 import { deletions, objects } from "../persistence/schema/documents.ts";
 import { mcpContextItems, mcpSchedules } from "../persistence/schema/mcp.ts";
 import { zenUsers } from "../persistence/schema/users.ts";
@@ -36,10 +37,10 @@ export class TooManyAttempts extends Schema.TaggedError<TooManyAttempts>()("TooM
   }
 }
 
-/** Several people use the account. Its main user removes the others before it is moved. */
+/** The account is another person's, who shares it with this one: its main user moves it. */
 export class SharedAccount extends Schema.TaggedError<SharedAccount>()("SharedAccount", {}) {
   override get message(): string {
-    return "The account is shared";
+    return "The account belongs to its main user";
   }
 }
 
@@ -54,6 +55,8 @@ export class Changed extends Schema.TaggedError<Changed>()("Changed", {}) {
 export interface Moved {
   /** The number its documents know the owner by. */
   readonly member: number;
+  /** How many people it is shared with: their logins, and the settings and tokens this server keeps for them, go too. */
+  readonly members: number;
   /** The documents and tombstones, as the first entry of the new account. */
   readonly change: Change;
   /** The synced settings, each value the app's own JSON text. */
@@ -133,18 +136,18 @@ const make = Effect.gen(function* () {
     strikes.delete(key);
     const users = yield* db.select().from(zenUsers).pipe(failed("look a user up"));
     const own = users.find(({ authUserId }) => authUserId === user.id);
-    // Someone who never signed in to the app has no account, only a login.
-    if (
-      own !== undefined &&
-      (own.parent !== null || users.some(({ parent }) => parent === own.id))
-    ) {
+    if (own !== undefined && own.parent !== null) {
       return yield* new SharedAccount();
     }
-    return { login: user.id, space: own?.id };
+    // Those it is shared with stay its people in the new account, where its owner gives them keys.
+    const members = users.filter(({ parent }) => own !== undefined && parent === own.id);
+    // Someone who never signed in to the app has no account, only a login.
+    return { login: user.id, space: own?.id, members };
   });
 
   const readSpace = Effect.fn("Move.readSpace")(
-    function* (space: number) {
+    function* (space: number, members: ReadonlyArray<{ readonly id: number }>) {
+      const people = new Set([space, ...members.map(({ id }) => id)]);
       const [documents, tombstones, items, schedules, links, synced] = [
         yield* db.select().from(objects).where(eq(objects.space, space)),
         yield* db.select().from(deletions).where(eq(deletions.space, space)).orderBy(deletions.seq),
@@ -155,7 +158,12 @@ const make = Effect.gen(function* () {
       ];
       const held = new Map(documents.map(({ data, id, kind }) => [`${kind}\0${id}`, data]));
       const put: Array<readonly [string, string, Row]> = [
-        ...documents.map(({ data, id, kind }) => [kind, id, decode(data)] as const),
+        ...documents.map(({ data, id, kind }) => {
+          const row = decode(data);
+          // Someone who was removed here left only their document, which the new account marks.
+          const left = kind === "user" && !people.has(Number(row["id"]));
+          return [kind, id, left ? { ...row, removed: true } : row] as const;
+        }),
         ...items.map(
           ({ id, space: _space, ...item }) => ["contextItem", id, { id, ...item }] as const,
         ),
@@ -177,6 +185,7 @@ const make = Effect.gen(function* () {
       const settings = yield* setups.preferences(space);
       const account = {
         member: space,
+        members: members.length,
         change: {
           put,
           remove: [],
@@ -195,17 +204,19 @@ const make = Effect.gen(function* () {
 
   return Move.of({
     read: Effect.fn("Move.read")(function* (email, password) {
-      const { space } = yield* owner(email, password);
-      return space === undefined ? yield* new WrongCredentials() : yield* readSpace(space);
+      const { members, space } = yield* owner(email, password);
+      return space === undefined ? yield* new WrongCredentials() : yield* readSpace(space, members);
     }),
 
     remove: Effect.fn("Move.remove")(function* (email, password, state) {
-      const { login, space } = yield* owner(email, password);
-      if (space !== undefined) {
-        yield* db
-          .transaction(() =>
-            Effect.gen(function* () {
-              const now = yield* readSpace(space);
+      const { login, members, space } = yield* owner(email, password);
+      const authIds = [...members.map(({ authUserId }) => authUserId), login];
+      // All of it or nothing: what is left of an account could not be found again.
+      yield* db
+        .transaction(() =>
+          Effect.gen(function* () {
+            if (space !== undefined) {
+              const now = yield* readSpace(space, members);
               if (now.state !== state) {
                 return yield* new Changed();
               }
@@ -215,18 +226,23 @@ const make = Effect.gen(function* () {
               yield* db.delete(mcpSchedules).where(eq(mcpSchedules.space, space));
               yield* db.delete(zenmoneyLinks).where(eq(zenmoneyLinks.space, space));
               yield* db.delete(zenmoneySynced).where(eq(zenmoneySynced.space, space));
-              yield* setups.forget(space);
-              yield* db.delete(zenUsers).where(eq(zenUsers.id, space));
-            }),
-          )
-          .pipe(
-            Effect.catchTags({
-              EffectDrizzleQueryError: (cause) => Effect.fail(deletion(cause)),
-              SqlError: (cause) => Effect.fail(deletion(cause)),
-            }),
-          );
-      }
-      yield* auth.deleteUser(login);
+              // the members first: their rows name the main user's
+              for (const id of [...members.map((member) => member.id), space]) {
+                yield* setups.forget(id);
+                yield* db.delete(zenUsers).where(eq(zenUsers.id, id));
+              }
+            }
+            // their sessions, passwords and tokens go with the rows
+            yield* db.delete(authUser).where(inArray(authUser.id, authIds));
+          }),
+        )
+        .pipe(
+          Effect.catchTags({
+            EffectDrizzleQueryError: (cause) => Effect.fail(deletion(cause)),
+            SqlError: (cause) => Effect.fail(deletion(cause)),
+          }),
+        );
+      yield* auth.forgetUsers(authIds);
     }),
   });
 });

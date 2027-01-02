@@ -11,6 +11,7 @@ const snapshot: Snapshot = {
   cursor: d.serverTimestamp,
   collections: { tag: d.tag ?? [], merchant: d.merchant ?? [], transaction: d.transaction ?? [] },
 };
+const entry = (seq: number, copy = false) => ({ seq, copy, bytes: Uint8Array.of(seq) });
 const never = (): never => {
   throw new Error("fixture row");
 };
@@ -158,15 +159,48 @@ describe("local data", () => {
     expect(await comments(reopened)).toEqual(["tab B"]);
   });
 
-  it("moves an outbox an earlier version stored in one record", async () => {
+  it("keeps an AqMoney account as its entries, each save leaving with the entry that holds it", async () => {
     const storage = memoryStorage();
-    const data = await LocalData.create(storage, { token: "t" });
-    storage.records.set("cursor", 5);
-    storage.records.set("outbox", [{ transaction: [d.transaction?.[0] ?? never()] }]);
-    const outbox = (await data.loadCache())?.outbox;
-    expect(outbox).toHaveLength(1);
-    await data.writeCache({ cursor: 6, collections: {}, outbox });
-    expect(storage.records.has("outbox")).toBe(false);
-    expect((await data.loadCache())?.outbox).toEqual(outbox);
+    const data = await LocalData.create(storage, { token: "key", server: "https://aq.example" });
+    const save = { transaction: [d.transaction?.[0] ?? never()] };
+    await data.writeAccount({ place: { member: 1 }, entries: [entry(1), entry(2)] }, [save]);
+    const again = (await LocalData.open(storage))?.data ?? never();
+    const kept = await again.readAccount();
+    expect(kept?.place).toEqual({ member: 1 });
+    expect(kept?.entries.map((bytes) => bytes[0])).toEqual([1, 2]);
+    expect(kept?.outbox).toEqual([save]);
+
+    // a full copy takes the place of what came before it, whichever tab kept that
+    await again.writeAccount({ entries: [entry(10)] }, kept?.outbox);
+    await data.writeAccount({ shared: { etag: "1" }, entries: [entry(11, true), entry(12)] }, []);
+    const last = await again.readAccount();
+    expect(last?.entries.map((bytes) => bytes[0])).toEqual([11, 12]);
+    expect(last?.shared).toEqual({ etag: "1" });
+    expect(last?.outbox).toEqual([]);
+
+    await LocalData.create(storage, { token: "another" });
+    expect(await again.readAccount()).toBeUndefined();
+    await expect(again.writeAccount({ entries: [entry(13)] }, [])).rejects.toBeInstanceOf(
+      SignedOutError,
+    );
+  });
+
+  it("opens nothing with a sign-in from before accounts had keys, and says whose it was", async () => {
+    const storage = memoryStorage();
+    storage.records.set("sign-in", {
+      id: "1",
+      token: "access",
+      aqmoney: { server: "https://aq.example", refreshToken: "r", expiresAt: 1 },
+    });
+    expect(await LocalData.open(storage)).toBeUndefined();
+    storage.records.set("collection:user", [{ id: 1_000_001 }, { id: 1_000_002 }]);
+    storage.records.set("outbox:1", { tag: [] });
+    storage.records.set("note:qaramoney-events", "marks");
+    expect(await LocalData.earlier(storage)).toEqual({
+      server: "https://aq.example",
+      member: 1_000_001,
+      outbox: [{ tag: [] }],
+      notes: new Map([["qaramoney-events", "marks"]]),
+    });
   });
 });

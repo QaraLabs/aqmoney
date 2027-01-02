@@ -364,7 +364,7 @@ describe("aqmoney-mcp stdio binary", () => {
         const key = newAccountKey();
         const keyText = showAccountKey(key);
         const owner = await OpenAccount.create(new Api(fake.url, key));
-        await owner.start(398, "en");
+        await owner.start({ currency: 398, language: "en" });
 
         const mcp = new StdioClient({ AQMONEY_KEY: keyText, AQMONEY_SERVER: fake.url });
         try {
@@ -643,7 +643,7 @@ describe("aqmoney-mcp stdio binary", () => {
 
           // Creating the account makes AQMONEY_KEY_FILE with mode 0600 work over stdio.
           const owner = await OpenAccount.create(new Api(fake.url, key));
-          await owner.start(398, "en");
+          await owner.start({ currency: 398, language: "en" });
           const mcp = new StdioClient({ AQMONEY_KEY_FILE: keyFile, AQMONEY_SERVER: fake.url });
           try {
             const init = await mcp.request("initialize", {
@@ -673,7 +673,7 @@ describe("aqmoney-mcp stdio binary", () => {
         const key = newAccountKey();
         const keyText = showAccountKey(key);
         const owner = await OpenAccount.create(new Api(fake.url, key));
-        await owner.start(398, "en");
+        await owner.start({ currency: 398, language: "en" });
 
         const mcp = new StdioClient({ AQMONEY_KEY: keyText, AQMONEY_SERVER: fake.url });
         try {

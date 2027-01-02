@@ -1,47 +1,22 @@
-// The only seam between the sync engine and where the data comes from: ZenMoney or an AqMoney server, called directly
-// from the browser, or the in-memory demo.
+// The only seam between the sync engine and where the data comes from: ZenMoney, called directly from the browser, an
+// AqMoney account, whose rules run on this device (aqmoney/source.ts), or the in-memory demo.
 import { fromUnits, toUnits } from "#/lib/money.ts";
+import type { BackupPreview } from "#/lib/backup-file.ts";
 import { platform } from "#/platform.ts";
-import { importBackup, membersApi, setupApi, syncZenMoney } from "#/shared/api/aqmoney/account.ts";
 import type {
   ImportSummary,
-  MembersApi,
+  PeopleApi,
   SetupApi,
   ZenMoneySyncReport,
 } from "#/shared/api/aqmoney/account.ts";
-import { authorizedFetch, revokeSignIn } from "#/shared/api/aqmoney/oauth.ts";
-import type { Tokens } from "#/shared/api/aqmoney/oauth.ts";
 
 import { createDiffClient } from "./client.ts";
 import type { DiffClient, DiffClientOptions } from "./client.ts";
 import { demoReceipt, fetchReceipt } from "./receipts.ts";
 import type { ReceiptDetails } from "./receipts.ts";
+import type { Snapshot } from "./replica.ts";
 import type { Account, DiffPayload, DiffResponse, Transaction } from "./schema.ts";
-import type { AqMoneySignIn, ServerLink, SignIn, SignInStore } from "./storage.ts";
-
-/** A ZenMoney session's connection to an AqMoney server, for what syncs between devices. */
-export interface LinkedServer {
-  api: SetupApi;
-  revoke: () => Promise<void>;
-}
-
-export function linkedServer(
-  link: ServerLink,
-  store: { read(): Promise<ServerLink | null>; write(link: ServerLink): Promise<void> },
-): LinkedServer {
-  const { server } = link;
-  const { clientId } = platform.oauthClient();
-  const signed = authorizedFetch(server, clientId, link, {
-    read: async () => (await store.read()) ?? undefined,
-    write: (tokens) => store.write({ server, ...tokens }),
-  });
-  return {
-    api: setupApi(server, { fetch: signed }),
-    revoke: async () => {
-      revokeSignIn(server, clientId, (await store.read())?.refreshToken ?? link.refreshToken);
-    },
-  };
-}
+import type { LocalData } from "./storage.ts";
 
 /** What the sync engine needs. */
 export interface SyncSource {
@@ -56,43 +31,66 @@ export interface SyncSource {
    * incremental pulls send `cursor` without rewinding one second.
    */
   inclusive?: boolean;
+  /** Something came in that is stored in a form of the source's own (`DataSource.keep`), and is not yet. */
+  unkept?: () => boolean;
 }
 
+/** An AqMoney account has all of it, ZenMoney and the demo what is not optional. */
 export interface DataSource extends SyncSource {
-  /** An AqMoney server only: ends the stored sign-in there. Call it before the stored one is deleted. */
-  revoke?: () => Promise<void>;
   /** The items of a receipt by its QR text. Rejects with ReceiptUnavailableError. */
   receipt: (code: string) => Promise<ReceiptDetails>;
-  /** An AqMoney server only: syncs both ways with the ZenMoney account it was copied from. */
+  /** Stores what changed in the source's own form, in place of the replica's rows. */
+  keep?: (data: LocalData, changes: Snapshot) => Promise<void>;
+  /** Syncs both ways with the ZenMoney account this one was copied from. */
   syncZenMoney?: (zenmoneyToken: string, dryRun: boolean) => Promise<ZenMoneySyncReport>;
-  /** An AqMoney server only: writes a backup file into this account, which must be new. */
-  restoreBackup?: (file: unknown) => Promise<ImportSummary>;
-  /** An AqMoney server only: the people who share this account. */
-  members?: MembersApi;
-  /** An AqMoney server only: what the reader keeps there for their other devices. */
+  /** Copies a ZenMoney account into this one, which must be new. */
+  importZenMoney?: (zenmoneyToken: string) => Promise<ImportSummary>;
+  /** Writes a backup file into this account, which must be new. */
+  restoreBackup?: (file: BackupPreview["file"]) => Promise<ImportSummary>;
+  people?: PeopleApi;
+  /** What the reader keeps there for their other devices. */
   setup?: SetupApi;
+  account?: {
+    /**
+     * Which account it is, and who of its people. `invited`: the key is an invitation, which its owner knows, and has to
+     * be replaced.
+     */
+    who: () => Promise<{ vault: string; member: number; invited: boolean }>;
+    /** Makes `key` the account key. This source is signed out by it, as every other device. */
+    replaceKey: (key: Uint8Array<ArrayBuffer>) => Promise<void>;
+    /** Deletes the account from its server: the owner's whole, a member's place in it. */
+    remove: () => Promise<void>;
+  };
+  /** Lets go of what it holds in memory. */
+  close?: () => void;
 }
 
-const now = () => Math.floor(Date.now() / 1000);
+export const now = () => Math.floor(Date.now() / 1000);
+
+/**
+ * The client's time to send with `changes`: the API wants it no earlier than any `changed` in them, and the sync engine
+ * may stamp past now (see the replica's save).
+ */
+export function clockOf(changes: DiffPayload): number {
+  let clock = now();
+  for (const [key, rows] of Object.entries(changes)) {
+    if (key === "deletion" || !rows) {
+      continue;
+    }
+    for (const row of rows) {
+      if (typeof row.changed === "number") {
+        clock = Math.max(clock, row.changed);
+      }
+    }
+  }
+  return clock;
+}
 
 function diffSource(client: DiffClient): SyncSource {
   return {
     pull: (serverTimestamp) => client.diff({ currentClientTimestamp: now(), serverTimestamp }),
-    push: (changes, serverTimestamp) => {
-      // the API wants currentClientTimestamp >= every `changed` sent; the engine may stamp past now (see replica save)
-      let clock = now();
-      for (const [key, rows] of Object.entries(changes)) {
-        if (key === "deletion" || !rows) {
-          continue;
-        }
-        for (const row of rows) {
-          if (typeof row.changed === "number") {
-            clock = Math.max(clock, row.changed);
-          }
-        }
-      }
-      return client.diff({ ...changes, currentClientTimestamp: clock, serverTimestamp });
-    },
+    push: (changes, serverTimestamp) =>
+      client.diff({ ...changes, currentClientTimestamp: clockOf(changes), serverTimestamp }),
   };
 }
 
@@ -104,60 +102,6 @@ export function zenmoneySource(
   return {
     ...diffSource(client),
     receipt: (code) => fetchReceipt(token, code, { url: platform.receiptUrl }),
-  };
-}
-
-const tokensOf = ({ token, aqmoney }: SignIn): Tokens | undefined =>
-  aqmoney && {
-    accessToken: token,
-    refreshToken: aqmoney.refreshToken,
-    expiresAt: aqmoney.expiresAt,
-  };
-
-/**
- * An AqMoney server: ZenMoney's protocol at the server's address, with its own tokens, refreshed as they run out and
- * written back through `store`. Receipts come from the server's own /parse_qr_code/, not through the app's worker.
- */
-export function aqmoneySource(
-  token: string,
-  aqmoney: AqMoneySignIn,
-  store: SignInStore,
-  options: Pick<DiffClientOptions, "fetch"> & { clientId?: string } = {},
-): DataSource {
-  const { server } = aqmoney;
-  const clientId = options.clientId ?? platform.oauthClient().clientId;
-  const signed = authorizedFetch(
-    server,
-    clientId,
-    { accessToken: token, refreshToken: aqmoney.refreshToken, expiresAt: aqmoney.expiresAt },
-    {
-      read: async () => {
-        const stored = await store.read();
-        return stored && tokensOf(stored);
-      },
-      write: (tokens) =>
-        store.write({
-          token: tokens.accessToken,
-          aqmoney: { server, refreshToken: tokens.refreshToken, expiresAt: tokens.expiresAt },
-        }),
-    },
-    { fetch: options.fetch },
-  );
-  const client = createDiffClient({ baseUrl: server, fetch: signed });
-  return {
-    ...diffSource(client),
-    inclusive: true,
-    revoke: async () => {
-      const stored = await store.read();
-      const refreshToken = stored?.aqmoney?.refreshToken ?? aqmoney.refreshToken;
-      revokeSignIn(server, clientId, refreshToken, options.fetch);
-    },
-    receipt: (code) => fetchReceipt(null, code, { url: `${server}/parse_qr_code/`, fetch: signed }),
-    syncZenMoney: (zenmoneyToken, dryRun) =>
-      syncZenMoney(server, zenmoneyToken, dryRun, { fetch: signed }),
-    restoreBackup: (file) => importBackup(server, file, { fetch: signed }),
-    members: membersApi(server, { fetch: signed }),
-    setup: setupApi(server, { fetch: signed }),
   };
 }
 

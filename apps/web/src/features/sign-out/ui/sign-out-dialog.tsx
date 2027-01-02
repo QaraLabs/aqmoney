@@ -14,12 +14,12 @@ import {
 import { Button } from "#/components/ui/button.tsx";
 import { Spinner } from "#/components/ui/spinner.tsx";
 import { toast } from "#/components/ui/toast.tsx";
-import { useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { useBackend, useSignOut } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { useSyncStatus } from "@aqmoney/core/shared/api/zenmoney/sync.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-// Signs out: deletes the token and the copy of the data from this browser, behind a confirmation.
-// The ZenMoney account itself is never touched.
+// Signs out: deletes the sign-in and the copy of the data from this browser, behind a confirmation. The account itself
+// stays as it is, and an AqMoney one opens again with its key alone.
 export function SignOutDialog({
   className,
   onSignedOut,
@@ -29,6 +29,7 @@ export function SignOutDialog({
 }) {
   const signOut = useSignOut();
   const { queued } = useSyncStatus();
+  const keyed = useBackend() === "aqmoney";
   return (
     <AlertDialog>
       <AlertDialogTrigger render={<Button variant="destructive" className={className} />}>
@@ -38,7 +39,9 @@ export function SignOutDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{m.sign_out_title()}</AlertDialogTitle>
-          <AlertDialogDescription>{m.sign_out_description()}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {m.sign_out_description()} {keyed && m.sign_out_key()}
+          </AlertDialogDescription>
           {queued > 0 && (
             <AlertDialogDescription className="text-negative">
               {m.sign_out_unsent({ count: queued })}

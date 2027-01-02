@@ -15,6 +15,7 @@ function setup() {
   const rows: Rows = {
     get: (key) => table.get(key),
     all: () => [...table],
+    keys: () => [...table.keys()],
     set: (key, value) => void table.set(key, value),
     delete: (key) => void table.delete(key),
     clear: () => table.clear(),
@@ -77,9 +78,7 @@ describe("deviceStorage", () => {
       "sync.a",
       JSON.stringify({
         server: "https://api.aqmoney.app",
-        accessToken: "at",
-        refreshToken: "rt",
-        expiresAt: 100,
+        key: "sync-account-key",
       }),
     );
     table().set("outbox:1", JSON.stringify({ transaction: [] }));

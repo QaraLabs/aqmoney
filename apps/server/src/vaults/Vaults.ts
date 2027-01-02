@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -68,10 +70,15 @@ export interface Credentials {
   readonly secret: Uint8Array;
 }
 
-/** A change of keys. All of it happens, or none. */
-export interface Rekey {
-  /** The vault's key, sealed for this login. */
+/** The vault's key, sealed for a login, in the place of what the login had. */
+export interface Resealed {
   readonly keyring: Uint8Array;
+  /** SHA-256 of the sealed keyring it was made from: another device may have changed that since. */
+  readonly replaces: Uint8Array;
+}
+
+/** A change of keys. All of it happens, or none. */
+export interface Rekey extends Resealed {
   /**
    * The epoch of that key. It must be the account's: a login left with an older one could not take
    * the key its owner handed over meanwhile.
@@ -79,11 +86,12 @@ export interface Rekey {
   readonly opens: number;
   /**
    * A new account key: every other device of the login holds the old one and is signed out. What
-   * the login keeps was sealed by the old one too, and comes sealed again.
+   * the login keeps was sealed by the old one too, and comes sealed again, all of it, with the
+   * versions it was read at: a record that changed or went since would otherwise come back.
    */
   readonly credentials?: {
     readonly login: Credentials;
-    readonly records: ReadonlyMap<string, Uint8Array>;
+    readonly records: ReadonlyMap<string, { readonly version: number; readonly data: Uint8Array }>;
   };
   /**
    * The owner starts a new epoch: the account as one full copy under a new key, and that key for
@@ -115,12 +123,17 @@ export class Vaults extends Context.Service<
       member: number,
       owner: Credentials & { readonly keyring: Uint8Array },
     ) => Db<void, Taken>;
-    /** Makes a login for someone else. It is theirs once their app replaced its key. */
+    /**
+     * Makes a login for someone else. It is theirs once their app replaced its key. `owner` is the
+     * owner's keyring with the new member in it, and `head` the last entry they have seen: in a
+     * later one another device may have removed this person.
+     */
     readonly invite: (
       login: Login,
       member: number,
       credentials: Credentials & { readonly keyring: Uint8Array },
-    ) => Asked<void, Taken | OwnerOnly | VaultFull>;
+      owner: Resealed & { readonly head: number },
+    ) => Asked<void, Taken | OwnerOnly | Behind | VaultFull>;
     /** The login with this id, and the SHA-256 of its secret. */
     readonly login: (id: string) => Db<(Login & { readonly secret: Uint8Array }) | undefined>;
     readonly account: (login: Login) => Asked<{
@@ -135,9 +148,9 @@ export class Vaults extends Context.Service<
     ) => Asked<void, Taken | OwnerOnly | Behind | VaultFull>;
     /**
      * Deletes the login and what it keeps. With an owner goes the whole account: its entries and
-     * the logins of everyone it is shared with.
+     * the logins of everyone it is shared with. With `head`, only while that is the last entry.
      */
-    readonly remove: (login: Login) => Asked<void>;
+    readonly remove: (login: Login, head?: number) => Asked<void, Behind>;
     /** The entries after `after`, oldest first. Nothing is left from before a full copy. */
     readonly read: (
       login: Login,
@@ -266,6 +279,26 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  const keep = (login: Login, { keyring }: Resealed) =>
+    db
+      .update(logins)
+      .set({ keyring: Buffer.from(keyring), handover: null })
+      .where(eq(logins.id, login.id))
+      .pipe(failed("keep a key"));
+
+  /** Refuses a keyring that was made from another one than the login has. */
+  const unchanged = Effect.fnUntraced(function* (login: Login, { replaces }: Resealed) {
+    const [mine] = yield* db
+      .select({ keyring: logins.keyring })
+      .from(logins)
+      .where(eq(logins.id, login.id))
+      .pipe(failed("read a key"));
+    const now = createHash("sha256").update(mine?.keyring ?? "");
+    if (!now.digest().equals(replaces)) {
+      return yield* new Behind();
+    }
+  });
+
   const membersOf = (vault: string) =>
     db
       .select({ member: logins.member })
@@ -321,7 +354,7 @@ const make = Effect.gen(function* () {
       );
     }),
 
-    invite: Effect.fn("Vaults.invite")(function* (login, member, credentials) {
+    invite: Effect.fn("Vaults.invite")(function* (login, member, credentials, owner) {
       if (!login.owner) {
         return yield* new OwnerOnly();
       }
@@ -329,10 +362,15 @@ const make = Effect.gen(function* () {
         login,
         "invite someone",
         Effect.gen(function* () {
+          yield* unchanged(login, owner);
+          if ((yield* stateOf(login.vault)).head !== owner.head) {
+            return yield* new Behind();
+          }
           if ((yield* membersOf(login.vault)).length >= maxMembers) {
             return yield* new VaultFull();
           }
           yield* addLogin(login.vault, member, false, credentials);
+          yield* keep(login, owner);
         }),
       );
     }),
@@ -364,7 +402,7 @@ const make = Effect.gen(function* () {
         : { ...row, members: yield* membersOf(login.vault) };
     }),
 
-    rekey: Effect.fn("Vaults.rekey")(function* (login, { credentials, epoch, keyring, opens }) {
+    rekey: Effect.fn("Vaults.rekey")(function* (login, { credentials, epoch, opens, ...mine }) {
       if (epoch !== undefined && !login.owner) {
         return yield* new OwnerOnly();
       }
@@ -372,6 +410,7 @@ const make = Effect.gen(function* () {
         login,
         "change keys",
         Effect.gen(function* () {
+          yield* unchanged(login, mine);
           const state = yield* stateOf(login.vault);
           if (opens !== (epoch === undefined ? state.epoch : state.epoch + 1)) {
             return yield* new Behind();
@@ -394,45 +433,53 @@ const make = Effect.gen(function* () {
               ).pipe(failed("hand a key over"));
             }
           }
-          const mine = { keyring: Buffer.from(keyring), handover: null };
+          yield* keep(login, mine);
           if (credentials === undefined) {
-            yield* db
-              .update(logins)
-              .set(mine)
-              .where(eq(logins.id, login.id))
-              .pipe(failed("keep a key"));
             return;
           }
           const { login: next, records: sealed } = credentials;
           if (yield* exists(next.id)) {
             return yield* new Taken();
           }
-          yield* db.delete(records).where(eq(records.login, login.id)).pipe(failed("drop records"));
+          const before = yield* db
+            .delete(records)
+            .where(eq(records.login, login.id))
+            .returning({ name: records.name, version: records.version })
+            .pipe(failed("drop records"));
+          const same = before.every(({ name, version }) => sealed.get(name)?.version === version);
+          if (!same || before.length !== sealed.size) {
+            return yield* new Behind();
+          }
           yield* db
             .update(logins)
-            .set({ ...mine, id: next.id, secret: Buffer.from(next.secret) })
+            .set({ id: next.id, secret: Buffer.from(next.secret) })
             .where(eq(logins.id, login.id))
             .pipe(failed("replace a login"));
-          for (const [name, data] of sealed) {
+          for (const [name, { data, version }] of sealed) {
             yield* db
               .insert(records)
-              .values({ login: next.id, name, version: 1, data: Buffer.from(data) })
+              .values({ login: next.id, name, version, data: Buffer.from(data) })
               .pipe(failed("write a record"));
           }
         }),
       );
     }),
 
-    remove: Effect.fn("Vaults.remove")(function* (login) {
+    remove: Effect.fn("Vaults.remove")(function* (login, head) {
       yield* asked(
         login,
         "delete an account",
-        // The rest goes with the row (persistence/schema/vaults.ts cascades).
-        Effect.asVoid(
-          login.owner
-            ? db.delete(vaults).where(eq(vaults.id, login.vault))
-            : db.delete(logins).where(eq(logins.id, login.id)),
-        ).pipe(failed("delete an account")),
+        Effect.gen(function* () {
+          if (head !== undefined && (yield* stateOf(login.vault)).head !== head) {
+            return yield* new Behind();
+          }
+          // The rest goes with the row (persistence/schema/vaults.ts cascades).
+          yield* (
+            login.owner
+              ? db.delete(vaults).where(eq(vaults.id, login.vault))
+              : db.delete(logins).where(eq(logins.id, login.id))
+          ).pipe(failed("delete an account"));
+        }),
       );
     }),
 

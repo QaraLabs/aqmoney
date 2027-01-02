@@ -1,39 +1,72 @@
-import { useForm } from "@tanstack/react-form";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { IoWarning } from "react-icons/io5";
+import { useState } from "react";
 
 import { SegmentedControl } from "#/components/segmented-control.tsx";
-
-import { ZenMoneyTokenInput } from "#/components/secret-input.tsx";
-import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert.tsx";
-import { Badge } from "#/components/ui/badge.tsx";
-import { Button } from "#/components/ui/button.tsx";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from "#/components/ui/field.tsx";
-import { Spinner } from "#/components/ui/spinner.tsx";
+import { FieldDescription, FieldGroup } from "#/components/ui/field.tsx";
 import { ToggleGroupItem } from "#/components/ui/toggle-group.tsx";
-import { shownError } from "#/lib/field-error.ts";
-import { useConnect } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import { KeepKey } from "#/features/account-key/index.ts";
+import type { NewKey } from "@aqmoney/core/connect/account-key.ts";
+import { useEarlierServer } from "@aqmoney/core/shared/api/zenmoney/session.ts";
+import type { SignIn } from "@aqmoney/core/shared/api/zenmoney/session.ts";
 import { m } from "@aqmoney/core/shared/i18n/messages.js";
 
-import { sessionErrorMessage } from "@aqmoney/core/connect/error-message.ts";
-import { AqMoneySignIn } from "./aqmoney-sign-in.tsx";
-import { OwnServerSignIn } from "./own-server-sign-in.tsx";
+import { AccountSignIn } from "./account-sign-in.tsx";
+import { JoinAccount } from "./join-account.tsx";
+import { MoveAccount } from "./move-account.tsx";
+import { SavedZenMoney } from "./saved-zenmoney.tsx";
+import { StartAccount } from "./start-account.tsx";
+import { StepPage } from "./step-page.tsx";
+import { ZenMoneySignIn } from "./zenmoney-sign-in.tsx";
 
-const TOKEN_PAGE = "https://zerro.app/token";
 const authRoute = getRouteApi("/(auth)");
 const connectRoute = getRouteApi("/(auth)/connect/");
 const BACKENDS = ["zenmoney", "aqmoney", "server"] as const;
 
-// Sign in: where the data is kept, ZenMoney or an AqMoney server, then that one's sign-in, then
-// the demo as a quiet line. The choice is in the URL, so a reload or Back from the server keeps it.
+/** What the sign-in leads to before the app opens. Not in the URL: a step holds the key or comes after one. */
+export type Step =
+  | { kind: "sign-in" }
+  /** A new account was made: the reader keeps its key. */
+  | { kind: "keep"; made: NewKey }
+  /** What `Session.openAccount` says comes first. */
+  | { kind: "start" | "join"; signIn: Required<SignIn> }
+  | { kind: "choose"; signIn: Required<SignIn>; zenmoneyToken: string }
+  /** An account from before accounts had keys. */
+  | { kind: "move"; server: string };
+
 export function ConnectPage() {
+  const [picked, onStep] = useState<Step>();
+  // whoever was signed in to such an account on this device starts with moving it
+  const earlier = useEarlierServer();
+  const step = picked ?? (earlier === null ? undefined : { kind: "move", server: earlier });
+  const onBack = () => onStep({ kind: "sign-in" });
+
+  switch (step?.kind) {
+    case "keep":
+      return (
+        <StepPage title={m.key_title()} description={m.key_description()} onBack={onBack}>
+          <KeepKey
+            text={step.made.text}
+            submit={m.lock_new_submit()}
+            onSubmit={() => onStep({ kind: "start", signIn: step.made.signIn })}
+          />
+        </StepPage>
+      );
+    case "start":
+      return <StartAccount signIn={step.signIn} onBack={onBack} />;
+    case "join":
+      return <JoinAccount invitation={step.signIn} onBack={onBack} />;
+    case "choose":
+      return <SavedZenMoney {...step} onStep={onStep} onBack={onBack} />;
+    case "move":
+      return <MoveAccount server={step.server} onBack={onBack} />;
+    default:
+      return <SignInStep onStep={onStep} />;
+  }
+}
+
+// Sign in: where the data is kept, ZenMoney or an AqMoney server, then that one's sign-in, then the demo as a quiet
+// line. The choice is in the URL, so a reload keeps it.
+function SignInStep({ onStep }: { onStep: (step: Step) => void }) {
   const { redirect: returnTo } = authRoute.useSearch();
   const { backend = "zenmoney" } = connectRoute.useSearch();
   const navigate = connectRoute.useNavigate();
@@ -64,9 +97,11 @@ export function ConnectPage() {
             {m.connect_backend_server()}
           </ToggleGroupItem>
         </SegmentedControl>
-        {backend === "zenmoney" && <ZenMoneySignIn />}
-        {backend === "aqmoney" && <AqMoneySignIn />}
-        {backend === "server" && <OwnServerSignIn />}
+        {backend === "zenmoney" ? (
+          <ZenMoneySignIn />
+        ) : (
+          <AccountSignIn key={backend} own={backend === "server"} onStep={onStep} />
+        )}
         <FieldDescription className="text-center">
           {m.connect_demo_lead()}{" "}
           <Link to="/demo" search={{ redirect: returnTo }}>
@@ -74,86 +109,6 @@ export function ConnectPage() {
           </Link>
         </FieldDescription>
       </FieldGroup>
-    </>
-  );
-}
-
-// The ZenMoney token form, then signing in through ZenMoney, which is not built yet and shows as a
-// disabled button.
-function ZenMoneySignIn() {
-  const connect = useConnect();
-
-  const form = useForm({
-    defaultValues: { token: "" },
-    onSubmit: async ({ value }) => {
-      // the session opens on success and the layout moves on; a failure shows below the form
-      await connect.mutateAsync({ token: value.token.trim() }).catch(() => {});
-    },
-  });
-
-  return (
-    <>
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
-        <FieldGroup>
-          <form.Field
-            name="token"
-            validators={{
-              onChange: ({ value }) =>
-                value.trim() === "" ? m.connect_token_required() : undefined,
-            }}
-          >
-            {(field) => {
-              const error = shownError(field.state.meta, form.state.submissionAttempts);
-              return (
-                <Field data-invalid={error ? true : undefined}>
-                  <FieldLabel htmlFor={field.name}>{m.connect_token_label()}</FieldLabel>
-                  <ZenMoneyTokenInput
-                    id={field.name}
-                    name={field.name}
-                    value={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    onBlur={field.handleBlur}
-                    aria-invalid={error ? true : undefined}
-                    disabled={connect.isPending}
-                  />
-                  {error ? (
-                    <FieldError>{error}</FieldError>
-                  ) : (
-                    <FieldDescription>
-                      {m.connect_token_help()}{" "}
-                      <a href={TOKEN_PAGE} target="_blank" rel="noreferrer">
-                        zerro.app/token
-                      </a>
-                    </FieldDescription>
-                  )}
-                </Field>
-              );
-            }}
-          </form.Field>
-          {connect.error && (
-            <Alert variant="destructive" role="alert">
-              <IoWarning />
-              <AlertTitle>{m.connect_failed()}</AlertTitle>
-              <AlertDescription>{sessionErrorMessage(connect.error)}</AlertDescription>
-            </Alert>
-          )}
-          <Button type="submit" size="lg" disabled={connect.isPending}>
-            {connect.isPending && <Spinner data-icon="inline-start" />}
-            {connect.isPending ? m.connect_submitting() : m.connect_submit()}
-          </Button>
-        </FieldGroup>
-      </form>
-      <FieldSeparator>{m.connect_or()}</FieldSeparator>
-      <Button variant="outline" size="lg" disabled>
-        {m.connect_zenmoney()}
-        <Badge variant="outline">{m.connect_soon()}</Badge>
-      </Button>
     </>
   );
 }

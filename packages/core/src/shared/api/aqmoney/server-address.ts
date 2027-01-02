@@ -1,12 +1,19 @@
-// The address a reader types for their own AqMoney server. Passwords and finance data go there, so it is https, except
+import { ownServer } from "#/lib/device-preferences.ts";
+
+/** The AqMoney server we run. */
+export const AQMONEY_SERVER = "https://api.aqmoney.app";
+
+// The address a reader types for their own AqMoney server. What signs them in goes there, so it is https, except
 // on this computer, and carries nothing but a host and an optional path.
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
+/** The key and the address have to fit a QR code that a camera reads. */
+const MAX_LENGTH = 255;
 
 /** `input` as the server's public URL, without a trailing slash; undefined when it is not one. */
 export function parseServerAddress(input: string): string | undefined {
   const text = input.trim();
-  if (text === "") {
+  if (text === "" || text.length > MAX_LENGTH) {
     return undefined;
   }
   let url: URL;
@@ -37,4 +44,26 @@ export async function serverAnswers(
   } catch {
     return false;
   }
+}
+
+/** The reader's own server did not answer `reachServer`. */
+export class UnreachableServerError extends Error {
+  constructor() {
+    super("The server did not answer");
+    this.name = "UnreachableServerError";
+  }
+}
+
+/**
+ * Asks the reader's own server whether it answers, before what is done there, so that a typo in its address is told from
+ * a wrong key; and remembers it for the next time. Ours is not asked.
+ */
+export async function reachServer(server: string): Promise<void> {
+  if (server === AQMONEY_SERVER) {
+    return;
+  }
+  if (!(await serverAnswers(server))) {
+    throw new UnreachableServerError();
+  }
+  ownServer.set(server);
 }

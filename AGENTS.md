@@ -148,11 +148,11 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
 - `apps/web` is the TanStack Start application (`@aqmoney/web`), deployed as one Cloudflare
   Worker. Its app pages are a prerendered shell served as static assets; its server code is
   `src/server.ts`, which renders the landing page, and `src/routes/api/`.
-- `apps/server` is the AqMoney server (`@aqmoney/server`), a ZenMoney-compatible API: Effect,
-  Drizzle on SQLite, better-auth. Ours is a Cloudflare Worker with a Durable Object; it also runs
-  on Node for self-hosting. Its own [`AGENTS.md`](apps/server/AGENTS.md) replaces
-  the TypeScript and React rules below for that package. The web app signs in to it on the server's own pages
-  (`src/oauth/pages.ts`), so a password is never typed into the app.
+- `apps/server` is the AqMoney server (`@aqmoney/server`): Effect and Drizzle on SQLite. Ours is a
+  Cloudflare Worker with a Durable Object; it also runs on Node for self-hosting. Its own
+  [`AGENTS.md`](apps/server/AGENTS.md) replaces the TypeScript and React rules below for that
+  package. Accounts are sealed on the client (`docs/internals/encryption.md`) and opened with an
+  account key; the server holds encrypted entries and records it cannot read.
 - `.repos/` holds read-only reference checkouts, ignored by git: Effect at the installed version
   and t3code, whose `apps/server` the server is modelled on. `vp run sync:repos` fetches them.
   Never edit or import from them.
@@ -194,29 +194,29 @@ readers what follows from them, and what we cannot avoid. A change to what is ke
 settings of the hosting, changes that page, in all three of its languages, in the same PR. Write there what is
 true today: no history, and nothing that is only planned.
 
-- The sign-in (a ZenMoney token, or an AqMoney server's address and OAuth tokens) and the cached
-  copy of the data, with any saves made offline that are not yet sent, are kept in
-  this browser's IndexedDB (`qaramoney-data`,
+- The sign-in (a ZenMoney token, or an AqMoney server's address and account key) and the cached
+  copy of the data (for AqMoney, the sealed entries and place; for ZenMoney, the replica), with any
+  saves made offline that are not yet sent, are kept in this browser's IndexedDB (`qaramoney-data`,
   `apps/web/src/shared/api/zenmoney/indexed-db.ts`), sealed by the app's lock
   (`packages/core/src/shared/lock`): only the reader's password for this device, or its Face ID,
   Touch ID or Windows Hello, opens them, and neither leaves the device. Nothing is stored before there
   is a password, and the lock cannot be turned off. Whatever else is the reader's own goes through the
   same storage (`LocalData`, or `privateStorage` for a small value), never straight into IndexedDB or
-  localStorage. Signing out deletes them and revokes
-  the OAuth tokens. They leave the browser
-  only for the server the reader chose (ZenMoney, or an AqMoney server, ours or self-hosted) and the
-  receipt call below. Importing a ZenMoney account into a new AqMoney account sends the ZenMoney
-  token to that AqMoney server, once, for that request, and so does Sync with ZenMoney in Settings
-  (after a dry run the reader confirms), which writes into the real ZenMoney account. With Also
-  write to ZenMoney on (off by default; `packages/core/src/shared/api/zenmoney/mirror.ts`), the ZenMoney token is also
-  kept in this browser's IndexedDB record `mirror`, and every push to the AqMoney server is sent to
-  `api.zenmoney.ru` too, from the browser. While it is on, the app's sync also runs Sync with
-  ZenMoney with that token, at most every five minutes, and applies it without asking unless
-  ZenMoney deleted something that is still here. Turning it off or signing out deletes the token.
-  The one other place is the saved setup, only when the reader asks for it (Settings, Sync between
-  devices, ZenMoney token): the ZenMoney token is sent to the AqMoney server the reader chose and
-  kept there, encrypted (`apps/server/src/setup`), and signing in on another device reads it back.
-  Do not store the ZenMoney token any other way.
+  localStorage. Signing out deletes everything on this device. Your finances leave the device only
+  sealed with your account key for the AqMoney server you chose (or directly to ZenMoney when using
+  ZenMoney) and the receipt call below. Importing a ZenMoney account into a new AqMoney account and
+  Sync with ZenMoney in Settings (after a dry run the reader confirms) both run on the device
+  (`packages/engine/src/zenmoney`) and send the ZenMoney token directly to `api.zenmoney.ru`, never
+  to the AqMoney server. With Also write to ZenMoney on (off by default;
+  `packages/core/src/shared/api/zenmoney/mirror.ts`), the ZenMoney token is also kept sealed in
+  storage under `mirror`, and every push is sent to `api.zenmoney.ru` too, from the device. While
+  it is on, the app's sync also runs Sync with ZenMoney with that token, at most every five minutes,
+  and applies it without asking unless ZenMoney deleted something that is still here. Turning it off
+  or signing out deletes the token. The one other place is the saved setup, only when the reader
+  asks for it (Settings, Sync between devices, ZenMoney token): the ZenMoney token is sealed on the
+  device with a key derived from the account key before being kept as a sealed record on the AqMoney
+  server the reader chose, and signing in on another device reads it back. Do not store the ZenMoney
+  token any other way.
 - The iPhone app keeps the same data on the phone (`apps/mobile/src/platform`): the sign-in, the
   ZenMoney token of Also write to ZenMoney, the link to a server, and the copy of the data with
   unsent saves are all sealed by the app's lock (`packages/core/src/shared/lock`) inside one SQLite
@@ -235,13 +235,13 @@ true today: no history, and nothing that is only planned.
   till's registration, the receipt's number and its date from the QR code and nothing about the
   reader.
 - The app's settings (`packages/core/src/shared/settings-sync`) sync through the reader's AqMoney server
-  (`/v1/preferences`): automatically for an AqMoney account, and for ZenMoney only once the reader
-  connects a server, whose address and OAuth tokens are then kept in the IndexedDB record `sync`.
+  as sealed records encrypted with a key derived from the account key: automatically for an AqMoney
+  account, and for ZenMoney only once the reader connects a server, whose address and account key
+  are then kept sealed in storage under `sync`.
   The reader picks which groups each device syncs. One of them is what they mark on Events and
   Subscriptions: names, days, payees and the ids of transactions, never the transactions. It is kept sealed
-  with the open account's data, and signing out deletes it there. Only the app's own OAuth tokens may call
-  `/v1/setup` and `/v1/preferences`. The settings of how the app looks stay in localStorage unsealed: they may hold
-  ids of accounts, never a name, a payee or an amount.
+  with the open account's data, and signing out deletes it there. The settings of how the app looks stay
+  in localStorage unsealed: they may hold ids of accounts, never a name, a payee or an amount.
 - What the reader tries on Projections (the what-if events),
   and on a phone the monthly spending typed under Living without income, stays on this device, sealed with the
   open account's data (`projection` in `packages/core/src/lib/device-preferences.ts`). It is not
@@ -255,15 +255,13 @@ true today: no history, and nothing that is only planned.
   (`apps/web/src/components/merchant-glyph.tsx`). The request names that website's domain, read
   from the payee's name or bank wording, and nothing else: no amount, account, date or referrer.
   Send no other part of the data to a third party this way.
-- Finance data and tokens stay in the browser and with the server the reader chose. Nothing in this
-  repository sends them to a log, an analytics service, or an error tracker. The app's own worker
-  serves one more route, `GET /api/oauth-client` (the OAuth client metadata document AqMoney
-  servers read), which reads only the request's URL. The one exception to "nothing reaches the
-  app's worker" is the ZenMoney receipt call, `POST /api/receipt` (`apps/web/src/routes/api/receipt`): ZenMoney
-  does not allow it from browsers (CORS), so the app's worker forwards the user's token and the
-  receipt's QR text to one fixed ZenMoney URL. They pass through and are never stored or logged
-  (observability off). Add a server route only for a call that cannot be made from the browser,
-  and keep it to the same rules.
+- Finance data and tokens stay on the device and with the server the reader chose (sealed with the
+  account key for AqMoney). Nothing in this repository sends them to a log, an analytics service, or
+  an error tracker. The one exception to "nothing reaches the app's worker" is the ZenMoney receipt
+  call, `POST /api/receipt` (`apps/web/src/routes/api/receipt`): ZenMoney does not allow it from
+  browsers (CORS), so the app's worker forwards the user's token and the receipt's QR text to one
+  fixed ZenMoney URL. They pass through and are never stored or logged (observability off). Add a
+  server route only for a call that cannot be made from the browser, and keep it to the same rules.
 - Never commit real finance data, tokens, or screenshots of a real account. `data/` and
   `*.snapshot.json` are ignored for this reason. Fixtures are synthetic.
 - Use the ZenMoney demo account for manual checks and screenshots.

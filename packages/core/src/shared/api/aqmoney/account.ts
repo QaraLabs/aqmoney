@@ -1,294 +1,164 @@
-// The AqMoney calls that are not ZenMoney's protocol: copying a ZenMoney account or a backup file into a new
-// one, syncing both ways with that account afterwards, the members who share the account, and the saved setup. All answer errors as `{"error": code}`, and browsers may call
-// them from the origins the server was told of (AQMONEY_WEB_ORIGINS).
+// What an AqMoney account does beside syncing (source.ts): copying ZenMoney or a backup into it, syncing both ways with
+// ZenMoney, the people who share it, its key, and what the reader's devices keep there for each other. All of it runs in
+// the engine on this device; the server sees sealed bytes (docs/internals/encryption.md).
+import type { Disposal, Person } from "@aqmoney/engine/account/People.ts";
+import type { Api } from "@aqmoney/engine/vault/api.ts";
 import { z } from "zod/mini";
 
-/** The server refused the call. `code` is its error code ("unknown" when the body had none). */
+/** The account's rules, its server or ZenMoney refused. `code` is for the app to word. */
 export class AqMoneyError extends Error {
-  readonly status: number;
+  /** The engine's `Refused` code, or the server's word, such as "unauthorized" or "wrong_credentials". */
   readonly code: string;
-  /** unknown_instrument: the currency codes the server does not have. */
+  /** unknown_instrument: the currency codes the account does not have. */
   readonly codes: ReadonlyArray<string>;
-  /** invalid_zenmoney_data: which object and property the server refused (never an amount). */
+  /** Which object and property was refused (never an amount). */
   readonly detail: string | undefined;
-  /** sign_up_refused: why, as better-auth's code, such as USER_ALREADY_EXISTS. */
-  readonly reason: string | undefined;
-  constructor(status: number, body: unknown) {
-    const parsed = errorSchema.safeParse(body).data;
-    super(`AqMoney answered HTTP ${status}${parsed ? `: ${parsed.error}` : ""}`);
+  constructor(
+    code: string,
+    { codes = [], detail }: { codes?: ReadonlyArray<string>; detail?: string } = {},
+  ) {
+    super(`The account refused: ${code}${detail ? ` (${detail})` : ""}`);
     this.name = "AqMoneyError";
-    this.status = status;
-    this.code = parsed?.error ?? "unknown";
-    this.codes = parsed?.codes ?? [];
-    this.detail = parsed?.message;
-    this.reason = parsed?.code;
+    this.code = code;
+    this.codes = codes;
+    this.detail = detail;
   }
 }
 
-const errorSchema = z.object({
-  error: z.string(),
-  /** sign_up_refused: better-auth's code. */
-  code: z.optional(z.string()),
+const refusalSchema = z.object({
+  name: z.enum(["Refused", "ApiError"]),
+  code: z.string(),
   codes: z.optional(z.array(z.string())),
-  message: z.optional(z.string()),
+  detail: z.optional(z.string()),
 });
 
-type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-
-/** One call; throws the server's refusal. */
-export async function send(
-  method: Method,
-  url: string,
-  body: unknown,
-  {
-    fetch: fetchFn = globalThis.fetch.bind(globalThis),
-    accessToken,
-    timeoutMs = 30_000,
-  }: CallOptions,
-): Promise<Response> {
-  const headers: Record<string, string> = {};
-  if (body !== undefined) {
-    headers["Content-Type"] = "application/json";
-  }
-  if (accessToken) {
-    headers["Authorization"] = `Bearer ${accessToken}`;
-  }
-  const response = await fetchFn(url, {
-    method,
-    headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!response.ok) {
-    throw new AqMoneyError(response.status, await response.json().catch(() => null));
-  }
-  return response;
+/** An engine's refusal as the app words it; undefined for any other failure, such as that of the network. */
+export function refusalOf(error: unknown): AqMoneyError | undefined {
+  // by its name: the engine's classes are in a part of the app that is loaded later
+  const refusal = refusalSchema.safeParse(error).data;
+  return refusal && new AqMoneyError(refusal.code, refusal);
 }
 
-/** One call whose answer must fit `schema`. */
-export async function ask<T>(
-  schema: z.ZodMiniType<T>,
-  method: Method,
-  url: string,
-  body: unknown,
-  options: CallOptions,
-): Promise<T> {
-  const response = await send(method, url, body, options);
-  const parsed = schema.safeParse(await response.json().catch(() => null));
-  if (!parsed.success) {
-    throw new AqMoneyError(502, null);
+/** `work`, with its refusals as AqMoneyError. */
+export async function refusals<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw refusalOf(error) ?? error;
   }
-  return parsed.data;
-}
-
-export interface CallOptions {
-  fetch?: typeof fetch;
-  accessToken?: string;
-  timeoutMs?: number;
 }
 
 const count = z.int().check(z.nonnegative());
-const importSchema = z.object({
-  imported: z.object({
-    account: count,
-    tag: count,
-    merchant: count,
-    reminder: count,
-    reminderMarker: count,
-    transaction: count,
-    budget: count,
-  }),
-});
-export type ImportSummary = z.infer<typeof importSchema>["imported"];
-
-/**
- * POST /v1/import/zenmoney: the server reads the ZenMoney account behind `zenmoneyToken` (this one request; it keeps
- * neither the token nor a log of it) and copies it into the signed-in account, which must be new. Errors: 409
- * account_not_empty, 422 zenmoney_token_rejected, unknown_instrument or invalid_zenmoney_data, 413
- * zenmoney_account_too_large, 502 zenmoney_unavailable, 401 when the AqMoney access token is not accepted.
- */
-export async function importZenMoney(
-  server: string,
-  accessToken: string,
-  zenmoneyToken: string,
-  options: Pick<CallOptions, "fetch"> = {},
-): Promise<ImportSummary> {
-  // the server downloads the whole ZenMoney account first, with two minutes for that alone
-  const { imported } = await ask(
-    importSchema,
-    "POST",
-    `${server}/v1/import/zenmoney`,
-    { token: zenmoneyToken },
-    { ...options, accessToken, timeoutMs: 180_000 },
-  );
-  return imported;
-}
-
-/**
- * POST /v1/import/backup: the server writes a backup file (`lib/backup-file.ts`) into the signed-in account, which must
- * be new. Errors: 400 invalid_backup, 409 account_not_empty, 422 unknown_instrument or invalid_backup_data (with a
- * message), 413 invalid_request for a file the server will not read, 401 when the AqMoney access token is not accepted.
- */
-export async function importBackup(
-  server: string,
-  file: unknown,
-  options: Pick<CallOptions, "fetch" | "accessToken">,
-): Promise<ImportSummary> {
-  const { imported } = await ask(importSchema, "POST", `${server}/v1/import/backup`, file, {
-    ...options,
-    timeoutMs: 180_000,
-  });
-  return imported;
-}
-
-const counts = z.object({
+/** How many of each were copied from ZenMoney or a backup. */
+export const importSchema = z.object({
   account: count,
   tag: count,
   merchant: count,
   reminder: count,
   reminderMarker: count,
   transaction: count,
-  deletion: count,
+  budget: count,
 });
-export type SyncCounts = z.infer<typeof counts>;
-const syncSchema = z.object({
-  dryRun: z.boolean(),
+export type ImportSummary = z.infer<typeof importSchema>;
+
+type Synced = "account" | "tag" | "merchant" | "reminder" | "reminderMarker" | "transaction";
+export type SyncCounts = Readonly<Record<Synced | "deletion", number>>;
+/** One run of the two-way sync with ZenMoney; a dry one says what a real one would do. */
+export interface ZenMoneySyncReport {
+  readonly dryRun: boolean;
   /** Changes written into the AqMoney account from ZenMoney. */
-  pulled: counts,
+  readonly pulled: SyncCounts;
   /** Changes sent to ZenMoney. */
-  pushed: counts,
+  readonly pushed: SyncCounts;
   /** Objects left out: a currency or account the other side lacks. */
-  skipped: count,
-});
-export type ZenMoneySyncReport = z.infer<typeof syncSchema>;
-
-/**
- * POST /v1/sync/zenmoney: two-way sync with the ZenMoney account this one was copied from. `zenmoneyToken` is used for
- * this request only. With `dryRun` nothing is written anywhere and the report says what a real run would do. The
- * request goes through `options.fetch`, which signs it with the AqMoney access token and refreshes it. Errors: 409
- * not_linked, 422 zenmoney_token_rejected, zenmoney_rejected or invalid_zenmoney_data (both with a message), 413
- * zenmoney_account_too_large, 502 zenmoney_unavailable, 401 when the AqMoney sign-in is not accepted.
- */
-export function syncZenMoney(
-  server: string,
-  zenmoneyToken: string,
-  dryRun: boolean,
-  options: Pick<CallOptions, "fetch">,
-): Promise<ZenMoneySyncReport> {
-  // the server downloads the ZenMoney account first, as an import does
-  return ask(
-    syncSchema,
-    "POST",
-    `${server}/v1/sync/zenmoney`,
-    { token: zenmoneyToken, dryRun },
-    { ...options, timeoutMs: 180_000 },
-  );
+  readonly skipped: number;
 }
 
-const memberSchema = z.object({
-  id: z.int(),
-  name: z.string(),
-  email: z.string(),
-  /** The main user, who adds and removes the others. */
-  main: z.boolean(),
-});
-export type Member = z.infer<typeof memberSchema>;
-const membersSchema = z.object({
-  /** The signed-in user's id. */
-  user: z.int(),
-  /** The main user first. */
-  members: z.array(memberSchema),
-});
-export type Members = z.infer<typeof membersSchema>;
-
-/** What becomes of a removed member's personal accounts: made general, given to the main user, or archived. */
-export type MemberAccounts = "general" | "main" | "archive";
-
-/**
- * The members who share one AqMoney account (docs/internals/shared-access.md). Every call goes through `options.fetch`,
- * which signs it. Only the main user may add, re-password or remove: a member gets 403 main_user_only. Errors: 400
- * sign_up_refused (with better-auth's `code`, such as PASSWORD_TOO_SHORT), 400 password_refused, 404 not_found.
- */
-export function membersApi(server: string, options: Pick<CallOptions, "fetch">) {
-  return {
-    list: () => ask(membersSchema, "GET", `${server}/v1/members`, undefined, options),
-    add: async (member: { email: string; name: string; password: string }): Promise<void> => {
-      await send("POST", `${server}/v1/members`, member, options);
-    },
-    setPassword: async (id: number, password: string): Promise<void> => {
-      await send("POST", `${server}/v1/members/${id}/password`, { password }, options);
-    },
-    remove: async (id: number, accounts: MemberAccounts): Promise<void> => {
-      await send("DELETE", `${server}/v1/members/${id}`, { accounts }, options);
-    },
-  };
+export type { Disposal, Person } from "@aqmoney/engine/account/People.ts";
+export interface People {
+  /** The signed-in person's number. */
+  readonly user: number;
+  /** The owner first. */
+  readonly people: ReadonlyArray<Person>;
 }
-export type MembersApi = ReturnType<typeof membersApi>;
+
+/** The people who share the account. All but the list is the owner's to do. */
+export interface PeopleApi {
+  list(): Promise<People>;
+  /** Resolves with the key to give them (see connect/account-key.ts). */
+  invite(name: string): Promise<string>;
+  /** Another key for someone who lost theirs; the devices they had are signed out. */
+  inviteAgain(id: number): Promise<string>;
+  remove(id: number, accounts: Disposal): Promise<void>;
+}
 
 const setupSchema = z.object({
-  /** Where the app keeps the data: ZenMoney, or the server that keeps this. */
+  /** Where the app keeps the data: ZenMoney, or the account that keeps this. */
   backend: z.enum(["zenmoney", "aqmoney"]),
   zenmoneyToken: z.string().check(z.minLength(1)),
 });
 export type SavedSetup = z.infer<typeof setupSchema>;
-const savedSchema = z.object({ setup: z.nullable(setupSchema) });
-const preferencesSchema = z.object({ preferences: z.record(z.string(), z.string()) });
+const preferencesSchema = z.record(z.string(), z.string());
+
+/** Another device may write a record first this many times in a row. */
+const MAX_TRIES = 5;
 
 /**
- * What the reader keeps on an AqMoney server for their other devices: the ZenMoney token, encrypted there
- * (/v1/setup), and the app's settings (/v1/preferences). The server takes these calls from the app's own OAuth
- * tokens only. Every call goes through `options.fetch` or carries `options.accessToken`.
+ * What the reader keeps in an account for their other devices, sealed: the ZenMoney token, and the app's settings, each
+ * value as JSON text.
  */
-export function setupApi(server: string, options: Pick<CallOptions, "fetch" | "accessToken">) {
-  const url = `${server}/v1/setup`;
-  const preferencesUrl = `${server}/v1/preferences`;
-  const fetchFn = options.fetch ?? globalThis.fetch.bind(globalThis);
-  let lastPreferencesEtag: string | null = null;
-  let lastPreferences: Record<string, string> | null = null;
+export function setupApi(api: () => Promise<Api>) {
+  const read = <T>(name: string, schema: z.ZodMiniType<T>) =>
+    refusals(async () => (await api()).record(name, (value) => schema.safeParse(value).data));
+  /** Writes what `change` makes of the record, again when another device was first. */
+  const write = async <T>(
+    name: string,
+    schema: z.ZodMiniType<T>,
+    change: (before: T | undefined) => T,
+  ): Promise<void> => {
+    for (let tries = 1; ; tries++) {
+      const { value, version } = await read(name, schema);
+      try {
+        return await refusals(async () => (await api()).saveRecord(name, version, change(value)));
+      } catch (error) {
+        if (!(error instanceof AqMoneyError && error.code === "behind") || tries === MAX_TRIES) {
+          throw error;
+        }
+      }
+    }
+  };
   return {
-    read: async (): Promise<SavedSetup | null> => {
-      const { setup } = await ask(savedSchema, "GET", url, undefined, options);
-      return setup;
-    },
-    save: async (setup: SavedSetup): Promise<void> => {
-      await send("PUT", url, setup, options);
-    },
-    forget: async (): Promise<void> => {
-      await send("DELETE", url, undefined, options);
-    },
-    preferences: async (): Promise<Record<string, string>> => {
-      const headers: Record<string, string> = {};
-      if (options.accessToken) {
-        headers["Authorization"] = `Bearer ${options.accessToken}`;
-      }
-      if (lastPreferencesEtag && lastPreferences) {
-        headers["If-None-Match"] = lastPreferencesEtag;
-      }
-      const response = await fetchFn(preferencesUrl, {
-        method: "GET",
-        headers,
-        signal: AbortSignal.timeout(30_000),
-      });
-      if (response.status === 304 && lastPreferences) {
-        return { ...lastPreferences };
-      }
-      if (!response.ok) {
-        throw new AqMoneyError(response.status, await response.json().catch(() => null));
-      }
-      const parsed = preferencesSchema.safeParse(await response.json().catch(() => null));
-      if (!parsed.success) {
-        throw new AqMoneyError(502, null);
-      }
-      const etag = response.headers.get("ETag");
-      lastPreferencesEtag = etag;
-      lastPreferences = etag ? { ...parsed.data.preferences } : null;
-      return parsed.data.preferences;
-    },
-    savePreferences: async (values: Record<string, string>): Promise<void> => {
-      lastPreferencesEtag = null;
-      lastPreferences = null;
-      await send("PUT", preferencesUrl, values, options);
-    },
+    /** Throws when the key opens no account, or is one its maker still knows. */
+    check: (): Promise<void> =>
+      refusals(async () => {
+        const { keyring } = await (await api()).open();
+        if (keyring.invited) {
+          throw new AqMoneyError("unauthorized");
+        }
+      }),
+    read: async (): Promise<SavedSetup | null> => (await read("setup", setupSchema)).value ?? null,
+    save: (setup: SavedSetup): Promise<void> => write("setup", setupSchema, () => setup),
+    forget: (): Promise<void> => refusals(async () => (await api()).removeRecord("setup")),
+    /** Deletes all of it, and the account with it atomically when nothing else was ever in there. */
+    clear: (): Promise<void> =>
+      refusals(async () => {
+        const on = await api();
+        await on.removeRecord("setup");
+        await on.removeRecord("settings");
+        try {
+          await on.remove(0);
+        } catch (error) {
+          // Another device populated the vault meanwhile: keep the populated vault, sync records are cleared.
+          if (refusalOf(error)?.code !== "behind") {
+            throw error;
+          }
+        }
+      }),
+    preferences: async (): Promise<Record<string, string>> =>
+      (await read("settings", preferencesSchema)).value ?? {},
+    /** Sets the settings given and leaves the others, so that two devices do not undo each other. */
+    savePreferences: (values: Record<string, string>): Promise<void> =>
+      write("settings", preferencesSchema, (before) => ({ ...before, ...values })),
   };
 }
 export type SetupApi = ReturnType<typeof setupApi>;

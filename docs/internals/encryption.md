@@ -53,6 +53,13 @@ The newer of two edits to a document wins, so the devices need one clock. The se
 
 The owner makes a login for someone out of a fresh account key and gives them that key, outside the server. Their app puts a key of its own in its place at once, so the owner does not keep it. Both remember one secret derived from the first key, the link. To take someone's access away the owner starts a new epoch: a full copy under a new vault key, sealed by the link of each person who stays. The others lose their logins in the same request.
 
+Who has a login, whose link the owner keeps and who is in the documents must agree, whichever of a person's devices acts. So each of these is one request that the server takes whole or answers with `behind`, and then the device starts over from what it reads:
+
+- A keyring names the digest of the sealed one it was made from. An invitation carries the owner's keyring with the new link in it, and the number of the last entry the owner has seen, for a later one may have removed that person.
+- A removal is what the new epoch's full copy says, not an entry before it.
+- A new account key comes with all that the login keeps, sealed again over the versions it was read at. A token deleted meanwhile does not come back.
+- What takes a step back, such as a move that failed or synced settings that are cleared, deletes an account only while its last entry is the one the device saw.
+
 A login may only keep a key of the account's current epoch. Without this rule, a member who takes one key while the owner hands over the next would be left without it. On a device, a new key takes the old one's place only together with the first entry it opens, so what is stored always opens.
 
 An account can hide one person's personal accounts from the others. That is a rule of the engine, not a key: everyone who shares the account could read all of it.

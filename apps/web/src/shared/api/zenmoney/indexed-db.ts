@@ -1,5 +1,5 @@
-// The browser's `DataStorage`: one IndexedDB database (`qaramoney-data`), unencrypted. Anyone who can open this
-// browser profile can read it, as with any site's storage.
+// The browser's `DataStorage`: one IndexedDB database (`qaramoney-data`). Anyone who can open this browser profile can
+// read it, as with any site's storage, so what comes here is sealed by the app's lock (core's shared/lock).
 import { guardsOf } from "@aqmoney/core/shared/api/zenmoney/storage.ts";
 import type { DataStorage } from "@aqmoney/core/shared/api/zenmoney/storage.ts";
 
@@ -90,6 +90,15 @@ export function indexedDbStorage(name = DATABASE): DataStorage {
           return () => schema.safeParse(req.result).data;
         },
         () => undefined,
+      ),
+    keys: () =>
+      transact(
+        "readonly",
+        (store) => {
+          const keys = store.getAllKeys();
+          return () => keys.result.filter((key) => typeof key === "string");
+        },
+        () => [],
       ),
     readAll: () =>
       transact(

@@ -8,7 +8,7 @@ import { ConnectPage } from "./-components/connect-page.tsx";
 
 export const Route = createFileRoute("/(auth)/connect/")({
   // `backend=aqmoney` opens the AqMoney sign-in, `server` the one for the reader's own server. Its address is never
-  // read from the URL: a link must not choose where someone types their password.
+  // read from the URL: a link must not choose which server someone makes an account on.
   validateSearch: z.object({
     backend: optionalParam(z.enum(["aqmoney", "server"])),
   }),

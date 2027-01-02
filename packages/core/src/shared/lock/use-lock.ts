@@ -71,6 +71,12 @@ export function useUnlock() {
   return useSecretMutation((password: string | undefined) => session.unlock(password), unlockTag);
 }
 
+/** Asks who is there while the app is open, in the same two ways. Resolves false when it was not right. */
+export function useConfirmReader() {
+  const { device } = useAppSession();
+  return useSecretMutation((password: string | undefined) => device.confirm(password), unlockTag);
+}
+
 /** Locks the app in every tab. */
 export function useLockNow() {
   const session = useAppSession();

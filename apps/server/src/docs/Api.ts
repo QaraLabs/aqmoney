@@ -370,6 +370,10 @@ const frames = (description: string) =>
   });
 const entry = "`{seq, epoch, copy, prev}` and the sealed entry";
 const behind = refusal(409, "behind");
+const Replaces = Schema.String.annotate({
+  description:
+    "SHA-256 of the sealed keyring this one was made from, base64url. When the login has another by now, the answer is `behind`.",
+});
 
 const AccountGroup = HttpApiGroup.make("account")
   .add(
@@ -386,7 +390,7 @@ const AccountGroup = HttpApiGroup.make("account")
     }).annotate(OpenApi.Summary, "Read the login's place in the account and its sealed key"),
     HttpApiEndpoint.put("rekey", "/v1/account", {
       payload: frames(
-        "One frame: `{epoch, keyring, login?, records?, entry?, handovers?}`, and, with `entry`, the account as a full copy sealed by the next epoch's key.",
+        "One frame: `{epoch, keyring, replaces, login?, records?, entry?, handovers?}`, and, with `entry`, the account as a full copy sealed by the next epoch's key.",
       ),
       success: HttpApiSchema.NoContent,
       error: [
@@ -400,11 +404,18 @@ const AccountGroup = HttpApiGroup.make("account")
       .annotate(OpenApi.Summary, "Replace the account key, the vault's key, or both")
       .annotate(
         OpenApi.Description,
-        "`epoch` is that of the key in the keyring: the account's, or the next one's with `entry`. Otherwise the answer is `behind`.",
+        "`epoch` is that of the key in the keyring: the account's, or the next one's with `entry`. `replaces` is the SHA-256 of the sealed keyring this one was made from. With `login`, `records` is everything the login keeps, sealed again, each as `{version, data}` with the version it was read at. Whenever one of them is not the present one, the answer is `behind`. With `entry`, a member without a handover loses their login.",
       ),
     HttpApiEndpoint.delete("deleteAccount", "/v1/account", {
+      query: Schema.Struct({
+        head: Schema.optionalKey(
+          Schema.NumberFromString.annotate({
+            description: "Delete only while this is the last entry; 0 for an empty account.",
+          }),
+        ),
+      }),
       success: HttpApiSchema.NoContent,
-      error: ourErrors,
+      error: [...ourErrors, behind],
     })
       .annotate(OpenApi.Summary, "Delete the login and what it keeps")
       .annotate(
@@ -412,9 +423,27 @@ const AccountGroup = HttpApiGroup.make("account")
         "With the owner's login goes the whole account: its entries and everyone's logins.",
       ),
     HttpApiEndpoint.post("invite", "/v1/logins", {
-      payload: Schema.Struct({ member: Member, login: Login, keyring: Sealed }),
+      payload: Schema.Struct({
+        member: Member,
+        login: Login,
+        keyring: Sealed,
+        owner: Schema.Struct({
+          keyring: Sealed,
+          replaces: Replaces,
+          head: Schema.Number.annotate({
+            description:
+              "The last entry the owner has seen. After a later one the answer is `behind`.",
+          }),
+        }).annotate({ description: "The owner's own keyring, with the new member in it." }),
+      }),
       success: HttpApiSchema.Empty(201),
-      error: [...ourErrors, refusal(403, "owner_only"), refusal(409, "taken")],
+      error: [
+        ...ourErrors,
+        refusal(403, "owner_only"),
+        behind,
+        refusal(409, "taken"),
+        refusal(413, "account_too_large"),
+      ],
     }).annotate(OpenApi.Summary, "Make a login for someone the account is shared with"),
     HttpApiEndpoint.get("entries", "/v1/vault", {
       query: Schema.Struct({
