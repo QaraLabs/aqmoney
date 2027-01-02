@@ -32,7 +32,8 @@ root guide applies.
 - `src/workerEdge.ts` answers on Cloudflare what needs no database. It lets through what the contract in
   `src/docs/Api.ts` names and nothing else, so a new route is added there too.
 - A feature is a folder with one module per service and an `http.ts` for its routes: `vaults/` (accounts),
-  `dictionary/` and `rates/` (currencies), `receipts/`. `limits/` has the limits of requests, and
+  `dictionary/` and `rates/` (currencies), `receipts/`, `mcp/` (assistants: `packages/mcp` over HTTP, a client of this
+  server's own routes). `limits/` has the limits of requests, and
   `persistence/` holds `Database`, its two layers and the Drizzle tables (`persistence/schema/`).
 - `move/` hands an account from before accounts were encrypted to its owner's app and deletes it. Nothing else
   touches those (`persistence/schema/old.ts`), and all of it goes once none is left.
@@ -41,7 +42,9 @@ root guide applies.
 ## Rules
 
 - This server must not be able to read an account. What an app sends about its reader arrives sealed, and a route
-  that would take it in the clear does not belong here.
+  that would take it in the clear does not belong here. The one exception is `/mcp` (`mcp/http.ts`): an assistant's request
+  carries the reader's account key, and the account is open for as long as that request is answered. Nothing of it may
+  reach a store, a log, or the memory of another request.
 - A service module, in order: imports, errors and schemas, the `Context.Service` class with its interface inline, a
   private `make`, then `layer`. Dependencies come from the environment (`yield* Database.Database`), not as
   arguments.

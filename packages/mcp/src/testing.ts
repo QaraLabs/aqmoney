@@ -16,6 +16,13 @@ import * as Mcp from "./Mcp.ts";
 import * as Rates from "./Rates.ts";
 import { instructions, layerTools, protocols, serverName } from "./server.ts";
 
+/** The tools over the one account there is. */
+const tools = Layer.unwrap(
+  Effect.map(Mcp.Mcp, (mcp) =>
+    layerTools((name, args, compact) => mcp.call({ user, space: user }, name, args, compact)),
+  ),
+);
+
 /** The id the first user gets. */
 export const user = 1_000_001;
 
@@ -97,14 +104,12 @@ export interface SetupOptions {
       },
     ]
   >;
-  readonly afterCall?: Effect.Effect<void, unknown>;
   /** Set `TestClock` to 2026-03-15 12:00 UTC (disable for `it.live` tests). */
   readonly setClock?: boolean;
 }
 
 /** Seeds an in-memory engine Book and opens an MCP client against it. */
 export const makeClient = ({
-  afterCall,
   extraInstruments = [],
   keeper = Documents.inMemory,
   protocolVersion = "2025-06-18",
@@ -141,19 +146,13 @@ export const makeClient = ({
     // Seed the starter user (KZT, Russian categories matching the tool scenarios).
     yield* starter({ id: user, currency: 398, language: "ru" });
 
-    const wire = yield* McpTest.makeClient(
-      layerTools({
-        caller: () => ({ user, space: user }),
-        ...(afterCall !== undefined && { afterCall }),
-      }),
-      {
-        name: serverName,
-        version: "0.1.0",
-        instructions,
-        protocols,
-        protocolVersion,
-      },
-    );
+    const wire = yield* McpTest.makeClient(tools, {
+      name: serverName,
+      version: "0.1.0",
+      instructions,
+      protocols,
+      protocolVersion,
+    });
 
     /** Runs a tool: its result, or the text of its refusal. */
     const call = Effect.fnUntraced(function* (name: string, args: unknown) {
@@ -197,7 +196,7 @@ export const makeClient = ({
       stored,
       /** Opens an additional client on the same Book with another protocol revision. */
       connect: <Version extends (typeof protocols)[number]["protocolVersion"]>(version: Version) =>
-        McpTest.makeClient(layerTools({ caller: () => ({ user, space: user }) }), {
+        McpTest.makeClient(tools, {
           name: serverName,
           version: "0.1.0",
           instructions,

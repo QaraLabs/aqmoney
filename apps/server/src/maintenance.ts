@@ -54,6 +54,9 @@ export class Ledger {
   }
 }
 
+/** Named in wrangler.jsonc, so it must be here. Nobody reaches it meanwhile. */
+export class Assistants {}
+
 const digest = (text: string) => createHash("sha256").update(text).digest();
 
 export default {

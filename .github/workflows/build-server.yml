@@ -8,6 +8,7 @@ on:
     paths:
       - apps/server/**
       - packages/engine/**
+      - packages/mcp/**
       - patches/**
       - package.json
       - pnpm-lock.yaml

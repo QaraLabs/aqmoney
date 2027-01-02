@@ -330,6 +330,13 @@ function AccountSection({ demo }: { demo: boolean }) {
           onPress={() => router.push("/settings/members")}
         />
       )}
+      {aqmoney && (
+        <SettingRow
+          icon="sparkles"
+          label={m.assistants_title()}
+          onPress={() => router.push("/settings/assistants")}
+        />
+      )}
       {token && <TokenSection />}
       <SettingRow
         icon="log-out"

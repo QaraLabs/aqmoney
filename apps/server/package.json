@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@aqmoney/engine": "workspace:*",
+    "@aqmoney/mcp": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@effect/sql-sqlite-do": "catalog:",
     "@effect/sql-sqlite-node": "catalog:",

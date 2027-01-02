@@ -12,35 +12,9 @@ const isHistoryBroken = (error: unknown): error is HistoryBroken => error instan
 // oxlint-disable-next-line @nkzw/no-instanceof -- distinguishes the engine's own error classes
 const isNewerVersion = (error: unknown): error is NewerVersion => error instanceof NewerVersion;
 
-/** One-line error message for startup failures written to stderr. */
-export const describeStartupError = (error: unknown): string => {
-  if (isApiError(error)) {
-    if (error.status === 401) {
-      return "The server did not recognise this account key.";
-    }
-    if (error.status === 429) {
-      return "The server rate-limited this request; try again later.";
-    }
-    if (error.status >= 500) {
-      return "Could not reach the AqMoney server; try again later.";
-    }
-    return "The AqMoney server refused the sign-in request.";
-  }
-  if (isUnreadable(error)) {
-    return "Could not open the account with this key.";
-  }
-  if (isHistoryBroken(error)) {
-    return "The account's history does not add up.";
-  }
-  if (isNewerVersion(error)) {
-    return "The account was changed by a newer version of the app.";
-  }
-  return "Could not reach the AqMoney server; check the network and AQMONEY_SERVER.";
-};
-
 /**
- * One-line error message returned to the model when refreshing from the server before a tool runs.
- * No write has been attempted yet.
+ * One-line error message returned to the model when the account could not be opened for a call. No write has been
+ * attempted yet.
  */
 export const describeRefreshError = (error: unknown): string => {
   if (isApiError(error)) {

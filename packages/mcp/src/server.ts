@@ -1,17 +1,16 @@
-// The MCP server wiring over Effect's `McpServer`: publishes the catalog verbatim, serializes
-// tool calls one at a time, refreshes from other devices before each call, and maps failures to
-// safe one-line errors without leaking account data or defects.
-import type * as Access from "@aqmoney/engine/sync/access.ts";
+// The tools as an MCP source for Effect's `McpServer`: it publishes the catalog verbatim and maps failures to safe
+// one-line errors without leaking account data or defects. What opens an account for a call is the server's
+// (apps/server/src/mcp).
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import * as Semaphore from "effect/Semaphore";
 import * as McpProtocol from "effect/ai/McpProtocol";
 import * as McpSchema from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
 
-import * as Mcp from "./Mcp.ts";
+import type * as Mcp from "./Mcp.ts";
+import { published } from "./tools.ts";
 
 export const serverName = "aqmoney";
 
@@ -27,7 +26,7 @@ export const protocols = [
 
 export const cacheHints = { tools: { ttl: "1 minute", cacheScope: "private" } } as const;
 
-/** A call-level refusal from outside the tool (for example, refreshing while offline). */
+/** A call-level refusal from outside the tool: the account could not be opened. */
 export class CallRefused extends Schema.TaggedError<CallRefused>()("CallRefused", {
   message: Schema.String,
 }) {}
@@ -35,80 +34,47 @@ export class CallRefused extends Schema.TaggedError<CallRefused>()("CallRefused"
 const decodeTool = Schema.decodeUnknownEffect(McpSchema.Tool);
 const internalError = new McpSchema.InternalError({ message: "Internal error" });
 
-export interface ToolSourceOptions {
-  readonly caller: () => Access.Caller;
-  /** Runs before every tool call, inside the call-serialization semaphore (e.g. `account.refresh`). */
-  readonly beforeCall?: Effect.Effect<void, CallRefused>;
-  /**
-   * Runs after a successful tool call, inside the call-serialization semaphore (e.g.
-   * `account.compact`). Errors are swallowed so a committed write never fails on maintenance.
-   */
-  readonly afterCall?: Effect.Effect<void, unknown>;
-  /** Wraps the tool execution (e.g. applying the account's server-aligned clock). */
-  readonly wrapCall?: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
-}
+/** Runs one tool for whoever asked. */
+export type CallTool<R> = (
+  name: string,
+  args: unknown,
+  compact: boolean,
+) => Effect.Effect<Mcp.Result, Mcp.UnknownTool | CallRefused, R>;
 
-export const layerTools = ({ afterCall, beforeCall, caller, wrapCall }: ToolSourceOptions) =>
+/** The tools of the catalog, each call run by `callTool`. */
+export const layerTools = <R>(callTool: CallTool<R>) =>
   Layer.unwrap(
     Effect.gen(function* () {
-      const mcp = yield* Mcp.Mcp;
       // The catalog is part of the source: one that does not decode is a defect.
-      const tools = yield* Effect.orDie(Effect.forEach(mcp.tools, (tool) => decodeTool(tool)));
-      const turn = Semaphore.makeUnsafe(1);
-      const wrap = wrapCall ?? (<A, E, R>(effect: Effect.Effect<A, E, R>) => effect);
+      const tools = yield* Effect.orDie(Effect.forEach(published, (tool) => decodeTool(tool)));
       return McpServer.toolSource({
         list: Effect.succeed(tools),
         call: (name, args) =>
-          turn
-            .withPermit(
-              Effect.gen(function* () {
-                const { protocolVersion } = yield* McpSchema.McpRequestContext;
-                const compact = protocolVersion === McpProtocol.v2026_07_28.protocolVersion;
-                if (beforeCall !== undefined) {
-                  yield* beforeCall;
-                }
-                const { text, isError } = yield* wrap(mcp.call(caller(), name, args, compact));
-                if (!isError && afterCall !== undefined) {
-                  yield* Effect.ignore(afterCall);
-                }
-                return new McpSchema.CallToolResult({
-                  content: [{ type: "text", text }],
-                  isError,
-                });
-              }),
-            )
-            .pipe(
-              Effect.catchTag("CallRefused", (error) =>
-                Effect.succeed(
-                  new McpSchema.CallToolResult({
-                    content: [{ type: "text", text: error.message }],
-                    isError: true,
-                  }),
-                ),
-              ),
-              Effect.catchTag("UnknownTool", () => Effect.fail(new Cause.NoSuchElementError())),
-              // Never pass internal causes or account data to stderr or back to the client.
-              Effect.catchCause(
-                (
-                  cause,
-                ): Effect.Effect<never, McpSchema.InternalError | Cause.NoSuchElementError> => {
-                  const failure = Cause.squash(cause);
-                  return Cause.isNoSuchElementError(failure)
-                    ? Effect.fail(failure)
-                    : Effect.fail(internalError);
-                },
+          Effect.gen(function* () {
+            const { protocolVersion } = yield* McpSchema.McpRequestContext;
+            const compact = protocolVersion === McpProtocol.v2026_07_28.protocolVersion;
+            const { text, isError } = yield* callTool(name, args, compact);
+            return new McpSchema.CallToolResult({ content: [{ type: "text", text }], isError });
+          }).pipe(
+            Effect.catchTag("CallRefused", (error) =>
+              Effect.succeed(
+                new McpSchema.CallToolResult({
+                  content: [{ type: "text", text: error.message }],
+                  isError: true,
+                }),
               ),
             ),
+            Effect.catchTag("UnknownTool", () => Effect.fail(new Cause.NoSuchElementError())),
+            // Never pass internal causes or account data to the log or back to the client.
+            Effect.catchCause(
+              (cause): Effect.Effect<never, McpSchema.InternalError | Cause.NoSuchElementError> => {
+                const failure = Cause.squash(cause);
+                return Cause.isNoSuchElementError(failure)
+                  ? Effect.fail(failure)
+                  : Effect.fail(internalError);
+              },
+            ),
+          ),
       });
     }),
   );
-
-export const layerStdio = (options: ToolSourceOptions & { readonly version: string }) =>
-  McpServer.layerStdio({
-    name: serverName,
-    version: options.version,
-    instructions,
-    protocols,
-    cacheHints,
-    registrations: layerTools(options),
-  });

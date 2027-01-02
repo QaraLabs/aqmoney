@@ -20,7 +20,7 @@ passkey secret 256 bits that a passkey of the reader makes, if they added one
   "passkey"       seals the account key
 ```
 
-Every arrow is an HKDF with the purpose in its `info`, so no key seals two kinds of thing. A request carries `Bearer <id>.<secret>`. The account key itself is never sent but sealed by a passkey. The `<secret>` is the same at every server, for an account may move to another address: whoever runs a server that a reader gives the key of an account elsewhere could delete that account, and still open nothing of it.
+Every arrow is an HKDF with the purpose in its `info`, so no key seals two kinds of thing. A request carries `Bearer <id>.<secret>`. An app never sends the account key itself but sealed by a passkey. The `<secret>` is the same at every server, for an account may move to another address: whoever runs a server that a reader gives the key of an account elsewhere could delete that account, and still open nothing of it.
 
 There is nothing to guess: the account key is random, so a copy of the database gives an attacker nothing to try passwords against. Even a quantum computer would need 2^80 steps, one after another, to try every account key. There is also nothing to reset. Someone who loses the account key, every passkey and every signed-in device loses the account.
 
@@ -105,6 +105,12 @@ device key     256 random bits
 - **Tabs never share the key.** They tell each other that the app is in use, and that the reader locked it.
 - **Locking closes the session**, and in a browser loads the page anew, so that nothing of the data stays in its memory. So an update never reloads a page with the data open.
 - **What opens the app is not the account's.** Changing it seals the same device key again. Losing it costs this device's copy and what was not sent, never the account.
+
+## Assistants
+
+An AI assistant works on an account through the server, so it sends the account key (`apps/server/src/mcp/http.ts`, [guide](../operations/assistants.md)). This is the one place where a key is outside the reader's devices, and only a reader who connected an assistant has theirs there. The route opens the account as an app does, over the server's own routes, for one request, and lets go of it. On Cloudflare it has a Durable Object for each login, so the one with everyone's entries never sees a key.
+
+Whoever runs the server could change that code to keep what passes through it. So the promise that the server cannot read an account is for accounts with no assistant.
 
 ## On the server
 

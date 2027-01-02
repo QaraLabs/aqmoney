@@ -20,7 +20,7 @@ reading a single source file does not show. Most code changes do not need a doc 
 
 ## Operations
 
-- [Assistants](./operations/assistants.md) — connecting Claude Code, Claude Desktop and Codex to an encrypted account over local stdio MCP
+- [Assistants](./operations/assistants.md) — connecting Claude, Codex and other AI assistants to an account over MCP, and who sees what then
 - [Deployment](./operations/deployment.md) — self-hosting on Cloudflare Workers and CI previews
 - [Server](./operations/server.md) — running the AqMoney server: configuration, the container,
   its database, backups, upgrades

@@ -55,7 +55,7 @@ it.layer(layerServer)("server", (it) => {
         assert.strictEqual(page.status, 410, path);
         assert.include(yield* page.text, "https://aqmoney.app");
       }
-      for (const path of ["/v8/diff/", "/mcp", "/oauth2/token/", "/v1/members"]) {
+      for (const path of ["/v8/diff/", "/oauth2/token/", "/v1/members"]) {
         const answer = yield* HttpClient.execute(HttpClientRequest.post(path));
         assert.strictEqual(answer.status, 404, path);
       }

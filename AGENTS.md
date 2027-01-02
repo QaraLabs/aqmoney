@@ -167,8 +167,9 @@ transactions, budgets, analytics, and a savings view the existing clients lack. 
   sealed entries they are kept as ([`docs/internals/encryption.md`](docs/internals/encryption.md)). It is Effect, in
   the style of [`apps/server/AGENTS.md`](apps/server/AGENTS.md), and runs in a browser, in Hermes and on Node, so it
   uses nothing only one of them has.
-- `packages/mcp` (`@aqmoney/mcp`) is the program a reader runs beside an AI assistant: tools over their account, on
-  their own computer ([`docs/operations/assistants.md`](docs/operations/assistants.md)).
+- `packages/mcp` (`@aqmoney/mcp`) is the tools an AI assistant has over an open account
+  ([its docs](packages/mcp/docs/tools.md)). The server runs them for a request that carries the account key
+  (`apps/server/src/mcp`, [`docs/operations/assistants.md`](docs/operations/assistants.md)).
 - `packages/*` holds shared libraries. Create one only when a second consumer exists or the code
   must be testable without the app.
 - `design/` holds the pen.dev source files. `DESIGN.md` is the written design system; the two must
@@ -238,6 +239,10 @@ true today: no history, and nothing that is only planned.
   off until the reader enables it) wait in the same SQLCipher file, without the notification's text,
   along with remembered card-to-account links; Shortcuts sees only the names of the reader's own
   accounts while enabled. Signing out deletes all of them.
+- An AI assistant that a reader connects sends the server their account key with each request to `/mcp`
+  (`apps/server/src/mcp`). That route alone is ever given one. It opens the account for the length of the request, and
+  nothing of the key or the data is stored, logged or kept between requests. On Cloudflare it runs in a Durable Object of
+  its own, apart from the accounts' database.
 - An AqMoney server looks a receipt up at its fiscal operator (`apps/server/src/receipts`), sending the
   till's registration, the receipt's number and its date from the QR code and nothing about the
   reader.

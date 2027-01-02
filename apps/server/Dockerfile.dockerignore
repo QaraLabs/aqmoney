@@ -10,4 +10,6 @@
 !apps/server/src
 !packages/engine/package.json
 !packages/engine/src
+!packages/mcp/package.json
+!packages/mcp/src
 **/*.test.ts

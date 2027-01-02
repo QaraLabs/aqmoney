@@ -5,11 +5,11 @@
 - on Cloudflare, as the Worker `aqmoney-api` with the database inside one Durable Object. Ours, `https://api.aqmoney.app`, runs this way on the free plan;
 - on Node 24, as one process and one SQLite file, from the image CI publishes. The sections from Configuration on are about this one unless they say otherwise.
 
-Whoever runs a server sees how many accounts it has, how many people share each, how large they are and when they change. They cannot see what is in one.
+Whoever runs a server sees how many accounts it has, how many people share each, how large they are and when they change. They cannot see what is in one. The one exception is an account whose owner connected an [AI assistant](assistants.md): the server has its key for as long as it answers the assistant's requests (`/mcp`).
 
 ## Run it on Cloudflare
 
-`apps/server/wrangler.jsonc` is the Worker: its domain, its settings (the variables below), and the cron that fetches exchange rates every six hours. `src/worker.ts` answers what needs no database itself (`src/workerEdge.ts`) and wakes the one Durable Object for the rest. `.github/workflows/ci.yml` deploys `main` once its checks pass, in this repository only.
+`apps/server/wrangler.jsonc` is the Worker: its domain, its settings (the variables below), and the cron that fetches exchange rates every six hours. `src/worker.ts` answers what needs no database itself (`src/workerEdge.ts`) and wakes the one Durable Object for the rest. Assistants have a Durable Object each login, which keeps nothing and never shares memory with the database. `.github/workflows/ci.yml` deploys `main` once its checks pass, in this repository only.
 
 For your own, change the name, the domain and the `vars` in `wrangler.jsonc`, then from `apps/server`:
 
@@ -73,9 +73,11 @@ A currency is offered once it has an exchange rate; the ruble always has one. `s
 
 ## Accounts from before they were encrypted
 
-Up to version 1.15 an account had an email and a password, and the server could read it. Version 1.16 does one thing with such an account: the app takes it out with the email and the password, seals it into one of its own, compares the two and has the old one deleted (`/v1/move`). Everything else that served these accounts is gone: the ZenMoney-compatible API, the sign-in for other apps, and the server's own `/mcp`, in whose place a [local program](assistants.md) works.
+Up to version 1.15 an account had an email and a password, and the server could read it. Version 1.16 does one thing with such an account: the app takes it out with the email and the password, seals it into one of its own, compares the two and has the old one deleted (`/v1/move`). Everything else that served these accounts is gone: the ZenMoney-compatible API and the sign-in for other apps.
 
 Keep `AQMONEY_AUTH_SECRET` in the environment of such a server until every account has moved. It opens the ZenMoney tokens that people saved on it; without it an account moves without its token. A server that never had such accounts needs no secret.
+
+Each becomes a new account, so keep `AQMONEY_SIGN_UP=true` while they move.
 
 A moved account is overwritten in the database file, but not in copies of it. When the last one has moved, delete those in `backups/` and your own: they hold the accounts in the clear.
 
@@ -95,7 +97,7 @@ node --env-file-if-exists=.env src/bin.ts --help
 
 `GET /health` answers `ok` once the database is migrated.
 
-The API reference is at `/docs` (`/` redirects there), and its OpenAPI document at `/openapi.json`. Both come from `apps/server/src/docs/Api.ts`, and so does what the Worker lets through: a route that is not there is not reached on Cloudflare.
+The API reference is at `/docs` (`/` redirects there), and its OpenAPI document at `/openapi.json`. Both come from `apps/server/src/docs/Api.ts`, and so does what the Worker lets through: a route that is not there is not reached on Cloudflare. Only `/mcp`, which speaks MCP, is in neither.
 
 ## Run it in a container
 
