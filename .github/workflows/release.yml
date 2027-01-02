@@ -3,7 +3,8 @@ name: Release
 # One version for the app and the server: `vx.y.z` tags the commit where `changeset version`
 # bumped both to x.y.z (CONTRIBUTING.md#releases). The release publishes the server image as that
 # version, refreshes the landing and design screenshots from the demo onto `main` (and deploys the
-# updated web assets), and creates the GitHub release with both changelogs.
+# updated web assets), and creates the GitHub release with both changelogs and the program for AI
+# assistants.
 on:
   push:
     tags:
@@ -50,6 +51,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: "24"
+          cache: true
+          run-install: false
+      - run: vp install --frozen-lockfile
+      - name: Build the program for AI assistants
+        run: vp run @aqmoney/mcp#build
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -72,7 +81,8 @@ jobs:
             done
             echo "Server image: \`ghcr.io/qaralabs/aqmoney-server:$VERSION\`"
           } > notes.md
-          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md --verify-tag \
+            packages/mcp/dist/aqmoney-mcp.mjs
 
   screenshots:
     needs: version

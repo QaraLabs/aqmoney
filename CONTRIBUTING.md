@@ -41,14 +41,14 @@ with [Changesets](https://github.com/changesets/changesets) and always carry the
   vp check --fix
   version=$(jq -r .version apps/web/package.json)
   git commit -am "chore: release $version"
-  git tag "v$version"
-  git push origin main "v$version"
+  git tag -m "v$version" "v$version"
+  git push --atomic origin main "v$version"
   ```
 
   The tag publishes the server image as `ghcr.io/qaralabs/aqmoney-server:x.y.z` and `latest`,
   refreshes the landing and `design/screens/` screenshots from the demo onto `main` (redeploying
-  the web assets when they change), and creates a GitHub release with that version's changelogs
-  (`.github/workflows/release.yml`). To regenerate them locally after building `@aqmoney/web`, run
+  the web assets when they change), and creates a GitHub release with that version's changelogs and
+  the program for AI assistants, `aqmoney-mcp.mjs` (`.github/workflows/release.yml`). To regenerate them locally after building `@aqmoney/web`, run
   `vp run screenshots`.
 
 - `main` deploys the app and the API's Worker, and publishes the server image as `main`, on every push, release or not. An

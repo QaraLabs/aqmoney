@@ -37,9 +37,10 @@ your money end-to-end encrypted on an AqMoney server, ours or your own. No ads a
 - **Yours to arrange** — reorder the menu and page blocks, and sync settings between devices through
   an AqMoney server. In English, Russian, and Kazakh.
 - **Your data** — CSV export and a full [backup file](docs/internals/backup.md).
-- **End-to-end encrypted & locked** — AqMoney accounts are encrypted on your device with your
-  account key before syncing ([encryption](docs/internals/encryption.md)), and the app locks
-  locally with a password or Face ID / Touch ID / Windows Hello.
+- **End-to-end encrypted** — an AqMoney account is encrypted on your devices with a key only you have, so its server
+  cannot read it ([how it works](docs/internals/encryption.md)). A passkey signs you in on the next device.
+- **Locked** — the app opens with a password, Face ID, Touch ID or Windows Hello, and your data on the device is
+  encrypted.
 - **Shared accounts & local AI assistant** — accounts
   [shared by several people](docs/internals/shared-access.md) via invitation keys, and a local
   [MCP server](docs/operations/assistants.md) (`aqmoney-mcp`) for AI assistants.

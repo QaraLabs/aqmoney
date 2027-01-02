@@ -20,7 +20,7 @@ passkey secret 256 bits that a passkey of the reader makes, if they added one
   "passkey"       seals the account key
 ```
 
-Every arrow is an HKDF with the purpose in its `info`, so no key seals two kinds of thing. A request carries `Bearer <id>.<secret>`. The account key itself is never sent but sealed by a passkey.
+Every arrow is an HKDF with the purpose in its `info`, so no key seals two kinds of thing. A request carries `Bearer <id>.<secret>`. The account key itself is never sent but sealed by a passkey. The `<secret>` is the same at every server, for an account may move to another address: whoever runs a server that a reader gives the key of an account elsewhere could delete that account, and still open nothing of it.
 
 There is nothing to guess: the account key is random, so a copy of the database gives an attacker nothing to try passwords against. Even a quantum computer would need 2^80 steps, one after another, to try every account key. There is also nothing to reset. Someone who loses the account key and every signed-in device loses the account.
 

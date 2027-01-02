@@ -247,7 +247,7 @@ export class Session {
   private lastSyncedAt = 0;
   /** Whether the latest sync cycle changed data, reported back to adaptive auto-sync. */
   private lastSyncChanged = false;
-  /** Most recent settings sync across tabs, to throttle background `/v1/preferences` polls. */
+  /** Most recent settings sync across tabs, to throttle the background pulls of them. */
   private lastSettingsSyncAt = 0;
   private readonly channel: BroadcastChannel | null;
   /** The open replica's collections; null while no session is open. */
